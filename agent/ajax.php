@@ -28,6 +28,38 @@ if (isset($_POST['invoice_bulk_set'])) {
 }
 
 /*
+ * Adding a passkey in Your account > Security (js/passkey.js, functions/passkey.php): their password
+ * checked first, so a typo doesn't leave a passkey on their device that doesn't work here - then
+ * what to ask the browser for. The passkey itself comes back with the form, to add_your_passkey.
+ */
+if (isset($_POST['passkey_create_options'])) {
+    validateCSRFToken();
+    header('Content-Type: application/json');
+    if (!passkeysOn()) {
+        http_response_code(403);
+        exit(json_encode(['error' => 'Passkeys are turned off.']));
+    }
+    [$password_ok, $password_message, $me] = passkeyPasswordCheck($session_user_id, (string) ($_POST['current_password'] ?? ''), 'add a passkey');
+    if (!$password_ok) {
+        exit(json_encode(['error' => $password_message]));
+    }
+    echo json_encode(passkeyCreateOptions($session_user_id, $me['user_email'], $me['user_name']));
+    exit;
+}
+
+/*
+ * Unlocking the credentials with your password - after a passkey sign-in that couldn't open the
+ * vault (vaultUnlock()). The vault session's cookie comes back with the answer.
+ */
+if (isset($_POST['vault_unlock'])) {
+    validateCSRFToken();
+    header('Content-Type: application/json');
+    [$unlocked, $unlock_message] = vaultUnlock($session_user_id, (string) ($_POST['password'] ?? ''));
+    echo json_encode($unlocked ? ['unlocked' => true] : ['error' => $unlock_message]);
+    exit;
+}
+
+/*
  * The host in a New / Edit Certificate form, checked when asked: connect,
  * take the certificate it serves and say what it is - OK, for another name,
  * untrusted, expired, or nothing answering - with what will be saved, the
@@ -1930,6 +1962,11 @@ if (isset($_GET['get_totp_token_via_id'])) {
 
     enforceUserPermission('module_credential');
 
+    // Signed in with a passkey that couldn't open the vault - their password unlocks it (js/credentials.js)
+    if (vaultLocked()) {
+        exit(json_encode(['locked' => true]));
+    }
+
     $credential_id = intval($_GET['credential_id']);
 
     $sql = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT credential_name, credential_otp_secret, credential_client_id FROM credentials WHERE credential_id = $credential_id"));
@@ -3001,6 +3038,11 @@ if (isset($_GET['get_credential_via_id'])) {
     header('Content-Type: application/json');
 
     enforceUserPermission('module_credential');
+
+    // Signed in with a passkey that couldn't open the vault - their password unlocks it (js/credentials.js)
+    if (vaultLocked()) {
+        exit(json_encode(['locked' => true]));
+    }
 
     $credential_id = intval($_GET['credential_id']);
 

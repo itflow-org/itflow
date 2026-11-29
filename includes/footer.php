@@ -94,6 +94,40 @@ try {
 <script>window.itflowAi = <?= json_encode($itflow_ai_config) ?>;</script>
 <script src="<?= staticFileUrl('/js/app.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/picture_field.js') ?>"></script>
+<?php
+// Signed in with a passkey that couldn't open the credential vault - their password unlocks it (vaultUnlock(), js/credentials.js)
+try {
+    $itflow_vault_locked = function_exists('vaultLocked') && vaultLocked();
+} catch (Throwable $e) {
+    $itflow_vault_locked = false;
+}
+if ($itflow_vault_locked) { ?>
+    <div class="modal" id="vaultUnlockModal" tabindex="-1" data-csrf="<?= $_SESSION['csrf_token'] ?>">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-dark">
+                    <h5 class="modal-title"><i class="fas fa-fw fa-lock me-2"></i>Unlock Your Credentials</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form data-vault-unlock-form autocomplete="off">
+                    <div class="modal-body">
+                        <p>You signed in with a passkey that can't open the credential vault, so usernames, passwords and 2FA codes are locked. Type your password to unlock them until you sign out.</p>
+                        <div data-vault-unlock-message></div>
+                        <label class="form-label">Your password <strong class="text-danger">*</strong></label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-lock"></i></span>
+                            <input type="password" class="form-control" name="password" autocomplete="current-password" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary fw-bold"><i class="fas fa-unlock me-2"></i>Unlock</button>
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+<?php } ?>
 <script src="<?= staticFileUrl('/js/credentials.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/tag_picker.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/link_picker.js') ?>"></script>

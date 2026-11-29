@@ -213,8 +213,11 @@ function generateUserSessionKey($site_encryption_master_key) {
     $_SESSION['user_encryption_session_ciphertext'] = $user_encryption_session_ciphertext;
     $_SESSION['user_encryption_session_iv'] = base64_encode($user_encryption_session_iv);
 
-    // Give the user "their" key as a cookie
-    include 'config.php';
+    // Give the user "their" key as a cookie - by config.php's own path, as this also runs from agent/ (vaultUnlock())
+    global $config_https_only;
+    if (!isset($config_https_only)) {
+        include __DIR__ . '/../config.php';
+    }
 
     if ($config_https_only) {
         setcookie("user_encryption_session_key", base64_encode($user_encryption_session_key), ['path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'None']);

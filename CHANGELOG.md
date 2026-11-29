@@ -2,6 +2,29 @@
 
 This file documents all notable changes made to ITFlow.
 
+## [26.12.3]
+
+### Upgrading to 26.12.3
+
+Update from Maintenance > Update as usual - this release has one database change (4.2.2), which adds a table for passkeys and a setting to turn them on or off. Nothing else is required: passkeys are on, and no one has one until they add it. A passkey is made for your ITFlow's address (the one in config.php) and only works there, over HTTPS - if you move ITFlow to a new address, everyone adds theirs again.
+
+### New Features & Updates
+
+- Passkeys: agents and client portal contacts can sign in with a passkey - their fingerprint, face or PIN, with the passkey kept on their computer, their phone, a security key or their password manager - instead of their email and password. They add one, with their password, from Your account > Security (agents) or Your account in the client portal. Then they click Sign in with a passkey on the sign-in page, or pick it as the browser offers it in the email box.
+- Passkeys count as two-step sign-in: signing in with one doesn't ask for an authenticator code, and it meets a role's or the client portal's requirement for two-step sign-in. An agent who signs in with their password still needs their code as before.
+- Passkeys and credentials: a passkey that supports it (most current ones do) also opens an agent's credentials when they sign in with it. One that doesn't still signs them in, but usernames, passwords and 2FA codes are locked - the first one they open asks for their password, once, until they sign out. Each passkey in Your account > Security says which kind it is.
+- Admin > Settings > Security has a Passkeys switch, on. Off, passkeys already added are kept but don't sign anyone in until it's on again.
+- Resetting an agent's MFA (Admin > Users) or turning off a contact's two-step sign-in also removes their passkeys, for a lost or replaced device, and so do archiving an agent and resetting every agent's password. Agents and contacts are emailed when a passkey is added to or removed from their account, failed passkey sign-ins count towards the same lockout as passwords, and both show in the sign-in log.
+
+### Developer Updates
+
+- Database 4.2.2: user_passkeys (each passkey's credential id and the SHA-256 of it to find it by, its public key, signature count, AAGUID, transports, whether it is synced, and for an agent a copy of the vault key sealed by the passkey's PRF output - AES-256-GCM under HKDF-SHA256, bound to the credential), users.user_passkey_handle (the random WebAuthn user handle) and settings.config_login_passkeys.
+- WebAuthn is checked by lbuchs/WebAuthn 2.2.0 (MIT) in libs/webauthn, with user verification required and attestation none; the origin is also matched exactly against config_base_url, as the library only checks the end of the host name. functions/passkey.php holds the challenges (session, five minutes, single use), registration, the sign-in check and the vault copy.
+- Signing in: login_passkey.php answers the options and checks the browser's answer (JSON), then login.php's passkey_login step signs them in through its usual success path - the same as after a two-step code, session regeneration and new-device email included. js/passkey.js draws the button, offers passkeys in the email box (conditional mediation, never retried in a loop) and runs the add forms.
+- A locked vault: vaultLocked() and vaultUnlock(), with get_credential_via_id and get_totp_token_via_id in agent/ajax.php answering {locked}, and js/credentials.js opening the Unlock window (includes/footer.php). New calls: passkey_create_options and vault_unlock in agent/ajax.php; add_your_passkey and delete_your_passkey for agents; passkey_create_options, portal_passkey_add and portal_passkey_remove in client/post.php. The password checks for adding a passkey and unlocking are limited to five wrong ones in ten minutes per account (Password Failed).
+- $_SESSION['signed_in_with'] ('passkey' or 'password') lets includes/load_user_session.php and client/includes/check_login.php leave MFA enforcement out for a passkey sign-in.
+- generateUserSessionKey() reads config.php by its own path, so it works from agent/ as well as the root folder.
+
 ## [26.12.2]
 
 ### Upgrading to 26.12.2

@@ -268,7 +268,8 @@ function credentialFormSet($post, $client_id, &$error = '') {
     $password = encryptCredentialEntry(trim((string) ($post['password'] ?? '')));
     $otp = credentialOtpEncrypt($otp);
     if ($username === false || $password === false || $otp === false) {
-        $error = 'Your vault session has expired, so the login could not be encrypted - sign out and back in, then try again.';
+        $error = vaultLocked() ? 'Your credentials are locked - you signed in with a passkey that can\'t open them. Unlock them with your password (the lock beside a username), then save again.'
+            : 'Your vault session has expired, so the login could not be encrypted - sign out and back in, then try again.';
         return null;
     }
     $text = function ($field, $length) use ($post) {
@@ -312,6 +313,10 @@ function credentialUsername($row) {
 /** The username with its copy button, or a dash. Raw in. */
 function credentialUsernameHtml($username, $empty = '-') {
     $username = escapeHtml($username);
+    if ($username === '' && vaultLocked()) {
+        // Signed in with a passkey that couldn't open the vault - their password unlocks it (js/credentials.js)
+        return '<a href="#" class="text-body-secondary text-decoration-none" data-vault-unlock data-vault-locked title="Unlock with your password"><i class="fas fa-lock me-1"></i>Locked</a>';
+    }
     if ($username === '') {
         return '<span class="text-body-secondary">' . $empty . '</span>';
     }

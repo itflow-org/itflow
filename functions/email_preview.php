@@ -350,6 +350,14 @@ function emailPreviewCatalog() {
             'run' => function ($s) {
                 portalMailAccountChange($s['alex_email'], $s['alex_name'], 'mfa_off_by_us');
             }],
+        'portal_passkey_added' => ['group' => 'Client portal', 'label' => 'Passkey added', 'to' => 'The contact', 'when' => 'They add a passkey in Your account',
+            'run' => function ($s) {
+                portalMailAccountChange($s['alex_email'], $s['alex_name'], 'passkey_added');
+            }],
+        'portal_passkey_removed' => ['group' => 'Client portal', 'label' => 'Passkey removed', 'to' => 'The contact', 'when' => 'They remove a passkey in Your account',
+            'run' => function ($s) {
+                portalMailAccountChange($s['alex_email'], $s['alex_name'], 'passkey_removed');
+            }],
 
         // ---- Shared links
         'share_link' => ['group' => 'Shared links', 'label' => 'Secure link', 'to' => 'Whoever it is for', 'when' => 'An agent shares something and asks to email the link',

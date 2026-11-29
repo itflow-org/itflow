@@ -99,6 +99,10 @@ if (isset($_GET['portal_user_reset_mfa'])) {
     $row = portalUserForRequest($_GET['portal_user_reset_mfa']);
 
     portalMfaReset($row['user_id']);
+    // Their passkeys count as two-step sign-in, and go too (functions/passkey.php)
+    if (passkeysReady()) {
+        passkeysForget($row['user_id']);
+    }
     logAudit("Contact", "Edit", "$session_name turned off two-step sign-in for " . escapeSql($row['contact_name']) . " in the client portal", $row['client_id'], $row['contact_id']);
     portalMailAccountChange($row['user_email'], $row['contact_name'], 'mfa_off_by_us');
 
@@ -198,6 +202,9 @@ if (isset($_POST['bulk_portal_reset_mfa'])) {
             continue;
         }
         portalMfaReset($user_id);
+        if (passkeysReady()) {
+            passkeysForget($user_id);
+        }
         logAudit("Contact", "Edit", "$session_name turned off two-step sign-in for " . escapeSql($row['contact_name']) . " in the client portal", $row['client_id'], $row['contact_id']);
         portalMailAccountChange($row['user_email'], $row['contact_name'], 'mfa_off_by_us');
         $count++;

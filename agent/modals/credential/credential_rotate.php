@@ -35,7 +35,9 @@ ob_start();
     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
     <input type="hidden" name="credential_id" value="<?= $credential_id ?>">
     <div class="modal-body">
-        <?php if (!$vault_open) { ?>
+        <?php if (!$vault_open && vaultLocked()) { ?>
+            <?= vaultLockedAlertHtml() ?>
+        <?php } elseif (!$vault_open) { ?>
             <div class="alert alert-warning small"><i class="fas fa-lock me-2"></i>Your vault session has expired, so the new password cannot be encrypted. Sign out and back in first.</div>
         <?php } ?>
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3 small text-body-secondary">

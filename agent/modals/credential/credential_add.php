@@ -49,7 +49,9 @@ ob_start();
     <?php } ?>
 
     <div class="modal-body">
-        <?php if (!$vault_open) { ?>
+        <?php if (!$vault_open && vaultLocked()) { ?>
+            <?= vaultLockedAlertHtml() ?>
+        <?php } elseif (!$vault_open) { ?>
             <div class="alert alert-warning small"><i class="fas fa-lock me-2"></i>Your vault session has expired, so a new login cannot be encrypted. Sign out and back in first.</div>
         <?php } ?>
         <?php require 'credential_form.php'; ?>

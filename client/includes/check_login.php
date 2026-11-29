@@ -121,7 +121,9 @@ if (!$portal_view_as) {
 // not set up yet: Your account until it is, and nothing else. The one gate for the
 // pages and for client/post.php, judged on the script really running and every key
 // in the request (requestIsMfaSetup()).
-$portal_mfa_setup_needed = !$portal_view_as && intval($config_client_portal_require_mfa ?? 0) === 1 && $session_auth_method === 'local' && !$session_mfa_on;
+// A passkey sign-in is two-step sign-in already (functions/passkey.php)
+$portal_mfa_setup_needed = !$portal_view_as && intval($config_client_portal_require_mfa ?? 0) === 1 && $session_auth_method === 'local' && !$session_mfa_on
+    && ($_SESSION['signed_in_with'] ?? '') !== 'passkey';
 if ($portal_mfa_setup_needed && !requestIsMfaSetup([
     'client/profile.php' => [[['mfa'], []]],
     'client/post.php' => [[[], ['csrf_token', 'portal_mfa_enable', 'verify_code']], [['logout'], []]],

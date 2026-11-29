@@ -68,6 +68,8 @@ $contact_mobile_copy = escapeHtml(formatPhoneNumber($row['contact_mobile'], $row
 $contact_dial = $row['contact_phone'] ? 'phone' : ($row['contact_mobile'] ? 'mobile' : '');
 $contact_portal = contactPortalAccess($row['contact_user_id'], $row['user_auth_method']);
 $contact_portal_mfa = $contact_portal === 'Password' && trim((string) $row['user_token']) !== '';
+// Their passkeys count as two-step sign-in (functions/passkey.php)
+$contact_portal_passkeys = $contact_portal === 'Password' && passkeysReady() ? passkeyCount($row['contact_user_id']) : 0;
 $contact_portal_last = $contact_portal ? portalContactLastSignIn($row['contact_user_id']) : null;
 // How they joined, when it was by an invite or signing up (functions/portal_invite.php)
 $contact_portal_joined = $contact_portal ? portalContactJoined($contact_id) : null;
@@ -412,20 +414,20 @@ if (!$can_support) {
                     <?php } ?>
                     <dt>Portal</dt>
                     <dd>
-                        <?= $contact_portal ? "Can log in &middot; <span class='text-body-secondary'>$contact_portal" . ($contact_portal_mfa ? ' and a code' : '') . "</span>" : '<span class="text-body-secondary">No access</span>' ?>
+                        <?= $contact_portal ? "Can log in &middot; <span class='text-body-secondary'>$contact_portal" . ($contact_portal_mfa ? ' and a code' : '') . ($contact_portal_passkeys ? ', or a passkey' : '') . "</span>" : '<span class="text-body-secondary">No access</span>' ?>
                         <?php if ($contact_portal) { ?>
                             <div class="small text-body-secondary"><?= $contact_portal_last ? 'Last signed in <span title="' . escapeHtml($contact_portal_last) . '">' . timeAgo($contact_portal_last) . '</span>' : 'Has not signed in yet' ?></div>
                         <?php } ?>
                         <?php if ($contact_portal_joined) { ?>
                             <div class="small text-body-secondary" data-contact-joined><?= $contact_portal_joined['kind'] === 'signup' ? 'Signed up themselves' : 'Joined from ' . ($contact_portal_joined['by'] !== '' ? escapeHtml($contact_portal_joined['by']) . "'s invite" : 'an invite') ?> on <?= date('M j, Y', strtotime($contact_portal_joined['at'])) ?></div>
                         <?php } ?>
-                        <?php if ($can_view_as || ($contact_portal_mfa && $can_edit)) { ?>
+                        <?php if ($can_view_as || (($contact_portal_mfa || $contact_portal_passkeys) && $can_edit)) { ?>
                             <div class="d-flex flex-wrap gap-2 mt-1 small d-print-none">
                                 <?php if ($can_view_as) { ?>
                                     <a href="post.php?portal_view_as=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" target="_blank" rel="noopener" title="Open the client portal as <?= $contact_name ?> sees it - read only, in a new tab"><i class="fas fa-eye me-1"></i>View portal as them</a>
                                 <?php } ?>
-                                <?php if ($contact_portal_mfa && $can_edit) { ?>
-                                    <a class="text-danger confirm-link" href="post.php?reset_contact_portal_mfa=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $contact_name ?> will sign in with their password alone until they set it up again. For a lost phone." title="For a lost phone - they can set it up again from Your account"><i class="fas fa-mobile-alt me-1"></i>Turn off two-step sign-in</a>
+                                <?php if (($contact_portal_mfa || $contact_portal_passkeys) && $can_edit) { ?>
+                                    <a class="text-danger confirm-link" href="post.php?reset_contact_portal_mfa=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $contact_name ?> will sign in with their password alone until they set it up again<?= $contact_portal_passkeys ? ' - their passkeys are removed too' : '' ?>. For a lost phone." title="For a lost phone - they can set it up again from Your account"><i class="fas fa-mobile-alt me-1"></i>Turn off two-step sign-in</a>
                                 <?php } ?>
                             </div>
                         <?php } ?>

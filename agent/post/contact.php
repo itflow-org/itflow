@@ -688,6 +688,9 @@ if (isset($_POST['bulk_delete_contacts'])) {
             // Delete Contact User
             if ($contact_user_id > 0) {
                 mysqli_query($mysqli,"DELETE FROM users WHERE user_id = $contact_user_id");
+                if (passkeysReady()) {
+                    passkeysForget($contact_user_id);
+                }
             }
 
             mysqli_query($mysqli, "DELETE FROM contacts WHERE contact_id = $contact_id AND contact_client_id = $client_id");
@@ -866,6 +869,10 @@ if (isset($_GET['reset_contact_portal_mfa'])) {
     }
 
     portalMfaReset(intval($row['contact_user_id']));
+    // Their passkeys count as two-step sign-in, and go too (functions/passkey.php)
+    if (passkeysReady()) {
+        passkeysForget(intval($row['contact_user_id']));
+    }
     logAudit("Contact", "Edit", "$session_name turned off two-step sign-in for " . escapeSql($row['contact_name']) . " in the client portal", $client_id, $contact_id);
     portalMailAccountChange($row['contact_email'], $row['contact_name'], 'mfa_off_by_us');
 
@@ -1093,6 +1100,9 @@ if (isset($_GET['delete_contact'])) {
     // Delete User
     if ($contact_user_id > 0) {
         mysqli_query($mysqli,"DELETE FROM users WHERE user_id = $contact_user_id");
+        if (passkeysReady()) {
+            passkeysForget($contact_user_id);
+        }
     }
 
     mysqli_query($mysqli,"DELETE FROM contacts WHERE contact_id = $contact_id");

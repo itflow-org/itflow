@@ -285,7 +285,8 @@ function portalAccountEmail($email, $name, $subject, $intro, $button = null) {
 /*
  * Tell a contact their portal account changed - $change: password (changed
  * in Your account), password_link (set from an emailed link), mfa_on, mfa_off
- * (by them), mfa_off_by_us (an agent turned it off). False when it can't go.
+ * (by them), mfa_off_by_us (an agent turned it off, and took any passkeys),
+ * passkey_added, passkey_removed (by them). False when it can't go.
  */
 function portalMailAccountChange($email, $name, $change) {
     $company = (string) (billingCompany()['company_name'] ?? '');
@@ -294,7 +295,9 @@ function portalMailAccountChange($email, $name, $change) {
         'password_link' => ["Your $company client portal password was changed", ["The password for your $company client portal account ($email) was just set from an emailed link.", 'If that was you, there is nothing more to do.']],
         'mfa_on' => ['Two-step sign-in is on for your client portal account', ["Signing in to the $company client portal now asks for a code from your authenticator app, as well as your password.", 'Lost your phone? Ask us and we will reset it.']],
         'mfa_off' => ['Two-step sign-in is off for your client portal account', ["Signing in to the $company client portal now asks for your password alone.", 'You can turn two-step sign-in back on from Your account.']],
-        'mfa_off_by_us' => ['Two-step sign-in was turned off for your client portal account', ['We turned off two-step sign-in for your client portal account, so it asks only for your password now.', 'You can turn it back on from Your account in the portal.']],
+        'mfa_off_by_us' => ['Two-step sign-in was turned off for your client portal account', ['We turned off two-step sign-in for your client portal account, and took away any passkeys, so it asks only for your password now.', 'You can turn it back on, and add passkeys again, from Your account in the portal.']],
+        'passkey_added' => ['A passkey was added to your client portal account', ["A passkey was just added to your $company client portal account, from Your account - it signs you in without your password.", 'If that was you, there is nothing more to do. If it wasn\'t, change your password and remove the passkey from Your account.']],
+        'passkey_removed' => ['A passkey was removed from your client portal account', ["A passkey was just removed from your $company client portal account, from Your account - it no longer signs you in.", 'If that was you, there is nothing more to do.']],
     ];
     if (!isset($changes[$change])) {
         return false;
