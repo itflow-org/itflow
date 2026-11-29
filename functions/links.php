@@ -421,12 +421,13 @@ function linkRowHtml($to, $row, $client_id) {
  * buttons). Empty groups collapse to a single "Link a ..." line, so the card
  * says what can be linked without a wall of empty headings.
  *
- * $compact (the document page): a group is its heading and count, opening to
- * its rows - open already when there are five links or fewer in all. Linking
- * is the one Link button above them, so groups have none of their own and
- * empty ones aren't offered. $total is how many links there are.
+ * $compact (the document page and its quick look): a group is its heading and
+ * count, opening to its rows - open already when there are $open_up_to links
+ * or fewer in all (0, the quick look: always closed). Linking is the one Link
+ * button above them, so groups have none of their own and empty ones aren't
+ * offered. $total is how many links there are.
  */
-function linkGroupsHtml($from, $id, $client_id, $archived = false, $compact = false, &$total = null) {
+function linkGroupsHtml($from, $id, $client_id, $archived = false, $compact = false, &$total = null, $open_up_to = 5) {
     $id = intval($id);
     $groups = '';
     $empty = [];
@@ -454,7 +455,7 @@ function linkGroupsHtml($from, $id, $client_id, $archived = false, $compact = fa
         }
         $add = $can_edit ? linkPickerButton($from, $id, $to, 'Link', 'ms-auto small', 'fas fa-plus me-1', "Link {$entity['label']}") : '';
         if ($compact) {
-            $open = $total <= 5;
+            $open = $total <= $open_up_to;
             $collapse_id = 'linked-' . preg_replace('/[^a-z0-9_-]/i', '', "$from-$id-$to");
             $groups .= '<div class="itflow-link-group is-compact"><div class="itflow-link-group-head">'
                 . '<button type="button" class="itflow-link-group-toggle' . ($open ? '' : ' collapsed') . '" data-bs-toggle="collapse" data-bs-target="#' . $collapse_id . '" aria-expanded="' . ($open ? 'true' : 'false') . '" aria-controls="' . $collapse_id . '">'
