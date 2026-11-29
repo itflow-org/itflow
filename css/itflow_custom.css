@@ -5468,6 +5468,72 @@ tr:hover .itflow-files-rename,
     border-radius: var(--bs-border-radius-lg);
     overflow-wrap: anywhere;
 }
+/* A document written in Markdown, as it shows (functions/markdown.php markdownToHtml()) */
+.itflow-markdown img {
+    max-width: 100%;
+    height: auto;
+}
+.itflow-markdown pre {
+    padding: .75rem 1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background-color: var(--bs-tertiary-bg);
+    white-space: pre;
+    overflow-x: auto;
+    overflow-wrap: normal;
+}
+.itflow-markdown :not(pre) > code {
+    padding: .1rem .3rem;
+    border-radius: .25rem;
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-emphasis-color);
+}
+.itflow-markdown blockquote {
+    margin-left: 0;
+    padding: .25rem 0 .25rem 1rem;
+    border-left: .25rem solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+}
+.itflow-markdown blockquote > :last-child {
+    margin-bottom: 0;
+}
+.itflow-markdown li:has(> .itflow-task) {
+    list-style: none;
+    margin-left: -1.1rem;
+}
+.itflow-task {
+    display: inline-block;
+    width: 1.1rem;
+    color: var(--bs-secondary-color);
+}
+.itflow-task.is-done {
+    color: var(--bs-success);
+}
+/* ...and as it is written (agent/modals/document/document_form.php, js/document_markdown.js) */
+.itflow-markdown-tabs .nav-link {
+    padding: .35rem .8rem;
+    font-size: .875rem;
+}
+.itflow-markdown-input {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    border-top: 0;
+    font-size: .875rem;
+    line-height: 1.5;
+    tab-size: 4;
+    resize: vertical;
+}
+.itflow-markdown-preview {
+    padding: 1rem 1.25rem;
+    overflow: auto;
+}
+.itflow-markdown-help td {
+    padding: .3rem .6rem;
+    vertical-align: middle;
+}
+.itflow-markdown-help td:nth-child(even) {
+    color: var(--bs-secondary-color);
+}
 /* A client at a glance, on hovering its name (js/client_card.js) */
 .itflow-client-card-popover {
     --bs-popover-max-width: 20rem;

@@ -775,9 +775,9 @@ function filesZipFolderItems($client_id, $folder_id) {
 
 /**
  * Copy a document - for the same client or another one the agent can reach. The copy has the
- * content, summary, tags, template and review schedule; its pictures are copied with it, so it
- * keeps them if the original goes. It starts out of the client portal, linked to nothing, with
- * no history. Returns the new document's id.
+ * content (in Markdown, for one written in it), summary, tags, template and review schedule;
+ * its pictures are copied with it, so it keeps them if the original goes. It starts out of the
+ * client portal, linked to nothing, with no history. Returns the new document's id.
  */
 function documentCopy($document_id, $client_id, $folder_id, $name) {
     global $mysqli, $session_user_id;
@@ -801,13 +801,15 @@ function documentCopy($document_id, $client_id, $folder_id, $name) {
     $new_id = mysqli_insert_id($mysqli);
 
     $content = (string) $row['document_content'];
+    $markdown = $row['document_markdown'] ?? null; // written in Markdown, what it says as written
     $from = dirname(__DIR__) . "/uploads/documents/$document_id";
     if (is_dir($from)) {
         copyDirectory($from, dirname(__DIR__) . "/uploads/documents/$new_id");
         $content = str_replace("/uploads/documents/$document_id/", "/uploads/documents/$new_id/", $content);
+        $markdown = $markdown === null ? null : str_replace("/uploads/documents/$document_id/", "/uploads/documents/$new_id/", $markdown);
     }
     mysqli_query($mysqli, "UPDATE documents SET document_content = '" . mysqli_real_escape_string($mysqli, $content) . "',
-        document_content_raw = '" . escapeSql(documentContentRaw($name, $content)) . "' WHERE document_id = $new_id");
+        document_content_raw = '" . escapeSql(documentContentRaw($name, $content)) . "'" . documentMarkdownSet($markdown) . " WHERE document_id = $new_id");
 
     tagSetForRecord('document', $new_id, tagIdsForRecord('document', $document_id));
 

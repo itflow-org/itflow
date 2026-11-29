@@ -27,7 +27,7 @@ if (isset($_POST['document_content'])) {
 
 // Raw content (used for FULL INDEX searching)
 if (isset($_POST['document_content'])) {
-    $content_raw = escapeSql($_POST['document_name'] . $_POST['document_description'] . " " . str_replace("<", " <", $_POST['document_content']));
+    $content_raw = escapeSql(($_POST['document_name'] ?? '') . ($_POST['document_description'] ?? '') . " " . str_replace("<", " <", (string) $_POST['document_content']));
 } elseif (isset($document_row) && isset($document_row['document_content_raw'])) {
     $content_raw = mysqli_real_escape_string($mysqli, $document_row['document_content_raw']);
 } else {

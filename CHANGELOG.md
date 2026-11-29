@@ -6,7 +6,7 @@ This file documents all notable changes made to ITFlow.
 
 ### Upgrading to 26.12.3
 
-Update from Maintenance > Update as usual - this release has one database change (4.2.2), which adds a table for passkeys and a setting to turn them on or off. Nothing else is required: passkeys are on, and no one has one until they add it. A passkey is made for your ITFlow's address (the one in config.php) and only works there, over HTTPS - if you move ITFlow to a new address, everyone adds theirs again.
+Update from Maintenance > Update as usual - this release has two database changes: 4.2.2 adds a table for passkeys and a setting to turn them on or off, and 4.2.3 lets a document keep the Markdown it was written in. Nothing else is required: passkeys are on, and no one has one until they add it. A passkey is made for your ITFlow's address (the one in config.php) and only works there, over HTTPS - if you move ITFlow to a new address, everyone adds theirs again.
 
 ### New Features & Updates
 
@@ -15,6 +15,13 @@ Update from Maintenance > Update as usual - this release has one database change
 - Passkeys and credentials: a passkey that supports it (most current ones do) also opens an agent's credentials when they sign in with it. One that doesn't still signs them in, but usernames, passwords and 2FA codes are locked - the first one they open asks for their password, once, until they sign out. Each passkey in Your account > Security says which kind it is.
 - Admin > Settings > Security has a Passkeys switch, on. Off, passkeys already added are kept but don't sign anyone in until it's on again.
 - Resetting an agent's MFA (Admin > Users) or turning off a contact's two-step sign-in also removes their passkeys, for a lost or replaced device, and so do archiving an agent and resetting every agent's password. Agents and contacts are emailed when a passkey is added to or removed from their account, failed passkey sign-ins count towards the same lockout as passwords, and both show in the sign-in log.
+- Documents in Markdown: a document can be written in Markdown instead of the rich text editor - pick Markdown above the editor in New Document or Edit, write in the box, and Preview shows how it will look. Headings, lists, checklists, tables, code, quotes and links all work, and a picture pasted or dropped into the box is added to the document. Switching between Markdown and rich text converts what is already written, either way; switching to Markdown says when some formatting, such as colours or merged table cells, stays as HTML in it. New Document starts in whichever you used last.
+- Markdown files: the menu beside Upload on a client's Files has Import Markdown Files, which makes a document from each .md file picked, named by the heading it starts with or its file name. A document's page has a Markdown button beside PDF, which downloads it as a .md file - rich text documents too.
+- Markdown pasted into a document's rich text editor - copied from GitHub, VS Code, Obsidian or an AI chat - goes in as formatting. Ctrl+Shift+V pastes it as it is.
+
+### Bug Fixes
+
+- Documents created or edited through the API no longer get extra backslashes added before quotes and line breaks, and changing only a document's name through the API no longer changes what it says.
 
 ### Developer Updates
 
@@ -24,6 +31,9 @@ Update from Maintenance > Update as usual - this release has one database change
 - A locked vault: vaultLocked() and vaultUnlock(), with get_credential_via_id and get_totp_token_via_id in agent/ajax.php answering {locked}, and js/credentials.js opening the Unlock window (includes/footer.php). New calls: passkey_create_options and vault_unlock in agent/ajax.php; add_your_passkey and delete_your_passkey for agents; passkey_create_options, portal_passkey_add and portal_passkey_remove in client/post.php. The password checks for adding a passkey and unlocking are limited to five wrong ones in ten minutes per account (Password Failed).
 - $_SESSION['signed_in_with'] ('passkey' or 'password') lets includes/load_user_session.php and client/includes/check_login.php leave MFA enforcement out for a passkey sign-in.
 - generateUserSessionKey() reads config.php by its own path, so it works from agent/ as well as the root folder.
+- Database 4.2.3: documents.document_markdown and document_versions.document_version_markdown (longtext, NULL for rich text). A Markdown document's document_content is still the HTML every page shows, rendered from it on each save, so readers are unchanged; documentMarkdownReady(), documentMarkdownSql() and documentMarkdownSet() keep the writers working before the update.
+- functions/markdown.php: markdownToHtml() (league/commonmark 2.10 GitHubFlavoredMarkdownConverter, raw HTML allowed and then passed through documentHtmlPurify(), task boxes drawn as spans, tables given the app's table classes, all in div.itflow-markdown), htmlToMarkdown() (league/html-to-markdown 5.2 with tables; tables with merged cells and sized pictures kept as HTML), markdownSaveImages(), markdownImportSplit() (front matter title, leading heading) and documentMarkdownFile(). Both libraries and their dependencies (league/config, dflydev/dot-access-data, nette/schema, nette/utils, psr/event-dispatcher) are in libs/vendor through libs/composer.json.
+- agent/ajax.php markdown_to_html and html_to_markdown back js/document_markdown.js (loaded in includes/footer.php): the form's Rich text / Markdown switch, Write / Preview, pasted pictures held as pasted:N until Preview or Save, the remembered format for New Document, and the Markdown paste handler for .tinymce and .tinymce-page editors. New handlers export_document_markdown and import_markdown_documents in agent/post/document.php; versions, version restore, documentCopy() and the API's document create and update carry the Markdown (document_markdown in the API), and the API's create and update escape each value once.
 
 ## [26.12.2]
 

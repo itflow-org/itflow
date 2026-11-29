@@ -17,6 +17,7 @@ require_once __DIR__ . '/functions/format.php';
 require_once __DIR__ . '/functions/request.php';
 require_once __DIR__ . '/functions/files.php';
 require_once __DIR__ . '/functions/text_diff.php';
+require_once __DIR__ . '/functions/markdown.php';
 require_once __DIR__ . '/functions/domain.php';
 require_once __DIR__ . '/functions/certificate.php';
 require_once __DIR__ . '/functions/network.php';

@@ -74,6 +74,7 @@
 <script src="<?= staticFileUrl('/libs/flatpickr/js/flatpickr.min.js') ?>"></script>
 <script src="<?= staticFileUrl('/libs/tinymce/tinymce.min.js') ?>" referrerpolicy="origin"></script>
 <script src="<?= staticFileUrl('/js/tinymce_defaults.js') ?>"></script>
+<script src="<?= staticFileUrl('/js/document_markdown.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/keepalive.js') ?>"></script>
 <script src="<?= staticFileUrl('/libs/intl-tel-input/js/intlTelInputWithUtils.min.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/phone_inputs.js') ?>"></script>

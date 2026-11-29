@@ -60,6 +60,25 @@ if (isset($_POST['vault_unlock'])) {
 }
 
 /*
+ * Markdown for a document's editors (js/document_markdown.js, functions/markdown.php): Markdown as
+ * the HTML it shows as - its Preview, switching it to the rich text editor, and Markdown pasted
+ * into that editor - and the rich text editor's HTML as Markdown, switching the other way.
+ * Changes nothing; answers {html}, or {markdown, kept, dropped}.
+ */
+if (isset($_GET['markdown_to_html']) || isset($_GET['html_to_markdown'])) {
+    header('Content-Type: application/json');
+    $text = (string) ($_POST[isset($_GET['markdown_to_html']) ? 'markdown' : 'html'] ?? '');
+    if (strlen($text) > 16 * 1024 * 1024) {
+        exit(json_encode(['error' => 'That is too long to convert - over 16 MB.']));
+    }
+    if (isset($_GET['markdown_to_html'])) {
+        exit(json_encode(['html' => markdownToHtml($text)]));
+    }
+    $markdown = htmlToMarkdown($text, $markdown_notes);
+    exit(json_encode(['markdown' => $markdown, 'kept' => $markdown_notes['kept'], 'dropped' => $markdown_notes['dropped']]));
+}
+
+/*
  * The host in a New / Edit Certificate form, checked when asked: connect,
  * take the certificate it serves and say what it is - OK, for another name,
  * untrusted, expired, or nothing answering - with what will be saved, the
