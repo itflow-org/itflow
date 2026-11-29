@@ -716,12 +716,13 @@ function itflowInit() {
                 icon: 'permanent-pen',
                 tooltip: 'Redact Text',
                 onAction: function() {
+                    // Text, or a picture on its own - a saved one's file goes when the reply is saved (functions/ticket_pictures.php)
                     var selectedText = editor.selection.getContent({ format: 'text' });
-                    if (selectedText) {
+                    if (selectedText.trim() || /<img\b/i.test(editor.selection.getContent())) {
                         var newContent = '<span style="font-weight: bold; color: red;">[REDACTED]</span>';
                         editor.selection.setContent(newContent);
                     } else {
-                        itflowToast('Select the text to redact first', 'warning');
+                        itflowToast('Select the text or picture to redact first', 'warning');
                     }
                 }
             });
@@ -772,12 +773,13 @@ function itflowInit() {
                 tooltip: 'Redact',
                 text: 'REDACT',
                 onAction: function() {
+                    // Text, or a picture on its own - a saved one's file goes when the reply is saved (functions/ticket_pictures.php)
                     var selectedText = editor.selection.getContent({ format: 'text' });
-                    if (selectedText) {
+                    if (selectedText.trim() || /<img\b/i.test(editor.selection.getContent())) {
                         var newContent = '<span style="font-weight: bold; color: red;">[REDACTED]</span>';
                         editor.selection.setContent(newContent);
                     } else {
-                        itflowToast('Select the text to redact first', 'warning');
+                        itflowToast('Select the text or picture to redact first', 'warning');
                     }
                 }
             });

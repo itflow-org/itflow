@@ -22,12 +22,13 @@ Update from Maintenance > Update as usual - this release has three database chan
 - A document's page is easier to read: headings in proportion to the text with room between sections, and tables, code and quotes that look part of it. Under its name are its folder, its template, Markdown when it's written in it, and its review - due, or when it's next due - whose menu has Mark Reviewed and how often. The buttons are Edit, Share and Export (PDF, Markdown or Print), with the rest in the ⋮ menu, now including Template. Beside it, Contents marks the section you're reading, and Linked, Versions and History are tabs of one card: Linked shows each kind of record with its count, opening to the list.
 - Pictures in tickets are kept as files: a screenshot pasted or dropped into a ticket, a reply or a note - by your team, in the client portal or through the API - and the pictures in a client's email are kept with the ticket as files instead of inside its text. A ticket full of screenshots opens quickly, and so do the tickets list and the client portal. Pictures show where they were put and stay out of the ticket's list of files, and emails carry them as before.
 - Pictures already inside tickets move to files in the background - the new Ticket Pictures job in Maintenance > Cron does a batch every minute until every ticket is done, then keeps an eye on new ones.
-- Taking a picture out of a reply or the ticket's details when editing it, or redacting it, deletes it - it no longer opens from an old link.
+- Taking a picture out of a reply or the ticket's details when editing it, or redacting it, deletes it - it no longer opens from an old link. Redact now takes a picture selected on its own, as well as text.
 - A picture from an internal note put in a reply the client sees, or from a ticket merged into another, is copied, so it shows for the client and stays when the other is deleted.
 
 ### Bug Fixes
 
 - Documents created or edited through the API no longer get extra backslashes added before quotes and line breaks, and changing only a document's name through the API no longer changes what it says.
+- Deleting a client deletes its tickets' attachments and pictures, files and all, and their tasks, watchers and history, instead of leaving them behind.
 
 ### Developer Updates
 
@@ -46,6 +47,7 @@ Update from Maintenance > Update as usual - this release has three database chan
 - functions/ticket_pictures.php: ticketPicturesSaveText() (ticketPicturesSaveTicket() / ticketPicturesSaveReply()) makes data: pictures in a ticket's details or a reply its files under uploads/tickets/<id>/, as ticket_attachments rows with ticket_attachment_inline = 1, and points the <img> at /agent/ticket_attachment.php?attachment_id=N&action=view - with 'adopt' it copies pictures of another reply or ticket of the same client (merges: any), with 'prune' it deletes the text's pictures it no longer shows. It keeps the row's updated time. Called after the saves in agent/post/ticket.php (new ticket, edit, reply, edit reply, redact, bulk reply, bulk asset tickets, split), ticketMergeInto(), client/post.php (new ticket, reply), cron/ticket_email_parser.php and the API's tickets and ticket_replies create and update; anything else is picked up by the sweep.
 - ticketPicturesHtml() points the pictures at /client/ticket_attachment.php in the portal, /guest/guest_ticket_attachment.php on the guest page and at the files in a client export; ticketPicturesAsData() puts a ticket's pictures back as data for an email and the task approval page. emailQueue() takes opts ticket_id (the pictures the client can see), and ticketAgentEmailContent() sets $email['ticket_pictures'] for agents' emails (internal notes' too), which emailInlineImages() turns into inline cid: pictures as before. ticketAttachmentsListedSql() keeps inline pictures out of the attachment lists; opening one isn't audit logged.
 - New cron job ticket_pictures (cron/ticket_pictures.php, every minute): ticketPicturesSweep() goes through tickets then replies whose text has data:image/, 500 ids at a time, for up to 25 seconds a run.
+- A picture that can't be saved - the folder not writable, the attachment row not going in - stays as data in the text; ticketPicturesFailed() counts them, ticketPicturesSweep() carries on past a ticket or reply that fails, and the Ticket Pictures job logs a warning (Cron-Ticket-Pictures) when there were any. bulk_add_client_ticket keeps its pictures as files straight away; deleting a client deletes its tickets with ticketDeleteForGood().
 
 ## [26.12.2]
 

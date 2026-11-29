@@ -38,3 +38,7 @@ if ($swept === null) {
 if ($swept['texts']) {
     echo "Ticket pictures: {$swept['moved']} moved into files, in {$swept['texts']} tickets and replies" . ($swept['behind'] ? ' - more next run' : '') . "\n";
 }
+// Pictures it couldn't save stay as they were, in the text - said once a run, for whoever looks into why
+if ($swept['failed']) {
+    logApp("Cron-Ticket-Pictures", "warning", "{$swept['failed']} picture(s) in tickets couldn't be saved as files and were left in the text - check that uploads/tickets is writable by the user cron runs as.");
+}
