@@ -126,8 +126,10 @@ if (isset($_POST['add_ticket'])) {
     $ticket_id = mysqli_insert_id($mysqli);
     applyTicketSla($ticket_id);
 
-    // Screenshots and files sent with it belong to the ticket itself
+    // Screenshots and files sent with it belong to the ticket itself - pictures pasted into it too,
+    // as its files rather than inside its text (functions/ticket_pictures.php)
     saveTicketAttachments($ticket_id, null, 'file');
+    ticketPicturesSaveTicket($ticket_id);
 
     // The new-ticket address (Admin > Ticket), when there is one
     ticketMailNewTicketAddress($ticket_id, 'portal');
@@ -213,6 +215,9 @@ if (isset($_POST['add_ticket_comment'])) {
         mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$comment', ticket_reply_type = 'Client', ticket_reply_by = $session_contact_id, ticket_reply_ticket_id = $ticket_id");
 
         $ticket_reply_id = mysqli_insert_id($mysqli);
+
+        // Pictures pasted into it kept as the ticket's files, not inside the reply (functions/ticket_pictures.php)
+        ticketPicturesSaveReply($ticket_reply_id);
 
         // Update Ticket Last Response Field & set ticket to open as client has replied
         $original_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_status FROM tickets WHERE ticket_id = $ticket_id LIMIT 1"));

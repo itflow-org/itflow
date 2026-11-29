@@ -386,6 +386,8 @@ function ticketMergeInto($child, $parent, $comment, $move_replies = false) {
     setTicketResolutionSlaMet($ticket_id);
 
     mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = 'Ticket $child_reference was merged into this ticket with comment: $comment.<br><br><b>$child_subject</b><br>$child_details', ticket_reply_time_worked = '00:00:00', ticket_reply_type = 'Internal', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $parent_id");
+    // The merged ticket's pictures copied with its details, so they stay with this one (functions/ticket_pictures.php)
+    ticketPicturesSaveReply(mysqli_insert_id($mysqli), ['adopt' => 'any']);
     mysqli_query($mysqli, "UPDATE tickets SET ticket_updated_at = NOW() WHERE ticket_id = $parent_id");
 
     // Its tags go with it - not archived ones, which aren't put on more tickets
@@ -711,7 +713,7 @@ function ticketMailSend($ticket_id, $subject, array $email, array $opts = []) {
         }
     }
     return count(emailQueue($recipients, $subject, $email, ['from' => ticketEmailFrom(), 'attachments' => $opts['attachments'] ?? [], 'cal_str' => $opts['cal_str'] ?? '',
-        'ticket_reply_id' => intval($opts['ticket_reply_id'] ?? 0)]));
+        'ticket_reply_id' => intval($opts['ticket_reply_id'] ?? 0), 'ticket_id' => intval($ticket_id)]));
 }
 
 /** Whether a ticket's contact gets an email of this $kind - no 'created' or 'closed' email for one who asked for replies only. */
@@ -785,7 +787,7 @@ function ticketMailColleaguesNew($ticket_id) {
             'button' => ['label' => $colleague['portal'] ? 'View it in the portal' : 'View the ticket', 'url' => $url],
             'contact' => ticketEmailContactLine(),
             'office' => officeTicketFoot($ticket),
-        ], ['from' => ticketEmailFrom()]));
+        ], ['from' => ticketEmailFrom(), 'ticket_id' => $ticket_id]));
     }
     return $sent;
 }
@@ -974,6 +976,8 @@ function ticketAgentEmailContent(array $row, $kind, array $opts = []) {
         'kind' => 'Ticket', 'tone' => 'primary', 'title' => $subject, 'preview' => "$reference - $subject",
         'summary' => ['Client' => $client, 'Ticket' => $reference, 'Priority' => (string) $row['ticket_priority'], 'Status' => (string) ($row['ticket_status_name'] ?? '')],
         'button' => ['label' => 'Open in ITFlow', 'url' => ticketAgentUrl($row)],
+        // Its pictures go in, an internal note's too - it is for agents (emailQueue())
+        'ticket_pictures' => ['id' => intval($row['ticket_id'] ?? 0), 'internal' => true],
     ];
     if ($kind === 'new') {
         $how = ['portal' => ' in the client portal', 'email' => ' by email', 'text' => ' by text', 'api' => ' through the API', 'scheduled' => ', as scheduled', 'rmm' => ' by an RMM alert', 'managed' => ' by a problem on a managed instance'][$opts['how'] ?? ''] ?? '';

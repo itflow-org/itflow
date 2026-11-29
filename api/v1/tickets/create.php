@@ -145,6 +145,9 @@ if (!empty($subject) && $client_exists) {
             ticketTemplateFinish($insert_id, $template['ticket_template_id'], true, true, $fill_in_answers, "Raised by the API ($api_key_name) from template " . $template['ticket_template_name']);
         }
 
+        // Pictures in its details as data kept as its files (functions/ticket_pictures.php)
+        ticketPicturesSaveTicket($insert_id);
+
         // Part of a project
         $project = $ticket_project_id ? projectRow($ticket_project_id) : null;
         if ($project) {

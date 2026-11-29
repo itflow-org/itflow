@@ -85,6 +85,8 @@ $closed = !empty($ticket['ticket_closed_at']);
 $open = !$resolved && !$closed;
 $url_key = (string) $ticket['ticket_url_key'];
 $query = "ticket_id=$ticket_id&amp;url_key=" . rawurlencode($url_key);
+// The pictures in its text, from this page's own address for them (functions/ticket_pictures.php)
+$picture_ticket = ['ticket_id' => $ticket_id, 'ticket_url_key' => $url_key];
 $page_title = escapeHtml("Ticket $number");
 
 // Replying: by email when the ticket mailbox is read (Admin > Mail), with the number in the subject so it lands on
@@ -112,7 +114,7 @@ if ($open) {
 $attachments = [];
 $sql = mysqli_query($mysqli, "SELECT ticket_attachment_id, ticket_attachment_name, ticket_attachment_reply_id FROM ticket_attachments
     LEFT JOIN ticket_replies ON ticket_reply_id = ticket_attachment_reply_id
-    WHERE ticket_attachment_ticket_id = $ticket_id AND ticket_attachment_name != 'Original-parsed-email.eml'
+    WHERE ticket_attachment_ticket_id = $ticket_id AND ticket_attachment_name != 'Original-parsed-email.eml'" . ticketAttachmentsListedSql() . "
     AND (ticket_attachment_reply_id IS NULL OR (ticket_reply_type != 'Internal' AND ticket_reply_archived_at IS NULL))
     ORDER BY ticket_attachment_id ASC");
 while ($row = mysqli_fetch_assoc($sql)) {
@@ -240,7 +242,7 @@ $urgent = $open && $company_phone !== '' && in_array($ticket['ticket_priority'],
         <?php } ?>
 
         <div class="itflow-portal-thread mb-4">
-            <?= guestTicketMessageHtml($requester ?: 'Request', $requester_photo, $ticket['ticket_created_at'], $purifier->purify($ticket['ticket_details']),
+            <?= guestTicketMessageHtml($requester ?: 'Request', $requester_photo, $ticket['ticket_created_at'], $purifier->purify(ticketPicturesHtml($ticket['ticket_details'], 'guest', $picture_ticket)),
                 $attachments[0] ?? [], true, $query) ?>
 
             <?php while ($reply = mysqli_fetch_assoc($replies)) {
@@ -257,7 +259,7 @@ $urgent = $open && $company_phone !== '' && in_array($ticket['ticket_priority'],
                     $name = (string) ($reply['user_name'] ?: $session_company_name);
                     $photo = $reply['user_avatar'] ? '/uploads/users/' . intval($reply['user_id']) . '/' . $reply['user_avatar'] : '';
                 }
-                echo guestTicketMessageHtml($name, $photo, $reply['ticket_reply_created_at'], $purifier->purify($reply['ticket_reply']),
+                echo guestTicketMessageHtml($name, $photo, $reply['ticket_reply_created_at'], $purifier->purify(ticketPicturesHtml($reply['ticket_reply'], 'guest', $picture_ticket)),
                     $attachments[intval($reply['ticket_reply_id'])] ?? [], $client_reply, $query);
             } ?>
         </div>

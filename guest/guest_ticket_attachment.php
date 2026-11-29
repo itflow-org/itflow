@@ -28,7 +28,7 @@ $ticket = ticketByGuestKey($_GET['ticket_id'] ?? 0, $_GET['url_key'] ?? '');
 $ticket_id = $ticket ? intval($ticket['ticket_id']) : 0;
 $attachment_id = intval($_GET['attachment_id'] ?? 0);
 
-$row = $ticket_id && $attachment_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_attachment_name, ticket_attachment_reference_name FROM ticket_attachments
+$row = $ticket_id && $attachment_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_attachment_name, ticket_attachment_reference_name" . (ticketPicturesReady() ? ', ticket_attachment_inline' : '') . " FROM ticket_attachments
     LEFT JOIN ticket_replies ON ticket_reply_id = ticket_attachment_reply_id
     WHERE ticket_attachment_id = $attachment_id AND ticket_attachment_ticket_id = $ticket_id AND ticket_attachment_name != 'Original-parsed-email.eml'
     AND (ticket_attachment_reply_id IS NULL OR (ticket_reply_type != 'Internal' AND ticket_reply_archived_at IS NULL))
@@ -51,7 +51,10 @@ $inline = ($_GET['action'] ?? '') === 'view' && in_array($mime, getInlineViewabl
 $name = str_replace(['"', "\r", "\n"], '', basename((string) $row['ticket_attachment_name']));
 $ascii = preg_replace('/[^\x20-\x7E]/', '_', $name);
 
-logAudit("Ticket", "Download", "Guest " . ($inline ? 'viewed' : 'downloaded') . " ticket attachment " . escapeSql($name) . " on " . escapeSql(ticketReference($ticket)) . " via its guest link", intval($ticket['ticket_client_id']), $ticket_id);
+// Not a picture in the ticket's text, which opening the page shows (functions/ticket_pictures.php)
+if (!ticketAttachmentIsPicture($row)) {
+    logAudit("Ticket", "Download", "Guest " . ($inline ? 'viewed' : 'downloaded') . " ticket attachment " . escapeSql($name) . " on " . escapeSql(ticketReference($ticket)) . " via its guest link", intval($ticket['ticket_client_id']), $ticket_id);
+}
 
 header("Content-Type: $mime");
 header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . $ascii . '"; filename*=UTF-8\'\'' . rawurlencode($name));

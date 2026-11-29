@@ -165,6 +165,15 @@ function cronJobRegistry(): array
             'interval_minutes' => 15,
         ],
         [
+            'name' => 'ticket_pictures',
+            'label' => 'Ticket Pictures',
+            'icon' => 'fa-image',
+            'script' => 'ticket_pictures.php',
+            'description' => 'Moves pictures still kept inside tickets\' text - from before the update, or put there by a recurring ticket or a template - into each ticket\'s files, a batch each run, so long tickets open quickly. Once it has been through every ticket it only looks at new ones.',
+            'schedule' => 'Interval',
+            'interval_minutes' => 1,
+        ],
+        [
             'name' => 'domain_refresher',
             'label' => 'Domain Refresher',
             'icon' => 'fa-globe',

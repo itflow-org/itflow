@@ -99,8 +99,8 @@ if ((isset($_SERVER['HTTP_IF_NONE_MATCH']) && trim($_SERVER['HTTP_IF_NONE_MATCH'
     exit;
 }
 
-// Audit log - skip thumbnail loads
-if (!$thumb) {
+// Audit log - skip thumbnail loads, and a picture in the ticket's text, which opening the ticket shows (functions/ticket_pictures.php)
+if (!$thumb && !ticketAttachmentIsPicture($row)) {
     logAudit("Ticket", "Download", "$session_name viewed ticket attachment $attachment_name_escaped", $client_id);
 }
 

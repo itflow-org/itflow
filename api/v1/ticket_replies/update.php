@@ -65,6 +65,9 @@ if (!empty($ticket_reply_id)) {
             // A reply saved as it was still counts as edited
             $update_count = max(1, mysqli_affected_rows($mysqli));
 
+            // Pictures in it as data kept as the ticket's files, and any taken out deleted (functions/ticket_pictures.php)
+            ticketPicturesSaveReply($ticket_reply_id, ['prune' => true]);
+
             // Only the agents it mentions now that it didn't before are told
             $told = ticketMentionsTell($ticket_reply_row, $ticket_reply_id, $reply_html, ticketMentionsSync($ticket_reply_id, $mentioned));
             if ($told) {

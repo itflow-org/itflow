@@ -1767,6 +1767,8 @@ function clientExportArchive($client_id, $options, &$error = '') {
         foreach ($rows['tickets'] as $i => $ticket) {
             $path = clientExportUniquePath('tickets', clientExportSafeName($ticket['number'] . ' - ' . $ticket['subject']) . '.html', $used);
             $files_html = '';
+            // The pictures in its text, pointed at where they are in the export (functions/ticket_pictures.php)
+            $pictures = [];
             foreach ($attachments[$ticket['id']] ?? [] as $attachment) {
                 $dir = realpath(__DIR__ . '/../uploads/tickets/' . $ticket['id']);
                 $source = $dir ? realpath($dir . '/' . basename((string) $attachment['ticket_attachment_reference_name'])) : false;
@@ -1775,7 +1777,12 @@ function clientExportArchive($client_id, $options, &$error = '') {
                     continue;
                 }
                 $target = clientExportUniquePath('tickets/attachments/' . clientExportSafeName($ticket['number']), clientExportSafeName($attachment['ticket_attachment_name']), $used);
-                if ($add_file($target, $source)) {
+                if (!$add_file($target, $source)) {
+                    continue;
+                }
+                if (ticketAttachmentIsPicture($attachment)) {
+                    $pictures[intval($attachment['ticket_attachment_id'])] = '../' . $target;
+                } else {
                     $files_html .= '<li><a href="../' . escapeHtml($target) . '">' . escapeHtml($attachment['ticket_attachment_name']) . '</a></li>';
                 }
             }
@@ -1804,13 +1811,13 @@ function clientExportArchive($client_id, $options, &$error = '') {
                 $label = $type === 'Internal' ? 'Internal note' : ($type === 'Client' ? 'Client' : 'Reply');
                 $thread .= '<div class="reply ' . $class . '"><div class="small muted"><strong>' . escapeHtml($by ?: 'Unknown') . '</strong> · ' . escapeHtml($label)
                     . ' · ' . escapeHtml(date('M j, Y g:i A', strtotime($reply['ticket_reply_created_at']))) . ($worked !== '' ? ' · ' . escapeHtml($worked) . ' worked' : '')
-                    . '</div><div class="content">' . documentHtmlPurify($reply['ticket_reply']) . '</div></div>';
+                    . '</div><div class="content">' . documentHtmlPurify(ticketPicturesHtml($reply['ticket_reply'], $pictures)) . '</div></div>';
             }
             $add_string($path, clientExportHtmlPage($ticket['number'] . ' - ' . $ticket['subject'],
                 '<div class="card"><div class="muted small">' . escapeHtml($ticket['number']) . ($ticket['archived'] !== '' ? ' · Archived' : '') . '</div>'
                 . '<h1>' . escapeHtml($ticket['subject']) . '</h1><div>' . $badges . '</div></div>'
                 . '<div class="card">' . $facts_html . '</div>'
-                . '<div class="card"><h3 style="margin-top:0">Details</h3><div class="content">' . documentHtmlPurify($details) . '</div></div>'
+                . '<div class="card"><h3 style="margin-top:0">Details</h3><div class="content">' . documentHtmlPurify(ticketPicturesHtml($details, $pictures)) . '</div></div>'
                 . ($thread !== '' ? '<div class="card"><h3 style="margin-top:0">Conversation</h3>' . $thread . '</div>' : '')
                 . ($files_html !== '' ? '<div class="card"><h3 style="margin-top:0">Attachments</h3><ul>' . $files_html . '</ul></div>' : ''), '../'));
             $rows['tickets'][$i]['path'] = $path;

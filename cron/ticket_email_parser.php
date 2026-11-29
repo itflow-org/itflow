@@ -69,7 +69,7 @@ $allowed_extensions = array('jpg', 'jpeg', 'gif', 'png', 'webp', 'pdf', 'txt', '
 // Processing limits
 $max_emails_per_run = 50;          // Cap per cron run to bound memory usage (cron catches up on the next run)
 $max_attachment_bytes = 15728640;  // 15 MB - larger attachments are skipped & logged
-$max_inline_embed_bytes = 2097152; // 2 MB - larger inline images are saved as regular attachments instead of base64-embedded in the ticket body
+$max_inline_embed_bytes = 2097152; // 2 MB - larger inline images are saved as regular attachments instead of shown in the ticket's text (kept as its files - functions/ticket_pictures.php)
 
 /** ------------------------------------------------------------------
  * Ticket / Reply helpers (unchanged)
@@ -113,6 +113,9 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
     mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = '$ticket_prefix_esc', ticket_number = $ticket_number, ticket_source = 'Email', ticket_subject = '$subject', ticket_details = '$message_esc', ticket_priority = 'Medium', ticket_status = 1, ticket_billable = $config_ticket_default_billable, ticket_created_by = 0, ticket_contact_id = $contact_id, ticket_url_key = '$url_key', ticket_client_id = $client_id");
     $id = mysqli_insert_id($mysqli);
     applyTicketSla($id);
+
+    // The email's pictures kept as the ticket's files, not inside its text (functions/ticket_pictures.php)
+    ticketPicturesSaveTicket($id);
 
     // Logging
     logAudit("Ticket", "Create", "Email parser: Client contact $contact_email_esc created ticket $ticket_prefix_esc$ticket_number ($subject) ($id)", $client_id, $id);
@@ -278,6 +281,9 @@ function addReply($from_email, $date, $subject, $ticket_number, $message, $attac
 
         mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$message_esc', ticket_reply_type = '$ticket_reply_type', ticket_reply_time_worked = '00:00:00', ticket_reply_by = $ticket_reply_contact, ticket_reply_ticket_id = $ticket_id");
         $reply_id = mysqli_insert_id($mysqli);
+
+        // The email's pictures kept as the ticket's files, not inside the reply (functions/ticket_pictures.php)
+        ticketPicturesSaveReply($reply_id);
 
         $ticket_dir = "../uploads/tickets/" . $ticket_id . "/";
         mkdirMissing($ticket_dir);
@@ -739,7 +745,8 @@ foreach ($messages as $message) {
                 continue;
             }
 
-            // Embed small inline images as data URIs; oversized inline images fall through and are saved as regular attachments
+            // Embed small inline images as data URIs - made the ticket's files once the reply or ticket is saved
+            // (ticketPicturesSaveReply()); oversized inline images fall through and are saved as regular attachments
             $is_inline = false;
             if ($dispo === 'inline' && $cid && $content !== '' && $size <= $max_inline_embed_bytes) {
                 $cid_trim  = trim($cid, '<>');

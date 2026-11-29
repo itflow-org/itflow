@@ -409,11 +409,16 @@ function emailReplyHasText($html) {
  * shows no picture carried as data, and the queue keeps each picture once rather than a copy in
  * every email. [html, [['path', 'name', 'cid'], ...]]. A tag at a time, as a scan through a
  * large picture's data runs out of PCRE's backtracking (emailMessageHtml()); a picture that isn't
- * one, or can't be saved, stays as it was.
+ * one, or can't be saved, stays as it was. With $ticket ['id' => ticket id, 'internal' => bool]
+ * the ticket's own pictures, kept as its files, go in too (ticketPicturesAsData()) - only those
+ * its client can see, unless 'internal' (an email to agents).
  */
-function emailInlineImages($html) {
+function emailInlineImages($html, array $ticket = []) {
     $images = [];
     $html = (string) $html;
+    if (!empty($ticket['id'])) {
+        $html = ticketPicturesAsData($html, intval($ticket['id']), !empty($ticket['internal']));
+    }
     if (stripos($html, 'data:image/') === false) {
         return [$html, []];
     }
@@ -463,6 +468,10 @@ function emailInlineImages($html) {
  *   sensitive    it carries a link or code that opens something - a shared login, an
  *                invite, a password link, a signing or approval link - so the mail queue
  *                clears what it said once it has gone (email_queue.email_sensitive)
+ *   ticket_id    the ticket its message comes from - the pictures the ticket's client can
+ *                see go in it (emailInlineImages()). An email to agents built by
+ *                ticketAgentEmailContent() says its own ticket, in $email['ticket_pictures'],
+ *                and has an internal note's pictures too
  * Who it was queued to, "Name (email)". Nothing is queued without mail set up.
  */
 function emailQueue(array $recipients, $subject, array $email, array $opts = []) {
@@ -473,6 +482,9 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
     $from = $opts['from'] ?? emailFrom();
     $queued_at = !empty($opts['queued_at']) && strtotime((string) $opts['queued_at']) ? date('Y-m-d H:i:s', strtotime((string) $opts['queued_at'])) : '';
     $attachments = array_values(array_filter((array) ($opts['attachments'] ?? [])));
+    // The ticket whose pictures its message may carry (functions/ticket_pictures.php)
+    $pictures = !empty($opts['ticket_id']) ? ['id' => intval($opts['ticket_id']), 'internal' => false] : (array) ($email['ticket_pictures'] ?? []);
+    unset($email['ticket_pictures']);
     $data = [];
     $sent = [];
     foreach ($recipients as $recipient) {
@@ -491,7 +503,7 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
             continue;
         }
         // Its pictures attached inline, not carried as data
-        [$html, $images] = emailInlineImages($html);
+        [$html, $images] = emailInlineImages($html, $pictures);
         $data[] = [
             'from' => mysqli_real_escape_string($mysqli, (string) $from['email']),
             'from_name' => mysqli_real_escape_string($mysqli, (string) $from['name']),

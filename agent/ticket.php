@@ -300,7 +300,7 @@ if (isset($_GET['ticket_id'])) {
         $sql_all_attachments = mysqli_query(
             $mysqli,
             "SELECT ticket_attachment_id, ticket_attachment_name, ticket_attachment_reply_id
-            FROM ticket_attachments WHERE ticket_attachment_ticket_id = $ticket_id"
+            FROM ticket_attachments WHERE ticket_attachment_ticket_id = $ticket_id" . ticketAttachmentsListedSql()
         );
         while ($attachment_row = mysqli_fetch_assoc($sql_all_attachments)) {
             $attachment_reply_id = intval($attachment_row['ticket_attachment_reply_id']);

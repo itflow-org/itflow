@@ -38,7 +38,7 @@ $approval_id = intval($_GET['task_approval_id']);
 $url_key = escapeSql($_GET['url_key']);
 
 $task_row = mysqli_fetch_assoc(mysqli_query($mysqli,
-    "SELECT approval_status, task_id, task_name, ticket_details,
+    "SELECT approval_status, task_id, task_name, ticket_id, ticket_details,
         ticket_number, ticket_prefix, ticket_priority, ticket_status_name, ticket_subject FROM task_approvals
         LEFT JOIN tasks ON approval_task_id = task_id
         LEFT JOIN tickets on task_ticket_id = ticket_id
@@ -64,7 +64,8 @@ $ticket_number = intval($task_row['ticket_number']);
 $ticket_status = escapeHtml($task_row['ticket_status_name']);
 $ticket_priority = escapeHtml($task_row['ticket_priority']);
 $ticket_subject = escapeHtml($task_row['ticket_subject']);
-$ticket_details = $purifier->purify($task_row['ticket_details']);
+// Its pictures in it - this page gives no way to the ticket's own (functions/ticket_pictures.php)
+$ticket_details = $purifier->purify(ticketPicturesAsData($task_row['ticket_details'], intval($task_row['ticket_id'])));
 
 // Same priority colours the agent ticket list uses, so a ticket reads the same
 // to the client as it does to the tech looking at it

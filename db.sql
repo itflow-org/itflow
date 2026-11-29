@@ -4186,6 +4186,8 @@ CREATE TABLE `settings` (
   `config_log_forward_audit` tinyint(1) NOT NULL DEFAULT 1,
   `config_log_forward_app_level` varchar(10) NOT NULL DEFAULT 'warning',
   `config_log_forward_tls_verify` tinyint(1) NOT NULL DEFAULT 1,
+  `config_ticket_pictures_ticket_id` int(11) NOT NULL DEFAULT 0,
+  `config_ticket_pictures_reply_id` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`company_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -4764,6 +4766,7 @@ CREATE TABLE `ticket_attachments` (
   `ticket_attachment_created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `ticket_attachment_ticket_id` int(11) NOT NULL,
   `ticket_attachment_reply_id` int(11) DEFAULT NULL,
+  `ticket_attachment_inline` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`ticket_attachment_id`),
   KEY `ticket_attachment_reply_id` (`ticket_attachment_reply_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

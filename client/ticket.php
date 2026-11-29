@@ -74,7 +74,7 @@ $sql = mysqli_query($mysqli, "SELECT ticket_attachment_id, ticket_attachment_nam
     LEFT JOIN ticket_replies ON ticket_reply_id = ticket_attachment_reply_id
     WHERE ticket_attachment_ticket_id = $ticket_id
     AND (ticket_attachment_reply_id IS NULL OR (ticket_reply_type != 'Internal' AND ticket_reply_archived_at IS NULL))
-    AND ticket_attachment_name != 'Original-parsed-email.eml'
+    AND ticket_attachment_name != 'Original-parsed-email.eml'" . ticketAttachmentsListedSql() . "
     ORDER BY ticket_attachment_id ASC");
 while ($row = mysqli_fetch_assoc($sql)) {
     $attachments[intval($row['ticket_attachment_reply_id'])][] = $row;
@@ -181,7 +181,7 @@ $reply_by = portalTicketReplyBy($ticket_id);
         <?php } ?>
 
         <div class="itflow-portal-thread mb-4">
-            <?= portalMessageHtml($requester ?: 'Request', $requester_photo, $ticket['ticket_created_at'], $purifier->purify($ticket['ticket_details']),
+            <?= portalMessageHtml($requester ?: 'Request', $requester_photo, $ticket['ticket_created_at'], $purifier->purify(ticketPicturesHtml($ticket['ticket_details'], 'client')),
                 $attachments[0] ?? [], intval($ticket['ticket_contact_id']) === $session_contact_id, false) ?>
 
             <?php while ($reply = mysqli_fetch_assoc($replies)) {
@@ -200,7 +200,7 @@ $reply_by = portalTicketReplyBy($ticket_id);
                     $photo = $reply['user_avatar'] ? '/uploads/users/' . intval($reply['user_id']) . '/' . $reply['user_avatar'] : '';
                     $mine = false;
                 }
-                echo portalMessageHtml($name, $photo, $reply['ticket_reply_created_at'], $purifier->purify($reply['ticket_reply']),
+                echo portalMessageHtml($name, $photo, $reply['ticket_reply_created_at'], $purifier->purify(ticketPicturesHtml($reply['ticket_reply'], 'client')),
                     $attachments[intval($reply['ticket_reply_id'])] ?? [], $mine, !$client_reply);
             } ?>
         </div>

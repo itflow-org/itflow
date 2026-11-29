@@ -98,6 +98,9 @@ if (!empty($ticket_id) && !empty($reply)) {
         if ($insert_sql) {
             $insert_id = mysqli_insert_id($mysqli);
 
+            // Pictures in it as data kept as the ticket's files (functions/ticket_pictures.php)
+            ticketPicturesSaveReply($insert_id);
+
             // Optional status change alongside the reply
             if (!empty($reply_ticket_status)) {
                 // Out of Resolved into a working status is a reopen - the resolved time goes and the resolution clock runs again

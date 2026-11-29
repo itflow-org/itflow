@@ -137,6 +137,9 @@ if (isset($_POST['add_ticket'])) {
         ticketTemplateFinish($ticket_id, $ticket_template_id, false, !isset($_POST['tasks_submitted']), $fill_in_answers);
     }
 
+    // Pictures pasted into it kept as its files, not inside its text (functions/ticket_pictures.php)
+    ticketPicturesSaveTicket($ticket_id, ['adopt' => 'client']);
+
     // Raised about a service - from the service page's "Report a problem"
     foreach (array_unique(array_map('intval', (array) ($_POST['service_ids'] ?? []))) as $service_id) {
         $service = serviceRow($service_id);
@@ -328,6 +331,8 @@ if (isset($_POST['edit_ticket'])) {
     }
 
     mysqli_query($mysqli, "UPDATE tickets SET $set WHERE ticket_id = $ticket_id");
+    // Pictures pasted in kept as its files, and any taken out deleted (functions/ticket_pictures.php)
+    ticketPicturesSaveTicket($ticket_id, ['adopt' => 'client', 'prune' => true]);
     // Out of a project, its SLA counts from now (functions/project_tickets.php)
     projectTicketLeft($ticket_id, $row['ticket_project_id']);
     applyTicketSla($ticket_id);
@@ -927,6 +932,8 @@ if (isset($_POST['bulk_ticket_reply'])) {
         $reply = mysqli_real_escape_string($mysqli, $reply_text);
         mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$reply', ticket_reply_time_worked = '$time_worked', ticket_reply_type = '$reply_type', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $ticket_id");
         $bulk_reply_id = mysqli_insert_id($mysqli);
+        // Its pictures each ticket's own files (functions/ticket_pictures.php)
+        ticketPicturesSaveReply($bulk_reply_id, ['adopt' => 'client']);
         cannedResponseRecordUses($canned_response_ids, $ticket_id, $session_user_id);
         // The files of the canned responses that went into it, on each ticket and in its email
         $bulk_attachments = filterEmailableAttachments(cannedResponseAttachFiles($canned_response_file_ids, $ticket_id, $bulk_reply_id, $session_user_id));
@@ -1081,6 +1088,7 @@ if (isset($_POST['bulk_add_asset_ticket'])) {
         if ($template) {
             ticketTemplateFinish($ticket_id, $ticket_template_id, true, true, $fill_in_answers);
         }
+        ticketPicturesSaveTicket($ticket_id, ['adopt' => 'client']);
 
         logAudit("Ticket", "Create", "$session_name created ticket $ticket_prefix$ticket_number - $subject", $client_id, $ticket_id);
         triggerCustomAction('ticket_create', $ticket_id);
@@ -1184,6 +1192,12 @@ if (isset($_POST['add_ticket_reply'])) {
 
         mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$ticket_reply', ticket_reply_time_worked = '$ticket_reply_time_worked' $work_sql, ticket_reply_type = '$ticket_reply_type', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $ticket_id");
         $ticket_reply_id = mysqli_insert_id($mysqli);
+
+        // Pictures pasted into it kept as the ticket's files, not inside the reply - and the reply as it
+        // now is for the mentions (functions/ticket_pictures.php)
+        if (ticketPicturesSaveReply($ticket_reply_id, ['adopt' => 'client']) && $ticket_reply_type === 'Internal') {
+            $ticket_reply_html = (string) getFieldById('ticket_replies', $ticket_reply_id, 'ticket_reply');
+        }
 
         // Store any attached files against this reply before the email is built, so
         // a public reply can carry them - the canned responses' that went into it too
@@ -1402,6 +1416,10 @@ if (isset($_POST['edit_ticket_reply'])) {
     }
 
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply = '$ticket_reply', ticket_reply_type = '$ticket_reply_type', ticket_reply_time_worked = '$ticket_reply_time_worked' $work_sql WHERE ticket_reply_id = $ticket_reply_id");
+    // Pictures pasted in kept as the ticket's files, and any taken out deleted (functions/ticket_pictures.php)
+    if (ticketPicturesSaveReply($ticket_reply_id, ['adopt' => 'client', 'prune' => true])) {
+        $ticket_reply_html = (string) getFieldById('ticket_replies', $ticket_reply_id, 'ticket_reply');
+    }
 
     // Only the agents it mentions now that it didn't before are told
     $told = ticketMentionsTell($row, $ticket_reply_id, $ticket_reply_html, ticketMentionsSync($ticket_reply_id, $mentioned));
@@ -1429,6 +1447,8 @@ if (isset($_POST['redact_ticket_reply'])) {
 
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply = '$ticket_reply' WHERE ticket_reply_id = $ticket_reply_id");
     ticketMentionsSync($ticket_reply_id, $mentioned);
+    // A picture redacted away is gone, file and all (functions/ticket_pictures.php)
+    ticketPicturesSaveReply($ticket_reply_id, ['prune' => true]);
 
     logAudit("Ticket", "Reply", "$session_name redacted a reply on ticket " . escapeSql(ticketReference($row)), $client_id, intval($row['ticket_id']));
 
@@ -1533,6 +1553,9 @@ if (isset($_POST['split_ticket_reply'])) {
                 WHERE ticket_attachment_id = " . intval($attachment['ticket_attachment_id']));
         }
     }
+
+    // Its pictures went with it - any still kept as data in it made the new ticket's files (functions/ticket_pictures.php)
+    ticketPicturesSaveTicket($new_id);
 
     // The reply leaves this ticket, and a note says where it went
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_archived_at = NOW() WHERE ticket_reply_id = $ticket_reply_id");
