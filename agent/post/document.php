@@ -446,23 +446,10 @@ if (isset($_GET['export_document'])) {
 
     logAudit("Document", "Export", "$session_name exported document " . escapeSql($row['document_name']), $client_id, $document_id);
 
-    require_once('../libs/TCPDF/tcpdf.php');
-
-    $pdf = new TCPDF();
-    $pdf->SetCreator(PDF_CREATOR);
-    $pdf->SetAuthor($session_name);
-    $pdf->SetTitle($row['document_name']);
-    $pdf->AddPage();
-    $pdf->SetFont('helvetica', '', 12);
-    // A Markdown checklist's boxes as [x] and [ ] - the PDF's font has no box characters
-    $pdf_content = preg_replace_callback('#<span class="itflow-task( is-done)?">[^<]*</span>#', function ($m) {
-        return empty($m[1]) ? '[ ]' : '[x]';
-    }, $row['document_content']);
-    $pdf->writeHTML('<h1>' . escapeHtml($row['document_name']) . '</h1>' . $pdf_content, true, false, true, false, '');
-
-    // The PDF is the response - nothing may follow it
-    $pdf->Output(preg_replace('/[^A-Za-z0-9 ._-]/', '', $row['document_name']) . '.pdf', 'I');
-    exit;
+    // With the company's letterhead, page numbers and its headings as bookmarks (functions/document_pdf.php)
+    require_once '../libs/TCPDF/tcpdf.php';
+    require_once '../functions/document_pdf.php';
+    billingPdfSend(documentPdfRender(documentPdfDocument($row)));
 
 }
 

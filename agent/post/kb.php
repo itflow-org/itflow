@@ -464,20 +464,8 @@ if (isset($_GET['export_kb_article'])) {
 
     logAudit("Knowledge Base", "Export", "$session_name exported article " . escapeSql($row['kb_article_title']) . " as a PDF", 0, intval($row['kb_article_id']));
 
+    // With the company's letterhead, page numbers and its headings as bookmarks (functions/document_pdf.php)
     require_once '../libs/TCPDF/tcpdf.php';
-
-    $pdf = new TCPDF();
-    $pdf->SetCreator(PDF_CREATOR);
-    $pdf->SetAuthor($session_name);
-    $pdf->SetTitle($row['kb_article_title']);
-    $pdf->setPrintHeader(false);
-    $pdf->AddPage();
-    $pdf->SetFont('helvetica', '', 11);
-    $summary = trim((string) $row['kb_article_summary']);
-    $pdf->writeHTML('<h1>' . escapeHtml($row['kb_article_title']) . '</h1>' . ($summary !== '' ? '<p><i>' . escapeHtml($summary) . '</i></p>' : '')
-        . documentHtmlPurify((string) $row['kb_article_content']), true, false, true, false, '');
-
-    // The PDF is the response - nothing may follow it
-    $pdf->Output(preg_replace('/[^A-Za-z0-9 ._-]/', '', $row['kb_article_title']) . '.pdf', 'I');
-    exit;
+    require_once '../functions/document_pdf.php';
+    billingPdfSend(documentPdfRender(documentPdfKbArticle($row)));
 }
