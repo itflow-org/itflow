@@ -618,7 +618,7 @@
 
     /*
      * Markdown pasted into the rich text editor of a document, an article or a template (.tinymce,
-     * .tinymce-page). Only what is plainly Markdown is turned into formatting: a fenced code block,
+     * .tinymce-document, .tinymce-page). Only what is plainly Markdown is turned into formatting: a fenced code block,
      * a table, a checklist, a link written as Markdown, or a heading with more Markdown after it.
      * A script with # comments, or a few lines starting with a dash, goes in as it was.
      */
@@ -665,7 +665,7 @@
         tinymce.on('AddEditor', function (added) {
             var editor = added.editor;
             var element = editor.getElement ? editor.getElement() : null;
-            if (!element || !element.classList || !(element.classList.contains('tinymce') || element.classList.contains('tinymce-page'))) {
+            if (!element || !element.classList || !['tinymce', 'tinymce-document', 'tinymce-page'].some(function (name) { return element.classList.contains(name); })) {
                 return;
             }
             var plainNext = false;

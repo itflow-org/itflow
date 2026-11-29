@@ -15,7 +15,9 @@
  *
  * It is written in the rich text editor or in Markdown, picked above the editor
  * and switched either way as it is written (js/document_markdown.js); the form
- * posts format, with content or markdown.
+ * posts format, with content or markdown. Both show it as it will read on its
+ * page (.itflow-prose): the rich text editor as it is written, Markdown in its
+ * Preview.
  */
 
 $document_markdown_ready = documentMarkdownReady();
@@ -82,7 +84,8 @@ $document_format_uid = bin2hex(random_bytes(4));
     <?php } ?>
 
     <div data-editor-rich<?= $document_is_markdown ? ' hidden' : '' ?>>
-        <textarea class="form-control tinymce" name="content" aria-label="Content"><?= $document_content ?></textarea>
+        <!-- Written as it will read on its page (.tinymce-document, js/app.js) -->
+        <textarea class="form-control tinymce-document" name="content" aria-label="Content"><?= $document_content ?></textarea>
     </div>
 
     <?php if ($document_markdown_ready) { ?>
@@ -136,7 +139,7 @@ $document_format_uid = bin2hex(random_bytes(4));
                 </div>
             </div>
             <textarea class="form-control font-monospace itflow-markdown-input" name="markdown" rows="18" aria-label="Content, in Markdown" data-markdown-input placeholder="# A heading&#10;&#10;Write here in Markdown - paste or drop a picture to add it."><?= isset($document_markdown) && $document_markdown !== null ? escapeHtml($document_markdown) : '' ?></textarea>
-            <div class="itflow-markdown-preview itflow-document-body border border-top-0 rounded-bottom" data-markdown-preview hidden></div>
+            <div class="itflow-markdown-preview itflow-document-body itflow-prose border border-top-0 rounded-bottom" data-markdown-preview hidden></div>
         </div>
     <?php } ?>
 </div>

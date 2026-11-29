@@ -429,6 +429,46 @@ function itflowTinyMceSkin() {
 }
 
 /**
+ * A document as it reads on its page (.itflow-prose, css/itflow_custom.css), for the editing
+ * surface - which is an iframe, so the page's stylesheet and custom properties don't reach it
+ * and the values are passed in as literal text, as itflowTinyMceSkin() does.
+ */
+function itflowProseContentStyle() {
+    var root = getComputedStyle(document.documentElement);
+
+    function v(name, fallback) {
+        var value = root.getPropertyValue(name).trim();
+        return value || fallback;
+    }
+
+    var border = v('--bs-border-color', '#dee2e6');
+    var tint = v('--bs-tertiary-bg', '#f8f9fa');
+    var muted = v('--bs-secondary-color', '#6c757d');
+    var strong = v('--bs-emphasis-color', '#000');
+
+    return 'body{line-height:1.65;margin:1.25rem 1.5rem;}' +
+        'body>:first-child{margin-top:0;}' +
+        'h1,h2,h3,h4,h5,h6{margin:1.75rem 0 .6rem;font-weight:600;line-height:1.3;color:' + strong + ';}' +
+        'h1{font-size:1.6rem;}' +
+        'h2{font-size:1.3rem;padding-bottom:.35rem;border-bottom:1px solid ' + border + ';}' +
+        'h3{font-size:1.12rem;}' +
+        'h4{font-size:1rem;}' +
+        'h5,h6{font-size:.9rem;text-transform:uppercase;letter-spacing:.03em;color:' + muted + ';}' +
+        'p,ul,ol,table,pre,blockquote,figure{margin:0 0 1rem;}' +
+        'ul,ol{padding-left:1.5rem;}' +
+        'li+li{margin-top:.25rem;}' +
+        'hr{margin:2rem 0;border:0;border-top:1px solid ' + border + ';}' +
+        'img{max-width:100%;height:auto;border-radius:.375rem;}' +
+        'table{border-collapse:collapse;font-size:.925rem;}' +
+        // Every table with its lines, as on the page - not TinyMCE's dashed outline for one without a border
+        'table td,table th{padding:.4rem .65rem;border:1px solid ' + border + ' !important;}' +
+        'table th,table thead td{background-color:' + tint + ';font-weight:600;}' +
+        'pre{padding:.75rem 1rem;border:1px solid ' + border + ';border-radius:.375rem;background-color:' + tint + ';white-space:pre;overflow-x:auto;}' +
+        ':not(pre)>code{padding:.1rem .3rem;border-radius:.25rem;background-color:' + tint + ';color:' + strong + ';}' +
+        'blockquote{margin-left:0;padding:.25rem 0 .25rem 1rem;border-left:.25rem solid ' + border + ';color:' + muted + ';}';
+}
+
+/**
  * Chart.js defaults for the current colour mode.
  *
  * Charts are drawn to a <canvas>, so no CSS reaches them - every colour has to
@@ -633,10 +673,33 @@ function itflowInit() {
     };
     itflowTinyMce.init({ ...itflowDocumentEditor, selector: '.tinymce' });
 
-    // A document edited on its own page (agent/document_edit.php): the editor fills the window
-    // below the fields and scrolls inside itself, so the toolbar never scrolls away
-    itflowTinyMce.init({
+    // A document itself (agent/modals/document/document_form.php) - written as it will read on its
+    // page, and with what a document is made of on the toolbar, as the Markdown box has
+    const itflowDocumentWriter = {
         ...itflowDocumentEditor,
+        content_style: itflowDocumentEditor.content_style + itflowProseContentStyle(),
+        block_formats: 'Normal text=p; Heading 1=h1; Heading 2=h2; Heading 3=h3; Heading 4=h4',
+        toolbar: [
+            ...(itflowAiOn(false) ? [{ name: 'ai', items: ['reword'] }] : []),
+            { name: 'styles', items: ['blocks'] },
+            { name: 'formatting', items: ['bold', 'italic', 'strikethrough', 'forecolor'] },
+            { name: 'link', items: ['link'] },
+            { name: 'lists', items: ['bullist', 'numlist'] },
+            { name: 'blocks', items: ['blockquote', 'codesample', 'table', 'hr'] },
+            { name: 'alignment', items: ['alignleft', 'aligncenter', 'alignright'] },
+            { name: 'indentation', items: ['outdent', 'indent'] },
+            { name: 'extra', items: ['code', 'fullscreen'] },
+            { name: 'history', items: ['undo', 'redo'] }
+        ]
+    };
+
+    // ...in a window (New Document): room to write in, growing with what it says
+    itflowTinyMce.init({ ...itflowDocumentWriter, selector: '.tinymce-document', min_height: 420, max_height: Math.max(480, Math.round(window.innerHeight * 0.6)) });
+
+    // ...and on a page of its own (agent/document_edit.php): the editor fills the window below
+    // the fields and scrolls inside itself, so the toolbar never scrolls away. Ctrl+S saves.
+    itflowTinyMce.init({
+        ...itflowDocumentWriter,
         selector: '.tinymce-page',
         plugins: 'link image lists table code codesample fullscreen',
         min_height: 420,
@@ -652,6 +715,13 @@ function itflowInit() {
             }
             editor.on('init', fit);
             window.addEventListener('resize', fit);
+            editor.addShortcut('meta+s', 'Save', function () {
+                const form = editor.getElement().closest('form');
+                const save = form ? form.querySelector('button[type="submit"][name]') : null;
+                if (save) {
+                    form.requestSubmit(save);
+                }
+            });
         }
     });
 
