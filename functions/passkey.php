@@ -10,7 +10,7 @@
  * face (user verification is required, every time).
  *
  * The sign-in itself (login_passkey.php): the browser signs a challenge kept in the session, the
- * signature is checked against the passkey's public key here (lbuchs/WebAuthn, libs/webauthn),
+ * signature is checked against the passkey's public key here (report-uri/passkeys-php, libs/webauthn),
  * and login.php then signs them in through its usual path, as it does after a two-step code.
  *
  * The vault: an agent's copy of the vault key is sealed by their password, which a passkey sign-in
@@ -87,7 +87,7 @@ function passkeyRp() {
 
 function passkeyWebAuthn() {
     $rp = passkeyRp();
-    return new \lbuchs\WebAuthn\WebAuthn($rp['name'], $rp['id'], null, true);
+    return new \ReportUri\Passkeys\WebAuthn($rp['name'], $rp['id'], true);
 }
 
 /** The salt the PRF extension is asked to sign - the same for every passkey here; the secret it gives is each passkey's own. */
@@ -270,7 +270,7 @@ function passkeyRegister($user_id, $name, array $post, $master = null) {
         return [false, 'Passkeys are added at ' . passkeyRp()['address'] . ' - open ITFlow there and add it again.'];
     }
     try {
-        $made = passkeyWebAuthn()->processCreate($client_data, $attestation, $challenge, true, true, false, false);
+        $made = passkeyWebAuthn()->processCreate($client_data, $attestation, $challenge, true, true);
     } catch (\Throwable $e) {
         return [false, 'That passkey could not be checked (' . $e->getMessage() . ') - add it again.'];
     }

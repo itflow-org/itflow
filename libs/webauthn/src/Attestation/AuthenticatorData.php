@@ -1,13 +1,13 @@
 <?php
 
-namespace lbuchs\WebAuthn\Attestation;
-use lbuchs\WebAuthn\WebAuthnException;
-use lbuchs\WebAuthn\CBOR\CborDecoder;
-use lbuchs\WebAuthn\Binary\ByteBuffer;
+namespace ReportUri\Passkeys\Attestation;
+use ReportUri\Passkeys\WebAuthnException;
+use ReportUri\Passkeys\CBOR\CborDecoder;
+use ReportUri\Passkeys\Binary\ByteBuffer;
 
 /**
  * @author Lukas Buchs
- * @license https://github.com/lbuchs/WebAuthn/blob/master/LICENSE MIT
+ * @license https://github.com/report-uri/passkeys-php/blob/master/LICENSE MIT
  */
 class AuthenticatorData {
     protected $_binary;
@@ -125,7 +125,7 @@ class AuthenticatorData {
         if (!($this->_attestedCredentialData instanceof \stdClass) || !isset($this->_attestedCredentialData->credentialPublicKey)) {
             throw  new WebAuthnException('credential data not included in authenticator data', WebAuthnException::INVALID_DATA);
         }
-        
+
         $der = null;
         switch ($this->_attestedCredentialData->credentialPublicKey->kty ?? null) {
             case self::$_EC2_TYPE: $der = $this->_getEc2Der(); break;
@@ -281,6 +281,12 @@ class AuthenticatorData {
         $flags->isBackup = $flags->bit_4;
         $flags->attestedDataIncluded = $flags->bit_6;
         $flags->extensionDataIncluded = $flags->bit_7;
+
+        // Backup State (BS) requires Backup Eligible (BE) per spec.
+        if ($flags->isBackup && !$flags->isBackupEligible) {
+            throw new WebAuthnException('invalid backup flags: BS without BE', WebAuthnException::INVALID_DATA);
+        }
+
         return $flags;
     }
 
@@ -302,6 +308,17 @@ class AuthenticatorData {
 
         //Byte length L of Credential ID, 16-bit unsigned big-endian integer.
         $length = \unpack('nlength', \substr($binary, 53, 2))['length'];
+
+        // W3C WebAuthn Level 3 §5.8.3: credential ID length MUST be in [16, 1023]
+        if ($length < 16 || $length > 1023) {
+            throw new WebAuthnException('Invalid credential ID length', WebAuthnException::INVALID_DATA);
+        }
+
+        // Guard against declared length exceeding the available binary
+        if (55 + $length > \strlen($binary)) {
+            throw new WebAuthnException('Credential ID length exceeds attested data', WebAuthnException::INVALID_DATA);
+        }
+
         $attestedCData->credentialId = \substr($binary, 55, $length);
 
         // set end offset
@@ -345,6 +362,10 @@ class AuthenticatorData {
      */
     private function _readCredentialPublicKeyEDDSA(&$credPKey, $enc) {
         $credPKey->crv = $enc[self::$_COSE_CRV];
+
+        if (!isset($enc[self::$_COSE_X])) {
+            throw new WebAuthnException('public key missing', WebAuthnException::MISSING_PUBLIC_KEY);
+        }
         $credPKey->x   = $enc[self::$_COSE_X] instanceof ByteBuffer ? $enc[self::$_COSE_X]->getBinaryString() : null;
         unset ($enc);
 

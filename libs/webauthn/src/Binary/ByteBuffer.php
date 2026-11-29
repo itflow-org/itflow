@@ -1,8 +1,8 @@
 <?php
 
 
-namespace lbuchs\WebAuthn\Binary;
-use lbuchs\WebAuthn\WebAuthnException;
+namespace ReportUri\Passkeys\Binary;
+use ReportUri\Passkeys\WebAuthnException;
 
 /**
  * Modified version of https://github.com/madwizard-thomas/webauthn-server/blob/master/src/Format/ByteBuffer.php
@@ -196,7 +196,7 @@ class ByteBuffer implements \JsonSerializable, \Serializable {
         } else if (is_string($buffer)) {
             return $buffer === $this->getBinaryString();
         }
-        
+
         return false;
     }
 
