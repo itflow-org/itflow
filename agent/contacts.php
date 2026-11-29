@@ -470,7 +470,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
     </div>
     <?php if ($invites_view) { ?>
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0" data-contacts-invites>
+        <table class="table table-hover align-middle mb-0 itflow-list-stack" data-contacts-invites>
             <thead class="<?php if (!$num_rows[0]) { echo "d-none"; } ?> text-nowrap table-light">
             <tr>
                 <th class="ps-3">
@@ -508,18 +508,18 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                             </div>
                         </div>
                     </td>
-                    <td class="d-none d-md-table-cell small">
+                    <td class="d-none d-md-table-cell small" data-label="Sees">
                         <?= $invite_sees ? escapeHtml(implode(', ', $invite_sees)) : '<span class="text-body-secondary">Their own tickets</span>' ?>
                     </td>
-                    <td class="small d-none d-sm-table-cell">
+                    <td class="small d-none d-sm-table-cell" data-label="Sent">
                         <div title="<?= formatDateTime($row['invite_created_at']) ?>"><?= escapeHtml(timeAgo($row['invite_created_at'])) ?></div>
                         <div class="text-body-secondary">
                             <?= $invite_by !== '' ? 'by ' . escapeHtml($invite_by) . (intval($row['invite_created_by_contact_id']) ? ' in the portal' : '') : '' ?><?= intval($row['invite_sent_count']) > 1 ? ' &middot; sent ' . intval($row['invite_sent_count']) . ' times' : '' ?>
                         </div>
                     </td>
-                    <td><span class="badge rounded-pill text-bg-<?= $invite_state['tone'] ?>" title="<?= escapeHtml($invite_state['title']) ?>"><?= escapeHtml($invite_state['label']) ?></span></td>
+                    <td data-label="Link"><span class="badge rounded-pill text-bg-<?= $invite_state['tone'] ?>" title="<?= escapeHtml($invite_state['title']) ?>"><?= escapeHtml($invite_state['label']) ?></span></td>
                     <?php if (!$client_url) { ?>
-                    <td><a href="contacts.php?client_id=<?= $invite_client_id ?>&role=invites"><?= escapeHtml($row['client_name']) ?></a></td>
+                    <td data-label="Client"><a href="contacts.php?client_id=<?= $invite_client_id ?>&role=invites"><?= escapeHtml($row['client_name']) ?></a></td>
                     <?php } ?>
                     <td class="text-end">
                         <?php if ($can_edit) { ?>
@@ -547,7 +547,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
 
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0 itflow-contact-table">
+            <table class="table table-hover align-middle mb-0 itflow-contact-table itflow-list-stack">
                 <thead class="<?php if (!$num_rows[0]) { echo "d-none"; } ?> text-nowrap table-light">
                 <tr>
                     <th class="checkbox-column border-end">
@@ -623,7 +623,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                 </div>
                             </div>
                         </td>
-                        <td class="small itflow-contact-reach">
+                        <td class="small itflow-contact-reach" data-label="Reach">
                             <?php if ($contact_phone_link) { ?>
                                 <div class="text-nowrap"><i class="fas fa-fw fa-phone text-body-secondary me-1" title="Phone"></i><?= $contact_phone_link ?></div>
                             <?php } ?>
@@ -637,7 +637,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                 <span class="text-body-secondary">-</span>
                             <?php } ?>
                         </td>
-                        <td>
+                        <td data-label="Location">
                             <?php if ($can_edit && !$contact_archived_at) { ?>
                                 <?= quickPick('contact_location', $contact_id, (string) intval($row['contact_location_id']), contactLocationHtml($row), 'list', 0, $client_id) ?>
                             <?php } elseif ($row['location_name']) { ?>
@@ -646,7 +646,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                 <span class="text-body-secondary">-</span>
                             <?php } ?>
                         </td>
-                        <td class="d-none d-lg-table-cell">
+                        <td class="d-none d-lg-table-cell" data-label="Linked">
                             <div class="d-flex flex-wrap gap-1">
                                 <?php if ($assets_n) { ?>
                                     <a class="itflow-contact-chip" href="<?= $contact_url ?>#assets" title="<?= $assets_n ?> asset<?= $assets_n === 1 ? '' : 's' ?>"><i class="fas fa-desktop"></i><?= $assets_n ?></a>
@@ -666,7 +666,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                             </div>
                         </td>
                         <?php if (!$client_url) { ?>
-                        <td><a data-client-card="<?= $client_id ?>" href="contacts.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></td>
+                        <td data-label="Client"><a data-client-card="<?= $client_id ?>" href="contacts.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></td>
                         <?php } ?>
                         <td class="text-end">
                             <?php $row_new_ticket = !$contact_archived_at && $config_module_enable_ticketing && lookupUserPermission('module_support') >= 2;

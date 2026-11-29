@@ -87,7 +87,7 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
 
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0 itflow-asset-table itflow-ticket-list">
+        <table class="table table-hover align-middle mb-0 itflow-asset-table itflow-ticket-list itflow-list-stack">
             <thead class="<?php if (!$tickets) { echo "d-none"; } ?> text-nowrap table-light">
             <tr>
                 <?php if ($can_edit) { ?>
@@ -196,18 +196,12 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                                     <!-- Tags - the + to change them while it is open; an untagged one gets its first from Tags in the row's menu -->
                                     <div class="itflow-tags-row mt-1"><?= tagPills('ticket', $ticket_id, $tickets_tags[$ticket_id] ?? [], "tickets.php?$client_url", $can_edit && !$is_closed) ?></div>
                                 <?php } ?>
-                                <!-- On a phone the other columns are off to the side - the essentials come along -->
-                                <div class="d-md-none d-flex flex-wrap align-items-center gap-1 mt-1 small">
-                                    <?= ticketStatusHtml($row['ticket_status_name'], $row['ticket_status_color'], 'detail') ?>
-                                    <?= ticketPriorityHtml($row['ticket_priority'], 'detail') ?>
-                                    <?php if (!$client_url && $row_client_id) { ?><span class="text-body-secondary text-truncate"><?= escapeHtml($row['client_name']) ?></span><?php } ?>
-                                </div>
                             </div>
                         </div>
                     </td>
 
                     <!-- Who it is for -->
-                    <td class="itflow-ticket-who-cell">
+                    <td class="itflow-ticket-who-cell" data-label="<?= $client_url ? 'Contact' : 'Client' ?>">
                         <?php if (!$client_url) { ?>
                             <?php if ($row_client_id) { ?>
                                 <a data-client-card="<?= $row_client_id ?>" class="d-block text-truncate text-body fw-semibold small" href="tickets.php?client_id=<?= $row_client_id ?>"><?= escapeHtml($row['client_name']) ?></a>
@@ -223,7 +217,7 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                     </td>
 
                     <!-- Status -->
-                    <td class="text-nowrap">
+                    <td class="text-nowrap" data-label="Status">
                         <span data-ticket-status-for="<?= $ticket_id ?>" data-status-id="<?= intval($row['ticket_status']) ?>">
                             <?php if ($can_edit && $is_open) { ?>
                                 <?= quickPick('status', $ticket_id, (string) intval($row['ticket_status']), ticketStatusHtml($row['ticket_status_name'], $row['ticket_status_color'], 'detail')) ?>
@@ -237,7 +231,7 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                     </td>
 
                     <!-- Priority -->
-                    <td class="text-nowrap">
+                    <td class="text-nowrap" data-label="Priority">
                         <?php if ($can_edit && !$is_closed) { ?>
                             <?= quickPick('priority', $ticket_id, $row['ticket_priority'], ticketPriorityHtml($row['ticket_priority'], 'detail')) ?>
                         <?php } else { ?>
@@ -246,7 +240,7 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                     </td>
 
                     <!-- Agent -->
-                    <td class="text-nowrap">
+                    <td class="text-nowrap" data-label="Assigned">
                         <?php $assignee = formatAssignee($row['ticket_assigned_to'], $row['user_name'], $row['user_avatar'], $is_open); ?>
                         <?php if ($can_edit && !$is_closed) { ?>
                             <?= quickPick('assignee', $ticket_id, (string) intval($row['ticket_assigned_to']), $assignee) ?>
@@ -258,20 +252,20 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
 
                     <!-- Due - its own date and its SLA -->
                     <?php if ($show_due) { ?>
-                        <td class="text-nowrap">
+                        <td class="text-nowrap" data-label="Due">
                             <?php $due_html = trim(ticketDuePill($due) . ' ' . ticketSlaPill($sla)); ?>
                             <?= $due_html !== '' ? '<div class="d-flex flex-column align-items-start gap-1">' . $due_html . '</div>' : '<span class="text-body-secondary">-</span>' ?>
                         </td>
                     <?php } ?>
 
                     <!-- Who spoke last -->
-                    <td class="small itflow-ticket-activity" data-reply-peek="<?= $ticket_id ?>">
+                    <td class="small itflow-ticket-activity" data-label="Activity" data-reply-peek="<?= $ticket_id ?>">
                         <?= ticketActivityHtml($last_replies[$ticket_id] ?? null, $row) ?>
                     </td>
 
                     <!-- Billing -->
                     <?php if ($show_billing) { ?>
-                        <td class="text-center text-nowrap">
+                        <td class="text-center text-nowrap" data-label="Billing">
                             <?php if ($ticket_invoice_id) { ?>
                                 <a href="invoice.php?invoice_id=<?= $ticket_invoice_id ?>"><span class="badge rounded-pill text-bg-success">Invoiced</span></a>
                             <?php } elseif ($ticket_quote_id) { ?>

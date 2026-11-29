@@ -6216,6 +6216,107 @@ tr:hover .itflow-files-rename,
 .itflow-ticket-row.is-warning > td:first-child {
     box-shadow: inset 3px 0 0 var(--bs-warning), inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg)));
 }
+
+/* Lists on a phone (.itflow-list-stack - tickets, credentials, assets, contacts): each row stacks into
+   a card - its tick box, name and menu across the top, then every other column as a label (the cell's
+   data-label) and its value. The column heads become a row of sort links over the cards. */
+@media (max-width: 767.98px) {
+    .table.itflow-list-stack,
+    .table.itflow-list-stack > thead,
+    .table.itflow-list-stack > tbody {
+        display: block;
+    }
+    .table.itflow-list-stack > thead > tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .3rem 1rem;
+        padding: .55rem .75rem;
+        border-bottom: 1px solid var(--bs-border-color);
+        background-color: var(--bs-tertiary-bg);
+    }
+    .table.itflow-list-stack > thead > tr > th {
+        display: block;
+        padding: 0;
+        border: 0 !important;
+        background-color: transparent !important;
+        box-shadow: none;
+        font-size: .8rem;
+    }
+    /* Only the heads that sort, and the tick box that picks them all */
+    .table.itflow-list-stack > thead > tr > th:not(.checkbox-column):not(:has(a)) {
+        display: none;
+    }
+    .table.itflow-list-stack > tbody > tr {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: start;
+        column-gap: .6rem;
+        row-gap: .4rem;
+        padding: .75rem;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+    .table.itflow-list-stack > tbody > tr > td {
+        display: block;
+        min-width: 0;
+        max-width: none;
+        padding: 0;
+        border: 0 !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        white-space: normal;
+        text-align: start !important;
+        overflow-wrap: anywhere;
+    }
+    .table.itflow-list-stack > tbody > tr > td.checkbox-column {
+        grid-column: 1;
+        grid-row: 1;
+        padding-top: .1rem;
+    }
+    .table.itflow-list-stack > tbody > tr > td:is(.checkbox-column + td, :first-child:not(.checkbox-column)) {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    .table.itflow-list-stack > tbody > tr > td:last-child:not(:first-child) {
+        grid-column: 3;
+        grid-row: 1;
+    }
+    .table.itflow-list-stack > tbody > tr > td[data-label] {
+        position: relative;
+        grid-column: 1 / -1;
+        min-height: 1.25rem;
+        padding-left: 6.5rem;
+    }
+    /* A long email or address wraps rather than pushing the card wider than the phone */
+    .table.itflow-list-stack > tbody > tr > td .text-nowrap {
+        white-space: normal !important;
+    }
+    .table.itflow-list-stack > tbody > tr > td[data-label]::before {
+        content: attr(data-label);
+        position: absolute;
+        top: .15rem;
+        left: 0;
+        width: 6rem;
+        font-size: .7rem;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: var(--bs-secondary-color);
+    }
+    /* The compact layout's row padding is the card's here */
+    .itflow-compact .app-main .table.itflow-list-stack > * > tr > * {
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+    /* Late, or close to it - the edge down the card */
+    .table.itflow-list-stack > tbody > tr.is-danger {
+        box-shadow: inset 3px 0 0 var(--bs-danger);
+    }
+    .table.itflow-list-stack > tbody > tr.is-warning {
+        box-shadow: inset 3px 0 0 var(--bs-warning);
+    }
+}
 /* Urgent is dark everywhere - on a dark page it needs to stand out the other way */
 [data-bs-theme=dark] .itflow-ticket-list .badge.text-bg-dark,
 [data-bs-theme=dark] .itflow-ticket-card .badge.text-bg-dark,
