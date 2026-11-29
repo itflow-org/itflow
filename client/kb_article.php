@@ -1,8 +1,10 @@
 <?php
 /*
  * Client Portal
- * A Help article - what it says, as written (its tables and colours too),
- * with a way to ask about it and the others in its category. Printable.
+ * A Help article - what it says, as written (its tables and colours too) and
+ * laid out as on the agent's document page, with the Contents of a long one
+ * beside it (documentReadHtml()), a way to ask about it and the others in its
+ * category. Printable.
  *
  * SCOPING: any contact who can sign in; the article must be one kbClientSql()
  * lets $session_client_id read - published, not archived, and shared with
@@ -79,9 +81,8 @@ if ($category_id) {
 </div>
 
 <?php if (trim(strip_tags($content, '<img><table>')) !== '') { ?>
-    <article class="itflow-portal-panel itflow-portal-panel-body itflow-portal-document prettyContent mb-4">
-        <?= $content ?>
-    </article>
+    <?= documentReadHtml($content) ?>
+    <?php $portal_document_contents = true; ?>
 <?php } else { ?>
     <section class="itflow-portal-panel mb-4">
         <?= emptyStateHtml(['title' => 'This article is empty', 'text' => '', 'icon' => 'fa-book', 'filtered' => false]) ?>
