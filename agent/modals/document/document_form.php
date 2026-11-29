@@ -87,15 +87,44 @@ $document_format_uid = bin2hex(random_bytes(4));
 
     <?php if ($document_markdown_ready) { ?>
         <div data-editor-markdown<?= $document_is_markdown ? '' : ' hidden' ?>>
-            <div class="d-flex flex-wrap align-items-end border-bottom">
-                <ul class="nav nav-tabs border-bottom-0 itflow-markdown-tabs" role="tablist">
-                    <li class="nav-item"><button type="button" class="nav-link active" data-markdown-tab="write"><i class="fas fa-fw fa-pen me-1"></i>Write</button></li>
-                    <li class="nav-item"><button type="button" class="nav-link" data-markdown-tab="preview"><i class="fas fa-fw fa-eye me-1"></i>Preview</button></li>
-                </ul>
-                <button type="button" class="btn btn-link btn-sm ms-auto mb-1 text-decoration-none" data-bs-toggle="collapse" data-bs-target="#documentMarkdownHelp<?= $document_format_uid ?>" aria-expanded="false"><i class="far fa-fw fa-question-circle me-1"></i>Markdown help</button>
+            <ul class="nav nav-tabs itflow-markdown-tabs" role="tablist">
+                <li class="nav-item"><button type="button" class="nav-link active" data-markdown-tab="write"><i class="fas fa-fw fa-pen me-1"></i>Write</button></li>
+                <li class="nav-item"><button type="button" class="nav-link" data-markdown-tab="preview"><i class="fas fa-fw fa-eye me-1"></i>Preview</button></li>
+            </ul>
+            <!-- What the rich text editor's toolbar does, as Markdown - on what is picked, or where the cursor is (js/document_markdown.js) -->
+            <div class="itflow-markdown-toolbar" role="toolbar" aria-label="Formatting" data-markdown-toolbar>
+                <div class="dropdown">
+                    <button type="button" class="itflow-markdown-button dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Heading"><i class="fas fa-fw fa-heading"></i></button>
+                    <div class="dropdown-menu">
+                        <button type="button" class="dropdown-item" data-md="h1"><span class="fs-5 fw-semibold">Heading 1</span></button>
+                        <button type="button" class="dropdown-item" data-md="h2"><span class="fs-6 fw-semibold">Heading 2</span></button>
+                        <button type="button" class="dropdown-item" data-md="h3"><span class="small fw-semibold">Heading 3</span></button>
+                        <button type="button" class="dropdown-item" data-md="paragraph">Normal text</button>
+                    </div>
+                </div>
+                <span class="itflow-markdown-toolbar-gap"></span>
+                <button type="button" class="itflow-markdown-button" data-md="bold" title="Bold (Ctrl+B)" aria-label="Bold"><i class="fas fa-fw fa-bold"></i></button>
+                <button type="button" class="itflow-markdown-button" data-md="italic" title="Italic (Ctrl+I)" aria-label="Italic"><i class="fas fa-fw fa-italic"></i></button>
+                <button type="button" class="itflow-markdown-button" data-md="strike" title="Strikethrough" aria-label="Strikethrough"><i class="fas fa-fw fa-strikethrough"></i></button>
+                <span class="itflow-markdown-toolbar-gap"></span>
+                <button type="button" class="itflow-markdown-button" data-md="link" title="Link (Ctrl+K)" aria-label="Link"><i class="fas fa-fw fa-link"></i></button>
+                <span class="itflow-markdown-toolbar-gap"></span>
+                <button type="button" class="itflow-markdown-button" data-md="bullets" title="Bulleted list" aria-label="Bulleted list"><i class="fas fa-fw fa-list-ul"></i></button>
+                <button type="button" class="itflow-markdown-button" data-md="numbers" title="Numbered list" aria-label="Numbered list"><i class="fas fa-fw fa-list-ol"></i></button>
+                <button type="button" class="itflow-markdown-button" data-md="tasks" title="Checklist" aria-label="Checklist"><i class="fas fa-fw fa-tasks"></i></button>
+                <span class="itflow-markdown-toolbar-gap"></span>
+                <button type="button" class="itflow-markdown-button" data-md="quote" title="Quote" aria-label="Quote"><i class="fas fa-fw fa-quote-right"></i></button>
+                <button type="button" class="itflow-markdown-button" data-md="code" title="Code" aria-label="Code"><i class="fas fa-fw fa-code"></i></button>
+                <button type="button" class="itflow-markdown-button" data-md="codeblock" title="Code block" aria-label="Code block"><i class="fas fa-fw fa-file-code"></i></button>
+                <span class="itflow-markdown-toolbar-gap"></span>
+                <button type="button" class="itflow-markdown-button" data-md="table" title="Table" aria-label="Table"><i class="fas fa-fw fa-table"></i></button>
+                <button type="button" class="itflow-markdown-button" data-md="line" title="Line across" aria-label="Line across"><i class="fas fa-fw fa-minus"></i></button>
+                <button type="button" class="itflow-markdown-button" data-md="picture" title="Picture" aria-label="Picture"><i class="fas fa-fw fa-image"></i></button>
+                <input type="file" class="d-none" accept="image/png,image/jpeg,image/gif,image/webp" multiple data-markdown-picture tabindex="-1" aria-hidden="true">
+                <button type="button" class="itflow-markdown-button ms-auto" data-bs-toggle="collapse" data-bs-target="#documentMarkdownHelp<?= $document_format_uid ?>" aria-expanded="false" title="Markdown help" aria-label="Markdown help"><i class="far fa-fw fa-question-circle"></i></button>
             </div>
             <div class="collapse" id="documentMarkdownHelp<?= $document_format_uid ?>">
-                <div class="table-responsive border border-top-0 small">
+                <div class="table-responsive border border-top-0 small itflow-markdown-help-box">
                     <table class="table table-sm mb-0 itflow-markdown-help">
                         <tbody>
                             <tr><td><code># Heading</code> <code>## Smaller</code></td><td>Headings</td><td><code>**bold**</code> <code>_italic_</code> <code>~~struck~~</code></td><td>Text</td></tr>
