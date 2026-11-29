@@ -2,7 +2,11 @@
  * ITFlow - a contents list for a long document or Knowledge Base article (agent/document.php,
  * agent/kb_article.php): its headings, in the [data-document-contents] card beside it, each one
  * a link down to it. Only when it has three headings or more - a short one doesn't need it.
- * Headings without an id get one, so a link to a section can be shared.
+ * Headings without an id get one, so a link to a section can be shared. The section being read is
+ * marked in the list as the page scrolls.
+ *
+ * A link with data-document-tab (the document page's "2 earlier versions") opens that tab of the
+ * card beside the document, and goes to it.
  */
 (function () {
     'use strict';
@@ -58,4 +62,51 @@
             target.scrollIntoView({ block: 'start' });
         }
     }
+
+    // The section being read is marked in the list - the last heading above the top quarter of the window
+    const links = {};
+    list.querySelectorAll('a').forEach(function (a) {
+        links[a.getAttribute('href').slice(1)] = a;
+    });
+    let queued = false;
+    const mark = function () {
+        queued = false;
+        let current = headings[0];
+        const line = window.innerHeight * 0.25;
+        headings.forEach(function (h) {
+            if (h.getBoundingClientRect().top <= line) {
+                current = h;
+            }
+        });
+        Object.keys(links).forEach(function (id) {
+            links[id].classList.toggle('active', id === current.id);
+        });
+    };
+    const queue = function () {
+        if (!queued) {
+            queued = true;
+            window.requestAnimationFrame(mark);
+        }
+    };
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    mark();
+})();
+
+(function () {
+    'use strict';
+
+    document.addEventListener('click', function (e) {
+        const link = e.target.closest ? e.target.closest('a[data-document-tab]') : null;
+        if (!link) {
+            return;
+        }
+        const tab = document.querySelector('button[data-document-tab="' + link.getAttribute('data-document-tab') + '"]');
+        if (!tab || !window.bootstrap) {
+            return;
+        }
+        e.preventDefault();
+        bootstrap.Tab.getOrCreateInstance(tab).show();
+        tab.closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
 })();
