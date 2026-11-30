@@ -151,7 +151,7 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     }
     $steps[] = ['Tickets from unknown senders?', 'On'];
     return ['steps' => $steps, 'outcome' => ['fa-plus-circle', 'success', 'A new ticket with no client',
-        'Open for an agent to give it a client. The sender is added as a watcher, so replies reach them. ' . ticketMailTryNoReply($from_email)]];
+        'Open for an agent to give it a client. The sender is added as a CC, so replies reach them. ' . ticketMailTryNoReply($from_email)]];
 }
 
 /*
@@ -176,7 +176,7 @@ function ticketMailTryReply($from_email, $ticket_id) {
     if (intval($ticket['ticket_status']) === TICKET_STATUS_CLOSED) {
         return ['fa-ban', 'warning', "A note on $reference - it is closed",
             'Closed tickets aren\'t reopened by email: it is kept on the ticket as an internal note, and agents get a notice'
-            . ($known ? '. The sender is told it is closed, and how to raise a new ticket.' : '. The sender isn\'t a contact or watcher, so nobody is told - a guessed number would tell them its subject.')];
+            . ($known ? '. The sender is told it is closed, and how to raise a new ticket.' : '. The sender isn\'t a contact or CC, so nobody is told - a guessed number would tell them its subject.')];
     }
     $reopens = ticketMailTryReopens($ticket['ticket_status']);
     if (strtolower((string) $ticket['contact_email']) === $from_email && $from_email !== '') {
@@ -192,10 +192,10 @@ function ticketMailTryReply($from_email, $ticket_id) {
     }
     $watcher = mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_watchers WHERE watcher_ticket_id = " . intval($ticket['ticket_id']) . " AND watcher_email = '$from_sql' LIMIT 1"));
     if ($watcher) {
-        return ['fa-reply', 'success', "A reply on $on", 'From one of its watchers, as the client\'s reply. ' . $reopens];
+        return ['fa-reply', 'success', "A reply on $on", 'From one of its CCs, as the client\'s reply. ' . $reopens];
     }
     return ['fa-user-secret', 'warning', "An internal note on $on, with a warning",
-        'From someone who isn\'t a contact, a watcher or an agent - anyone can put a ticket number in a subject - so it is kept as a note marked as from a stranger, the ticket isn\'t reopened, and its attachments aren\'t added.'];
+        'From someone who isn\'t a contact, a CC or an agent - anyone can put a ticket number in a subject - so it is kept as a note marked as from a stranger, the ticket isn\'t reopened, and its attachments aren\'t added.'];
 }
 
 /** What a client's reply by email does to the ticket's status, as a sentence. */

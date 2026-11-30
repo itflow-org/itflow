@@ -26,7 +26,7 @@ const TICKET_REPLY_TO_MOST = 50;
 /** What each kind of person in the To line is - shown under their name. */
 const TICKET_REPLY_TO_GROUPS = [
     'contact' => 'Contact on the ticket',
-    'watcher' => 'Watcher',
+    'watcher' => 'CC',
     'colleague' => 'Asked for every update',
     'agent' => 'Assigned agent',
     'client' => 'Contact at the client',
@@ -179,7 +179,7 @@ function ticketReplyRecipientsPick($ticket_id, array $posted, $remember = true) 
     $company_name = (string) (billingCompany()['company_name'] ?? 'us');
     $why = [
         'contact' => "You get this as the contact on ticket $reference with $company_name.",
-        'watcher' => "You get this because you are watching ticket $reference - ask $company_name if you would like to stop.",
+        'watcher' => "You get this because you are copied in on ticket $reference - ask $company_name if you would like to stop.",
         'colleague' => "You get this because you asked for every update on $client_name's tickets - change that under Your account in the client portal.",
         'agent' => "You get this because ticket $reference is assigned to you.",
     ];

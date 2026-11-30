@@ -502,12 +502,12 @@ if (isset($_POST['add_ticket_watcher'])) {
     }
 
     foreach ($added as $watcher_email) {
-        logTicketHistory($ticket_id, "$session_name added " . escapeSql($watcher_email) . " as a watcher");
-        logAudit("Ticket", "Edit", "$session_name added " . escapeSql($watcher_email) . " as a watcher for ticket $reference", $client_id, $ticket_id);
+        logTicketHistory($ticket_id, "$session_name added " . escapeSql($watcher_email) . " as a CC");
+        logAudit("Ticket", "Edit", "$session_name added " . escapeSql($watcher_email) . " as a CC on ticket $reference", $client_id, $ticket_id);
     }
 
     $count = count($added);
-    flashAlert($count ? "Added <strong>$count</strong> watcher" . ($count === 1 ? '' : 's') : 'No new watchers - those addresses are watching already, are not email addresses, or are ITFlow\'s own', $count ? 'success' : 'error');
+    flashAlert($count ? "Added <strong>$count</strong> CC" . ($count === 1 ? '' : 's') : 'No new CCs - those addresses are CC\'d already, are not email addresses, or are ITFlow\'s own', $count ? 'success' : 'error');
 
     redirect();
 
@@ -520,7 +520,7 @@ if (isset($_GET['delete_ticket_watcher'])) {
     $watcher_id = intval($_GET['delete_ticket_watcher']);
     $watcher = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT watcher_email, watcher_ticket_id FROM ticket_watchers WHERE watcher_id = $watcher_id"));
     if (!$watcher) {
-        flashAlert('That watcher was already removed.', 'error');
+        flashAlert('That CC was already removed.', 'error');
         redirect();
     }
     $row = ticketForRequest($watcher['watcher_ticket_id'], 2);
@@ -529,11 +529,11 @@ if (isset($_GET['delete_ticket_watcher'])) {
 
     mysqli_query($mysqli, "DELETE FROM ticket_watchers WHERE watcher_id = $watcher_id");
 
-    logTicketHistory($ticket_id, "$session_name removed $watcher_email as a watcher");
+    logTicketHistory($ticket_id, "$session_name removed $watcher_email as a CC");
 
-    logAudit("Ticket", "Edit", "$session_name removed $watcher_email as a watcher for ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
+    logAudit("Ticket", "Edit", "$session_name removed $watcher_email as a CC on ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
 
-    flashAlert("Removed ticket watcher <strong>" . escapeHtml($watcher['watcher_email']) . "</strong>", 'error');
+    flashAlert("Removed CC <strong>" . escapeHtml($watcher['watcher_email']) . "</strong>", 'error');
 
     redirect();
 
@@ -1279,7 +1279,7 @@ if (isset($_POST['add_ticket_reply'])) {
             flashAlert("Reply added to ticket $reference_html and emailed to <strong>$emailed_to</strong> " . ($emailed_to === 1 ? 'person' : 'people'));
         } else {
             // They chose to email it - say plainly that it didn't go
-            flashAlert("Reply added to ticket $reference_html but not emailed - " . (!emailReady() ? 'mail isn\'t set up' : ($email_to === [] ? 'nobody was in To' : 'there\'s no contact or watcher with an email address to send it to')), 'warning');
+            flashAlert("Reply added to ticket $reference_html but not emailed - " . (!emailReady() ? 'mail isn\'t set up' : ($email_to === [] ? 'nobody was in To' : 'there\'s no contact or CC with an email address to send it to')), 'warning');
         }
 
     } else {
@@ -1716,14 +1716,14 @@ if (isset($_POST['change_client_ticket'])) {
     $new_client_name = (string) getFieldById('clients', $client_id, 'client_name');
 
     logTicketHistory($ticket_id, "$session_name moved the ticket from " . escapeSql($old_client_name) . " to " . escapeSql($new_client_name)
-        . ($watchers_off ? " - $watchers_off watcher" . ($watchers_off === 1 ? '' : 's') . " of the old client taken off" : ''));
+        . ($watchers_off ? " - $watchers_off CC" . ($watchers_off === 1 ? '' : 's') . " of the old client taken off" : ''));
 
     logAudit("Ticket", "Change", "$session_name moved ticket " . escapeSql(ticketReference($row)) . " from " . escapeSql($old_client_name) . " to " . escapeSql($new_client_name), $client_id, $ticket_id);
 
     triggerCustomAction('ticket_update', $ticket_id);
 
     flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> moved to <strong>" . escapeHtml($new_client_name) . "</strong>"
-        . ($watchers_off ? " - $watchers_off watcher" . ($watchers_off === 1 ? '' : 's') . " of the old client taken off" : ''));
+        . ($watchers_off ? " - $watchers_off CC" . ($watchers_off === 1 ? '' : 's') . " of the old client taken off" : ''));
 
     redirect(ticketUrl($ticket_id, $client_id));
 

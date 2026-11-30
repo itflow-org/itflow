@@ -13,7 +13,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-eye me-2"></i>Add Watcher</h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-user-plus me-2"></i>Add CC</h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">
@@ -21,7 +21,7 @@ ob_start();
     <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
     <div class="modal-body">
 
-        <p class="text-body-secondary small">Watchers get a copy of every emailed reply on this ticket.</p>
+        <p class="text-body-secondary small">A CC is copied in on every email about this ticket, and their replies count as the client's.</p>
 
         <div class="mb-3">
             <label class="form-label">Email</label>
@@ -60,7 +60,7 @@ ob_start();
     </div>
 
     <div class="modal-footer">
-        <button type="submit" name="add_ticket_watcher" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Add Watcher</button>
+        <button type="submit" name="add_ticket_watcher" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Add CC</button>
         <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
     </div>
 

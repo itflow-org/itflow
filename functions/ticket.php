@@ -647,7 +647,7 @@ function ticketEmailContent(array $row, $kind, array $opts = []) {
         $email['summary'] = $summary + ($agent !== '' ? ['Assigned to' => $agent] : []);
         $email['history'] = ticketEmailHistory($row, ['limit' => 2, 'label' => 'What it is about', 'skip' => $email['content']]);
     } elseif ($kind === 'watcher') {
-        $email['kind'] = 'Watching';
+        $email['kind'] = 'Copied in';
         $email['title'] = 'You were added to a ticket';
         $email['intro'] = ["$by added you to ticket $reference" . (!empty($row['client_name']) ? ' for ' . $row['client_name'] : '') . ", so you will get its updates. To add anything, just reply to this email."];
         $email['message'] = ['html' => (string) $row['ticket_details'], 'label' => 'Details'];
@@ -727,7 +727,7 @@ function ticketMailSend($ticket_id, array $email, array $opts = []) {
     if ($to_watchers) {
         $sql = mysqli_query($mysqli, "SELECT watcher_email FROM ticket_watchers WHERE watcher_ticket_id = $ticket_id");
         while ($watcher = mysqli_fetch_assoc($sql)) {
-            $recipients[] = ['email' => trim((string) $watcher['watcher_email']), 'greet' => '', 'group' => 'watcher', 'footnote' => "You get this because you are watching ticket $reference - ask $company_name if you would like to stop."];
+            $recipients[] = ['email' => trim((string) $watcher['watcher_email']), 'greet' => '', 'group' => 'watcher', 'footnote' => "You get this because you are copied in on ticket $reference - ask $company_name if you would like to stop."];
         }
         // A new ticket reaches them by ticketMailColleaguesNew(), in an email of its own
         if ($kind !== 'created') {
@@ -1007,7 +1007,7 @@ function ticketMailWatchersAdded($ticket_id, array $emails, $by) {
     }
     $company_name = (string) (billingCompany()['company_name'] ?? 'us');
     return count(emailQueue(array_map(function ($watcher_email) use ($row, $company_name) {
-        return ['email' => $watcher_email, 'greet' => '', 'footnote' => "You get this because you are watching ticket " . ticketReference($row) . " - ask $company_name if you would like to stop."];
+        return ['email' => $watcher_email, 'greet' => '', 'footnote' => "You get this because you are copied in on ticket " . ticketReference($row) . " - ask $company_name if you would like to stop."];
     }, $emails), ticketEmailSubject($row), ticketEmailContent($row, 'watcher', ['by' => (string) $by]), ['from' => ticketEmailFrom(), 'thread' => intval($row['ticket_id'])]));
 }
 

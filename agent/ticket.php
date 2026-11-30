@@ -910,7 +910,7 @@ if (isset($_GET['ticket_id'])) {
                                                 </div>
                                             <?php } elseif ($can_email_reply) { ?>
                                                 <div data-audience="2" hidden>
-                                                    <i class="fas fa-fw fa-paper-plane me-1"></i>Emails <strong><?= $contact_name ?></strong> &lt;<?= $contact_email ?>&gt;<?php if ($watcher_count) { ?> and <?= $watcher_count ?> watcher<?= $watcher_count == 1 ? '' : 's' ?><?php } ?>, and shows in the portal.
+                                                    <i class="fas fa-fw fa-paper-plane me-1"></i>Emails <strong><?= $contact_name ?></strong> &lt;<?= $contact_email ?>&gt;<?php if ($watcher_count) { ?> and <?= $watcher_count ?> CC<?= $watcher_count == 1 ? '' : 's' ?><?php } ?>, and shows in the portal.
                                                 </div>
                                             <?php } ?>
                                             <?php if ($sms_recipient && !$sms_recipient['opted_out']) { ?>
@@ -1891,7 +1891,7 @@ if (isset($_GET['ticket_id'])) {
                                                 <div class="dropdown-divider"></div>
                                             <?php } ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add_watcher.php?ticket_id=<?= $ticket_id ?>">
-                                                <i class="fas fa-fw fa-eye me-2"></i>Add Watcher
+                                                <i class="fas fa-fw fa-user-plus me-2"></i>Add CC
                                             </a>
                                         </div>
                                     </div>
@@ -1904,7 +1904,7 @@ if (isset($_GET['ticket_id'])) {
                         <div class="card-body p-3">
 
                             <?php if (!$has_links) { ?>
-                                <div class="text-body-secondary small">Nothing linked yet. Use <i class="fas fa-fw fa-plus"></i> to add an asset, vendor, project, service or watcher.</div>
+                                <div class="text-body-secondary small">Nothing linked yet. Use <i class="fas fa-fw fa-plus"></i> to add an asset, vendor, project, service or CC.</div>
                             <?php } ?>
 
                             <?php if ($asset_id) { ?>
@@ -2007,7 +2007,7 @@ if (isset($_GET['ticket_id'])) {
 
                             <?php if ($watcher_count) { ?>
                                 <div class="ticket-link-heading <?= ($asset_id || $vendor_id || $project_id || $ticket_services) ? 'mt-3 pt-2 border-top' : '' ?>">
-                                    Watchers <span class="text-body-secondary text-lowercase fw-normal">&middot; copied on emailed replies</span>
+                                    CC <span class="text-body-secondary text-lowercase fw-normal">&middot; copied in on its emails</span>
                                 </div>
                                 <?php while ($watcher_row = mysqli_fetch_assoc($sql_ticket_watchers)) {
                                     $watcher_id = intval($watcher_row['watcher_id']);

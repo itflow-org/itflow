@@ -342,7 +342,7 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
         $notes[] = 'A reply to the ticket after it was closed - it was not reopened';
     }
     if ($stranger) {
-        $notes[] = 'From someone who is not a contact, watcher or agent' . ($closed || $automatic === 'auto-reply' ? '' : ' - the ticket was not reopened')
+        $notes[] = 'From someone who is not a contact, CC or agent' . ($closed || $automatic === 'auto-reply' ? '' : ' - the ticket was not reopened')
             . ($attachments ? ", and the email's " . count($attachments) . " attachment(s) were not added - it is in the mailbox's ITFlow folder" : '');
     }
     if ($notes) {
@@ -426,7 +426,7 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
     // The people the client or a watcher also wrote to, or copied in, follow the ticket from now on - as
     // they would have in a conversation by email. Not a stranger's: anyone can put a number in a subject
     if (!$stranger && ($watching = ticketMailCopiedWatchers($ticket_id, (array) ($email['copied'] ?? []), stripslashes($from_email)))) {
-        logTicketHistory($ticket_id, escapeSql(implode(', ', $watching)) . (count($watching) === 1 ? ' is' : ' are') . " watching now - copied in on an email from $from_email_esc");
+        logTicketHistory($ticket_id, escapeSql(implode(', ', $watching)) . " added as " . (count($watching) === 1 ? 'a CC' : 'CCs') . " - copied in on an email from $from_email_esc");
     }
 
     // The agent it is assigned to, with what they wrote - a stranger's as plain text
@@ -437,8 +437,8 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
     ticketMailAssigneeReplied($ticket_id, 'email', $mail_reply, $by_name);
 
     if ($stranger) {
-        logTicketHistory($ticket_id, "$from_email_esc (not a contact, watcher or agent) emailed - kept as an internal note, the ticket was not reopened");
-        logAudit("Ticket", "Edit", "Email parser: $from_email_esc (not a contact, watcher or agent) emailed ticket $ticket_reference_esc ($subject) - kept as an internal note", $client_id, $ticket_id);
+        logTicketHistory($ticket_id, "$from_email_esc (not a contact, CC or agent) emailed - kept as an internal note, the ticket was not reopened");
+        logAudit("Ticket", "Edit", "Email parser: $from_email_esc (not a contact, CC or agent) emailed ticket $ticket_reference_esc ($subject) - kept as an internal note", $client_id, $ticket_id);
         return true;
     }
 
@@ -464,7 +464,7 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
         logTicketHistory($ticket_id, "$from_email_esc replied by email, reopening the ticket");
     }
 
-    logAudit("Ticket", "Edit", "Email parser: " . ($who === 'watcher' ? 'Watcher' : 'Client contact') . " $from_email_esc updated ticket $ticket_reference_esc ($subject)", $client_id, $ticket_id);
+    logAudit("Ticket", "Edit", "Email parser: " . ($who === 'watcher' ? 'CC' : 'Client contact') . " $from_email_esc updated ticket $ticket_reference_esc ($subject)", $client_id, $ticket_id);
     triggerCustomAction('ticket_reply_client', $ticket_id);
     return true;
 }

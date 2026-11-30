@@ -24,14 +24,14 @@ if ($contact_email !== '') {
     $emailed_to[] = trim((string) $row['contact_name']) !== '' ? (string) $row['contact_name'] : $contact_email;
 }
 if ($watcher_count) {
-    $emailed_to[] = $watcher_count . ' watcher' . ($watcher_count === 1 ? '' : 's');
+    $emailed_to[] = $watcher_count . ' CC' . ($watcher_count === 1 ? '' : 's');
 }
 if (!emailReady()) {
     $why_not = 'mail isn\'t set up';
 } elseif (intval($config_ticket_client_general_notifications) !== 1) {
     $why_not = 'client emails are off';
 } elseif (!$emailed_to) {
-    $why_not = 'there\'s no contact or watcher with an email address';
+    $why_not = 'there\'s no contact or CC with an email address';
 } else {
     $why_not = '';
 }

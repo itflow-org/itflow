@@ -420,7 +420,7 @@ ob_start();
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">Watchers</label>
+                    <label class="form-label">CC</label>
                     <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-envelope"></i></span>
                         <select class="form-select select2" name="watchers[]" id="watchersSelect" data-tags="true" data-placeholder="Type a name or an email address" multiple>

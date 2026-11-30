@@ -40,7 +40,7 @@ ob_start();
             <div class="form-check">
                 <input type="checkbox" class="form-check-input" id="bulkPrivateCheckbox" name="bulk_private_note" value="1">
                 <label class="form-check-label" for="bulkPrivateCheckbox">Mark as internal</label>
-                <small class="form-text text-body-secondary">Only agents see it, and the contact and watchers are not told the ticket was resolved.</small>
+                <small class="form-text text-body-secondary">Only agents see it, and the contact and CCs are not told the ticket was resolved.</small>
             </div>
         </div>
 

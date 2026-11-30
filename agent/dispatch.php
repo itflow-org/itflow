@@ -198,7 +198,7 @@ $tell_client = intval($config_ticket_client_general_notifications) === 1;
                 <?php if ($tell_client) { ?>
                     <div class="form-check form-switch mb-0">
                         <input class="form-check-input" type="checkbox" role="switch" name="tell_client" value="1" id="dispatchTellClient" checked>
-                        <label class="form-check-label" for="dispatchTellClient">Email the contact and watchers the time</label>
+                        <label class="form-check-label" for="dispatchTellClient">Email the contact and CCs the time</label>
                     </div>
                 <?php } ?>
                 <div class="form-text"><?= $tell_client ? 'The agent is always emailed it, with a calendar file.' : 'The agent is emailed it, with a calendar file.' ?></div>
