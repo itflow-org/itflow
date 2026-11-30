@@ -939,7 +939,7 @@ if (isset($_GET['ticket_id'])) {
                                                     </select>
                                                 </div>
                                                 <div class="invalid-feedback d-block" id="replyToProblem" hidden></div>
-                                                <div class="form-text">Who's in To is kept for this ticket - its next email reply starts with the same people.</div>
+                                                <div class="form-text"><?= ticketMailSettings()['copy'] ? 'One email, to the contact with everyone else copied in. ' : '' ?>Who's in To is kept for this ticket - its next email reply starts with the same people.</div>
                                             </div>
                                         <?php } ?>
 

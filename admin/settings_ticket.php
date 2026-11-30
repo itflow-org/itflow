@@ -2,7 +2,8 @@
 
 /*
  * Admin > Settings > Tickets - how tickets are numbered, made from email
- * (cron/ticket_email_parser.php, reading the mailbox in Mail > Receiving) and
+ * (cron/ticket_email_parser.php, reading the mailbox in Mail > Receiving), who
+ * the emails about one go to (functions/ticket_mail_thread.php), made
  * from texts (functions/sms.php, once texting is set up in Text Messaging),
  * timed and billed, who hears about new ones, when resolved ones close, and
  * how the tickets page opens, and whether AI triages new tickets
@@ -40,6 +41,14 @@ echo settingsPageStart('ticket');
                     </div>
                 </div>
             <?= settingsSectionEnd() ?>
+
+            <?php if (ticketMailThreadReady()) {
+                $ticket_mail = ticketMailSettings(); ?>
+                <?= settingsSectionStart('emails', 'Emails about a ticket', 'Each has the subject <code>[' . escapeHtml($config_ticket_prefix) . '123] Subject</code>, the same from the first to the last, and carries the headers a mail program keeps a conversation together by - so they stay together in the client\'s inbox, and a reply finds its ticket even when its subject was changed.') ?>
+                    <?= settingsSwitch('config_ticket_email_copy', $ticket_mail['copy'] ? 1 : 0, ['help' => 'An email about a ticket goes to its contact with the watchers, and the colleagues who asked for every update, copied in (Cc) - everyone sees who else has it, and a reply to all reaches them. Off, each gets an email of their own.']) ?>
+                    <?= settingsSwitch('config_ticket_email_relay', $ticket_mail['relay'] ? 1 : 0, ['help' => 'When the client replies - by email, text or in the portal - the people an agent\'s reply would go to get it too, with its files, unless it was already to them. By email, only a reply to one of the ticket\'s emails: anyone can put a ticket number in a subject.']) ?>
+                <?= settingsSectionEnd() ?>
+            <?php } ?>
 
             <?php if (settingsColumnExists($mysqli, 'config_ticket_sms_parse')) {
                 $sms_settings = smsTicketSettings(); ?>

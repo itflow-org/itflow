@@ -21,6 +21,11 @@
  * email_error says why it last failed, or who cancelled it - cleared when it
  * is sent or retried. Sent, failed and cancelled email is deleted after 90
  * days (nightly).
+ *
+ * An email about a ticket can go to one person with others copied in (email_cc), and carries the
+ * headers that keep its conversation together (email_headers - mailQueueHeaders()). The address
+ * it is to is the one whose domain is checked before each try; a mail server turns away the
+ * copied-in itself.
  */
 
 const MAIL_QUEUE_TRIES = 4;
@@ -281,6 +286,39 @@ function mailQueueAttachments($json) {
             $out['images'][(string) $attachment['cid']] = (string) ($attachment['path'] ?? '');
         } else {
             $out['files'][] = basename((string) $attachment['name']);
+        }
+    }
+    return $out;
+}
+
+/*
+ * The people copied in on an email (email_cc, emailQueue()'s together) - [['email', 'name'], ...],
+ * each an address.
+ */
+function mailQueueCc($json) {
+    $out = [];
+    foreach ((array) json_decode((string) $json, true) as $person) {
+        $email = trim((string) ($person['email'] ?? ''));
+        if (is_array($person) && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $out[] = ['email' => $email, 'name' => trim((string) ($person['name'] ?? ''))];
+        }
+    }
+    return $out;
+}
+
+/** The headers an email may carry (email_headers) - the ones that keep a conversation together, nothing else. */
+const MAIL_QUEUE_HEADERS = ['Message-ID', 'In-Reply-To', 'References'];
+
+/*
+ * An email's own headers (email_headers, emailQueue()'s thread) - [name => value] of those it may
+ * carry (MAIL_QUEUE_HEADERS), each a list of <id@domain> and nothing else, on one line.
+ */
+function mailQueueHeaders($json) {
+    $out = [];
+    foreach ((array) json_decode((string) $json, true) as $name => $value) {
+        $value = trim(preg_replace('/[\r\n\t ]+/', ' ', (string) $value));
+        if (in_array($name, MAIL_QUEUE_HEADERS, true) && $value !== '' && strlen($value) <= 4000 && preg_match('/^(<[^<>\s]+@[^<>\s]+>)( <[^<>\s]+@[^<>\s]+>)*$/', $value)) {
+            $out[$name] = $value;
         }
     }
     return $out;

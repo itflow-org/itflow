@@ -267,6 +267,9 @@ if (isset($_POST['add_ticket_comment'])) {
         // Store any attached files against this reply
         saveTicketAttachments($ticket_id, $ticket_reply_id, 'file');
 
+        // On to the people following the ticket, with its files - as an agent's reply goes to them (functions/ticket_mail_thread.php)
+        ticketMailRelayClientReply($ticket_id, $ticket_reply_id, stripslashes($session_contact_name), stripslashes($session_contact_email));
+
         // Custom action/notif handler
         triggerCustomAction('ticket_reply_client', $ticket_id);
 

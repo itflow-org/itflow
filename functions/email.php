@@ -8,8 +8,9 @@
  * the card saying why they got it.
  *
  * emailHtml() draws one; emailQueue() queues it for each recipient, greeting
- * each by name. Billing (functions/billing_email.php), tickets
- * (functions/ticket.php) and the rest say what goes in it.
+ * each by name - or one email with the rest copied in, as a ticket's are.
+ * Billing (functions/billing_email.php), tickets (functions/ticket.php) and
+ * the rest say what goes in it.
  */
 
 /** The colour of each tone - the card's top edge, its heading and its button. */
@@ -239,7 +240,7 @@ function emailCapturing() {
     return isset($GLOBALS['itflow_email_capture']) && is_array($GLOBALS['itflow_email_capture']);
 }
 
-/** Stop capturing - what was captured: [['to', 'to_name', 'from', 'from_name', 'subject', 'html', 'attachments', 'cal_str'], ...]. */
+/** Stop capturing - what was captured: [['to', 'to_name', 'cc', 'from', 'from_name', 'subject', 'html', 'attachments', 'cal_str'], ...]. */
 function emailCaptureStop() {
     $captured = $GLOBALS['itflow_email_capture'] ?? [];
     unset($GLOBALS['itflow_email_capture']);
@@ -299,6 +300,34 @@ function emailOwnAddresses() {
 /** Whether $email is one of ITFlow's own addresses (emailOwnAddresses()). */
 function emailOwnAddress($email) {
     return in_array(strtolower(trim((string) $email)), emailOwnAddresses(), true);
+}
+
+/*
+ * The public domains that hand out addresses to anyone - an address at one of them isn't one of
+ * yours just because ITFlow's own mailbox is there too (emailOwnDomain()).
+ */
+const EMAIL_PUBLIC_DOMAINS = ['gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'yahoo.com', 'ymail.com', 'aol.com',
+    'icloud.com', 'me.com', 'mac.com', 'proton.me', 'protonmail.com', 'pm.me', 'gmx.com', 'gmx.net', 'zoho.com', 'mail.com', 'fastmail.com', 'yandex.com'];
+
+/*
+ * Whether $email is at the domain of one of ITFlow's own addresses (emailOwnAddresses()) - another
+ * of your own mailboxes, or another name for the ticket mailbox - unless that domain is a public
+ * one anyone has an address at (EMAIL_PUBLIC_DOMAINS).
+ */
+function emailOwnDomain($email) {
+    static $domains = null;
+    if ($domains === null) {
+        $domains = [];
+        foreach (emailOwnAddresses() as $address) {
+            $domain = substr($address, strrpos($address, '@') + 1);
+            if (!in_array($domain, EMAIL_PUBLIC_DOMAINS, true)) {
+                $domains[$domain] = true;
+            }
+        }
+    }
+    $email = strtolower(trim((string) $email));
+    $at = strrpos($email, '@');
+    return $at !== false && isset($domains[substr($email, $at + 1)]);
 }
 
 /*
@@ -516,7 +545,13 @@ function emailInlineImages($html, array $ticket = []) {
  *                see go in it (emailInlineImages()). An email to agents built by
  *                ticketAgentEmailContent() says its own ticket, in $email['ticket_pictures'],
  *                and has an internal note's pictures too
- * Who it was queued to, "Name (email)". Nothing is queued without mail set up.
+ *   together     one email to the first recipient, everyone else copied in (Cc) - greeted as
+ *                the first is, with together_footnote as why they get it. Before the 4.2.6
+ *                update, which gives the queue somewhere to keep them, one each
+ *   thread       the ticket whose conversation it is in - it gets a Message-ID of its own and
+ *                In-Reply-To and References naming the emails before it (ticketMailHeaders()),
+ *                and answering, the Message-ID of the email it answers, when it answers one
+ * Who it was queued to, "Name (email)" - the copied in too. Nothing is queued without mail set up.
  */
 function emailQueue(array $recipients, $subject, array $email, array $opts = []) {
     global $mysqli;
@@ -529,20 +564,39 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
     // The ticket whose pictures its message may carry (functions/ticket_pictures.php)
     $pictures = !empty($opts['ticket_id']) ? ['id' => intval($opts['ticket_id']), 'internal' => false] : (array) ($email['ticket_pictures'] ?? []);
     unset($email['ticket_pictures']);
-    $data = [];
-    $sent = [];
+
+    // Each address once, and only an address
+    $people = [];
     foreach ($recipients as $recipient) {
         $address = trim((string) ($recipient['email'] ?? ''));
-        if (!filter_var($address, FILTER_VALIDATE_EMAIL) || isset($sent[strtolower($address)])) {
-            continue;
+        if (filter_var($address, FILTER_VALIDATE_EMAIL) && !isset($people[strtolower($address)])) {
+            $people[strtolower($address)] = ['email' => $address, 'name' => (string) ($recipient['name'] ?? '')] + $recipient;
         }
-        $name = (string) ($recipient['name'] ?? '');
+    }
+    $people = array_values($people);
+    $together = !empty($opts['together']) && count($people) > 1 && ticketMailThreadReady();
+    // Where the ticket's conversation stands as it is written - each email answers that
+    $thread_id = intval($opts['thread'] ?? 0);
+    $thread = $thread_id && ticketMailThreadReady() ? ticketMailThread($thread_id, (string) ($opts['answering'] ?? '')) : null;
+
+    $data = [];
+    $sent = [];
+    foreach ($together ? [$people[0]] : $people as $recipient) {
+        $address = $recipient['email'];
+        $name = $recipient['name'];
+        $cc = $together ? array_slice($people, 1) : [];
+        $footnote = $together && isset($opts['together_footnote']) ? $opts['together_footnote'] : ($recipient['footnote'] ?? null);
         $html = emailHtml(array_merge($email, [
             'name' => array_key_exists('greet', $recipient) ? $recipient['greet'] : $name,
-        ], isset($recipient['footnote']) ? ['footnote' => $recipient['footnote']] : []));
-        $sent[strtolower($address)] = $name !== '' ? "$name ($address)" : $address;
+        ], $footnote !== null ? ['footnote' => $footnote] : []));
+        foreach (array_merge([$recipient], $cc) as $person) {
+            $sent[strtolower($person['email'])] = $person['name'] !== '' ? $person['name'] . ' (' . $person['email'] . ')' : $person['email'];
+        }
+        $cc_list = array_map(function ($person) {
+            return ['email' => $person['email'], 'name' => $person['name']];
+        }, $cc);
         if (emailCapturing()) {
-            $GLOBALS['itflow_email_capture'][] = ['to' => $address, 'to_name' => $name, 'from' => (string) $from['email'], 'from_name' => (string) $from['name'],
+            $GLOBALS['itflow_email_capture'][] = ['to' => $address, 'to_name' => $name, 'cc' => $cc_list, 'from' => (string) $from['email'], 'from_name' => (string) $from['name'],
                 'subject' => (string) $subject, 'html' => $html, 'attachments' => $attachments, 'cal_str' => (string) ($opts['cal_str'] ?? '')];
             continue;
         }
@@ -559,7 +613,9 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
         ] + (!empty($opts['cal_str']) ? ['cal_str' => (string) $opts['cal_str']] : [])
           + ($queued_at !== '' ? ['queued_at' => $queued_at] : [])
           + (intval($opts['ticket_reply_id'] ?? 0) > 0 && ticketReplyEmailReady() ? ['ticket_reply_id' => intval($opts['ticket_reply_id'])] : [])
-          + (!empty($opts['sensitive']) ? ['sensitive' => 1] : []);
+          + (!empty($opts['sensitive']) ? ['sensitive' => 1] : [])
+          + ($cc_list ? ['cc' => $cc_list] : [])
+          + ($thread !== null ? ['headers' => ticketMailHeaders($thread_id, (string) $from['email'], $thread)] : []);
     }
     if ($data) {
         addToMailQueue($data);

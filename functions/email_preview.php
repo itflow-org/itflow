@@ -165,33 +165,41 @@ function emailPreviewCatalog() {
     };
     return [
         // ---- Tickets, to clients
-        'ticket_created' => ['group' => 'Tickets - to clients', 'label' => 'Ticket opened for them', 'to' => 'The contact and the watchers', 'when' => 'An agent opens a ticket for a contact',
+        'ticket_created' => ['group' => 'Tickets - to clients', 'label' => 'Ticket opened for them', 'to' => 'The contact, with the watchers copied in', 'when' => 'An agent opens a ticket for a contact',
             'run' => function ($s) {
-                ticketMailCreated($s['ticket'], 'Ticket Created -');
+                ticketMailCreated($s['ticket']);
             }],
         'ticket_created_email' => ['group' => 'Tickets - to clients', 'label' => 'Their email became a ticket', 'to' => 'Whoever emailed', 'when' => 'The email parser makes a ticket from an email',
             'run' => function ($s) {
-                ticketMailCreated($s['ticket'], 'Ticket created -', [], false, 'email', [['email' => $s['alex_email'], 'name' => $s['alex_name']]]);
+                ticketMailCreated($s['ticket'], [], false, 'email', [['email' => $s['alex_email'], 'name' => $s['alex_name']]]);
             }],
-        'ticket_created_scheduled' => ['group' => 'Tickets - to clients', 'label' => 'Scheduled ticket raised', 'to' => 'The contact and the watchers', 'when' => 'A recurring ticket raises its ticket',
+        'ticket_created_scheduled' => ['group' => 'Tickets - to clients', 'label' => 'Scheduled ticket raised', 'to' => 'The contact', 'when' => 'A recurring ticket raises its ticket',
             'pick' => 'contact', 'run' => function ($s) {
                 recurringTicketRaise($s['recurring'], 'Preview');
             }],
-        'ticket_reply' => ['group' => 'Tickets - to clients', 'label' => 'Reply', 'to' => 'The contact and the watchers', 'when' => 'An agent replies publicly',
+        'ticket_reply' => ['group' => 'Tickets - to clients', 'label' => 'Reply', 'to' => 'The contact, with the watchers copied in', 'when' => 'An agent replies publicly',
             'run' => function ($s) {
                 ticketMailReply($s['ticket'], $s['reply'], $s['by']);
             }],
-        'ticket_resolved' => ['group' => 'Tickets - to clients', 'label' => 'Resolved', 'to' => 'The contact and the watchers', 'when' => 'An agent resolves a ticket',
+        'ticket_resolved' => ['group' => 'Tickets - to clients', 'label' => 'Resolved', 'to' => 'The contact, with the watchers copied in', 'when' => 'An agent resolves a ticket',
             'run' => function ($s) {
                 global $mysqli;
                 mysqli_query($mysqli, "UPDATE tickets SET ticket_status = 4, ticket_resolved_at = NOW() WHERE ticket_id = " . intval($s['ticket']));
                 ticketMailReply($s['ticket'], $s['reply'], $s['by'], true);
             }],
-        'ticket_closed' => ['group' => 'Tickets - to clients', 'label' => 'Closed', 'to' => 'The contact and the watchers', 'when' => 'A ticket is closed, by an agent or after it was resolved',
+        'ticket_closed' => ['group' => 'Tickets - to clients', 'label' => 'Closed', 'to' => 'The contact, with the watchers copied in', 'when' => 'A ticket is closed, by an agent or after it was resolved',
             'run' => function ($s) {
                 global $mysqli;
                 mysqli_query($mysqli, "UPDATE tickets SET ticket_status = 5, ticket_resolved_at = NOW(), ticket_closed_at = NOW() WHERE ticket_id = " . intval($s['ticket']));
                 ticketMailClosed($s['ticket']);
+            }],
+        'ticket_client_reply' => ['group' => 'Tickets - to clients', 'label' => 'Client\'s reply, passed on', 'to' => 'The people following the ticket who weren\'t on it',
+            'when' => 'The client replies by email, text or in the portal (Admin > Settings > Tickets)',
+            'run' => function ($s) {
+                global $mysqli;
+                $reply_id = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT ticket_reply_id FROM ticket_replies WHERE ticket_reply_ticket_id = " . intval($s['ticket']) . "
+                    AND ticket_reply_type = 'Client' ORDER BY ticket_reply_id DESC LIMIT 1"))[0] ?? 0);
+                ticketMailRelayClientReply($s['ticket'], $reply_id, $s['alex_name'], $s['alex_email']);
             }],
         'ticket_watcher' => ['group' => 'Tickets - to clients', 'label' => 'Made a watcher', 'to' => 'The new watcher', 'when' => 'An agent adds a watcher and asks to tell them',
             'run' => function ($s) {
@@ -205,9 +213,9 @@ function emailPreviewCatalog() {
             'run' => function ($s) {
                 ticketMailTaskApproval($s['approval'], $s['by']);
             }],
-        'ticket_scheduled' => ['group' => 'Tickets - to clients', 'label' => 'Work booked', 'to' => 'The contact and the watchers, with a calendar file', 'when' => 'An agent schedules the work',
+        'ticket_scheduled' => ['group' => 'Tickets - to clients', 'label' => 'Work booked', 'to' => 'The contact, with the watchers copied in and a calendar file', 'when' => 'An agent schedules the work',
             'pick' => 'contact', 'run' => $ticket_schedule],
-        'ticket_schedule_cancelled' => ['group' => 'Tickets - to clients', 'label' => 'Booked work cancelled', 'to' => 'The contact and the watchers, with a calendar file', 'when' => 'An agent cancels the scheduled work',
+        'ticket_schedule_cancelled' => ['group' => 'Tickets - to clients', 'label' => 'Booked work cancelled', 'to' => 'The contact, with the watchers copied in and a calendar file', 'when' => 'An agent cancels the scheduled work',
             'pick' => 'contact', 'run' => function ($s) use ($ticket_schedule) {
                 $ticket_schedule($s);
                 emailCaptureStart(); // only the cancellation

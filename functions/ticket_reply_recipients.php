@@ -8,10 +8,13 @@
  * colleagues who asked for every update (ticketMailSend()). The To line starts
  * with those same people; the agent it's assigned to, the client's other
  * contacts and any address typed in can be added, and anyone taken out. Whoever
- * is in it gets the email, each told why. What was changed is kept for the
+ * is in it gets the email. A client's reply goes on to them too, those who
+ * didn't have it (ticketMailRelayClientReply()). What was changed is kept for the
  * ticket (ticket_mail_choices, 3.7.5), so its next email reply starts from the
  * same people - an address typed in stays while it stays in To. Moving the
- * ticket to another client forgets it (ticketReplyRecipientsForget()).
+ * ticket to another client forgets it (ticketReplyRecipientsForget()). The
+ * email goes to the contact with the rest copied in (Cc), unless Admin >
+ * Settings > Tickets says one each (ticketMailSend()).
  *
  * Bulk replies, the API, and every other email about the ticket still go to
  * the usual people.
@@ -133,10 +136,13 @@ function ticketReplyRecipients($ticket_id) {
 /**
  * The people posted in a ticket's To line ($posted, the addresses), kept for
  * the ticket where that differs from the usual, as emailQueue() takes them -
- * each greeted by name and told why they get it. Anything that isn't an email
- * address is left out, and past TICKET_REPLY_TO_MOST.
+ * each greeted by name, told why they get it, and with their group (the
+ * contact goes first in To, the rest copied in - ticketMailSend()). Anything
+ * that isn't an email address is left out, and past TICKET_REPLY_TO_MOST.
+ * $remember false keeps nothing for the ticket - a client's reply passed on
+ * to some of them (ticketMailRelayClientReply()).
  */
-function ticketReplyRecipientsPick($ticket_id, array $posted) {
+function ticketReplyRecipientsPick($ticket_id, array $posted, $remember = true) {
     global $mysqli, $session_user_id;
     $ticket_id = intval($ticket_id);
     $list = ticketReplyRecipients($ticket_id);
@@ -154,13 +160,15 @@ function ticketReplyRecipientsPick($ticket_id, array $posted) {
         return [];
     }
     $keep = [];
-    foreach (array_keys($list + $picked) as $email) {
+    foreach ($remember ? array_keys($list + $picked) : [] as $email) {
         $send = isset($picked[$email]);
         if ($send !== !empty($list[$email]['default'])) {
             $keep[] = "($ticket_id, '" . escapeSql($email) . "', " . ($send ? 1 : 0) . ", " . intval($session_user_id) . ")";
         }
     }
-    mysqli_query($mysqli, "DELETE FROM ticket_mail_choices WHERE mail_choice_ticket_id = $ticket_id");
+    if ($remember) {
+        mysqli_query($mysqli, "DELETE FROM ticket_mail_choices WHERE mail_choice_ticket_id = $ticket_id");
+    }
     if ($keep) {
         mysqli_query($mysqli, "INSERT INTO ticket_mail_choices (mail_choice_ticket_id, mail_choice_email, mail_choice_send, mail_choice_by) VALUES " . implode(', ', array_slice($keep, 0, 200)));
     }
@@ -183,6 +191,7 @@ function ticketReplyRecipientsPick($ticket_id, array $posted) {
             'name' => $person['name'],
             'greet' => in_array($person['group'], ['watcher', 'added'], true) ? '' : $person['name'],
             'footnote' => $why[$person['group']] ?? "You get this because $company_name copied you in on ticket $reference.",
+            'group' => $person['group'],
         ];
     }
     return $recipients;

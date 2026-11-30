@@ -401,6 +401,11 @@ function ticketMergeInto($child, $parent, $comment, $move_replies = false) {
     // So do its related tickets (functions/ticket_link.php)
     ticketLinkCarry($ticket_id, $parent_id);
 
+    // And its email conversation - a reply to one of its emails lands on the ticket it was merged into (functions/ticket_mail_thread.php)
+    if (ticketMailThreadReady()) {
+        mysqli_query($mysqli, "UPDATE IGNORE ticket_mail_threads SET mail_thread_ticket_id = $parent_id WHERE mail_thread_ticket_id = $ticket_id");
+    }
+
     logTicketHistory($ticket_id, "$session_name merged this ticket into $parent_reference and closed it");
     logTicketHistory($parent_id, "$session_name merged $child_reference into this ticket");
     logAudit("Ticket", "Merge", "$session_name merged ticket $child_reference into $parent_reference", intval($child['ticket_client_id']), $ticket_id);
@@ -534,6 +539,9 @@ function ticketEmailExcerpt($html, $limit = 700) {
  * each. $row is ticketRow(). $kind and its $opts:
  *   created   it was opened - how: agent (the default), email (the reply to an emailed one) or scheduled
  *   reply     an agent's reply - message (its HTML), by (who wrote it)
+ *   client_reply  a client's reply, passed on to the people following the ticket who didn't have
+ *             it (ticketMailRelayClientReply()) - message (its HTML), by (who wrote it), skip (the
+ *             reply as saved, left out of the earlier messages)
  *   resolved  marked resolved, pending closure - message (the agent's note, HTML, or ''), by,
  *             no_response (true: the message is the email - Resolve - no response)
  *   closed    closed - asking how we did
@@ -583,6 +591,14 @@ function ticketEmailContent(array $row, $kind, array $opts = []) {
         $email['summary'] = $summary;
         $email['after'] = ['To answer, just reply to this email.'];
         $email['history'] = ticketEmailHistory($row, ['skip' => (string) ($opts['message'] ?? '')]);
+    } elseif ($kind === 'client_reply') {
+        $email['kind'] = 'Ticket update';
+        $email['title'] = $subject;
+        $email['intro'] = ["$by replied on ticket $reference."];
+        $email['message'] = ['html' => (string) ($opts['message'] ?? ''), 'label' => "$by wrote"];
+        $email['summary'] = $summary;
+        $email['after'] = ['To answer, just reply to this email.'];
+        $email['history'] = ticketEmailHistory($row, ['skip' => (string) ($opts['skip'] ?? $opts['message'] ?? '')]);
     } elseif ($kind === 'resolved') {
         $hours = intval($config_ticket_autoclose_hours);
         $closes = $hours > 0 ? ' - it closes by itself after ' . ($hours % 24 === 0 ? ($hours / 24) . ' day' . ($hours === 24 ? '' : 's') : "$hours hours") : '';
@@ -660,14 +676,17 @@ function ticketEmailPreview(array $email) {
 /*
  * Queue an email about a ticket (ticketEmailContent()) to its contact, when
  * $to_contact and the address is good, and to every watcher, each told why
- * they get it. $subject is raw. Nothing is queued without a mail provider.
- * How many were queued. $opts:
+ * they get it. Nothing is queued without a mail provider. Its subject is the
+ * ticket's (ticketEmailSubject()), and it goes in the ticket's conversation
+ * (functions/ticket_mail_thread.php). One email, the contact's, with everyone
+ * else copied in - unless Admin > Settings > Tickets says one each.
+ * How many it went to. $opts:
  *   attachments  files to send with it ([['path', 'name'], ...])
  *   to_contact   false leaves the contact out
  *   to_watchers  false is the contact alone - no watchers, no colleagues
  *   to           [['email', 'name'], ...] in place of the contact - the sender of an emailed ticket
  *   recipients   emailQueue()'s list in place of everyone - the To line's people
- *                (ticketReplyRecipientsPick())
+ *                (ticketReplyRecipientsPick()), each with its group
  *   kind         created, closed or update (the default): a contact who asked
  *                for replies only gets no created or closed email
  *                (ticketContactWantsEmail()), and the client's primary and
@@ -676,8 +695,9 @@ function ticketEmailPreview(array $email) {
  *                (ticketColleagueRecipients())
  *   ticket_reply_id  the agent's reply it carries - each email is kept with it
  *                (emailQueue()), for ticketReplyEmailed()
+ *   answering    the Message-ID of the email it answers, when it answers one
  */
-function ticketMailSend($ticket_id, $subject, array $email, array $opts = []) {
+function ticketMailSend($ticket_id, array $email, array $opts = []) {
     global $mysqli;
     if (!emailReady()) {
         return 0;
@@ -685,7 +705,7 @@ function ticketMailSend($ticket_id, $subject, array $email, array $opts = []) {
     $ticket_id = intval($ticket_id);
     $kind = (string) ($opts['kind'] ?? 'update');
     $to_watchers = $opts['to_watchers'] ?? true;
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_prefix, ticket_number, contact_name, contact_email, contact_ticket_emails
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_prefix, ticket_number, ticket_subject, contact_name, contact_email, contact_ticket_emails
         FROM tickets LEFT JOIN contacts ON contact_id = ticket_contact_id WHERE ticket_id = $ticket_id"));
     if (!$row) {
         return 0;
@@ -698,29 +718,40 @@ function ticketMailSend($ticket_id, $subject, array $email, array $opts = []) {
         $to_watchers = false;
     } elseif (isset($opts['to'])) {
         foreach ((array) $opts['to'] as $to) {
-            $recipients[] = ['email' => $to['email'], 'name' => (string) ($to['name'] ?? ''), 'footnote' => "You get this because you emailed $company_name."];
+            $recipients[] = ['email' => $to['email'], 'name' => (string) ($to['name'] ?? ''), 'group' => 'contact', 'footnote' => "You get this because you emailed $company_name."];
         }
     } elseif (($opts['to_contact'] ?? true) && ticketContactWantsEmail($row['contact_ticket_emails'] ?? 'all', $kind)) {
-        $recipients[] = ['email' => (string) $row['contact_email'], 'name' => (string) $row['contact_name'], 'footnote' => "You get this as the contact on ticket $reference with $company_name."];
+        $recipients[] = ['email' => (string) $row['contact_email'], 'name' => (string) $row['contact_name'], 'group' => 'contact', 'footnote' => "You get this as the contact on ticket $reference with $company_name."];
     }
     if ($to_watchers) {
         $sql = mysqli_query($mysqli, "SELECT watcher_email FROM ticket_watchers WHERE watcher_ticket_id = $ticket_id");
         while ($watcher = mysqli_fetch_assoc($sql)) {
-            $recipients[] = ['email' => trim((string) $watcher['watcher_email']), 'greet' => '', 'footnote' => "You get this because you are watching ticket $reference - ask $company_name if you would like to stop."];
+            $recipients[] = ['email' => trim((string) $watcher['watcher_email']), 'greet' => '', 'group' => 'watcher', 'footnote' => "You get this because you are watching ticket $reference - ask $company_name if you would like to stop."];
         }
         // A new ticket reaches them by ticketMailColleaguesNew(), in an email of its own
         if ($kind !== 'created') {
             foreach (ticketColleagueRecipients($ticket_id, $kind) as $address => $colleague) {
-                $recipients[] = ['email' => $address, 'name' => $colleague['name'], 'footnote' => "You get this because you asked for every update on " . $colleague['client_name'] . "'s tickets - change that under Your account in the client portal."];
+                $recipients[] = ['email' => $address, 'name' => $colleague['name'], 'group' => 'colleague', 'footnote' => "You get this because you asked for every update on " . $colleague['client_name'] . "'s tickets - change that under Your account in the client portal."];
             }
         }
     }
-    // Never to one of ITFlow's own addresses - a watcher that is the ticket mailbox would read it back in (emailOwnAddresses())
+    // Never to one of ITFlow's own addresses - a watcher that is the ticket mailbox would read it back in (emailOwnAddresses()) - and
+    // only to an address
     $recipients = array_values(array_filter($recipients, function ($recipient) {
-        return !emailOwnAddress($recipient['email'] ?? '');
+        return filter_var(trim((string) ($recipient['email'] ?? '')), FILTER_VALIDATE_EMAIL) && !emailOwnAddress($recipient['email']);
     }));
-    return count(emailQueue($recipients, $subject, $email, ['from' => ticketEmailFrom(), 'attachments' => $opts['attachments'] ?? [], 'cal_str' => $opts['cal_str'] ?? '',
-        'ticket_reply_id' => intval($opts['ticket_reply_id'] ?? 0), 'ticket_id' => intval($ticket_id)]));
+    // One email: to the contact when they are on it - else whoever is first - with the rest copied in
+    usort($recipients, function ($a, $b) {
+        return (($b['group'] ?? '') === 'contact') <=> (($a['group'] ?? '') === 'contact');
+    });
+    $to_contact = ($recipients[0]['group'] ?? '') === 'contact';
+    return count(emailQueue($recipients, ticketEmailSubject($row), $email, ['from' => ticketEmailFrom(), 'attachments' => $opts['attachments'] ?? [], 'cal_str' => $opts['cal_str'] ?? '',
+        'ticket_reply_id' => intval($opts['ticket_reply_id'] ?? 0), 'ticket_id' => $ticket_id,
+        'together' => ticketMailSettings()['copy'],
+        'together_footnote' => $to_contact
+            ? "You get this as the contact on ticket $reference with $company_name, or copied in as someone following it - ask $company_name if you would like to stop."
+            : "You get this because you are following ticket $reference with $company_name - ask $company_name if you would like to stop.",
+        'thread' => $ticket_id, 'answering' => (string) ($opts['answering'] ?? '')]));
 }
 
 /** Whether a ticket's contact gets an email of this $kind - no 'created' or 'closed' email for one who asked for replies only. */
@@ -785,7 +816,7 @@ function ticketMailColleaguesNew($ticket_id) {
         $sent += count(emailQueue([[
             'email' => $email, 'name' => $colleague['name'],
             'footnote' => "You get this because you asked to hear about new tickets at " . $colleague['client_name'] . ($colleague['portal'] ? ' - change that under Your account in the client portal.' : '.'),
-        ]], "New ticket - [$reference] - " . $ticket['ticket_subject'], [
+        ]], ticketEmailSubject($ticket), [
             'kind' => 'New ticket', 'tone' => 'primary', 'preview' => ($echo ? preg_replace('/\s+/', ' ', emailPlainText($ticket['ticket_details'], 140)) : '') ?: "$reference - " . $ticket['ticket_subject'],
             'title' => "New ticket at " . $colleague['client_name'],
             'intro' => ["$raised_by raised a ticket at " . $colleague['client_name'] . '.'],
@@ -794,7 +825,7 @@ function ticketMailColleaguesNew($ticket_id) {
             'button' => ['label' => $colleague['portal'] ? 'View it in the portal' : 'View the ticket', 'url' => $url],
             'contact' => ticketEmailContactLine(),
             'office' => officeTicketFoot($ticket),
-        ], ['from' => ticketEmailFrom(), 'ticket_id' => $ticket_id]));
+        ], ['from' => ticketEmailFrom(), 'ticket_id' => $ticket_id, 'thread' => $ticket_id]));
     }
     return $sent;
 }
@@ -804,12 +835,12 @@ function ticketMailColleaguesNew($ticket_id) {
  * unless $to_watchers is false; or to $to (ticketMailSend()'s) in their
  * place. $how agent, email or scheduled (ticketEmailContent()).
  */
-function ticketMailCreated($ticket_id, $subject_prefix, $attachments = [], $to_watchers = true, $how = 'agent', ?array $to = null) {
+function ticketMailCreated($ticket_id, $attachments = [], $to_watchers = true, $how = 'agent', ?array $to = null) {
     $row = ticketRow($ticket_id);
     if (!$row) {
         return 0;
     }
-    return ticketMailSend($row['ticket_id'], "$subject_prefix [" . ticketReference($row) . "] - " . $row['ticket_subject'], ticketEmailContent($row, 'created', ['how' => $how]),
+    return ticketMailSend($row['ticket_id'], ticketEmailContent($row, 'created', ['how' => $how]),
         ['attachments' => $attachments, 'to_watchers' => $to_watchers, 'kind' => 'created'] + ($to !== null ? ['to' => $to] : []));
 }
 
@@ -826,8 +857,7 @@ function ticketMailReply($ticket_id, $reply_html, $by, $resolved = false, $attac
         ticketReplyEmailed($reply_id, false);
         return 0;
     }
-    $sent = ticketMailSend($row['ticket_id'], ($resolved ? 'Ticket resolved' : 'Ticket update') . " - [" . ticketReference($row) . "] - " . $row['ticket_subject'] . ($resolved ? ' | (pending closure)' : ''),
-        ticketEmailContent($row, $resolved ? 'resolved' : 'reply', ['message' => (string) $reply_html, 'by' => (string) $by]),
+    $sent = ticketMailSend($row['ticket_id'], ticketEmailContent($row, $resolved ? 'resolved' : 'reply', ['message' => (string) $reply_html, 'by' => (string) $by]),
         ['attachments' => $attachments, 'ticket_reply_id' => intval($reply_id)] + ($to !== null ? ['recipients' => $to] : []));
     ticketReplyEmailed($reply_id, $sent > 0);
     return $sent;
@@ -863,10 +893,14 @@ function ticketReplyEmailed($reply_id, $emailed = true) {
     }
     $to = [];
     if ($emailed) {
-        $sql = mysqli_query($mysqli, "SELECT email_recipient, email_recipient_name FROM email_queue WHERE email_ticket_reply_id = $reply_id ORDER BY email_id");
+        // The copied in too (email_cc, 4.2.6)
+        $sql = mysqli_query($mysqli, "SELECT email_recipient, email_recipient_name, " . (ticketMailThreadReady() ? 'email_cc' : "'' AS email_cc") . " FROM email_queue WHERE email_ticket_reply_id = $reply_id ORDER BY email_id");
         while ($row = mysqli_fetch_assoc($sql)) {
             $to[strtolower($row['email_recipient'])] = ['email' => (string) $row['email_recipient'],
                 'name' => (string) $row['email_recipient_name'] !== (string) $row['email_recipient'] ? (string) $row['email_recipient_name'] : ''];
+            foreach (mailQueueCc($row['email_cc']) as $person) {
+                $to[strtolower($person['email'])] = $to[strtolower($person['email'])] ?? $person;
+            }
         }
     }
     $json = $to ? "'" . escapeSql(json_encode(array_values($to), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . "'" : 'NULL';
@@ -902,16 +936,23 @@ function ticketReplyEmailStates(array $rows) {
     if (!$states || !ticketReplyEmailReady()) {
         return array_map(function ($state) { $state['to'] = array_values($state['to']); return $state; }, $states);
     }
-    $sql = mysqli_query($mysqli, "SELECT email_ticket_reply_id, email_recipient, email_recipient_name, email_status, email_attempts, email_queued_at, email_failed_at, email_sent_at, email_error
+    $sql = mysqli_query($mysqli, "SELECT email_ticket_reply_id, email_recipient, email_recipient_name, " . (ticketMailThreadReady() ? 'email_cc' : "'' AS email_cc") . ",
+            email_status, email_attempts, email_queued_at, email_failed_at, email_sent_at, email_error
         FROM email_queue WHERE email_ticket_reply_id IN (" . implode(',', array_keys($states)) . ") ORDER BY email_id");
     while ($sql && ($email = mysqli_fetch_assoc($sql))) {
         $reply_id = intval($email['email_ticket_reply_id']);
-        $address = strtolower((string) $email['email_recipient']);
-        $states[$reply_id]['to'][$address] = [
-            'email' => (string) $email['email_recipient'],
-            'name' => $states[$reply_id]['to'][$address]['name'] ?? ((string) $email['email_recipient_name'] !== (string) $email['email_recipient'] ? (string) $email['email_recipient_name'] : ''),
-            'state' => mailQueueState($email),
-        ];
+        $state = mailQueueState($email);
+        // Those copied in went, or didn't, with it
+        $people = array_merge([['email' => (string) $email['email_recipient'], 'name' => (string) $email['email_recipient_name'] !== (string) $email['email_recipient'] ? (string) $email['email_recipient_name'] : '']],
+            mailQueueCc($email['email_cc']));
+        foreach ($people as $person) {
+            $address = strtolower($person['email']);
+            $states[$reply_id]['to'][$address] = [
+                'email' => $person['email'],
+                'name' => $states[$reply_id]['to'][$address]['name'] ?? $person['name'],
+                'state' => $state,
+            ];
+        }
     }
     foreach ($states as $reply_id => $state) {
         $keys = array_filter(array_map(function ($recipient) { return $recipient['state']['key'] ?? null; }, $state['to']));
@@ -931,7 +972,7 @@ function ticketReplyEmailStates(array $rows) {
     return $states;
 }
 
-/** Tell people just made watchers of a ticket - $emails, by $by (raw). How many it went to. */
+/** Tell people just made watchers of a ticket - $emails, by $by (raw), each an email of their own in its conversation. How many it went to. */
 function ticketMailWatchersAdded($ticket_id, array $emails, $by) {
     $row = ticketRow($ticket_id);
     if (!$row || !$emails) {
@@ -940,7 +981,7 @@ function ticketMailWatchersAdded($ticket_id, array $emails, $by) {
     $company_name = (string) (billingCompany()['company_name'] ?? 'us');
     return count(emailQueue(array_map(function ($watcher_email) use ($row, $company_name) {
         return ['email' => $watcher_email, 'greet' => '', 'footnote' => "You get this because you are watching ticket " . ticketReference($row) . " - ask $company_name if you would like to stop."];
-    }, $emails), "Ticket Notification - [" . ticketReference($row) . "] - " . $row['ticket_subject'], ticketEmailContent($row, 'watcher', ['by' => (string) $by]), ['from' => ticketEmailFrom()]));
+    }, $emails), ticketEmailSubject($row), ticketEmailContent($row, 'watcher', ['by' => (string) $by]), ['from' => ticketEmailFrom(), 'thread' => intval($row['ticket_id'])]));
 }
 
 /* ------------------------------------------------------------ Emails about a ticket, to agents */
@@ -1222,22 +1263,24 @@ function ticketMailTaskApproval($approval_id, $by) {
 
 /*
  * Tell someone who replied to a closed ticket by email that it is closed, so
- * their reply reached nobody - and how to raise a new one. $from_email raw.
+ * their reply reached nobody - and how to raise a new one. $from_email raw;
+ * $answering the Message-ID of their reply, which this answers in the ticket's
+ * conversation.
  */
-function ticketMailClosedReply($ticket_id, $from_email) {
+function ticketMailClosedReply($ticket_id, $from_email, $answering = '') {
     $closed = ticketRow($ticket_id);
     if (!$closed) {
         return 0;
     }
     $support = ticketEmailFrom()['email'];
-    return count(emailQueue([['email' => (string) $from_email, 'greet' => '', 'footnote' => 'You get this because you replied to a closed ticket.']], "Action required: This ticket is already closed", [
+    return count(emailQueue([['email' => (string) $from_email, 'greet' => '', 'footnote' => 'You get this because you replied to a closed ticket.']], ticketEmailSubject($closed), [
         'kind' => 'Ticket closed', 'tone' => 'warning', 'preview' => 'Your reply did not reach us - raise a new ticket instead',
         'title' => 'That ticket is closed',
         'intro' => ["You replied to ticket " . ticketReference($closed) . " - \"" . $closed['ticket_subject'] . "\" - which is closed, so your reply won't reach us.", "To raise a new ticket, send a new email to $support."],
         'button' => ['label' => 'Email us', 'url' => "mailto:$support"],
         'contact' => ticketEmailContactLine(),
         'office' => officeTicketFoot($closed),
-    ], ['from' => ticketEmailFrom()]));
+    ], ['from' => ticketEmailFrom(), 'thread' => intval($closed['ticket_id']), 'answering' => (string) $answering]));
 }
 
 /*
@@ -1586,8 +1629,7 @@ function ticketResolveNoResponse(array $row, $message) {
     $sent = 0;
     $ticket = ticketRow($ticket_id);
     if ($ticket && intval($config_ticket_client_general_notifications) === 1) {
-        $sent = ticketMailSend($ticket_id, "Ticket resolved - [" . ticketReference($ticket) . "] - " . $ticket['ticket_subject'] . " | (pending closure)",
-            ticketEmailContent($ticket, 'resolved', ['message' => $html, 'by' => stripslashes((string) ($session_name ?? '')), 'no_response' => true]), ['ticket_reply_id' => $reply_id]);
+        $sent = ticketMailSend($ticket_id, ticketEmailContent($ticket, 'resolved', ['message' => $html, 'by' => stripslashes((string) ($session_name ?? '')), 'no_response' => true]), ['ticket_reply_id' => $reply_id]);
     }
     ticketReplyEmailed($reply_id, $sent > 0);
     return $sent;
@@ -1613,8 +1655,7 @@ function ticketMailClosed($ticket_id) {
     if (!$row || ticketIsNoResponse($row)) {
         return 0;
     }
-    return ticketMailSend($row['ticket_id'], "Ticket closed - [" . ticketReference($row) . "] - " . $row['ticket_subject'] . " | (do not reply)",
-        ticketEmailContent($row, 'closed'), ['kind' => 'closed']);
+    return ticketMailSend($row['ticket_id'], ticketEmailContent($row, 'closed'), ['kind' => 'closed']);
 }
 
 /*
@@ -1691,8 +1732,7 @@ function ticketMailResolved($ticket_id, $note = '', $reply_id = 0) {
         ticketReplyEmailed($reply_id, false);
         return 0;
     }
-    $sent = ticketMailSend($row['ticket_id'], "Ticket resolved - [" . ticketReference($row) . "] - " . $row['ticket_subject'] . " | (pending closure)",
-        ticketEmailContent($row, 'resolved', ['message' => (string) $note, 'by' => stripslashes((string) ($session_name ?? ''))]), ['ticket_reply_id' => intval($reply_id)]);
+    $sent = ticketMailSend($row['ticket_id'], ticketEmailContent($row, 'resolved', ['message' => (string) $note, 'by' => stripslashes((string) ($session_name ?? ''))]), ['ticket_reply_id' => intval($reply_id)]);
     ticketReplyEmailed($reply_id, $sent > 0);
     return $sent;
 }
@@ -2134,8 +2174,7 @@ function recurringTicketRaise($recurring_ticket_id, $by = 'Cron') {
     // The client is told (when general notifications are on) - the contact alone
     $new = ticketRow($ticket_id);
     if (intval($config_ticket_client_general_notifications) === 1 && $new) {
-        ticketMailSend($ticket_id, "Ticket created - [" . ticketReference($new) . "] - " . $new['ticket_subject'] . " (scheduled)",
-            ticketEmailContent($new, 'created', ['how' => 'scheduled']), ['kind' => 'created', 'to_watchers' => false]);
+        ticketMailSend($ticket_id, ticketEmailContent($new, 'created', ['how' => 'scheduled']), ['kind' => 'created', 'to_watchers' => false]);
     }
 
     // The new-ticket address (Admin > Ticket), when there is one
@@ -2395,7 +2434,7 @@ function ticketMailSchedule($row, $cal_str, $cancelled, $when_text, $start = nul
             ticketAgentEmailContent($ticket, 'scheduled', ['when' => $start ? timezoneWhenFor($start, $end, $ticket['ticket_assigned_to']) : $when_text] + $opts), ['from' => ticketEmailFrom(), 'cal_str' => $cal_str]);
     }
     if ($tell_client && intval($config_ticket_client_general_notifications) === 1) {
-        ticketMailSend($ticket['ticket_id'], $subject, ticketEmailContent($ticket, 'scheduled', $opts), ['cal_str' => $cal_str]);
+        ticketMailSend($ticket['ticket_id'], ticketEmailContent($ticket, 'scheduled', $opts), ['cal_str' => $cal_str]);
     }
 }
 

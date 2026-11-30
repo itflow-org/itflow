@@ -167,7 +167,7 @@ if (isset($_POST['add_ticket'])) {
     // E-mail the client and the watchers - a quick ticket's contact only when its setting says so
     if (intval($config_ticket_client_general_notifications) === 1) {
         if (!$quick_ticket || quickTicketSettings()['email_client']) {
-            ticketMailCreated($ticket_id, 'Ticket Created', $emailable_attachments['send']);
+            ticketMailCreated($ticket_id, $emailable_attachments['send']);
         }
         ticketMailColleaguesNew($ticket_id);
     }
@@ -377,7 +377,7 @@ if (isset($_POST['edit_ticket'])) {
 
     // Let the contact know about it, when asked
     if ($notify && $contact_id && empty($row['ticket_closed_at'])) {
-        ticketMailCreated($ticket_id, 'Ticket Created -', [], false);
+        ticketMailCreated($ticket_id, [], false);
     }
 
     // Custom action/notif handler
@@ -442,7 +442,7 @@ if (isset($_POST['edit_ticket_contact'])) {
 
     // Let the new contact know about it, when asked
     if ($notify && $contact_id && empty($row['ticket_closed_at'])) {
-        ticketMailCreated($ticket_id, 'Ticket Created -', [], false);
+        ticketMailCreated($ticket_id, [], false);
     }
 
     triggerCustomAction('ticket_update', $ticket_id);
@@ -1572,7 +1572,7 @@ if (isset($_POST['split_ticket_reply'])) {
 
     // The client is told about the new ticket, as for any other
     if (intval($config_ticket_client_general_notifications) === 1) {
-        ticketMailCreated($new_id, 'Ticket Created', []);
+        ticketMailCreated($new_id, []);
     }
     triggerCustomAction('ticket_create', $new_id);
     if ($assigned_to) {

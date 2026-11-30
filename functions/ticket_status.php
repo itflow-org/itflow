@@ -531,8 +531,7 @@ function ticketStatusMovedByAgent($ticket_id, $from_status, $to_status) {
         $reply_id = intval(mysqli_insert_id($mysqli));
         $sent = 0;
         if (intval($config_ticket_client_general_notifications) === 1) {
-            $sent = ticketMailSend($ticket_id, ($agent_name !== '' ? 'Ticket assigned' : 'Ticket update') . " - [" . ticketReference($ticket) . "] - " . $ticket['ticket_subject'],
-                ticketEmailContent($ticket, 'assigned', ['message' => $html, 'agent' => $agent_name]), ['ticket_reply_id' => $reply_id]);
+            $sent = ticketMailSend($ticket_id, ticketEmailContent($ticket, 'assigned', ['message' => $html, 'agent' => $agent_name]), ['ticket_reply_id' => $reply_id]);
         }
         if ($sent < 1) {
             // Nobody got it - a note saying they were told would be wrong

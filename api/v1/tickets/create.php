@@ -157,7 +157,7 @@ if (!empty($subject) && $client_exists) {
         // Who hears about it, as when it's raised in ITFlow - the contact too, unless it's for the team only
         if ($notify_team) {
             if ($notify && intval($config_ticket_client_general_notifications) === 1) {
-                ticketMailCreated($insert_id, 'Ticket Created');
+                ticketMailCreated($insert_id);
                 ticketMailColleaguesNew($insert_id);
             }
             ticketMailNewTicketAddress($insert_id, 'api');

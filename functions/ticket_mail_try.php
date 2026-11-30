@@ -8,7 +8,11 @@
  *
  *   0. ITFlow's own email come back (emailOwnAddresses()) is skipped;
  *   1. an automatic reply (out of office) is skipped;
- *   2. a ticket number in [brackets] in the subject - a reply on that ticket,
+ *   -  an email answering one of a ticket's emails, by its In-Reply-To or
+ *      References - a reply on that ticket, whatever its subject. An email
+ *      typed in here has no such headers, so this says so and goes on;
+ *   2. a ticket number in [brackets] in the subject, with the prefix that
+ *      ticket was given (ticketMailSubjectTicket()) - a reply on that ticket,
  *      as whoever sent it is to the ticket (its contact or another of the
  *      client's, an agent, a watcher, or a stranger), or a closed one turned away;
  *   3. a subject almost the same as an open ticket of the sender's client from
@@ -55,17 +59,18 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     }
     $steps[] = ['An automatic reply?', 'No'];
 
-    // 2. A ticket number in the subject
-    if (preg_match("/\[" . preg_quote($config_ticket_prefix, '/') . "(\d+)\]/", $subject, $m)) {
-        $reply = ticketMailTryReply($from_email, intval($m[1]));
-        if ($reply) {
-            $steps[] = ['A ticket number in the subject?', 'Yes - ' . $config_ticket_prefix . intval($m[1])];
-            return ['steps' => $steps, 'outcome' => $reply];
-        }
-        $steps[] = ['A ticket number in the subject?', $config_ticket_prefix . intval($m[1]) . ', but there is no such ticket - carries on'];
-    } else {
-        $steps[] = ['A ticket number in the subject?', 'No - it would be [' . $config_ticket_prefix . '123] somewhere in it'];
+    // A reply to one of a ticket's emails - by its headers, which an email typed in here hasn't got
+    $steps[] = ['A reply to one of a ticket\'s emails?', 'Not known here - an email answering one is matched by its headers first, whatever its subject says'];
+
+    // 2. A ticket number in the subject, with the prefix that ticket was given
+    $numbered = ticketMailSubjectTicket($subject);
+    if ($numbered) {
+        $steps[] = ['A ticket number in the subject?', 'Yes - ' . $numbered['reference']];
+        return ['steps' => $steps, 'outcome' => ticketMailTryReply($from_email, $numbered['ticket_id'])];
     }
+    $steps[] = ['A ticket number in the subject?', preg_match('/\[[^\[\]\s]{0,40}\d\]/', $subject)
+        ? 'No - there is no ticket with the number in brackets, so it carries on'
+        : 'No - it would be [' . $config_ticket_prefix . '123] somewhere in it'];
 
     // The sender: a contact, or the client whose domain it is
     $contact = $from_email !== '' ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id, client_name FROM contacts
@@ -80,7 +85,7 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     $client_id = $contact ? intval($contact['contact_client_id']) : ($domain_row ? intval($domain_row['domain_client_id']) : 0);
     $similar = null;
     if (strlen(escapeSql($subject)) > 10 && $client_id) {
-        $sql = mysqli_query($mysqli, "SELECT ticket_number, ticket_subject FROM tickets WHERE ticket_client_id = $client_id AND ticket_resolved_at IS NULL
+        $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject FROM tickets WHERE ticket_client_id = $client_id AND ticket_resolved_at IS NULL
             AND ticket_created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)");
         while ($row = mysqli_fetch_assoc($sql)) {
             similar_text(strtolower(escapeSql($subject)), strtolower($row['ticket_subject']), $percent);
@@ -90,8 +95,8 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
             }
         }
     }
-    if ($similar && ($reply = ticketMailTryReply($from_email, intval($similar['ticket_number'])))) {
-        $steps[] = ['The same subject as an open ticket of theirs from the last week?', 'Yes - ' . $config_ticket_prefix . intval($similar['ticket_number'])];
+    if ($similar && ($reply = ticketMailTryReply($from_email, intval($similar['ticket_id'])))) {
+        $steps[] = ['The same subject as an open ticket of theirs from the last week?', 'Yes - ' . ticketReference($similar)];
         return ['steps' => $steps, 'outcome' => $reply];
     }
     $steps[] = ['The same subject as an open ticket of theirs from the last week?', $client_id ? 'No' : 'No - they aren\'t a client\'s'];
@@ -128,19 +133,19 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
 }
 
 /*
- * What a reply by email to ticket $ticket_number from $from_email would do (addReply()
+ * What a reply by email to ticket $ticket_id from $from_email would do (addReply()
  * in the parser) - [icon, tone, title, text] - or null when there is no such ticket.
  */
-function ticketMailTryReply($from_email, $ticket_number) {
-    global $mysqli, $config_ticket_prefix;
+function ticketMailTryReply($from_email, $ticket_id) {
+    global $mysqli;
     $from_sql = escapeSql($from_email);
-    $ticket = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_id, ticket_number, ticket_subject, ticket_status, ticket_client_id, contact_email, contact_name, client_name
+    $ticket = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_status, ticket_client_id, contact_email, contact_name, client_name
         FROM tickets LEFT JOIN contacts ON contact_id = ticket_contact_id LEFT JOIN clients ON client_id = ticket_client_id
-        WHERE ticket_number = " . intval($ticket_number) . " LIMIT 1"));
+        WHERE ticket_id = " . intval($ticket_id) . " LIMIT 1"));
     if (!$ticket) {
         return null;
     }
-    $reference = $config_ticket_prefix . intval($ticket['ticket_number']);
+    $reference = ticketReference($ticket);
     $on = $reference . ' - ' . $ticket['ticket_subject'] . ($ticket['client_name'] !== null ? ' (' . $ticket['client_name'] . ')' : '');
     if (intval($ticket['ticket_status']) === 5) {
         return ['fa-ban', 'warning', "Not added - $reference is closed",

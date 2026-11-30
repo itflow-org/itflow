@@ -1012,6 +1012,10 @@ function smsTicketReply(int $message_id, array $conversation, string $from, stri
             notification_action = '" . escapeSql('/agent/' . ticketUrl($ticket_id, $client_id)) . "', notification_client_id = $client_id, notification_user_id = $assigned");
     }
     ticketMailAssigneeReplied($ticket_id, 'text', $html, $who);
+    // On to the people following the ticket by email - from one of the client's contacts (functions/ticket_mail_thread.php)
+    if ($contact_id) {
+        ticketMailRelayClientReply($ticket_id, $reply_id, $who, (string) getFieldById('contacts', $contact_id, 'contact_email'));
+    }
     triggerCustomAction('ticket_reply_client', $ticket_id);
     return $reply_id;
 }
