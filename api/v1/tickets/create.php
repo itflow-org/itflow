@@ -12,8 +12,11 @@
  * starts it in an open status of your choosing - On Hold, say - and
  * ticket_invoice_id ties it to one of the client's invoices: once that is paid
  * in full the ticket gets a note, goes from On Hold back to Open, and its agent
- * is told (invoicePaidFollowUp()). The answer has the ticket's number as people
- * see it and where its contact opens it.
+ * is told (invoicePaidFollowUp()). ticket_ccs are its CCs, as New Ticket's CC
+ * field - email addresses, a list or one string separated by commas - on it
+ * before anyone is told, so ticket_notify's email goes to them too. The answer
+ * has the ticket's number as people see it, where its contact opens it, and the
+ * CCs added when ticket_ccs was sent.
  */
 
 require_once '../validate_api_key.php';
@@ -97,6 +100,15 @@ if ($invoice_link && (!$client_id || !mysqli_num_rows(mysqli_query($mysqli, "SEL
     $ticket_refuse("ticket_invoice_id $invoice_link isn't one of this client's invoices.");
 }
 
+// Its CCs, as New Ticket's CC field - each an email address, or it isn't raised
+$ccs_posted = null;
+if (array_key_exists('ticket_ccs', $_POST)) {
+    $ccs_posted = ticketCcEmailsValid($_POST['ticket_ccs'], $cc_bad);
+    if ($ccs_posted === null) {
+        $ticket_refuse("ticket_ccs has '$cc_bad', which isn't an email address - send a list of addresses, or one string separated by commas.");
+    }
+}
+
 // A client that exists, or none (internal work)
 $client_exists = !$client_id || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = " . intval($client_id)));
 
@@ -148,6 +160,9 @@ if (!empty($subject) && $client_exists) {
         // Pictures in its details as data kept as its files (functions/ticket_pictures.php)
         ticketPicturesSaveTicket($insert_id);
 
+        // Its CCs - on it before anyone is told, so its first email copies them in. Never ITFlow's own addresses.
+        $ccs_added = $ccs_posted ? ticketAddCcs($insert_id, $ccs_posted) : [];
+
         // Part of a project
         $project = $ticket_project_id ? projectRow($ticket_project_id) : null;
         if ($project) {
@@ -173,6 +188,9 @@ if (!empty($subject) && $client_exists) {
         $new_row = ticketRow($insert_id);
         $return_arr['ticket_reference'] = ticketReference($new_row);
         $return_arr['ticket_url'] = ticketEmailUrl($new_row);
+        if ($ccs_posted !== null) {
+            $return_arr['ticket_ccs'] = $ccs_added;
+        }
         if ($template) {
             $return_arr['ticket_tasks'] = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM tasks WHERE task_ticket_id = " . intval($insert_id)))[0]);
         }

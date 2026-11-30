@@ -157,6 +157,7 @@ $resource_module = [
     'files'         => 'module_support',
     'folders'       => 'module_support',
     'ticket_replies' => 'module_support',
+    'ticket_ccs'    => 'module_support',
     'technicians'   => 'module_support',
     'projects'      => 'module_support',
     'tasks'         => 'module_support',
@@ -248,7 +249,13 @@ if (!isset($resource_module[$resource])) {
     apiDeny("This API resource is not mapped to a permission module.");
 }
 
-$required_level = $operation_level[$operation_file] ?? 2;
+// Where a resource's page asks less than its file's name says - a CC comes off a ticket as an edit of the
+// ticket, at Modify, as the x beside them on its page does, not a delete at Full
+$resource_operation_level = [
+    'ticket_ccs' => ['delete.php' => 2],
+];
+
+$required_level = $resource_operation_level[$resource][$operation_file] ?? $operation_level[$operation_file] ?? 2;
 if ($resource_module[$resource] !== '' && lookupUserPermission($resource_module[$resource]) < $required_level) {
     apiDeny(apiPermissionText($resource_module[$resource], $required_level));
 }

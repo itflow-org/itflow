@@ -30,6 +30,11 @@ if ($sql && mysqli_num_rows($sql) > 0) {
         $return_arr['data'] = rmmApiAttach($return_arr['data']);
     }
 
+    // Each ticket's CCs, as ticket_ccs ($api_ticket_ccs, set by api/v1/tickets/read.php)
+    if (!empty($api_ticket_ccs)) {
+        $return_arr['data'] = ticketCcsApiAttach($return_arr['data']);
+    }
+
     echo json_encode($return_arr);
     exit();
 }

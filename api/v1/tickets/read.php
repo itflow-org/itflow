@@ -22,5 +22,6 @@ if (isset($_GET['ticket_id'])) {
 
 // Output
 $api_tag_entity = 'ticket'; // each one's tags
+$api_ticket_ccs = true; // and its CCs
 require_once "../read_output.php";
 
