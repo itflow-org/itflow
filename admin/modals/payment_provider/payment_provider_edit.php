@@ -5,9 +5,10 @@
  * payment_provider_add.php) or Edit. Its keys - the secret one never put back
  * into the page, so left empty it stays - whether it is on, the account its
  * payments go into, the card limit, whether its fees are recorded as
- * expenses, and whether clients pay a card fee to cover them. Save asks first (check_payment_provider,
- * admin/post/payment_provider.php): what is wrong shows beside each field and
- * the window stays open; once all is right, it saves.
+ * expenses, and whether clients pay a card fee to cover them - on its Keys,
+ * Payments and Card fee tabs. Save asks first (check_payment_provider,
+ * admin/post/payment_provider.php): what is wrong shows beside each field,
+ * its tab opened, and the window stays open; once all is right, it saves.
  */
 
 require_once '../../includes/modal_header.php';
@@ -104,145 +105,166 @@ ob_start();
             </div>
         <?php } ?>
 
-        <div class="mb-3">
-            <label class="form-label" for="paymentProviderDescription">Description</label>
-            <div class="input-group has-validation">
-                <span class="input-group-text"><i class="fas fa-fw fa-align-left"></i></span>
-                <input type="text" class="form-control" name="description" id="paymentProviderDescription" maxlength="250" placeholder="What it is for, if you like" value="<?= escapeHtml($row['payment_provider_description'] ?? '') ?>">
-            </div>
-            <?= $error_for('description') ?>
-        </div>
-
-        <h6 class="fw-semibold mt-4 mb-1">Keys</h6>
-        <p class="small text-body-secondary mb-2">From <a href="<?= escapeHtml($kind['keys_url']) ?>" target="_blank" rel="noopener noreferrer"><?= escapeHtml($name) ?>'s Developers &gt; API keys <i class="fas fa-external-link-alt fa-xs"></i></a> - both live, or both test while you try it out.</p>
-
-        <div class="mb-3">
-            <label class="form-label" for="paymentProviderPublicKey">Publishable key <strong class="text-danger">*</strong></label>
-            <div class="input-group has-validation">
-                <span class="input-group-text"><i class="fas fa-fw fa-eye"></i></span>
-                <input type="text" class="form-control font-monospace" name="public_key" id="paymentProviderPublicKey" maxlength="250" spellcheck="false" placeholder="<?= escapeHtml($kind['public_example']) ?>" value="<?= escapeHtml($row['payment_provider_public_key'] ?? '') ?>">
-            </div>
-            <?= $error_for('public_key') ?>
-        </div>
-
-        <div class="mb-3">
-            <label class="form-label" for="paymentProviderSecretKey">Secret key <?= $row ? '' : '<strong class="text-danger">*</strong>' ?></label>
-            <div class="input-group has-validation">
-                <span class="input-group-text"><i class="fas fa-fw fa-key"></i></span>
-                <input type="password" class="form-control font-monospace" name="private_key" id="paymentProviderSecretKey" maxlength="250" spellcheck="false" autocomplete="new-password"
-                    placeholder="<?= $row && trim((string) $row['payment_provider_private_key']) !== '' ? 'Saved - type a new one to replace it' : escapeHtml($kind['secret_example']) ?>">
-            </div>
-            <?= $error_for('private_key') ?>
-            <div class="form-text">A restricted key (rk_...) does too, with write access to payment intents, customers, setup intents and payment methods, and read on the account.</div>
-        </div>
-
         <div class="alert alert-success py-2 small d-none" data-provider-account></div>
 
-        <h6 class="fw-semibold mt-4 mb-2">Payments</h6>
+        <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
+            <li class="nav-item">
+                <a class="nav-link active" data-bs-toggle="pill" href="#paymentProviderKeys"><i class="fas fa-fw fa-key me-2 d-none d-lg-inline"></i>Keys</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="pill" href="#paymentProviderPayments"><i class="fas fa-fw fa-piggy-bank me-2 d-none d-lg-inline"></i>Payments</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="pill" href="#paymentProviderCardFeeTab"><i class="fas fa-fw fa-percent me-2 d-none d-lg-inline"></i>Card fee</a>
+            </li>
+        </ul>
 
-        <?php if (!moduleOn('bookkeeping')) { // Bookkeeping off - into the account it's set to, or the default ?>
-            <input type="hidden" name="account" value="<?= $account_id ?: bookkeepingAccount('payment') ?>">
-        <?php } else { ?>
-        <div class="mb-3">
-            <label class="form-label" for="paymentProviderAccount">Payments go into <strong class="text-danger">*</strong></label>
-            <div class="input-group has-validation">
-                <span class="input-group-text"><i class="fas fa-fw fa-piggy-bank"></i></span>
-                <select class="form-select select2" name="account" id="paymentProviderAccount">
-                    <option value="">- Select an account -</option>
-                    <?php while ($account = mysqli_fetch_assoc($accounts)) { ?>
-                        <option value="<?= intval($account['account_id']) ?>" <?= intval($account['account_id']) === $account_id ? 'selected' : '' ?>><?= escapeHtml($account['account_name']) ?><?= $account['account_archived_at'] ? ' (archived)' : '' ?></option>
-                    <?php } ?>
-                </select>
-            </div>
-            <?= $error_for('account') ?>
-            <div class="form-text">An account of its own, named for it, makes its payouts easy to match.</div>
-        </div>
-        <?php } ?>
+        <div class="tab-content">
 
-        <div class="mb-3">
-            <label class="form-label" for="paymentProviderThreshold">Card limit</label>
-            <div class="input-group has-validation">
-                <span class="input-group-text"><i class="fas fa-fw fa-shopping-cart"></i></span>
-                <input type="text" class="form-control" name="threshold" id="paymentProviderThreshold" inputmode="decimal" maxlength="16" placeholder="No limit" value="<?= $threshold > 0 ? escapeHtml(number_format($threshold, 2, '.', '')) : '' ?>">
-                <?php if ($currency !== '') { ?><span class="input-group-text"><?= escapeHtml($currency) ?></span><?php } ?>
-            </div>
-            <?= $error_for('threshold') ?>
-            <div class="form-text">An invoice of this much or more can't be paid by card. Empty for no limit.</div>
-        </div>
-
-        <h6 class="fw-semibold mt-4 mb-2">Fees</h6>
-
-        <div class="mb-3">
-            <div class="form-check form-switch">
-                <input type="checkbox" class="form-check-input" name="record_fees" value="1" id="paymentProviderRecordFees" <?= $records_fees ? 'checked' : '' ?> data-provider-fees-switch>
-                <label class="form-check-label" for="paymentProviderRecordFees">Record its fees as expenses</label>
-            </div>
-            <div class="form-text ps-5">Its fee on each card payment is recorded as an expense from the account above, a few minutes after Stripe settles the payment.</div>
-        </div>
-
-        <div data-provider-fees>
-            <div class="mb-3">
-                <label class="form-label" for="paymentProviderVendor">Paid to <strong class="text-danger">*</strong></label>
-                <div class="input-group has-validation">
-                    <span class="input-group-text"><i class="fas fa-fw fa-building"></i></span>
-                    <select class="form-select select2" name="expense_vendor" id="paymentProviderVendor">
-                        <option value="">- Select a vendor -</option>
-                        <?php while ($vendor = mysqli_fetch_assoc($vendors)) { ?>
-                            <option value="<?= intval($vendor['vendor_id']) ?>" <?= intval($vendor['vendor_id']) === $vendor_id ? 'selected' : '' ?>><?= escapeHtml($vendor['vendor_name']) ?><?= $vendor['vendor_archived_at'] ? ' (archived)' : '' ?></option>
-                        <?php } ?>
-                    </select>
-                </div>
-                <?= $error_for('expense_vendor') ?>
-                <div class="form-text">One of your own vendors - <?= escapeHtml($name) ?> itself.</div>
-            </div>
-
-            <div class="mb-3">
-                <label class="form-label" for="paymentProviderCategory">Category <strong class="text-danger">*</strong></label>
-                <div class="input-group has-validation">
-                    <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
-                    <select class="form-select select2" name="expense_category" id="paymentProviderCategory">
-                        <option value="">- Select a category -</option>
-                        <?= categoryOptionsHtml('Expense', $category_id ?: null) ?>
-                    </select>
-                    <?= categoryAddButtonHtml('Expense') ?>
-                </div>
-                <?= $error_for('expense_category') ?>
-                <div class="form-text">Processing Fee, or the like.</div>
-            </div>
-        </div>
-
-        <div class="mb-3">
-            <div class="form-check form-switch">
-                <input type="checkbox" class="form-check-input" name="card_fee" value="1" id="paymentProviderCardFee" <?= $card_fee ? 'checked' : '' ?> data-provider-card-fee-switch>
-                <label class="form-check-label" for="paymentProviderCardFee">Clients pay the card fee</label>
-            </div>
-            <div class="form-text ps-5">Each card payment is made bigger by what <?= escapeHtml($name) ?> takes of it, so you get what the invoice is for. The fee goes on the invoice as a Card Fee line, and clients see it before they pay - in the client portal, through an invoice's link, by autopay, or when you charge a saved card. A client can be let off it on their Billing tab.</div>
-        </div>
-
-        <div data-provider-card-fee>
-            <div class="row">
-                <div class="col-sm-6 mb-3">
-                    <label class="form-label" for="paymentProviderCardFeePercent">Percent</label>
+            <!-- What it is for, and its keys -->
+            <div class="tab-pane fade show active" id="paymentProviderKeys">
+                <div class="mb-3">
+                    <label class="form-label" for="paymentProviderDescription">Description</label>
                     <div class="input-group has-validation">
-                        <span class="input-group-text"><i class="fas fa-fw fa-percent"></i></span>
-                        <input type="text" class="form-control" name="card_fee_percent" id="paymentProviderCardFeePercent" inputmode="decimal" maxlength="5" placeholder="2.9" value="<?= $card_fee_percent > 0 ? escapeHtml(rtrim(rtrim(number_format($card_fee_percent, 2, '.', ''), '0'), '.')) : '' ?>">
-                        <span class="input-group-text">%</span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-align-left"></i></span>
+                        <input type="text" class="form-control" name="description" id="paymentProviderDescription" maxlength="250" placeholder="What it is for, if you like" value="<?= escapeHtml($row['payment_provider_description'] ?? '') ?>">
                     </div>
-                    <?= $error_for('card_fee_percent') ?>
+                    <?= $error_for('description') ?>
                 </div>
-                <div class="col-sm-6 mb-3">
-                    <label class="form-label" for="paymentProviderCardFeeFixed">Plus</label>
+
+                <p class="small text-body-secondary mb-3">From <a href="<?= escapeHtml($kind['keys_url']) ?>" target="_blank" rel="noopener noreferrer"><?= escapeHtml($name) ?>'s Developers &gt; API keys <i class="fas fa-external-link-alt fa-xs"></i></a> - both live, or both test while you try it out.</p>
+
+                <div class="mb-3">
+                    <label class="form-label" for="paymentProviderPublicKey">Publishable key <strong class="text-danger">*</strong></label>
                     <div class="input-group has-validation">
-                        <span class="input-group-text"><i class="fas fa-fw fa-coins"></i></span>
-                        <input type="text" class="form-control" name="card_fee_fixed" id="paymentProviderCardFeeFixed" inputmode="decimal" maxlength="6" placeholder="0.30" value="<?= $card_fee_fixed > 0 ? escapeHtml(number_format($card_fee_fixed, 2, '.', '')) : '' ?>">
+                        <span class="input-group-text"><i class="fas fa-fw fa-eye"></i></span>
+                        <input type="text" class="form-control font-monospace" name="public_key" id="paymentProviderPublicKey" maxlength="250" spellcheck="false" placeholder="<?= escapeHtml($kind['public_example']) ?>" value="<?= escapeHtml($row['payment_provider_public_key'] ?? '') ?>">
+                    </div>
+                    <?= $error_for('public_key') ?>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="paymentProviderSecretKey">Secret key <?= $row ? '' : '<strong class="text-danger">*</strong>' ?></label>
+                    <div class="input-group has-validation">
+                        <span class="input-group-text"><i class="fas fa-fw fa-key"></i></span>
+                        <input type="password" class="form-control font-monospace" name="private_key" id="paymentProviderSecretKey" maxlength="250" spellcheck="false" autocomplete="new-password"
+                            placeholder="<?= $row && trim((string) $row['payment_provider_private_key']) !== '' ? 'Saved - type a new one to replace it' : escapeHtml($kind['secret_example']) ?>">
+                    </div>
+                    <?= $error_for('private_key') ?>
+                    <div class="form-text">A restricted key (rk_...) does too, with write access to payment intents, customers, setup intents and payment methods, and read on the account.</div>
+                </div>
+            </div>
+
+            <!-- Where its payments go, the most a card can pay, and its fees as expenses -->
+            <div class="tab-pane fade" id="paymentProviderPayments">
+                <?php if (!moduleOn('bookkeeping')) { // Bookkeeping off - into the account it's set to, or the default ?>
+                    <input type="hidden" name="account" value="<?= $account_id ?: bookkeepingAccount('payment') ?>">
+                <?php } else { ?>
+                <div class="mb-3">
+                    <label class="form-label" for="paymentProviderAccount">Payments go into <strong class="text-danger">*</strong></label>
+                    <div class="input-group has-validation">
+                        <span class="input-group-text"><i class="fas fa-fw fa-piggy-bank"></i></span>
+                        <select class="form-select select2" name="account" id="paymentProviderAccount">
+                            <option value="">- Select an account -</option>
+                            <?php while ($account = mysqli_fetch_assoc($accounts)) { ?>
+                                <option value="<?= intval($account['account_id']) ?>" <?= intval($account['account_id']) === $account_id ? 'selected' : '' ?>><?= escapeHtml($account['account_name']) ?><?= $account['account_archived_at'] ? ' (archived)' : '' ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+                    <?= $error_for('account') ?>
+                    <div class="form-text">An account of its own, named for it, makes its payouts easy to match.</div>
+                </div>
+                <?php } ?>
+
+                <div class="mb-3">
+                    <label class="form-label" for="paymentProviderThreshold">Card limit</label>
+                    <div class="input-group has-validation">
+                        <span class="input-group-text"><i class="fas fa-fw fa-shopping-cart"></i></span>
+                        <input type="text" class="form-control" name="threshold" id="paymentProviderThreshold" inputmode="decimal" maxlength="16" placeholder="No limit" value="<?= $threshold > 0 ? escapeHtml(number_format($threshold, 2, '.', '')) : '' ?>">
                         <?php if ($currency !== '') { ?><span class="input-group-text"><?= escapeHtml($currency) ?></span><?php } ?>
                     </div>
-                    <?= $error_for('card_fee_fixed') ?>
+                    <?= $error_for('threshold') ?>
+                    <div class="form-text">An invoice of this much or more can't be paid by card. Empty for no limit.</div>
+                </div>
+
+                <div class="itflow-form-section">Fees</div>
+
+                <div class="mb-3">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" class="form-check-input" name="record_fees" value="1" id="paymentProviderRecordFees" <?= $records_fees ? 'checked' : '' ?> data-provider-fees-switch>
+                        <label class="form-check-label" for="paymentProviderRecordFees">Record its fees as expenses</label>
+                    </div>
+                    <div class="form-text ps-5">Its fee on each card payment is recorded as an expense from the account above, a few minutes after Stripe settles the payment.</div>
+                </div>
+
+                <div data-provider-fees>
+                    <div class="mb-3">
+                        <label class="form-label" for="paymentProviderVendor">Paid to <strong class="text-danger">*</strong></label>
+                        <div class="input-group has-validation">
+                            <span class="input-group-text"><i class="fas fa-fw fa-building"></i></span>
+                            <select class="form-select select2" name="expense_vendor" id="paymentProviderVendor">
+                                <option value="">- Select a vendor -</option>
+                                <?php while ($vendor = mysqli_fetch_assoc($vendors)) { ?>
+                                    <option value="<?= intval($vendor['vendor_id']) ?>" <?= intval($vendor['vendor_id']) === $vendor_id ? 'selected' : '' ?>><?= escapeHtml($vendor['vendor_name']) ?><?= $vendor['vendor_archived_at'] ? ' (archived)' : '' ?></option>
+                                <?php } ?>
+                            </select>
+                        </div>
+                        <?= $error_for('expense_vendor') ?>
+                        <div class="form-text">One of your own vendors - <?= escapeHtml($name) ?> itself.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="paymentProviderCategory">Category <strong class="text-danger">*</strong></label>
+                        <div class="input-group has-validation">
+                            <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
+                            <select class="form-select select2" name="expense_category" id="paymentProviderCategory">
+                                <option value="">- Select a category -</option>
+                                <?= categoryOptionsHtml('Expense', $category_id ?: null) ?>
+                            </select>
+                            <?= categoryAddButtonHtml('Expense') ?>
+                        </div>
+                        <?= $error_for('expense_category') ?>
+                        <div class="form-text">Processing Fee, or the like.</div>
+                    </div>
                 </div>
             </div>
-            <div class="form-text mt-n2 mb-3">What <?= escapeHtml($name) ?> charges you on a card payment - your account's rate, as 2.9% plus 0.30. Card surcharges have rules where you and your clients are: in the US, for one, the card networks cap them and don't allow them on debit cards, and some states limit them further.</div>
-        </div>
 
+            <!-- Clients paying the card fee -->
+            <div class="tab-pane fade" id="paymentProviderCardFeeTab">
+                <div class="mb-3">
+                    <div class="form-check form-switch">
+                        <input type="checkbox" class="form-check-input" name="card_fee" value="1" id="paymentProviderCardFee" <?= $card_fee ? 'checked' : '' ?> data-provider-card-fee-switch>
+                        <label class="form-check-label" for="paymentProviderCardFee">Clients pay the card fee</label>
+                    </div>
+                    <div class="form-text ps-5">Each card payment is made bigger by what <?= escapeHtml($name) ?> takes of it, so you get what the invoice is for. The fee goes on the invoice as a Card Fee line, and clients see it before they pay - in the client portal, through an invoice's link, by autopay, or when you charge a saved card. A client can be let off it on their Billing tab.</div>
+                </div>
+
+                <div data-provider-card-fee>
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label" for="paymentProviderCardFeePercent">Percent</label>
+                            <div class="input-group has-validation">
+                                <span class="input-group-text"><i class="fas fa-fw fa-percent"></i></span>
+                                <input type="text" class="form-control" name="card_fee_percent" id="paymentProviderCardFeePercent" inputmode="decimal" maxlength="5" placeholder="2.9" value="<?= $card_fee_percent > 0 ? escapeHtml(rtrim(rtrim(number_format($card_fee_percent, 2, '.', ''), '0'), '.')) : '' ?>">
+                                <span class="input-group-text">%</span>
+                            </div>
+                            <?= $error_for('card_fee_percent') ?>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label class="form-label" for="paymentProviderCardFeeFixed">Plus</label>
+                            <div class="input-group has-validation">
+                                <span class="input-group-text"><i class="fas fa-fw fa-coins"></i></span>
+                                <input type="text" class="form-control" name="card_fee_fixed" id="paymentProviderCardFeeFixed" inputmode="decimal" maxlength="6" placeholder="0.30" value="<?= $card_fee_fixed > 0 ? escapeHtml(number_format($card_fee_fixed, 2, '.', '')) : '' ?>">
+                                <?php if ($currency !== '') { ?><span class="input-group-text"><?= escapeHtml($currency) ?></span><?php } ?>
+                            </div>
+                            <?= $error_for('card_fee_fixed') ?>
+                        </div>
+                    </div>
+                    <div class="form-text mt-n2 mb-3">What <?= escapeHtml($name) ?> charges you on a card payment - your account's rate, as 2.9% plus 0.30. Card surcharges have rules where you and your clients are: in the US, for one, the card networks cap them and don't allow them on debit cards, and some states limit them further.</div>
+                </div>
+            </div>
+
+        </div>
     </div>
     <div class="modal-footer">
         <button type="submit" name="<?= $row ? 'edit_payment_provider' : 'add_payment_provider' ?>" class="btn btn-primary fw-bold" data-provider-save <?= !$row && !$free_kinds ? 'disabled' : '' ?>>
@@ -312,6 +334,9 @@ ob_start();
                 box.classList.add('d-block');
             }
         });
+        if (first && window.itflowRevealTab) {
+            window.itflowRevealTab(first);
+        }
         if (first && first.offsetParent !== null) {
             first.focus();
         }

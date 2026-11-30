@@ -1172,8 +1172,9 @@ if (!window.itflowWindowGuard) {
  */
 if (!window.itflowInvalidTab) {
     window.itflowInvalidTab = true;
-    document.addEventListener('invalid', function (e) {
-        const pane = e.target.closest ? e.target.closest('.tab-pane') : null;
+    // Also for a window that checks with the server first and marks what is wrong itself (Admin > Payment Providers, RMM Providers)
+    window.itflowRevealTab = function (field) {
+        const pane = field && field.closest ? field.closest('.tab-pane') : null;
         if (!pane || pane.classList.contains('active') || !pane.id || !window.bootstrap) {
             return;
         }
@@ -1183,6 +1184,9 @@ if (!window.itflowInvalidTab) {
         if (trigger) {
             bootstrap.Tab.getOrCreateInstance(trigger).show();
         }
+    };
+    document.addEventListener('invalid', function (e) {
+        window.itflowRevealTab(e.target);
     }, true);
 }
 
