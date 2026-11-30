@@ -5,7 +5,8 @@
  * cron/ticket_email_parser.php (mailGraphMailbox() in functions/mail_graph.php).
  *
  * These stand in for the parts of DirectoryTree\ImapEngine the parser uses - the
- * mailbox, its folders, the query for unread mail and each message - so the
+ * mailbox, its folders, the queries for unread mail and for mail opened in the
+ * last hour, and each message - so the
  * parser reads either the same way. A message is downloaded whole (its MIME
  * source) and read by ImapEngine's own FileMessage; marking it read or flagged
  * and moving it go to Graph. mailGraphMailbox() loads ImapEngine first.
@@ -170,12 +171,18 @@ class MailGraphFolder {
     }
 }
 
-/* Unread, unflagged mail in a folder, oldest first - the parser's IMAP query */
+/*
+ * Unflagged mail in a folder - the parser's IMAP queries: unread, oldest first; or read (seen()) since
+ * a day (since()), newest first (newest()) - mail someone opened before the parser got to it
+ */
 class MailGraphMessageQuery {
 
     private $mailbox;
     private $folder_id;
     private $limit = 50;
+    private $read = false;
+    private $since = '1900-01-01T00:00:00Z';
+    private $order = 'asc';
 
     public function __construct(MailGraphMailbox $mailbox, $folder_id) {
         $this->mailbox = $mailbox;
@@ -187,7 +194,27 @@ class MailGraphMessageQuery {
         return $this;
     }
 
-    /* withHeaders(), withBody(), withFlags(), leaveUnread(), unseen(), unflagged() - always so here */
+    public function seen() {
+        $this->read = true;
+        return $this;
+    }
+
+    public function unseen() {
+        $this->read = false;
+        return $this;
+    }
+
+    public function since($date) {
+        $this->since = gmdate('Y-m-d\TH:i:s\Z', strtotime(is_string($date) ? $date : $date->format('Y-m-d H:i:s')));
+        return $this;
+    }
+
+    public function newest() {
+        $this->order = 'desc';
+        return $this;
+    }
+
+    /* withHeaders(), withBody(), withFlags(), leaveUnread(), unflagged() - always so here */
     public function __call($name, $arguments) {
         return $this;
     }
@@ -196,9 +223,9 @@ class MailGraphMessageQuery {
         // Oldest first, as IMAP reads them (Graph wants the $orderby property first in the $filter). Flagged mail - what
         // the parser couldn't take - is skipped here, so pages are read on (up to 20) until there are enough to work on:
         // a pile of flagged mail at the oldest end mustn't hide newer mail for good
-        $filter = rawurlencode('receivedDateTime ge 1900-01-01T00:00:00Z and isRead eq false');
+        $filter = rawurlencode("receivedDateTime ge $this->since and isRead eq " . ($this->read ? 'true' : 'false'));
         $path = '/mailFolders/' . rawurlencode($this->folder_id)
-            . "/messages?\$filter=$filter&\$orderby=receivedDateTime%20asc&\$select=id,receivedDateTime,flag&\$top=" . min(1000, $this->limit * 4);
+            . "/messages?\$filter=$filter&\$orderby=receivedDateTime%20$this->order&\$select=id,receivedDateTime,flag&\$top=" . min(1000, $this->limit * 4);
         $rows = [];
         $skipped = 0;
         $next = '';
@@ -223,7 +250,7 @@ class MailGraphMessageQuery {
             }
             $next = (string) ($list['json']['@odata.nextLink'] ?? '');
         }
-        if (!$rows && $skipped >= $this->limit * 4) {
+        if (!$this->read && !$rows && $skipped >= $this->limit * 4) {
             logApp("Cron-Email-Parser", "warning", "Microsoft Graph: $skipped unread emails in the mailbox are flagged - ones the parser couldn't take - look at them and clear the flags");
         }
 

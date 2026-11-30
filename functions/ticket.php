@@ -247,12 +247,15 @@ function ticketWatcherEmails($input) {
     return array_keys($emails);
 }
 
-/** Add watchers a ticket doesn't have already - the ones added. */
+/** Add watchers a ticket doesn't have already - the ones added. Never one of ITFlow's own addresses (emailOwnAddresses()). */
 function ticketAddWatchers($ticket_id, array $emails) {
     global $mysqli;
     $ticket_id = intval($ticket_id);
     $added = [];
     foreach ($emails as $email) {
+        if (emailOwnAddress($email)) {
+            continue;
+        }
         $email_sql = escapeSql($email);
         if (mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_watchers WHERE watcher_ticket_id = $ticket_id AND watcher_email = '$email_sql' LIMIT 1"))) {
             continue;
@@ -712,6 +715,10 @@ function ticketMailSend($ticket_id, $subject, array $email, array $opts = []) {
             }
         }
     }
+    // Never to one of ITFlow's own addresses - a watcher that is the ticket mailbox would read it back in (emailOwnAddresses())
+    $recipients = array_values(array_filter($recipients, function ($recipient) {
+        return !emailOwnAddress($recipient['email'] ?? '');
+    }));
     return count(emailQueue($recipients, $subject, $email, ['from' => ticketEmailFrom(), 'attachments' => $opts['attachments'] ?? [], 'cal_str' => $opts['cal_str'] ?? '',
         'ticket_reply_id' => intval($opts['ticket_reply_id'] ?? 0), 'ticket_id' => intval($ticket_id)]));
 }
@@ -744,7 +751,7 @@ function ticketColleagueRecipients($ticket_id, $kind) {
           AND contact_company_ticket_emails IN ($wanted)");
     while ($row = mysqli_fetch_assoc($sql)) {
         $email = trim((string) $row['contact_email']);
-        if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) && !emailOwnAddress($email)) {
             $recipients[$email] = ['name' => (string) $row['contact_name'], 'client_name' => (string) $ticket['client_name'], 'portal' => !empty($row['user_id'])];
         }
     }
@@ -1069,7 +1076,9 @@ function ticketMailNewTicketAddress($ticket_id, $how) {
     global $mysqli, $config_app_name;
     $address = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_ticket_new_ticket_notification_email FROM settings WHERE company_id = 1"))[0] ?? '');
     $row = ticketRow($ticket_id);
-    if (!filter_var($address, FILTER_VALIDATE_EMAIL) || !$row) {
+    // Not to the mailbox ITFlow reads tickets from - it would come back in as an email, and that one raise another
+    // ticket (emailReadMailbox()). Admin > Ticket won't save it now; one saved before is skipped here
+    if (!filter_var($address, FILTER_VALIDATE_EMAIL) || !$row || emailReadMailbox($address)) {
         return 0;
     }
     $client = !empty($row['client_name']) ? $row['client_name'] : 'Guest';

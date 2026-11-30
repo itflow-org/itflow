@@ -507,7 +507,7 @@ if (isset($_POST['add_ticket_watcher'])) {
     }
 
     $count = count($added);
-    flashAlert($count ? "Added <strong>$count</strong> watcher" . ($count === 1 ? '' : 's') : 'No new watchers - those addresses are watching already, or are not email addresses', $count ? 'success' : 'error');
+    flashAlert($count ? "Added <strong>$count</strong> watcher" . ($count === 1 ? '' : 's') : 'No new watchers - those addresses are watching already, are not email addresses, or are ITFlow\'s own', $count ? 'success' : 'error');
 
     redirect();
 

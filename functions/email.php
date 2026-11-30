@@ -274,6 +274,50 @@ function emailMailboxes() {
 }
 
 /**
+ * ITFlow's own addresses, lower case - the mailboxes it sends from (emailMailboxes()) and the one
+ * it reads (Admin > Mail > Receiving). Mail from one of them is ITFlow's own come back - a copy to a
+ * watcher that is the ticket mailbox, say - so the ticket mailbox reader skips it, and nothing about
+ * a ticket is sent to one (emailOwnAddress()).
+ */
+function emailOwnAddresses() {
+    global $mysqli;
+    static $own = null;
+    if ($own === null) {
+        $own = [];
+        $reads = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_imap_username FROM settings WHERE company_id = 1"))[0] ?? '');
+        foreach (array_merge(array_column(emailMailboxes(), 'email'), [$reads]) as $address) {
+            $address = strtolower(trim((string) $address));
+            if (filter_var($address, FILTER_VALIDATE_EMAIL)) {
+                $own[$address] = true;
+            }
+        }
+        $own = array_keys($own);
+    }
+    return $own;
+}
+
+/** Whether $email is one of ITFlow's own addresses (emailOwnAddresses()). */
+function emailOwnAddress($email) {
+    return in_array(strtolower(trim((string) $email)), emailOwnAddresses(), true);
+}
+
+/*
+ * Whether ITFlow reads tickets from $email - email-to-ticket is on and it is the Receiving username,
+ * or the ticket mailbox, which Admin > Mail says to make the same one. A notice sent there would be
+ * read back in as an email to it.
+ */
+function emailReadMailbox($email) {
+    global $mysqli;
+    $email = strtolower(trim((string) $email));
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_ticket_email_parse, config_imap_provider, config_imap_username, config_ticket_from_email
+        FROM settings WHERE company_id = 1")) ?: [];
+    if ($email === '' || !intval($row['config_ticket_email_parse'] ?? 0) || trim((string) ($row['config_imap_provider'] ?? '')) === '') {
+        return false;
+    }
+    return in_array($email, [strtolower(trim((string) $row['config_imap_username'])), strtolower(trim((string) $row['config_ticket_from_email']))], true);
+}
+
+/**
  * Who an email comes from, read from the settings as saved (cron scripts keep
  * SQL-escaped copies): system - the mailbox for everything else (Admin >
  * Mail), or ticket - the ticket mailbox. ['email' => ..., 'name' => ...].

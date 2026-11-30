@@ -70,6 +70,7 @@ $allowed_extensions = array('jpg', 'jpeg', 'gif', 'png', 'webp', 'pdf', 'txt', '
 $max_emails_per_run = 50;          // Cap per cron run to bound memory usage (cron catches up on the next run)
 $max_attachment_bytes = 15728640;  // 15 MB - larger attachments are skipped & logged
 $max_inline_embed_bytes = 2097152; // 2 MB - larger inline images are saved as regular attachments instead of shown in the ticket's text (kept as its files - functions/ticket_pictures.php)
+$read_mail_minutes = 60;           // Mail someone opened before this got to it is taken when it came in this long ago at most
 
 /** ------------------------------------------------------------------
  * Ticket / Reply helpers (unchanged)
@@ -653,6 +654,36 @@ $messages = $inbox->messages()
     ->unflagged()
     ->limit($max_emails_per_run)
     ->get();
+$messages = is_array($messages) ? $messages : iterator_to_array($messages, false);
+
+// And mail someone opened before ITFlow got to it - Outlook marks an email read as it shows it, so one opened in
+// the minute before this ran was never taken. Only what came in the last $read_mail_minutes: mail read before
+// that - in a mailbox used by hand for years, or while this wasn't running - stays where it is. Taken mail leaves
+// the inbox for the ITFlow folder, so nothing is taken twice. Newest first, as SINCE goes by whole days, in the mail
+// server's time zone - a day besides is asked for, and by its time what is older is left
+if (count($messages) < $max_emails_per_run) {
+    $read_after = time() - $read_mail_minutes * 60;
+    $read_messages = $inbox->messages()
+        ->withHeaders()
+        ->withBody()
+        ->withFlags()
+        ->leaveUnread()
+        ->seen()
+        ->unflagged()
+        ->since(date('Y-m-d', $read_after - 86400))
+        ->newest()
+        ->limit($max_emails_per_run - count($messages))
+        ->get();
+    foreach (is_array($read_messages) ? $read_messages : iterator_to_array($read_messages, false) as $read_message) {
+        $read_date = $read_message->date();
+        if ($read_date && $read_date->getTimestamp() >= $read_after) {
+            $messages[] = $read_message;
+        }
+    }
+}
+
+// ITFlow's own addresses - mail from one of them is its own come back (emailOwnAddresses())
+$own_addresses = emailOwnAddresses();
 
 // Counters
 $processed_count = 0;
@@ -677,6 +708,16 @@ foreach ($messages as $message) {
         // Subject
         // ticket_subject holds 500 characters - a longer one failed the insert and the email was tried again every run
         $subject = escapeSql(mb_substr((string)$message->subject() ?: 'No Subject', 0, 500));
+
+        // ITFlow's own email come back - a copy to a watcher that is this mailbox, a notice sent to it. Taken, it would
+        // go on the ticket as a note and reopen it, or raise a ticket that sends another, round and round
+        if (in_array(strtolower(stripslashes($from_email)), $own_addresses, true)) {
+            logApp("Cron-Email-Parser", "info", "Email parser skipped an email from ITFlow's own address $from_email ($subject) - mail it sent came back to this mailbox");
+            $processed_count++;
+            $message->markSeen();
+            $message->move($targetFolderPath);
+            continue;
+        }
 
         // Skip vacation/out-of-office auto-responders to prevent mail loops (RFC 3834)
         // Some* NDRs use "auto-generated" and are still handled by the NDR logic below
@@ -703,11 +744,12 @@ foreach ($messages as $message) {
         $raw_message = (string)$message; // head + body, CRLF separated
         file_put_contents("../uploads/tmp/{$original_message_file}", $raw_message);
 
-        // CC (deduplicated, excluding the sender)
+        // CC (deduplicated, excluding the sender) - and ITFlow's own addresses: this mailbox CC'd beside a tech made a
+        // watcher would get every email about the ticket, each come back as a note that reopened it
         $ccs = array();
         foreach ($message->cc() as $cc_addr) {
             $cc_mail = strtolower($cc_addr->email());
-            if ($cc_mail && $cc_mail !== strtolower($from_email) && !in_array($cc_mail, $ccs)) {
+            if ($cc_mail && $cc_mail !== strtolower($from_email) && !in_array($cc_mail, $ccs) && !in_array($cc_mail, $own_addresses, true)) {
                 $ccs[] = $cc_mail;
             }
         }

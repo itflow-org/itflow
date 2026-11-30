@@ -97,6 +97,9 @@ if (isset($_POST['edit_ticket_settings'])) {
 
     if ($problem = settingsEmailProblem($after['config_ticket_new_ticket_notification_email'])) {
         $errors['config_ticket_new_ticket_notification_email'] = $problem;
+    } elseif (emailReadMailbox($after['config_ticket_new_ticket_notification_email'])) {
+        // Read back in, each notice would be an email to raise a ticket - which sends another notice
+        $errors['config_ticket_new_ticket_notification_email'] = 'That is the mailbox ITFlow reads tickets from, so each notice would come back as an email and raise another ticket. Use a team or agent address.';
     }
     $hours = $after['config_ticket_autoclose_hours'];
     if ($hours !== intval($before['config_ticket_autoclose_hours']) && ($hours < 24 || $hours > 8760)) {

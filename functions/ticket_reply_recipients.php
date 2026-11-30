@@ -64,9 +64,10 @@ function ticketReplyRecipients($ticket_id) {
     }
     $client_id = intval($ticket['ticket_client_id']);
     $list = [];
+    // Never one of ITFlow's own addresses - an email to it would be read back in (emailOwnAddresses())
     $add = function ($email, $name, $group, $default, $look = '') use (&$list) {
         $email = strtolower(trim((string) $email));
-        if ($email === '' || strlen($email) > 255 || !filter_var($email, FILTER_VALIDATE_EMAIL) || isset($list[$email])) {
+        if ($email === '' || strlen($email) > 255 || !filter_var($email, FILTER_VALIDATE_EMAIL) || isset($list[$email]) || emailOwnAddress($email)) {
             return;
         }
         $list[$email] = ['name' => trim((string) $name), 'group' => $group, 'default' => $default, 'send' => $default, 'look' => $look];

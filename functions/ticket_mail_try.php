@@ -6,6 +6,7 @@
  * this address with this subject - without doing any of it. It asks the same
  * questions in the same order, against the same records:
  *
+ *   0. ITFlow's own email come back (emailOwnAddresses()) is skipped;
  *   1. an automatic reply (out of office) is skipped;
  *   2. a ticket number in [brackets] in the subject - a reply on that ticket,
  *      as whoever sent it is to the ticket (its contact or another of the
@@ -41,6 +42,12 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     if (!$config_ticket_email_parse) {
         return $end('fa-power-off', 'secondary', 'Nothing - the mailbox isn\'t read', 'Email to ticket is off, so the parser leaves the mailbox alone.');
     }
+
+    if (emailOwnAddress($from_email)) {
+        $steps[] = ['From one of ITFlow\'s own addresses?', 'Yes'];
+        return $end('fa-sync-alt', 'secondary', 'Skipped', 'It is ITFlow\'s own email come back - a copy to this mailbox, or a notice sent to it - so it is moved to the ITFlow folder without a ticket. Taken, it would reopen the ticket, or raise one that sends another.');
+    }
+    $steps[] = ['From one of ITFlow\'s own addresses?', 'No'];
 
     if ($auto_reply) {
         $steps[] = ['An automatic reply?', 'Yes'];
