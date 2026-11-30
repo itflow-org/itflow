@@ -4,7 +4,8 @@
  * turns inline scripts off:
  *
  *  - Dark mode, the contact's own choice, kept in a cookie the header reads
- *  - The editor on any .tinymce textarea, in the light or dark skin
+ *  - The editor on any .tinymce textarea, in the light or dark skin - and a
+ *    document's (.tinymce-document), with headings and the rest on its toolbar
  *  - Attachment drop zones: drop files on [data-portal-drop] and they go into
  *    its file input, listed by name and size
  *  - A form marked data-portal-once can't be sent twice
@@ -50,14 +51,62 @@
         };
     }
 
-    if (window.tinymce && document.querySelector('textarea.tinymce')) {
+    // Something has to be written in a textarea marked data-required, which the editor hides from
+    // the browser's own "fill this in" - so the form is checked here instead. A document written in
+    // Markdown (includes/document_editors.php) is checked in its Markdown box.
+    function requireWritten(editor) {
+        editor.on('init', function () {
+            var textarea = editor.getElement();
+            textarea.removeAttribute('required');
+            var form = textarea.form;
+            if (!form || !textarea.hasAttribute('data-required') || form.hasAttribute('data-editor-checked')) {
+                return;
+            }
+            form.setAttribute('data-editor-checked', '');
+            var note = form.querySelector('[data-editor-required-note]');
+            var rich = textarea.closest('[data-editor-rich]');
+            var markdown = form.querySelector('[data-markdown-input]');
+            form.addEventListener('submit', function (ev) {
+                tinymce.triggerSave();
+                var inMarkdown = !!(rich && rich.hidden && markdown);
+                var empty = inMarkdown
+                    ? !markdown.value.trim()
+                    : !editor.getContent({format: 'text'}).trim() && !/<img/i.test(editor.getContent());
+                if (empty) {
+                    ev.preventDefault();
+                    ev.stopImmediatePropagation();
+                    (inMarkdown ? markdown : editor.getContainer()).classList.add('is-invalid');
+                    if (note) {
+                        note.hidden = false;
+                    }
+                    if (inMarkdown) {
+                        markdown.focus();
+                    } else {
+                        editor.focus();
+                    }
+                }
+            }, true);
+            function written() {
+                editor.getContainer().classList.remove('is-invalid');
+                if (markdown) {
+                    markdown.classList.remove('is-invalid');
+                }
+                if (note) {
+                    note.hidden = true;
+                }
+            }
+            editor.on('input change', written);
+            if (markdown) {
+                markdown.addEventListener('input', written);
+            }
+        });
+    }
+
+    if (window.tinymce && document.querySelector('textarea.tinymce, textarea.tinymce-document')) {
         var skin = editorSkin();
-        tinymce.init({
-            selector: 'textarea.tinymce',
+        var editorBase = {
             browser_spellcheck: true,
             resize: true,
-            min_height: 220,
-            max_height: 600,
             promotion: false,
             branding: false,
             menubar: false,
@@ -66,48 +115,39 @@
             skin: skin.skin,
             content_css: skin.content_css,
             content_style: skin.content_style,
+            setup: requireWritten
+        };
+
+        tinymce.init(Object.assign({}, editorBase, {
+            selector: 'textarea.tinymce',
+            min_height: 220,
+            max_height: 600,
             toolbar: 'bold italic forecolor | bullist numlist | link table | removeformat',
             mobile: {
                 menubar: false,
                 plugins: 'autosave lists autolink',
                 toolbar: 'bold italic bullist numlist'
             },
-            plugins: 'link image lists table autoresize',
-            setup: function (editor) {
-                // A required field the editor hides can't take the browser's
-                // own "fill this in" - so the form is checked here instead
-                editor.on('init', function () {
-                    var textarea = editor.getElement();
-                    textarea.removeAttribute('required');
-                    var form = textarea.form;
-                    if (form && textarea.hasAttribute('data-required') && !form.hasAttribute('data-editor-checked')) {
-                        form.setAttribute('data-editor-checked', '');
-                        form.addEventListener('submit', function (ev) {
-                            tinymce.triggerSave();
-                            var empty = !editor.getContent({format: 'text'}).trim() && !/<img/i.test(editor.getContent());
-                            if (empty) {
-                                ev.preventDefault();
-                                ev.stopImmediatePropagation();
-                                var holder = editor.getContainer();
-                                holder.classList.add('is-invalid');
-                                var note = form.querySelector('[data-editor-required-note]');
-                                if (note) {
-                                    note.hidden = false;
-                                }
-                                editor.focus();
-                            }
-                        }, true);
-                        editor.on('input change', function () {
-                            editor.getContainer().classList.remove('is-invalid');
-                            var note = form.querySelector('[data-editor-required-note]');
-                            if (note) {
-                                note.hidden = true;
-                            }
-                        });
-                    }
-                });
-            }
-        });
+            plugins: 'link image lists table autoresize'
+        }));
+
+        // A document (client/document_add.php) - written as it will read on its page, with what a
+        // document is made of on the toolbar (headings, quotes, code, lines), as the Markdown box
+        // has; itflowProseContentStyle() is js/tinymce_defaults.js
+        tinymce.init(Object.assign({}, editorBase, {
+            selector: 'textarea.tinymce-document',
+            min_height: 420,
+            max_height: Math.max(480, Math.round(window.innerHeight * 0.6)),
+            content_style: skin.content_style + (typeof itflowProseContentStyle === 'function' ? itflowProseContentStyle() : ''),
+            block_formats: 'Normal text=p; Heading 1=h1; Heading 2=h2; Heading 3=h3; Heading 4=h4',
+            toolbar: 'blocks | bold italic strikethrough forecolor | link | bullist numlist | blockquote codesample table hr | undo redo',
+            mobile: {
+                menubar: false,
+                plugins: 'autosave lists autolink',
+                toolbar: 'blocks bold italic bullist numlist'
+            },
+            plugins: 'link image lists table codesample autoresize'
+        }));
     }
 
     // ---------- Attachments ----------

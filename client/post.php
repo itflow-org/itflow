@@ -20,13 +20,35 @@ if (!empty($_SESSION['portal_view_as']) && (isset($_GET['exit_view_as']) || isse
     unset($_SESSION['portal_view_as']);
     redirect($back);
 }
-if (portalViewingAs() && !isset($_GET['export_statement_pdf']) && !isset($_GET['kb_suggest'])) {
+if (portalViewingAs() && !isset($_GET['export_statement_pdf']) && !isset($_GET['kb_suggest']) && !isset($_GET['markdown_to_html']) && !isset($_GET['html_to_markdown'])) {
     flashAlert("You're viewing the portal as " . escapeHtml($portal_view_as['contact_name']) . " - nothing can be changed", 'error');
     redirect();
 }
 
 // Two-step sign-in required and not set up yet: client/includes/check_login.php has
 // already turned away everything but setting it up, or signing out
+
+/*
+ * Markdown for New Document's editors (js/document_markdown.js, includes/document_editors.php) -
+ * Markdown as the HTML it shows as (Preview, switching to the rich text editor, Markdown pasted
+ * into it) and the rich text editor's HTML as Markdown, as agent/ajax.php does for agents. For
+ * whoever can write a document; it changes nothing. Answers {html}, or {markdown, kept, dropped}.
+ */
+if (isset($_GET['markdown_to_html']) || isset($_GET['html_to_markdown'])) {
+    header('Content-Type: application/json');
+    if (!($config_module_enable_itdoc && contactCan('itdoc')) || !documentMarkdownReady()) {
+        exit(json_encode(['error' => 'Markdown isn\'t available here.']));
+    }
+    $text = (string) ($_POST[isset($_GET['markdown_to_html']) ? 'markdown' : 'html'] ?? '');
+    if (strlen($text) > 4 * 1024 * 1024) {
+        exit(json_encode(['error' => 'That is too long to convert - over 4 MB.']));
+    }
+    if (isset($_GET['markdown_to_html'])) {
+        exit(json_encode(['html' => markdownToHtml($text)]));
+    }
+    $markdown = htmlToMarkdown($text, $markdown_notes);
+    exit(json_encode(['markdown' => $markdown, 'kept' => $markdown_notes['kept'], 'dropped' => $markdown_notes['dropped']]));
+}
 
 /*
  * The Help articles that might answer a new ticket's subject, as it is typed
@@ -1748,10 +1770,12 @@ if (isset($_POST['client_add_document'])) {
     // Primary and technical contacts, with IT documentation on
     portalItGate();
 
-    $raw_content = (string) ($_POST['document_content'] ?? '');
+    // Written in the rich text editor, or in Markdown (includes/document_editors.php)
+    $is_markdown = documentMarkdownReady() && ($_POST['format'] ?? '') === 'markdown';
+    $raw_content = $is_markdown ? markdownToHtml((string) ($_POST['markdown'] ?? '')) : (string) ($_POST['content'] ?? '');
     $name = trim(mb_substr((string) ($_POST['document_name'] ?? ''), 0, 200));
     $description = trim(mb_substr((string) ($_POST['document_description'] ?? ''), 0, 255));
-    if ($name === '' || portalHtmlIsEmpty($raw_content)) {
+    if ($name === '' || ($is_markdown ? trim((string) ($_POST['markdown'] ?? '')) === '' : portalHtmlIsEmpty($raw_content))) {
         flashAlert('Give the document a name and write something in it', 'error');
         redirect('document_add.php');
     }
@@ -1772,9 +1796,9 @@ if (isset($_POST['client_add_document'])) {
 
     $document_id = mysqli_insert_id($mysqli);
 
-    // Pasted pictures are saved as files rather than kept in the HTML
-    $processed_content = mysqli_escape_string($mysqli, saveBase64Images($raw_content, $_SERVER['DOCUMENT_ROOT'] . "/uploads/documents/", "uploads/documents/", $document_id));
-    mysqli_query($mysqli, "UPDATE documents SET document_content = '$processed_content' WHERE document_id = $document_id");
+    // Pasted pictures are saved as files rather than kept in the HTML - or in the Markdown
+    [$processed_html, $markdown] = documentPostedContent($document_id);
+    mysqli_query($mysqli, "UPDATE documents SET document_content = '" . mysqli_real_escape_string($mysqli, $processed_html) . "'" . documentMarkdownSet($markdown) . " WHERE document_id = $document_id");
 
     logAudit("Document", "Create", "Client contact $session_contact_name created document $document_name in the client portal", $session_client_id, $document_id);
     appNotify("Document", "$session_contact_name added the document $document_name in the client portal", "/agent/document.php?document_id=$document_id", $session_client_id, $document_id);

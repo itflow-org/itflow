@@ -28,6 +28,10 @@
 <!--- TinyMCE - set up on any .tinymce by js/portal.js -->
 <script src="<?= staticFileUrl('/libs/tinymce/tinymce.min.js') ?>" referrerpolicy="origin"></script>
 <script src="<?= staticFileUrl('/js/tinymce_defaults.js') ?>"></script>
+<?php if (!empty($portal_document_writer)) { ?>
+    <!-- Writing a document, in Markdown too (includes/document_editors.php) - before js/portal.js sets up its editor -->
+    <script src="<?= staticFileUrl('/js/document_markdown.js') ?>" data-markdown-url="/client/post.php"></script>
+<?php } ?>
 
 <script src="<?= staticFileUrl('/js/pretty_content.js') ?>"></script>
 <?php if (!empty($portal_document_contents)) { ?>

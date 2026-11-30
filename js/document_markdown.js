@@ -20,7 +20,8 @@
  * Markdown pasted into a document's rich text editor - copied from GitHub's source view, VS Code,
  * Obsidian, an AI chat - goes in formatted. Ctrl+Shift+V pastes it as it is.
  *
- * Loaded on every agent page (includes/footer.php), once.
+ * Loaded on every agent page (includes/footer.php), once - and on New Document in the client
+ * portal (client/includes/footer.php), which turns Markdown into HTML at client/post.php.
  */
 (function () {
     'use strict';
@@ -31,8 +32,13 @@
 
     var REMEMBER = 'itflow.documentFormat';
 
+    // Where Markdown is turned into HTML and back - agent/ajax.php, or in the client portal the
+    // address its <script> tag gives (data-markdown-url, client/includes/footer.php)
+    var script = document.currentScript;
+    var URL_BASE = (script && script.getAttribute('data-markdown-url')) || '/agent/ajax.php';
+
     function post(action, data) {
-        return fetch('/agent/ajax.php?' + action, {
+        return fetch(URL_BASE + '?' + action, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             credentials: 'same-origin',
