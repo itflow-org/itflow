@@ -2,7 +2,8 @@
 
 /*
  * The fields of a recurring expense - shared by New Recurring Expense and
- * Edit. Set before including:
+ * Edit, on two tabs as New Expense: Expense (who, how much, how often, what
+ * for, where from) and Client & reference. Set before including:
  *
  *   $form_row        recurringExpenseRow() when editing, null for a new one
  *   $form_vendor_id  the vendor a new one starts with (0 to pick)
@@ -71,177 +72,200 @@ while ($row = mysqli_fetch_assoc($sql)) {
 }
 
 ?>
-<div class="row g-3" id="<?= $form_id ?>" data-recurring-expense-form>
+<div id="<?= $form_id ?>" data-recurring-expense-form>
 
-    <div class="col-md-7">
-        <label class="form-label">Vendor <strong class="text-danger">*</strong></label>
-        <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-building"></i></span>
-            <select class="form-select select2" name="vendor" required data-expense-vendor>
-                <option value="">- Select a vendor -</option>
-                <?php foreach ($form_vendors as $vendor_id => $vendor) { ?>
-                    <option value="<?= $vendor_id ?>" <?= $form_vendor === $vendor_id ? 'selected' : '' ?><?= selectOptionVendor($vendor['vendor_name'], $vendor['vendor_archived_at'] ? 'Archived' : (string) $vendor['vendor_description']) ?>><?= escapeHtml($vendor['vendor_name']) ?></option>
+    <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" data-bs-toggle="pill" href="#<?= $form_id ?>Expense"><i class="fas fa-fw fa-shopping-cart me-2 d-none d-lg-inline"></i>Expense</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="pill" href="#<?= $form_id ?>Client"><i class="fas fa-fw fa-user me-2 d-none d-lg-inline"></i>Client &amp; reference</a>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+
+        <!-- Who is paid, how much, how often, what for, and from where -->
+        <div class="tab-pane fade show active" id="<?= $form_id ?>Expense">
+            <div class="row g-3">
+                <div class="col-md-7">
+                    <label class="form-label">Vendor <strong class="text-danger">*</strong></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-fw fa-building"></i></span>
+                        <select class="form-select select2" name="vendor" required data-expense-vendor>
+                            <option value="">- Select a vendor -</option>
+                            <?php foreach ($form_vendors as $vendor_id => $vendor) { ?>
+                                <option value="<?= $vendor_id ?>" <?= $form_vendor === $vendor_id ? 'selected' : '' ?><?= selectOptionVendor($vendor['vendor_name'], $vendor['vendor_archived_at'] ? 'Archived' : (string) $vendor['vendor_description']) ?>><?= escapeHtml($vendor['vendor_name']) ?></option>
+                            <?php } ?>
+                        </select>
+                        <a class="btn btn-outline-secondary" title="Add a vendor - opens Vendors in a new tab" href="vendors.php" target="_blank" rel="noopener"><i class="fas fa-fw fa-plus"></i></a>
+                    </div>
+                    <div class="form-text" data-expense-filled hidden>Filled in from the last expense with them.</div>
+                </div>
+
+                <div class="col-md-5">
+                    <label class="form-label">Amount each time <strong class="text-danger">*</strong></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-fw fa-dollar-sign"></i></span>
+                        <input type="text" class="form-control text-end fw-semibold" inputmode="decimal" pattern="[0-9,]*\.?[0-9]{0,2}" name="amount" placeholder="0.00" required
+                            value="<?= $form_edit ? number_format(floatval($form_row['recurring_expense_amount']), 2, '.', '') : '' ?>" data-recurring-amount>
+                        <span class="input-group-text"><?= escapeHtml($form_currency) ?></span>
+                    </div>
+                </div>
+
+                <?php
+                $tax_form_id = $form_id;
+                $tax_selected = $form_edit ? intval($form_row['recurring_expense_tax_id']) : 0;
+                $tax_amount = $form_edit ? floatval($form_row['recurring_expense_tax_amount']) : null;
+                $tax_currency = $form_currency;
+                $tax_lock = false;
+                require __DIR__ . '/../expense/expense_tax_fields.php';
+                ?>
+
+                <div class="col-md-4">
+                    <label class="form-label">How often <strong class="text-danger">*</strong></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-fw fa-sync-alt"></i></span>
+                        <select class="form-select select2" name="frequency" required data-recurring-frequency>
+                            <?php foreach (recurringInvoiceFrequencies() as $key => $label) { ?>
+                                <option value="<?= $key ?>" <?= $form_frequency === $key ? 'selected' : '' ?>><?= $label ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label"><?= $form_edit ? 'Next one on' : 'First one on' ?> <strong class="text-danger">*</strong></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
+                        <input type="date" class="form-control" name="next_date" max="2999-12-31" value="<?= escapeHtml($form_next) ?>" required data-recurring-next>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Ends</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-fw fa-flag-checkered"></i></span>
+                        <input type="date" class="form-control" name="end_date" max="2999-12-31" value="<?= escapeHtml($form_end) ?>" data-recurring-end>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="small text-body-secondary"><i class="fas fa-fw fa-redo-alt me-1"></i><span data-recurring-summary><?= $form_edit ? escapeHtml(recurringExpenseScheduleText($form_row)) : '' ?></span>. Leave Ends empty unless it stops - a lease or financing that is paid off on a date.</div>
+                </div>
+
+                <div class="col-md-7">
+                    <label class="form-label">Category <strong class="text-danger">*</strong></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
+                        <select class="form-select select2" name="category" required data-expense-category>
+                            <option value="">- Select a category -</option>
+                            <?= categoryOptionsHtml('Expense', $form_category) ?>
+                        </select>
+                        <?= categoryAddButtonHtml('Expense') ?>
+                    </div>
+                </div>
+
+                <?php if (!moduleOn('bookkeeping')) { // Bookkeeping off - the account it is in, or the default ?>
+                    <input type="hidden" name="account" value="<?= $form_edit && isset($form_accounts[$form_account]) ? $form_account : bookkeepingAccount('expense') ?>" data-expense-account>
+                <?php } else { ?>
+                <div class="col-md-7">
+                    <label class="form-label">Paid from <strong class="text-danger">*</strong></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-fw fa-piggy-bank"></i></span>
+                        <select class="form-select select2" name="account" required data-expense-account>
+                            <option value="">- Select an account -</option>
+                            <?php foreach ($form_accounts as $account_id => $account) { ?>
+                                <option value="<?= $account_id ?>" <?= $form_account === $account_id ? 'selected' : '' ?> data-icon="fas fa-piggy-bank"
+                                    data-description="<?= escapeHtml(billingMoney($account['balance'], $account['account_currency_code'])) ?><?= $account['account_archived_at'] ? ' - archived' : '' ?>"><?= escapeHtml($account['account_name']) ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+                </div>
                 <?php } ?>
-            </select>
-            <a class="btn btn-outline-secondary" title="Add a vendor - opens Vendors in a new tab" href="vendors.php" target="_blank" rel="noopener"><i class="fas fa-fw fa-plus"></i></a>
-        </div>
-        <div class="form-text" data-expense-filled hidden>Filled in from the last expense with them.</div>
-    </div>
 
-    <div class="col-md-5">
-        <label class="form-label">Amount each time <strong class="text-danger">*</strong></label>
-        <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-dollar-sign"></i></span>
-            <input type="text" class="form-control text-end fw-semibold" inputmode="decimal" pattern="[0-9,]*\.?[0-9]{0,2}" name="amount" placeholder="0.00" required
-                value="<?= $form_edit ? number_format(floatval($form_row['recurring_expense_amount']), 2, '.', '') : '' ?>" data-recurring-amount>
-            <span class="input-group-text"><?= escapeHtml($form_currency) ?></span>
-        </div>
-    </div>
+                <div class="col-md-5">
+                    <label class="form-label">Paid by</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-fw fa-credit-card"></i></span>
+                        <select class="form-select select2" name="payment_method" data-expense-method>
+                            <option value="">- Select a payment method -</option>
+                            <?php foreach ($form_methods as $method) { ?>
+                                <option value="<?= escapeHtml($method) ?>" <?= $form_method === $method ? 'selected' : '' ?>><?= escapeHtml($method) ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+                </div>
 
-    <?php
-    $tax_form_id = $form_id;
-    $tax_selected = $form_edit ? intval($form_row['recurring_expense_tax_id']) : 0;
-    $tax_amount = $form_edit ? floatval($form_row['recurring_expense_tax_amount']) : null;
-    $tax_currency = $form_currency;
-    $tax_lock = false;
-    require __DIR__ . '/../expense/expense_tax_fields.php';
-    ?>
-
-    <div class="col-md-4">
-        <label class="form-label">How often <strong class="text-danger">*</strong></label>
-        <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-sync-alt"></i></span>
-            <select class="form-select select2" name="frequency" required data-recurring-frequency>
-                <?php foreach (recurringInvoiceFrequencies() as $key => $label) { ?>
-                    <option value="<?= $key ?>" <?= $form_frequency === $key ? 'selected' : '' ?>><?= $label ?></option>
-                <?php } ?>
-            </select>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <label class="form-label"><?= $form_edit ? 'Next one on' : 'First one on' ?> <strong class="text-danger">*</strong></label>
-        <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
-            <input type="date" class="form-control" name="next_date" max="2999-12-31" value="<?= escapeHtml($form_next) ?>" required data-recurring-next>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <label class="form-label">Ends</label>
-        <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-flag-checkered"></i></span>
-            <input type="date" class="form-control" name="end_date" max="2999-12-31" value="<?= escapeHtml($form_end) ?>" data-recurring-end>
-        </div>
-    </div>
-
-    <div class="col-12">
-        <div class="small text-body-secondary"><i class="fas fa-fw fa-redo-alt me-1"></i><span data-recurring-summary><?= $form_edit ? escapeHtml(recurringExpenseScheduleText($form_row)) : '' ?></span>. Leave Ends empty unless it stops - a lease or financing that is paid off on a date.</div>
-    </div>
-
-    <div class="col-md-7">
-        <label class="form-label">Category <strong class="text-danger">*</strong></label>
-        <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
-            <select class="form-select select2" name="category" required data-expense-category>
-                <option value="">- Select a category -</option>
-                <?= categoryOptionsHtml('Expense', $form_category) ?>
-            </select>
-            <?= categoryAddButtonHtml('Expense') ?>
-        </div>
-    </div>
-
-    <div class="col-md-5">
-        <label class="form-label">Client</label>
-        <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
-            <select class="form-select select2" name="client_id" data-recurring-client>
-                <option value="0">- Not for a client -</option>
-                <?php foreach ($form_clients as $client) { ?>
-                    <option value="<?= intval($client['client_id']) ?>" <?= $form_client === intval($client['client_id']) ? 'selected' : '' ?><?= selectOptionClient($client['client_id'], $client['client_name'], $client['client_abbreviation'] ?? '') ?>><?= escapeHtml($client['client_name']) ?></option>
-                <?php } ?>
-            </select>
-        </div>
-    </div>
-
-    <div class="col-12" data-recurring-billing <?= $form_client ? '' : 'hidden' ?>>
-        <div class="row g-2 align-items-start p-2 rounded border bg-body-tertiary mx-0">
-            <div class="col-md-5">
-                <label class="form-label small mb-1">For them</label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-file-invoice-dollar"></i></span>
-                    <select class="form-select select2" name="billing" data-recurring-billing-mode>
-                        <option value="" <?= $form_billing === '' ? 'selected' : '' ?>>Our cost - not billed on</option>
-                        <option value="bill" <?= $form_billing === 'bill' ? 'selected' : '' ?>>Billed on to them each time</option>
-                        <option value="covered" <?= $form_billing === 'covered' ? 'selected' : '' ?>>Covered by their recurring invoice</option>
-                    </select>
+                <div class="col-12">
+                    <label class="form-label">Description</label>
+                    <div class="input-group">
+                        <span class="input-group-text align-items-start pt-2"><i class="fas fa-fw fa-align-left"></i></span>
+                        <textarea class="form-control" rows="2" name="description" placeholder="What it is - office rent, colocation, M365 partner licensing"><?= escapeHtml($form_value('recurring_expense_description')) ?></textarea>
+                    </div>
                 </div>
             </div>
-            <div class="col-md-3" data-recurring-billing-for="bill">
-                <label class="form-label small mb-1">Markup</label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-percent"></i></span>
-                    <input type="text" class="form-control text-end" name="markup" inputmode="decimal" value="<?= rtrim(rtrim(number_format($form_markup, 2, '.', ''), '0'), '.') ?>" aria-label="Markup">
+        </div>
+
+        <!-- The client it is for, whether they pay for it, and the reference on each expense -->
+        <div class="tab-pane fade" id="<?= $form_id ?>Client">
+            <div class="row g-3">
+                <div class="col-md-7">
+                    <label class="form-label">Client</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
+                        <select class="form-select select2" name="client_id" data-recurring-client>
+                            <option value="0">- Not for a client -</option>
+                            <?php foreach ($form_clients as $client) { ?>
+                                <option value="<?= intval($client['client_id']) ?>" <?= $form_client === intval($client['client_id']) ? 'selected' : '' ?><?= selectOptionClient($client['client_id'], $client['client_name'], $client['client_abbreviation'] ?? '') ?>><?= escapeHtml($client['client_name']) ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-md-5">
+                    <label class="form-label">Reference</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-fw fa-hashtag"></i></span>
+                        <input type="text" class="form-control" name="reference" maxlength="255" placeholder="Account or contract number" value="<?= escapeHtml($form_value('recurring_expense_reference')) ?>">
+                    </div>
+                    <div class="form-text">It goes on each expense it records.</div>
+                </div>
+
+                <div class="col-12" data-recurring-billing <?= $form_client ? '' : 'hidden' ?>>
+                    <div class="row g-2 align-items-start p-2 rounded border bg-body-tertiary mx-0">
+                        <div class="col-md-5">
+                            <label class="form-label small mb-1">For them</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-fw fa-file-invoice-dollar"></i></span>
+                                <select class="form-select select2" name="billing" data-recurring-billing-mode>
+                                    <option value="" <?= $form_billing === '' ? 'selected' : '' ?>>Our cost - not billed on</option>
+                                    <option value="bill" <?= $form_billing === 'bill' ? 'selected' : '' ?>>Billed on to them each time</option>
+                                    <option value="covered" <?= $form_billing === 'covered' ? 'selected' : '' ?>>Covered by their recurring invoice</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3" data-recurring-billing-for="bill">
+                            <label class="form-label small mb-1">Markup</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-fw fa-percent"></i></span>
+                                <input type="text" class="form-control text-end" name="markup" inputmode="decimal" value="<?= rtrim(rtrim(number_format($form_markup, 2, '.', ''), '0'), '.') ?>" aria-label="Markup">
+                            </div>
+                        </div>
+                        <div class="col-md-7" data-recurring-billing-for="covered">
+                            <label class="form-label small mb-1">Recurring invoice</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-fw fa-redo-alt"></i></span>
+                                <select class="form-select select2" name="recurring_invoice_id" data-recurring-cover data-selected="<?= $form_covered_by ?>"></select>
+                            </div>
+                        </div>
+                        <div class="col-12 small text-body-secondary" data-recurring-billing-note></div>
+                    </div>
                 </div>
             </div>
-            <div class="col-md-7" data-recurring-billing-for="covered">
-                <label class="form-label small mb-1">Recurring invoice</label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-redo-alt"></i></span>
-                    <select class="form-select select2" name="recurring_invoice_id" data-recurring-cover data-selected="<?= $form_covered_by ?>"></select>
-                </div>
-            </div>
-            <div class="col-12 small text-body-secondary" data-recurring-billing-note></div>
         </div>
-    </div>
 
-    <?php if (!moduleOn('bookkeeping')) { // Bookkeeping off - the account it is in, or the default ?>
-        <input type="hidden" name="account" value="<?= $form_edit && isset($form_accounts[$form_account]) ? $form_account : bookkeepingAccount('expense') ?>" data-expense-account>
-    <?php } else { ?>
-    <div class="col-md-7">
-        <label class="form-label">Paid from <strong class="text-danger">*</strong></label>
-        <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-piggy-bank"></i></span>
-            <select class="form-select select2" name="account" required data-expense-account>
-                <option value="">- Select an account -</option>
-                <?php foreach ($form_accounts as $account_id => $account) { ?>
-                    <option value="<?= $account_id ?>" <?= $form_account === $account_id ? 'selected' : '' ?> data-icon="fas fa-piggy-bank"
-                        data-description="<?= escapeHtml(billingMoney($account['balance'], $account['account_currency_code'])) ?><?= $account['account_archived_at'] ? ' - archived' : '' ?>"><?= escapeHtml($account['account_name']) ?></option>
-                <?php } ?>
-            </select>
-        </div>
     </div>
-    <?php } ?>
-
-    <div class="col-md-5">
-        <label class="form-label">Paid by</label>
-        <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-credit-card"></i></span>
-            <select class="form-select select2" name="payment_method" data-expense-method>
-                <option value="">- Select a payment method -</option>
-                <?php foreach ($form_methods as $method) { ?>
-                    <option value="<?= escapeHtml($method) ?>" <?= $form_method === $method ? 'selected' : '' ?>><?= escapeHtml($method) ?></option>
-                <?php } ?>
-            </select>
-        </div>
-    </div>
-
-    <div class="col-12">
-        <label class="form-label">Reference</label>
-        <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-hashtag"></i></span>
-            <input type="text" class="form-control" name="reference" maxlength="255" placeholder="Account or contract number - it goes on each expense" value="<?= escapeHtml($form_value('recurring_expense_reference')) ?>">
-        </div>
-    </div>
-
-    <div class="col-12">
-        <label class="form-label">Description</label>
-        <div class="input-group">
-            <span class="input-group-text align-items-start pt-2"><i class="fas fa-fw fa-align-left"></i></span>
-            <textarea class="form-control" rows="2" name="description" placeholder="What it is - office rent, colocation, M365 partner licensing"><?= escapeHtml($form_value('recurring_expense_description')) ?></textarea>
-        </div>
-    </div>
-
 </div>
 
 <script>

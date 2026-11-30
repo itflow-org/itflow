@@ -2,7 +2,7 @@
 
 /*
  * Edit Recurring Ticket - the same tabs as New Recurring Ticket. The
- * Schedule tab shows the next few runs as it stands, and a paused one says
+ * Planning tab shows the next few runs as it stands, and a paused one says
  * so. What it links to now stays on offer even once archived, so saving
  * doesn't drop it.
  */
@@ -73,7 +73,7 @@ ob_start();
                 <a class="nav-link active" data-bs-toggle="pill" href="#pills-recurring-details"><i class="fas fa-fw fa-life-ring me-2"></i>Details</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" data-bs-toggle="pill" href="#pills-recurring-schedule"><i class="fas fa-fw fa-calendar-alt me-2"></i>Schedule</a>
+                <a class="nav-link" data-bs-toggle="pill" href="#pills-recurring-schedule"><i class="fas fa-fw fa-calendar-alt me-2"></i>Planning</a>
             </li>
             <li class="nav-item">
                 <a class="nav-link" data-bs-toggle="pill" href="#pills-recurring-related"><i class="fas fa-fw fa-link me-2"></i>Related</a>
@@ -128,35 +128,6 @@ ob_start();
                     <textarea class="form-control tinymceTicket" id="detailsInput" name="details" data-template-field="details"><?= escapeHtml($recurring['recurring_ticket_details']) ?></textarea>
                 </div>
 
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label class="form-label">Priority <strong class="text-danger">*</strong></label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-fw fa-thermometer-half"></i></span>
-                                <select class="form-select select2" name="priority" data-template-field="priority" required>
-                                    <?php foreach (['Low' => 'var(--bs-info)', 'Medium' => 'var(--bs-warning)', 'High' => 'var(--bs-danger)', 'Urgent' => 'var(--bs-emphasis-color)'] as $priority => $color) { ?>
-                                        <option <?= $recurring['recurring_ticket_priority'] === $priority ? 'selected' : '' ?> data-color="<?= $color ?>"><?= $priority ?></option>
-                                    <?php } ?>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            <label class="form-label">Category</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
-                                <select class="form-select select2" name="category_id" data-template-field="category">
-                                    <option value="0">- Not categorized -</option>
-                                    <?= categoryOptionsHtml('Ticket', $category_id) ?>
-                                </select>
-                                <?= categoryAddButtonHtml('Ticket') ?>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
                 <div class="mb-3">
                     <label class="form-label">Assign to</label>
                     <div class="input-group">
@@ -174,12 +145,6 @@ ob_start();
                     </div>
                 </div>
 
-                <?php if ($config_module_enable_accounting && lookupUserPermission('module_sales') >= 2) { ?>
-                    <div class="form-check form-switch">
-                        <input type="checkbox" class="form-check-input" id="recurringBillable<?= $recurring_ticket_id ?>" name="billable" <?= $billable ? 'checked' : '' ?> value="1" data-template-field="billable">
-                        <label class="form-check-label" for="recurringBillable<?= $recurring_ticket_id ?>">The tickets it raises are billable</label>
-                    </div>
-                <?php } ?>
 
             </div>
 
@@ -221,6 +186,44 @@ ob_start();
                     <?php } ?>
                     <div class="mt-1"><?= escapeHtml(ucfirst(recurringTicketCadenceText($recurring))) ?>. Moving the next run moves the day it keeps to.</div>
                 </div>
+
+                <div class="itflow-form-section mt-3">The tickets it raises</div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Priority <strong class="text-danger">*</strong></label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-fw fa-thermometer-half"></i></span>
+                                <select class="form-select select2" name="priority" data-template-field="priority" required>
+                                    <?php foreach (['Low' => 'var(--bs-info)', 'Medium' => 'var(--bs-warning)', 'High' => 'var(--bs-danger)', 'Urgent' => 'var(--bs-emphasis-color)'] as $priority => $color) { ?>
+                                        <option <?= $recurring['recurring_ticket_priority'] === $priority ? 'selected' : '' ?> data-color="<?= $color ?>"><?= $priority ?></option>
+                                    <?php } ?>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Category</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                                <select class="form-select select2" name="category_id" data-template-field="category">
+                                    <option value="0">- Not categorized -</option>
+                                    <?= categoryOptionsHtml('Ticket', $category_id) ?>
+                                </select>
+                                <?= categoryAddButtonHtml('Ticket') ?>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <?php if ($config_module_enable_accounting && lookupUserPermission('module_sales') >= 2) { ?>
+                    <div class="form-check form-switch">
+                        <input type="checkbox" class="form-check-input" id="recurringBillable<?= $recurring_ticket_id ?>" name="billable" <?= $billable ? 'checked' : '' ?> value="1" data-template-field="billable">
+                        <label class="form-check-label" for="recurringBillable<?= $recurring_ticket_id ?>">The tickets it raises are billable</label>
+                    </div>
+                <?php } ?>
 
             </div>
 

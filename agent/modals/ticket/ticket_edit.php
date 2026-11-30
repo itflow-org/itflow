@@ -1,11 +1,12 @@
 <?php
 
 /*
- * Edit Ticket - the same two tabs as New Ticket: what it is (with who it is
- * for), and what it is related to. A ticket with no client is internal
- * work, so it has no contact, asset or site - only our own vendors and
- * internal projects. Whatever it links to now stays on offer even when that
- * has since been archived or completed, so saving doesn't drop it.
+ * Edit Ticket - tabs like New Ticket's: what it is (with who it is for), when
+ * it is due with its tags and billing (Planning - ?tab=planning opens it, for
+ * the Due pencil on the ticket), and what it is related to. A ticket with no
+ * client is internal work, so it has no contact, asset or site - only our own
+ * vendors and internal projects. Whatever it links to now stays on offer even
+ * when that has since been archived or completed, so saving doesn't drop it.
  */
 
 require_once '../../../includes/modal_header.php';
@@ -36,6 +37,7 @@ $ticket_assigned_to = intval($ticket['ticket_assigned_to']);
 $ticket_category = intval($ticket['ticket_category']);
 $ticket_billable = intval($ticket['ticket_billable']);
 $ticket_due_at = $ticket['ticket_due_at'] ? date('Y-m-d\TH:i', strtotime($ticket['ticket_due_at'])) : '';
+$edit_tab = ($_GET['tab'] ?? '') === 'planning' ? 'planning' : 'details';
 
 $other_asset_ids = [];
 $sql_other_assets = mysqli_query($mysqli, "SELECT asset_id FROM ticket_assets WHERE ticket_id = $ticket_id");
@@ -59,7 +61,10 @@ ob_start();
 
         <ul class="nav nav-pills nav-justified mb-3">
             <li class="nav-item">
-                <a class="nav-link active" data-bs-toggle="pill" href="#pills-edit-details"><i class="fas fa-fw fa-life-ring me-2"></i>Details</a>
+                <a class="nav-link <?= $edit_tab === 'details' ? 'active' : '' ?>" data-bs-toggle="pill" href="#pills-edit-details"><i class="fas fa-fw fa-life-ring me-2"></i>Details</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link <?= $edit_tab === 'planning' ? 'active' : '' ?>" data-bs-toggle="pill" href="#pills-edit-planning"><i class="fas fa-fw fa-calendar-alt me-2"></i>Planning</a>
             </li>
             <li class="nav-item">
                 <a class="nav-link" data-bs-toggle="pill" href="#pills-edit-related"><i class="fas fa-fw fa-link me-2"></i>Related</a>
@@ -68,7 +73,7 @@ ob_start();
 
         <div class="tab-content">
 
-            <div class="tab-pane fade show active" id="pills-edit-details">
+            <div class="tab-pane fade <?= $edit_tab === 'details' ? 'show active' : '' ?>" id="pills-edit-details">
 
                 <div class="mb-3">
                     <label class="form-label">For</label>
@@ -160,6 +165,14 @@ ob_start();
                             </div>
                         </div>
                     </div>
+                </div>
+
+            </div>
+
+            <!-- When it is due, its tags and billing -->
+            <div class="tab-pane fade <?= $edit_tab === 'planning' ? 'show active' : '' ?>" id="pills-edit-planning">
+
+                <div class="row">
                     <div class="col-md-6">
                         <div class="mb-3">
                             <label class="form-label">Due</label>

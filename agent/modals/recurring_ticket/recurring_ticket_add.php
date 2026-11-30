@@ -3,10 +3,11 @@
 require_once '../../../includes/modal_header.php';
 
 /*
- * New Recurring Ticket - what the tickets it raises will say, how often and
- * from when, what they are about and their tasks. Opened from a client,
- * contact or asset, it starts with that filled in; picking an asset fills
- * in the person it is assigned to.
+ * New Recurring Ticket - what the tickets it raises will say (Details), how
+ * often and from when, with their priority, category and billing (Planning),
+ * what they are about and their tasks. Opened from a client, contact or
+ * asset, it starts with that filled in; picking an asset fills in the person
+ * it is assigned to.
  */
 
 enforceUserPermission('module_support', 2);
@@ -39,7 +40,7 @@ ob_start();
                 <a class="nav-link active" data-bs-toggle="pill" href="#pills-add-details"><i class="fas fa-fw fa-life-ring me-2"></i>Details</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" data-bs-toggle="pill" href="#pills-add-schedule"><i class="fas fa-fw fa-calendar-alt me-2"></i>Schedule</a>
+                <a class="nav-link" data-bs-toggle="pill" href="#pills-add-schedule"><i class="fas fa-fw fa-calendar-alt me-2"></i>Planning</a>
             </li>
             <li class="nav-item">
                 <a class="nav-link" data-bs-toggle="pill" href="#pills-add-assets"><i class="fas fa-fw fa-link me-2"></i>Related</a>
@@ -109,6 +110,75 @@ ob_start();
                     <textarea class="form-control tinymceTicket" id="detailsInput" name="details" data-template-field="details"></textarea>
                 </div>
 
+                <div class="mb-3">
+                    <label class="form-label">Assign to</label>
+                    <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-user-check"></i></span>
+                        <select class="form-select select2" name="assigned_to" data-template-field="assigned">
+                            <option value="0">- Unassigned -</option>
+                            <?php
+
+                            $sql = mysqli_query(
+                                $mysqli,
+                                "SELECT user_id, user_name, user_avatar FROM users
+                                WHERE user_type = 1" . serviceAccountsOutSql() . " AND user_status = 1 AND user_archived_at IS NULL ORDER BY user_name ASC"
+                            );
+                            while ($row = mysqli_fetch_assoc($sql)) {
+                                $user_id = intval($row['user_id']);
+                                $user_name = escapeHtml($row['user_name']); ?>
+                                <option value="<?= $user_id ?>"<?= selectOptionUser($row['user_id'], $row['user_name'], $row['user_avatar'] ?? '') ?>><?= $user_name ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+                </div>
+
+
+            </div>
+
+            <div class="tab-pane fade" id="pills-add-tasks">
+
+                <?php require_once '../../includes/inc_ticket_tasks_section.php'; ?>
+
+            </div>
+
+            <div class="tab-pane fade" id="pills-add-schedule">
+
+                <div class="mb-3">
+                    <label class="form-label">How often <strong class="text-danger">*</strong></label>
+                    <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-recycle"></i></span>
+                        <select class="form-select select2" name="frequency" required>
+                            <option value="">- How often -</option>
+                            <optgroup label="Days">
+                                <option>Three Days</option>
+                                <option>Weekly</option>
+                                <option>Biweekly</option>
+                            </optgroup>
+                            <optgroup label="Months">
+                                <option>Monthly</option>
+                                <option>Quarterly</option>
+                                <option>Biannually</option>
+                                <option>Annually</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">First run <strong class="text-danger">*</strong></label>
+                    <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
+                        <input class="form-control" type="date" name="start_date" min="<?= date("Y-m-d") ?>" max="2999-12-31" value="<?= date("Y-m-d", strtotime('+1 day')) ?>" required>
+                    </div>
+                    <div class="form-text">The nightly cron raises a ticket on this day, then again each time it comes round. Monthly ones keep to this day of the month - the last day, in a shorter month.</div>
+                </div>
+
+                <?= byDayField('[name=start_date]', '[name=frequency]', ['Monthly', 'Quarterly', 'Biannually', 'Annually'], ['Annually'], '') ?>
+
+                <?php $ahead_row = null; require __DIR__ . '/../../includes/inc_recurring_ticket_ahead.php'; ?>
+
+                <div class="itflow-form-section mt-3">The tickets it raises</div>
+
                 <div class="row">
 
                     <div class="col">
@@ -142,80 +212,14 @@ ob_start();
 
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label">Assign to</label>
-                    <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-user-check"></i></span>
-                        <select class="form-select select2" name="assigned_to" data-template-field="assigned">
-                            <option value="0">- Unassigned -</option>
-                            <?php
-
-                            $sql = mysqli_query(
-                                $mysqli,
-                                "SELECT user_id, user_name, user_avatar FROM users
-                                WHERE user_type = 1" . serviceAccountsOutSql() . " AND user_status = 1 AND user_archived_at IS NULL ORDER BY user_name ASC"
-                            );
-                            while ($row = mysqli_fetch_assoc($sql)) {
-                                $user_id = intval($row['user_id']);
-                                $user_name = escapeHtml($row['user_name']); ?>
-                                <option value="<?= $user_id ?>"<?= selectOptionUser($row['user_id'], $row['user_name'], $row['user_avatar'] ?? '') ?>><?= $user_name ?></option>
-                            <?php } ?>
-                        </select>
-                    </div>
-                </div>
-
                 <?php if ($config_module_enable_accounting && lookupUserPermission('module_sales') >= 2) { ?>
-                <div class="mb-3">
+                <div class="mb-0">
                     <div class="form-check form-switch">
                         <input type="checkbox" class="form-check-input" name="billable" <?php if ($config_ticket_default_billable == 1) { echo "checked"; } ?> value="1" id="billable" data-template-field="billable">
                         <label class="form-check-label" for="billable">The tickets it raises are billable</label>
                     </div>
                 </div>
                 <?php } ?>
-
-            </div>
-
-            <div class="tab-pane fade" id="pills-add-tasks">
-
-                <?php require_once '../../includes/inc_ticket_tasks_section.php'; ?>
-
-            </div>
-
-            <div class="tab-pane fade" id="pills-add-schedule">
-
-                <div class="mb-3">
-                    <label class="form-label">Frequency <strong class="text-danger">*</strong></label>
-                    <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-recycle"></i></span>
-                        <select class="form-select select2" name="frequency" required>
-                            <option value="">- Select a frequency -</option>
-                            <optgroup label="Days">
-                                <option>Three Days</option>
-                                <option>Weekly</option>
-                                <option>Biweekly</option>
-                            </optgroup>
-                            <optgroup label="Months">
-                                <option>Monthly</option>
-                                <option>Quarterly</option>
-                                <option>Biannually</option>
-                                <option>Annually</option>
-                            </optgroup>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">First run <strong class="text-danger">*</strong></label>
-                    <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
-                        <input class="form-control" type="date" name="start_date" min="<?= date("Y-m-d") ?>" max="2999-12-31" value="<?= date("Y-m-d", strtotime('+1 day')) ?>" required>
-                    </div>
-                    <div class="form-text">The nightly cron raises a ticket on this day, then again each time it comes round. Monthly ones keep to this day of the month - the last day, in a shorter month.</div>
-                </div>
-
-                <?= byDayField('[name=start_date]', '[name=frequency]', ['Monthly', 'Quarterly', 'Biannually', 'Annually'], ['Annually'], '') ?>
-
-                <?php $ahead_row = null; require __DIR__ . '/../../includes/inc_recurring_ticket_ahead.php'; ?>
 
             </div>
 

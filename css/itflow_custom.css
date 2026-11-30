@@ -3313,10 +3313,12 @@ a.itflow-tag:focus-visible {
     box-shadow: 0 0 0 2px var(--itflow-accent, var(--bs-primary));
 }
 .itflow-tag-icons {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr));
     gap: .125rem;
-    max-height: 10.5rem;
+    /* Three rows - the rest scroll, and the search finds any of them */
+    max-height: 6.6rem;
     overflow-y: auto;
 }
 .itflow-tag-icon {
@@ -3379,9 +3381,9 @@ a.itflow-tag:focus-visible {
 .itflow-role-agents > .itflow-contact-avatar {
     box-shadow: 0 0 0 2px var(--bs-body-bg);
 }
-.itflow-role-level-list li.is-off {
-    color: var(--bs-secondary-color);
-    opacity: .7;
+/* A role's module, one line - what its level allows under its name (admin/modals/role/role_form.php) */
+.itflow-role-module .btn-group .btn {
+    min-width: 3.6rem;
 }
 /* A category's icon beside its name in a list (categoryMarkHtml()) - in its
    colour, set as the dot it stands in for is */

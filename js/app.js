@@ -1002,6 +1002,29 @@ itflowBindOnce('itflowModalFocus', 'shown.bs.modal', '.modal', function () {
 });
 
 /**
+ * The icon pickers of the tag, category, link and asset type windows show
+ * three rows and scroll - the icon picked is scrolled into the box as the
+ * window, or the tab it is on, opens.
+ */
+function itflowShowPickedIcon(root) {
+    root.querySelectorAll('.itflow-tag-icons').forEach(function (grid) {
+        const picked = grid.querySelector('.active');
+        if (picked && grid.offsetParent !== null) {
+            grid.scrollTop = Math.max(0, picked.offsetTop - (grid.clientHeight - picked.offsetHeight) / 2);
+        }
+    });
+}
+itflowBindOnce('itflowIconPickerModal', 'shown.bs.modal', '.modal', function () {
+    itflowShowPickedIcon(this);
+});
+itflowBindOnce('itflowIconPickerTab', 'shown.bs.tab', '[data-bs-toggle]', function () {
+    const pane = document.querySelector(this.getAttribute('href') || this.getAttribute('data-bs-target') || '#none');
+    if (pane) {
+        itflowShowPickedIcon(pane);
+    }
+});
+
+/**
  * A window opened over another - the + beside a category picker opens the
  * category window over the form - goes above it with its backdrop, so the
  * form underneath is dimmed rather than drawn over the new window's shade.

@@ -159,7 +159,7 @@ ob_start();
             <div class="mb-3">
                 <label class="form-label">Item description</label>
                 <div class="input-group">
-                    <textarea class="form-control" rows="10" name="item_description"><?= trim($description) ?></textarea>
+                    <textarea class="form-control" rows="3" name="item_description"><?= trim($description) ?></textarea>
                 </div>
             </div>
 

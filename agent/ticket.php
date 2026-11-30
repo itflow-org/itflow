@@ -1420,7 +1420,7 @@ if (isset($_GET['ticket_id'])) {
                                     <dt>Due</dt>
                                     <dd>
                                         <?php if ($can_change_fields) { ?>
-                                            <a href="#" class="ticket-prop-edit ajax-modal" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>" data-modal-size="lg" title="Change due date">
+                                            <a href="#" class="ticket-prop-edit ajax-modal" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=planning" data-modal-size="lg" title="Change due date">
                                                 <span><?= $due_value ?></span>
                                                 <i class="fas fa-pen ticket-prop-edit-icon"></i>
                                             </a>

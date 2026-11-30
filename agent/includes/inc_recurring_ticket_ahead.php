@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The Schedule tab's booking and making ahead, in New and Edit Recurring
+ * The Planning tab's booking and making ahead, in New and Edit Recurring
  * Ticket (agent/modals/recurring_ticket/) - the time, length and visit each
  * ticket is booked for, and how many days ahead it is made (functions/ticket.php). Set
  * $ahead_row to the recurring ticket when editing, null for a new one. Only
