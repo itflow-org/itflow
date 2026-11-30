@@ -553,6 +553,8 @@ function emailInlineImages($html, array $ticket = []) {
  *                and answering, the Message-ID of the email it answers, when it answers one
  *   auto         replied (an automatic answer to an email) or generated (sent by ITFlow by
  *                itself) - headers saying so, so it isn't answered (ticketMailAutoHeaders())
+ *   bulk         an email to many - the contacts or clients list's Email - which the mail queue
+ *                sends after everything else (email_queue.email_bulk)
  * Who it was queued to, "Name (email)" - the copied in too: only those that went in the queue
  * (addToMailQueue()). Nothing is queued without mail set up. The subject is cut to fit (emailFit()).
  */
@@ -621,6 +623,7 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
           + ($queued_at !== '' ? ['queued_at' => $queued_at] : [])
           + (intval($opts['ticket_reply_id'] ?? 0) > 0 && ticketReplyEmailReady() ? ['ticket_reply_id' => intval($opts['ticket_reply_id'])] : [])
           + (!empty($opts['sensitive']) ? ['sensitive' => 1] : [])
+          + (!empty($opts['bulk']) ? ['bulk' => 1] : [])
           + ($cc_list ? ['cc' => $cc_list] : [])
           + ($thread !== null || $auto_headers ? ['headers' => ($thread !== null ? ticketMailHeaders($thread_id, (string) $from['email'], $thread) : []) + $auto_headers] : []);
         // Each on its own, so who it went to is only those queued - one that couldn't be is logged (addToMailQueue())
@@ -715,5 +718,5 @@ function emailBulkSend(array $recipients, $mailbox, $from_name, $subject, $body,
         'title' => trim((string) $subject),
         'preview' => mb_substr(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags((string) $body), ENT_QUOTES, 'UTF-8'))), 0, 140),
         'content' => (string) $body,
-    ], ['from' => ['email' => $box['email'], 'name' => $from_name !== '' ? $from_name : $box['name']], 'queued_at' => $queued_at]);
+    ], ['from' => ['email' => $box['email'], 'name' => $from_name !== '' ? $from_name : $box['name']], 'queued_at' => $queued_at, 'bulk' => true]);
 }

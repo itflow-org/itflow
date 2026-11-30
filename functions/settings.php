@@ -369,6 +369,7 @@ function settingsFields() {
             'words' => 'smtp tls ssl starttls secure'],
         'config_smtp_username' => ['page' => 'mail', 'tab' => 'sending', 'section' => 'Sending', 'label' => 'SMTP username', 'words' => 'smtp user login sign in'],
         'config_smtp_password' => ['page' => 'mail', 'tab' => 'sending', 'section' => 'Sending', 'label' => 'SMTP password', 'kind' => 'secret', 'words' => 'smtp password app password'],
+        'config_mail_send_per_minute' => ['page' => 'mail', 'tab' => 'sending', 'section' => 'Sending', 'label' => 'Emails a minute', 'words' => 'pace rate limit throttle per minute speed queue bulk'],
         'config_imap_provider' => ['page' => 'mail', 'tab' => 'receiving', 'section' => 'Receiving', 'label' => 'Receiving provider', 'kind' => 'select', 'options' => 'mail_providers',
             'words' => 'imap inbound receive mailbox email to ticket inbox'],
         'config_imap_host' => ['page' => 'mail', 'tab' => 'receiving', 'section' => 'Receiving', 'label' => 'IMAP host', 'words' => 'imap server host'],

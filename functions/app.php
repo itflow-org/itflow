@@ -859,6 +859,8 @@ function addToMailQueue($data) {
         $ticket_reply_sql = !empty($email['ticket_reply_id']) ? ', email_ticket_reply_id = ' . intval($email['ticket_reply_id']) : '';
         // One with a link or code that opens something, cleared once it has gone (emailQueue()'s sensitive) - once the 3.7.1 update has made the column
         $sensitive_sql = !empty($email['sensitive']) && mailQueueHasSensitive() ? ', email_sensitive = 1' : '';
+        // An email to many, sent after everything else (emailQueue()'s bulk) - once the 4.2.9 update has made the column
+        $sensitive_sql .= !empty($email['bulk']) && mailQueuePaceReady() ? ', email_bulk = 1' : '';
         // The people copied in, and the conversation's headers (emailQueue()'s together and thread) - once the 4.2.6 update has made the columns
         $thread_sql = '';
         if (ticketMailThreadReady()) {

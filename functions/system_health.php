@@ -271,7 +271,7 @@ function healthMailChecks() {
         }
         $summary = mailQueueSummary();
         if ($summary['failed_week']) {
-            $items[] = healthItem('Failed', 'warning', $summary['failed_week'] . ' in the last week', 'Tried ' . MAIL_QUEUE_TRIES . ' times and given up on - the Mail Queue says why, and can try again.', 'mail_queue.php?show=failed', 'Mail Queue');
+            $items[] = healthItem('Failed', 'warning', $summary['failed_week'] . ' in the last week', 'Out of tries, or turned away for good by the mail server - the Mail Queue says why, and can try again.', 'mail_queue.php?show=failed', 'Mail Queue');
         } else {
             $items[] = healthItem('Failed', 'ok', 'None in the last week');
         }

@@ -1777,6 +1777,7 @@ CREATE TABLE `email_queue` (
   `email_sent_at` datetime DEFAULT NULL,
   `email_ticket_reply_id` int(11) DEFAULT NULL,
   `email_sensitive` tinyint(1) NOT NULL DEFAULT 0,
+  `email_bulk` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`email_id`),
   KEY `email_status` (`email_status`,`email_queued_at`),
   KEY `email_ticket_reply_id` (`email_ticket_reply_id`)
@@ -4026,6 +4027,7 @@ CREATE TABLE `settings` (
   `config_smtp_encryption` varchar(200) DEFAULT NULL,
   `config_smtp_username` varchar(200) DEFAULT NULL,
   `config_smtp_password` varchar(200) DEFAULT NULL,
+  `config_mail_send_per_minute` int(11) NOT NULL DEFAULT 30,
   `config_mail_from_email` varchar(200) DEFAULT NULL,
   `config_mail_from_name` varchar(200) DEFAULT NULL,
   `config_imap_provider` varchar(200) DEFAULT NULL,

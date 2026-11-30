@@ -213,6 +213,14 @@ if (!$config_module_enable_ticketing) {
                         <?= $oauth_pointer('smtp') ?>
                     <?= settingsSectionEnd() ?>
 
+                    <?php if (mailQueuePaceReady()) { ?>
+                        <?= settingsSectionStart('sending-pace', 'Pace', 'How many emails go out a minute, at most. The rest wait their turn - ticket emails first, email to many from the contacts or clients list last - so a mail host\'s limit doesn\'t turn them away.') ?>
+                            <?= settingsInput('config_mail_send_per_minute', mailQueuePerMinute(), ['icon' => 'fa-tachometer-alt', 'type' => 'number', 'label' => 'Emails a minute', 'required' => true,
+                                'min' => 1, 'max' => 1000, 'inputmode' => 'numeric', 'placeholder' => '30',
+                                'help' => 'Microsoft 365 takes 30 a minute from a mailbox. Raise it only if your mail host takes more.']) ?>
+                        <?= settingsSectionEnd() ?>
+                    <?php } ?>
+
                     <?= settingsSaveBar('edit_mail_smtp_settings') ?>
                 </form>
             </div>

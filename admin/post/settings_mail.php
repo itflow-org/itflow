@@ -34,6 +34,19 @@ if (isset($_POST['edit_mail_smtp_settings']) || isset($_POST['edit_mail_imap_set
     }, ['provider', 'host', 'port', 'encryption', 'username', 'password']));
 
     [$after, $errors] = settingsMailServerCheck($server, $before, $_POST);
+
+    // Sending's pace - how many emails go out a minute (database 4.2.9, functions/mail_queue.php)
+    if ($server === 'smtp' && mailQueuePaceReady() && isset($_POST['config_mail_send_per_minute'])) {
+        $before += settingsCurrent(['config_mail_send_per_minute']);
+        $after['config_mail_send_per_minute'] = $before['config_mail_send_per_minute'];
+        $per_minute = trim((string) $_POST['config_mail_send_per_minute']);
+        if (!ctype_digit($per_minute) || intval($per_minute) < 1 || intval($per_minute) > 1000) {
+            $errors['config_mail_send_per_minute'] = 'A number from 1 to 1000.';
+        } else {
+            $after['config_mail_send_per_minute'] = intval($per_minute);
+        }
+    }
+
     if ($errors) {
         settingsRefuse('mail', $errors, $mail_tab_redirect);
     }
