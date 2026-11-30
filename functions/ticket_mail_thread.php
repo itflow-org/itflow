@@ -284,6 +284,27 @@ function ticketMailFilesLeftOut($ticket_id, array $dropped) {
 }
 
 /*
+ * Say on a ticket made from an email that the email failed its sender checks - $why (ticketMailSenderCheck()),
+ * $from the address it says it is from, $copied the people it copied in, who weren't added. An internal note,
+ * as the ticket is made all the same, so nothing is lost. The note's id.
+ */
+function ticketMailForgedNote($ticket_id, $why, $from, array $copied = []) {
+    global $mysqli;
+    $ticket_id = intval($ticket_id);
+    if (!$ticket_id) {
+        return 0;
+    }
+    $note = '<b>This email failed its sender checks</b> - ' . escapeHtml($why) . '. It may not be from ' . escapeHtml($from) . '.<br>'
+        . "<i>It was made a ticket so nothing is lost, but its sender wasn't answered" . ($copied ? ' and the people it copied in (' . escapeHtml(implode(', ', $copied)) . ') weren\'t added' : '')
+        . '. Check with the client before acting on it.</i>';
+    mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '" . mysqli_real_escape_string($mysqli, $note) . "', ticket_reply_type = 'Internal',
+        ticket_reply_time_worked = '00:00:00', ticket_reply_by = 0, ticket_reply_ticket_id = $ticket_id");
+    $note_id = intval(mysqli_insert_id($mysqli));
+    logTicketHistory($ticket_id, escapeSql("The email it came from failed its sender checks - it may not be from $from"));
+    return $note_id;
+}
+
+/*
  * A client's reply - by email, text or in the portal - passed on to the people an agent's reply goes to
  * (the ticket's To line, ticketReplyRecipients()) who didn't have it: not whoever wrote it, nor
  * anyone it was already to or copied to ($had, addresses), nor the agents, who have their own email

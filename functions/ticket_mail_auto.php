@@ -45,6 +45,50 @@ function ticketMailHeaderMap($message) {
 }
 
 /*
+ * Whether the mail server that took an email found it forged, by its Authentication-Results header -
+ * the topmost, which that server adds last: a sender's own is below it, and ITFlow only acts on a
+ * failure, so one saying "pass" gains them nothing. Failed is:
+ *   dmarc=fail, from a domain that asks for its forged email to be rejected or quarantined (p=reject or
+ *     quarantine, or Microsoft 365's action reject, oreject or quarantine) - one with p=none hasn't
+ *     asked, and many such domains' own email fails too
+ *   spf=fail (not softfail), with no DKIM signature passing and no DMARC result
+ * and never when the server vouched for it anyway - arc=pass, or Microsoft 365's compauth=pass.
+ * '' when it didn't fail - or no server checked - else why, in words ("DMARC failed for example.com,
+ * which asks for forged email to be rejected").
+ */
+function ticketMailSenderCheck(array $headers) {
+    $results = strtolower(preg_replace('/\s+/', ' ', (string) ($headers['authentication-results'] ?? '')));
+    if ($results === '') {
+        return '';
+    }
+    $verdicts = [];
+    $dmarc_part = '';
+    foreach (explode(';', $results) as $part) {
+        if (preg_match('/^\s*(dkim|spf|dmarc|arc|compauth)\s*=\s*([a-z]+)/', $part, $m)) {
+            $verdicts[$m[1]][] = $m[2];
+            if ($m[1] === 'dmarc') {
+                $dmarc_part = $part;
+            }
+        }
+    }
+    $said = function ($method, $result) use ($verdicts) {
+        return in_array($result, $verdicts[$method] ?? [], true);
+    };
+    if ($said('arc', 'pass') || $said('compauth', 'pass')) {
+        return '';
+    }
+    $domain = preg_match('/header\.from=([a-z0-9.-]+)/', $results, $m) ? $m[1] : '';
+    if ($said('dmarc', 'fail') && preg_match('/\b(p|policy)=(reject|quarantine)\b|\baction=(oreject|reject|quarantine|pct\.reject|pct\.quarantine)\b/', $dmarc_part, $policy)) {
+        $asks = ($policy[2] ?? '') !== '' ? $policy[2] : str_replace(['pct.', 'oreject'], ['', 'reject'], $policy[3]);
+        return 'DMARC failed' . ($domain !== '' ? " for $domain" : '') . ", which asks for forged email to be " . ($asks === 'quarantine' ? 'quarantined' : 'rejected');
+    }
+    if ($said('spf', 'fail') && !$said('dkim', 'pass') && !isset($verdicts['dmarc'])) {
+        return 'SPF failed - it came from a server ' . ($domain !== '' ? $domain : 'its domain') . ' says doesn\'t send its email - and no DKIM signature passed';
+    }
+    return '';
+}
+
+/*
  * Whether an email is a mail server's report that an email couldn't be delivered: a delivery
  * status report (multipart/report; report-type=delivery-status), an X-Failed-Recipients header
  * (Exim), or from MAILER-DAEMON or postmaster. Only the part before the @ - an address with
