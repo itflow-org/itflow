@@ -1684,3 +1684,17 @@ document.addEventListener('click', function (event) {
     });
     more.closest('li').hidden = true;
 });
+
+// Print - a page with a printed sheet prints just that (functions/print_sheet.php)
+document.addEventListener('click', function (event) {
+    if (!event.target.closest('[data-print-page]')) {
+        return;
+    }
+    event.preventDefault();
+    if (document.activeElement) {
+        document.activeElement.blur();
+    }
+    setTimeout(function () {
+        window.print();
+    }, 50);
+});
