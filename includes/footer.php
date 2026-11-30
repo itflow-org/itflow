@@ -96,7 +96,7 @@ try {
 <script src="<?= staticFileUrl('/js/app.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/picture_field.js') ?>"></script>
 <?php
-// Signed in with a passkey that couldn't open the credential vault - their password unlocks it (vaultUnlock(), js/credentials.js)
+// Signed in without the password that opens the credential vault - a passkey that can't, an identity provider or a mail password; their password unlocks it (vaultUnlock(), js/credentials.js)
 try {
     $itflow_vault_locked = function_exists('vaultLocked') && vaultLocked();
 } catch (Throwable $e) {
@@ -112,7 +112,7 @@ if ($itflow_vault_locked) { ?>
                 </div>
                 <form data-vault-unlock-form autocomplete="off">
                     <div class="modal-body">
-                        <p>You signed in with a passkey that can't open the credential vault, so usernames, passwords and 2FA codes are locked. Type your password to unlock them until you sign out.</p>
+                        <p><?= escapeHtml(ucfirst(vaultLockedReason())) ?>, so your usernames, passwords and 2FA codes are locked. Type your ITFlow password to unlock them until you sign out.</p>
                         <div data-vault-unlock-message></div>
                         <label class="form-label">Your password <strong class="text-danger">*</strong></label>
                         <div class="input-group">

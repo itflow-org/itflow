@@ -48,6 +48,7 @@ require_once __DIR__ . '/functions/log_forward.php';
 require_once __DIR__ . '/functions/audit_log.php';
 require_once __DIR__ . '/functions/sign_in.php';
 require_once __DIR__ . '/functions/passkey.php';
+require_once __DIR__ . '/functions/identity_provider.php';
 require_once __DIR__ . '/functions/app_log.php';
 require_once __DIR__ . '/functions/app.php';
 require_once __DIR__ . '/functions/email.php';

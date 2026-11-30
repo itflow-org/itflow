@@ -123,7 +123,7 @@ if (!$portal_view_as) {
 // in the request (requestIsMfaSetup()).
 // A passkey sign-in is two-step sign-in already (functions/passkey.php)
 $portal_mfa_setup_needed = !$portal_view_as && intval($config_client_portal_require_mfa ?? 0) === 1 && $session_auth_method === 'local' && !$session_mfa_on
-    && ($_SESSION['signed_in_with'] ?? '') !== 'passkey';
+    && !in_array($_SESSION['signed_in_with'] ?? '', ['passkey', 'provider'], true);
 if ($portal_mfa_setup_needed && !requestIsMfaSetup([
     'client/profile.php' => [[['mfa'], []]],
     'client/post.php' => [[[], ['csrf_token', 'portal_mfa_enable', 'verify_code']], [['logout'], []]],

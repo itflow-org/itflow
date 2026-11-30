@@ -435,10 +435,22 @@ function vaultUnlock($user_id, #[\SensitiveParameter] $password) {
     return [true, ''];
 }
 
+/*
+ * Why the vault is locked, as it is said to the agent - how they signed in without the password
+ * that opens it (login.php): a passkey that can't, an identity provider, or their mail password.
+ */
+function vaultLockedReason() {
+    $via = trim((string) ($_SESSION['signed_in_via'] ?? ''));
+    return [
+        'provider' => 'you signed in with ' . ($via !== '' ? $via : 'an identity provider') . ', which can\'t open them',
+        'imap' => 'you signed in with your mail password, which can\'t open them',
+    ][$_SESSION['signed_in_with'] ?? ''] ?? 'you signed in with a passkey that can\'t open them';
+}
+
 /** The note in a credential window while the vault is locked - with the button that unlocks it (js/credentials.js). */
 function vaultLockedAlertHtml() {
     return '<div class="alert alert-warning small d-flex align-items-center gap-2"><i class="fas fa-lock"></i>'
-        . '<span class="flex-grow-1">Your credentials are locked - you signed in with a passkey that can\'t open them.</span>'
+        . '<span class="flex-grow-1">Your credentials are locked - ' . escapeHtml(vaultLockedReason()) . '.</span>'
         . '<button type="button" class="btn btn-sm btn-warning text-nowrap" data-vault-unlock><i class="fas fa-unlock me-1"></i>Unlock</button></div>';
 }
 

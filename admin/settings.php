@@ -54,7 +54,6 @@ $summaries = [
     'notification' => 'Domain alerts ' . $on_off($config_enable_alert_domain_expire) . ' · ticket emails to clients ' . $on_off($config_ticket_client_general_notifications),
     'security' => 'Login key ' . $on_off($config_login_key_required) . ' · devices remembered ' . $days($config_login_remember_me_expire),
     'client_portal' => 'Two-step sign-in ' . ($config_client_portal_require_mfa ? 'required' : 'optional'),
-    'identity' => 'Microsoft Entra ' . ($config_azure_client_id ? 'set up' : 'not set up'),
     'module' => $modules_on ? escapeHtml(implode(', ', $modules_on)) : 'None in use',
     'telemetry' => $config_telemetry ? 'Nightly report on' : 'Off',
 ];

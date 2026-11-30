@@ -100,7 +100,8 @@ function portalContactLastSignIn($user_id) {
 
 /**
  * Whether a contact can sign in to the portal, and how: key none (never set
- * up), off (turned off), local (a password) or azure (Microsoft) - with a
+ * up), off (turned off), local (a password) or azure (only through an identity
+ * provider, functions/identity_provider.php) - with a
  * label, icon and class for portalStateBadge() in client/functions.php. From
  * a row with user_id, user_auth_method, user_status and user_archived_at
  * (LEFT JOIN users).
@@ -113,7 +114,7 @@ function portalContactAccess(array $row) {
     if (!in_array($method, ['local', 'azure'], true) || intval($row['user_status'] ?? 0) !== 1 || !empty($row['user_archived_at'])) {
         return ['key' => 'off', 'label' => 'Portal access off', 'icon' => 'fa-ban', 'class' => 'itflow-portal-state-closed'];
     }
-    return ['key' => $method, 'label' => $method === 'azure' ? 'Signs in with Microsoft' : 'Signs in with a password', 'icon' => 'fa-check', 'class' => 'itflow-portal-state-resolved'];
+    return ['key' => $method, 'label' => $method === 'azure' ? 'Signs in with ' . identityProviderContactsWording() : 'Signs in with a password', 'icon' => 'fa-check', 'class' => 'itflow-portal-state-resolved'];
 }
 
 /*
@@ -202,7 +203,7 @@ function portalUserAccessOn($user_id, $method) {
     if (!empty($row['client_archived_at']) || !empty($row['contact_archived_at'])) {
         return ($row['client_archived_at'] ? 'Their client' : 'The contact') . ' is archived - restore it first';
     }
-    if (!isset(portalSignInMethods()[$method])) {
+    if (!isset(portalSignInMethods($row['user_email'])[$method])) {
         $method = 'local';
     }
     $error = '';
@@ -213,12 +214,15 @@ function portalUserAccessOn($user_id, $method) {
     return '';
 }
 
-/** The ways a portal user can sign in here - a password, and Microsoft when it is set up. method => label. */
-function portalSignInMethods() {
-    global $config_azure_client_id;
+/*
+ * The ways a portal user can sign in here - a password (and any identity provider on their email's
+ * domain), and only through a provider, when one is on for contacts - for this email address, when
+ * it is given. method => label.
+ */
+function portalSignInMethods($email = null) {
     $methods = ['local' => 'With a password'];
-    if (!empty($config_azure_client_id)) {
-        $methods['azure'] = 'With their Microsoft 365 account';
+    if (identityProviderNamesForContacts($email)) {
+        $methods['azure'] = 'Only with ' . identityProviderContactsWording($email) . ' - no password';
     }
     return $methods;
 }
@@ -228,7 +232,7 @@ function portalSignInMethods() {
  *
  * A portal user's authenticator secret is users.user_token, as an agent's is,
  * and a browser ticked to be remembered is a remember_tokens row - so sign-in
- * (login.php) treats both alike. Microsoft 365 accounts are left to Microsoft.
+ * (login.php) treats both alike. A sign-in through an identity provider is left to it.
  */
 
 /** How many browsers this user ticked to be remembered, still in date. */
@@ -331,7 +335,7 @@ function portalMailInvite($user_id, $by = '') {
     } else {
         portalPasswordLinkClear($user_id);
         $button = ['label' => 'Sign in', 'url' => "https://$config_base_url/login.php"];
-        $how = 'Sign in with your Microsoft 365 account - choose Login with Microsoft on the sign-in page.';
+        $how = 'Sign in with your ' . identityProviderContactsWording($row['user_email']) . ' account - choose its button on the sign-in page.';
         $after = 'Questions? Reply to this email.';
     }
     return (bool) emailQueue([['email' => $row['user_email'], 'name' => $row['contact_name'],

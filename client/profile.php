@@ -232,7 +232,7 @@ $csrf = escapeHtml($_SESSION['csrf_token']);
 
             <?php if ($microsoft_account) { ?>
                 <div class="itflow-portal-panel-body">
-                    <p class="mb-0">You sign in with your Microsoft 365 account - Microsoft looks after your password and its own sign-in checks.</p>
+                    <p class="mb-0">You sign in with your <?= escapeHtml(identityProviderContactsWording(stripslashes($session_contact_email))) ?> account - it looks after your password and its own sign-in checks.</p>
                 </div>
             <?php } elseif (!$password_account) { ?>
                 <div class="itflow-portal-panel-body">

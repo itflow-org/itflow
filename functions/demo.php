@@ -62,7 +62,7 @@ const DEMO_MODE_LOCKS = [
     ],
     [
         'message' => "Sign-in security and identity providers can't be changed in the demo.",
-        'keys' => ['edit_security_settings', 'edit_identity_provider'],
+        'keys' => ['edit_security_settings', 'save_identity_provider', 'turn_identity_provider_on', 'turn_identity_provider_off', 'delete_identity_provider'],
     ],
     [
         'message' => "API keys can't be made or changed in the demo.",

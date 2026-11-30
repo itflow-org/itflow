@@ -7,7 +7,7 @@
  * (signInNewIpIds()); and telling the admins about a run of failures from one
  * address or against one account (signInWatch()) - how many is Admin >
  * Settings > Security (config_login_alert_failures, 0 for never). login.php,
- * client/login_microsoft.php and api/v1/validate_api_key.php write it; Admin >
+ * login_provider.php and api/v1/validate_api_key.php write it; Admin >
  * Sign-ins, the audit log and Your account > Activity read it.
  */
 

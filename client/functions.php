@@ -639,7 +639,7 @@ function portalContactRoles(array $row) {
 
 /**
  * Give a contact of this client portal access and email them how to sign in -
- * a link to set their password, or for Microsoft a link to the sign-in page.
+ * a link to set their password, or for an identity provider a link to the sign-in page.
  * Makes their portal user when they have none, turns it back on when it was
  * off, and sends the invite again when it is on. $by is the primary contact
  * doing it. ['ok' => bool, 'error' => why not, 'emailed' => bool].
@@ -654,7 +654,7 @@ function portalContactInvite($contact_id, $method, $by) {
     if (!$contact) {
         return ['ok' => false, 'error' => "That person isn't here", 'emailed' => false];
     }
-    if (!isset(portalSignInMethods()[$method])) {
+    if (!isset(portalSignInMethods($contact['contact_email'])[$method])) {
         $method = 'local';
     }
     $name = (string) $contact['contact_name'];
@@ -675,7 +675,7 @@ function portalContactInvite($contact_id, $method, $by) {
         mysqli_query($mysqli, "UPDATE contacts SET contact_user_id = $user_id WHERE contact_id = $contact_id AND contact_client_id = $client_id");
     }
 
-    // The email - a link to set their password, or for Microsoft the sign-in page (functions/portal.php)
+    // The email - a link to set their password, or for an identity provider the sign-in page (functions/portal.php)
     $emailed = portalMailInvite($user_id, $by);
     if (!$emailed && $method !== 'local') {
         portalPasswordLinkClear($user_id);

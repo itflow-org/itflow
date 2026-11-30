@@ -77,7 +77,7 @@ if (!hash_equals($session_stamp_current, (string) ($_SESSION['user_session_stamp
 // up page. Signing in only sends them there; this is what keeps them there, including when
 // an admin requires MFA, or resets it, on an agent who is already signed in. A passkey sign-in is
 // two-step sign-in already (functions/passkey.php), so it is left be.
-if ($session_user_config_force_mfa === 1 && trim((string) $session_token) === '' && ($_SESSION['signed_in_with'] ?? '') !== 'passkey' && !requestIsMfaSetup([
+if ($session_user_config_force_mfa === 1 && trim((string) $session_token) === '' && !in_array($_SESSION['signed_in_with'] ?? '', ['passkey', 'provider'], true) && !requestIsMfaSetup([
     'agent/user/mfa_enforcement.php' => [[[], []]],
     'agent/user/post.php' => [[[], ['csrf_token', 'enable_mfa', 'verify_code']], [['logout'], []]],
 ])) {

@@ -73,13 +73,13 @@ function contactAvatarData($client_id, $contact_id, $name, $photo) {
 
 /**
  * How they log in to the client portal, or '' with no access: 'Password'
- * or 'Microsoft'.
+ * or 'Identity provider' (only through one, functions/identity_provider.php).
  */
 function contactPortalAccess($contact_user_id, $auth_method) {
     if (!intval($contact_user_id) || (string) $auth_method === '') {
         return '';
     }
-    return $auth_method === 'azure' ? 'Microsoft' : 'Password';
+    return $auth_method === 'azure' ? 'Identity provider' : 'Password';
 }
 
 /**

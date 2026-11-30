@@ -164,6 +164,12 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    <a href="/admin/identity_providers.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'identity_providers.php' ? 'active' : '') ?>">
+                        <i class="nav-icon fas fa-id-badge"></i>
+                        <p>Identity Providers</p>
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a href="/admin/custom_links.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'custom_links.php' ? 'active' : '') ?>">
                         <i class="nav-icon fas fa-external-link-alt"></i>
                         <p>Custom Links</p>

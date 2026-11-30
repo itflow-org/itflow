@@ -7,7 +7,7 @@
  * it from the client's Contacts (the Invites tab), a primary contact from
  * Contacts in the portal. Nobody is a contact until they accept: the link
  * opens client/join.php, where they put in their name, title, phone and a
- * password (or choose their Microsoft 365 account), and they are made a
+ * password (or choose an identity provider's account), and they are made a
  * contact with portal access - or, when the client already has a contact
  * with that address, that contact is given access.
  *
@@ -432,7 +432,7 @@ function portalInviteAccept(array $invite, array $in, &$error = '') {
     $title = trim(mb_substr((string) ($in['title'] ?? ''), 0, 200));
     $phone = substr(preg_replace('/[^0-9]/', '', (string) ($in['phone'] ?? '')), 0, 200);
     $method = (string) ($in['method'] ?? 'local');
-    if (!isset(portalSignInMethods()[$method])) {
+    if (!isset(portalSignInMethods($email)[$method])) {
         $method = 'local';
     }
     $password = (string) ($in['password'] ?? '');
@@ -501,7 +501,7 @@ function portalInviteAccept(array $invite, array $in, &$error = '') {
             WHERE contact_id = $contact_id AND contact_client_id = $client_id");
     }
 
-    // Their portal account - a password, or their Microsoft 365 account
+    // Their portal account - a password, or only an identity provider (functions/identity_provider.php)
     $hash = escapeSql(password_hash($method === 'local' ? $password : randomString(32), PASSWORD_DEFAULT));
     $user_id = intval($who['user_id'] ?? 0);
     if ($user_id) {
@@ -804,7 +804,7 @@ function portalMailSignupExists($user_id) {
         'kind' => 'Client portal', 'tone' => 'primary', 'preview' => 'Sign in with the account you have',
         'title' => "You already have a $company_name client portal account",
         'intro' => ["Someone - probably you - tried to sign up for the $company_name client portal with this address, but it has an account already.",
-            $local ? 'Forgot your password? Choose a new one with the button below.' : 'Sign in with your Microsoft 365 account - choose Login with Microsoft on the sign-in page.'],
+            $local ? 'Forgot your password? Choose a new one with the button below.' : 'Sign in with your ' . identityProviderContactsWording($row['user_email']) . ' account - choose its button on the sign-in page.'],
         'summary' => ['Account' => (string) $row['user_email']],
         'button' => $local ? ['label' => 'Set a new password', 'url' => portalPasswordLink($user_id, PORTAL_RESET_LINK_MINUTES)] : ['label' => 'Sign in', 'url' => "https://$config_base_url/login.php"],
         'after' => [$local ? 'The link works once, for the next ' . PORTAL_RESET_LINK_MINUTES . ' minutes. If you did not ask, ignore this email - your account stays as it is.' : 'If you did not ask, ignore this email - your account stays as it is.'],

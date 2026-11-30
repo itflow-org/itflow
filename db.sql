@@ -1916,6 +1916,37 @@ CREATE TABLE `history` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `identity_providers`
+--
+
+DROP TABLE IF EXISTS `identity_providers`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `identity_providers` (
+  `identity_provider_id` int(11) NOT NULL AUTO_INCREMENT,
+  `identity_provider_kind` varchar(20) NOT NULL,
+  `identity_provider_name` varchar(100) NOT NULL,
+  `identity_provider_enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `identity_provider_agents` tinyint(1) NOT NULL DEFAULT 0,
+  `identity_provider_contacts` tinyint(1) NOT NULL DEFAULT 0,
+  `identity_provider_domains` varchar(1000) NOT NULL DEFAULT '',
+  `identity_provider_required` tinyint(1) NOT NULL DEFAULT 0,
+  `identity_provider_client_id` varchar(255) NOT NULL DEFAULT '',
+  `identity_provider_client_secret` varchar(1000) NOT NULL DEFAULT '',
+  `identity_provider_tenant` varchar(100) NOT NULL DEFAULT '',
+  `identity_provider_url` varchar(500) NOT NULL DEFAULT '',
+  `identity_provider_port` int(11) NOT NULL DEFAULT 0,
+  `identity_provider_security` varchar(10) NOT NULL DEFAULT '',
+  `identity_provider_username` varchar(10) NOT NULL DEFAULT '',
+  `identity_provider_redirect_path` varchar(100) NOT NULL DEFAULT '/login_provider.php',
+  `identity_provider_used_at` datetime DEFAULT NULL,
+  `identity_provider_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `identity_provider_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
+  PRIMARY KEY (`identity_provider_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `income_import_rules`
 --
 
@@ -4116,8 +4147,6 @@ CREATE TABLE `settings` (
   `config_statement_monthly` tinyint(1) NOT NULL DEFAULT 0,
   `config_statement_day` tinyint(2) NOT NULL DEFAULT 1,
   `config_billing_email_attach_pdf` tinyint(1) NOT NULL DEFAULT 1,
-  `config_azure_client_id` varchar(200) DEFAULT NULL,
-  `config_azure_client_secret` varchar(200) DEFAULT NULL,
   `config_module_enable_itdoc` tinyint(1) NOT NULL DEFAULT 1,
   `config_module_enable_accounting` tinyint(1) NOT NULL DEFAULT 1,
   `config_client_portal_enable` tinyint(1) NOT NULL DEFAULT 1,

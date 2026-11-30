@@ -223,7 +223,7 @@ $contact_roles = [
                     <select class="form-select select2 authMethod" name="auth_method">
                         <option value="">- No access -</option>
                         <option value="local" <?php if ($auth_method === 'local') { echo "selected"; } ?>>With a password</option>
-                        <option value="azure" <?php if ($auth_method === 'azure') { echo "selected"; } ?>>With their Microsoft (Entra ID) account</option>
+                        <option value="azure" <?php if ($auth_method === 'azure') { echo "selected"; } ?>>Only with <?= escapeHtml(identityProviderContactsWording()) ?> - no password</option>
                     </select>
                 </div>
                 <div class="mt-3 passwordGroup" style="display: none;">
@@ -241,7 +241,7 @@ $contact_roles = [
                 <div class="form-check mt-3 inviteGroup" style="display: none;">
                     <input type="checkbox" class="form-check-input" name="send_email" value="1" id="contactFormSendEmail">
                     <label class="form-check-label" for="contactFormSendEmail">Email them an invite to the portal</label>
-                    <div class="form-text mt-0">With a password login, a link to set their own password, good for <?= PORTAL_INVITE_LINK_DAYS ?> days - the email never has the password in it. With Microsoft, a link to sign in.</div>
+                    <div class="form-text mt-0">With a password login, a link to set their own password, good for <?= PORTAL_INVITE_LINK_DAYS ?> days - the email never has the password in it. With an identity provider, a link to sign in.</div>
                 </div>
             </div>
         <?php } ?>

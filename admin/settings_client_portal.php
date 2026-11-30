@@ -39,8 +39,8 @@ $signup_clients = $signup_ready ? portalSignupClients() : [];
                 <div class="alert alert-warning py-2 small"><i class="fas fa-exclamation-triangle me-2"></i>The client portal is off - turn it on in <a href="settings_module.php">Modules</a>.</div>
             <?php } ?>
 
-            <?= settingsSectionStart('sign-in', 'Signing in', 'A contact with portal access signs in on the same page as your agents - with a password, or their Microsoft 365 account when <a href="identity_providers.php">Single sign-on</a> is set up' . (empty($config_azure_client_id) ? ' (it isn\'t yet)' : '') . '.') ?>
-                <?= settingsSwitch('config_client_portal_require_mfa', $config_client_portal_require_mfa, ['id' => 'requireMfa', 'help' => 'Contacts who sign in with a password are asked for a code from an authenticator app too. Anyone without it set up is taken to set it up before anything else. Microsoft 365 sign-ins are left to Microsoft.']) ?>
+            <?= settingsSectionStart('sign-in', 'Signing in', 'A contact with portal access signs in on the same page as your agents - with a password, or their Microsoft 365, Google or Nextcloud account or mail password when an <a href="identity_providers.php">identity provider</a> signs in contacts' . (identityProviderNamesForContacts() || array_filter(identityProvidersOn(), function ($p) { return $p['identity_provider_kind'] === 'imap' && intval($p['identity_provider_contacts']) === 1; }) ? '' : ' (none does yet)') . '.') ?>
+                <?= settingsSwitch('config_client_portal_require_mfa', $config_client_portal_require_mfa, ['id' => 'requireMfa', 'help' => 'Contacts who sign in with a password are asked for a code from an authenticator app too. Anyone without it set up is taken to set it up before anything else. A sign-in through an identity provider is left to it, but a mail password (IMAP) is asked for a code too.']) ?>
             <?= settingsSectionEnd() ?>
 
             <?php if ($signup_ready) { ?>
