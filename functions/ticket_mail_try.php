@@ -20,12 +20,14 @@
  *   3. a subject almost the same as an open ticket of the sender's client from
  *      the last 7 days - a reply on that ticket from its contact or a CC, and
  *      from anyone else at the client a new ticket linked to it as related;
- *   4. a contact's address - a new ticket for their client;
+ *   4. a contact's address - a new ticket for their client: at more than one client, the one whose
+ *      domain it is, else where they last raised a ticket (ticketMailSenderContact());
  *   5. an address at a client's domain - a new contact, and a ticket;
  *   6. anyone else - a ticket with no client when unknown senders are let in,
  *      else left in the mailbox, flagged.
  *
- * Kept in step with the parser by hand - change one, change the other.
+ * Kept in step with the parser by hand - change one, change the other. A Reply-To (ticketMailReplyTo())
+ * can't be typed in here.
  */
 
 /*
@@ -60,7 +62,7 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     if (ticketMailBounceSender($from_email)) {
         $steps[] = ['A mail server saying an email couldn\'t be delivered?', 'Yes - from ' . $from_email];
         return $end('fa-envelope-open-text', 'info', 'Read as a bounce',
-            'Never a ticket, and never answered - whatever the settings. The contacts with the address it failed for are marked Email bounced, the ticket the email was about gets a note, and agents get a notice. A notice that an email is only delayed is set aside.');
+            'Never a ticket, and never answered - whatever the settings. The contacts with the address it failed for are marked Email bounced, the ticket the email was about gets a note, and the agent it is assigned to gets a notice - the admins, when nobody has it. A notice that an email is only delayed is set aside.');
     }
     $steps[] = ['A mail server saying an email couldn\'t be delivered?', 'No'];
 
@@ -89,9 +91,9 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
         ? 'No - there is no ticket with the number in brackets, so it carries on'
         : 'No - it would be [' . $config_ticket_prefix . '123] somewhere in it'];
 
-    // The sender: a contact, or the client whose domain it is
-    $contact = $from_email !== '' ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id, client_name FROM contacts
-        LEFT JOIN clients ON client_id = contact_client_id WHERE contact_email = '$from_sql' AND contact_archived_at IS NULL LIMIT 1")) : null;
+    // The sender: a contact - at the client whose domain it is, when they are one at more than one - or the client whose domain it is
+    $picked = ticketMailSenderContact($from_email, $domain);
+    $contact = $picked['contact'];
     $domain_row = $domain !== '' ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT domain_client_id, domain_name, client_name FROM domains
         LEFT JOIN clients ON client_id = domain_client_id WHERE domain_name = '" . escapeSql($domain) . "' AND domain_archived_at IS NULL LIMIT 1")) : null;
     if ($domain_row && $domain_row['domain_name'] !== $domain) {
@@ -129,9 +131,11 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
 
     // 4. A contact
     if ($contact) {
-        $steps[] = ['A contact\'s address?', 'Yes - ' . $contact['contact_name'] . ($contact['client_name'] !== null ? ', ' . $contact['client_name'] : '')];
+        $others = $picked['others'] ? ' - and at ' . implode(', ', $picked['others']) . ' too, so it goes to ' . ($contact['client_name'] ?? 'no client') . ', ' . $picked['why'] : '';
+        $steps[] = ['A contact\'s address?', 'Yes - ' . $contact['contact_name'] . ($contact['client_name'] !== null ? ', ' . $contact['client_name'] : '') . $others];
         return ['steps' => $steps, 'outcome' => ['fa-plus-circle', 'success', 'A new ticket for ' . ($contact['client_name'] ?? 'no client'),
-            'From ' . $contact['contact_name'] . ', with the subject as its subject and the email as its details. ' . ticketMailTryNoReply($from_email) . $linked]];
+            'From ' . $contact['contact_name'] . ', with the subject as its subject and the email as its details. ' . ($picked['others'] ? 'A note on it names the other clients they are a contact at. ' : '')
+            . ticketMailTryNoReply($from_email) . $linked]];
     }
     $steps[] = ['A contact\'s address?', 'No'];
 
@@ -151,7 +155,7 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     }
     $steps[] = ['Tickets from unknown senders?', 'On'];
     return ['steps' => $steps, 'outcome' => ['fa-plus-circle', 'success', 'A new ticket with no client',
-        'Open for an agent to give it a client. The sender is added as a CC, so replies reach them. ' . ticketMailTryNoReply($from_email)]];
+        'Open for an agent to give it a client. The sender is added as a CC, so replies reach them. ' . ticketMailTryNoReply($from_email, true)]];
 }
 
 /*
@@ -175,7 +179,7 @@ function ticketMailTryReply($from_email, $ticket_id) {
         || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = " . intval($ticket['ticket_id']) . " AND ticket_cc_email = '$from_sql' LIMIT 1"));
     if (intval($ticket['ticket_status']) === TICKET_STATUS_CLOSED) {
         return ['fa-ban', 'warning', "A note on $reference - it is closed",
-            'Closed tickets aren\'t reopened by email: it is kept on the ticket as an internal note, and agents get a notice'
+            'Closed tickets aren\'t reopened by email: it is kept on the ticket as an internal note, and the agent it was assigned to gets a notice - the admins, when nobody had it'
             . ($known ? '. The sender is told it is closed, and how to raise a new ticket.' : '. The sender isn\'t a contact or CC, so nobody is told - a guessed number would tell them its subject.')];
     }
     $reopens = ticketMailTryReopens($ticket['ticket_status']);
@@ -188,7 +192,7 @@ function ticketMailTryReply($from_email, $ticket_id) {
     }
     $agent = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_name FROM users WHERE user_email = '$from_sql' AND user_type = 1 AND user_status = 1 AND user_archived_at IS NULL LIMIT 1"));
     if ($agent) {
-        return ['fa-sticky-note', 'info', "An internal note on $on", 'From ' . $agent['user_name'] . ', one of your agents - as their own note. Nothing is reopened.'];
+        return ['fa-sticky-note', 'info', "An internal note on $on", 'From ' . $agent['user_name'] . ', one of your agents - as their own note. Nothing is reopened. When the email went to the client too - a reply to all on their email - it is their reply to the client instead, and the ticket\'s first response.'];
     }
     $cc = mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = " . intval($ticket['ticket_id']) . " AND ticket_cc_email = '$from_sql' LIMIT 1"));
     if ($cc) {
@@ -215,11 +219,17 @@ function ticketMailTryStatusName($status_id) {
     return $row ? $row[0] : 'status ' . intval($status_id);
 }
 
-/** Whether the sender is emailed the new ticket - not a no-reply address, and only while that email is on. */
-function ticketMailTryNoReply($from_email) {
+/*
+ * Whether the sender is emailed the new ticket - not a no-reply address, and only while that email is on. $stranger:
+ * not a contact, so without their own subject or the ticket's link.
+ */
+function ticketMailTryNoReply($from_email, $stranger = false) {
     global $config_ticket_client_general_notifications;
     if (preg_match("/do[\W_]*not[\W_]*reply|no[\W_]*reply/i", $from_email)) {
         return 'It\'s a no-reply address, so nobody is emailed back.';
     }
-    return intval($config_ticket_client_general_notifications) === 1 ? 'They\'re emailed its number.' : 'Emails to clients about new tickets are off, so they aren\'t emailed.';
+    if (intval($config_ticket_client_general_notifications) !== 1) {
+        return 'Emails to clients about new tickets are off, so they aren\'t emailed.';
+    }
+    return $stranger ? 'They\'re emailed its number - not its subject or a link to it, as anyone can send an email as someone else.' : 'They\'re emailed its number.';
 }

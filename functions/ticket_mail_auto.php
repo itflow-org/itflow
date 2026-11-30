@@ -112,6 +112,49 @@ function ticketMailBounceSender($email) {
     return $local !== '' && in_array(preg_replace('/\+.*$/', '', $local), TICKET_MAIL_BOUNCE_SENDERS, true);
 }
 
+/** The names a website or its server sends a form's email as, before the @ - WordPress's own, the web server's, a form's. */
+const TICKET_MAIL_SYSTEM_SENDERS = ['wordpress', 'www-data', 'apache', 'nginx', 'httpd', 'nobody', 'webform', 'webforms', 'form', 'forms', 'form-submission', 'form-submissions'];
+
+/*
+ * Whether an address is one nobody reads - a no-reply address, or a website's or its server's own
+ * (TICKET_MAIL_SYSTEM_SENDERS), which a contact form sends its email as. No address at all is one too.
+ */
+function ticketMailSystemSender($email) {
+    $email = strtolower(trim((string) $email));
+    if ($email === '' || preg_match('/do[\W_]*not[\W_]*reply|no[\W_]*reply/i', $email)) {
+        return true;
+    }
+    $local = substr($email, 0, (int) strrpos($email, '@'));
+    return $local !== '' && in_array(preg_replace('/\+.*$/', '', $local), TICKET_MAIL_SYSTEM_SENDERS, true);
+}
+
+/*
+ * Who an email asks to be answered at - its Reply-To ($reply_email, $reply_name, raw) - when that is the
+ * one to take it from. A website's contact form sends its email from the site (wordpress@...), with the
+ * visitor in Reply-To, and the site was made the ticket's sender, CC and the one answered: the visitor
+ * never heard back. Taken when it is a good address, not ITFlow's own nor the sender's, and:
+ *   same_domain  at the domain the email is from ($from_email) - someone there it was sent for: the email
+ *                is taken as theirs, as their domain is the one checked (ticketMailSenderCheck())
+ *   else         the sender is one nobody reads (ticketMailSystemSender()) - only answered there, and made
+ *                the ticket's CC: anyone can write any Reply-To, so it never makes them a client's contact
+ * Otherwise null - a person's email is from them, whatever its Reply-To says. ['email', 'name', 'same_domain'].
+ */
+function ticketMailReplyTo($reply_email, $reply_name, $from_email) {
+    $reply_email = strtolower(trim((string) $reply_email));
+    $from_email = strtolower(trim((string) $from_email));
+    if ($reply_email === '' || $reply_email === $from_email || mb_strlen($reply_email) > 200 || !filter_var($reply_email, FILTER_VALIDATE_EMAIL)
+        || emailOwnAddress($reply_email) || ticketMailSystemSender($reply_email) || ticketMailBounceSender($reply_email)) {
+        return null;
+    }
+    $reply_domain = substr($reply_email, strrpos($reply_email, '@') + 1);
+    $from_domain = $from_email !== '' && strpos($from_email, '@') !== false ? substr($from_email, strrpos($from_email, '@') + 1) : '';
+    $same_domain = $from_domain !== '' && $from_domain === $reply_domain;
+    if (!$same_domain && !ticketMailSystemSender($from_email)) {
+        return null;
+    }
+    return ['email' => $reply_email, 'name' => trim((string) $reply_name), 'same_domain' => $same_domain];
+}
+
 /*
  * What kind of email no person wrote this is - 'auto-reply', 'automated' or '' (a person wrote it).
  * $headers as ticketMailHeaderMap().

@@ -30,7 +30,7 @@ echo settingsPageStart('notification');
                 <?= settingsSectionStart('team', 'Emails and notices to your team', 'What ITFlow tells your agents about their tickets by itself. The new-ticket address is set in <a href="settings_ticket.php">Tickets</a>.') ?>
                     <?= settingsSwitch('config_notify_assigned_app', ticketTeamNotifyOn('assigned_app') ? 1 : 0, ['help' => 'In the bell, for the agent a ticket or recurring ticket is assigned to - when someone else assigns it.']) ?>
                     <?= settingsSwitch('config_notify_assigned_email', ticketTeamNotifyOn('assigned_email') ? 1 : 0, ['help' => 'The email to that agent, with the ticket - or a list of them, when several are assigned at once.']) ?>
-                    <?= settingsSwitch('config_notify_helper_replies', ticketTeamNotifyOn('helper_replies') ? 1 : 0, ['help' => 'The agent a ticket is assigned to is always emailed the client\'s replies. This is the copy to the other agents helping on it.']) ?>
+                    <?= settingsSwitch('config_notify_helper_replies', ticketTeamNotifyOn('helper_replies') ? 1 : 0, ['help' => 'The agent a ticket is assigned to is always emailed the client\'s replies - on a ticket nobody has, the new-ticket address in Tickets is, or the admins get a notice in the bell. This is the copy to the other agents helping on it.']) ?>
                 <?= settingsSectionEnd() ?>
             <?php } ?>
 

@@ -80,6 +80,26 @@ function appNotify($type, $details, $action = null, $client_id = 0, $entity_id =
     }
 }
 
+/* appNotify() for the agents $user_ids only - $details SQL-escaped, as there. How many were told. */
+function appNotifyUsers(array $user_ids, $type, $details, $action = '', $client_id = 0, $entity_id = 0) {
+    global $mysqli;
+
+    $type = logSqlText($type, 200);
+    $details = logSqlText($details, 1000);
+    $action = logSqlText((string) $action, 250);
+    $client_id = intval($client_id);
+    $entity_id = intval($entity_id);
+
+    $told = 0;
+    foreach (array_unique(array_map('intval', $user_ids)) as $user_id) {
+        if ($user_id > 0) {
+            mysqli_query($mysqli, "INSERT INTO notifications SET notification_type = '$type', notification = '$details', notification_action = '$action', notification_client_id = $client_id, notification_entity_id = $entity_id, notification_user_id = $user_id");
+            $told++;
+        }
+    }
+    return $told;
+}
+
 function logAudit($type, $action, $description, $client_id = 0, $entity_id = 0) {
     global $mysqli, $session_user_agent, $session_ip, $session_user_id;
 
