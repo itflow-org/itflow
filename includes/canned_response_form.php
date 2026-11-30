@@ -143,9 +143,7 @@ $files = !empty($r['canned_response_id']) ? cannedResponseFiles($r['canned_respo
     <label class="form-label" for="cannedResponseFiles">Add files</label>
     <div class="input-group">
         <span class="input-group-text"><i class="fas fa-fw fa-paperclip"></i></span>
-        <input type="file" class="form-control" id="cannedResponseFiles" name="files[]" multiple accept="<?= escapeHtml(implode(', ', array_map(function ($extension) {
-            return ".$extension";
-        }, TICKET_ATTACHMENT_EXTENSIONS))) ?>">
+        <input type="file" class="form-control" id="cannedResponseFiles" name="files[]" multiple accept="<?= escapeHtml(ticketAttachmentAccept()) ?>">
     </div>
     <small class="text-secondary">The kinds a ticket takes - PDFs, documents, spreadsheets, images, zips.</small>
 </div>

@@ -8,8 +8,18 @@
 const TICKET_ATTACHMENT_EXTENSIONS = [
     'jpg', 'jpeg', 'gif', 'png', 'webp', 'pdf', 'txt', 'md', 'doc', 'docx',
     'odt', 'csv', 'xls', 'xlsx', 'ods', 'pptx', 'odp', 'zip', 'tar', 'gz',
-    'xml', 'msg', 'json', 'wav', 'mp3', 'ogg', 'mov', 'mp4', 'av1', 'ovpn'
+    'xml', 'msg', 'json', 'wav', 'mp3', 'ogg', 'mov', 'mp4', 'av1', 'ovpn',
+    // Phone photos, scans, forwarded emails, macro workbooks, older slides, rich text and logs - the
+    // email parser took .xlsm on a list of its own, and now takes this one (cron/ticket_email_parser.php)
+    'heic', 'heif', 'tif', 'tiff', 'eml', 'xlsm', 'ppt', 'rtf', 'log'
 ];
+
+/** A file input's accept list for ticket files - ".jpg, .jpeg, ..." from TICKET_ATTACHMENT_EXTENSIONS, raw. */
+function ticketAttachmentAccept() {
+    return implode(', ', array_map(function ($extension) {
+        return ".$extension";
+    }, TICKET_ATTACHMENT_EXTENSIONS));
+}
 
 function removeDirectory($path) {
     if (!file_exists($path)) {

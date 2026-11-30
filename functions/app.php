@@ -803,10 +803,16 @@ function updateChangelogHtml(string $markdown): string
     return $html;
 }
 
+/*
+ * Put emails in the queue (email_queue) - $data, each value SQL-escaped already. How many went in: one that
+ * can't - too long for a column under strict SQL mode, the database gone for a moment - is logged (App Logs,
+ * Mail) and left out, rather than ending the page or the job queuing it after the work it is about was saved.
+ */
 function addToMailQueue($data) {
 
     global $mysqli;
 
+    $queued = 0;
     foreach ($data as $email) {
         $from = (string) $email['from'];
         $from_name = (string) $email['from_name'];
@@ -861,10 +867,26 @@ function addToMailQueue($data) {
                 . (!empty($email['headers']) ? ", email_headers = '" . mysqli_real_escape_string($mysqli, json_encode((array) $email['headers'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . "'" : '');
         }
 
-        mysqli_query($mysqli, "INSERT INTO email_queue SET email_recipient = '$recipient', email_recipient_name = '$recipient_name', email_from = '$from', email_from_name = '$from_name', email_subject = '$subject', email_content = '$body', email_queued_at = $queued_at, email_cal_str = '$cal_str', email_attachments = '$attachments'$ticket_reply_sql$sensitive_sql$thread_sql");
+        $error = '';
+        try {
+            $inserted = mysqli_query($mysqli, "INSERT INTO email_queue SET email_recipient = '$recipient', email_recipient_name = '$recipient_name', email_from = '$from', email_from_name = '$from_name', email_subject = '$subject', email_content = '$body', email_queued_at = $queued_at, email_cal_str = '$cal_str', email_attachments = '$attachments'$ticket_reply_sql$sensitive_sql$thread_sql");
+            $error = $inserted ? '' : mysqli_error($mysqli);
+        } catch (\mysqli_sql_exception $e) {
+            $inserted = false;
+            $error = $e->getMessage();
+        }
+        if ($inserted) {
+            $queued++;
+            continue;
+        }
+        try {
+            logApp("Mail", "error", "An email to " . stripslashes($recipient) . " couldn't be queued, so it wasn't sent - " . ($error !== '' ? $error : 'the database turned it away') . ". Subject: " . stripslashes($subject));
+        } catch (\Throwable $e) {
+            error_log("ITFlow: an email to " . stripslashes($recipient) . " couldn't be queued - $error");
+        }
     }
 
-    return true;
+    return $queued;
 }
 
 function getTicketCalendarUid($ticket_id) {

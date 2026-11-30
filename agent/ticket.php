@@ -984,7 +984,7 @@ if (isset($_GET['ticket_id'])) {
 
                                         <div class="mb-3">
                                             <label class="form-label small text-secondary mb-1" for="ticket_reply_attachments"><i class="fas fa-fw fa-paperclip me-1"></i>Attach files</label>
-                                            <input type="file" class="form-control form-control-sm" id="ticket_reply_attachments" name="attachments[]" multiple accept=".jpg, .jpeg, .gif, .png, .webp, .pdf, .txt, .md, .doc, .docx, .odt, .csv, .xls, .xlsx, .ods, .pptx, .odp, .zip, .tar, .gz, .xml, .msg, .json, .wav, .mp3, .ogg, .mov, .mp4, .av1, .ovpn">
+                                            <input type="file" class="form-control form-control-sm" id="ticket_reply_attachments" name="attachments[]" multiple accept="<?= escapeHtml(ticketAttachmentAccept()) ?>">
                                         </div>
 
                                         <!-- The time, and when it was worked - filled from the timer until typed (agent/js/ticket_work_times.js) -->

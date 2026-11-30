@@ -160,7 +160,7 @@ $reply_times = portalReplyTimes();
                 <div class="mb-4">
                     <label class="form-label">Files</label>
                     <div class="itflow-portal-drop" data-portal-drop>
-                        <input type="file" name="file[]" multiple id="ticketFiles" accept=".jpg, .jpeg, .gif, .png, .webp, .pdf, .txt, .md, .doc, .docx, .odt, .csv, .xls, .xlsx, .ods, .pptx, .odp, .zip, .tar, .gz, .xml, .msg, .json, .wav, .mp3, .ogg, .mov, .mp4, .av1, .ovpn">
+                        <input type="file" name="file[]" multiple id="ticketFiles" accept="<?= escapeHtml(ticketAttachmentAccept()) ?>">
                         <i class="fas fa-paperclip me-2"></i>Drop files here, or <label for="ticketFiles">choose files</label>
                         <div class="itflow-portal-files" data-portal-files hidden></div>
                     </div>
@@ -255,7 +255,7 @@ $reply_times = portalReplyTimes();
             <div class="mb-4">
                 <label class="form-label">Screenshots or files</label>
                 <div class="itflow-portal-drop" data-portal-drop>
-                    <input type="file" name="file[]" multiple id="ticketFiles" accept=".jpg, .jpeg, .gif, .png, .webp, .pdf, .txt, .md, .doc, .docx, .odt, .csv, .xls, .xlsx, .ods, .pptx, .odp, .zip, .tar, .gz, .xml, .msg, .json, .wav, .mp3, .ogg, .mov, .mp4, .av1, .ovpn">
+                    <input type="file" name="file[]" multiple id="ticketFiles" accept="<?= escapeHtml(ticketAttachmentAccept()) ?>">
                     <i class="fas fa-paperclip me-2"></i>Drop files here, or <label for="ticketFiles">choose files</label>
                     <div class="itflow-portal-files" data-portal-files hidden></div>
                 </div>

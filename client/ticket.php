@@ -219,7 +219,7 @@ $reply_by = portalTicketReplyBy($ticket_id);
                         <div class="invalid-feedback d-block" data-editor-required-note hidden>Write a reply first.</div>
                     </div>
                     <div class="itflow-portal-drop mb-3" data-portal-drop>
-                        <input type="file" name="file[]" multiple id="replyFiles" accept=".jpg, .jpeg, .gif, .png, .webp, .pdf, .txt, .md, .doc, .docx, .odt, .csv, .xls, .xlsx, .ods, .pptx, .odp, .zip, .tar, .gz, .xml, .msg, .json, .wav, .mp3, .ogg, .mov, .mp4, .av1, .ovpn">
+                        <input type="file" name="file[]" multiple id="replyFiles" accept="<?= escapeHtml(ticketAttachmentAccept()) ?>">
                         <i class="fas fa-paperclip me-2"></i>Drop files here, or <label for="replyFiles">choose files</label> - screenshots, documents, error logs
                         <div class="itflow-portal-files" data-portal-files hidden></div>
                     </div>

@@ -430,7 +430,7 @@ ob_start();
 
                 <div class="mb-3">
                     <label class="form-label"><i class="fas fa-fw fa-paperclip me-1"></i>Attachments</label>
-                    <input type="file" class="form-control" name="attachments[]" multiple accept=".jpg, .jpeg, .gif, .png, .webp, .pdf, .txt, .md, .doc, .docx, .odt, .csv, .xls, .xlsx, .ods, .pptx, .odp, .zip, .tar, .gz, .xml, .msg, .json, .wav, .mp3, .ogg, .mov, .mp4, .av1, .ovpn">
+                    <input type="file" class="form-control" name="attachments[]" multiple accept="<?= escapeHtml(ticketAttachmentAccept()) ?>">
                 </div>
 
             </div>

@@ -553,7 +553,8 @@ function emailInlineImages($html, array $ticket = []) {
  *                and answering, the Message-ID of the email it answers, when it answers one
  *   auto         replied (an automatic answer to an email) or generated (sent by ITFlow by
  *                itself) - headers saying so, so it isn't answered (ticketMailAutoHeaders())
- * Who it was queued to, "Name (email)" - the copied in too. Nothing is queued without mail set up.
+ * Who it was queued to, "Name (email)" - the copied in too: only those that went in the queue
+ * (addToMailQueue()). Nothing is queued without mail set up. The subject is cut to fit (emailFit()).
  */
 function emailQueue(array $recipients, $subject, array $email, array $opts = []) {
     global $mysqli;
@@ -561,6 +562,8 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
         return [];
     }
     $from = $opts['from'] ?? emailFrom();
+    // To fit the queue's columns (emailFit())
+    $subject = emailFit($subject);
     $queued_at = !empty($opts['queued_at']) && strtotime((string) $opts['queued_at']) ? date('Y-m-d H:i:s', strtotime((string) $opts['queued_at'])) : '';
     $attachments = array_values(array_filter((array) ($opts['attachments'] ?? [])));
     // The ticket whose pictures its message may carry (functions/ticket_pictures.php)
@@ -582,7 +585,6 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
     $thread = $thread_id && ticketMailThreadReady() ? ticketMailThread($thread_id, (string) ($opts['answering'] ?? '')) : null;
     $auto_headers = !empty($opts['auto']) ? ticketMailAutoHeaders((string) $opts['auto']) : [];
 
-    $data = [];
     $sent = [];
     foreach ($together ? [$people[0]] : $people as $recipient) {
         $address = $recipient['email'];
@@ -592,8 +594,9 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
         $html = emailHtml(array_merge($email, [
             'name' => array_key_exists('greet', $recipient) ? $recipient['greet'] : $name,
         ], $footnote !== null ? ['footnote' => $footnote] : []));
+        $went = [];
         foreach (array_merge([$recipient], $cc) as $person) {
-            $sent[strtolower($person['email'])] = $person['name'] !== '' ? $person['name'] . ' (' . $person['email'] . ')' : $person['email'];
+            $went[strtolower($person['email'])] = $person['name'] !== '' ? $person['name'] . ' (' . $person['email'] . ')' : $person['email'];
         }
         $cc_list = array_map(function ($person) {
             return ['email' => $person['email'], 'name' => $person['name']];
@@ -601,15 +604,16 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
         if (emailCapturing()) {
             $GLOBALS['itflow_email_capture'][] = ['to' => $address, 'to_name' => $name, 'cc' => $cc_list, 'from' => (string) $from['email'], 'from_name' => (string) $from['name'],
                 'subject' => (string) $subject, 'html' => $html, 'attachments' => $attachments, 'cal_str' => (string) ($opts['cal_str'] ?? '')];
+            $sent += $went;
             continue;
         }
         // Its pictures attached inline, not carried as data
         [$html, $images] = emailInlineImages($html, $pictures);
-        $data[] = [
+        $row = [
             'from' => mysqli_real_escape_string($mysqli, (string) $from['email']),
-            'from_name' => mysqli_real_escape_string($mysqli, (string) $from['name']),
+            'from_name' => mysqli_real_escape_string($mysqli, emailFit($from['name'])),
             'recipient' => mysqli_real_escape_string($mysqli, $address),
-            'recipient_name' => mysqli_real_escape_string($mysqli, $name !== '' ? $name : $address),
+            'recipient_name' => mysqli_real_escape_string($mysqli, emailFit($name !== '' ? $name : $address)),
             'subject' => mysqli_real_escape_string($mysqli, (string) $subject),
             'body' => mysqli_real_escape_string($mysqli, $html),
             'attachments' => array_merge($attachments, $images),
@@ -619,11 +623,22 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
           + (!empty($opts['sensitive']) ? ['sensitive' => 1] : [])
           + ($cc_list ? ['cc' => $cc_list] : [])
           + ($thread !== null || $auto_headers ? ['headers' => ($thread !== null ? ticketMailHeaders($thread_id, (string) $from['email'], $thread) : []) + $auto_headers] : []);
-    }
-    if ($data) {
-        addToMailQueue($data);
+        // Each on its own, so who it went to is only those queued - one that couldn't be is logged (addToMailQueue())
+        if (addToMailQueue([$row]) === 1) {
+            $sent += $went;
+        }
     }
     return array_values($sent);
+}
+
+/*
+ * $text cut to the $length characters a column of the mail queue holds - its subject and names (255) -
+ * with an ellipsis. A ticket's subject can be 500 characters, and an email about one too long for
+ * email_subject failed to queue under strict SQL mode, MariaDB's default.
+ */
+function emailFit($text, $length = 255) {
+    $text = (string) $text;
+    return mb_strlen($text) > $length ? rtrim(mb_substr($text, 0, $length - 1)) . '…' : $text;
 }
 
 /** The test email in Admin > Mail, from one of the mailboxes - system, ticket, invoice or quote. Who it went to - [] when it didn't. */

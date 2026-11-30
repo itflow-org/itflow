@@ -70,12 +70,13 @@ if (version_compare(LATEST_DATABASE_VERSION, CURRENT_DATABASE_VERSION, '>')) {
 // recover from a killed run and could only end itself with exit() - fatal to a dispatched
 // job. flock covers the same ground and the kernel drops it however the process ends.
 
-// Allowed attachment extensions
-$allowed_extensions = array('jpg', 'jpeg', 'gif', 'png', 'webp', 'pdf', 'txt', 'md', 'doc', 'docx', 'csv', 'xls', 'xlsx', 'xlsm', 'zip', 'tar', 'gz');
+// The files an email may add to a ticket - the kinds an agent may attach (TICKET_ATTACHMENT_EXTENSIONS, functions/files.php).
+// This kept a list of its own, narrower than that one, and a client's .pptx, .msg or video was left out with only an audit line
+$allowed_extensions = TICKET_ATTACHMENT_EXTENSIONS;
 
 // Processing limits
 $max_emails_per_run = 50;          // Cap per cron run to bound memory usage (cron catches up on the next run)
-$max_attachment_bytes = 15728640;  // 15 MB - larger attachments are skipped & logged
+$max_attachment_bytes = 15728640;  // 15 MB - larger attachments are skipped, logged and named on the ticket (ticketMailFilesLeftOut())
 $max_inline_embed_bytes = 2097152; // 2 MB - larger inline images are saved as regular attachments instead of shown in the ticket's text (kept as its files - functions/ticket_pictures.php)
 $read_mail_minutes = 60;           // Mail someone opened before this got to it is taken when it came in this long ago at most
 
@@ -89,9 +90,14 @@ $read_mail_minutes = 60;           // Mail someone opened before this got to it 
  * $automatic 'automated' for one sent by a system or a list, which isn't answered (functions/ticket_mail_auto.php).
  * The new ticket's id.
  */
-function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date, $subject, $message, $attachments, $original_message_file, $copied, $message_id = '', $automatic = '') {
+function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date, $subject, $message, $attachments, $original_message_file, $copied, $message_id = '', $automatic = '', array $dropped = []) {
     global $mysqli, $config_app_name, $company_name, $company_phone, $config_ticket_prefix, $config_ticket_client_general_notifications, $config_base_url, $config_ticket_from_name, $config_ticket_from_email, $config_ticket_default_billable, $allowed_extensions;
     $bad_pattern = "/do[\W_]*not[\W_]*reply|no[\W_]*reply/i"; // Email addresses to ignore
+
+    // Who it is from, as written - $contact_name and $contact_email come SQL-escaped, and each use escapes them once
+    // more for itself. Escaped again, an O'Brien was shown and saved as O\'Brien
+    $contact_name_raw = stripslashes((string) $contact_name);
+    $contact_email_raw = stripslashes((string) $contact_email);
 
     // Atomically increment and get the new ticket number
     mysqli_query($mysqli, "
@@ -116,11 +122,11 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
     // Convert newlines to <br>
     $message = nl2br($message);
     // Wrap final formatted message
-    $message = "<i>Email from: <b>$contact_name</b> &lt;$contact_email&gt; at $date:-</i> <br><br><div style='line-height:1.5;'>$message</div>";
+    $message = "<i>Email from: <b>" . escapeHtml($contact_name_raw) . "</b> &lt;" . escapeHtml($contact_email_raw) . "&gt; at $date:-</i> <br><br><div style='line-height:1.5;'>$message</div>";
 
     $ticket_prefix_esc = mysqli_real_escape_string($mysqli, $config_ticket_prefix);
     $message_esc = mysqli_real_escape_string($mysqli, $message);
-    $contact_email_esc = mysqli_real_escape_string($mysqli, $contact_email);
+    $contact_email_esc = mysqli_real_escape_string($mysqli, $contact_email_raw);
     $client_id = intval($client_id);
 
     $url_key = randomString(32);
@@ -167,8 +173,12 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
         } else {
             $ticket_attachment_name_esc = mysqli_real_escape_string($mysqli, $att_name);
             logAudit("Ticket", "Edit", "Email parser: Blocked attachment $ticket_attachment_name_esc from Client contact $contact_email_esc for ticket $ticket_prefix_esc$ticket_number", $client_id, $id);
+            $dropped[] = ['name' => $att_name, 'why' => ticketMailFileTypeWhy($att_extension)];
         }
     }
+
+    // The files that weren't added, said on the ticket - not only in the audit log
+    ticketMailFilesLeftOut($id, $dropped);
 
     // The person whose email raised a ticket with no client is its CC, so its emails reach them
     if ($client_id == 0 && !preg_match($bad_pattern, $contact_email_esc)) {
@@ -266,7 +276,7 @@ function linkSimilarTicket($new_id, $similar_id) {
  * An email on ticket $ticket_id. $email, about the email:
  *   message_id  its Message-ID, kept with the ticket (functions/ticket_mail_thread.php)
  *   from_name   the name in its From line
- *   copied      the people it was also to or copied to, made CCs when it is from the client or a CC
+ *   copied      the people it was also to or copied to, made CCs when it is from the client or a CC and threaded
  *   had         everyone it was from, to and copied to - a client's reply goes on to the rest (ticketMailRelayClientReply())
  *   threaded    it answers one of the ticket's emails (its In-Reply-To or References) - only then is a client's
  *               reply passed on, as anyone can put a ticket number in a subject
@@ -299,7 +309,7 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
     $message = nl2br($message);
 
     // 3) Who it is from and when, above it - by name too, when the email gives one
-    $from_line = $from_name !== '' ? '<b>' . escapeHtml($from_name) . '</b> &lt;' . $from_email . '&gt;' : $from_email;
+    $from_line = $from_name !== '' ? '<b>' . escapeHtml($from_name) . '</b> &lt;' . escapeHtml(stripslashes($from_email)) . '&gt;' : escapeHtml(stripslashes($from_email));
     $message = "<i>Email from: $from_line at $date:-</i><br><br><div style='line-height:1.5;'>$message</div>";
 
     $from_email_esc = mysqli_real_escape_string($mysqli, $from_email);
@@ -395,6 +405,7 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
         } else {
             $ticket_attachment_name_esc = mysqli_real_escape_string($mysqli, $att_name);
             logAudit("Ticket", "Edit", "Email parser: Blocked attachment $ticket_attachment_name_esc from $from_email_esc for ticket $ticket_reference_esc", $client_id, $ticket_id);
+            $email['dropped'][] = ['name' => $att_name, 'why' => ticketMailFileTypeWhy($att_extension)];
         }
     }
 
@@ -404,6 +415,11 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
         rename("../uploads/tmp/$original_message_file", $ticket_dir . $original_message_file);
         $original_message_file_esc = mysqli_real_escape_string($mysqli, $original_message_file);
         mysqli_query($mysqli, "INSERT INTO ticket_attachments SET ticket_attachment_name = 'Original-parsed-email.eml', ticket_attachment_reference_name = '$original_message_file_esc', ticket_attachment_reply_id = $reply_id, ticket_attachment_ticket_id = $ticket_id");
+    }
+
+    // The files that weren't added, said on the ticket - a stranger's and an automatic reply's are all left out, as their note says
+    if ($take_files) {
+        ticketMailFilesLeftOut($ticket_id, (array) ($email['dropped'] ?? []));
     }
 
     // An automatic reply - an out-of-office - is there to read, and that is all
@@ -431,8 +447,10 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
     }
 
     // The people the client or a CC also wrote to, or copied in, follow the ticket from now on - as
-    // they would have in a conversation by email. Not a stranger's: anyone can put a number in a subject
-    if (!$stranger && ($added_ccs = ticketMailCopiedCcs($ticket_id, (array) ($email['copied'] ?? []), stripslashes($from_email)))) {
+    // they would have in a conversation by email. Only from an email that answers one of the ticket's own
+    // (threaded): anyone can put a number in a subject, and a From line from one of the client's contacts
+    // is easily made up - that alone copied an outsider in on every reply after it. Never a stranger's
+    if (!$stranger && !empty($email['threaded']) && ($added_ccs = ticketMailCopiedCcs($ticket_id, (array) ($email['copied'] ?? []), stripslashes($from_email)))) {
         logTicketHistory($ticket_id, escapeSql(implode(', ', $added_ccs)) . " added as " . (count($added_ccs) === 1 ? 'a CC' : 'CCs') . " - copied in on an email from $from_email_esc");
     }
 
@@ -898,8 +916,9 @@ foreach ($messages as $message) {
             $message_body = nl2br(htmlspecialchars($message->body()));
         }
 
-        // Handle attachments (inline vs regular)
+        // Handle attachments (inline vs regular) - the ones too big to take named on the ticket ($dropped)
         $attachments = [];
+        $dropped = [];
         foreach ($message->attachments() as $att) {
             $dispo   = strtolower((string)$att->contentDisposition());
             $cid     = $att->contentId();               // Content-ID (without <>)
@@ -911,6 +930,7 @@ foreach ($messages as $message) {
             // Skip oversized attachments entirely
             if ($size > $max_attachment_bytes) {
                 logApp("Cron-Email-Parser", "warning", "Email parser skipped oversized attachment " . escapeSql($name) . " (" . round($size / 1048576, 1) . " MB) from $from_email ($subject)");
+                $dropped[] = ['name' => $name, 'why' => round($size / 1048576, 1) . ' MB - over the ' . round($max_attachment_bytes / 1048576) . ' MB an emailed file may be'];
                 continue;
             }
 
@@ -928,6 +948,8 @@ foreach ($messages as $message) {
                 $attachments[] = ['name' => $name, 'content' => $content];
             }
         }
+
+        $email['dropped'] = $dropped;
 
         // 1. A reply in a ticket's conversation - it answers one of the emails on the ticket, by its In-Reply-To or
         // References - whatever its subject says (functions/ticket_mail_thread.php)
@@ -1017,7 +1039,7 @@ foreach ($messages as $message) {
                 $contact_email = escapeSql($rowc['contact_email']);
                 $client_id     = intval($rowc['contact_client_id']);
 
-                $email_processed = addTicket($contact_id, $contact_name, $contact_email, $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $copied, $email_message_id, $automatic);
+                $email_processed = addTicket($contact_id, $contact_name, $contact_email, $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $copied, $email_message_id, $automatic, $dropped);
             }
         }
 
@@ -1027,25 +1049,26 @@ foreach ($messages as $message) {
             $domain_sql = mysqli_query($mysqli, "SELECT domain_client_id, domain_name FROM domains WHERE domain_name = '$from_domain_esc' AND domain_archived_at IS NULL LIMIT 1");
             $rowd = mysqli_fetch_assoc($domain_sql);
 
-            if ($rowd && $from_domain == $rowd['domain_name']) {
+            if ($rowd && $from_domain == $rowd['domain_name'] && mb_strlen(stripslashes($from_email)) <= 200) {
                 $client_id = intval($rowd['domain_client_id']);
 
-                // Create a new contact
-                $contact_name  = $from_name;
+                // Create a new contact - its name cut to the 200 characters the column holds, and escaped once: $from_name and
+                // $from_email come SQL-escaped, and escaped again, an O'Brien was saved as O\'Brien
+                $contact_name  = mysqli_real_escape_string($mysqli, rtrim(mb_substr(stripslashes($from_name), 0, 200)));
                 $contact_email = $from_email;
-                mysqli_query($mysqli, "INSERT INTO contacts SET contact_name = '".mysqli_real_escape_string($mysqli, $contact_name)."', contact_email = '".mysqli_real_escape_string($mysqli, $contact_email)."', contact_notes = 'Added automatically via email parsing.', contact_client_id = $client_id");
+                mysqli_query($mysqli, "INSERT INTO contacts SET contact_name = '$contact_name', contact_email = '$contact_email', contact_notes = 'Added automatically via email parsing.', contact_client_id = $client_id");
                 $contact_id = mysqli_insert_id($mysqli);
 
-                logAudit("Contact", "Create", "Email parser: created contact " . mysqli_real_escape_string($mysqli, $contact_name), $client_id, $contact_id);
+                logAudit("Contact", "Create", "Email parser: created contact $contact_name", $client_id, $contact_id);
                 triggerCustomAction('contact_create', $contact_id);
 
-                $email_processed = addTicket($contact_id, $contact_name, $contact_email, $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $copied, $email_message_id, $automatic);
+                $email_processed = addTicket($contact_id, $contact_name, $contact_email, $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $copied, $email_message_id, $automatic, $dropped);
             }
         }
 
         // 6. Unknown sender allowed? A ticket with no client - a mail server's bounce never gets here
         if (!$email_processed && $config_ticket_email_parse_unknown_senders) {
-            $email_processed = addTicket(0, $from_name, $from_email, 0, $date, $subject, $message_body, $attachments, $original_message_file, $copied, $email_message_id, $automatic);
+            $email_processed = addTicket(0, $from_name, $from_email, 0, $date, $subject, $message_body, $attachments, $original_message_file, $copied, $email_message_id, $automatic, $dropped);
         }
 
         // A new ticket whose subject is almost that of another's at the client, from someone else - linked as related

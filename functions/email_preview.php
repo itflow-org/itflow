@@ -601,15 +601,14 @@ function emailPreviewSendCopy($key, $to, $name) {
         return false;
     }
     $from = $email['from'] !== '' ? ['email' => $email['from'], 'name' => $email['from_name']] : emailFrom();
-    addToMailQueue([[
+    return addToMailQueue([[
         'from' => mysqli_real_escape_string($mysqli, $from['email']),
-        'from_name' => mysqli_real_escape_string($mysqli, $from['name']),
+        'from_name' => mysqli_real_escape_string($mysqli, emailFit($from['name'])),
         'recipient' => mysqli_real_escape_string($mysqli, (string) $to),
-        'recipient_name' => mysqli_real_escape_string($mysqli, (string) $name),
-        'subject' => mysqli_real_escape_string($mysqli, '[Preview] ' . $email['subject']),
+        'recipient_name' => mysqli_real_escape_string($mysqli, emailFit($name)),
+        'subject' => mysqli_real_escape_string($mysqli, emailFit('[Preview] ' . $email['subject'])),
         'body' => mysqli_real_escape_string($mysqli, $email['html']),
-    ]]);
-    return true;
+    ]]) === 1;
 }
 
 /*
