@@ -522,7 +522,7 @@ function ticketStatusMovedByAgent($ticket_id, $from_status, $to_status) {
     $status_name = escapeSql((string) $ticket['ticket_status_name']);
 
     if ($mode === 2) {
-        // The message as a public note - from whoever moved it - then to the contact and watchers
+        // The message as a public note - from whoever moved it - then to the contact and CCs
         $agent_name = intval($ticket['ticket_assigned_to']) ? stripslashes((string) $ticket['user_name']) : '';
         $html = cannedResponsePlaceholders(nl2br(escapeHtml(trim(ticketAssignedMessage()))), $ticket_id, $agent_name !== '' ? $agent_name : 'our team');
         $by = intval($session_user_id ?? 0) ?: intval($ticket['ticket_assigned_to']);

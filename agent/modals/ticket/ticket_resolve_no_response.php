@@ -4,7 +4,7 @@
  * Resolve - no response: for a client who hasn't answered after several
  * tries. The message from Admin > Settings > Tickets, filled in for this
  * ticket, to change before it goes - it goes on the ticket as a public note
- * and, with client emails on, to the contact and watchers in place of the
+ * and, with client emails on, to the contact and CCs in place of the
  * usual "resolved" words. Closing it later asks them nothing.
  * resolve_ticket_no_response (agent/post/ticket.php). ?ticket_id=
  */
@@ -17,14 +17,14 @@ $row = ticketForModal($_GET['ticket_id'] ?? 0, 2, true);
 $ticket_id = intval($row['ticket_id']);
 
 // Who it goes to - as the Resolve button's own email
-$watcher_count = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM ticket_watchers WHERE watcher_ticket_id = $ticket_id"))[0] ?? 0);
+$cc_count = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id"))[0] ?? 0);
 $contact_email = trim((string) ($row['contact_email'] ?? ''));
 $emailed_to = [];
 if ($contact_email !== '') {
     $emailed_to[] = trim((string) $row['contact_name']) !== '' ? (string) $row['contact_name'] : $contact_email;
 }
-if ($watcher_count) {
-    $emailed_to[] = $watcher_count . ' CC' . ($watcher_count === 1 ? '' : 's');
+if ($cc_count) {
+    $emailed_to[] = $cc_count . ' CC' . ($cc_count === 1 ? '' : 's');
 }
 if (!emailReady()) {
     $why_not = 'mail isn\'t set up';

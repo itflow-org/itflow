@@ -445,7 +445,7 @@ if (isset($_GET['delete_client'])) {
     mysqli_query($mysqli, "DELETE FROM software WHERE software_client_id = $client_id");
 
     // Delete tickets and everything that is only theirs - attachments and the pictures in their text, files and all,
-    // tasks, watchers and history too (functions/ticket.php)
+    // tasks, CCs and history too (functions/ticket.php)
     $sql = mysqli_query($mysqli, "SELECT ticket_id FROM tickets WHERE ticket_client_id = $client_id");
     while($row = mysqli_fetch_assoc($sql)) {
         ticketDeleteForGood(intval($row['ticket_id']));

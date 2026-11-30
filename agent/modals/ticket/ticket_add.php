@@ -423,7 +423,7 @@ ob_start();
                     <label class="form-label">CC</label>
                     <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-envelope"></i></span>
-                        <select class="form-select select2" name="watchers[]" id="watchersSelect" data-tags="true" data-placeholder="Type a name or an email address" multiple>
+                        <select class="form-select select2" name="ccs[]" id="ccsSelect" data-tags="true" data-placeholder="Type a name or an email address" multiple>
                         </select>
                     </div>
                 </div>

@@ -266,10 +266,10 @@
     }
 
     // Populate client contacts - one request feeds both the contact picker and the
-    // watchers list, as both are built from the same set of people
+    // CCs list, as both are built from the same set of people
     function populateContactsDropdown(client_id) {
 
-        if (!document.getElementById("contactSelect") && !document.getElementById("watchersSelect")) {
+        if (!document.getElementById("contactSelect") && !document.getElementById("ccsSelect")) {
             return;
         }
 
@@ -290,8 +290,8 @@
                 // Contacts dropdown
                 const contactSelectDropdown = resetDropdown("contactSelect", '- No One -', '0');
 
-                // Watchers is a tags field - any address can be typed in, these are just the handy ones
-                const watchersDropdown = resetDropdown("watchersSelect", null, null);
+                // CCs is a tags field - any address can be typed in, these are just the handy ones
+                const ccsDropdown = resetDropdown("ccsSelect", null, null);
 
                 // Populate dropdown - the name, with title and role on the line under it
                 contacts.forEach(contact => {
@@ -319,8 +319,8 @@
                         contactSelectDropdown[contactSelectDropdown.length] = option;
                     }
 
-                    if (watchersDropdown && contact.contact_email) {
-                        watchersDropdown[watchersDropdown.length] = new Option(contact.contact_email, contact.contact_email);
+                    if (ccsDropdown && contact.contact_email) {
+                        ccsDropdown[ccsDropdown.length] = new Option(contact.contact_email, contact.contact_email);
                     }
                 });
 

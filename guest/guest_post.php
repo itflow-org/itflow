@@ -98,7 +98,7 @@ if (isset($_GET['export_contract_pdf'])) {
  * resolved ticket, rate a closed one. Posted, never links - mail scanners and
  * link previews open links, and must not close a ticket. The ticket's link
  * key is the only proof, matched exactly (ticketByGuestKey()). Who pressed
- * it isn't known - the link goes to watchers too - so it is noted as from
+ * it isn't known - the link goes to CCs too - so it is noted as from
  * the guest link, never as the contact. Each happens once: a second press,
  * or a ticket an agent has moved on since, just goes back to the page.
  */

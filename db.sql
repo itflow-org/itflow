@@ -4806,6 +4806,23 @@ CREATE TABLE `ticket_attachments` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `ticket_ccs`
+--
+
+DROP TABLE IF EXISTS `ticket_ccs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ticket_ccs` (
+  `ticket_cc_id` int(11) NOT NULL AUTO_INCREMENT,
+  `ticket_cc_name` varchar(255) DEFAULT NULL,
+  `ticket_cc_email` varchar(255) NOT NULL,
+  `ticket_cc_ticket_id` int(11) NOT NULL,
+  PRIMARY KEY (`ticket_cc_id`),
+  KEY `ticket_cc_ticket_id` (`ticket_cc_ticket_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `ticket_fill_ins`
 --
 
@@ -5144,23 +5161,6 @@ CREATE TABLE `ticket_views` (
   `view_user_id` int(11) NOT NULL,
   `view_timestamp` datetime NOT NULL,
   PRIMARY KEY (`view_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Table structure for table `ticket_watchers`
---
-
-DROP TABLE IF EXISTS `ticket_watchers`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `ticket_watchers` (
-  `watcher_id` int(11) NOT NULL AUTO_INCREMENT,
-  `watcher_name` varchar(255) DEFAULT NULL,
-  `watcher_email` varchar(255) NOT NULL,
-  `watcher_ticket_id` int(11) NOT NULL,
-  PRIMARY KEY (`watcher_id`),
-  KEY `watcher_ticket_id` (`watcher_ticket_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

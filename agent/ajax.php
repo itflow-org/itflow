@@ -3166,7 +3166,7 @@ if (isset($_GET['calendar_items'])) {
  * Something dragged on the calendar: a scheduled ticket to a new time, a
  * ticket from To schedule onto the calendar, or an event that does not repeat
  * to a new day or length. A ticket is booked exactly as from the ticket - the
- * agent, contact and watchers are emailed - and an event moved with notify
+ * agent, contact and CCs are emailed - and an event moved with notify
  * sends the update to the people who have it in their calendar.
  */
 if (isset($_POST['calendar_move'])) {

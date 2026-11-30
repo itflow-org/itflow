@@ -277,7 +277,7 @@ function emailMailboxes() {
 /**
  * ITFlow's own addresses, lower case - the mailboxes it sends from (emailMailboxes()) and the one
  * it reads (Admin > Mail > Receiving). Mail from one of them is ITFlow's own come back - a copy to a
- * watcher that is the ticket mailbox, say - so the ticket mailbox reader skips it, and nothing about
+ * CC that is the ticket mailbox, say - so the ticket mailbox reader skips it, and nothing about
  * a ticket is sent to one (emailOwnAddress()).
  */
 function emailOwnAddresses() {

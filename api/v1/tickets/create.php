@@ -6,7 +6,7 @@
  * sent, its category, priority, billing and agent for those not sent, its
  * tags, due time and tasks, and its fill-ins answered from ticket_fill_ins
  * ({"Name": "answer"}). ticket_notify = 1 tells people as a ticket raised in
- * ITFlow does - the contact and watchers (when ticket emails to clients are
+ * ITFlow does - the contact and CCs (when ticket emails to clients are
  * on), the new-ticket address and the agent it is assigned to; "agents" tells
  * only your team, the new-ticket address and the agent. ticket_status
  * starts it in an open status of your choosing - On Hold, say - and

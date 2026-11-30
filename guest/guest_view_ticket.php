@@ -1,7 +1,7 @@
 <?php
 /*
  * A ticket as it opens from the link in a ticket email, without signing in -
- * for the contact, and for the watchers and colleagues the same emails go to.
+ * for the contact, and for the CCs and colleagues the same emails go to.
  * The client portal's ticket page (client/ticket.php) in the guest layout:
  * where it stands, the conversation oldest first with the files that came
  * with each message, approvals the client owes, work booked with a calendar

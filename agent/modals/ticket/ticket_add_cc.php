@@ -27,7 +27,7 @@ ob_start();
             <label class="form-label">Email</label>
             <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-envelope"></i></span>
-                <select class="form-select select2" data-tags="true" name="watcher_email">
+                <select class="form-select select2" data-tags="true" name="cc_email">
                     <option value="">- Select a contact or type an email address -</option>
                     <?php
 
@@ -49,8 +49,8 @@ ob_start();
         <?php if (!empty($config_smtp_provider)) { ?>
             <div class="mb-3">
                 <div class="form-check">
-                    <input class="form-check-input" type="checkbox" name="watcher_notify" value="1" id="checkNotifyWatcher">
-                    <label class="form-check-label" for="checkNotifyWatcher">
+                    <input class="form-check-input" type="checkbox" name="cc_notify" value="1" id="checkNotifyCc">
+                    <label class="form-check-label" for="checkNotifyCc">
                         Email them a link to this ticket now
                     </label>
                 </div>
@@ -60,7 +60,7 @@ ob_start();
     </div>
 
     <div class="modal-footer">
-        <button type="submit" name="add_ticket_watcher" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Add CC</button>
+        <button type="submit" name="add_ticket_cc" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Add CC</button>
         <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
     </div>
 

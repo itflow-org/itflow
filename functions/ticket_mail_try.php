@@ -16,9 +16,9 @@
  *   2. a ticket number in [brackets] in the subject, with the prefix that
  *      ticket was given (ticketMailSubjectTicket()) - a reply on that ticket,
  *      as whoever sent it is to the ticket (its contact or another of the
- *      client's, an agent, a watcher, or a stranger), or a closed one turned away;
+ *      client's, an agent, a CC, or a stranger), or a closed one turned away;
  *   3. a subject almost the same as an open ticket of the sender's client from
- *      the last 7 days - a reply on that ticket from its contact or a watcher, and
+ *      the last 7 days - a reply on that ticket from its contact or a CC, and
  *      from anyone else at the client a new ticket linked to it as related;
  *   4. a contact's address - a new ticket for their client;
  *   5. an address at a client's domain - a new contact, and a ticket;
@@ -98,7 +98,7 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
         $domain_row = null;
     }
 
-    // 3. Almost the same subject as an open ticket of theirs from the last week - a reply from its contact or a watcher; from
+    // 3. Almost the same subject as an open ticket of theirs from the last week - a reply from its contact or a CC; from
     // anyone else at the client, a ticket of its own linked to it
     $client_id = $contact ? intval($contact['contact_client_id']) : ($domain_row ? intval($domain_row['domain_client_id']) : 0);
     $similar = null;
@@ -116,7 +116,7 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     $linked = '';
     if ($similar) {
         $theirs = ($contact && intval($contact['contact_id']) === intval($similar['ticket_contact_id']))
-            || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_watchers WHERE watcher_ticket_id = " . intval($similar['ticket_id']) . " AND watcher_email = '$from_sql' LIMIT 1"));
+            || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = " . intval($similar['ticket_id']) . " AND ticket_cc_email = '$from_sql' LIMIT 1"));
         if ($theirs && ($reply = ticketMailTryReply($from_email, intval($similar['ticket_id'])))) {
             $steps[] = ['The same subject as an open ticket of theirs from the last week?', 'Yes - ' . ticketReference($similar)];
             return ['steps' => $steps, 'outcome' => $reply];
@@ -172,7 +172,7 @@ function ticketMailTryReply($from_email, $ticket_id) {
     $client_id = intval($ticket['ticket_client_id']);
     $known = (strtolower((string) $ticket['contact_email']) === $from_email && $from_email !== '')
         || ($client_id && mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM contacts WHERE contact_email = '$from_sql' AND contact_client_id = $client_id AND contact_archived_at IS NULL LIMIT 1")))
-        || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_watchers WHERE watcher_ticket_id = " . intval($ticket['ticket_id']) . " AND watcher_email = '$from_sql' LIMIT 1"));
+        || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = " . intval($ticket['ticket_id']) . " AND ticket_cc_email = '$from_sql' LIMIT 1"));
     if (intval($ticket['ticket_status']) === TICKET_STATUS_CLOSED) {
         return ['fa-ban', 'warning', "A note on $reference - it is closed",
             'Closed tickets aren\'t reopened by email: it is kept on the ticket as an internal note, and agents get a notice'
@@ -190,8 +190,8 @@ function ticketMailTryReply($from_email, $ticket_id) {
     if ($agent) {
         return ['fa-sticky-note', 'info', "An internal note on $on", 'From ' . $agent['user_name'] . ', one of your agents - as their own note. Nothing is reopened.'];
     }
-    $watcher = mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_watchers WHERE watcher_ticket_id = " . intval($ticket['ticket_id']) . " AND watcher_email = '$from_sql' LIMIT 1"));
-    if ($watcher) {
+    $cc = mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = " . intval($ticket['ticket_id']) . " AND ticket_cc_email = '$from_sql' LIMIT 1"));
+    if ($cc) {
         return ['fa-reply', 'success', "A reply on $on", 'From one of its CCs, as the client\'s reply. ' . $reopens];
     }
     return ['fa-user-secret', 'warning', "An internal note on $on, with a warning",

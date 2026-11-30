@@ -127,7 +127,7 @@ if (isset($_POST['add_ticket'])) {
     // Store any attached files against the ticket itself
     $emailable_attachments = filterEmailableAttachments(saveTicketAttachments($ticket_id, null));
 
-    ticketAddWatchers($ticket_id, ticketWatcherEmails($_POST['watchers'] ?? []));
+    ticketAddCcs($ticket_id, ticketCcEmails($_POST['ccs'] ?? []));
     ticketSetOtherAssets($ticket_id, $other_asset_ids);
     tagSetForRecord('ticket', $ticket_id, (array) ($_POST['tags'] ?? []));
 
@@ -164,7 +164,7 @@ if (isset($_POST['add_ticket'])) {
         phonePopTicketMade($phone_pop_call, $ticket_id);
     }
 
-    // E-mail the client and the watchers - a quick ticket's contact only when its setting says so
+    // E-mail the client and the CCs - a quick ticket's contact only when its setting says so
     if (intval($config_ticket_client_general_notifications) === 1) {
         if (!$quick_ticket || quickTicketSettings()['email_client']) {
             ticketMailCreated($ticket_id, $emailable_attachments['send']);
@@ -485,25 +485,25 @@ if (isset($_POST['edit_ticket_project'])) {
 
 }
 
-if (isset($_POST['add_ticket_watcher'])) {
+if (isset($_POST['add_ticket_cc'])) {
 
     validateCSRFToken();
 
     $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
     $ticket_id = intval($row['ticket_id']);
-    $notify = intval($_POST['watcher_notify'] ?? 0);
+    $notify = intval($_POST['cc_notify'] ?? 0);
     $reference = escapeSql(ticketReference($row));
 
-    $added = ticketAddWatchers($ticket_id, ticketWatcherEmails($_POST['watcher_email'] ?? ''));
+    $added = ticketAddCcs($ticket_id, ticketCcEmails($_POST['cc_email'] ?? ''));
 
-    // Let each new watcher know, when asked
+    // Let each new CC know, when asked
     if ($added && $notify) {
-        ticketMailWatchersAdded($ticket_id, $added, stripslashes($session_name));
+        ticketMailCcsAdded($ticket_id, $added, stripslashes($session_name));
     }
 
-    foreach ($added as $watcher_email) {
-        logTicketHistory($ticket_id, "$session_name added " . escapeSql($watcher_email) . " as a CC");
-        logAudit("Ticket", "Edit", "$session_name added " . escapeSql($watcher_email) . " as a CC on ticket $reference", $client_id, $ticket_id);
+    foreach ($added as $cc_email) {
+        logTicketHistory($ticket_id, "$session_name added " . escapeSql($cc_email) . " as a CC");
+        logAudit("Ticket", "Edit", "$session_name added " . escapeSql($cc_email) . " as a CC on ticket $reference", $client_id, $ticket_id);
     }
 
     $count = count($added);
@@ -513,27 +513,27 @@ if (isset($_POST['add_ticket_watcher'])) {
 
 }
 
-if (isset($_GET['delete_ticket_watcher'])) {
+if (isset($_GET['delete_ticket_cc'])) {
 
     validateCSRFToken();
 
-    $watcher_id = intval($_GET['delete_ticket_watcher']);
-    $watcher = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT watcher_email, watcher_ticket_id FROM ticket_watchers WHERE watcher_id = $watcher_id"));
-    if (!$watcher) {
+    $cc_id = intval($_GET['delete_ticket_cc']);
+    $cc = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_cc_email, ticket_cc_ticket_id FROM ticket_ccs WHERE ticket_cc_id = $cc_id"));
+    if (!$cc) {
         flashAlert('That CC was already removed.', 'error');
         redirect();
     }
-    $row = ticketForRequest($watcher['watcher_ticket_id'], 2);
+    $row = ticketForRequest($cc['ticket_cc_ticket_id'], 2);
     $ticket_id = intval($row['ticket_id']);
-    $watcher_email = escapeSql($watcher['watcher_email']);
+    $cc_email = escapeSql($cc['ticket_cc_email']);
 
-    mysqli_query($mysqli, "DELETE FROM ticket_watchers WHERE watcher_id = $watcher_id");
+    mysqli_query($mysqli, "DELETE FROM ticket_ccs WHERE ticket_cc_id = $cc_id");
 
-    logTicketHistory($ticket_id, "$session_name removed $watcher_email as a CC");
+    logTicketHistory($ticket_id, "$session_name removed $cc_email as a CC");
 
-    logAudit("Ticket", "Edit", "$session_name removed $watcher_email as a CC on ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
+    logAudit("Ticket", "Edit", "$session_name removed $cc_email as a CC on ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
 
-    flashAlert("Removed CC <strong>" . escapeHtml($watcher['watcher_email']) . "</strong>", 'error');
+    flashAlert("Removed CC <strong>" . escapeHtml($cc['ticket_cc_email']) . "</strong>", 'error');
 
     redirect();
 
@@ -965,7 +965,7 @@ if (isset($_POST['bulk_ticket_reply'])) {
             triggerCustomAction('ticket_resolve', $ticket_id);
         }
 
-        // Email the client and watchers about a public update - the reply keeps who it went to
+        // Email the client and CCs about a public update - the reply keeps who it went to
         if (!$private_note) {
             ticketMailReply($ticket_id, $reply_text, stripslashes($session_name), false, $bulk_attachments['send'], $bulk_reply_id);
         } else {
@@ -1217,7 +1217,7 @@ if (isset($_POST['add_ticket_reply'])) {
             }
         }
 
-        // Email the client and the watchers - the reply keeps who it went to, for the conversation
+        // Email the client and the CCs - the reply keeps who it went to, for the conversation
         $emailed_to = 0;
         $email_to = null;
         if ($send_email) {
@@ -1701,12 +1701,12 @@ if (isset($_POST['change_client_ticket'])) {
     if ($client_id !== $old_client_id) {
         ticketNewGuestKeys($ticket_id);
     }
-    // Nobody at the old client hears about it any more: its watchers come off - all but our own
+    // Nobody at the old client hears about it any more: its CCs come off - all but our own
     // agents and the new client's contacts - and its email replies' To line starts again
-    mysqli_query($mysqli, "DELETE FROM ticket_watchers WHERE watcher_ticket_id = $ticket_id
-        AND watcher_email NOT IN (SELECT user_email FROM users WHERE user_type = 1 AND user_archived_at IS NULL AND user_email IS NOT NULL)
-        AND watcher_email NOT IN (SELECT contact_email FROM contacts WHERE contact_client_id = $client_id AND contact_archived_at IS NULL AND contact_email IS NOT NULL)");
-    $watchers_off = max(0, mysqli_affected_rows($mysqli));
+    mysqli_query($mysqli, "DELETE FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id
+        AND ticket_cc_email NOT IN (SELECT user_email FROM users WHERE user_type = 1 AND user_archived_at IS NULL AND user_email IS NOT NULL)
+        AND ticket_cc_email NOT IN (SELECT contact_email FROM contacts WHERE contact_client_id = $client_id AND contact_archived_at IS NULL AND contact_email IS NOT NULL)");
+    $ccs_off = max(0, mysqli_affected_rows($mysqli));
     ticketReplyRecipientsForget($ticket_id);
     // The driving for it goes with it - not to the old client's site
     mysqli_query($mysqli, "UPDATE trips SET trip_client_id = $client_id, trip_location_id = 0 WHERE trip_ticket_id = $ticket_id");
@@ -1716,14 +1716,14 @@ if (isset($_POST['change_client_ticket'])) {
     $new_client_name = (string) getFieldById('clients', $client_id, 'client_name');
 
     logTicketHistory($ticket_id, "$session_name moved the ticket from " . escapeSql($old_client_name) . " to " . escapeSql($new_client_name)
-        . ($watchers_off ? " - $watchers_off CC" . ($watchers_off === 1 ? '' : 's') . " of the old client taken off" : ''));
+        . ($ccs_off ? " - $ccs_off CC" . ($ccs_off === 1 ? '' : 's') . " of the old client taken off" : ''));
 
     logAudit("Ticket", "Change", "$session_name moved ticket " . escapeSql(ticketReference($row)) . " from " . escapeSql($old_client_name) . " to " . escapeSql($new_client_name), $client_id, $ticket_id);
 
     triggerCustomAction('ticket_update', $ticket_id);
 
     flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> moved to <strong>" . escapeHtml($new_client_name) . "</strong>"
-        . ($watchers_off ? " - $watchers_off CC" . ($watchers_off === 1 ? '' : 's') . " of the old client taken off" : ''));
+        . ($ccs_off ? " - $ccs_off CC" . ($ccs_off === 1 ? '' : 's') . " of the old client taken off" : ''));
 
     redirect(ticketUrl($ticket_id, $client_id));
 
