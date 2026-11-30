@@ -23,6 +23,7 @@ if (!$portal_user) { ?>
     $user_id = intval($portal_user['user_id']);
     $name = escapeHtml($portal_user['contact_name']);
     $methods = portalSignInMethods($portal_user['user_email']);
+    $password_use = identityProviderPasswordUse($portal_user['user_email'], 2);
     $archived = !empty($portal_user['client_archived_at']) || !empty($portal_user['contact_archived_at']);
     $mail_ready = portalMailReady() && filter_var($portal_user['user_email'], FILTER_VALIDATE_EMAIL);
     ?>
@@ -56,7 +57,15 @@ if (!$portal_user) { ?>
                             <?php } ?>
                         </select>
                     </div>
-                    <div class="form-text">With a password, they choose their own from an emailed link - the one they had still works too.</div>
+                    <div class="form-text">
+                        <?php if ($password_use['use'] === 'mail') { ?>
+                            Their mail server checks their email password (<?= escapeHtml($password_use['name']) ?>), so there is none to choose here.
+                        <?php } elseif ($password_use['use'] === 'provider') { ?>
+                            <?= escapeHtml($password_use['name']) ?> is required for their email domain, so there is no password here.
+                        <?php } else { ?>
+                            With a password, they choose their own from an emailed link - the one they had still works too.
+                        <?php } ?>
+                    </div>
                 </div>
 
                 <div class="form-check form-switch">

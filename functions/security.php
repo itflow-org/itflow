@@ -228,6 +228,47 @@ function generateUserSessionKey($site_encryption_master_key) {
     }
 }
 
+/*
+ * A secret an integration keeps - an RMM's API key, an identity provider's client secret - sealed
+ * with this install's key (backupEncryptionKey(), in config.php), so the database alone doesn't
+ * give it away and a backup restored with the key reads it. AES-256-GCM, 'enc1:' then base64 of
+ * IV, tag and ciphertext; $purpose keeps each kind's key apart. '' when the install has no key
+ * and config.php can't be written to make one.
+ */
+function secretSeal(#[\SensitiveParameter] string $plain, string $purpose): string
+{
+    $key = secretSealKey($purpose);
+    if ($key === '' || $plain === '') {
+        return '';
+    }
+    $iv = random_bytes(12);
+    $tag = '';
+    $cipher = openssl_encrypt($plain, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag, '', 16);
+    return $cipher === false ? '' : 'enc1:' . base64_encode($iv . $tag . $cipher);
+}
+
+/** A secret as typed, from what secretSeal() kept - one saved before it was sealed is read as it is. '' when it can't be read: config.php's key was changed. */
+function secretOpen(string $stored, string $purpose): string
+{
+    if (!str_starts_with($stored, 'enc1:')) {
+        return $stored;
+    }
+    $raw = base64_decode(substr($stored, 5), true);
+    $key = secretSealKey($purpose);
+    if ($raw === false || strlen($raw) < 29 || $key === '') {
+        return '';
+    }
+    $plain = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', $key, OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
+    return $plain === false ? '' : $plain;
+}
+
+/** The key secretSeal() uses for $purpose - from this install's key. */
+function secretSealKey(string $purpose): string
+{
+    $install = function_exists('backupEncryptionKey') ? backupEncryptionKey() : '';
+    return $install === '' ? '' : hash('sha256', "itflow-$purpose-secrets|$install", true);
+}
+
 // Decrypts an encrypted password (website/asset credentials), returns it as a string
 function decryptCredentialEntry($credential_password_ciphertext) {
 

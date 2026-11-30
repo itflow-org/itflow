@@ -432,16 +432,19 @@ function portalInviteAccept(array $invite, array $in, &$error = '') {
     $title = trim(mb_substr((string) ($in['title'] ?? ''), 0, 200));
     $phone = substr(preg_replace('/[^0-9]/', '', (string) ($in['phone'] ?? '')), 0, 200);
     $method = (string) ($in['method'] ?? 'local');
-    if (!isset(portalSignInMethods($email)[$method])) {
-        $method = 'local';
+    $methods = portalSignInMethods($email);
+    if (!isset($methods[$method])) {
+        $method = array_key_first($methods);
     }
+    // Their mailbox's password, on a domain an IMAP provider checks - none is chosen here
+    $choose_password = $method === 'local' && portalSignInHow($email, 'local') === '';
     $password = (string) ($in['password'] ?? '');
 
     if ($name === '') {
         $error = 'Put in your name.';
         return 0;
     }
-    if ($method === 'local') {
+    if ($choose_password) {
         if (($problem = userPasswordProblem($password)) !== '') {
             $error = $problem;
             return 0;
@@ -501,8 +504,9 @@ function portalInviteAccept(array $invite, array $in, &$error = '') {
             WHERE contact_id = $contact_id AND contact_client_id = $client_id");
     }
 
-    // Their portal account - a password, or only an identity provider (functions/identity_provider.php)
-    $hash = escapeSql(password_hash($method === 'local' ? $password : randomString(32), PASSWORD_DEFAULT));
+    // Their portal account - a password, or only an identity provider (functions/identity_provider.php). Where the mail server
+    // checks it, the password here is a random one nobody knows - if that provider goes, Forgot password sets one
+    $hash = escapeSql(password_hash($choose_password ? $password : randomString(32), PASSWORD_DEFAULT));
     $user_id = intval($who['user_id'] ?? 0);
     if ($user_id) {
         mysqli_query($mysqli, "UPDATE users SET user_name = '$name_sql', user_email = '$email_sql', user_password = '$hash', user_auth_method = '$method',
@@ -789,7 +793,7 @@ function portalSignupRequest($email, $ip, $user_agent) {
     return 'sent';
 }
 
-/** Tell someone who tried to sign up that they have an account - with a link to set a new password, or for Microsoft how to sign in. */
+/** Tell someone who tried to sign up that they have an account - with a link to set a new password, or when they don't sign in with one here how they do. */
 function portalMailSignupExists($user_id) {
     global $mysqli, $config_base_url;
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_email, user_auth_method, contact_name FROM users JOIN contacts ON contact_user_id = user_id
@@ -798,13 +802,14 @@ function portalMailSignupExists($user_id) {
         return false;
     }
     $company_name = (string) (billingCompany()['company_name'] ?? '');
-    $local = $row['user_auth_method'] === 'local';
+    $how = portalSignInHow($row['user_email'], $row['user_auth_method']);
+    $local = $how === '';
     return (bool) emailQueue([['email' => $row['user_email'], 'name' => $row['contact_name'],
         'footnote' => 'You received this because someone tried to sign up for the client portal with this address.']], "You already have a $company_name client portal account", [
         'kind' => 'Client portal', 'tone' => 'primary', 'preview' => 'Sign in with the account you have',
         'title' => "You already have a $company_name client portal account",
         'intro' => ["Someone - probably you - tried to sign up for the $company_name client portal with this address, but it has an account already.",
-            $local ? 'Forgot your password? Choose a new one with the button below.' : 'Sign in with your ' . identityProviderContactsWording($row['user_email']) . ' account - choose its button on the sign-in page.'],
+            $local ? 'Forgot your password? Choose a new one with the button below.' : $how],
         'summary' => ['Account' => (string) $row['user_email']],
         'button' => $local ? ['label' => 'Set a new password', 'url' => portalPasswordLink($user_id, PORTAL_RESET_LINK_MINUTES)] : ['label' => 'Sign in', 'url' => "https://$config_base_url/login.php"],
         'after' => [$local ? 'The link works once, for the next ' . PORTAL_RESET_LINK_MINUTES . ' minutes. If you did not ask, ignore this email - your account stays as it is.' : 'If you did not ask, ignore this email - your account stays as it is.'],

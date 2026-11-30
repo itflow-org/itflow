@@ -222,42 +222,18 @@ function rmmProviderUsable(?array $provider): bool
 
 /**
  * A provider's secret, as typed - its api_key or api_secret. A kind that seals them (seal) keeps
- * them encrypted with this install's key (backupEncryptionKey(), in config.php); one saved before
+ * them encrypted with this install's key (secretSeal(), functions/security.php); one saved before
  * it did is read as it is. '' when it can't be read - config.php's key was changed.
  */
 function rmmSecret(array $provider, string $field): string
 {
-    $stored = (string) ($provider["rmm_provider_$field"] ?? '');
-    if (!str_starts_with($stored, 'enc1:')) {
-        return $stored;
-    }
-    $raw = base64_decode(substr($stored, 5), true);
-    $key = rmmSealKey();
-    if ($raw === false || strlen($raw) < 29 || $key === '') {
-        return '';
-    }
-    $plain = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', $key, OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
-    return $plain === false ? '' : $plain;
+    return secretOpen((string) ($provider["rmm_provider_$field"] ?? ''), 'rmm');
 }
 
 /** A secret encrypted for keeping (rmmSecret() reads it) - '' when this install has no key to do it with. */
 function rmmSecretSeal(string $plain): string
 {
-    $key = rmmSealKey();
-    if ($key === '' || $plain === '') {
-        return '';
-    }
-    $iv = random_bytes(12);
-    $tag = '';
-    $cipher = openssl_encrypt($plain, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag, '', 16);
-    return $cipher === false ? '' : 'enc1:' . base64_encode($iv . $tag . $cipher);
-}
-
-/** The key secrets are sealed with - from this install's key, so a backup restored with it reads them. */
-function rmmSealKey(): string
-{
-    $install = function_exists('backupEncryptionKey') ? backupEncryptionKey() : '';
-    return $install === '' ? '' : hash('sha256', "itflow-rmm-secrets|$install", true);
+    return secretSeal($plain, 'rmm');
 }
 
 /** An address typed in, tidied - https:// in front when there is no scheme, no trailing slash. '' when it isn't a web address. */

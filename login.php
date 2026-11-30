@@ -108,7 +108,8 @@ $config_login_key_secret   = $row['config_login_key_secret'];
 // Signing in through an identity provider - Microsoft 365, Google, Nextcloud (functions/identity_provider.php, login_provider.php).
 // Without the login key the page is the contacts', so only theirs show - the agents' sign-in stays out of sight
 $login_providers = identityProviderButtons();
-if ($config_login_key_required && !hash_equals((string) $config_login_key_secret, is_string($_GET['key'] ?? null) ? $_GET['key'] : '')) {
+$login_key_ok = !$config_login_key_required || hash_equals((string) $config_login_key_secret, is_string($_GET['key'] ?? null) ? $_GET['key'] : '');
+if (!$login_key_ok) {
     $login_providers = array_values(array_filter($login_providers, function ($login_provider) {
         return identityProviderFor($login_provider, 2);
     }));
@@ -172,8 +173,13 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
     // By account type, as one may be an agent's and not a client's; $via_imap is the signed-in one's
     $via_imap = null;
     $via_imap_types = [];
-    // A provider on the account's domains that is required, so its password doesn't work here
+    // A provider on the address's domain that is required, so its password isn't looked at here; whether
+    // its mail server has had too many wrong passwords for it to be asked again for now; and whether a
+    // password was checked at all. The kinds of account this page can sign in - without the login key, contacts
     $required_provider = null;
+    $mail_locked = false;
+    $password_checked = false;
+    $login_types = $login_key_ok ? [1, 2] : [2];
 
     // -----------------------------------
     // STEP 2: ROLE CHOICE (no email/pass)
@@ -342,16 +348,31 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
             }
         }
 
+        // Too many wrong passwords for an address its mail server checks - it isn't asked again for now (functions/identity_provider.php)
+        if ($is_login_step && empty($response)) {
+            $mail_locked = identityProviderMailLocked($email_raw, $login_types);
+        }
+
         while ($r = mysqli_fetch_assoc($sql)) {
 
             $ut = intval($r['user_type']);
 
             if ($is_login_step) {
+                // A required provider on its domains turns its password off, the mail server's too - an administrator
+                // keeps theirs. Decided before the password is looked at, so what the page says can't tell whether it was right
+                $required = identityProviderRequiredFor($email_raw, $ut, intval($r['user_role_id'] ?? 0));
+                if ($required) {
+                    if (in_array($ut, $login_types, true)) {
+                        $required_provider = $required_provider ?: $required;
+                    }
+                    continue;
+                }
                 // Only Step 1 checks password - the mail server's, for an account an IMAP provider signs in
+                $password_checked = true;
                 $imap = identityProviderImapFor($email_raw, $ut);
                 if ($imap) {
-                    [$imap_ok] = identityProviderImapCheck($imap, $email_raw, $password);
-                    if ($imap_ok && ($ut === 1 || ($r['user_auth_method'] ?? '') === 'local')) {
+                    $mail_ok = $ut === 1 || ($r['user_auth_method'] ?? '') === 'local';
+                    if ($mail_ok && !$mail_locked && identityProviderImapCheck($imap, $email_raw, $password)[0]) {
                         $via_imap_types[$ut] = ['id' => intval($imap['identity_provider_id']), 'name' => (string) $imap['identity_provider_name']];
                         identityProviderUsed($via_imap_types[$ut]['id']);
                     } elseif ($ut !== 1 || !identityProviderAdminRole($r['user_role_id'] ?? 0) || !password_verify($password, $r['user_password'])) {
@@ -359,12 +380,6 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                         continue;
                     }
                 } elseif (!password_verify($password, $r['user_password'])) {
-                    continue;
-                }
-                // A required provider on its domains turns its password off - an administrator keeps theirs
-                $required = isset($via_imap_types[$ut]) ? null : identityProviderRequiredFor($email_raw, $ut, intval($r['user_role_id'] ?? 0));
-                if ($required) {
-                    $required_provider = $required;
                     continue;
                 }
             } else {
@@ -387,16 +402,36 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
             }
         }
 
+        // Nobody signed in: a provider required on the address's domain says so - whatever was typed, account or not
+        if ($is_login_step && $agentRow === null && $clientRow === null) {
+            foreach ($login_types as $login_type) {
+                $required_provider = $required_provider ?: identityProviderRequiredFor($email_raw, $login_type);
+            }
+        }
+
         if ($agentRow === null && $clientRow === null && $required_provider) {
             header("HTTP/1.1 401 Unauthorized");
 
-            // The password was right, but this account signs in through its provider
+            // Its password isn't looked at - this address signs in through its provider (an administrator's mistyped is said the same)
             $failed_why = signInFailureReason($email_raw ?? '');
-            signInLogFailure($failed_why['type'], 'Failed', escapeSql('Failed sign in as ' . ($email_raw ?? '') . ' - it signs in with ' . $required_provider['identity_provider_name'] . ', not a password'), $failed_why['user_id'], $failed_why['client_id']);
+            $required_name = (string) $required_provider['identity_provider_name'];
+            $failed_reason = $failed_why['reason'] === 'wrong password' && !$password_checked ? "it signs in with $required_name, not a password" : $failed_why['reason'] . " - $required_name is required for it";
+            signInLogFailure($failed_why['type'], 'Failed', escapeSql('Failed sign in as ' . ($email_raw ?? '') . ' - ' . $failed_reason), $failed_why['user_id'], $failed_why['client_id']);
 
             $response = "
               <div class='alert alert-warning'>
-                Sign in with " . escapeHtml($required_provider['identity_provider_name']) . " - your account doesn't sign in with a password here.
+                Sign in with <strong>" . escapeHtml($required_name) . "</strong> - accounts on " . escapeHtml(identityProviderEmailDomain($email_raw)) . " don't sign in with a password here.
+              </div>";
+        } elseif ($agentRow === null && $clientRow === null && $mail_locked) {
+            header("HTTP/1.1 429 Too Many Requests");
+
+            // Its mail server wasn't asked - guesses spread over many IP addresses would otherwise go on to it
+            $failed_why = signInFailureReason($email_raw ?? '');
+            signInLogFailure($failed_why['type'], 'Failed', escapeSql('Failed sign in as ' . ($email_raw ?? '') . ' - ' . IDENTITY_PROVIDER_MAIL_TRIES . ' wrong passwords in ' . SIGN_IN_WINDOW_MINUTES . ' minutes, so its mail server wasn\'t asked'), $failed_why['user_id'], $failed_why['client_id']);
+
+            $response = "
+              <div class='alert alert-danger'>
+                Too many wrong passwords for this address - wait " . SIGN_IN_WINDOW_MINUTES . " minutes, then try again.
               </div>";
         } elseif ($agentRow === null && $clientRow === null) {
             header("HTTP/1.1 401 Unauthorized");

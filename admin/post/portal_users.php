@@ -49,8 +49,12 @@ if (isset($_GET['portal_user_reset_link'])) {
     $row = portalUserForRequest($_GET['portal_user_reset_link']);
     $name = escapeHtml($row['contact_name']);
 
-    if (!$row['portal_on'] || $row['user_auth_method'] !== 'local') {
-        flashAlert("<strong>$name</strong> " . ($row['portal_on'] ? 'signs in with Microsoft 365 - there is no password here to reset' : "can't sign in - " . lcfirst($row['portal_off_why'])), 'error');
+    // Only with an identity provider, or their mail server checks the password, or a provider is required for them (functions/portal.php)
+    if (!$row['portal_on'] || portalSignInHow($row['user_email'], $row['user_auth_method']) !== '') {
+        $use = identityProviderPasswordUse($row['user_email'], 2);
+        $how = $row['user_auth_method'] !== 'local' ? 'signs in only with ' . identityProviderContactsWording($row['user_email'])
+            : ($use['use'] === 'mail' ? 'signs in with their email password, which their mail server checks (' . $use['name'] . ')' : 'signs in with ' . $use['name'] . ', required for their email domain');
+        flashAlert("<strong>$name</strong> " . ($row['portal_on'] ? escapeHtml($how) . ' - there is no password here to reset' : "can't sign in - " . lcfirst($row['portal_off_why'])), 'error');
         redirect();
     }
     if (!portalMailPasswordReset($row['user_id'])) {
@@ -186,7 +190,7 @@ if (isset($_POST['bulk_portal_reset_links'])) {
         $count++;
     }
 
-    flashAlert("Emailed " . portalUsersCount($count) . " a link to choose a new password" . ($skipped ? " - not $skipped who " . ($skipped === 1 ? 'signs' : 'sign') . " in with Microsoft 365, can't sign in, or can't be emailed" : ''), $skipped ? 'warning' : 'success');
+    flashAlert("Emailed " . portalUsersCount($count) . " a link to choose a new password" . ($skipped ? " - not $skipped who " . ($skipped === 1 ? 'signs' : 'sign') . " in without a password here, can't sign in, or can't be emailed" : ''), $skipped ? 'warning' : 'success');
 
     redirect();
 

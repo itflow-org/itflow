@@ -33,7 +33,11 @@ $fields = $kind['fields'];
 $value = function ($column, $default = '') use ($row) {
     return $row ? (string) ($row["identity_provider_$column"] ?? $default) : $default;
 };
-$secret_saved = $row && trim((string) $row['identity_provider_client_secret']) !== '';
+// A saved secret that can't be read - this install's key in config.php changed - has to be typed again
+$secret_saved = $row && identityProviderSecret($row) !== '';
+$secret_lost = $row && !$secret_saved && trim((string) $row['identity_provider_client_secret']) !== '';
+// Required once it has signed someone in, so it is known to work (identityProviderRequiredAllowed())
+$required_allowed = identityProviderRequiredAllowed($row);
 $redirect_uri = identityProviderRedirectUri($row ?: []);
 $form_id = 'identityProvider' . ($identity_provider_id ?: 'New');
 $security = $value('security', 'ssl');
@@ -142,10 +146,15 @@ ob_start();
                 <?php if ($kind['oauth']) { ?>
                     <div class="mb-3">
                         <div class="form-check form-switch">
-                            <input type="checkbox" class="form-check-input" name="required" value="1" id="<?= $form_id ?>Required" <?= $value('required', '0') === '1' ? 'checked' : '' ?>>
+                            <input type="checkbox" class="form-check-input" name="required" value="1" id="<?= $form_id ?>Required" <?= $value('required', '0') === '1' ? 'checked' : '' ?> <?= $required_allowed ? '' : 'disabled' ?> data-identity-provider-required-switch>
                             <label class="form-check-label" for="<?= $form_id ?>Required">Required - the accounts on its email domains can't sign in with a password</label>
                         </div>
-                        <div class="form-text ps-5">Passkeys still work, and an agent with an administrator role keeps their password, to get back in when it is down. Needs email domains.</div>
+                        <div class="form-text ps-5">
+                            <?php if (!$required_allowed) { ?>
+                                <span class="d-block text-warning-emphasis" data-identity-provider-required-wait><i class="fas fa-fw fa-info-circle me-1"></i>Sign in with it once first, so you know it works - then it can be required.</span>
+                            <?php } ?>
+                            Passkeys still work, and an agent with an administrator role keeps their password, to get back in when it is down. Mail passwords (IMAP) on its domains stop working too. Needs email domains.
+                        </div>
                     </div>
                 <?php } ?>
             </div>
@@ -177,10 +186,14 @@ ob_start();
                             <label class="form-label" for="<?= $form_id ?>Secret">Client secret <?= $secret_saved ? '' : '<strong class="text-danger">*</strong>' ?></label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-fw fa-key"></i></span>
-                                <input type="password" class="form-control" name="client_secret" id="<?= $form_id ?>Secret" maxlength="1000" autocomplete="new-password" <?= $secret_saved ? '' : 'required' ?>
+                                <input type="password" class="form-control" name="client_secret" id="<?= $form_id ?>Secret" maxlength="500" autocomplete="new-password" <?= $secret_saved ? '' : 'required' ?>
                                     placeholder="<?= $secret_saved ? 'Saved - type a new one to replace it' : ($kind_key === 'microsoft' ? 'Its Value, not its ID' : 'From its client') ?>">
                             </div>
-                            <?php if ($kind_key === 'microsoft') { ?><div class="form-text">A secret runs out - put the new one here before it does.</div><?php } ?>
+                            <?php if ($secret_lost) { ?>
+                                <div class="form-text text-danger" data-identity-provider-secret-lost>The saved secret can't be read - this install's key in config.php was changed. Type it again.</div>
+                            <?php } else { ?>
+                                <div class="form-text">Kept encrypted with this install's key.<?= $kind_key === 'microsoft' ? ' A secret runs out - put the new one here before it does.' : '' ?></div>
+                            <?php } ?>
                         </div>
                     </div>
                 <?php } ?>
@@ -222,7 +235,7 @@ ob_start();
                                     <?php } ?>
                                 </select>
                             </div>
-                            <div class="form-text">Empty port is 993 for SSL/TLS, 143 otherwise. Its certificate has to be a valid one.</div>
+                            <div class="form-text">Empty port is 993 for SSL/TLS, 143 otherwise. Its certificate has to be a valid one - ITFlow tries the server when you save.</div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="<?= $form_id ?>Username">It is signed in to with</label>

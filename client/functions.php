@@ -654,8 +654,9 @@ function portalContactInvite($contact_id, $method, $by) {
     if (!$contact) {
         return ['ok' => false, 'error' => "That person isn't here", 'emailed' => false];
     }
-    if (!isset(portalSignInMethods($contact['contact_email'])[$method])) {
-        $method = 'local';
+    $methods = portalSignInMethods($contact['contact_email']);
+    if (!isset($methods[$method])) {
+        $method = array_key_first($methods);
     }
     $name = (string) $contact['contact_name'];
     $email = trim((string) $contact['contact_email']);

@@ -62,6 +62,14 @@ if (isset($_GET['turn_identity_provider_off']) || isset($_GET['turn_identity_pro
         redirect('identity_providers.php');
     }
     $identity_provider_id = intval($provider['identity_provider_id']);
+    // A mail server has to answer before it checks passwords - one that doesn't would turn every one on its domains away
+    if ($on && $provider['identity_provider_kind'] === 'imap') {
+        [$reached, $why] = identityProviderImapReach($provider);
+        if (!$reached) {
+            flashAlert('<strong>' . escapeHtml($provider['identity_provider_name']) . '</strong> is still off - ' . escapeHtml(lcfirst($why)), 'error');
+            redirect();
+        }
+    }
     mysqli_query($mysqli, "UPDATE identity_providers SET identity_provider_enabled = " . ($on ? 1 : 0) . " WHERE identity_provider_id = $identity_provider_id");
     logAudit("Identity Provider", "Edit", "$session_name turned identity provider " . escapeSql($provider['identity_provider_name']) . ($on ? ' on' : ' off'), 0, $identity_provider_id);
     flashAlert('<strong>' . escapeHtml($provider['identity_provider_name']) . '</strong> turned ' . ($on ? 'on' : 'off - no one signs in with it'), $on ? 'success' : 'error');

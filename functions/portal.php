@@ -203,8 +203,9 @@ function portalUserAccessOn($user_id, $method) {
     if (!empty($row['client_archived_at']) || !empty($row['contact_archived_at'])) {
         return ($row['client_archived_at'] ? 'Their client' : 'The contact') . ' is archived - restore it first';
     }
-    if (!isset(portalSignInMethods($row['user_email'])[$method])) {
-        $method = 'local';
+    $methods = portalSignInMethods($row['user_email']);
+    if (!isset($methods[$method])) {
+        $method = array_key_first($methods);
     }
     $error = '';
     if (userCheckIdentity(['name' => $row['contact_name'], 'email' => $row['user_email']], $row['user_id'], $error) === null) {
@@ -217,10 +218,17 @@ function portalUserAccessOn($user_id, $method) {
 /*
  * The ways a portal user can sign in here - a password (and any identity provider on their email's
  * domain), and only through a provider, when one is on for contacts - for this email address, when
- * it is given. method => label.
+ * it is given. method => label. On a domain whose mail server checks passwords (an IMAP provider)
+ * the password is their mailbox's; where a provider is required there is no password, so only it.
  */
 function portalSignInMethods($email = null) {
-    $methods = ['local' => 'With a password'];
+    $use = $email === null ? 'password' : identityProviderPasswordUse($email, 2)['use'];
+    $methods = [];
+    if ($use === 'mail') {
+        $methods['local'] = 'With their email password';
+    } elseif ($use === 'password') {
+        $methods['local'] = 'With a password';
+    }
     if (identityProviderNamesForContacts($email)) {
         $methods['azure'] = 'Only with ' . identityProviderContactsWording($email) . ' - no password';
     }
@@ -311,8 +319,9 @@ function portalMailAccountChange($email, $name, $change) {
 
 /**
  * Invite a contact to the client portal - a link to set their password (good
- * for PORTAL_INVITE_LINK_DAYS, the reset page's own link), or for a Microsoft
- * account a link to the sign-in page. Never a password. $by is who gave them
+ * for PORTAL_INVITE_LINK_DAYS, the reset page's own link), or when they don't
+ * sign in with a password here (portalSignInHow()) a link to the sign-in page
+ * and how. Never a password. $by is who gave them
  * access, raw - a primary contact in the portal, or '' when it was us.
  * False when it can't go.
  */
@@ -328,14 +337,15 @@ function portalMailInvite($user_id, $by = '') {
     $company_name = (string) (billingCompany()['company_name'] ?? '');
     $by = trim((string) $by);
     $who = $by !== '' ? $by : $company_name;
-    if ($row['user_auth_method'] === 'local') {
+    $how = portalSignInHow($row['user_email'], $row['user_auth_method']);
+    $set_password = $how === '';
+    if ($set_password) {
         $button = ['label' => 'Set your password', 'url' => portalPasswordLink($user_id, PORTAL_INVITE_LINK_DAYS * 1440)];
         $how = 'Set a password with the button below, then sign in with this email address.';
         $after = 'The link works once, for ' . PORTAL_INVITE_LINK_DAYS . ' days. After that, choose Forgot password on the sign-in page.';
     } else {
         portalPasswordLinkClear($user_id);
         $button = ['label' => 'Sign in', 'url' => "https://$config_base_url/login.php"];
-        $how = 'Sign in with your ' . identityProviderContactsWording($row['user_email']) . ' account - choose its button on the sign-in page.';
         $after = 'Questions? Reply to this email.';
     }
     return (bool) emailQueue([['email' => $row['user_email'], 'name' => $row['contact_name'],
@@ -346,16 +356,36 @@ function portalMailInvite($user_id, $by = '') {
         'summary' => ['Sign in as' => (string) $row['user_email']],
         'button' => $button,
         'after' => [$after],
-    ], ['sensitive' => $row['user_auth_method'] === 'local']);
+    ], ['sensitive' => $set_password]);
 }
 
-/** A Forgot password link for a portal user, good for PORTAL_RESET_LINK_MINUTES. False when it can't go. */
+/**
+ * How a portal user with this address and way of signing in (users.user_auth_method) signs in, in
+ * a sentence for them - '' when it is with a password here, which they set from an emailed link.
+ * On a domain whose mail server checks passwords (an IMAP provider) it is their email password;
+ * where a provider is required, or they sign in only through one, it is its button.
+ */
+function portalSignInHow($email, $method) {
+    $use = identityProviderPasswordUse($email, 2)['use'];
+    if ($method === 'local' && $use === 'mail') {
+        return 'Sign in with ' . $email . ' and your email password - the one for your mailbox.';
+    }
+    if ($method !== 'local' || $use === 'provider') {
+        return 'Sign in with your ' . identityProviderContactsWording($email) . ' account - choose its button on the sign-in page.';
+    }
+    return '';
+}
+
+/**
+ * A Forgot password link for a portal user, good for PORTAL_RESET_LINK_MINUTES. False when it can't
+ * go - or when the password here isn't the one they sign in with (portalSignInHow()).
+ */
 function portalMailPasswordReset($user_id) {
     global $mysqli;
     $user_id = intval($user_id);
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_email, contact_name FROM users JOIN contacts ON contact_user_id = user_id
         WHERE user_id = $user_id AND user_type = 2 AND user_auth_method = 'local' LIMIT 1"));
-    if (!$row || !portalMailReady()) {
+    if (!$row || !portalMailReady() || portalSignInHow($row['user_email'], 'local') !== '') {
         return false;
     }
     $company_name = (string) (billingCompany()['company_name'] ?? '');

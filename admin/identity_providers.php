@@ -115,6 +115,15 @@ $add_url = 'modals/identity_provider/identity_provider_edit.php?kind=';
                     $where = '';
                 }
                 $who = array_filter([$agents ? 'Agents' : '', $contacts ? 'Client contacts' : '']);
+                // What turning it off does - who goes back to a password, and who has none to go back to
+                if ($kind && !$kind['oauth']) {
+                    $off_text = 'No one signs in with their mail password until it is on again. The accounts on its email domains go back to their ITFlow password'
+                        . ($contacts ? ' - a contact who never chose one can set one with Forgot password.' : '.');
+                } else {
+                    $off_text = 'No one signs in with it until it is on again.'
+                        . ($required ? ' The accounts on its email domains that have an ITFlow password sign in with it meanwhile.' : '')
+                        . ($contacts ? ' A contact who signs in only through an identity provider can\'t, unless another one is on for their address.' : '');
+                }
                 ?>
                 <tr data-identity-provider-id="<?= $identity_provider_id ?>" class="<?= $on ? '' : 'text-body-secondary' ?>">
                     <td class="ps-3">
@@ -167,7 +176,7 @@ $add_url = 'modals/identity_provider/identity_provider_edit.php?kind=';
                                     <?php if ($on) { ?>
                                         <a class="dropdown-item confirm-link" href="post.php?turn_identity_provider_off=<?= $identity_provider_id ?>&amp;csrf_token=<?= $csrf ?>"
                                             data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn off"
-                                            data-confirm-text="No one signs in with it until it is on again<?= $required ? ' - the accounts on its email domains sign in with their password meanwhile' : '' ?>.">
+                                            data-confirm-text="<?= escapeHtml($off_text) ?>">
                                             <i class="fas fa-fw fa-toggle-off text-secondary me-2"></i>Turn Off
                                         </a>
                                     <?php } else { ?>

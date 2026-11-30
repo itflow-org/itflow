@@ -79,6 +79,20 @@ function signInFailureReason($email) {
 }
 
 /*
+ * How many times the sign-in page turned away $email (raw) in the last
+ * SIGN_IN_WINDOW_MINUTES - its "Failed sign in as <email> - ..." rows, whether
+ * or not the address has an account.
+ */
+function signInAddressFailures($email) {
+    global $mysqli;
+    $prefix = escapeSql('Failed sign in as ' . trim((string) $email) . ' - ');
+    return intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(log_id) FROM logs
+        WHERE log_type IN ('" . implode("', '", SIGN_IN_TYPES) . "') AND log_action = 'Failed'
+          AND log_created_at > NOW() - INTERVAL " . SIGN_IN_WINDOW_MINUTES . " MINUTE
+          AND LEFT(log_description, CHAR_LENGTH('$prefix')) = '$prefix'"))[0] ?? 0);
+}
+
+/*
  * A sign in event in the audit log, as $user_id - whose account it was, even
  * when nobody signed in - from this request's IP address and browser.
  * $description is SQL-safe.

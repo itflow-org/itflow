@@ -8,12 +8,17 @@
  * Who a provider signs in goes by email domain: each provider is for agents, client contacts or
  * both, and lists the email domains it signs in - any account on them can use it. Microsoft 365
  * and Google can leave the list empty and sign in any account, as both vouch for the address
- * (Microsoft's sign-in name is on a domain its directory has proved it owns, and Google says when
- * an address is verified); Nextcloud and IMAP need it, as a Nextcloud's users can set their own email
- * address, and a mail server only says whether a password is right.
- * A provider made required turns off password sign-in for the accounts on its domains - an
- * agent with an administrator role keeps theirs, to get back in when it is down. No one is made
- * an account by signing in: an agent, or a contact with portal access, has to be there already.
+ * (Microsoft's sign-in name is on a domain its directory has proved it owns, and Google's is a
+ * Workspace account - hd - on a domain the Workspace has proved it owns: a personal Google account
+ * can be made with any address, so it is turned away); Nextcloud and IMAP need it, as a
+ * Nextcloud's users can set their own email address, and a mail server only says whether a
+ * password is right.
+ * A provider made required turns off password sign-in for the accounts on its domains, mail
+ * passwords (IMAP) included - an agent with an administrator role keeps theirs, to get back in
+ * when it is down. It can be made required once it has signed someone in, so it is known to work.
+ * The sign-in page decides it before any password is looked at, and says the same for an address
+ * on its domains whatever was typed, account or not. No one is made an account by signing in: an
+ * agent, or a contact with portal access, has to be there already.
  *
  * Microsoft 365, Google and Nextcloud sign in by OpenID Connect's code flow (login_provider.php):
  * the button on the sign-in page goes to the provider, which sends them back with a code; ITFlow
@@ -21,11 +26,18 @@
  * who they are - Microsoft Graph's /me, or the userinfo endpoint. Their own two-step sign-in
  * stands in for ITFlow's. IMAP is a password, so it is checked in the password step of
  * login.php instead of ITFlow's - against the mail server - and the two-step code is still asked.
- * An administrator's ITFlow password still works too, for when the mail server is down.
+ * An administrator's ITFlow password still works too, for when the mail server is down. After
+ * IDENTITY_PROVIDER_MAIL_TRIES wrong passwords for an address in SIGN_IN_WINDOW_MINUTES the mail
+ * server isn't asked again until they are older - spread over many IP addresses, guesses would
+ * otherwise go on to it, and its own lockout would land on ITFlow's address.
  *
  * An agent signed in through a provider has their credentials locked until they type their ITFlow
  * password once (vaultUnlock()), as the vault key is opened with it and the provider never sees it.
+ * The app's secret is kept sealed with this install's key (secretSeal()).
  */
+
+/** Wrong passwords for one address, in SIGN_IN_WINDOW_MINUTES, before its mail server (an IMAP provider) isn't asked. */
+const IDENTITY_PROVIDER_MAIL_TRIES = 5;
 
 /** Whether the database has identity providers yet (4.2.5). */
 function identityProvidersReady() {
@@ -207,6 +219,39 @@ function identityProviderAdminRole($role_id) {
     return intval($admin[0] ?? 0) === 1;
 }
 
+/**
+ * How an address's password is used here, by its domain - for what joining, Forgot password and
+ * the welcome emails say: 'password' (its ITFlow password), 'mail' (its mailbox's, which an IMAP
+ * provider checks) or 'provider' (none - a required provider signs it in). ['use' => ..., 'name'
+ * => the provider's name, '' for password]. 1 an agent, 2 a client contact.
+ */
+function identityProviderPasswordUse($email, $user_type, $role_id = 0) {
+    $required = identityProviderRequiredFor($email, $user_type, $role_id);
+    if ($required) {
+        return ['use' => 'provider', 'name' => (string) $required['identity_provider_name']];
+    }
+    $imap = identityProviderImapFor($email, $user_type);
+    if ($imap) {
+        return ['use' => 'mail', 'name' => (string) $imap['identity_provider_name']];
+    }
+    return ['use' => 'password', 'name' => ''];
+}
+
+/**
+ * Whether the sign-in page stops asking the mail server about this address for now - an IMAP
+ * provider checks its password, for one of $user_types, and it has had IDENTITY_PROVIDER_MAIL_TRIES
+ * wrong ones in SIGN_IN_WINDOW_MINUTES. Counted by the address, so it is the same whether or not
+ * it has an account here.
+ */
+function identityProviderMailLocked($email, array $user_types) {
+    foreach ($user_types as $user_type) {
+        if (identityProviderImapFor($email, $user_type)) {
+            return signInAddressFailures($email) >= IDENTITY_PROVIDER_MAIL_TRIES;
+        }
+    }
+    return false;
+}
+
 /** The providers with a button on the sign-in page - Microsoft 365, Google and Nextcloud that sign anyone in here. */
 function identityProviderButtons() {
     return array_values(array_filter(identityProvidersOn(), function ($row) {
@@ -239,6 +284,16 @@ function identityProviderNamesForContacts($email = null) {
 function identityProviderContactsWording($email = null) {
     $names = identityProviderNamesForContacts($email);
     return $names ? implode(' or ', $names) : 'an identity provider';
+}
+
+/** A provider's client secret, as typed (kept sealed - secretSeal()). '' when there is none, or it can't be read: config.php's key was changed. */
+function identityProviderSecret(array $row) {
+    return secretOpen((string) ($row['identity_provider_client_secret'] ?? ''), 'identity-provider');
+}
+
+/** A client secret sealed for keeping - '' when this install has no key to do it with. */
+function identityProviderSecretSeal(#[\SensitiveParameter] $secret) {
+    return secretSeal((string) $secret, 'identity-provider');
 }
 
 /** A Nextcloud's address, as typed - https, no trailing slash. */
@@ -364,6 +419,10 @@ function identityProviderAuthorizeUrl(array $row, array $endpoints, $state, $cha
  * secret and the PKCE verifier, then the provider is asked who it is for.
  */
 function identityProviderIdentity(array $row, array $endpoints, $code, $verifier) {
+    $secret = identityProviderSecret($row);
+    if ($secret === '') {
+        return ['error' => "its client secret can't be read - this install's key in config.php was changed, so type the secret again in Admin > Identity Providers"];
+    }
     $fields = [
         'grant_type' => 'authorization_code',
         'code' => (string) $code,
@@ -373,9 +432,9 @@ function identityProviderIdentity(array $row, array $endpoints, $code, $verifier
     ];
     $headers = [];
     if ($endpoints['auth'] === 'basic') {
-        $headers[] = 'Authorization: Basic ' . base64_encode(rawurlencode((string) $row['identity_provider_client_id']) . ':' . rawurlencode((string) $row['identity_provider_client_secret']));
+        $headers[] = 'Authorization: Basic ' . base64_encode(rawurlencode((string) $row['identity_provider_client_id']) . ':' . rawurlencode($secret));
     } else {
-        $fields['client_secret'] = (string) $row['identity_provider_client_secret'];
+        $fields['client_secret'] = $secret;
     }
     [$status, $token] = identityProviderHttp('POST', $endpoints['token'], $fields, $headers);
     if (empty($token['access_token']) || !is_string($token['access_token'])) {
@@ -399,12 +458,13 @@ function identityProviderIdentity(array $row, array $endpoints, $code, $verifier
     } else {
         $email = (string) ($who['email'] ?? '');
         $name = (string) ($who['name'] ?? '');
-        if ($kind === 'google' && ($who['email_verified'] ?? false) !== true && ($who['email_verified'] ?? '') !== 'true') {
-            return ['error' => "Google hasn't verified the address $email"];
+        // Verified, and said so - its OIDC app sends email_verified with the email scope
+        if (in_array($kind, ['google', 'nextcloud'], true) && ($who['email_verified'] ?? false) !== true && ($who['email_verified'] ?? '') !== 'true') {
+            return ['error' => ($kind === 'google' ? 'Google' : 'Nextcloud') . " didn't say it has verified the address $email"];
         }
-        // A Nextcloud that says the address isn't verified is taken at its word
-        if ($kind === 'nextcloud' && array_key_exists('email_verified', $who) && $who['email_verified'] !== true && $who['email_verified'] !== 'true') {
-            return ['error' => "Nextcloud hasn't verified the address $email"];
+        // A Workspace's own account - anyone can make a personal Google account with any address, and verify it
+        if ($kind === 'google' && trim((string) ($who['hd'] ?? '')) === '') {
+            return ['error' => "$email is a personal Google account, not one in a Google Workspace"];
         }
     }
     $email = strtolower(trim($email));
@@ -441,6 +501,46 @@ function identityProviderAccounts(array $row, $email) {
     return $accounts;
 }
 
+/** Where an IMAP provider's mail server is, for ImapEngine - host, port, encryption, a valid certificate, ten seconds. */
+function identityProviderImapServer(array $row) {
+    $security = (string) ($row['identity_provider_security'] ?? 'ssl');
+    return [
+        'host' => (string) $row['identity_provider_url'],
+        'port' => intval($row['identity_provider_port']) ?: ($security === 'ssl' ? 993 : 143),
+        'encryption' => $security === 'none' ? '' : $security,
+        'validate_cert' => true,
+        'timeout' => 10,
+    ];
+}
+
+/**
+ * Whether ITFlow reaches an IMAP provider's mail server and it answers as one - over TLS with a
+ * valid certificate unless its security is None - without signing in: [ok, why not, in words].
+ * Asked when one is saved, as a mistyped server would turn every password on its domains away.
+ */
+function identityProviderImapReach(array $row) {
+    require_once dirname(__DIR__) . '/libs/vendor/autoload.php';
+    $server = identityProviderImapServer($row);
+    $where = $server['host'] . ':' . $server['port'];
+    $connection = new \DirectoryTree\ImapEngine\Connection\ImapConnection(new \DirectoryTree\ImapEngine\Connection\Streams\ImapStream());
+    try {
+        $connection->connect($server['host'], $server['port'], $server);
+    } catch (\Throwable $e) {
+        $why = trim(preg_replace('/\s*\(\)$/', '', $e->getMessage()));
+        if ($server['encryption'] !== '' && (str_ends_with($e->getMessage(), '()') || stripos($why, 'TLS') !== false)) {
+            $why = "TLS didn't work - its certificate may not be a valid one for $server[host], or it doesn't take " . ($server['encryption'] === 'ssl' ? 'SSL/TLS' : 'STARTTLS') . " on port $server[port]";
+        }
+        return [false, "ITFlow couldn't reach the mail server at $where - " . mb_substr($why, 0, 200)];
+    }
+    try {
+        $connection->logout();
+        $connection->disconnect();
+    } catch (\Throwable $e) {
+        // It answered - that was the question
+    }
+    return [true, ''];
+}
+
 /** The name an IMAP server is given for this address - the address, or the part before the @. */
 function identityProviderImapUsername(array $row, $email) {
     return ($row['identity_provider_username'] ?? '') === 'local' ? substr((string) $email, 0, strrpos((string) $email, '@')) : (string) $email;
@@ -460,13 +560,7 @@ function identityProviderImapCheck(array $row, $email, #[\SensitiveParameter] $p
         return $checked[$key];
     }
     require_once dirname(__DIR__) . '/libs/vendor/autoload.php';
-    $security = (string) ($row['identity_provider_security'] ?? 'ssl');
-    $mailbox = new \DirectoryTree\ImapEngine\Mailbox([
-        'host' => (string) $row['identity_provider_url'],
-        'port' => intval($row['identity_provider_port']) ?: ($security === 'ssl' ? 993 : 143),
-        'encryption' => $security === 'none' ? '' : $security,
-        'validate_cert' => true,
-        'timeout' => 10,
+    $mailbox = new \DirectoryTree\ImapEngine\Mailbox(identityProviderImapServer($row) + [
         'username' => identityProviderImapUsername($row, $email),
         'password' => (string) $password,
     ]);
@@ -544,6 +638,8 @@ function identityProviderCheck(array $in, ?array $before): array
     $required = $kind['oauth'] && intval($in['required'] ?? 0) === 1 ? 1 : 0;
     if ($required && !$domains) {
         $errors['required'] = 'List the email domains it is required for.';
+    } elseif ($required && !identityProviderRequiredAllowed($before)) {
+        $errors['required'] = 'Sign in with it once before making it required, so you know it works - then passwords on its domains stop working.';
     }
 
     $client_id = $secret = $tenant = $url = '';
@@ -560,12 +656,22 @@ function identityProviderCheck(array $in, ?array $before): array
         } elseif (strlen($client_id) > 255 || preg_match('/\s/', $client_id)) {
             $errors['client_id'] = 'That isn\'t a client ID - copy it again, with no spaces.';
         }
-        $secret = (string) ($in['client_secret'] ?? '');
-        $secret = trim($secret) !== '' ? trim($secret) : (string) ($before['identity_provider_client_secret'] ?? '');
-        if ($secret === '') {
-            $errors['client_secret'] = $kind_key === 'microsoft' ? 'And a secret for it, from Certificates & secrets - its Value, not its ID.' : 'And its client secret.';
-        } elseif (strlen($secret) > 1000) {
+        // Sealed when one is typed; left empty, the saved one stays as it is kept
+        $typed = trim((string) ($in['client_secret'] ?? ''));
+        if ($typed === '') {
+            $secret = $before && identityProviderSecret($before) !== '' ? (string) $before['identity_provider_client_secret'] : '';
+            if ($secret === '') {
+                $errors['client_secret'] = $before && trim((string) $before['identity_provider_client_secret']) !== ''
+                    ? 'The saved secret can\'t be read - this install\'s key in config.php was changed. Type it again.'
+                    : ($kind_key === 'microsoft' ? 'And a secret for it, from Certificates & secrets - its Value, not its ID.' : 'And its client secret.');
+            }
+        } elseif (strlen($typed) > 500) {
             $errors['client_secret'] = 'That is too long for a client secret - copy it again.';
+        } else {
+            $secret = identityProviderSecretSeal($typed);
+            if ($secret === '') {
+                $errors['client_secret'] = 'ITFlow keeps the secret encrypted with its own key, and couldn\'t make one - config.php needs to be writable by the web server once. See Maintenance > Backup.';
+            }
         }
     }
     if (in_array('tenant', $fields, true)) {
@@ -627,7 +733,33 @@ function identityProviderCheck(array $in, ?array $before): array
         }
     }
 
+    // A mail server that is on has to answer - one mistyped turns away every password on its domains
+    if (!$errors && $kind_key === 'imap' && $after['identity_provider_enabled'] === 1 && identityProviderImapMoved($before, $after)) {
+        [$reached, $why] = identityProviderImapReach($after);
+        if (!$reached) {
+            $errors['url'] = $why . '. Check the server, port and security - or save it turned off for now.';
+        }
+    }
+
     return [$after, $errors];
+}
+
+/** Whether an IMAP provider is new, or its server, port or security changed, or it is being turned on - when its server is tried. */
+function identityProviderImapMoved(?array $before, array $after) {
+    if (!$before || intval($before['identity_provider_enabled']) !== 1) {
+        return true;
+    }
+    foreach (['identity_provider_url', 'identity_provider_port', 'identity_provider_security'] as $column) {
+        if ((string) $before[$column] !== (string) $after[$column]) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Whether a provider can be made required - once it has signed someone in, so it is known to work (or it is already). */
+function identityProviderRequiredAllowed(?array $row) {
+    return $row && (intval($row['identity_provider_required']) === 1 || !empty($row['identity_provider_used_at']));
 }
 
 /** Save an identity provider's row - a new one when $identity_provider_id is 0. Its id. */
@@ -664,6 +796,15 @@ function identityProviderChangeLines(array $before, array $after): array
     foreach ($labels as $column => $label) {
         $old = (string) ($before[$column] ?? '');
         $new = (string) ($after[$column] ?? '');
+        if ($column === 'identity_provider_client_secret') {
+            // Sealed afresh each time it is typed - the same secret typed again isn't a new one, though one kept before sealing now is
+            if (identityProviderSecret($before) === identityProviderSecret($after)) {
+                if (!str_starts_with($old, 'enc1:') && str_starts_with($new, 'enc1:')) {
+                    $lines[] = 'its secret kept encrypted';
+                }
+                continue;
+            }
+        }
         if ($old === $new) {
             continue;
         }
