@@ -43,6 +43,9 @@ Update from Maintenance > Update as usual - this release has four database chang
 - Documents created or edited through the API no longer get extra backslashes added before quotes and line breaks, and changing only a document's name through the API no longer changes what it says.
 - Deleting a client deletes its tickets' attachments and pictures, files and all, and their tasks, watchers and history, instead of leaving them behind.
 - Pictures saved as WebP show in a client's documentation PDF and a document's PDF instead of being left out.
+- A client page opened without a client in its address, such as an old bookmark to a client's overview, was a blank page. It now says That client isn't here, as it does for a client that's been deleted, with the menu and a way back to Clients.
+- The notice that white-labelling was turned off opens Admin > Settings > Modules, instead of a page that isn't there.
+- The old Access Modules page, already off the Admin menu, is gone. What each role can do is set on the role, in Admin > Roles.
 
 ### Developer Updates
 
@@ -73,6 +76,7 @@ Update from Maintenance > Update as usual - this release has four database chang
 - Admin: admin/identity_providers.php (list), admin/modals/identity_provider/identity_provider_edit.php (Add and Edit), admin/post/identity_provider.php (save_identity_provider, turn_identity_provider_on / off, delete_identity_provider - locked in the demo). The identity settings page and edit_identity_provider are gone. portalSignInMethods() and identityProviderContactsWording() take an email, to offer only the providers that sign it in; vaultLockedReason() says why the vault is locked.
 - functions/print_sheet.php draws the work order (ticketWorkOrderHtml()) and spec sheet (assetSpecSheetHtml()) into their pages, hidden on screen; css .itflow-print-sheet hides the rest of the page when printing (the .container-fluid:has() rule). [data-print-page] buttons call window.print() (js/app.js). The ticket's actions bar and menu now show for every agent.
 - includes/document_editors.php is a document's two editors and the switch between them, shared by agent/modals/document/document_form.php and client/document_add.php (which now posts format, content and markdown, saved through documentPostedContent()). js/document_markdown.js converts at the address its script tag gives (data-markdown-url, client/post.php markdown_to_html and html_to_markdown in the portal). itflowProseContentStyle() moved to js/tinymce_defaults.js; js/portal.js sets up .tinymce-document, and its required check looks in the Markdown box when that is shown.
+- agent/includes/inc_all_client.php: without a client_id, or with one that isn't there, it draws That client isn't here in the agent layout and exits, before anything queries with no client - it was an SQL error (or a tagPills() TypeError) and a blank page. admin/modules.php and its commented-out menu entry are removed.
 
 ## [26.12.2]
 

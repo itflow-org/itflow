@@ -39,14 +39,6 @@
                         <p>Roles</p>
                     </a>
                 </li>
-                <!-- 2025-12-05 JQ - Hide Permission Modules currently just shows modules
-                <li class="nav-item">
-                    <a href="/admin/modules.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "modules.php") {echo "active";} ?>">
-                        <i class="nav-icon fas fa-puzzle-piece"></i>
-                        <p>Modules</p>
-                    </a>
-                </li>
-                -->
                 <li class="nav-item">
                     <a href="/admin/api_keys.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "api_keys.php") {echo "active";} ?>">
                         <i class="nav-icon fas fa-key"></i>
