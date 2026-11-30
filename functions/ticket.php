@@ -471,7 +471,7 @@ function ticketEmailHistory(array $row, array $opts = []) {
     $items = [];
     $left_out = 0;
     if ($opts['replies'] ?? true) {
-        $sql = mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_created_at, contact_name, user_name FROM ticket_replies
+        $sql = mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_created_at, " . ticketReplyAuthorSql() . ", user_name FROM ticket_replies
             LEFT JOIN users ON ticket_reply_type != 'Client' AND user_id = ticket_reply_by
             LEFT JOIN contacts ON ticket_reply_type = 'Client' AND contact_id = ticket_reply_by
             WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_archived_at IS NULL AND ticket_reply_type IN ('Public', 'Client')
@@ -627,7 +627,7 @@ function ticketEmailContent(array $row, $kind, array $opts = []) {
         $email['intro'] = ["Ticket $reference is closed. We hope it was sorted the way you wanted."];
         $email['summary'] = $summary;
         $email['button']['label'] = 'Tell us how we did';
-        $email['after'] = ['Need more help with this? Raise a new ticket - replies to this email do not reach us.'];
+        $email['after'] = ['Need more help with this? Raise a new ticket - a reply to this email isn\'t acted on, as the ticket is closed.'];
         $email['history'] = ticketEmailHistory($row, ['limit' => 3, 'label' => 'The conversation']);
     } elseif ($kind === 'scheduled') {
         $cancelled = !empty($opts['cancelled']);
@@ -696,6 +696,7 @@ function ticketEmailPreview(array $email) {
  *   ticket_reply_id  the agent's reply it carries - each email is kept with it
  *                (emailQueue()), for ticketReplyEmailed()
  *   answering    the Message-ID of the email it answers, when it answers one
+ *   auto         replied or generated - one of ITFlow's own automatic emails (emailQueue()'s auto)
  */
 function ticketMailSend($ticket_id, array $email, array $opts = []) {
     global $mysqli;
@@ -751,7 +752,7 @@ function ticketMailSend($ticket_id, array $email, array $opts = []) {
         'together_footnote' => $to_contact
             ? "You get this as the contact on ticket $reference with $company_name, or copied in as someone following it - ask $company_name if you would like to stop."
             : "You get this because you are following ticket $reference with $company_name - ask $company_name if you would like to stop.",
-        'thread' => $ticket_id, 'answering' => (string) ($opts['answering'] ?? '')]));
+        'thread' => $ticket_id, 'answering' => (string) ($opts['answering'] ?? ''), 'auto' => (string) ($opts['auto'] ?? '')]));
 }
 
 /** Whether a ticket's contact gets an email of this $kind - no 'created' or 'closed' email for one who asked for replies only. */
@@ -825,7 +826,7 @@ function ticketMailColleaguesNew($ticket_id) {
             'button' => ['label' => $colleague['portal'] ? 'View it in the portal' : 'View the ticket', 'url' => $url],
             'contact' => ticketEmailContactLine(),
             'office' => officeTicketFoot($ticket),
-        ], ['from' => ticketEmailFrom(), 'ticket_id' => $ticket_id, 'thread' => $ticket_id]));
+        ], ['from' => ticketEmailFrom(), 'ticket_id' => $ticket_id, 'thread' => $ticket_id, 'auto' => 'generated']));
     }
     return $sent;
 }
@@ -840,8 +841,9 @@ function ticketMailCreated($ticket_id, $attachments = [], $to_watchers = true, $
     if (!$row) {
         return 0;
     }
+    // Emailed in, it is an automatic answer to that email - which says so, so the other side doesn't answer it (functions/ticket_mail_auto.php)
     return ticketMailSend($row['ticket_id'], ticketEmailContent($row, 'created', ['how' => $how]),
-        ['attachments' => $attachments, 'to_watchers' => $to_watchers, 'kind' => 'created'] + ($to !== null ? ['to' => $to] : []));
+        ['attachments' => $attachments, 'to_watchers' => $to_watchers, 'kind' => 'created'] + ($to !== null ? ['to' => $to] : []) + ($how === 'email' ? ['auto' => 'replied'] : []));
 }
 
 /*
@@ -861,6 +863,31 @@ function ticketMailReply($ticket_id, $reply_html, $by, $resolved = false, $attac
         ['attachments' => $attachments, 'ticket_reply_id' => intval($reply_id)] + ($to !== null ? ['recipients' => $to] : []));
     ticketReplyEmailed($reply_id, $sent > 0);
     return $sent;
+}
+
+/** Whether the 4.2.7 update has run - a client reply by email from someone who isn't a contact keeps who it came from. */
+function ticketReplyFromReady() {
+    global $mysqli;
+    static $ready = null;
+    if ($ready === null) {
+        if (defined('CURRENT_DATABASE_VERSION')) {
+            $version = CURRENT_DATABASE_VERSION;
+        } else {
+            $result = mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1");
+            $version = $result && ($row = mysqli_fetch_row($result)) ? (string) $row[0] : '0';
+        }
+        $ready = version_compare($version, '4.2.7', '>=');
+    }
+    return $ready;
+}
+
+/*
+ * Who wrote a reply, for a SELECT joined to contacts on its ticket_reply_by - as contact_name: the
+ * contact, or for a client reply from someone who isn't one - a watcher, the person whose email
+ * raised a ticket with no client - the name and then the address it came from (4.2.7).
+ */
+function ticketReplyAuthorSql() {
+    return ticketReplyFromReady() ? "COALESCE(contact_name, NULLIF(ticket_reply_from_name, ''), ticket_reply_from_email) AS contact_name" : 'contact_name';
 }
 
 /** Whether the 3.4.8 update has run - a reply keeps whether it was emailed and who to, and the mail queue which reply an email carried. */
@@ -1263,7 +1290,8 @@ function ticketMailTaskApproval($approval_id, $by) {
 
 /*
  * Tell someone who replied to a closed ticket by email that it is closed, so
- * their reply reached nobody - and how to raise a new one. $from_email raw;
+ * nobody will act on their reply - it is kept on the ticket as a note, but the
+ * ticket isn't reopened - and how to raise a new one. $from_email raw;
  * $answering the Message-ID of their reply, which this answers in the ticket's
  * conversation.
  */
@@ -1274,13 +1302,13 @@ function ticketMailClosedReply($ticket_id, $from_email, $answering = '') {
     }
     $support = ticketEmailFrom()['email'];
     return count(emailQueue([['email' => (string) $from_email, 'greet' => '', 'footnote' => 'You get this because you replied to a closed ticket.']], ticketEmailSubject($closed), [
-        'kind' => 'Ticket closed', 'tone' => 'warning', 'preview' => 'Your reply did not reach us - raise a new ticket instead',
+        'kind' => 'Ticket closed', 'tone' => 'warning', 'preview' => 'That ticket is closed, so nobody will act on your reply - raise a new ticket instead',
         'title' => 'That ticket is closed',
-        'intro' => ["You replied to ticket " . ticketReference($closed) . " - \"" . $closed['ticket_subject'] . "\" - which is closed, so your reply won't reach us.", "To raise a new ticket, send a new email to $support."],
+        'intro' => ["You replied to ticket " . ticketReference($closed) . " - \"" . $closed['ticket_subject'] . "\" - which is closed. Your reply is kept with it, but the ticket isn't reopened, so nobody will act on it.", "To raise a new ticket, send a new email to $support."],
         'button' => ['label' => 'Email us', 'url' => "mailto:$support"],
         'contact' => ticketEmailContactLine(),
         'office' => officeTicketFoot($closed),
-    ], ['from' => ticketEmailFrom(), 'thread' => intval($closed['ticket_id']), 'answering' => (string) $answering]));
+    ], ['from' => ticketEmailFrom(), 'thread' => intval($closed['ticket_id']), 'answering' => (string) $answering, 'auto' => 'replied']));
 }
 
 /*
@@ -1886,7 +1914,7 @@ function ticketLastReplies(array $ticket_ids) {
         return [];
     }
     $sql = mysqli_query($mysqli, "SELECT ticket_reply_ticket_id, ticket_reply_type, ticket_reply_created_at, ticket_reply_by,
-            contact_name, contact_photo, contact_client_id, user_name, user_avatar
+            " . ticketReplyAuthorSql() . ", contact_photo, contact_client_id, user_name, user_avatar
         FROM ticket_replies
         LEFT JOIN users ON ticket_reply_type <> 'Client' AND ticket_reply_by = user_id
         LEFT JOIN contacts ON ticket_reply_type = 'Client' AND ticket_reply_by = contact_id

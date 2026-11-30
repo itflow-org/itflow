@@ -1079,7 +1079,7 @@ if (isset($_GET['ticket_reply_peek'])) {
         exit;
     }
 
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_created_at, user_name, contact_name
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_created_at, user_name, " . ticketReplyAuthorSql() . "
         FROM ticket_replies
         LEFT JOIN users ON ticket_reply_type <> 'Client' AND ticket_reply_by = user_id
         LEFT JOIN contacts ON ticket_reply_type = 'Client' AND ticket_reply_by = contact_id
@@ -1180,7 +1180,7 @@ if (isset($_GET['ticket_pulse'])) {
         $pulse['replies'] = [];
         $since_reply = intval($_GET['since_reply'] ?? 0);
         if ($since_reply > 0 && $pulse_ids) {
-            $sql = mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply, tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_client_id, contact_name
+            $sql = mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply, tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_client_id, " . ticketReplyAuthorSql() . "
                 FROM ticket_replies
                 JOIN tickets ON ticket_reply_ticket_id = tickets.ticket_id
                 LEFT JOIN contacts ON ticket_reply_by = contact_id

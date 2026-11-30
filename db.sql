@@ -4960,6 +4960,8 @@ CREATE TABLE `ticket_replies` (
   `ticket_reply_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
   `ticket_reply_archived_at` datetime DEFAULT NULL,
   `ticket_reply_by` int(11) NOT NULL,
+  `ticket_reply_from_name` varchar(200) DEFAULT NULL,
+  `ticket_reply_from_email` varchar(255) DEFAULT NULL,
   `ticket_reply_ticket_id` int(11) NOT NULL,
   PRIMARY KEY (`ticket_reply_id`),
   KEY `ticket_reply_ticket_id` (`ticket_reply_ticket_id`,`ticket_reply_archived_at`),

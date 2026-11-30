@@ -551,6 +551,8 @@ function emailInlineImages($html, array $ticket = []) {
  *   thread       the ticket whose conversation it is in - it gets a Message-ID of its own and
  *                In-Reply-To and References naming the emails before it (ticketMailHeaders()),
  *                and answering, the Message-ID of the email it answers, when it answers one
+ *   auto         replied (an automatic answer to an email) or generated (sent by ITFlow by
+ *                itself) - headers saying so, so it isn't answered (ticketMailAutoHeaders())
  * Who it was queued to, "Name (email)" - the copied in too. Nothing is queued without mail set up.
  */
 function emailQueue(array $recipients, $subject, array $email, array $opts = []) {
@@ -578,6 +580,7 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
     // Where the ticket's conversation stands as it is written - each email answers that
     $thread_id = intval($opts['thread'] ?? 0);
     $thread = $thread_id && ticketMailThreadReady() ? ticketMailThread($thread_id, (string) ($opts['answering'] ?? '')) : null;
+    $auto_headers = !empty($opts['auto']) ? ticketMailAutoHeaders((string) $opts['auto']) : [];
 
     $data = [];
     $sent = [];
@@ -615,7 +618,7 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
           + (intval($opts['ticket_reply_id'] ?? 0) > 0 && ticketReplyEmailReady() ? ['ticket_reply_id' => intval($opts['ticket_reply_id'])] : [])
           + (!empty($opts['sensitive']) ? ['sensitive' => 1] : [])
           + ($cc_list ? ['cc' => $cc_list] : [])
-          + ($thread !== null ? ['headers' => ticketMailHeaders($thread_id, (string) $from['email'], $thread)] : []);
+          + ($thread !== null || $auto_headers ? ['headers' => ($thread !== null ? ticketMailHeaders($thread_id, (string) $from['email'], $thread) : []) + $auto_headers] : []);
     }
     if ($data) {
         addToMailQueue($data);

@@ -99,7 +99,7 @@ function aiTicketContext($ticket_id, $internal = true) {
 
     // The conversation - who each reply is from, and whether the client saw it
     $replies = [];
-    $sql = mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_created_at, user_name, contact_name
+    $sql = mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_created_at, user_name, " . ticketReplyAuthorSql() . "
         FROM ticket_replies
         LEFT JOIN users ON ticket_reply_type <> 'Client' AND user_id = ticket_reply_by
         LEFT JOIN contacts ON ticket_reply_type = 'Client' AND contact_id = ticket_reply_by

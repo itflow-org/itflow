@@ -271,7 +271,7 @@ if (isset($_GET['ticket_id'])) {
         ))['user_names']);
 
         // Get ticket replies - with whether each of yours was emailed, and who to
-        $sql_ticket_replies = mysqli_query($mysqli, "SELECT contact_name, contact_photo, ticket_reply, ticket_reply_by, ticket_reply_created_at, ticket_reply_id,
+        $sql_ticket_replies = mysqli_query($mysqli, "SELECT " . ticketReplyAuthorSql() . ", contact_photo, ticket_reply, ticket_reply_by, ticket_reply_created_at, ticket_reply_id,
             ticket_reply_time_worked, ticket_reply_type, ticket_reply_updated_at, user_avatar, user_id, user_name,
             " . (ticketWorkTimesReady() ? 'ticket_reply_work_start, ticket_reply_work_end,' : 'NULL AS ticket_reply_work_start, NULL AS ticket_reply_work_end,') . "
             " . (ticketReplyEmailReady() ? 'ticket_reply_emailed, ticket_reply_emailed_to' : 'NULL AS ticket_reply_emailed, NULL AS ticket_reply_emailed_to') . "

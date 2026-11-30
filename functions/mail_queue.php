@@ -306,18 +306,28 @@ function mailQueueCc($json) {
     return $out;
 }
 
-/** The headers an email may carry (email_headers) - the ones that keep a conversation together, nothing else. */
-const MAIL_QUEUE_HEADERS = ['Message-ID', 'In-Reply-To', 'References'];
+/*
+ * The headers an email may carry (email_headers), each with what its value must look like - the ones
+ * that keep a conversation together, and the ones that say an email was sent by ITFlow itself
+ * (ticketMailAutoHeaders()). Nothing else.
+ */
+const MAIL_QUEUE_HEADERS = [
+    'Message-ID' => '/^<[^<>\s]+@[^<>\s]+>$/',
+    'In-Reply-To' => '/^<[^<>\s]+@[^<>\s]+>$/',
+    'References' => '/^(<[^<>\s]+@[^<>\s]+>)( <[^<>\s]+@[^<>\s]+>)*$/',
+    'Auto-Submitted' => '/^auto-(replied|generated)$/',
+    'X-Auto-Response-Suppress' => '/^[A-Za-z]+(, ?[A-Za-z]+)*$/',
+];
 
 /*
- * An email's own headers (email_headers, emailQueue()'s thread) - [name => value] of those it may
- * carry (MAIL_QUEUE_HEADERS), each a list of <id@domain> and nothing else, on one line.
+ * An email's own headers (email_headers, emailQueue()'s thread and auto) - [name => value] of those
+ * it may carry (MAIL_QUEUE_HEADERS), each as it must look, on one line.
  */
 function mailQueueHeaders($json) {
     $out = [];
     foreach ((array) json_decode((string) $json, true) as $name => $value) {
         $value = trim(preg_replace('/[\r\n\t ]+/', ' ', (string) $value));
-        if (in_array($name, MAIL_QUEUE_HEADERS, true) && $value !== '' && strlen($value) <= 4000 && preg_match('/^(<[^<>\s]+@[^<>\s]+>)( <[^<>\s]+@[^<>\s]+>)*$/', $value)) {
+        if (isset(MAIL_QUEUE_HEADERS[$name]) && $value !== '' && strlen($value) <= 4000 && preg_match(MAIL_QUEUE_HEADERS[$name], $value)) {
             $out[$name] = $value;
         }
     }

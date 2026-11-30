@@ -78,9 +78,11 @@ $read_mail_minutes = 60;           // Mail someone opened before this got to it 
 /*
  * A new ticket from an email. $copied - the people it was also to or copied to, made its watchers
  * (ticketMailCopiedWatchers()); $message_id its Message-ID, kept with the ticket so a reply to it -
- * or to all on it, before the ticket's number was ever sent - finds it (functions/ticket_mail_thread.php).
+ * or to all on it, before the ticket's number was ever sent - finds it (functions/ticket_mail_thread.php);
+ * $automatic 'automated' for one sent by a system or a list, which isn't answered (functions/ticket_mail_auto.php).
+ * The new ticket's id.
  */
-function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date, $subject, $message, $attachments, $original_message_file, $copied, $message_id = '') {
+function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date, $subject, $message, $attachments, $original_message_file, $copied, $message_id = '', $automatic = '') {
     global $mysqli, $config_app_name, $company_name, $company_phone, $config_ticket_prefix, $config_ticket_client_general_notifications, $config_base_url, $config_ticket_from_name, $config_ticket_from_email, $config_ticket_default_billable, $allowed_extensions;
     $bad_pattern = "/do[\W_]*not[\W_]*reply|no[\W_]*reply/i"; // Email addresses to ignore
 
@@ -169,9 +171,11 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
     // The people it was also to or copied to are its watchers - not your own addresses or agents (ticketMailCopiedWatchers())
     ticketMailCopiedWatchers($id, $copied, stripslashes($contact_email));
 
-    // The sender is told it is a ticket now - unless they asked for replies only (Your account in the client portal)
+    // The sender is told it is a ticket now - unless they asked for replies only (Your account in the client portal), it was
+    // sent by a system or a list, whose answer could be answered back, or they have had a few answers this hour already
     $contact_wants = !$contact_id || ticketContactWantsEmail(getFieldById('contacts', intval($contact_id), 'contact_ticket_emails'), 'created');
-    if ($config_ticket_client_general_notifications == 1 && !preg_match($bad_pattern, $contact_email) && $contact_wants && ($new = ticketRow($id))) {
+    if ($config_ticket_client_general_notifications == 1 && !preg_match($bad_pattern, $contact_email) && $contact_wants && $automatic === ''
+        && ticketMailAnswersLeft(stripslashes($contact_email)) && ($new = ticketRow($id))) {
         ticketMailCreated($id, [], false, 'email', [['email' => stripslashes($contact_email), 'name' => stripslashes($contact_name)]]);
     }
 
@@ -183,49 +187,114 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
 
     triggerCustomAction('ticket_create', $id);
 
-    return true;
+    return intval($id);
+}
+
+/*
+ * A mail server's report that an email couldn't be delivered (ticketMailIsBounce()) - never a ticket, never answered.
+ * The addresses it failed for are marked on their contacts ("Email bounced", functions/contact_bounce.php), the ticket
+ * the email was about gets a note - found by the Message-ID of the email that bounced, as ITFlow keeps each it sends
+ * about a ticket, else by the number in its subject - and agents get a notice. A report that an email is only delayed
+ * is set aside.
+ */
+function addBounce($message, array $headers, $from_email, $subject) {
+    global $mysqli;
+    $parts = [];
+    foreach ($message->parse()->getAllParts() as $part) {
+        $parts[] = [(string) $part->getContentType(), (string) ($part->getContent() ?? '')];
+    }
+    $bounce = ticketMailBounceRead($parts, (string) ($headers['x-failed-recipients'] ?? ''), (string) ($message->text() ?? ''));
+    if ($bounce['delayed']) {
+        logApp("Cron-Email-Parser", "info", "Email parser set aside a delivery delay notice from $from_email ($subject) - the email is still being tried");
+        return;
+    }
+
+    // The ticket the email was about
+    $ticket_id = ticketMailIdTicket($bounce['message_id']);
+    if (!$ticket_id) {
+        $numbered = ticketMailSubjectTicket($bounce['subject']) ?: ticketMailSubjectTicket(stripslashes($subject));
+        $ticket_id = intval($numbered['ticket_id'] ?? 0);
+    }
+    $ticket = $ticket_id ? ticketRow($ticket_id) : null;
+    $client_id = intval($ticket['ticket_client_id'] ?? 0);
+
+    // The contacts with each address show "Email bounced" until mail comes from it again
+    foreach ($bounce['failed'] as $failed => $why) {
+        foreach (contactBounceMark($failed, $why) as $bounced_contact_id => [$bounced_name, $bounced_client_id]) {
+            logAudit("Contact", "Edit", "Email parser: mail to " . escapeSql($bounced_name) . " bounced - marked on the contact", $bounced_client_id, $bounced_contact_id);
+        }
+    }
+    $to = $bounce['failed'] ? implode(', ', array_keys($bounce['failed'])) : 'someone it doesn\'t name';
+    $why = implode('; ', array_filter($bounce['failed']));
+
+    if ($ticket) {
+        $note = '<b>An email about this ticket couldn\'t be delivered</b><br>To: ' . escapeHtml($to) . ($why !== '' ? '<br>The mail server said: ' . escapeHtml($why) : '')
+            . '<br><i>From ' . escapeHtml(stripslashes($from_email)) . ' - the report is in the mailbox\'s ITFlow folder</i>';
+        mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '" . mysqli_real_escape_string($mysqli, $note) . "', ticket_reply_type = 'Internal',
+            ticket_reply_time_worked = '00:00:00', ticket_reply_by = 0, ticket_reply_ticket_id = $ticket_id");
+        logTicketHistory($ticket_id, escapeSql("An email to $to couldn't be delivered - noted"));
+    }
+    appNotify("Ticket", escapeSql("Email parser: an email to $to bounced" . ($ticket ? ' - ' . ticketReference($ticket) . ' has a note' : '')
+        . ($why !== '' ? ". The mail server said: " . mb_strimwidth($why, 0, 300, '...') : '') . ". Subject: " . ($bounce['subject'] !== '' ? $bounce['subject'] : stripslashes($subject))),
+        $ticket ? "/agent/ticket.php?ticket_id=$ticket_id" . ($client_id ? "&client_id=$client_id" : '') : '', $client_id, $ticket_id);
+}
+
+/*
+ * A new ticket whose subject is almost that of $similar_id - an open ticket of the client's from the last week - raised by
+ * someone who isn't its contact or watching it: kept as a ticket of its own, linked to that one as related
+ * (functions/ticket_link.php), so an agent sees both and can merge them.
+ */
+function linkSimilarTicket($new_id, $similar_id) {
+    $session_name = $GLOBALS['session_name'] ?? null;
+    $GLOBALS['session_name'] = 'The email parser';
+    ticketLinkTogether([intval($new_id), intval($similar_id)]);
+    $GLOBALS['session_name'] = $session_name;
+    $similar = ticketRow($similar_id);
+    if ($similar) {
+        logTicketHistory(intval($new_id), escapeSql("Its subject is almost the same as " . ticketReference($similar) . "'s, from someone else at the client - linked as related, in case it is the same thing"));
+    }
 }
 
 /*
  * An email on ticket $ticket_id. $email, about the email:
  *   message_id  its Message-ID, kept with the ticket (functions/ticket_mail_thread.php)
+ *   from_name   the name in its From line
  *   copied      the people it was also to or copied to, made watchers when it is from the client or a watcher
  *   had         everyone it was from, to and copied to - a client's reply goes on to the rest (ticketMailRelayClientReply())
  *   threaded    it answers one of the ticket's emails (its In-Reply-To or References) - only then is a client's
  *               reply passed on, as anyone can put a ticket number in a subject
+ *   automatic   auto-reply (an out-of-office) or automated (a system, a list) - never answered or passed on
+ *               (functions/ticket_mail_auto.php)
+ *
+ * Who it is from decides what it is: the ticket's contact, another of the client's contacts, or one of its watchers
+ * (the person whose email raised a ticket with no client is one) - a client reply, which reopens the ticket; one
+ * of your agents - their own internal note; anyone else - an internal note with a warning, which reopens nothing
+ * and takes no attachments. An automatic reply is a note that reopens nothing, and an email to a closed ticket is
+ * kept on it as a note - it isn't reopened.
  */
 function addReply($from_email, $date, $subject, $ticket_id, $message, $attachments, $original_message_file = null, array $email = []) {
-    global $mysqli, $config_app_name, $company_name, $company_phone, $config_ticket_prefix, $config_base_url, $config_ticket_from_name, $config_ticket_from_email, $allowed_extensions;
+    global $mysqli, $allowed_extensions;
 
-    $ticket_reply_type = 'Client';
-    // $message contains the raw HTML body from IMAP
+    $automatic = (string) ($email['automatic'] ?? '');
+    $from_name = trim(stripslashes((string) ($email['from_name'] ?? '')));
+    $from_name = $from_name === 'Unknown' ? '' : $from_name;
 
     // 1) What they wrote, without the email of ours they quote - above the reply line, or below it when
     // that's where they wrote (emailReplyText(), functions/email.php)
     $message = emailReplyText($message);
 
-    // 2) Clean up the remaining message
-
-    // Remove DOCTYPE and meta tags
+    // 2) Clean up the remaining message - no DOCTYPE, meta, html, head or body, and its line breaks as <br>
     $message = preg_replace('/<!DOCTYPE[^>]*>/i', '', $message);
     $message = preg_replace('/<meta[^>]*>/i', '', $message);
-
-    // Remove <html>, <head>, <body> and their closing tags
     $message = preg_replace('/<\/?(html|head|body)[^>]*>/i', '', $message);
-
-    // Trim leading/trailing whitespace
     $message = trim($message);
-
-    // Normalize line breaks to spaces
     $message = preg_replace('/\r\n|\r|\n/', ' ', $message);
-
-    // Convert to <br> for HTML display
     $message = nl2br($message);
 
-    // 3) Final wrapper
-    $message = "<i>Email from: $from_email at $date:-</i><br><br><div style='line-height:1.5;'>$message</div>";
+    // 3) Who it is from and when, above it - by name too, when the email gives one
+    $from_line = $from_name !== '' ? '<b>' . escapeHtml($from_name) . '</b> &lt;' . $from_email . '&gt;' : $from_email;
+    $message = "<i>Email from: $from_line at $date:-</i><br><br><div style='line-height:1.5;'>$message</div>";
 
-    $message_esc = mysqli_real_escape_string($mysqli, $message);
     $from_email_esc = mysqli_real_escape_string($mysqli, $from_email);
 
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_status, ticket_contact_id, ticket_client_id, contact_email, client_name
@@ -233,160 +302,171 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
         LEFT JOIN contacts on tickets.ticket_contact_id = contacts.contact_id
         LEFT JOIN clients on tickets.ticket_client_id = clients.client_id
         WHERE ticket_id = " . intval($ticket_id) . " LIMIT 1"));
-
-    if ($row) {
-        $ticket_id = intval($row['ticket_id']);
-        // Its own reference, with the prefix it was given - for the logs
-        $ticket_reference_esc = escapeSql(ticketReference($row));
-        $ticket_status = escapeSql($row['ticket_status']);
-        $ticket_reply_contact = intval($row['ticket_contact_id']);
-        $ticket_contact_email = escapeSql($row['contact_email']);
-        $client_id = intval($row['ticket_client_id']);
-        if ($client_id) {
-            $client_uri = "&client_id=$client_id";
-        } else {
-            $client_uri = '';
-        }
-
-        if ($ticket_status == 5) {
-            appNotify("Ticket", "Email parser: $from_email attempted to re-open ticket $ticket_reference_esc (ID $ticket_id) - check inbox manually to see email", "/agent/ticket.php?ticket_id=$ticket_id$client_uri", $client_id);
-
-            // They are told it didn't reach anyone, and how to raise a new one - never a mail server's
-            // own bounce (the pattern new tickets use), whose answer would only bounce again
-            if (!preg_match("/daemon|postmaster|bounce|mta/i", $from_email)) {
-                ticketMailClosedReply($ticket_id, stripslashes($from_email), (string) ($email['message_id'] ?? ''));
-            }
-            return true;
-        }
-
-        // Who wrote it: the ticket's contact or another of the client's contacts - a client reply; a
-        // watcher - an internal note with the mismatch warning, as before; one of your agents (answering
-        // an email about the ticket) - their own internal note, which reopens nothing; or anyone else.
-        // Anyone can put a ticket number in a subject, so a stranger's email is kept as an internal note
-        // that doesn't reopen the ticket, and their attachments are not added.
-        $stranger = false;
-        $agent_reply = false;
-        if (empty($ticket_contact_email) || $ticket_contact_email !== $from_email) {
-            $from_email_esc2 = mysqli_real_escape_string($mysqli, $from_email);
-            $row2 = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_id FROM contacts WHERE contact_email = '$from_email_esc2' AND contact_client_id = $client_id LIMIT 1"));
-            if ($row2) {
-                $ticket_reply_contact = intval($row2['contact_id']);
-            } else {
-                $ticket_reply_type = 'Internal';
-                $agent_row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_id FROM users WHERE user_email = '$from_email_esc2' AND user_type = 1 AND user_status = 1 AND user_archived_at IS NULL LIMIT 1"));
-                if ($agent_row) {
-                    $agent_reply = true;
-                    $ticket_reply_contact = intval($agent_row[0]); // an internal note is by an agent, as on the ticket page
-                } else {
-                    $stranger = !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_watchers WHERE watcher_ticket_id = $ticket_id AND watcher_email = '$from_email_esc2' LIMIT 1"));
-                    $ticket_reply_contact = '0';
-                    $message = ($stranger
-                        ? "<b>WARNING: From someone who is not a contact, watcher or agent - the ticket was not reopened"
-                            . ($attachments ? ", and the email's " . count($attachments) . " attachment(s) were not added - it is in the mailbox's ITFlow folder" : '') . "</b><br>"
-                        : "<b>WARNING: Contact email mismatch</b><br>") . $message;
-                    $message_esc = mysqli_real_escape_string($mysqli, $message);
-                }
-            }
-        }
-
-        mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$message_esc', ticket_reply_type = '$ticket_reply_type', ticket_reply_time_worked = '00:00:00', ticket_reply_by = $ticket_reply_contact, ticket_reply_ticket_id = $ticket_id");
-        $reply_id = mysqli_insert_id($mysqli);
-
-        // In the ticket's conversation - the next email about it answers this one (functions/ticket_mail_thread.php)
-        ticketMailKeepId($ticket_id, (string) ($email['message_id'] ?? ''));
-
-        // The email's pictures kept as the ticket's files, not inside the reply (functions/ticket_pictures.php)
-        ticketPicturesSaveReply($reply_id);
-
-        $ticket_dir = "../uploads/tickets/" . $ticket_id . "/";
-        mkdirMissing($ticket_dir);
-
-        foreach ($stranger ? [] : $attachments as $attachment) {
-            $att_name = $attachment['name'];
-            $att_extension = strtolower(pathinfo($att_name, PATHINFO_EXTENSION));
-
-            if (in_array($att_extension, $allowed_extensions)) {
-                $att_saved_filename = md5(uniqid(rand(), true)) . '.' . $att_extension;
-                $att_saved_path = $ticket_dir . $att_saved_filename;
-                file_put_contents($att_saved_path, $attachment['content']);
-
-                // Escaped once, and cut to the 255 characters the column holds
-                $ticket_attachment_name = escapeSql(mb_substr($att_name, 0, 255));
-                $ticket_attachment_reference_name = escapeSql($att_saved_filename);
-
-                $ticket_attachment_name_esc = $ticket_attachment_name;
-                $ticket_attachment_reference_name_esc = mysqli_real_escape_string($mysqli, $ticket_attachment_reference_name);
-                mysqli_query($mysqli, "INSERT INTO ticket_attachments SET ticket_attachment_name = '$ticket_attachment_name_esc', ticket_attachment_reference_name = '$ticket_attachment_reference_name_esc', ticket_attachment_reply_id = $reply_id, ticket_attachment_ticket_id = $ticket_id");
-            } else {
-                $ticket_attachment_name_esc = mysqli_real_escape_string($mysqli, $att_name);
-                logAudit("Ticket", "Edit", "Email parser: Blocked attachment $ticket_attachment_name_esc from Client contact $from_email_esc for ticket $ticket_reference_esc", $client_id, $ticket_id);
-            }
-        }
-
-        // The email as it came, kept with the reply as a new ticket keeps it - the reply line trims what
-        // shows on the ticket, and The email as it arrived shows the rest (agent/modals/ticket/ticket_email_source.php).
-        // Not a stranger's, whose attachments aren't taken either.
-        if (!$stranger && $original_message_file && is_file("../uploads/tmp/$original_message_file")) {
-            rename("../uploads/tmp/$original_message_file", $ticket_dir . $original_message_file);
-            $original_message_file_esc = mysqli_real_escape_string($mysqli, $original_message_file);
-            mysqli_query($mysqli, "INSERT INTO ticket_attachments SET ticket_attachment_name = 'Original-parsed-email.eml', ticket_attachment_reference_name = '$original_message_file_esc', ticket_attachment_reply_id = $reply_id, ticket_attachment_ticket_id = $ticket_id");
-        }
-
-        if ($agent_reply) {
-            logTicketHistory($ticket_id, "$from_email_esc (an agent) emailed - added as their internal note");
-            logAudit("Ticket", "Edit", "Email parser: Agent $from_email_esc added an internal note to ticket $ticket_reference_esc ($subject)", $client_id, $ticket_id);
-            return true;
-        }
-
-        // The people the client or a watcher also wrote to, or copied in, follow the ticket from now on - as
-        // they would have in a conversation by email. Not a stranger's: anyone can put a number in a subject
-        if (!$stranger && ($watching = ticketMailCopiedWatchers($ticket_id, (array) ($email['copied'] ?? []), stripslashes($from_email)))) {
-            logTicketHistory($ticket_id, escapeSql(implode(', ', $watching)) . (count($watching) === 1 ? ' is' : ' are') . " watching now - copied in on an email from $from_email_esc");
-        }
-
-        // The agent it is assigned to, with what they wrote - a stranger's as plain text
-        $replied_by = intval($ticket_reply_contact) ? (string) getFieldById('contacts', intval($ticket_reply_contact), 'contact_name') : '';
-        $mail_reply = (string) getFieldById('ticket_replies', $reply_id, 'ticket_reply');
-        if ($stranger) {
-            $mail_reply = nl2br(escapeHtml(trim(html_entity_decode(strip_tags(preg_replace('/<br\s*\/?>/i', "\n", $mail_reply)), ENT_QUOTES, 'UTF-8'))));
-        }
-        ticketMailAssigneeReplied($ticket_id, 'email', $mail_reply, $replied_by !== '' ? $replied_by : stripslashes($from_email));
-
-        if ($stranger) {
-            logTicketHistory($ticket_id, "$from_email_esc (not a contact, watcher or agent) emailed - kept as an internal note, the ticket was not reopened");
-            logAudit("Ticket", "Edit", "Email parser: $from_email_esc (not a contact, watcher or agent) emailed ticket $ticket_reference_esc ($subject) - kept as an internal note", $client_id, $ticket_id);
-            return true;
-        }
-
-        // A client's reply goes on to the people following the ticket who weren't on the email - only one that answers an
-        // email of the ticket's: a ticket number in a subject is all a forged email needs, and this would carry its words
-        // to them from your own mailbox (ticketMailRelayClientReply())
-        if ($ticket_reply_type === 'Client' && !empty($email['threaded'])) {
-            ticketMailRelayClientReply($ticket_id, $reply_id, $replied_by !== '' ? $replied_by : stripslashes($from_email), stripslashes($from_email),
-                (array) ($email['had'] ?? []), (string) ($email['message_id'] ?? ''));
-        }
-
-        // Back to Open - unless it is in a status of your own set to stay put when the client replies (Scheduled, say)
-        $new_ticket_status = ticketStatusAfterClientReply($ticket_status);
-        mysqli_query($mysqli, "UPDATE tickets SET ticket_status = $new_ticket_status, ticket_resolved_at = NULL WHERE ticket_id = $ticket_id AND ticket_client_id = $client_id LIMIT 1");
-        // A resolved ticket's resolution clock runs again - an open one keeps its alerts, so a warning isn't sent twice
-        if (intval($ticket_status) === TICKET_STATUS_RESOLVED) {
-            resetTicketResolutionSla($ticket_id);
-        } else {
-            syncTicketSlaClock($ticket_id);
-        }
-
-        // Only record the reopen when the ticket was not already open
-        if (intval($ticket_status) !== $new_ticket_status) {
-            logTicketHistory($ticket_id, "$from_email_esc replied by email, reopening the ticket");
-        }
-
-        logAudit("Ticket", "Edit", "Email parser: Client contact $from_email_esc updated ticket $ticket_reference_esc ($subject)", $client_id, $ticket_id);
-        triggerCustomAction('ticket_reply_client', $ticket_id);
-        return true;
-    } else {
+    if (!$row) {
         return false;
     }
+
+    $ticket_id = intval($row['ticket_id']);
+    // Its own reference, with the prefix it was given - for the logs
+    $ticket_reference_esc = escapeSql(ticketReference($row));
+    $ticket_status = intval($row['ticket_status']);
+    $client_id = intval($row['ticket_client_id']);
+    $client_uri = $client_id ? "&client_id=$client_id" : '';
+
+    // Who wrote it - contact (the ticket's, or another of the client's), watcher, agent or stranger
+    $who = 'stranger';
+    $reply_by = 0;
+    if (trim((string) $row['contact_email']) !== '' && strcasecmp(trim((string) $row['contact_email']), stripslashes($from_email)) === 0) {
+        $who = 'contact';
+        $reply_by = intval($row['ticket_contact_id']);
+    } elseif ($client_id && ($contact_row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_id FROM contacts WHERE contact_email = '$from_email_esc' AND contact_client_id = $client_id AND contact_archived_at IS NULL LIMIT 1")))) {
+        $who = 'contact';
+        $reply_by = intval($contact_row[0]);
+    } elseif ($agent_row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_id FROM users WHERE user_email = '$from_email_esc' AND user_type = 1 AND user_status = 1 AND user_archived_at IS NULL LIMIT 1"))) {
+        $who = 'agent';
+        $reply_by = intval($agent_row[0]); // an internal note is by an agent, as on the ticket page
+    } elseif (mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_watchers WHERE watcher_ticket_id = $ticket_id AND watcher_email = '$from_email_esc' LIMIT 1"))) {
+        $who = 'watcher';
+    }
+    $stranger = $who === 'stranger';
+    $closed = $ticket_status === TICKET_STATUS_CLOSED;
+    $by_name = $who === 'contact' ? (string) getFieldById('contacts', $reply_by, 'contact_name') : ($from_name !== '' ? $from_name : stripslashes($from_email));
+
+    // What it is on the ticket: a client reply from the client or a watcher; a note from an agent, a stranger, an automatic
+    // reply, or anything on a closed ticket
+    $type = in_array($who, ['contact', 'watcher'], true) && $automatic !== 'auto-reply' && !$closed ? 'Client' : 'Internal';
+    $notes = [];
+    if ($automatic === 'auto-reply') {
+        $notes[] = 'An automatic reply - the ticket was not reopened';
+    } elseif ($closed) {
+        $notes[] = 'A reply to the ticket after it was closed - it was not reopened';
+    }
+    if ($stranger) {
+        $notes[] = 'From someone who is not a contact, watcher or agent' . ($closed || $automatic === 'auto-reply' ? '' : ' - the ticket was not reopened')
+            . ($attachments ? ", and the email's " . count($attachments) . " attachment(s) were not added - it is in the mailbox's ITFlow folder" : '');
+    }
+    if ($notes) {
+        $message = '<b>' . escapeHtml(implode('. ', $notes)) . '</b><br>' . $message;
+    }
+    $message_esc = mysqli_real_escape_string($mysqli, $message);
+    if ($type === 'Internal') {
+        $reply_by = $who === 'agent' ? $reply_by : 0;
+    }
+
+    // Who a client reply from someone who isn't a contact came from - there is no contact to name (4.2.7)
+    $from_sql = '';
+    if ($type === 'Client' && $who === 'watcher' && ticketReplyFromReady()) {
+        $from_sql = ", ticket_reply_from_name = " . ($from_name !== '' ? "'" . mysqli_real_escape_string($mysqli, mb_substr($from_name, 0, 200)) . "'" : 'NULL')
+            . ", ticket_reply_from_email = '" . mysqli_real_escape_string($mysqli, mb_substr(stripslashes($from_email), 0, 255)) . "'";
+    }
+    mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$message_esc', ticket_reply_type = '$type', ticket_reply_time_worked = '00:00:00', ticket_reply_by = $reply_by$from_sql, ticket_reply_ticket_id = $ticket_id");
+    $reply_id = mysqli_insert_id($mysqli);
+
+    // In the ticket's conversation - the next email about it answers this one (functions/ticket_mail_thread.php)
+    ticketMailKeepId($ticket_id, (string) ($email['message_id'] ?? ''));
+
+    // The email's pictures kept as the ticket's files, not inside the reply (functions/ticket_pictures.php)
+    ticketPicturesSaveReply($reply_id);
+
+    // Its attachments, and the email as it came - not a stranger's, nor an automatic reply's
+    $ticket_dir = "../uploads/tickets/" . $ticket_id . "/";
+    mkdirMissing($ticket_dir);
+    $take_files = !$stranger && $automatic !== 'auto-reply';
+    foreach ($take_files ? $attachments : [] as $attachment) {
+        $att_name = $attachment['name'];
+        $att_extension = strtolower(pathinfo($att_name, PATHINFO_EXTENSION));
+
+        if (in_array($att_extension, $allowed_extensions)) {
+            $att_saved_filename = md5(uniqid(rand(), true)) . '.' . $att_extension;
+            $att_saved_path = $ticket_dir . $att_saved_filename;
+            file_put_contents($att_saved_path, $attachment['content']);
+
+            // Escaped once, and cut to the 255 characters the column holds
+            $ticket_attachment_name_esc = escapeSql(mb_substr($att_name, 0, 255));
+            $ticket_attachment_reference_name_esc = mysqli_real_escape_string($mysqli, escapeSql($att_saved_filename));
+            mysqli_query($mysqli, "INSERT INTO ticket_attachments SET ticket_attachment_name = '$ticket_attachment_name_esc', ticket_attachment_reference_name = '$ticket_attachment_reference_name_esc', ticket_attachment_reply_id = $reply_id, ticket_attachment_ticket_id = $ticket_id");
+        } else {
+            $ticket_attachment_name_esc = mysqli_real_escape_string($mysqli, $att_name);
+            logAudit("Ticket", "Edit", "Email parser: Blocked attachment $ticket_attachment_name_esc from $from_email_esc for ticket $ticket_reference_esc", $client_id, $ticket_id);
+        }
+    }
+
+    // The email as it came, kept with the reply as a new ticket keeps it - the reply line trims what
+    // shows on the ticket, and The email as it arrived shows the rest (agent/modals/ticket/ticket_email_source.php)
+    if ($take_files && $original_message_file && is_file("../uploads/tmp/$original_message_file")) {
+        rename("../uploads/tmp/$original_message_file", $ticket_dir . $original_message_file);
+        $original_message_file_esc = mysqli_real_escape_string($mysqli, $original_message_file);
+        mysqli_query($mysqli, "INSERT INTO ticket_attachments SET ticket_attachment_name = 'Original-parsed-email.eml', ticket_attachment_reference_name = '$original_message_file_esc', ticket_attachment_reply_id = $reply_id, ticket_attachment_ticket_id = $ticket_id");
+    }
+
+    // An automatic reply - an out-of-office - is there to read, and that is all
+    if ($automatic === 'auto-reply') {
+        logTicketHistory($ticket_id, "$from_email_esc sent an automatic reply - kept as a note");
+        return true;
+    }
+
+    // A closed ticket isn't reopened. Agents are told it is on it, and the client or watcher that nobody will act on it -
+    // not a stranger (a guessed number would tell them the ticket's subject), an agent, or anything automatic, whose
+    // answer would only be answered, and not more than a few times an hour (functions/ticket_mail_auto.php)
+    if ($closed) {
+        appNotify("Ticket", "Email parser: $from_email replied to closed ticket $ticket_reference_esc - it is on the ticket as a note, and the ticket was not reopened", "/agent/ticket.php?ticket_id=$ticket_id$client_uri", $client_id, $ticket_id);
+        logTicketHistory($ticket_id, "$from_email_esc replied after it was closed - kept as a note");
+        if (in_array($who, ['contact', 'watcher'], true) && $automatic === '' && ticketMailAnswersLeft(stripslashes($from_email))) {
+            ticketMailClosedReply($ticket_id, stripslashes($from_email), (string) ($email['message_id'] ?? ''));
+        }
+        return true;
+    }
+
+    if ($who === 'agent') {
+        logTicketHistory($ticket_id, "$from_email_esc (an agent) emailed - added as their internal note");
+        logAudit("Ticket", "Edit", "Email parser: Agent $from_email_esc added an internal note to ticket $ticket_reference_esc ($subject)", $client_id, $ticket_id);
+        return true;
+    }
+
+    // The people the client or a watcher also wrote to, or copied in, follow the ticket from now on - as
+    // they would have in a conversation by email. Not a stranger's: anyone can put a number in a subject
+    if (!$stranger && ($watching = ticketMailCopiedWatchers($ticket_id, (array) ($email['copied'] ?? []), stripslashes($from_email)))) {
+        logTicketHistory($ticket_id, escapeSql(implode(', ', $watching)) . (count($watching) === 1 ? ' is' : ' are') . " watching now - copied in on an email from $from_email_esc");
+    }
+
+    // The agent it is assigned to, with what they wrote - a stranger's as plain text
+    $mail_reply = (string) getFieldById('ticket_replies', $reply_id, 'ticket_reply');
+    if ($stranger) {
+        $mail_reply = nl2br(escapeHtml(trim(html_entity_decode(strip_tags(preg_replace('/<br\s*\/?>/i', "\n", $mail_reply)), ENT_QUOTES, 'UTF-8'))));
+    }
+    ticketMailAssigneeReplied($ticket_id, 'email', $mail_reply, $by_name);
+
+    if ($stranger) {
+        logTicketHistory($ticket_id, "$from_email_esc (not a contact, watcher or agent) emailed - kept as an internal note, the ticket was not reopened");
+        logAudit("Ticket", "Edit", "Email parser: $from_email_esc (not a contact, watcher or agent) emailed ticket $ticket_reference_esc ($subject) - kept as an internal note", $client_id, $ticket_id);
+        return true;
+    }
+
+    // A client's reply goes on to the people following the ticket who weren't on the email - only one that answers an
+    // email of the ticket's: a ticket number in a subject is all a forged email needs, and this would carry its words
+    // to them from your own mailbox (ticketMailRelayClientReply()). Nothing automatic
+    if (!empty($email['threaded']) && $automatic === '') {
+        ticketMailRelayClientReply($ticket_id, $reply_id, $by_name, stripslashes($from_email), (array) ($email['had'] ?? []), (string) ($email['message_id'] ?? ''));
+    }
+
+    // Back to Open - unless it is in a status of your own set to stay put when the client replies (Scheduled, say)
+    $new_ticket_status = ticketStatusAfterClientReply($ticket_status);
+    mysqli_query($mysqli, "UPDATE tickets SET ticket_status = $new_ticket_status, ticket_resolved_at = NULL WHERE ticket_id = $ticket_id AND ticket_client_id = $client_id LIMIT 1");
+    // A resolved ticket's resolution clock runs again - an open one keeps its alerts, so a warning isn't sent twice
+    if ($ticket_status === TICKET_STATUS_RESOLVED) {
+        resetTicketResolutionSla($ticket_id);
+    } else {
+        syncTicketSlaClock($ticket_id);
+    }
+
+    // Only record the reopen when the ticket was not already open
+    if ($ticket_status !== intval($new_ticket_status)) {
+        logTicketHistory($ticket_id, "$from_email_esc replied by email, reopening the ticket");
+    }
+
+    logAudit("Ticket", "Edit", "Email parser: " . ($who === 'watcher' ? 'Watcher' : 'Client contact') . " $from_email_esc updated ticket $ticket_reference_esc ($subject)", $client_id, $ticket_id);
+    triggerCustomAction('ticket_reply_client', $ticket_id);
+    return true;
 }
 
 /** ------------------------------------------------------------------
@@ -745,24 +825,19 @@ foreach ($messages as $message) {
             continue;
         }
 
-        // Skip vacation/out-of-office auto-responders to prevent mail loops (RFC 3834)
-        // Some* NDRs use "auto-generated" and are still handled by the NDR logic below
-        // Todo: Combine with the NDR logic so we can update the ticket too
-        $auto_submitted = strtolower((string)($message->header('Auto-Submitted')?->getValue() ?? ''));
-        $precedence     = strtolower((string)($message->header('Precedence')?->getValue() ?? ''));
-        if (str_starts_with($auto_submitted, 'auto-replied') || $precedence === 'auto_reply') {
-            logApp("Cron-Email-Parser", "info", "Email parser skipped auto-responder from $from_email ($subject)");
-                appNotify(
-                    "Mail",
-                    "Email parser: Skipped auto-responder message from $from_email. Subject: $subject",
-                    "",
-                    0
-                );
+        // What kind of email it is - a mail server's bounce, an automatic reply, or one sent by a system or a list - by its
+        // headers (functions/ticket_mail_auto.php). A bounce is read now, whatever the settings: it is never a ticket and
+        // never answered. It used to be read only with unknown senders on, as the last step, and an address with "mta",
+        // "daemon" or "bounce" anywhere in it was taken for a mail server
+        $headers = ticketMailHeaderMap($message);
+        if (ticketMailIsBounce($headers, stripslashes($from_email))) {
+            addBounce($message, $headers, $from_email, $subject);
             $processed_count++;
             $message->markSeen();
             $message->move($targetFolderPath);
             continue;
         }
+        $automatic = ticketMailAutomaticKind($headers, stripslashes($subject));
 
         // The same email a second time - sent to two of your addresses that both land in this mailbox, say - is on its
         // ticket already, kept by its Message-ID (functions/ticket_mail_thread.php). Taken again, it was a second ticket
@@ -796,7 +871,8 @@ foreach ($messages as $message) {
         // Where it is in an email conversation - the Message-IDs it answers
         $in_reply_to = (string) ($message->header('In-Reply-To')?->getRawValue() ?? '');
         $references = (string) ($message->header('References')?->getRawValue() ?? '');
-        $email = ['message_id' => $email_message_id, 'copied' => $copied, 'had' => array_values(array_unique(array_filter($had))), 'threaded' => false];
+        $email = ['message_id' => $email_message_id, 'from_name' => $from_name, 'copied' => $copied, 'had' => array_values(array_unique(array_filter($had))), 'threaded' => false,
+            'automatic' => $automatic];
 
         // Date (string)
         $dateObj = $message->date(); // ?CarbonInterface
@@ -859,7 +935,16 @@ foreach ($messages as $message) {
             $email_processed = addReply($from_email, $date, $subject, $subject_ticket['ticket_id'], $message_body, $attachments, $original_message_file, $email);
         }
 
-        // 3. Fuzzy duplicate check using a known contact/domain and similar_text subject
+        // An automatic reply - an out-of-office - that answers no ticket is set aside: it isn't a ticket, and isn't answered
+        if (!$email_processed && $automatic === 'auto-reply') {
+            logApp("Cron-Email-Parser", "info", "Email parser set aside an automatic reply from $from_email ($subject) - it answers no ticket");
+            $email_processed = true;
+        }
+
+        // 3. Almost the same subject as an open ticket of the sender's client from the last week - a reply on it when they are
+        // its contact or watching it. From anyone else at the client it is a ticket of its own, linked to that one as related
+        // (linkSimilarTicket()): two people with "Printer not working" in a week used to land on one ticket
+        $similar_ticket_id = 0;
         if (!$email_processed && strlen(trim($subject)) > 10) {
             $contact_id = 0;
             $client_id  = 0;
@@ -886,7 +971,7 @@ foreach ($messages as $message) {
             // If we found either a contact or a domain, check recent tickets for a matching subject
             if ($client_id) {
                 $recent_tickets_sql = mysqli_query($mysqli,
-                    "SELECT ticket_id, ticket_subject
+                    "SELECT ticket_id, ticket_subject, ticket_contact_id
                     FROM tickets
                     WHERE ticket_client_id = $client_id AND ticket_resolved_at IS NULL
                     AND ticket_created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)"
@@ -899,8 +984,14 @@ foreach ($messages as $message) {
                     similar_text(strtolower($subject), strtolower($existing_subject), $percent);
 
                     if ($percent >= 95) {
-                        // Treat as a reply/duplicate
-                        $email_processed = addReply($from_email, $date, $subject, intval($rowt['ticket_id']), $message_body, $attachments, $original_message_file, $email);
+                        $similar_id = intval($rowt['ticket_id']);
+                        $theirs = ($contact_id && $contact_id === intval($rowt['ticket_contact_id']))
+                            || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_watchers WHERE watcher_ticket_id = $similar_id AND watcher_email = '$from_email_esc' LIMIT 1"));
+                        if ($theirs) {
+                            $email_processed = addReply($from_email, $date, $subject, $similar_id, $message_body, $attachments, $original_message_file, $email);
+                        } else {
+                            $similar_ticket_id = $similar_id;
+                        }
                         break;
                     }
                 }
@@ -919,7 +1010,7 @@ foreach ($messages as $message) {
                 $contact_email = escapeSql($rowc['contact_email']);
                 $client_id     = intval($rowc['contact_client_id']);
 
-                $email_processed = addTicket($contact_id, $contact_name, $contact_email, $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $copied, $email_message_id);
+                $email_processed = addTicket($contact_id, $contact_name, $contact_email, $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $copied, $email_message_id, $automatic);
             }
         }
 
@@ -941,113 +1032,18 @@ foreach ($messages as $message) {
                 logAudit("Contact", "Create", "Email parser: created contact " . mysqli_real_escape_string($mysqli, $contact_name), $client_id, $contact_id);
                 triggerCustomAction('contact_create', $contact_id);
 
-                $email_processed = addTicket($contact_id, $contact_name, $contact_email, $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $copied, $email_message_id);
+                $email_processed = addTicket($contact_id, $contact_name, $contact_email, $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $copied, $email_message_id, $automatic);
             }
         }
 
-        // 6. Unknown sender allowed?
+        // 6. Unknown sender allowed? A ticket with no client - a mail server's bounce never gets here
         if (!$email_processed && $config_ticket_email_parse_unknown_senders) {
+            $email_processed = addTicket(0, $from_name, $from_email, 0, $date, $subject, $message_body, $attachments, $original_message_file, $copied, $email_message_id, $automatic);
+        }
 
-            $bad_from_pattern = "/daemon|postmaster|bounce|mta/i"; //  Stop NDRs with bad subjects raising new tickets
-            if (!preg_match($bad_from_pattern, $from_email)) {
-                $email_processed = addTicket(0, $from_name, $from_email, 0, $date, $subject, $message_body, $attachments, $original_message_file, $copied, $email_message_id);
-
-            } else {
-
-                // Probably an NDR message without a ticket ref in the subject
-
-                $failed_recipient  = null;
-                $diagnostic_code   = null;
-                $status_code       = null;
-                $original_subject  = null;
-                $original_to       = null;
-
-                // ImapEngine: walk the parsed MIME parts to find DSN info
-                foreach ($message->parse()->getAllParts() as $part) {
-
-                    $ctype = strtolower((string)$part->getContentType());
-                    $body  = $part->getContent() ?? '';
-
-                    // 1. Delivery status block
-                    if (strpos($ctype, 'delivery-status') !== false) {
-
-                        if (preg_match('/Final-Recipient:\s*rfc822;\s*(.+)/i', $body, $m)) {
-                            $failed_recipient = escapeSql(trim($m[1]));
-                        }
-
-                        if (preg_match('/Diagnostic-Code:\s*(.+)/i', $body, $m)) {
-                            $diagnostic_code = escapeSql(trim($m[1]));
-                        }
-
-                        if (preg_match('/Status:\s*([0-9\.]+)/i', $body, $m)) {
-                            $status_code = escapeSql(trim($m[1]));
-                        }
-                    }
-
-                    // 2. Original message headers
-                    if (strpos($ctype, 'message/rfc822') !== false) {
-
-                        if (preg_match('/^To:\s*(.+)$/mi', $body, $m)) {
-                            $original_to = escapeSql(trim($m[1]));
-                        }
-
-                        if (preg_match('/^Subject:\s*(.+)$/mi', $body, $m)) {
-                            $original_subject = escapeSql(trim($m[1]));
-                        }
-                    }
-                }
-
-                // 3. Fallback: extract diagnostic from human-readable text/plain
-                if (!$diagnostic_code) {
-                    $text = $message->text() ?? '';
-
-                    // Exim puts diagnostics on an indented line
-                    if (preg_match('/\n\s{2,}(.+)/', $text, $m)) {
-                        $diagnostic_code = escapeSql(trim($m[1]));
-                    }
-                }
-
-                // Fallbacks
-                $failed_recipient = $failed_recipient ?: 'unknown recipient';
-                $diagnostic_code  = $diagnostic_code ?: 'unknown diagnostic code';
-                $status_code      = $status_code ?: 'unknown status code';
-                $original_subject = $original_subject ?: $subject;
-
-                appNotify(
-                    "Ticket",
-                    "Email parser: NDR - Message to $failed_recipient bounced. Subject: $original_subject Diagnostics: $status_code / $diagnostic_code - check ITFlow folder manually to see email",
-                    "",
-                    0
-                );
-
-                // The contacts with that address show "Email bounced" until mail comes from it again (functions/contact_bounce.php)
-                foreach (contactBounceMark(stripslashes($failed_recipient), stripslashes("$status_code - $diagnostic_code")) as $bounced_contact_id => [$bounced_name, $bounced_client_id]) {
-                    logAudit("Contact", "Edit", "Email parser: mail to " . escapeSql($bounced_name) . " bounced - marked on the contact", $bounced_client_id, $bounced_contact_id);
-                }
-
-                // If the original subject has a ticket, add the NDR there too
-                if ($bounced_ticket = ticketMailSubjectTicket(stripslashes($original_subject))) {
-
-                    // Craft a clean bounce message
-                    $reply_body = "Email delivery failed.\n".
-                        "Recipient: $failed_recipient\n".
-                        "Status: $status_code\n".
-                        "Diagnostic: $diagnostic_code\n";
-
-                    // No attachments
-                    addReply(
-                        $from_email,
-                        $date,
-                        $original_subject,
-                        $bounced_ticket['ticket_id'],
-                        $reply_body,
-                        []
-                    );
-
-                }
-
-                $email_processed = true;
-            }
+        // A new ticket whose subject is almost that of another's at the client, from someone else - linked as related
+        if ($similar_ticket_id && is_int($email_processed) && $email_processed > 0) {
+            linkSimilarTicket($email_processed, $similar_ticket_id);
         }
 
 

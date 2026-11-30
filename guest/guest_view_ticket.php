@@ -123,7 +123,7 @@ while ($row = mysqli_fetch_assoc($sql)) {
 
 // The conversation, oldest first
 $replies = mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply, ticket_reply_type, ticket_reply_created_at,
-        contact_name, contact_photo, user_id, user_name, user_avatar
+        " . ticketReplyAuthorSql() . ", contact_photo, user_id, user_name, user_avatar
     FROM ticket_replies
     LEFT JOIN users ON ticket_reply_type != 'Client' AND ticket_reply_by = user_id
     LEFT JOIN contacts ON ticket_reply_type = 'Client' AND ticket_reply_by = contact_id

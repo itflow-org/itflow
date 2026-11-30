@@ -298,5 +298,6 @@ function ticketMailRelayClientReply($ticket_id, $reply_id, $by, $author_email, a
         'recipients' => ticketReplyRecipientsPick($ticket_id, $recipients, false),
         'attachments' => filterEmailableAttachments($attachments)['send'],
         'answering' => $answering,
+        'auto' => 'generated',
     ]);
 }

@@ -7,7 +7,9 @@
  * questions in the same order, against the same records:
  *
  *   0. ITFlow's own email come back (emailOwnAddresses()) is skipped;
- *   1. an automatic reply (out of office) is skipped;
+ *   -  a mail server's bounce (ticketMailIsBounce() - here, by its address alone) is read as one,
+ *      whatever the settings - never a ticket;
+ *   1. an automatic reply (out of office) is a note on the ticket it answers, or set aside;
  *   -  an email answering one of a ticket's emails, by its In-Reply-To or
  *      References - a reply on that ticket, whatever its subject. An email
  *      typed in here has no such headers, so this says so and goes on;
@@ -16,12 +18,12 @@
  *      as whoever sent it is to the ticket (its contact or another of the
  *      client's, an agent, a watcher, or a stranger), or a closed one turned away;
  *   3. a subject almost the same as an open ticket of the sender's client from
- *      the last 7 days - a reply on that ticket;
+ *      the last 7 days - a reply on that ticket from its contact or a watcher, and
+ *      from anyone else at the client a new ticket linked to it as related;
  *   4. a contact's address - a new ticket for their client;
  *   5. an address at a client's domain - a new contact, and a ticket;
- *   6. anyone else - a ticket with no client when unknown senders are let in
- *      (a mail server's bounce is read as one instead), else left in the
- *      mailbox, flagged.
+ *   6. anyone else - a ticket with no client when unknown senders are let in,
+ *      else left in the mailbox, flagged.
  *
  * Kept in step with the parser by hand - change one, change the other.
  */
@@ -29,7 +31,8 @@
 /*
  * The steps it went through, each [question, answer], and where it ended up:
  * ['steps', 'outcome' => [icon, tone, title, text]]. $auto_reply is the email
- * saying it is an automatic reply (Auto-Submitted: auto-replied).
+ * saying it is an automatic reply (Auto-Submitted: auto-replied, and the others
+ * ticketMailAutomaticKind() reads).
  */
 function ticketMailTry($from_email, $subject, $auto_reply = false) {
     global $mysqli, $config_ticket_email_parse, $config_ticket_email_parse_unknown_senders, $config_ticket_prefix;
@@ -53,9 +56,23 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     }
     $steps[] = ['From one of ITFlow\'s own addresses?', 'No'];
 
+    // A mail server's bounce - here by its address, as an email typed in has no headers or report in it
+    if (ticketMailBounceSender($from_email)) {
+        $steps[] = ['A mail server saying an email couldn\'t be delivered?', 'Yes - from ' . $from_email];
+        return $end('fa-envelope-open-text', 'info', 'Read as a bounce',
+            'Never a ticket, and never answered - whatever the settings. The contacts with the address it failed for are marked Email bounced, the ticket the email was about gets a note, and agents get a notice. A notice that an email is only delayed is set aside.');
+    }
+    $steps[] = ['A mail server saying an email couldn\'t be delivered?', 'No'];
+
     if ($auto_reply) {
         $steps[] = ['An automatic reply?', 'Yes'];
-        return $end('fa-forward', 'secondary', 'Skipped', 'Out-of-office and other automatic replies are moved to the ITFlow folder without a ticket, so two systems can\'t answer each other forever. Agents get a notice.');
+        $answered = ticketMailSubjectTicket($subject);
+        if ($answered) {
+            return $end('fa-robot', 'secondary', 'An internal note on ' . $answered['reference'],
+                'Out-of-office and other automatic replies go on the ticket they answer as a note, to read - it isn\'t reopened, nothing is passed on, and nobody is answered, so two systems can\'t answer each other forever.');
+        }
+        return $end('fa-forward', 'secondary', 'Set aside',
+            'It answers no ticket, so it is moved to the ITFlow folder without one, and isn\'t answered.');
     }
     $steps[] = ['An automatic reply?', 'No'];
 
@@ -81,11 +98,12 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
         $domain_row = null;
     }
 
-    // 3. Almost the same subject as an open ticket of theirs from the last week
+    // 3. Almost the same subject as an open ticket of theirs from the last week - a reply from its contact or a watcher; from
+    // anyone else at the client, a ticket of its own linked to it
     $client_id = $contact ? intval($contact['contact_client_id']) : ($domain_row ? intval($domain_row['domain_client_id']) : 0);
     $similar = null;
     if (strlen(escapeSql($subject)) > 10 && $client_id) {
-        $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject FROM tickets WHERE ticket_client_id = $client_id AND ticket_resolved_at IS NULL
+        $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_contact_id FROM tickets WHERE ticket_client_id = $client_id AND ticket_resolved_at IS NULL
             AND ticket_created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)");
         while ($row = mysqli_fetch_assoc($sql)) {
             similar_text(strtolower(escapeSql($subject)), strtolower($row['ticket_subject']), $percent);
@@ -95,17 +113,25 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
             }
         }
     }
-    if ($similar && ($reply = ticketMailTryReply($from_email, intval($similar['ticket_id'])))) {
-        $steps[] = ['The same subject as an open ticket of theirs from the last week?', 'Yes - ' . ticketReference($similar)];
-        return ['steps' => $steps, 'outcome' => $reply];
+    $linked = '';
+    if ($similar) {
+        $theirs = ($contact && intval($contact['contact_id']) === intval($similar['ticket_contact_id']))
+            || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_watchers WHERE watcher_ticket_id = " . intval($similar['ticket_id']) . " AND watcher_email = '$from_sql' LIMIT 1"));
+        if ($theirs && ($reply = ticketMailTryReply($from_email, intval($similar['ticket_id'])))) {
+            $steps[] = ['The same subject as an open ticket of theirs from the last week?', 'Yes - ' . ticketReference($similar)];
+            return ['steps' => $steps, 'outcome' => $reply];
+        }
+        $steps[] = ['The same subject as an open ticket of theirs from the last week?', 'Yes - ' . ticketReference($similar) . ', but someone else\'s, so it carries on'];
+        $linked = ' It is linked to ' . ticketReference($similar) . ' as related, as its subject is almost the same, in case it is the same thing.';
+    } else {
+        $steps[] = ['The same subject as an open ticket of theirs from the last week?', $client_id ? 'No' : 'No - they aren\'t a client\'s'];
     }
-    $steps[] = ['The same subject as an open ticket of theirs from the last week?', $client_id ? 'No' : 'No - they aren\'t a client\'s'];
 
     // 4. A contact
     if ($contact) {
         $steps[] = ['A contact\'s address?', 'Yes - ' . $contact['contact_name'] . ($contact['client_name'] !== null ? ', ' . $contact['client_name'] : '')];
         return ['steps' => $steps, 'outcome' => ['fa-plus-circle', 'success', 'A new ticket for ' . ($contact['client_name'] ?? 'no client'),
-            'From ' . $contact['contact_name'] . ', with the subject as its subject and the email as its details. ' . ticketMailTryNoReply($from_email)]];
+            'From ' . $contact['contact_name'] . ', with the subject as its subject and the email as its details. ' . ticketMailTryNoReply($from_email) . $linked]];
     }
     $steps[] = ['A contact\'s address?', 'No'];
 
@@ -113,7 +139,7 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     if ($domain_row) {
         $steps[] = ['At a client\'s domain?', 'Yes - ' . $domain . ', ' . $domain_row['client_name']];
         return ['steps' => $steps, 'outcome' => ['fa-plus-circle', 'success', 'A new contact and ticket for ' . $domain_row['client_name'],
-            'The sender is added as a contact of ' . $domain_row['client_name'] . ' with the name in their email, and the ticket is theirs. ' . ticketMailTryNoReply($from_email)]];
+            'The sender is added as a contact of ' . $domain_row['client_name'] . ' with the name in their email, and the ticket is theirs. ' . ticketMailTryNoReply($from_email) . $linked]];
     }
     $steps[] = ['At a client\'s domain?', $domain !== '' ? 'No - no client has ' . $domain : 'No'];
 
@@ -124,10 +150,6 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
             'Unread and flagged for someone to look at. Turn on Tickets from unknown senders to make them tickets with no client.']];
     }
     $steps[] = ['Tickets from unknown senders?', 'On'];
-    if (preg_match('/daemon|postmaster|bounce|mta/i', $from_email)) {
-        return ['steps' => $steps, 'outcome' => ['fa-envelope-open-text', 'info', 'Read as a bounce',
-            'From a mail server, so it is read as a message that couldn\'t be delivered: agents get a notice, the contacts with the address it bounced from are marked, and a ticket number in the original subject gets the bounce as a note. No ticket is made.']];
-    }
     return ['steps' => $steps, 'outcome' => ['fa-plus-circle', 'success', 'A new ticket with no client',
         'Open for an agent to give it a client. The sender is added as a watcher, so replies reach them. ' . ticketMailTryNoReply($from_email)]];
 }
@@ -147,11 +169,15 @@ function ticketMailTryReply($from_email, $ticket_id) {
     }
     $reference = ticketReference($ticket);
     $on = $reference . ' - ' . $ticket['ticket_subject'] . ($ticket['client_name'] !== null ? ' (' . $ticket['client_name'] . ')' : '');
-    if (intval($ticket['ticket_status']) === 5) {
-        return ['fa-ban', 'warning', "Not added - $reference is closed",
-            'Closed tickets aren\'t reopened by email. Agents get a notice to look at it in the mailbox' . (preg_match('/daemon|postmaster|bounce|mta/i', $from_email) ? '' : ', and the sender is told and how to raise a new one') . '.'];
-    }
     $client_id = intval($ticket['ticket_client_id']);
+    $known = (strtolower((string) $ticket['contact_email']) === $from_email && $from_email !== '')
+        || ($client_id && mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM contacts WHERE contact_email = '$from_sql' AND contact_client_id = $client_id AND contact_archived_at IS NULL LIMIT 1")))
+        || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_watchers WHERE watcher_ticket_id = " . intval($ticket['ticket_id']) . " AND watcher_email = '$from_sql' LIMIT 1"));
+    if (intval($ticket['ticket_status']) === TICKET_STATUS_CLOSED) {
+        return ['fa-ban', 'warning', "A note on $reference - it is closed",
+            'Closed tickets aren\'t reopened by email: it is kept on the ticket as an internal note, and agents get a notice'
+            . ($known ? '. The sender is told it is closed, and how to raise a new ticket.' : '. The sender isn\'t a contact or watcher, so nobody is told - a guessed number would tell them its subject.')];
+    }
     $reopens = ticketMailTryReopens($ticket['ticket_status']);
     if (strtolower((string) $ticket['contact_email']) === $from_email && $from_email !== '') {
         return ['fa-reply', 'success', "A reply on $on", 'From its contact, ' . $ticket['contact_name'] . ', as the client\'s reply. ' . $reopens];
@@ -166,7 +192,7 @@ function ticketMailTryReply($from_email, $ticket_id) {
     }
     $watcher = mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_watchers WHERE watcher_ticket_id = " . intval($ticket['ticket_id']) . " AND watcher_email = '$from_sql' LIMIT 1"));
     if ($watcher) {
-        return ['fa-sticky-note', 'info', "An internal note on $on", 'From one of its watchers, marked as not from its contact. ' . $reopens];
+        return ['fa-reply', 'success', "A reply on $on", 'From one of its watchers, as the client\'s reply. ' . $reopens];
     }
     return ['fa-user-secret', 'warning', "An internal note on $on, with a warning",
         'From someone who isn\'t a contact, a watcher or an agent - anyone can put a ticket number in a subject - so it is kept as a note marked as from a stranger, the ticket isn\'t reopened, and its attachments aren\'t added.'];
