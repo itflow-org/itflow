@@ -77,6 +77,8 @@ echo settingsPageStart('ticket');
                 <?= settingsSectionStart('text', 'Text to ticket', 'A text to your number from one of your contacts becomes a ticket, and a text on a ticket goes on it - texts from anyone else, verification codes and spam wait in Texts instead. Texting is set up in <a href="text_messaging.php">Text Messaging</a>.') ?>
                     <?php if (!smsProvider()) { ?>
                         <div class="alert alert-light border py-2 small" data-ticket-no-texting><i class="fas fa-info-circle me-2"></i>Texting isn't set up yet, so no texts come in.</div>
+                    <?php } elseif (smsReceiveOnly()) { ?>
+                        <div class="alert alert-light border py-2 small" data-ticket-no-texting="receive-only"><i class="fas fa-info-circle me-2"></i>Texting is set to Receive only - texts come in as below, but nothing is texted back: not the ticket number, and no answer to STOP, START or HELP.</div>
                     <?php } ?>
                     <?= settingsSwitch('config_ticket_sms_parse', intval($sms_settings['config_ticket_sms_parse']), ['help' => 'Off, every text waits in Texts for an agent - STOP, START and HELP are still answered.']) ?>
                     <div data-settings-depends-on="config_ticket_sms_parse">

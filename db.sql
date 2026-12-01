@@ -4482,6 +4482,7 @@ CREATE TABLE `sms_providers` (
   `sms_provider_number` varchar(20) NOT NULL DEFAULT '',
   `sms_provider_inbound_key` varchar(64) NOT NULL DEFAULT '',
   `sms_provider_active` tinyint(1) NOT NULL DEFAULT 1,
+  `sms_provider_send` tinyint(1) NOT NULL DEFAULT 1,
   `sms_provider_last_inbound_at` datetime DEFAULT NULL,
   `sms_provider_created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `sms_provider_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
