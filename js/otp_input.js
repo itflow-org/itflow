@@ -167,6 +167,41 @@
 
     window.itflowOtp = init;
 
+    // A form its code sends goes once: Enter after the sixth digit, out of habit - or a password
+    // manager or phone keyboard submitting too - would send it again before the first answer is
+    // back, and the second copy finds the code already used. Free again when the page comes back
+    // from the browser's history, or after a while in case the first was stopped. The sign-in page
+    // does this for all of its forms (js/login_prevent_resubmit.js)
+    function sendsItself(form) {
+        return form instanceof HTMLFormElement && form.querySelector('input[data-otp-submit]') !== null;
+    }
+
+    document.addEventListener('submit', function (e) {
+        if (e.target.dataset.sending && sendsItself(e.target)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }
+    }, true);
+
+    window.addEventListener('submit', function (e) {
+        const form = e.target;
+        if (e.defaultPrevented || !sendsItself(form)) {
+            return;
+        }
+        form.dataset.sending = '1';
+        setTimeout(function () {
+            delete form.dataset.sending;
+        }, 10000);
+    });
+
+    window.addEventListener('pageshow', function (e) {
+        if (e.persisted) {
+            document.querySelectorAll('form[data-sending]').forEach(function (form) {
+                delete form.dataset.sending;
+            });
+        }
+    });
+
     // A window with a code to type - straight into the first box
     document.addEventListener('shown.bs.modal', function (e) {
         const input = e.target.querySelector('input[data-otp][autofocus]');
