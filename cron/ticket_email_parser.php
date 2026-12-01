@@ -602,6 +602,38 @@ function addReplyAgentToClient($ticket_id, $reply_id, $user_id, array $to_client
     triggerCustomAction('reply_reply_agent_public', $ticket_id);
 }
 
+/*
+ * An email the parser couldn't take - kept for agents to sort (mailUnprocessedKeep(), functions/mail_unprocessed.php), $why
+ * it wasn't, and moved to the ITFlow folder ($folder) like the rest. One kept already - an agent's ask that couldn't be
+ * done - waits again, saying why. When it can't be kept - before the 4.3.2 update, or the copy can't be written - it is
+ * left flagged and unread in the mailbox, as it always was.
+ */
+function mailUnprocessedLeave($message, $why, $folder) {
+    $raw = (string) $message;
+    $from = $message->from();
+    $text = trim(preg_replace('/\s+/', ' ', (string) ($message->text() ?: strip_tags((string) $message->html()))));
+    $date = $message->date();
+    $meta = [
+        'message_id' => ticketMailIdClean((string) $message->messageId()),
+        'from_email' => (string) ($from?->email() ?? ''),
+        'from_name' => (string) ($from?->name() ?? ''),
+        'subject' => (string) ($message->subject() ?? ''),
+        'received_at' => $date ? $date->setTimezone(date_default_timezone_get())->format('Y-m-d H:i:s') : '',
+        'preview' => mb_substr($text, 0, 300),
+    ];
+    if ($message instanceof MailUnprocessedMessage) {
+        mailUnprocessedKeep($raw, $meta, $why, $message->uid());
+        return;
+    }
+    if (mailUnprocessedKeep($raw, $meta, $why)) {
+        $message->markSeen();
+        $message->move($folder);
+        return;
+    }
+    $message->markFlagged();
+    $message->unmarkSeen();
+}
+
 /** ------------------------------------------------------------------
  * OAuth helpers + provider guard
  * ------------------------------------------------------------------ */
@@ -921,6 +953,18 @@ if (count($messages) < $max_emails_per_run) {
     }
 }
 
+// The email kept for agents to sort that one asked about (Tickets > Unprocessed Email, functions/mail_unprocessed.php) - made
+// a ticket, added to one or tried again, taken from its copy as an email in the mailbox is
+require_once "../functions/mail_unprocessed_message.php";
+foreach (mailUnprocessedAsked(20) as $asked_row) {
+    $asked_path = mailUnprocessedPath($asked_row['email_unprocessed_file']);
+    if ($asked_path === '' || !is_file($asked_path)) {
+        mailUnprocessedKeep('', [], 'Its copy is missing, so it can\'t be taken - it is in the mailbox\'s ITFlow folder', $asked_row['email_unprocessed_id']);
+        continue;
+    }
+    $messages[] = new MailUnprocessedMessage($asked_row, (string) file_get_contents($asked_path));
+}
+
 // ITFlow's own addresses - mail from one of them is its own come back (emailOwnAddresses())
 $own_addresses = emailOwnAddresses();
 
@@ -1003,6 +1047,9 @@ foreach ($messages as $message) {
         if ($email_message_id !== '' && ($seen_ticket_id = ticketMailIdTicket($email_message_id))) {
             logApp("Cron-Email-Parser", "info", "Email parser skipped a second copy of an email from $from_email ($subject) - it is on ticket ID $seen_ticket_id already");
             $processed_count++;
+            if ($message instanceof MailUnprocessedMessage) {
+                $message->ticket_id = intval($seen_ticket_id);
+            }
             $message->markSeen();
             $message->move($targetFolderPath);
             continue;
@@ -1084,21 +1131,66 @@ foreach ($messages as $message) {
 
         $email['dropped'] = $dropped;
 
+        // What an agent asked for an email kept for them (Tickets > Unprocessed Email) - a ticket, or a reply on one - is all that
+        // is done with it. Tried again, it goes the usual way. One that can't be done waits again, saying why ($asked_failed)
+        $asked = $message instanceof MailUnprocessedMessage ? $message->asked() : '';
+        $asked_only = in_array($asked, ['reply', 'ticket'], true);
+        $asked_failed = '';
+        if ($asked === 'reply') {
+            $asked_ticket = ticketRow(intval($message->row['email_unprocessed_action_ticket_id']));
+            if (!$asked_ticket) {
+                $asked_failed = 'The ticket it was to go on is gone';
+            } else {
+                $asked_from = $answer ? stripslashes($answer['email']) : stripslashes($from_email);
+                // The sender made a CC, so it is their reply - else a note from someone who isn't on the ticket
+                if (intval($message->row['email_unprocessed_action_add']) && filter_var($asked_from, FILTER_VALIDATE_EMAIL)) {
+                    ticketAddCcs(intval($asked_ticket['ticket_id']), [$asked_from]);
+                }
+                $email_processed = addReply($answer ? $answer['email'] : $from_email, $date, $subject, intval($asked_ticket['ticket_id']), $message_body, $attachments, $original_message_file, $email);
+                $message->ticket_id = intval($asked_ticket['ticket_id']);
+            }
+        } elseif ($asked === 'ticket') {
+            $asked_client_id = intval($message->row['email_unprocessed_action_client_id']);
+            $asked_contact = intval($message->row['email_unprocessed_action_contact_id'])
+                ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_email, contact_client_id FROM contacts WHERE contact_id = " . intval($message->row['email_unprocessed_action_contact_id']) . " AND contact_archived_at IS NULL"))
+                : null;
+            $asked_name = $answer ? $answer['name'] : $from_name;
+            $asked_email = $answer ? $answer['email'] : $from_email;
+            if ($asked_client_id && !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $asked_client_id AND client_archived_at IS NULL"))) {
+                $asked_failed = 'The client it was to go to is gone, or archived';
+            } elseif ($asked_contact) {
+                $email_processed = addTicket(intval($asked_contact['contact_id']), escapeSql($asked_contact['contact_name']), escapeSql($asked_contact['contact_email']), intval($asked_contact['contact_client_id']),
+                    $date, $subject, $message_body, $attachments, $original_message_file, $email);
+            } elseif ($asked_client_id && intval($message->row['email_unprocessed_action_add']) && stripslashes($asked_email) !== '') {
+                // The sender made a contact at the client first - their name cut to the column's 200 characters, escaped once
+                $new_contact_name = mysqli_real_escape_string($mysqli, rtrim(mb_substr(stripslashes($asked_name === 'Unknown' ? $asked_email : $asked_name), 0, 200)));
+                mysqli_query($mysqli, "INSERT INTO contacts SET contact_name = '$new_contact_name', contact_email = '" . mysqli_real_escape_string($mysqli, mb_substr(stripslashes($asked_email), 0, 200)) . "',
+                    contact_notes = 'Added from Unprocessed Email.', contact_client_id = $asked_client_id");
+                $new_contact_id = intval(mysqli_insert_id($mysqli));
+                logAudit("Contact", "Create", "Email parser: created contact $new_contact_name from an unprocessed email", $asked_client_id, $new_contact_id);
+                triggerCustomAction('contact_create', $new_contact_id);
+                $email_processed = addTicket($new_contact_id, $new_contact_name, mysqli_real_escape_string($mysqli, mb_substr(stripslashes($asked_email), 0, 200)), $asked_client_id,
+                    $date, $subject, $message_body, $attachments, $original_message_file, $email);
+            } else {
+                $email_processed = addTicket(0, $asked_name, $asked_email, $asked_client_id, $date, $subject, $message_body, $attachments, $original_message_file, $email);
+            }
+        }
+
         // 1. A reply in a ticket's conversation - it answers one of the emails on the ticket, by its In-Reply-To or
         // References - whatever its subject says (functions/ticket_mail_thread.php)
-        $thread_ticket_id = ticketMailHeaderTicket($in_reply_to, $references);
+        $thread_ticket_id = !in_array($asked, ['reply', 'ticket'], true) ? ticketMailHeaderTicket($in_reply_to, $references) : 0;
         if ($thread_ticket_id) {
             $email['threaded'] = true;
             $email_processed = addReply($from_email, $date, $subject, $thread_ticket_id, $message_body, $attachments, $original_message_file, $email);
         }
 
         // 2. Reply to existing ticket with the number in subject - with the prefix that ticket was given
-        if (!$email_processed && ($subject_ticket = ticketMailSubjectTicket(stripslashes($subject)))) {
+        if (!$email_processed && !$asked_only && ($subject_ticket = ticketMailSubjectTicket(stripslashes($subject)))) {
             $email_processed = addReply($from_email, $date, $subject, $subject_ticket['ticket_id'], $message_body, $attachments, $original_message_file, $email);
         }
 
         // An automatic reply - an out-of-office - that answers no ticket is set aside: it isn't a ticket, and isn't answered
-        if (!$email_processed && $automatic === 'auto-reply') {
+        if (!$email_processed && !$asked_only && $automatic === 'auto-reply') {
             logApp("Cron-Email-Parser", "info", "Email parser set aside an automatic reply from $from_email ($subject) - it answers no ticket");
             $email_processed = true;
         }
@@ -1116,7 +1208,7 @@ foreach ($messages as $message) {
             $domain_row = $domain_row && strcasecmp($from_domain, $domain_row['domain_name']) === 0 ? $domain_row : null;
         }
         $similar_ticket_id = 0;
-        if (!$email_processed && strlen(trim($subject)) > 10) {
+        if (!$email_processed && !$asked_only && strlen(trim($subject)) > 10) {
             $contact_id = $contact_row && !$answer ? intval($contact_row['contact_id']) : 0;
             $client_id  = $contact_row ? intval($contact_row['contact_client_id']) : intval($domain_row['domain_client_id'] ?? 0);
             $from_email_esc = mysqli_real_escape_string($mysqli, $from_email);
@@ -1153,7 +1245,7 @@ foreach ($messages as $message) {
 
         // 4. A known, registered contact? A website form sent as one - an address made a contact before - is for that
         // contact's client, from its visitor
-        if (!$email_processed && $contact_row) {
+        if (!$email_processed && !$asked_only && $contact_row) {
             $client_id = intval($contact_row['contact_client_id']);
             if ($answer) {
                 $email_processed = addTicket(0, $answer['name'], $answer['email'], $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $email);
@@ -1167,7 +1259,7 @@ foreach ($messages as $message) {
 
         // 5. A known domain? Not a forged one: anyone could make themselves a client's contact by saying they are from its domain.
         // A website form's is the client's ticket, from its visitor - the site isn't made a contact
-        if (!$email_processed && $domain_row && mb_strlen($from_raw) <= 200 && $forged === '') {
+        if (!$email_processed && !$asked_only && $domain_row && mb_strlen($from_raw) <= 200 && $forged === '') {
             $client_id = intval($domain_row['domain_client_id']);
             if ($answer) {
                 $email_processed = addTicket(0, $answer['name'], $answer['email'], $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $email);
@@ -1188,7 +1280,7 @@ foreach ($messages as $message) {
 
         // 6. Unknown sender allowed? A ticket with no client - a mail server's bounce never gets here. A website form's from its
         // visitor; one with no sender address from nobody, answered by nobody
-        if (!$email_processed && $config_ticket_email_parse_unknown_senders) {
+        if (!$email_processed && !$asked_only && $config_ticket_email_parse_unknown_senders) {
             $email_processed = $answer
                 ? addTicket(0, $answer['name'], $answer['email'], 0, $date, $subject, $message_body, $attachments, $original_message_file, $email)
                 : addTicket(0, $from_name, $from_email, 0, $date, $subject, $message_body, $attachments, $original_message_file, $email);
@@ -1203,6 +1295,10 @@ foreach ($messages as $message) {
         // Flag/move based on processing result
         if ($email_processed) {
             $processed_count++; // increment first so a move failure doesn't hide the success
+            // One an agent asked about is sorted - on the ticket it went on
+            if ($message instanceof MailUnprocessedMessage) {
+                $message->ticket_id = intval(($email_message_id !== '' ? ticketMailIdTicket($email_message_id) : 0) ?: (is_int($email_processed) ? $email_processed : $message->ticket_id));
+            }
             try {
                 $message->markSeen();
                 // Move to the top-level "ITFlow" folder
@@ -1219,22 +1315,28 @@ foreach ($messages as $message) {
                 );
             }
         } else {
+            // Not taken - kept for agents to sort (Tickets > Unprocessed Email), and out of the inbox like the rest
             $unprocessed_count++;
-            try {
-                $message->markFlagged();
-                $message->unmarkSeen();
-            } catch (\Throwable $e) {
-                logApp("Cron-Email-Parser", "warning", "Flag update failed: ".$e->getMessage());
+            if ($asked_failed !== '') {
+                $why = $asked_failed;
+            } elseif ($asked_only) {
+                $why = 'It couldn\'t be ' . ($asked === 'reply' ? 'added to the ticket' : 'made a ticket') . ' - try again, or pick something else';
+            } elseif ($config_ticket_email_parse_unknown_senders || $contact_row) {
+                $why = 'It couldn\'t be made a ticket';
+            } elseif ($domain_row && $forged !== '') {
+                $why = "Its sender checks failed - $forged - so it isn't taken as from the client whose domain it is from";
+            } else {
+                $why = 'From someone who isn\'t a contact, at a domain no client has';
             }
+            mailUnprocessedLeave($message, $why, $targetFolderPath);
         }
 
     } catch (\Throwable $e) {
-        // One bad message must not kill the whole run - flag it for manual attention and continue
+        // One bad message must not kill the whole run - kept for agents to sort, saying why, and on with the next
         $unprocessed_count++;
         logApp("Cron-Email-Parser", "warning", "Email parser failed to process message UID " . $message->uid() . ": " . $e->getMessage());
         try {
-            $message->markFlagged();
-            $message->unmarkSeen();
+            mailUnprocessedLeave($message, 'It couldn\'t be taken: ' . $e->getMessage(), $targetFolderPath);
         } catch (\Throwable $e2) {
             // ignore
         }
@@ -1262,8 +1364,9 @@ $execution_time = $script_end_time - $script_start_time;
 $execution_time_formatted = number_format($execution_time, 2);
 
 // What the run did, for whoever runs it by hand - not App Logs, where it was an entry a minute
-// while mail came in. Each email processed is a ticket or a reply; one that isn't is left
-// flagged and unread in the inbox, and one that failed outright was logged above
+// while mail came in. Each email processed is a ticket or a reply; one that isn't is kept for agents to sort
+// (Tickets > Unprocessed Email) - or left flagged and unread in the inbox before the 4.3.2 update - and one that failed
+// outright was logged above
 echo "Processed Emails: $processed_count\n";
 echo "Unprocessed Emails: $unprocessed_count\n";
 echo "Took $execution_time_formatted seconds\n";

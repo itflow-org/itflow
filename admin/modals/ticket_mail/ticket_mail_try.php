@@ -42,7 +42,7 @@ ob_start();
 </div>
 <form autocomplete="off" id="ticketMailTryForm">
     <div class="modal-body">
-        <p class="small text-body-secondary">What the support mailbox would do with an email - a reply on a ticket, a new ticket and for whom, or left in the mailbox - and why. Nothing is made or sent.</p>
+        <p class="small text-body-secondary">What the support mailbox would do with an email - a reply on a ticket, a new ticket and for whom, or kept for your team to sort - and why. Nothing is made or sent.</p>
         <div class="mb-3">
             <label class="form-label">From <strong class="text-danger">*</strong></label>
             <div class="input-group">
