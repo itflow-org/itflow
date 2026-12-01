@@ -107,7 +107,7 @@ echo settingsPageStart('ticket');
             <?php } ?>
 
             <?= settingsSectionStart('time', 'Time and billing', 'How time on a ticket starts, and whether it bills.') ?>
-                <?= settingsSwitch('config_ticket_timer_autostart', $config_ticket_timer_autostart, ['help' => 'The timer runs from opening a ticket, rather than from pressing start.']) ?>
+                <?= settingsSwitch('config_ticket_timer_autostart', $config_ticket_timer_autostart, ['help' => 'The timer runs from opening a ticket, rather than from pressing start. A reply or note puts the time on it and stops the timer - press start to time more, and it starts again the next time the ticket is opened.']) ?>
                 <?php if ($config_module_enable_accounting) { ?>
                     <?= settingsSwitch('config_ticket_default_billable', $config_ticket_default_billable, ['help' => 'A new ticket starts billable - each can be changed. How the time is billed is in <a href="settings_invoice.php#billing-time">Invoices and billing</a>.']) ?>
                 <?php } ?>
