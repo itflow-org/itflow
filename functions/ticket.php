@@ -1053,20 +1053,26 @@ function ticketReplyEmailStates(array $rows) {
         return array_map(function ($state) { $state['to'] = array_values($state['to']); return $state; }, $states);
     }
     $sql = mysqli_query($mysqli, "SELECT email_ticket_reply_id, email_recipient, email_recipient_name, " . (ticketMailThreadReady() ? 'email_cc' : "'' AS email_cc") . ",
-            email_status, email_attempts, email_queued_at, email_failed_at, email_sent_at, email_error
+            email_status, email_attempts, email_queued_at, email_failed_at, email_sent_at, email_error" . mailQueueBounceColumns() . "
         FROM email_queue WHERE email_ticket_reply_id IN (" . implode(',', array_keys($states)) . ") ORDER BY email_id");
     while ($sql && ($email = mysqli_fetch_assoc($sql))) {
         $reply_id = intval($email['email_ticket_reply_id']);
         $state = mailQueueState($email);
+        // Bounced for some on it - the rest got it (mailQueueBounced())
+        $got_it = $state['key'] === 'bounced' ? mailQueueState(['email_bounced_at' => null] + $email) : $state;
         // Those copied in went, or didn't, with it
         $people = array_merge([['email' => (string) $email['email_recipient'], 'name' => (string) $email['email_recipient_name'] !== (string) $email['email_recipient'] ? (string) $email['email_recipient_name'] : '']],
             mailQueueCc($email['email_cc']));
         foreach ($people as $person) {
             $address = strtolower($person['email']);
+            $person_state = $state;
+            if ($state['key'] === 'bounced') {
+                $person_state = array_key_exists($address, $state['bounce']) ? ['error' => mailQueueErrorText($state['bounce'][$address])] + $state : $got_it;
+            }
             $states[$reply_id]['to'][$address] = [
                 'email' => $person['email'],
                 'name' => $states[$reply_id]['to'][$address]['name'] ?? $person['name'],
-                'state' => $state,
+                'state' => $person_state,
             ];
         }
     }
@@ -1076,6 +1082,8 @@ function ticketReplyEmailStates(array $rows) {
             $key = 'gone';
         } elseif (in_array('failed', $keys, true)) {
             $key = 'failed';
+        } elseif (in_array('bounced', $keys, true)) {
+            $key = 'bounced';
         } elseif (array_intersect(['waiting', 'sending', 'retrying'], $keys)) {
             $key = 'waiting';
         } elseif (!in_array('sent', $keys, true)) {
@@ -1846,6 +1854,9 @@ function ticketReplyEmailHtml($reply_id, array $state, $queue_url = '') {
     $failed = count(array_filter($to, function ($recipient) {
         return ($recipient['state']['key'] ?? '') === 'failed';
     }));
+    $bounced = count(array_filter($to, function ($recipient) {
+        return ($recipient['state']['key'] ?? '') === 'bounced';
+    }));
     switch ($state['key'] ?? 'gone') {
         case 'sent':
             [$icon, $text, $title] = ['fa-check text-success', "Emailed to $first", 'Sent'];
@@ -1859,6 +1870,10 @@ function ticketReplyEmailHtml($reply_id, array $state, $queue_url = '') {
             break;
         case 'cancelled':
             [$icon, $text, $title] = ['fa-ban', "Email to $first cancelled", 'Cancelled'];
+            break;
+        case 'bounced':
+            [$icon, $text, $title] = ['fa-reply text-danger', $bounced === count($to) ? "<span class=\"text-danger\">Email to $first bounced</span>"
+                : "Emailed to $first <span class=\"text-danger\">&middot; $bounced bounced</span>", 'Bounced'];
             break;
         default:
             [$icon, $text, $title] = ['fa-paper-plane', "Emailed to $first", ''];

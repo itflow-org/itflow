@@ -9,6 +9,7 @@
  *   0. ITFlow's own email come back (emailOwnAddresses()) is skipped;
  *   -  a mail server's bounce (ticketMailIsBounce() - here, by its address alone) is read as one,
  *      whatever the settings - never a ticket;
+ *   -  an ignored sender (mailIgnoreFind(), functions/mail_ignore.php) is set aside;
  *   1. an automatic reply (out of office) is a note on the ticket it answers, or set aside;
  *   -  an email answering one of a ticket's emails, by its In-Reply-To or
  *      References - a reply on that ticket, whatever its subject. An email
@@ -65,6 +66,17 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
             'Never a ticket, and never answered - whatever the settings. The contacts with the address it failed for are marked Email bounced, the ticket the email was about gets a note, and the agent it is assigned to gets a notice - the admins, when nobody has it. A notice that an email is only delayed is set aside.');
     }
     $steps[] = ['A mail server saying an email couldn\'t be delivered?', 'No'];
+
+    // An ignored sender (Admin > Ignored Senders, functions/mail_ignore.php)
+    if (mailIgnoreReady()) {
+        $ignored = mailIgnoreFind($from_email);
+        if ($ignored) {
+            $steps[] = ['An ignored sender?', 'Yes - ' . $ignored['ignored_sender_match']];
+            return $end('fa-eye-slash', 'secondary', 'Set aside - an ignored sender',
+                'No ticket, no reply on one and no answer - it is moved to the ITFlow folder. Admin > Ignored Senders has the rule.');
+        }
+        $steps[] = ['An ignored sender?', 'No'];
+    }
 
     if ($auto_reply) {
         $steps[] = ['An automatic reply?', 'Yes'];

@@ -868,6 +868,12 @@ function addToMailQueue($data) {
             $thread_sql = (!empty($email['cc']) ? ", email_cc = '" . mysqli_real_escape_string($mysqli, json_encode(array_values((array) $email['cc']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . "'" : '')
                 . (!empty($email['headers']) ? ", email_headers = '" . mysqli_real_escape_string($mysqli, json_encode((array) $email['headers'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . "'" : '');
         }
+        // Its Message-ID, for a bounce to find it by, and what a billing email is about - once the 4.3.5 update has made the columns
+        if (mailQueueBounceReady()) {
+            $message_id = trim((string) (((array) ($email['headers'] ?? []))['Message-ID'] ?? ''), "<> \t");
+            $thread_sql .= ($message_id !== '' && strlen($message_id) <= 255 ? ", email_message_id = '" . mysqli_real_escape_string($mysqli, $message_id) . "'" : '')
+                . (!empty($email['about']) && preg_match('/^(invoice|quote):\d+$/', (string) $email['about']) ? ", email_about = '" . $email['about'] . "'" : '');
+        }
 
         $error = '';
         try {

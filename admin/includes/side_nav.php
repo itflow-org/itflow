@@ -103,6 +103,14 @@
                         </a>
                     </li>
                 <?php } ?>
+                <?php if ($config_module_enable_ticketing && mailIgnoreReady()) { ?>
+                    <li class="nav-item">
+                        <a href="/admin/email_ignored_senders.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'email_ignored_senders.php' ? 'active' : '') ?>">
+                            <i class="nav-icon fas fa-eye-slash"></i>
+                            <p>Ignored Senders</p>
+                        </a>
+                    </li>
+                <?php } ?>
                 <li class="nav-item">
                     <a href="/admin/agent_banners.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'agent_banners.php' ? 'active' : '') ?>">
                         <i class="nav-icon fas fa-bullhorn"></i>

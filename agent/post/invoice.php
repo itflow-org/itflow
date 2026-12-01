@@ -368,7 +368,7 @@ if (isset($_POST['email_invoice'])) {
     if ($kind === 'reminder' && $email['kind'] !== 'Payment reminder') {
         enforceUserPermission('module_sales', 2);
     }
-    $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach]);
+    $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach, 'about' => 'invoice:' . intval($invoice['invoice_id'])]);
     $reminder = $kind === 'reminder' && $email['kind'] === 'Payment reminder';
     // Texted with its link too, to those of them who agreed to texts (functions/sms.php)
     $texted = smsInvoiceNotify($invoice, $reminder ? 'reminder' : 'invoice', $recipients);

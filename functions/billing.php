@@ -2558,7 +2558,7 @@ function recurringInvoiceGenerate($recurring_invoice_id, $by = 'Cron', $early = 
             if (billingReminderRules()['attach_pdf'] && ($file = billingEmailPdf(billingPdf('invoice', $invoice)))) {
                 $attach[] = $file;
             }
-            $sent_to = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach]);
+            $sent_to = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach, 'about' => 'invoice:' . intval($invoice['invoice_id'])]);
         }
         if ($sent_to) {
             mysqli_query($mysqli, "UPDATE invoices SET invoice_status = 'Sent' WHERE invoice_id = $invoice_id");
@@ -2783,7 +2783,7 @@ function billingInvoiceIssue($invoice_id, $by) {
         if (billingReminderRules()['attach_pdf'] && ($file = billingEmailPdf(billingPdf('invoice', $invoice)))) {
             $attach[] = $file;
         }
-        $sent_to = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach]);
+        $sent_to = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach, 'about' => 'invoice:' . intval($invoice['invoice_id'])]);
     }
     mysqli_query($mysqli, "UPDATE invoices SET invoice_status = 'Sent' WHERE invoice_id = $invoice_id AND invoice_status = 'Draft'");
     // Texted with its link too, to those emailed who agreed to texts (functions/sms.php)

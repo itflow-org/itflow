@@ -15,7 +15,7 @@ require_once '../../includes/modal_header.php';
 
 $email_id = intval($_GET['id'] ?? 0);
 $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT email_id, email_status, email_attempts, email_from, email_from_name, email_recipient, email_recipient_name, " . (ticketMailThreadReady() ? 'email_cc' : "'' AS email_cc") . ",
-    email_subject, email_content, email_content = '' AS email_cleared, email_cal_str, email_attachments, email_queued_at, email_failed_at, email_sent_at, " . mailQueueErrorColumn() . "
+    email_subject, email_content, email_content = '' AS email_cleared, email_cal_str, email_attachments, email_queued_at, email_failed_at, email_sent_at, " . mailQueueErrorColumn() . mailQueueBounceColumns() . "
     FROM email_queue WHERE email_id = $email_id LIMIT 1"));
 
 ob_start();
@@ -75,11 +75,11 @@ if (!$row) { ?>
         </div>
 
         <?php if ($state['error'] !== '') { ?>
-            <div class="alert <?= $state['key'] === 'cancelled' ? 'alert-secondary' : ($state['key'] === 'failed' ? 'alert-danger' : 'alert-warning') ?> py-2" data-email-error>
+            <div class="alert <?= $state['key'] === 'cancelled' ? 'alert-secondary' : (in_array($state['key'], ['failed', 'bounced'], true) ? 'alert-danger' : 'alert-warning') ?> py-2" data-email-error>
                 <?php if ($state['key'] === 'cancelled') { ?>
                     <i class="fas fa-fw fa-ban me-1"></i><?= escapeHtml($state['error']) ?>
                 <?php } else { ?>
-                    <div class="small fw-semibold mb-1"><i class="fas fa-fw fa-exclamation-triangle me-1"></i>Why it failed</div>
+                    <div class="small fw-semibold mb-1"><i class="fas fa-fw fa-exclamation-triangle me-1"></i><?= $state['key'] === 'bounced' ? 'It went, but came back - the mail server said' : 'Why it failed' ?></div>
                     <div class="small text-break font-monospace"><?= escapeHtml($state['error']) ?></div>
                 <?php } ?>
             </div>

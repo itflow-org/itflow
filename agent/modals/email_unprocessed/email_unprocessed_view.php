@@ -78,6 +78,9 @@ ob_start();
         <button type="button" class="btn btn-outline-primary ajax-modal" data-modal-url="modals/email_unprocessed/email_unprocessed_reply.php?id=<?= $id ?>"><i class="fas fa-reply me-2"></i>Add to a Ticket</button>
         <a class="btn btn-outline-secondary" href="post.php?unprocessed_email=retry&id=<?= $id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="As any email is taken - after making them a contact, say"><i class="fas fa-redo-alt me-2"></i>Try Again</a>
         <a class="btn btn-outline-danger" href="post.php?unprocessed_email=dismiss&id=<?= $id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-times me-2"></i>Dismiss</a>
+        <?php if (mailIgnoreReady() && filter_var(trim((string) $row['email_unprocessed_from_email']), FILTER_VALIDATE_EMAIL)) { ?>
+            <button type="button" class="btn btn-outline-danger ajax-modal" data-modal-url="modals/email_unprocessed/email_unprocessed_ignore.php?id=<?= $id ?>" title="Their email is set aside from now on"><i class="fas fa-eye-slash me-2"></i>Ignore Sender</button>
+        <?php } ?>
     <?php } ?>
     <?php if (!$email['missing']) { ?>
         <a class="btn btn-light" href="post.php?download_unprocessed_email=<?= $id ?>"><i class="fas fa-download me-2"></i>Download</a>

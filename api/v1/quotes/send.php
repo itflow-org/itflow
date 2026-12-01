@@ -56,7 +56,7 @@ if ($quote) {
     if ($attach_pdf && ($file = billingEmailPdf(billingPdf('quote', $quote)))) {
         $attach[] = $file;
     }
-    $sent = billingEmailQueue($recipients, $subject, $email, ['from' => 'quote', 'attach' => $attach]);
+    $sent = billingEmailQueue($recipients, $subject, $email, ['from' => 'quote', 'attach' => $attach, 'about' => 'quote:' . intval($quote['quote_id'])]);
 
     $by = 'the API (' . html_entity_decode($api_key_name, ENT_QUOTES, 'UTF-8') . ')';
     billingLog('quote', $quote_id, $quote['quote_status'] === 'Draft' ? 'Sent' : $quote['quote_status'], "Quote emailed by $by to " . implode(', ', $sent) . ($attach ? ' with the PDF' : ''));

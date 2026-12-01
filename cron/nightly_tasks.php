@@ -527,7 +527,7 @@ if ($reminder_rules['enabled']) {
         if ($reminder_rules['attach_pdf'] && ($file = billingEmailPdf(billingPdf('invoice', $invoice)))) {
             $attach[] = $file;
         }
-        $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach]);
+        $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach, 'about' => 'invoice:' . intval($invoice['invoice_id'])]);
         // Texted too, in the morning, to those of them who agreed to texts (functions/sms.php)
         $texted = smsInvoiceNotify($invoice, 'reminder', $recipients);
         billingLog('invoice', intval($invoice['invoice_id']), $invoice['invoice_status'], 'Reminder emailed to ' . implode(', ', $sent) . ' - ' . billingReminderWhen($days) . ($texted ? ' - and texted to ' . implode(', ', $texted) : ''));
@@ -635,7 +635,7 @@ if ($reminder_rules['enabled']) {
         if ($reminder_rules['attach_pdf'] && ($file = billingEmailPdf(billingStatementPdf($statement)))) {
             $attach[] = $file;
         }
-        $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach]);
+        $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach, 'about' => 'invoice:' . intval($invoices[0]['invoice']['invoice_id'])]);
         $texted = smsClientOverdueNotify($statement, $recipients);
         $others = count($invoices) - 1;
         foreach ($invoices as $late) {

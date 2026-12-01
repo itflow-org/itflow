@@ -34,6 +34,11 @@ uploads/canned_responses/*
 !uploads/canned_responses/.htaccess
 uploads/quote_images/*
 !uploads/quote_images/index.php
+uploads/kb/*
+!uploads/kb/index.php
+uploads/mail_unprocessed/*
+!uploads/mail_unprocessed/index.php
+!uploads/mail_unprocessed/.htaccess
 .idea/*
 libs/htmlpurifier/standalone/HTMLPurifier/DefinitionCache/Serializer/HTML/*
 !libs/htmlpurifier/standalone/HTMLPurifier/DefinitionCache/Serializer/HTML/.gitkeep

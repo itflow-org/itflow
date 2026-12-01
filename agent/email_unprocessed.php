@@ -193,6 +193,9 @@ $csrf = $_SESSION['csrf_token'];
                                         <a class="dropdown-item" href="post.php?unprocessed_email=retry&id=<?= $id ?>&csrf_token=<?= $csrf ?>" title="As any email is taken - after making them a contact, say" data-unprocessed-retry><i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Try Again</a>
                                         <div class="dropdown-divider"></div>
                                         <a class="dropdown-item" href="post.php?unprocessed_email=dismiss&id=<?= $id ?>&csrf_token=<?= $csrf ?>" data-unprocessed-dismiss><i class="fas fa-fw fa-times text-secondary me-2"></i>Dismiss</a>
+                                        <?php if (mailIgnoreReady() && filter_var($from_email, FILTER_VALIDATE_EMAIL)) { ?>
+                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/email_unprocessed/email_unprocessed_ignore.php?id=<?= $id ?>" data-unprocessed-ignore><i class="fas fa-fw fa-eye-slash text-secondary me-2"></i>Ignore Sender</a>
+                                        <?php } ?>
                                     <?php } ?>
                                     <a class="dropdown-item" href="post.php?download_unprocessed_email=<?= $id ?>"><i class="fas fa-fw fa-download text-secondary me-2"></i>Download .eml</a>
                                 </div>

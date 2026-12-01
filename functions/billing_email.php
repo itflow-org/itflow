@@ -294,15 +294,17 @@ function billingEmailExtraField($id) {
  * Queue a billing email to each recipient, greeting each by name - nobody
  * without one - through emailQueue(), whether or not mail is set up yet, as
  * the Send windows always have. $opts: from ('invoice' or 'quote' -
- * whose address it comes from) and attach (a list of billingEmailPdf()
- * files). Who it was queued to, "Name (email)".
+ * whose address it comes from), attach (a list of billingEmailPdf()
+ * files) and about (invoice:12 or quote:7, so a bounce goes in its history -
+ * mailQueueBounced()). Who it was queued to, "Name (email)".
  */
 function billingEmailQueue(array $recipients, $subject, array $email, array $opts = []) {
     $recipients = array_map(function ($recipient) {
         $greet = array_key_exists('greet', $recipient) ? $recipient['greet'] : ($recipient['name'] ?? '');
         return ['greet' => trim((string) $greet) !== '' ? (string) $greet : null] + $recipient;
     }, $recipients);
-    return emailQueue($recipients, $subject, $email, ['from' => billingEmailFrom($opts['from'] ?? 'invoice'), 'attachments' => (array) ($opts['attach'] ?? []), 'always' => true]);
+    return emailQueue($recipients, $subject, $email, ['from' => billingEmailFrom($opts['from'] ?? 'invoice'), 'attachments' => (array) ($opts['attach'] ?? []), 'always' => true,
+        'about' => (string) ($opts['about'] ?? '')]);
 }
 
 /**

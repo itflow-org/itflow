@@ -438,7 +438,7 @@ if (isset($_POST['email_quote'])) {
     if ($attach_pdf && ($file = billingEmailPdf(billingPdf('quote', $quote)))) {
         $attach[] = $file;
     }
-    $sent = billingEmailQueue($recipients, $subject, $email, ['from' => 'quote', 'attach' => $attach]);
+    $sent = billingEmailQueue($recipients, $subject, $email, ['from' => 'quote', 'attach' => $attach, 'about' => 'quote:' . intval($quote['quote_id'])]);
 
     billingLog('quote', $quote_id, $quote['quote_status'] === 'Draft' ? 'Sent' : $quote['quote_status'], 'Quote emailed by ' . stripslashes($session_name) . ' to ' . implode(', ', $sent) . ($attach ? ' with the PDF' : ''));
     foreach ($recipients as $recipient) {

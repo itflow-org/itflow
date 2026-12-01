@@ -39,6 +39,13 @@ echo settingsPageStart('ticket');
                         <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/ticket_mail/ticket_mail_try.php" data-ticket-mail-try><i class="fas fa-vial me-2"></i>Try an Email</button>
                         <span class="small text-body-secondary">What an email from someone would become - a reply, a ticket, or kept for your team to sort - and why. Uses the saved settings.</span>
                     </div>
+                    <?php if (mailIgnoreReady()) {
+                        $ignored_count = count(mailIgnoreRules()); ?>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-2" data-ignored-senders-link>
+                            <a class="btn btn-sm btn-outline-secondary" href="email_ignored_senders.php"><i class="fas fa-eye-slash me-2"></i>Ignored Senders<?= $ignored_count ? " ($ignored_count)" : '' ?></a>
+                            <span class="small text-body-secondary">Addresses and domains whose email is set aside - no ticket, and no answer.</span>
+                        </div>
+                    <?php } ?>
                 </div>
             <?= settingsSectionEnd() ?>
 
