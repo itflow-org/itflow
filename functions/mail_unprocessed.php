@@ -1,11 +1,13 @@
 <?php
 
 /*
- * ITFlow - email the ticket mailbox couldn't take (database 4.3.2, email_unprocessed). From someone who isn't a
- * contact, at a domain no client has, while email from unknown senders isn't taken - or one that failed - was left
- * flagged and unread in the mailbox, where nobody in ITFlow saw it. Now the email parser (cron/ticket_email_parser.php)
- * keeps a copy (uploads/mail_unprocessed/) and moves it to the mailbox's ITFlow folder like the rest, and it waits on
- * Tickets > Unprocessed Email (agent/email_unprocessed.php) for someone to sort:
+ * ITFlow - email the ticket mailbox took but couldn't make a ticket or reply from (database 4.3.2, email_unprocessed):
+ * the ticket couldn't be made, or the email couldn't be read. It was left flagged and unread in the mailbox, where nobody
+ * in ITFlow saw it. Now the email parser (cron/ticket_email_parser.php) keeps a copy (uploads/mail_unprocessed/) and
+ * moves it to the mailbox's ITFlow folder like the rest, and it waits on Tickets > Unprocessed Email
+ * (agent/email_unprocessed.php) for someone to sort. Email that isn't ITFlow's - from someone who isn't a contact, at a
+ * domain no client has, while unknown senders aren't let in - still stays in the inbox, flagged, as a mailbox shared
+ * with other mail needs:
  *
  *   ticket   make it a ticket - for a client, with the sender made a contact there or not, or for no client
  *   reply    add it to a ticket - the sender made a CC on it or not

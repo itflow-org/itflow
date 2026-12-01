@@ -25,7 +25,7 @@
  *      domain it is, else where they last raised a ticket (ticketMailSenderContact());
  *   5. an address at a client's domain - a new contact, and a ticket;
  *   6. anyone else - a ticket with no client when unknown senders are let in,
- *      else kept in Tickets > Unprocessed Email (functions/mail_unprocessed.php).
+ *      else left in the inbox, flagged.
  *
  * Kept in step with the parser by hand - change one, change the other. A Reply-To (ticketMailReplyTo())
  * can't be typed in here.
@@ -162,8 +162,8 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     // 6. Anyone else
     if (!$config_ticket_email_parse_unknown_senders) {
         $steps[] = ['Tickets from unknown senders?', 'Off'];
-        return ['steps' => $steps, 'outcome' => ['fa-envelope-open-text', 'warning', 'Kept for your team to sort',
-            'It waits in Tickets > Unprocessed Email, where it can be made a ticket at a client, added to a ticket or dismissed. Turn on Tickets from unknown senders to make them tickets with no client.']];
+        return ['steps' => $steps, 'outcome' => ['fa-inbox', 'warning', 'Left in the inbox',
+            'ITFlow leaves it in the mailbox\'s inbox, flagged, and doesn\'t look at it again. Make the sender a contact, add their domain to a client, or turn on Tickets from unknown senders to have email like it taken.']];
     }
     $steps[] = ['Tickets from unknown senders?', 'On'];
     return ['steps' => $steps, 'outcome' => ['fa-plus-circle', 'success', 'A new ticket with no client',

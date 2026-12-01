@@ -8,9 +8,8 @@
  * Email) goes where they said.
  *
  * A rule is an address - alerts@vendor.example - or a domain - vendor.example, which takes its subdomains too
- * (mail.vendor.example). Kept in Admin > Ignored Senders (admin/email_ignored_senders.php), and from Unprocessed Email's
- * Ignore Sender (agent/post/email_unprocessed.php). Checked by cron/ticket_email_parser.php (mailIgnoreFind()) and by
- * Try an Email (functions/ticket_mail_try.php).
+ * (mail.vendor.example). Kept in Admin > Ignored Senders (admin/email_ignored_senders.php). Checked by
+ * cron/ticket_email_parser.php (mailIgnoreFind()) and by Try an Email (functions/ticket_mail_try.php).
  */
 
 /** Whether the 4.3.5 update has run - email_ignored_senders is there. */
@@ -145,23 +144,4 @@ function mailIgnoreAdd(array $rule, $note, $user_id) {
         ignored_sender_created_by = " . intval($user_id));
     mailIgnoreRules(true);
     return intval(mysqli_insert_id($mysqli));
-}
-
-/*
- * The emails waiting in Unprocessed Email (functions/mail_unprocessed.php) that a rule takes - dismissed, by $user_id,
- * as it would have set them aside. How many.
- */
-function mailIgnoreDismissWaiting($match, $user_id) {
-    global $mysqli;
-    if (!function_exists('mailUnprocessedReady') || !mailUnprocessedReady()) {
-        return 0;
-    }
-    $ids = [];
-    $sql = mysqli_query($mysqli, "SELECT email_unprocessed_id, email_unprocessed_from_email FROM email_unprocessed WHERE email_unprocessed_done_at IS NULL AND email_unprocessed_action = ''");
-    while ($sql && ($row = mysqli_fetch_assoc($sql))) {
-        if (mailIgnoreMatches($match, $row['email_unprocessed_from_email'])) {
-            $ids[] = intval($row['email_unprocessed_id']);
-        }
-    }
-    return $ids ? count(mailUnprocessedDecide($ids, 'dismiss', [], $user_id)) : 0;
 }

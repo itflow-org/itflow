@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Tickets > Unprocessed Email - email the ticket mailbox couldn't take (functions/mail_unprocessed.php): from someone
- * who isn't a contact, at a domain no client has, while unknown senders aren't let in - or one that failed. Each can
+ * Tickets > Unprocessed Email - email the ticket mailbox took but couldn't make a ticket from (functions/mail_unprocessed.php),
+ * and any kept before strangers' email was left in the inbox again. Each can
  * be opened, made a ticket, added to a ticket, tried again or dismissed (agent/post/email_unprocessed.php); the first
  * three are done by the email parser within a minute. The pills pick To sort, Sorted and Dismissed.
  */
@@ -115,7 +115,7 @@ $csrf = $_SESSION['csrf_token'];
                 </a>
             <?php } ?>
         </nav>
-        <div class="small text-body-secondary mt-2"><i class="fas fa-fw fa-info-circle me-1"></i>Email the ticket mailbox couldn't make a ticket from by itself. A ticket made here, or a reply added, is made by the email parser within a minute. Sorted and dismissed email is kept <?= MAIL_UNPROCESSED_KEEP_DAYS ?> days.</div>
+        <div class="small text-body-secondary mt-2"><i class="fas fa-fw fa-info-circle me-1"></i>Email the ticket mailbox took but couldn't make a ticket from. A ticket made here, or a reply added, is made by the email parser within a minute. Sorted and dismissed email is kept <?= MAIL_UNPROCESSED_KEEP_DAYS ?> days.</div>
     </div>
 
     <form id="bulkActions" action="post.php" method="post">
@@ -193,9 +193,6 @@ $csrf = $_SESSION['csrf_token'];
                                         <a class="dropdown-item" href="post.php?unprocessed_email=retry&id=<?= $id ?>&csrf_token=<?= $csrf ?>" title="As any email is taken - after making them a contact, say" data-unprocessed-retry><i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Try Again</a>
                                         <div class="dropdown-divider"></div>
                                         <a class="dropdown-item" href="post.php?unprocessed_email=dismiss&id=<?= $id ?>&csrf_token=<?= $csrf ?>" data-unprocessed-dismiss><i class="fas fa-fw fa-times text-secondary me-2"></i>Dismiss</a>
-                                        <?php if (mailIgnoreReady() && filter_var($from_email, FILTER_VALIDATE_EMAIL)) { ?>
-                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/email_unprocessed/email_unprocessed_ignore.php?id=<?= $id ?>" data-unprocessed-ignore><i class="fas fa-fw fa-eye-slash text-secondary me-2"></i>Ignore Sender</a>
-                                        <?php } ?>
                                     <?php } ?>
                                     <a class="dropdown-item" href="post.php?download_unprocessed_email=<?= $id ?>"><i class="fas fa-fw fa-download text-secondary me-2"></i>Download .eml</a>
                                 </div>
@@ -214,7 +211,7 @@ $csrf = $_SESSION['csrf_token'];
         'views' => ['show'],
         'icon' => 'fa-envelope-open-text',
         'title' => ['waiting' => 'Nothing to sort', 'sorted' => 'Nothing sorted lately', 'dismissed' => 'Nothing dismissed lately'][$show],
-        'text' => 'Email the ticket mailbox can\'t make a ticket from by itself waits here - from someone who isn\'t a contact, at a domain no client has, say.',
+        'text' => 'Email the ticket mailbox took but couldn\'t make a ticket from waits here. Email from someone who isn\'t a contact, at a domain no client has, stays in the mailbox\'s inbox, flagged - unless tickets from unknown senders are on.',
     ];
     ?>
     <?php require_once "../includes/filter_footer.php"; ?>

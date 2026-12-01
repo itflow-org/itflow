@@ -4,7 +4,7 @@
  * Admin > Ignored Senders - addresses and domains whose email the ticket mailbox sets aside (functions/mail_ignore.php):
  * no ticket, no reply on one, no answer, no Unprocessed Email entry. Each with why, who added it, and how many emails it
  * set aside and the last. New and edit in modals/email_ignored_sender/email_ignored_sender.php; the handlers are
- * admin/post/email_ignored_sender.php. Unprocessed Email's Ignore Sender adds them too.
+ * admin/post/email_ignored_sender.php.
  */
 
 // Default Column Sortby Filter

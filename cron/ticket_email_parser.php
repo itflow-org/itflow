@@ -608,10 +608,11 @@ function addReplyAgentToClient($ticket_id, $reply_id, $user_id, array $to_client
 }
 
 /*
- * An email the parser couldn't take - kept for agents to sort (mailUnprocessedKeep(), functions/mail_unprocessed.php), $why
- * it wasn't, and moved to the ITFlow folder ($folder) like the rest. One kept already - an agent's ask that couldn't be
- * done - waits again, saying why. When it can't be kept - before the 4.3.2 update, or the copy can't be written - it is
- * left flagged and unread in the mailbox, as it always was.
+ * An email the parser took but couldn't make a ticket or reply from - kept for agents to sort (mailUnprocessedKeep(),
+ * functions/mail_unprocessed.php), $why, and moved to the ITFlow folder ($folder) like the rest. One kept already - an
+ * agent's ask that couldn't be done - waits again, saying why. When it can't be kept - before the 4.3.2 update, or the
+ * copy can't be written - it is left flagged and unread in the mailbox, as it always was. Email that isn't ITFlow's -
+ * from a stranger while unknown senders aren't let in - never gets here: it stays in the inbox, flagged.
  */
 function mailUnprocessedLeave($message, $why, $folder) {
     $raw = (string) $message;
@@ -1333,8 +1334,11 @@ foreach ($messages as $message) {
                 );
             }
         } else {
-            // Not taken - kept for agents to sort (Tickets > Unprocessed Email), and out of the inbox like the rest
+            // Not taken. From someone who isn't a contact, at a domain no client has (or not who it says) - not ITFlow's: left
+            // in the inbox as it is, flagged so it isn't looked at again, for whoever reads the mailbox. One that failed - kept
+            // for agents to sort (Tickets > Unprocessed Email), and out of the inbox like the rest
             $unprocessed_count++;
+            $not_ours = false;
             if ($asked_failed !== '') {
                 $why = $asked_failed;
             } elseif ($asked_only) {
@@ -1343,10 +1347,16 @@ foreach ($messages as $message) {
                 $why = 'It couldn\'t be made a ticket';
             } elseif ($domain_row && $forged !== '') {
                 $why = "Its sender checks failed - $forged - so it isn't taken as from the client whose domain it is from";
+                $not_ours = true;
             } else {
                 $why = 'From someone who isn\'t a contact, at a domain no client has';
+                $not_ours = true;
             }
-            mailUnprocessedLeave($message, $why, $targetFolderPath);
+            if ($not_ours && !($message instanceof MailUnprocessedMessage)) {
+                $message->markFlagged();
+            } else {
+                mailUnprocessedLeave($message, $why, $targetFolderPath);
+            }
         }
 
     } catch (\Throwable $e) {
