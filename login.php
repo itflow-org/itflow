@@ -89,12 +89,8 @@ $company_logo          = $row['company_logo'];
 $config_start_page     = escapeHtml($row['config_start_page']);
 $config_login_message  = escapeHtml($row['config_login_message']);
 
+// Whether mail is set up, for Forgot password - the sign-in page doesn't need the mail server's details or password
 $config_smtp_provider       = $row['config_smtp_provider'];
-$config_smtp_host       = $row['config_smtp_host'];
-$config_smtp_port       = intval($row['config_smtp_port']);
-$config_smtp_encryption = $row['config_smtp_encryption'];
-$config_smtp_username   = $row['config_smtp_username'];
-$config_smtp_password   = $row['config_smtp_password'];
 $config_mail_from_email = escapeSql($row['config_mail_from_email']);
 $config_mail_from_name  = escapeSql($row['config_mail_from_name']);
 

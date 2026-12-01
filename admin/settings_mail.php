@@ -178,6 +178,11 @@ if (!$config_module_enable_ticketing) {
             </li>
         </ul>
 
+        <?php if (($mail_secret_problem = mailSecretProblem()) !== '') { ?>
+            <!-- The passwords and tokens - kept as typed, or saved under another key (functions/mail_secret.php) -->
+            <div class="alert alert-warning mt-3 mb-0" data-mail-secret-problem><i class="fas fa-fw fa-key me-2"></i><?= escapeHtml($mail_secret_problem) ?></div>
+        <?php } ?>
+
         <div class="tab-content">
 
             <!-- ============================ SENDING / SMTP ============================ -->

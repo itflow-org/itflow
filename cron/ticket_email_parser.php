@@ -663,10 +663,10 @@ function getGoogleAccessToken(string $username): ?string {
     $config_mail_oauth_access_token = $json['access_token'];
     $config_mail_oauth_access_token_expires_at = $expires_at;
 
-    $at_esc  = mysqli_real_escape_string($mysqli, $config_mail_oauth_access_token);
     $exp_esc = mysqli_real_escape_string($mysqli, $config_mail_oauth_access_token_expires_at);
+    // Sealed (functions/mail_secret.php)
     mysqli_query($mysqli, "UPDATE settings SET
-        config_mail_oauth_access_token = '{$at_esc}',
+        " . mailSecretSql('config_mail_oauth_access_token', $config_mail_oauth_access_token) . ",
         config_mail_oauth_access_token_expires_at = '{$exp_esc}'
         WHERE company_id = 1
     ");
@@ -716,10 +716,10 @@ function getMicrosoftAccessToken(string $username): ?string {
     $config_mail_oauth_access_token = $json['access_token'];
     $config_mail_oauth_access_token_expires_at = $expires_at;
 
-    $at_esc  = mysqli_real_escape_string($mysqli, $config_mail_oauth_access_token);
     $exp_esc = mysqli_real_escape_string($mysqli, $config_mail_oauth_access_token_expires_at);
+    // Sealed (functions/mail_secret.php)
     mysqli_query($mysqli, "UPDATE settings SET
-        config_mail_oauth_access_token = '{$at_esc}',
+        " . mailSecretSql('config_mail_oauth_access_token', $config_mail_oauth_access_token) . ",
         config_mail_oauth_access_token_expires_at = '{$exp_esc}'
         WHERE company_id = 1
     ");

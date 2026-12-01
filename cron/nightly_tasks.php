@@ -66,7 +66,7 @@ $config_invoice_late_fee_percent = floatval($row['config_invoice_late_fee_percen
 $config_smtp_provider = escapeSql($row['config_smtp_provider']);
 $config_smtp_host = $row['config_smtp_host'];
 $config_smtp_username = $row['config_smtp_username'];
-$config_smtp_password = $row['config_smtp_password'];
+$config_smtp_password = mailSecretOpen($row['config_smtp_password']);
 $config_smtp_port = intval($row['config_smtp_port']);
 $config_smtp_encryption = $row['config_smtp_encryption'];
 $config_mail_from_email = escapeSql($row['config_mail_from_email']);
@@ -181,6 +181,9 @@ phoneCleanup();
 mailQueueClearSensitive();
 mailQueueImageCleanup();
 mysqli_query($mysqli, "DELETE FROM email_queue WHERE email_queued_at < CURDATE() - INTERVAL " . MAIL_QUEUE_KEEP_DAYS . " DAY");
+
+// Mail passwords and tokens still saved as typed - while config.php had no backup key - encrypted once it has one (functions/mail_secret.php)
+mailSecretsSealAll();
 
 // Clean-up the PDFs made to go with billing emails - sent or given up on by now
 billingEmailPdfCleanup(7);

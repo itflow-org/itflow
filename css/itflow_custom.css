@@ -6374,6 +6374,17 @@ tr:hover .itflow-files-rename,
 /* Ticket quick look - agent/modals/ticket/ticket.php. The details and replies
    are whatever came in by email, so they scroll in their box and their
    pictures and tables fit it. */
+/* A picture from another site in a ticket, held back until Show pictures (functions/ticket_pictures.php) - a small
+   dashed box where it goes, whatever size it asks for */
+img.itflow-remote-image {
+    display: inline-block;
+    width: 2.5rem !important;
+    height: 2rem !important;
+    border: 1px dashed var(--bs-border-color);
+    border-radius: .25rem;
+    background: var(--bs-tertiary-bg);
+}
+
 .itflow-ticket-glance-text {
     max-height: 14rem;
     overflow: auto;

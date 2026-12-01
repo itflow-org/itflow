@@ -958,6 +958,38 @@ function itflowInit() {
 itflowReady(itflowInit);
 
 /*
+ * Pictures from other sites in a ticket's text are held back (functions/ticket_pictures.php) - the note above it says so
+ * when there are any, and Show pictures puts them back, in the page or the window it is in.
+ */
+function itflowRemoteImagesNotes(root) {
+    (root || document).querySelectorAll('[data-remote-images-note]').forEach(function (note) {
+        const scope = note.closest('.modal') || document;
+        note.classList.toggle('d-none', !scope.querySelector('[data-remote-src], [data-remote-style]'));
+    });
+}
+itflowReady(function () {
+    itflowRemoteImagesNotes(document);
+});
+itflowBindOnce('itflowRemoteImagesModal', 'shown.bs.modal', '.modal', function () {
+    itflowRemoteImagesNotes(this);
+});
+itflowBindOnce('itflowRemoteImagesShow', 'click', '[data-show-remote-images]', function () {
+    const scope = this.closest('.modal') || document;
+    scope.querySelectorAll('[data-remote-src]').forEach(function (img) {
+        img.src = img.getAttribute('data-remote-src');
+        img.removeAttribute('data-remote-src');
+        img.classList.remove('itflow-remote-image');
+    });
+    scope.querySelectorAll('[data-remote-style]').forEach(function (el) {
+        el.setAttribute('style', el.getAttribute('data-remote-style'));
+        el.removeAttribute('data-remote-style');
+    });
+    scope.querySelectorAll('[data-remote-images-note]').forEach(function (note) {
+        note.classList.add('d-none');
+    });
+});
+
+/*
  * Calendar event modals - the All day switch shows or hides the time row.
  *
  * The form uses four separate fields (date from / date to / time from / time to),

@@ -180,7 +180,7 @@ function ticketWorkOrderHtml(array $ticket, $purifier, array $replies) {
         $replies_html .= '<div class="itflow-print-reply' . ($from_client ? ' is-client' : '') . '">'
             . '<div class="itflow-print-reply-head"><span class="fw-semibold">' . escapeHtml($who) . '</span>'
             . '<span>' . ($from_client ? 'From the client' : 'Reply') . ' &middot; ' . escapeHtml(formatDateTime($reply['ticket_reply_created_at'])) . '</span></div>'
-            . '<div class="itflow-print-prose">' . $purifier->purify($reply['ticket_reply']) . '</div></div>';
+            . '<div class="itflow-print-prose">' . ticketHtmlForAgents($purifier, $reply['ticket_reply']) . '</div></div>';
     }
 
     // Signing off the work, on site
@@ -206,7 +206,7 @@ function ticketWorkOrderHtml(array $ticket, $purifier, array $replies) {
         . printSheetBoxHtml('Job', $job_html)
         . '</div>'
         . printSheetSectionHtml('Assets', $assets_html)
-        . printSheetSectionHtml('Description', '<div class="itflow-print-prose">' . $purifier->purify($ticket['ticket_details']) . '</div>')
+        . printSheetSectionHtml('Description', '<div class="itflow-print-prose">' . ticketHtmlForAgents($purifier, $ticket['ticket_details']) . '</div>')
         . printSheetSectionHtml('Details', printSheetFieldsHtml($fill_ins))
         . printSheetSectionHtml('Tasks', $tasks_html, 'data-print-tasks')
         . printSheetSectionHtml('Conversation', $replies_html, 'data-print-replies')

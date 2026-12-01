@@ -895,8 +895,10 @@ function settingsWrite($table, array $before, array $after) {
             } elseif (is_int($value) || is_float($value)) {
                 $sets[] = "$column_sql = " . (is_float($value) ? rtrim(rtrim(sprintf('%.6F', $value), '0'), '.') : $value);
             } elseif (($fields[$column]['kind'] ?? '') === 'secret') {
-                // escapeSql() would trim it and take out anything that looks like a tag - a password can have both
-                $sets[] = "$column_sql = '" . mysqli_real_escape_string($mysqli, (string) $value) . "'";
+                // escapeSql() would trim it and take out anything that looks like a tag - a password can have both. The mail
+                // passwords and OAuth secrets encrypted (functions/mail_secret.php)
+                $value = in_array($column, MAIL_SECRET_COLUMNS, true) && mailSecretReady() ? mailSecretSeal((string) $value) : (string) $value;
+                $sets[] = "$column_sql = '" . mysqli_real_escape_string($mysqli, $value) . "'";
             } else {
                 $sets[] = "$column_sql = '" . escapeSql((string) $value) . "'";
             }

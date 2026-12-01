@@ -401,3 +401,62 @@ function ticketPicturesSweep($seconds = 25) {
     }
     return ['moved' => $moved, 'texts' => $texts, 'behind' => $behind, 'failed' => ticketPicturesFailed()];
 }
+
+/*
+ * ---------- pictures from other sites, held back ----------
+ *
+ * A client's email can carry pictures it loads from another site - a sender's logo, or a tracking pixel that tells
+ * them when the email was read, and from where. On a ticket that was each agent who opened it. On the agent's pages
+ * (the ticket, its quick look, its work order) such a picture is held back until someone clicks Show pictures - its
+ * address kept as data-remote-src, and a background picture's style as data-remote-style (js/app.js puts them back).
+ * Pictures kept as the ticket's files, and data ones, show as always.
+ */
+
+/* A blank 1x1 GIF where a held-back picture goes. */
+const TICKET_REMOTE_IMAGE_BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+/* HTML someone wrote, made safe ($purifier) and with pictures from other sites held back - for the agent's pages. */
+function ticketHtmlForAgents($purifier, $html) {
+    return ticketRemoteImagesHold($purifier->purify((string) $html));
+}
+
+/* Whether a picture's address is another site's - http(s) or // to a host that isn't this install's. */
+function ticketRemoteImageUrl($url) {
+    global $config_base_url;
+    $url = html_entity_decode(trim((string) $url), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    if (!preg_match('#^(https?:)?//([^/?\#:]+)#i', $url, $m)) {
+        return false;
+    }
+    $own = strtolower((string) parse_url('https://' . preg_replace('#^https?://#i', '', (string) ($config_base_url ?? '')), PHP_URL_HOST));
+    return strtolower($m[2]) !== $own;
+}
+
+/* Purified HTML with the pictures from other sites held back (above). */
+function ticketRemoteImagesHold($html) {
+    $html = (string) $html;
+    if (stripos($html, '<img') === false && stripos($html, 'url(') === false) {
+        return $html;
+    }
+    $out = preg_replace_callback('#<[a-z][a-z0-9]*\b[^>]*>#i', function ($m) {
+        $tag = $m[0];
+        // A picture
+        if (preg_match('#^<img\b#i', $tag) && preg_match('#\ssrc\s*=\s*"([^"]*)"#i', $tag, $src) && ticketRemoteImageUrl($src[1])) {
+            $tag = str_replace($src[0], ' src="' . TICKET_REMOTE_IMAGE_BLANK . '" data-remote-src="' . $src[1] . '"', $tag);
+            $tag = preg_match('#\sclass\s*=\s*"#i', $tag) ? preg_replace('#(\sclass\s*=\s*")#i', '$1itflow-remote-image ', $tag, 1) : preg_replace('#^<img\b#i', '<img class="itflow-remote-image"', $tag);
+        }
+        // A background from another site, in its style
+        if (preg_match('#\sstyle\s*=\s*"([^"]*)"#i', $tag, $style) && preg_match('#url\(\s*(&quot;|&\#0?39;|[\'"])?\s*(https?:)?//#i', $style[1])) {
+            $kept = preg_replace('#url\(\s*(&quot;|&\#0?39;|[\'"])?\s*(https?:)?//[^)]*\)#i', 'none', $style[1]);
+            $tag = str_replace($style[0], ' style="' . $kept . '" data-remote-style="' . $style[1] . '"', $tag);
+        }
+        return $tag;
+    }, $html);
+    return $out === null ? $html : $out;
+}
+
+/* The note above a ticket's conversation - shown when a picture is held back in it (js/app.js), with Show pictures. */
+function ticketRemoteImagesNote() {
+    return '<div class="alert alert-secondary d-flex flex-wrap align-items-center gap-2 py-2 small d-none d-print-none" data-remote-images-note>'
+        . '<i class="fas fa-fw fa-image"></i><span class="me-auto">Pictures from other sites are hidden, so their senders can\'t see when this is read, or from where.</span>'
+        . '<button type="button" class="btn btn-sm btn-outline-secondary" data-show-remote-images><i class="fas fa-fw fa-eye me-1"></i>Show pictures</button></div>';
+}
