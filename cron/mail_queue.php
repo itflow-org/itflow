@@ -314,7 +314,7 @@ function mailQueueConnect(array $mailer): void {
  * 'refused' => [address => [code, detail]] it turned away]. Throws for anything else that stopped it.
  */
 function sendQueueEmail(array $mailer, string $from_email, string $from_name, string $to_email, string $to_name, string $subject, string $html_body,
-                        string $ics_str, string $attachments_json, string $cc_json = '', string $headers_json = ''): array {
+                        string $ics_str, string $attachments_json, string $cc_json = '', string $headers_json = '', string $return_path = ''): array {
     /** @var PHPMailer $mail */
     $mail = $mailer['mail'];
     // The people copied in, and the headers that keep a ticket's conversation together (functions/mail_queue.php)
@@ -342,7 +342,12 @@ function sendQueueEmail(array $mailer, string $from_email, string $from_name, st
         $smtp->refused = [];
     }
 
-    $mail->setFrom($from_email, $from_name);
+    // The envelope sender - where a bounce goes: the From address, or the mailbox ITFlow reads for email sent to many
+    // (mailQueueReturnPath()). setFrom() made the first email's From the envelope sender of every email after it on the
+    // connection - one from the ticket mailbox, then an invoice whose bounce went there
+    $mail->Sender = '';
+    $mail->setFrom($from_email, $from_name, false);
+    $mail->Sender = $return_path;
     $mail->addAddress($to_email, $to_name);
     foreach ($cc as $person) {
         $mail->addCC($person['email'], $person['name']);
@@ -421,6 +426,13 @@ function sendQueueEmail(array $mailer, string $from_email, string $from_name, st
         }
         // Part-way through - a new conversation for the next email
         $mail->smtpClose();
+        // A mail server that won't take the mailbox ITFlow reads as the envelope sender - from the From address, as it always
+        // went, and the rest of the run too
+        if ($return_path !== '' && stripos($e->getMessage(), 'from address failed') !== false) {
+            mailQueueReturnPathRefused(true);
+            logApp("Cron-Mail-Queue", "Warning", "The mail server turned away " . escapeSql($return_path) . " as the envelope sender, so bounces of email to many go to " . escapeSql($from_email) . " this run: " . escapeSql($e->getMessage()));
+            return sendQueueEmail($mailer, $from_email, $from_name, $to_email, $to_name, $subject, $html_body, $ics_str, $attachments_json, $cc_json, $headers_json, '');
+        }
         // PHPMailer names the step that failed ("data not accepted"); the mail server's reply says why - keep it with the email
         $error = $smtp->getError();
         $detail = trim(preg_replace('/\s+/', ' ', (string) ($error['detail'] ?? '')));
@@ -470,6 +482,7 @@ if ($orphaned_emails > 0) {
  * ======================================================================= */
 // The copied in and the headers - once the 4.2.6 update has made their columns
 $thread_columns = ticketMailThreadReady() ? 'email_cc, email_headers' : "'' AS email_cc, '' AS email_headers";
+$thread_columns .= mailQueuePaceReady() ? ', email_bulk' : ', 0 AS email_bulk';
 $per_minute = mailQueuePerMinute();
 $bulk_order = (mailQueuePaceReady() ? 'email_bulk, ' : '') . (mailQueueHasSensitive() ? 'email_sensitive DESC, ' : '');
 
@@ -531,7 +544,7 @@ while ($sql_queue && ($rowq = mysqli_fetch_assoc($sql_queue))) {
         }
         $result = sendQueueEmail($mailer, (string) $rowq['email_from'], (string) $rowq['email_from_name'], $email_recipient, (string) $rowq['email_recipient_name'],
             (string) $rowq['email_subject'], (string) $rowq['email_content'], (string) $rowq['email_cal_str'], (string) $rowq['email_attachments'],
-            (string) $rowq['email_cc'], (string) $rowq['email_headers']);
+            (string) $rowq['email_cc'], (string) $rowq['email_headers'], intval($rowq['email_bulk']) ? mailQueueReturnPath((string) $rowq['email_from']) : '');
     } catch (MailQueueUnreachable $e) {
         // The mail server, not this email - it waits as it was, and the run stops: the rest would only fail the same way
         mysqli_query($mysqli, "UPDATE email_queue SET email_status = $was WHERE email_id = $email_id AND email_status = 1");

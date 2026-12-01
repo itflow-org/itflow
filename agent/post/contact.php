@@ -544,21 +544,19 @@ if (isset($_POST['send_bulk_mail_now'])) {
 
     $contact_ids = array_values(array_filter(array_map('intval', (array) ($_POST['contact_ids'] ?? []))));
 
-    // Every contact picked - checked before anything is queued
-    $recipients = [];
-    $company_name = (string) (billingCompany()['company_name'] ?? '');
+    // Every contact picked - checked before anything is queued. Those who bounced or left are left out (emailBulkRecipients())
+    $rows = [];
     foreach ($contact_ids as $contact_id) {
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_client_id, contact_email, contact_name, client_name FROM contacts
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_id, contact_client_id, contact_email, contact_name, client_name, " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . " FROM contacts
             JOIN clients ON client_id = contact_client_id WHERE contact_id = $contact_id AND contact_archived_at IS NULL"));
         if (!$row) {
             continue;
         }
         enforceClientAccess(intval($row['contact_client_id']));
-        $recipients[] = ['email' => trim((string) $row['contact_email']), 'name' => (string) $row['contact_name'],
-            'footnote' => "You received this as a contact for {$row['client_name']} with $company_name."];
+        $rows[] = $row;
     }
 
-    emailBulkPost($recipients, count($contact_ids));
+    emailBulkPost($rows);
 
 }
 
@@ -997,6 +995,36 @@ if (isset($_GET['clear_contact_bounce'])) {
     logAudit("Contact", "Edit", "$session_name cleared the bounced email mark on contact " . escapeSql($row['contact_name']), $client_id, $contact_id);
 
     flashAlert("<strong>" . escapeHtml($row['contact_name']) . "</strong>'s email is no longer marked as bouncing");
+
+    redirect();
+
+}
+
+// Out of bulk email, or back in - they asked (functions/contact_unsubscribe.php). Every contact with the address, as their link does
+if (isset($_GET['contact_bulk_email'])) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_client', 2);
+
+    $contact_id = intval($_GET['contact_id'] ?? 0);
+    $out = $_GET['contact_bulk_email'] === 'out';
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_name, contact_email, contact_client_id FROM contacts WHERE contact_id = $contact_id"));
+    if (!$row) {
+        flashAlert('That contact no longer exists.', 'error');
+        redirect();
+    }
+    $client_id = intval($row['contact_client_id']);
+    enforceClientAccess();
+
+    $changed = contactUnsubscribeSet($row['contact_email'], $out);
+    if ($changed) {
+        logAudit("Contact", "Edit", "$session_name " . ($out ? 'unsubscribed ' : 'subscribed ') . escapeSql($row['contact_name'] . ' (' . $row['contact_email'] . ')') . ($out ? ' from' : ' again to') . " bulk email"
+            . ($changed > 1 ? " - $changed contacts with the address" : ''), $client_id, $contact_id);
+    }
+
+    flashAlert("<strong>" . escapeHtml($row['contact_name']) . "</strong> " . ($out ? "won't get bulk email - ticket emails and invoices still go" : 'gets bulk email again')
+        . ($changed > 1 ? " - and the other " . ($changed - 1) . " contact" . ($changed === 2 ? '' : 's') . " with " . escapeHtml($row['contact_email']) : ''));
 
     redirect();
 

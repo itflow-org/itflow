@@ -28,7 +28,7 @@ enforceUserPermission('module_client');
 $contact_id = intval($_GET['contact_id'] ?? 0);
 
 $sql = mysqli_query($mysqli, "SELECT client_id, client_name, contact_archived_at, contact_billing, contact_client_id, contact_created_at,
-    contact_department, contact_email, " . contactBounceColumns() . ", contact_extension, contact_id, contact_important, contact_location_id, contact_mobile,
+    contact_department, contact_email, " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . ", contact_extension, contact_id, contact_important, contact_location_id, contact_mobile,
     contact_mobile_country_code, contact_name, contact_notes, contact_phone, contact_phone_country_code, contact_photo, contact_pin,
     contact_primary, contact_technical, contact_title, contact_updated_at, contact_user_id,
     contact_ticket_emails, contact_company_ticket_emails, location_archived_at, location_city, location_name, location_state, user_auth_method, user_token
@@ -432,6 +432,24 @@ if (!$can_support) {
                             </div>
                         <?php } ?>
                     </dd>
+                    <?php if ($contact_email && contactUnsubscribeReady()) {
+                        // Bulk email - Email on the contacts or clients list - left by its link, in the portal or here (functions/contact_unsubscribe.php)
+                        $unsubscribed_at = contactUnsubscribed($contact_row) ?? (contactUnsubscribedAddresses([$contact_row['contact_email']])[strtolower(trim((string) $contact_row['contact_email']))] ?? null); ?>
+                        <dt>Bulk email</dt>
+                        <dd data-contact-bulk-email="<?= $unsubscribed_at !== null ? 'out' : 'in' ?>">
+                            <?php if ($unsubscribed_at !== null) { ?>
+                                <?= contactUnsubscribeBadge(['contact_unsubscribed_at' => $unsubscribed_at]) ?> <span class="small text-body-secondary"><?= escapeHtml(date('M j, Y', strtotime($unsubscribed_at))) ?></span>
+                                <?php if (lookupUserPermission('module_client') >= 2) { ?>
+                                    <a class="small ms-2 d-print-none" href="post.php?contact_bulk_email=in&contact_id=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="They asked to get them again">Subscribe again</a>
+                                <?php } ?>
+                            <?php } else { ?>
+                                Gets it
+                                <?php if (lookupUserPermission('module_client') >= 2) { ?>
+                                    <a class="small ms-2 d-print-none confirm-link" href="post.php?contact_bulk_email=out&contact_id=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $contact_email ?> won't get bulk email - Email on the contacts or clients list. Ticket emails and invoices still go." title="They asked not to get it">Unsubscribe</a>
+                                <?php } ?>
+                            <?php } ?>
+                        </dd>
+                    <?php } ?>
                     <?php if ($contact_portal || $contact_row['contact_ticket_emails'] !== 'all' || $contact_row['contact_company_ticket_emails'] !== 'none') { ?>
                         <dt>Ticket emails</dt>
                         <dd>

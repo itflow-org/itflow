@@ -824,6 +824,15 @@ if (isset($_POST['portal_email_prefs'])) {
 
     logAudit("Contact", "Edit", "Client contact $session_contact_name changed the ticket emails they get in the client portal", $session_client_id, $session_contact_id);
 
+    // Bulk email - every contact with their address, as the link in one does (functions/contact_unsubscribe.php)
+    if (contactUnsubscribeReady()) {
+        $my_email = (string) getFieldById('contacts', intval($session_contact_id), 'contact_email');
+        $bulk_out = empty($_POST['bulk_email']);
+        if (trim($my_email) !== '' && contactUnsubscribeSet($my_email, $bulk_out)) {
+            logAudit("Contact", "Edit", "Client contact $session_contact_name " . ($bulk_out ? 'unsubscribed from' : 'subscribed again to') . " bulk email in the client portal", $session_client_id, $session_contact_id);
+        }
+    }
+
     flashAlert("Saved - those are the emails you will get");
     redirect('profile.php#emails');
 

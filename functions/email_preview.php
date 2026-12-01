@@ -435,7 +435,8 @@ function emailPreviewCatalog() {
             }],
         'bulk' => ['group' => 'Other', 'label' => 'Email to many contacts', 'to' => 'The contacts picked', 'when' => 'Email on the contacts or clients list',
             'run' => function ($s) {
-                emailBulkSend([['email' => $s['alex_email'], 'name' => $s['alex_name'], 'footnote' => 'You received this as a contact for ' . $s['client'] . ' with ' . (billingCompany()['company_name'] ?? '') . '.']],
+                // As the contacts list sends it - with their link to leave (emailBulkRecipients())
+                emailBulkSend(emailBulkRecipients([['contact_id' => $s['alex'], 'contact_email' => $s['alex_email'], 'contact_name' => $s['alex_name'], 'client_name' => $s['client']]])['recipients'],
                     array_key_first(emailMailboxes()) ?? 'system', '', 'Our office is closed on Friday',
                     '<p>Our office is closed this Friday for staff training. Support is still there for anything urgent - call us as usual.</p><p>Have a good weekend!</p>', true);
             }],

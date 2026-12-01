@@ -51,6 +51,7 @@ const EMAIL_REPLY_MARKER = '##- Please type your reply above this line -##';
  *   office   ['address', 'contact'] - the foot of another office (officeTicketFoot()), in place
  *            of the company's address and contact line; null for the company's own
  *   footnote a line under the card - why they got it
+ *   unsubscribe  a link after it to leave email like this - the email sent to many (contactUnsubscribeUrl())
  */
 function emailHtml(array $email) {
     global $config_base_url;
@@ -207,7 +208,8 @@ function emailHtml(array $email) {
         . '</td></tr>'
         . '<tr><td style="padding:18px 32px 24px;border-top:1px solid ' . $line . ';font-size:12px;line-height:1.6;color:' . $muted . ';' . $font . '">' . implode('<br>', array_map($e, $foot)) . '</td></tr>'
         . '</table>'
-        . (!empty($email['footnote']) ? '<div style="max-width:600px;padding:12px 8px 0;font-size:11px;line-height:1.5;color:#8a9199;' . $font . '">' . $e($email['footnote']) . '</div>' : '')
+        . (!empty($email['footnote']) || !empty($email['unsubscribe']) ? '<div style="max-width:600px;padding:12px 8px 0;font-size:11px;line-height:1.5;color:#8a9199;' . $font . '">'
+            . $e($email['footnote'] ?? '') . (!empty($email['unsubscribe']) ? (!empty($email['footnote']) ? ' ' : '') . '<a href="' . $e($email['unsubscribe']) . '" style="color:#8a9199;text-decoration:underline;">Unsubscribe</a>' : '') . '</div>' : '')
         . '</td></tr></table></body></html>';
 }
 
@@ -527,7 +529,9 @@ function emailInlineImages($html, array $ticket = []) {
 /**
  * Queue an email - one per recipient, each greeted by name, each address once.
  * $recipients: [['email' => ..., 'name' => ..., 'greet' => name to greet (or
- * '' for "Hello,", null for none), 'footnote' => why they get it], ...].
+ * '' for "Hello,", null for none), 'footnote' => why they get it, 'unsubscribe' =>
+ * a link to leave email like it (emailHtml()), 'headers' => its own - List-Unsubscribe],
+ * ...] - unsubscribe and headers only on an email of its own, not one copied (together).
  * $email is emailHtml()'s, its values raw. $opts:
  *   from         ['email' => ..., 'name' => ...] - the system mailbox (emailFrom()) when not given
  *   attachments  [['path' => app-relative, 'name' => ...], ...]
@@ -595,7 +599,9 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
         $footnote = $together && isset($opts['together_footnote']) ? $opts['together_footnote'] : ($recipient['footnote'] ?? null);
         $html = emailHtml(array_merge($email, [
             'name' => array_key_exists('greet', $recipient) ? $recipient['greet'] : $name,
-        ], $footnote !== null ? ['footnote' => $footnote] : []));
+        ], $footnote !== null ? ['footnote' => $footnote] : [], !empty($recipient['unsubscribe']) && !$together ? ['unsubscribe' => (string) $recipient['unsubscribe']] : []));
+        // Its own headers - a List-Unsubscribe for its link - with the conversation's and the automatic ones
+        $headers = ($thread !== null ? ticketMailHeaders($thread_id, (string) $from['email'], $thread) : []) + $auto_headers + (!$together ? (array) ($recipient['headers'] ?? []) : []);
         $went = [];
         foreach (array_merge([$recipient], $cc) as $person) {
             $went[strtolower($person['email'])] = $person['name'] !== '' ? $person['name'] . ' (' . $person['email'] . ')' : $person['email'];
@@ -625,7 +631,7 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
           + (!empty($opts['sensitive']) ? ['sensitive' => 1] : [])
           + (!empty($opts['bulk']) ? ['bulk' => 1] : [])
           + ($cc_list ? ['cc' => $cc_list] : [])
-          + ($thread !== null || $auto_headers ? ['headers' => ($thread !== null ? ticketMailHeaders($thread_id, (string) $from['email'], $thread) : []) + $auto_headers] : []);
+          + ($headers ? ['headers' => $headers] : []);
         // Each on its own, so who it went to is only those queued - one that couldn't be is logged (addToMailQueue())
         if (addToMailQueue([$row]) === 1) {
             $sent += $went;
@@ -657,17 +663,60 @@ function emailTestSend($to, $mailbox) {
 }
 
 /*
- * Send an email from the contacts or clients list (agent/includes/bulk_email_fields.php)
- * to $recipients (emailBulkSend()'s), $picked how many were asked for - then
- * say what happened and go back. Refuses without mail set up, a mailbox, a
- * subject or a message.
+ * Who an email to many goes to (emailBulkSend()), from contact rows - contact_id, contact_email, contact_name, client_name,
+ * and contactBounceColumns() and contactUnsubscribeColumns() - each address once, with why they get it and their link to
+ * leave. Left out and counted: an address that bounced (Email bounced - it only bounces again, and a run of bounces
+ * counts against your domain), one that left this email (contactUnsubscribed()), no address, and the same one again.
+ * ['recipients' => [...], 'out' => ['bounced' => n, 'unsubscribed' => n, 'none' => n, 'again' => n]].
  */
-function emailBulkPost(array $recipients, $picked) {
+function emailBulkRecipients(array $rows) {
+    $company_name = (string) (billingCompany()['company_name'] ?? '');
+    $recipients = [];
+    $out = ['bounced' => 0, 'unsubscribed' => 0, 'none' => 0, 'again' => 0];
+    // Left by any contact with the address - at another client, or added since (contactUnsubscribedAddresses())
+    $left = contactUnsubscribedAddresses(array_column($rows, 'contact_email'));
+    $seen = [];
+    foreach ($rows as $row) {
+        $address = trim((string) ($row['contact_email'] ?? ''));
+        $key = strtolower($address);
+        if (!filter_var($address, FILTER_VALIDATE_EMAIL)) {
+            $out['none']++;
+            continue;
+        }
+        if (isset($seen[$key])) {
+            $out['again']++;
+            continue;
+        }
+        $seen[$key] = true;
+        if (contactUnsubscribed($row) !== null || isset($left[$key])) {
+            $out['unsubscribed']++;
+        } elseif (contactBounce($row) !== null) {
+            $out['bounced']++;
+        } else {
+            $link = contactUnsubscribeUrl($row['contact_id'] ?? 0, $address);
+            $recipients[$key] = ['email' => $address, 'name' => (string) ($row['contact_name'] ?? ''),
+                'footnote' => "You received this as a contact for " . ($row['client_name'] ?? 'a client') . " with $company_name.",
+                'unsubscribe' => $link,
+                // Mail programs show their own Unsubscribe from it, and leave with one click (RFC 8058) - guest/unsubscribe.php
+                'headers' => $link !== '' ? ['List-Unsubscribe' => "<$link>", 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click'] : []];
+        }
+    }
+    return ['recipients' => array_values($recipients), 'out' => $out];
+}
+
+/*
+ * Send an email from the contacts or clients list (agent/includes/bulk_email_fields.php) to the contacts in $rows
+ * (emailBulkRecipients()) - then say what happened, and who was left out, and go back. Refuses without mail set up,
+ * a mailbox, a subject or a message. Send at is typed on the agent's own clock (Account > Preferences) and kept on
+ * the company's, which the mail queue goes by - it was taken as the company's, hours out for an agent elsewhere.
+ */
+function emailBulkPost(array $rows) {
     global $session_name;
     $mailbox = (string) ($_POST['mailbox'] ?? '');
     $subject = trim((string) ($_POST['subject'] ?? ''));
     $body = (string) ($_POST['body'] ?? '');
     $at = trim((string) ($_POST['queued_at'] ?? ''));
+    $at = $at !== '' ? timezoneFromView($at) : '';
     $queued_at = $at !== '' && strtotime($at) ? date('Y-m-d H:i:s', strtotime($at)) : '';
     if (!emailReady()) {
         flashAlert('Outgoing mail is not set up, so nothing was sent', 'error');
@@ -681,23 +730,32 @@ function emailBulkPost(array $recipients, $picked) {
         flashAlert('Give it a subject and a message - nothing was sent', 'error');
         redirect();
     }
-    $sent = emailBulkSend($recipients, $mailbox, $_POST['mail_from_name'] ?? '', $subject, $body, !empty($_POST['greet']), $queued_at);
+    $picked = emailBulkRecipients($rows);
+    $out = $picked['out'];
+    $left_out = array_filter([
+        $out['bounced'] ? $out['bounced'] . ' marked Email bounced' : '',
+        $out['unsubscribed'] ? $out['unsubscribed'] . ' unsubscribed' : '',
+        $out['none'] + $out['again'] ? ($out['none'] + $out['again']) . ' with no email address, or the same one' : '',
+    ]);
+    $sent = $picked['recipients'] ? emailBulkSend($picked['recipients'], $mailbox, $_POST['mail_from_name'] ?? '', $subject, $body, !empty($_POST['greet']), $queued_at) : [];
     $count = count($sent);
     if (!$count) {
-        flashAlert('None of them has an email address, so nothing was sent', 'error');
+        flashAlert('Nothing was sent' . ($left_out ? ' - left out: ' . implode(', ', $left_out) : ' - none of them has an email address'), 'error');
         redirect();
     }
-    $later = $queued_at !== '' && strtotime($queued_at) > time() ? ' to go ' . date('M j, Y g:i A', strtotime($queued_at)) : '';
-    logAudit("Bulk Mail", "Send", "$session_name sent " . escapeSql($subject) . " to $count " . ($count === 1 ? 'contact' : 'contacts') . " via bulk mail" . ($later !== '' ? escapeSql($later) : ''));
-    $left_out = max(0, intval($picked) - $count);
-    flashAlert("<strong>$count</strong> email" . ($count === 1 ? '' : 's') . " queued$later" . ($left_out ? " - $left_out left out with no email address, or the same one" : ''));
+    $later = $queued_at !== '' && strtotime($queued_at) > time();
+    $later_view = $later ? ' to go ' . date('M j, Y g:i A', strtotime(timezoneToView($queued_at))) . (timezoneShifted() ? ' ' . timezoneAbbr(timezoneView()) : '') : '';
+    logAudit("Bulk Mail", "Send", "$session_name sent " . escapeSql($subject) . " to $count " . ($count === 1 ? 'contact' : 'contacts') . " via bulk mail"
+        . ($later ? escapeSql(' to go ' . date('M j, Y g:i A', strtotime($queued_at))) : '') . ($left_out ? escapeSql(' - left out: ' . implode(', ', $left_out)) : ''));
+    flashAlert("<strong>$count</strong> email" . ($count === 1 ? '' : 's') . " queued" . escapeHtml($later_view) . ($left_out ? ' - left out: ' . escapeHtml(implode(', ', $left_out)) : ''));
     redirect();
 }
 
 /*
  * An email an agent writes to many contacts - Email on the contacts or clients
  * list - in the email look, with the logo and the company's details. Each
- * $recipients entry: email, name and footnote (why they get it). $body is the
+ * $recipients entry: email, name, footnote (why they get it), and unsubscribe and
+ * headers (emailBulkRecipients() - the link to leave, List-Unsubscribe). $body is the
  * agent's HTML; $greet starts it "Hello Name,"; $from_name '' keeps the
  * mailbox's own; $queued_at when to send ('' for now). Who it was queued to.
  */

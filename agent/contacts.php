@@ -153,7 +153,7 @@ if ($invites_view) {
     }
 } else {
     $sql = mysqli_query($mysqli, "SELECT SQL_CALC_FOUND_ROWS contacts.contact_id, contact_archived_at, contact_billing, contact_client_id,
-            contact_department, contact_email, " . contactBounceColumns() . ", contact_extension, contact_important, contact_location_id, contact_mobile,
+            contact_department, contact_email, " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . ", contact_extension, contact_important, contact_location_id, contact_mobile,
             contact_mobile_country_code, contact_name, contact_phone, contact_phone_country_code, contact_photo, contact_primary,
             contact_technical, contact_title, contact_user_id, client_id, client_name, location_archived_at, location_name, user_auth_method
         FROM contacts
@@ -631,7 +631,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                 <div class="text-nowrap"><i class="fas fa-fw fa-mobile-alt text-body-secondary me-1" title="Mobile"></i><?= $contact_mobile_link ?></div>
                             <?php } ?>
                             <?php if ($contact_email) { ?>
-                                <div class="text-nowrap"><i class="far fa-fw fa-envelope text-body-secondary me-1" title="Email"></i><a class="text-reset" href="mailto:<?= $contact_email ?>"><?= $contact_email ?></a><button type="button" class="itflow-copy clipboardjs" title="Copy email" data-clipboard-text="<?= $contact_email ?>"><i class="far fa-copy"></i></button> <?= contactBounceBadge($row) ?></div>
+                                <div class="text-nowrap"><i class="far fa-fw fa-envelope text-body-secondary me-1" title="Email"></i><a class="text-reset" href="mailto:<?= $contact_email ?>"><?= $contact_email ?></a><button type="button" class="itflow-copy clipboardjs" title="Copy email" data-clipboard-text="<?= $contact_email ?>"><i class="far fa-copy"></i></button> <?= contactBounceBadge($row) ?> <?= contactUnsubscribeBadge($row) ?></div>
                             <?php } ?>
                             <?php if (!$contact_phone_link && !$contact_mobile_link && !$contact_email) { ?>
                                 <span class="text-body-secondary">-</span>

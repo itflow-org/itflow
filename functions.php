@@ -34,6 +34,7 @@ require_once __DIR__ . '/functions/archived.php';
 require_once __DIR__ . '/functions/undo.php';
 require_once __DIR__ . '/functions/contact.php';
 require_once __DIR__ . '/functions/contact_bounce.php';
+require_once __DIR__ . '/functions/contact_unsubscribe.php';
 require_once __DIR__ . '/functions/software.php';
 require_once __DIR__ . '/functions/software_template.php';
 require_once __DIR__ . '/functions/location.php';

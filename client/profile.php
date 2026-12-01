@@ -23,7 +23,7 @@ require_once 'includes/inc_all.php';
 
 $me = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_name, contact_title, contact_department, contact_email, contact_extension, contact_location_id,
         contact_mobile, contact_mobile_country_code, contact_phone, contact_phone_country_code, contact_pin, contact_billing, contact_technical, contact_primary,
-        contact_ticket_emails, contact_company_ticket_emails,
+        contact_ticket_emails, contact_company_ticket_emails, " . contactUnsubscribeColumns() . ",
         location_name, location_address, location_city, location_state, location_zip, location_country
     FROM contacts
     LEFT JOIN locations ON location_id = contact_location_id AND location_client_id = $session_client_id AND location_archived_at IS NULL
@@ -185,6 +185,16 @@ $csrf = escapeHtml($_SESSION['csrf_token']);
                                 <label class="form-check-label" for="companyEmails-<?= $key ?>"><?= escapeHtml($option['label']) ?> <span class="d-block small text-body-secondary"><?= escapeHtml($option['text']) ?></span></label>
                             </div>
                         <?php } ?>
+                    </fieldset>
+                <?php } ?>
+                <?php if (contactUnsubscribeReady() && trim((string) ($me['contact_email'] ?? '')) !== '') { ?>
+                    <!-- Bulk email - left by the link in one, here, or by us (functions/contact_unsubscribe.php) -->
+                    <fieldset class="mb-3">
+                        <legend class="form-label fs-6 fw-semibold">News from us</legend>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="bulk_email" id="bulkEmail" value="1"<?= contactUnsubscribed($me) === null ? ' checked' : '' ?>>
+                            <label class="form-check-label" for="bulkEmail">The emails we send to all our clients <span class="d-block small text-body-secondary">Notices and news - office closures, changes to our service. Each one has a link to stop them.</span></label>
+                        </div>
                     </fieldset>
                 <?php } ?>
                 <?php if ($session_contact_is_billing_contact || $session_contact_primary) { ?>

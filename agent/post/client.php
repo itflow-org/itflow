@@ -872,21 +872,19 @@ if (isset($_POST['bulk_send_client_email']) && isset($_POST['client_ids'])) {
     // Prepare client ID list for SQL
     $client_ids_str = implode(',', $client_ids);
 
-    // The clients' contacts that match, not archived - emailBulkSend() sends each address once
-    $result = mysqli_query($mysqli, "SELECT contact_email, contact_name, client_name FROM contacts
+    // The clients' contacts that match, not archived - each address once, and not those who bounced or left (emailBulkRecipients())
+    $result = mysqli_query($mysqli, "SELECT contact_id, contact_email, contact_name, client_name, " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . " FROM contacts
         JOIN clients ON client_id = contact_client_id
         WHERE contact_client_id IN ($client_ids_str) AND contact_archived_at IS NULL
         $contact_filter_query
         ORDER BY client_name ASC, contact_primary DESC, contact_name ASC");
 
-    $recipients = [];
-    $company_name = (string) (billingCompany()['company_name'] ?? '');
+    $rows = [];
     while ($row = mysqli_fetch_assoc($result)) {
-        $recipients[] = ['email' => trim((string) $row['contact_email']), 'name' => (string) $row['contact_name'],
-            'footnote' => "You received this as a contact for {$row['client_name']} with $company_name."];
+        $rows[] = $row;
     }
 
-    emailBulkPost($recipients, count($recipients));
+    emailBulkPost($rows);
 
 }
 
