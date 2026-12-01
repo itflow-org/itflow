@@ -8,7 +8,8 @@
  *     revealed one at a time (each reveal in the audit log) for SMS_CODE_MASK_MINUTES after
  *     it came, and its words wiped after SMS_CODE_KEEP_HOURS
  *   Spam - blocked numbers and what looks like bait, deleted after SMS_SPAM_KEEP_DAYS
- * Texts from contacts, and on tickets, go on their tickets and never wait here. The actions
+ * Texts from contacts, and on tickets, go on their tickets and never wait here. Ticked texts,
+ * or a whole tab, can be dismissed, cleared or deleted at once (smsInboxBulk()). The actions
  * are agent/post/texts.php; revealing a code is ajax.php?sms_reveal_code.
  */
 
@@ -46,6 +47,15 @@ if (!isset($tabs[$show])) {
 $codes = $show === 'codes';
 $can_work = lookupUserPermission('module_support') >= 2;
 $can_codes = lookupUserPermission('module_credential') >= 1;
+$can_clear_codes = lookupUserPermission('module_credential') >= 2;
+// Ticking texts, and the tab's All button: what it does, its label, icon and look, and what it asks first
+$can_bulk = $codes ? $can_clear_codes : $can_work;
+$searching = trim((string) ($_GET['q'] ?? '')) !== '';
+$all_action = [
+    'unmatched' => ['dismiss', 'Dismiss All', 'fa-check-double', 'btn-outline-secondary', 'Dismiss all %d unmatched texts?', 'They leave Texts and stay in the text log for ' . SMS_SPAM_KEEP_DAYS . ' days. No number is blocked.'],
+    'codes' => ['clear', 'Clear All', 'fa-broom', 'btn-outline-secondary', 'Clear all %d codes?', 'Their words and codes are wiped now - ones that could still be revealed too.'],
+    'spam' => ['delete', 'Delete All', 'fa-trash-alt', 'btn-outline-danger', 'Delete all %d spam texts?', 'They are gone for good. Their numbers stay blocked.'],
+][$show];
 
 // Only these sort - an unknown column would take the page down
 $sortable_columns = [
@@ -100,14 +110,52 @@ $provider = smsProvider();
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="col-lg-7 col-md-6 small text-body-secondary text-md-end">
-                    <?php if ($codes) { ?>
-                        A code can be revealed for <?= SMS_CODE_MASK_MINUTES ?> minutes after it came - each reveal is in the audit log - and its words are wiped after a day.
-                    <?php } elseif ($show === 'unmatched') { ?>
-                        Texts from numbers that aren't a contact's. Texts from your contacts go on their tickets.
-                    <?php } else { ?>
-                        From blocked numbers, or what looks like bait. Deleted after <?= SMS_SPAM_KEEP_DAYS ?> days.
-                    <?php } ?>
+                <div class="col-lg-7 col-md-6">
+                    <div class="d-flex justify-content-end flex-wrap gap-2">
+                        <?php if ($can_bulk) { ?>
+                            <div class="dropdown" id="bulkActionButton" hidden>
+                                <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                    <i class="fas fa-fw fa-layer-group me-2"></i>Bulk Action (<span id="selectedCount">0</span>)
+                                </button>
+                                <div class="dropdown-menu dropdown-menu-end">
+                                    <?php if ($show === 'unmatched') { ?>
+                                        <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_texts" value="dismiss">
+                                            <i class="fas fa-fw fa-check text-secondary me-2"></i>Dismiss
+                                        </button>
+                                        <div class="dropdown-divider"></div>
+                                        <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_texts" value="spam"
+                                            data-confirm-title="Mark the ticked texts as spam?" data-confirm-button="Mark as spam"
+                                            data-confirm-text="Their numbers are blocked - what they send goes straight to Spam, and their texts here go there now.">
+                                            <i class="fas fa-fw fa-ban me-2"></i>Mark as Spam
+                                        </button>
+                                    <?php } elseif ($codes) { ?>
+                                        <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_texts" value="clear"
+                                            data-confirm-title="Clear the ticked codes?" data-confirm-button="Clear"
+                                            data-confirm-text="Their words and codes are wiped now.">
+                                            <i class="fas fa-fw fa-broom me-2"></i>Clear
+                                        </button>
+                                    <?php } else { ?>
+                                        <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_texts" value="not_spam">
+                                            <i class="fas fa-fw fa-undo text-secondary me-2"></i>Not Spam
+                                        </button>
+                                        <div class="dropdown-divider"></div>
+                                        <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_texts" value="delete"
+                                            data-confirm-title="Delete the ticked spam texts?" data-confirm-button="Delete"
+                                            data-confirm-text="They are gone for good. Their numbers stay blocked.">
+                                            <i class="fas fa-fw fa-trash-alt me-2"></i>Delete
+                                        </button>
+                                    <?php } ?>
+                                </div>
+                            </div>
+                            <?php if ($counts[$show] && !$searching) { ?>
+                                <button class="btn <?= $all_action[3] ?> confirm-link" type="submit" form="bulkActions" name="bulk_texts_all" value="<?= $all_action[0] ?>" data-texts-all
+                                    data-confirm-title="<?= escapeHtml(sprintf($all_action[4], $counts[$show])) ?>" data-confirm-button="<?= $all_action[1] ?>"
+                                    data-confirm-text="<?= escapeHtml($all_action[5]) ?>">
+                                    <i class="fas fa-fw <?= $all_action[2] ?> me-2"></i><?= $all_action[1] ?>
+                                </button>
+                            <?php } ?>
+                        <?php } ?>
+                    </div>
                 </div>
             </div>
         </form>
@@ -119,13 +167,25 @@ $provider = smsProvider();
                 </a>
             <?php } ?>
         </nav>
+        <div class="small text-body-secondary mt-2">
+            <i class="fas fa-fw fa-info-circle me-1"></i><?php if ($codes) { ?>A code can be revealed for <?= SMS_CODE_MASK_MINUTES ?> minutes after it came - each reveal is in the audit log - and its words are wiped after a day.<?php } elseif ($show === 'unmatched') { ?>Texts from numbers that aren't a contact's. Texts from your contacts go on their tickets.<?php } else { ?>From blocked numbers, or what looks like bait. Deleted after <?= SMS_SPAM_KEEP_DAYS ?> days.<?php } ?>
+        </div>
     </div>
 
+    <form id="bulkActions" action="post.php" method="post">
+    <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light text-nowrap <?php if ($num_rows[0] == 0) { echo "d-none"; } ?>">
             <tr>
-                <th class="ps-3"><?= sortLink('sms_message_number', 'From') ?></th>
+                <?php if ($can_bulk) { ?>
+                    <th class="checkbox-column border-end">
+                        <div class="form-check">
+                            <input class="form-check-input" id="selectAllCheckbox" type="checkbox" title="Select all on this page">
+                        </div>
+                    </th>
+                <?php } ?>
+                <th class="<?= $can_bulk ? '' : 'ps-3' ?>"><?= sortLink('sms_message_number', 'From') ?></th>
                 <?php if ($codes) { ?><th>Code</th><?php } ?>
                 <th class="d-none d-md-table-cell">Text</th>
                 <th class="d-none d-lg-table-cell"><?= sortLink('sms_message_created_at', 'When') ?></th>
@@ -143,7 +203,14 @@ $provider = smsProvider();
                 $fresh = $codes && smsCodeFresh($row);
                 ?>
                 <tr data-sms-message-id="<?= $message_id ?>">
-                    <td class="ps-3 min-w-0">
+                    <?php if ($can_bulk) { ?>
+                        <td class="checkbox-column bg-light border-end">
+                            <div class="form-check">
+                                <input class="form-check-input bulk-select" type="checkbox" name="sms_message_ids[]" value="<?= $message_id ?>" aria-label="Select the text from <?= escapeHtml(smsNumberText($number)) ?>">
+                            </div>
+                        </td>
+                    <?php } ?>
+                    <td class="<?= $can_bulk ? '' : 'ps-3' ?> min-w-0">
                         <div class="fw-semibold text-nowrap"><?= escapeHtml($label !== '' && $codes ? $label : smsNumberText($number)) ?></div>
                         <?php if ($codes && $label !== '') { ?>
                             <div class="small text-body-secondary"><?= escapeHtml(smsNumberText($number)) ?></div>
@@ -199,6 +266,12 @@ $provider = smsProvider();
                                                 data-confirm-title="Not a code?" data-confirm-button="Move to Unmatched"
                                                 data-confirm-text="It moves to Unmatched, where everyone who works tickets sees its words."><i class="fas fa-fw fa-undo text-secondary me-2"></i>Not a Code</a>
                                         <?php } ?>
+                                        <?php if ($can_clear_codes) { ?>
+                                            <div class="dropdown-divider"></div>
+                                            <a class="dropdown-item text-danger confirm-link" href="post.php?sms_clear_code=<?= $message_id ?>&csrf_token=<?= $csrf ?>"
+                                                data-confirm-title="Clear this code?" data-confirm-button="Clear"
+                                                data-confirm-text="Its words and code are wiped now."><i class="fas fa-fw fa-broom me-2"></i>Clear</a>
+                                        <?php } ?>
                                     <?php } else { ?>
                                         <a class="dropdown-item" href="post.php?sms_not_spam=<?= $message_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-undo text-secondary me-2"></i>Not Spam</a>
                                         <div class="dropdown-divider"></div>
@@ -213,6 +286,7 @@ $provider = smsProvider();
             </tbody>
         </table>
     </div>
+    </form>
     <?php
     $empty_state = [
         'thing' => 'texts',
@@ -272,7 +346,8 @@ $provider = smsProvider();
         fetch('ajax.php?sms_latest_code', { credentials: 'same-origin' })
             .then(function (response) { return response.json(); })
             .then(function (answer) {
-                if (answer.latest && answer.latest > latest) {
+                // Not while texts are ticked - the reload would untick them
+                if (answer.latest && answer.latest > latest && !document.querySelector('.bulk-select:checked')) {
                     window.location.reload();
                 }
             })
@@ -281,6 +356,8 @@ $provider = smsProvider();
 })();
 </script>
 <?php } ?>
+
+<script src="<?= staticFileUrl('/js/bulk_actions.js') ?>"></script>
 
 <?php
 require_once "../includes/footer.php";

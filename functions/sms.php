@@ -1162,6 +1162,73 @@ function smsInboxWaiting(): int
     }
 }
 
+/* What Texts does to many texts at once - action => the tab's status it takes them from, and the permission it needs */
+const SMS_INBOX_BULK = [
+    'dismiss' => ['unmatched', 'module_support'],
+    'spam' => ['unmatched', 'module_support'],
+    'clear' => ['code', 'module_credential'],
+    'not_spam' => ['spam', 'module_support'],
+    'delete' => ['spam', 'module_support'],
+];
+
+/*
+ * Texts (agent/post/texts.php) on many texts at once: $action (SMS_INBOX_BULK) on the inbound texts
+ * $ids, or with $ids null on every one in its tab - only those the agent's clients allow, and still
+ * where the action takes them from. Dismiss leaves them in the text log for SMS_SPAM_KEEP_DAYS;
+ * clearing codes wipes their words and codes now, as a day would, and they go the same way; spam
+ * blocks the numbers, and not spam unblocks them, moving every text from them as one does; delete
+ * is spam gone for good. ['texts' => how many texts changed, 'numbers' => how many numbers].
+ */
+function smsInboxBulk(string $action, ?array $ids, int $user_id): array
+{
+    global $mysqli;
+    $none = ['texts' => 0, 'numbers' => 0];
+    if (!isset(SMS_INBOX_BULK[$action])) {
+        return $none;
+    }
+    $status = SMS_INBOX_BULK[$action][0];
+    if ($ids !== null) {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if (!$ids) {
+            return $none;
+        }
+    }
+    $rows = mysqli_fetch_all(mysqli_query($mysqli, "SELECT sms_message_id, sms_message_number FROM sms_messages
+        WHERE sms_message_direction = 'in' AND sms_message_status = '$status' " . clientScopeSql('sms_message_client_id')
+        . ($ids !== null ? " AND sms_message_id IN (" . implode(',', $ids) . ")" : '')), MYSQLI_ASSOC);
+    if (!$rows) {
+        return $none;
+    }
+    $in = implode(',', array_map('intval', array_column($rows, 'sms_message_id')));
+    $numbers = array_values(array_unique(array_map('strval', array_column($rows, 'sms_message_number'))));
+    $numbers_in = implode(',', array_map(function ($number) {
+        return "'" . escapeSql($number) . "'";
+    }, $numbers));
+    $handled = "sms_message_handled_at = NOW(), sms_message_handled_by = " . intval($user_id);
+
+    if ($action === 'dismiss') {
+        mysqli_query($mysqli, "UPDATE sms_messages SET sms_message_status = 'dismissed', $handled WHERE sms_message_id IN ($in)");
+    } elseif ($action === 'clear') {
+        mysqli_query($mysqli, "UPDATE sms_messages SET sms_message_status = 'dismissed', sms_message_body = NULL, sms_message_code = NULL, sms_message_media = NULL,
+            sms_message_error = 'A verification code - cleared from Texts', $handled WHERE sms_message_id IN ($in)");
+    } elseif ($action === 'delete') {
+        mysqli_query($mysqli, "DELETE FROM sms_messages WHERE sms_message_id IN ($in)");
+    } elseif ($action === 'spam') {
+        foreach ($numbers as $number) {
+            smsNumberSet($number, ['blocked_at' => 'NOW()', 'blocked_by' => intval($user_id)]);
+        }
+        mysqli_query($mysqli, "UPDATE sms_messages SET sms_message_status = 'spam', $handled
+            WHERE sms_message_direction = 'in' AND sms_message_number IN ($numbers_in) AND sms_message_status IN ('unmatched', 'dismissed')");
+    } else {
+        foreach ($numbers as $number) {
+            smsNumberSet($number, ['blocked_at' => null, 'blocked_by' => 0]);
+        }
+        mysqli_query($mysqli, "UPDATE sms_messages SET sms_message_status = 'unmatched', sms_message_handled_at = NULL, sms_message_handled_by = 0
+            WHERE sms_message_direction = 'in' AND sms_message_number IN ($numbers_in) AND sms_message_status = 'spam'");
+    }
+    return ['texts' => max(0, mysqli_affected_rows($mysqli)), 'numbers' => count($numbers)];
+}
+
 /* Whether a code can still be revealed - SMS_CODE_MASK_MINUTES after it came, and while it's kept */
 function smsCodeFresh(array $row): bool
 {
