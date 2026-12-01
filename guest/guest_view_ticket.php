@@ -1,7 +1,7 @@
 <?php
 /*
  * A ticket as it opens from the link in a ticket email, without signing in -
- * for the contact, and for the watchers and colleagues the same emails go to.
+ * for the contact, and for the CCs and colleagues the same emails go to.
  * The client portal's ticket page (client/ticket.php) in the guest layout:
  * where it stands, the conversation oldest first with the files that came
  * with each message, approvals the client owes, work booked with a calendar
@@ -48,7 +48,7 @@ $brand_html = $company['logo_url'] !== ''
     : '<span class="itflow-brand-mark itflow-brand-mark-initials" aria-hidden="true">' . escapeHtml(clientInitials('', $session_company_name)) . '</span>'
         . '<span class="itflow-portal-brand-name">' . escapeHtml($session_company_name) . '</span>';
 
-$found = ticketByGuestKey($_GET['ticket_id'] ?? 0, $_GET['url_key'] ?? '');
+$found = ticketByGuestKey($_GET['ticket_id'] ?? 0, $_GET['url_key'] ?? '', $link_expired);
 $ticket_id = $found ? intval($found['ticket_id']) : 0;
 
 $ticket = $ticket_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT " . portalTicketColumnsSql() . ", tickets.ticket_details, tickets.ticket_feedback, tickets.ticket_url_key,
@@ -63,6 +63,16 @@ $ticket = $ticket_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT " . port
     LEFT JOIN assets ON asset_id = tickets.ticket_asset_id AND asset_client_id = tickets.ticket_client_id
     LEFT JOIN locations ON location_id = IF(tickets.ticket_location_id > 0, tickets.ticket_location_id, contacts.contact_location_id) AND location_client_id = tickets.ticket_client_id
     WHERE tickets.ticket_id = $ticket_id LIMIT 1")) : null;
+
+if (!$ticket && $link_expired) {
+    // Closed long enough ago - its link has stopped working (functions/guest_link.php)
+    ?>
+    <div class="d-flex align-items-center py-3"><span class="itflow-portal-brand"><?= $brand_html ?></span></div>
+    <section class="itflow-portal-panel my-4"><?= guestLinkExpiredHtml('ticket') ?></section>
+    <?php
+    require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/footer.php';
+    exit;
+}
 
 if (!$ticket) {
     ?>
@@ -85,6 +95,8 @@ $closed = !empty($ticket['ticket_closed_at']);
 $open = !$resolved && !$closed;
 $url_key = (string) $ticket['ticket_url_key'];
 $query = "ticket_id=$ticket_id&amp;url_key=" . rawurlencode($url_key);
+// The pictures in its text, from this page's own address for them (functions/ticket_pictures.php)
+$picture_ticket = ['ticket_id' => $ticket_id, 'ticket_url_key' => $url_key];
 $page_title = escapeHtml("Ticket $number");
 
 // Replying: by email when the ticket mailbox is read (Admin > Mail), with the number in the subject so it lands on
@@ -112,7 +124,7 @@ if ($open) {
 $attachments = [];
 $sql = mysqli_query($mysqli, "SELECT ticket_attachment_id, ticket_attachment_name, ticket_attachment_reply_id FROM ticket_attachments
     LEFT JOIN ticket_replies ON ticket_reply_id = ticket_attachment_reply_id
-    WHERE ticket_attachment_ticket_id = $ticket_id AND ticket_attachment_name != 'Original-parsed-email.eml'
+    WHERE ticket_attachment_ticket_id = $ticket_id AND ticket_attachment_name != 'Original-parsed-email.eml'" . ticketAttachmentsListedSql() . "
     AND (ticket_attachment_reply_id IS NULL OR (ticket_reply_type != 'Internal' AND ticket_reply_archived_at IS NULL))
     ORDER BY ticket_attachment_id ASC");
 while ($row = mysqli_fetch_assoc($sql)) {
@@ -121,7 +133,7 @@ while ($row = mysqli_fetch_assoc($sql)) {
 
 // The conversation, oldest first
 $replies = mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply, ticket_reply_type, ticket_reply_created_at,
-        contact_name, contact_photo, user_id, user_name, user_avatar
+        " . ticketReplyAuthorSql() . ", contact_photo, user_id, user_name, user_avatar
     FROM ticket_replies
     LEFT JOIN users ON ticket_reply_type != 'Client' AND ticket_reply_by = user_id
     LEFT JOIN contacts ON ticket_reply_type = 'Client' AND ticket_reply_by = contact_id
@@ -240,7 +252,7 @@ $urgent = $open && $company_phone !== '' && in_array($ticket['ticket_priority'],
         <?php } ?>
 
         <div class="itflow-portal-thread mb-4">
-            <?= guestTicketMessageHtml($requester ?: 'Request', $requester_photo, $ticket['ticket_created_at'], $purifier->purify($ticket['ticket_details']),
+            <?= guestTicketMessageHtml($requester ?: 'Request', $requester_photo, $ticket['ticket_created_at'], $purifier->purify(ticketPicturesHtml($ticket['ticket_details'], 'guest', $picture_ticket)),
                 $attachments[0] ?? [], true, $query) ?>
 
             <?php while ($reply = mysqli_fetch_assoc($replies)) {
@@ -257,7 +269,7 @@ $urgent = $open && $company_phone !== '' && in_array($ticket['ticket_priority'],
                     $name = (string) ($reply['user_name'] ?: $session_company_name);
                     $photo = $reply['user_avatar'] ? '/uploads/users/' . intval($reply['user_id']) . '/' . $reply['user_avatar'] : '';
                 }
-                echo guestTicketMessageHtml($name, $photo, $reply['ticket_reply_created_at'], $purifier->purify($reply['ticket_reply']),
+                echo guestTicketMessageHtml($name, $photo, $reply['ticket_reply_created_at'], $purifier->purify(ticketPicturesHtml($reply['ticket_reply'], 'guest', $picture_ticket)),
                     $attachments[intval($reply['ticket_reply_id'])] ?? [], $client_reply, $query);
             } ?>
         </div>

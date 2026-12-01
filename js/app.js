@@ -235,12 +235,7 @@ function itflowAiReword(editor, ticket) {
         var clientId = element ? parseInt(element.getAttribute('data-ai-client-id') || '0', 10) : 0;
         buttonApi.setEnabled(false);
         editor.setProgressState(true);
-        fetch(ai.endpoint + '?ai_reword' + (ticket ? '&use_case=Tickets' : ''), {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: editor.getContent(), client_id: clientId || 0, tone: tone, language: language || '' })
-        })
+        fetch(ai.endpoint + '?ai_reword' + (ticket ? '&use_case=Tickets' : ''), itflowJsonPost({ text: editor.getContent(), client_id: clientId || 0, tone: tone, language: language || '' }))
             .then(function (response) {
                 return response.json().catch(function () {
                     throw new Error('HTTP ' + response.status);
@@ -348,12 +343,7 @@ function itflowAiDraft(editor, ticketId, say) {
             var notes = editor.getContent({ format: 'text' }).trim() === '' ? '' : editor.getContent();
             buttonApi.setEnabled(false);
             editor.setProgressState(true);
-            fetch(window.itflowAi.endpoint + '?ai_ticket_draft', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ticket_id: ticketId, notes: notes, type: types[picked ? picked.value : '2'] || 'email' })
-            })
+            fetch(window.itflowAi.endpoint + '?ai_ticket_draft', itflowJsonPost({ ticket_id: ticketId, notes: notes, type: types[picked ? picked.value : '2'] || 'email' }))
                 .then(function (response) {
                     return response.json().catch(function () {
                         throw new Error('HTTP ' + response.status);
@@ -633,10 +623,34 @@ function itflowInit() {
     };
     itflowTinyMce.init({ ...itflowDocumentEditor, selector: '.tinymce' });
 
-    // A document edited on its own page (agent/document_edit.php): the editor fills the window
-    // below the fields and scrolls inside itself, so the toolbar never scrolls away
-    itflowTinyMce.init({
+    // A document itself (agent/modals/document/document_form.php) - written as it will read on its
+    // page, and with what a document is made of on the toolbar, as the Markdown box has
+    const itflowDocumentWriter = {
         ...itflowDocumentEditor,
+        // js/tinymce_defaults.js - not on the few pages without the editor (Getting Started)
+        content_style: itflowDocumentEditor.content_style + (typeof itflowProseContentStyle === 'function' ? itflowProseContentStyle() : ''),
+        block_formats: 'Normal text=p; Heading 1=h1; Heading 2=h2; Heading 3=h3; Heading 4=h4',
+        toolbar: [
+            ...(itflowAiOn(false) ? [{ name: 'ai', items: ['reword'] }] : []),
+            { name: 'styles', items: ['blocks'] },
+            { name: 'formatting', items: ['bold', 'italic', 'strikethrough', 'forecolor'] },
+            { name: 'link', items: ['link'] },
+            { name: 'lists', items: ['bullist', 'numlist'] },
+            { name: 'blocks', items: ['blockquote', 'codesample', 'table', 'hr'] },
+            { name: 'alignment', items: ['alignleft', 'aligncenter', 'alignright'] },
+            { name: 'indentation', items: ['outdent', 'indent'] },
+            { name: 'extra', items: ['code', 'fullscreen'] },
+            { name: 'history', items: ['undo', 'redo'] }
+        ]
+    };
+
+    // ...in a window (New Document): room to write in, growing with what it says
+    itflowTinyMce.init({ ...itflowDocumentWriter, selector: '.tinymce-document', min_height: 420, max_height: Math.max(480, Math.round(window.innerHeight * 0.6)) });
+
+    // ...and on a page of its own (agent/document_edit.php): the editor fills the window below
+    // the fields and scrolls inside itself, so the toolbar never scrolls away. Ctrl+S saves.
+    itflowTinyMce.init({
+        ...itflowDocumentWriter,
         selector: '.tinymce-page',
         plugins: 'link image lists table code codesample fullscreen',
         min_height: 420,
@@ -652,6 +666,13 @@ function itflowInit() {
             }
             editor.on('init', fit);
             window.addEventListener('resize', fit);
+            editor.addShortcut('meta+s', 'Save', function () {
+                const form = editor.getElement().closest('form');
+                const save = form ? form.querySelector('button[type="submit"][name]') : null;
+                if (save) {
+                    form.requestSubmit(save);
+                }
+            });
         }
     });
 
@@ -716,12 +737,13 @@ function itflowInit() {
                 icon: 'permanent-pen',
                 tooltip: 'Redact Text',
                 onAction: function() {
+                    // Text, or a picture on its own - a saved one's file goes when the reply is saved (functions/ticket_pictures.php)
                     var selectedText = editor.selection.getContent({ format: 'text' });
-                    if (selectedText) {
+                    if (selectedText.trim() || /<img\b/i.test(editor.selection.getContent())) {
                         var newContent = '<span style="font-weight: bold; color: red;">[REDACTED]</span>';
                         editor.selection.setContent(newContent);
                     } else {
-                        itflowToast('Select the text to redact first', 'warning');
+                        itflowToast('Select the text or picture to redact first', 'warning');
                     }
                 }
             });
@@ -772,12 +794,13 @@ function itflowInit() {
                 tooltip: 'Redact',
                 text: 'REDACT',
                 onAction: function() {
+                    // Text, or a picture on its own - a saved one's file goes when the reply is saved (functions/ticket_pictures.php)
                     var selectedText = editor.selection.getContent({ format: 'text' });
-                    if (selectedText) {
+                    if (selectedText.trim() || /<img\b/i.test(editor.selection.getContent())) {
                         var newContent = '<span style="font-weight: bold; color: red;">[REDACTED]</span>';
                         editor.selection.setContent(newContent);
                     } else {
-                        itflowToast('Select the text to redact first', 'warning');
+                        itflowToast('Select the text or picture to redact first', 'warning');
                     }
                 }
             });
@@ -925,6 +948,38 @@ function itflowInit() {
 itflowReady(itflowInit);
 
 /*
+ * Pictures from other sites in a ticket's text are held back (functions/ticket_pictures.php) - the note above it says so
+ * when there are any, and Show pictures puts them back, in the page or the window it is in.
+ */
+function itflowRemoteImagesNotes(root) {
+    (root || document).querySelectorAll('[data-remote-images-note]').forEach(function (note) {
+        const scope = note.closest('.modal') || document;
+        note.classList.toggle('d-none', !scope.querySelector('[data-remote-src], [data-remote-style]'));
+    });
+}
+itflowReady(function () {
+    itflowRemoteImagesNotes(document);
+});
+itflowBindOnce('itflowRemoteImagesModal', 'shown.bs.modal', '.modal', function () {
+    itflowRemoteImagesNotes(this);
+});
+itflowBindOnce('itflowRemoteImagesShow', 'click', '[data-show-remote-images]', function () {
+    const scope = this.closest('.modal') || document;
+    scope.querySelectorAll('[data-remote-src]').forEach(function (img) {
+        img.src = img.getAttribute('data-remote-src');
+        img.removeAttribute('data-remote-src');
+        img.classList.remove('itflow-remote-image');
+    });
+    scope.querySelectorAll('[data-remote-style]').forEach(function (el) {
+        el.setAttribute('style', el.getAttribute('data-remote-style'));
+        el.removeAttribute('data-remote-style');
+    });
+    scope.querySelectorAll('[data-remote-images-note]').forEach(function (note) {
+        note.classList.add('d-none');
+    });
+});
+
+/*
  * Calendar event modals - the All day switch shows or hides the time row.
  *
  * The form uses four separate fields (date from / date to / time from / time to),
@@ -966,6 +1021,29 @@ itflowBindOnce('itflowModalFocus', 'shown.bs.modal', '.modal', function () {
             modal.focus();
         }
     }, 0);
+});
+
+/**
+ * The icon pickers of the tag, category, link and asset type windows show
+ * three rows and scroll - the icon picked is scrolled into the box as the
+ * window, or the tab it is on, opens.
+ */
+function itflowShowPickedIcon(root) {
+    root.querySelectorAll('.itflow-tag-icons').forEach(function (grid) {
+        const picked = grid.querySelector('.active');
+        if (picked && grid.offsetParent !== null) {
+            grid.scrollTop = Math.max(0, picked.offsetTop - (grid.clientHeight - picked.offsetHeight) / 2);
+        }
+    });
+}
+itflowBindOnce('itflowIconPickerModal', 'shown.bs.modal', '.modal', function () {
+    itflowShowPickedIcon(this);
+});
+itflowBindOnce('itflowIconPickerTab', 'shown.bs.tab', '[data-bs-toggle]', function () {
+    const pane = document.querySelector(this.getAttribute('href') || this.getAttribute('data-bs-target') || '#none');
+    if (pane) {
+        itflowShowPickedIcon(pane);
+    }
 });
 
 /**
@@ -1139,8 +1217,9 @@ if (!window.itflowWindowGuard) {
  */
 if (!window.itflowInvalidTab) {
     window.itflowInvalidTab = true;
-    document.addEventListener('invalid', function (e) {
-        const pane = e.target.closest ? e.target.closest('.tab-pane') : null;
+    // Also for a window that checks with the server first and marks what is wrong itself (Admin > Payment Providers, RMM Providers)
+    window.itflowRevealTab = function (field) {
+        const pane = field && field.closest ? field.closest('.tab-pane') : null;
         if (!pane || pane.classList.contains('active') || !pane.id || !window.bootstrap) {
             return;
         }
@@ -1150,6 +1229,9 @@ if (!window.itflowInvalidTab) {
         if (trigger) {
             bootstrap.Tab.getOrCreateInstance(trigger).show();
         }
+    };
+    document.addEventListener('invalid', function (e) {
+        window.itflowRevealTab(e.target);
     }, true);
 }
 
@@ -1611,4 +1693,18 @@ document.addEventListener('click', function (event) {
         item.hidden = false;
     });
     more.closest('li').hidden = true;
+});
+
+// Print - a page with a printed sheet prints just that (functions/print_sheet.php)
+document.addEventListener('click', function (event) {
+    if (!event.target.closest('[data-print-page]')) {
+        return;
+    }
+    event.preventDefault();
+    if (document.activeElement) {
+        document.activeElement.blur();
+    }
+    setTimeout(function () {
+        window.print();
+    }, 50);
 });

@@ -6,8 +6,9 @@
  * while Admin > Settings > Knowledge Base has it on (kbPublicOn()), and only
  * published, unarchived articles set to Anyone (kbPublicSql()).
  *
- * Laid out like the client portal, with your logo, so it looks like yours.
- * An article's own tables and colours are inline styles, already through
+ * Laid out like the client portal, with your logo, so it looks like yours,
+ * and an article as on the agent's document page, with the Contents of a long
+ * one beside it (documentReadHtml()). An article's own tables and colours are inline styles, already through
  * HTMLPurifier (documentHtmlPurify()), so styles are let in; scripts are not.
  *
  * Each visit counts as a read (kbCountView()), "Was this helpful?" goes under
@@ -203,9 +204,7 @@ $title = $article ? $article['kb_article_title'] . ' | ' : '';
     </div>
 
     <?php if (trim(strip_tags($content, '<img><table>')) !== '') { ?>
-        <article class="itflow-portal-panel itflow-portal-panel-body itflow-portal-document prettyContent mb-4">
-            <?= $content ?>
-        </article>
+        <?= documentReadHtml($content) ?>
     <?php } ?>
 
     <?php $files = kbArticleFiles($article['kb_article_id']);
@@ -315,6 +314,10 @@ $title = $article ? $article['kb_article_title'] . ' | ' : '';
 </footer>
 
 <script src="<?= staticFileUrl('/js/pretty_content.js') ?>"></script>
+<?php if ($article) { ?>
+    <!-- A long article's Contents beside it (documentReadHtml()) -->
+    <script src="<?= staticFileUrl('/js/document_contents.js') ?>"></script>
+<?php } ?>
 
 </body>
 </html>

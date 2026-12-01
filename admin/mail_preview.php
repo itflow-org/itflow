@@ -3,7 +3,7 @@
 /*
  * ITFlow - GET /admin/mail_preview.php?email=KEY
  * One email from Admin > Mail > Previews, as JSON - its subject, who it is
- * from and to, and its HTML - made on sample records that are thrown away
+ * from, to and copied to, and its HTML - made on sample records that are thrown away
  * again (emailPreview(), functions/email_preview.php).
  */
 
@@ -41,8 +41,13 @@ echo json_encode([
     'subject' => $email['subject'] ?? '',
     'from' => $email ? ($email['from'] !== '' ? $person($email['from_name'], $email['from']) : 'No address yet - set it under From Addresses') : '',
     'to' => $email ? $person($email['to_name'], $email['to']) : '',
+    // Copied in on it - a ticket's CCs, on one email with its contact (emailQueue()'s together)
+    'cc' => $email ? array_map(function ($copied) use ($person) { return $person($copied['name'], $copied['email']); }, $email['cc'] ?? []) : [],
     'also' => array_values(array_unique($others)),
     'calendar' => !empty($email['cal_str']),
     'html' => $email['html'] ?? '',
+    // Its wording can be changed - one of the emails about a ticket to clients (functions/email_template.php)
+    'template' => isset(EMAIL_TEMPLATES[(string) ($_GET['email'] ?? '')]) && emailTemplateReady(),
+    'edited' => emailTemplateEdited((string) ($_GET['email'] ?? '')),
     'error' => $email ? '' : ($preview['error'] !== '' ? 'It could not be made: ' . $preview['error'] : 'Nothing would be sent with the sample records.'),
 ]);

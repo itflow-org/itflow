@@ -3,8 +3,8 @@
 /*
  * Admin > Settings > Security - the sign-in page (its message, and a login
  * key agents need in its address), how long two-step sign-in remembers a
- * device, when admins hear of failed sign-ins, whether the API takes a key in
- * the address, and shared links. Saved by
+ * device, whether passkeys sign people in, when admins hear of failed sign-ins,
+ * whether the API takes a key in the address, and shared links. Saved by
  * edit_security_settings (admin/post/settings_security.php).
  */
 
@@ -13,6 +13,10 @@ require_once "includes/inc_all_admin.php";
 // Read here rather than with every page's settings, so a page still opens before the update that adds it
 $config_login_alert_failures = signInAlertLimit();
 $config_api_key_in_address = apiKeyInAddressAccepted() ? 1 : 0;
+// Passkeys, once the database has them (functions/passkey.php)
+$passkeys_ready = passkeysReady();
+$config_login_passkeys = passkeysOn() ? 1 : 0;
+$passkey_address = passkeyRp()['address'];
 
 $login_url = rtrim('https://' . preg_replace('#^https?://#', '', (string) $config_base_url), '/') . '/login.php?key=';
 $login_key_shown = (string) settingsValue('config_login_key_secret', $config_login_key_secret);
@@ -44,6 +48,12 @@ echo settingsPageStart('security');
                     'suffix' => 'days', 'help' => 'Each agent can see and forget their remembered browsers in their own Security settings.']) ?>
             <?= settingsSectionEnd() ?>
 
+            <?php if ($passkeys_ready) { ?>
+                <?= settingsSectionStart('passkeys', 'Passkeys', 'A passkey signs an agent or a client contact in with their fingerprint, face or PIN instead of their password, and counts as two-step sign-in. Each adds their own from their account, with their password. Passkeys are made for ' . escapeHtml($passkey_address) . ' - moving ITFlow to another address means adding them again.') ?>
+                    <?= settingsSwitch('config_login_passkeys', $config_login_passkeys, ['help' => 'Off, passkeys already added are kept, but don\'t sign anyone in until it is on again.']) ?>
+                <?= settingsSectionEnd() ?>
+            <?php } ?>
+
             <?= settingsSectionStart('failed', 'Failed sign-ins', 'Counted over ' . SIGN_IN_WINDOW_MINUTES . ' minutes, from one address or against one account. An address is turned away after ' . SIGN_IN_LOCKOUT . ', whatever is set here.') ?>
                 <?= settingsSelect('config_login_alert_failures', intval($config_login_alert_failures), signInAlertOptions(), ['icon' => 'fa-bell',
                     'help' => 'Each admin gets a notification and an email.']) ?>
@@ -58,6 +68,13 @@ echo settingsPageStart('security');
                     'help' => 'The longest an agent can pick - a link stops working then, or sooner.']) ?>
                 <?= settingsSwitch('config_share_require_protection', $config_share_require_protection, ['help' => 'A shared password or secure note opens only with a passphrase the agent gives, or a code emailed to the person it is for.']) ?>
             <?= settingsSectionEnd() ?>
+
+            <?php if (guestLinkReady()) { ?>
+                <?= settingsSectionStart('guest-links', 'Links in emails', 'The link in an email about a ticket, an invoice or a quote opens it without signing in - for anyone the email reaches, forwarded or kept for years. Once it is done, the link can stop working.') ?>
+                    <?= settingsSelect('config_guest_link_days', guestLinkDays(), GUEST_LINK_DAYS_CHOICES, ['icon' => 'fa-link',
+                        'help' => 'This long after a ticket is closed, an invoice paid in full, or a quote accepted, declined, invoiced or run out. Open tickets, unpaid invoices and quotes still waiting always work, a ticket reopened works again, and emailing an invoice or quote again counts from then. The client portal always shows them.']) ?>
+                <?= settingsSectionEnd() ?>
+            <?php } ?>
 
             <?= settingsSaveBar('edit_security_settings') ?>
         </div>

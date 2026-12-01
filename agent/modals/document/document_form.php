@@ -8,7 +8,15 @@
  * Expects $document_form_mode ('add' or 'edit'), $client_id, and the
  * escaped $document_name, $document_description, $document_content,
  * $document_folder_id, $document_client_visible - and $document_id when
- * editing, for its tags.
+ * editing, for its tags. $document_markdown is what a Markdown document says,
+ * raw - unset or null for one in the rich text editor - and with
+ * $document_format_remember (New Document) it starts in the way of writing the
+ * agent used last.
+ *
+ * It is written in the rich text editor or in Markdown, picked above the editor
+ * and switched either way as it is written (includes/document_editors.php). Both
+ * show it as it will read on its page (.itflow-prose): the rich text editor as
+ * it is written, Markdown in its Preview.
  */
 ?>
 
@@ -57,7 +65,7 @@
     <?php } ?>
 </div>
 
-<textarea class="form-control tinymce" name="content" aria-label="Content"><?= $document_content ?></textarea>
+<?php require dirname(__DIR__, 3) . '/includes/document_editors.php'; ?>
 
 <?php if ($document_form_mode === 'edit') { ?>
     <div class="form-text"><i class="fas fa-history me-1"></i>Saving keeps what it says now in the document's history, so it can be put back.</div>

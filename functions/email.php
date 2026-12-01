@@ -8,8 +8,9 @@
  * the card saying why they got it.
  *
  * emailHtml() draws one; emailQueue() queues it for each recipient, greeting
- * each by name. Billing (functions/billing_email.php), tickets
- * (functions/ticket.php) and the rest say what goes in it.
+ * each by name - or one email with the rest copied in, as a ticket's are.
+ * Billing (functions/billing_email.php), tickets (functions/ticket.php) and
+ * the rest say what goes in it.
  */
 
 /** The colour of each tone - the card's top edge, its heading and its button. */
@@ -42,6 +43,8 @@ const EMAIL_REPLY_MARKER = '##- Please type your reply above this line -##';
  *   callout  a paragraph that stands out, in the tone's colour
  *   button   ['label' => ..., 'url' => ..., 'show_url' => true to print the address under it,
  *            for a link that has to be copied whole]
+ *   offer    something more they can do, in a box of its own after the button - ['title', 'text',
+ *            'button' => ['label', 'url'], 'small' => a line under its button] (autopay, say)
  *   after    paragraphs after the button, smaller
  *   history  earlier messages, under a rule at the end - ['label' => the heading, 'items' => [...]],
  *            each item ['by', 'org', 'action', 'when', 'text' => plain text, 'client' => true for
@@ -50,6 +53,7 @@ const EMAIL_REPLY_MARKER = '##- Please type your reply above this line -##';
  *   office   ['address', 'contact'] - the foot of another office (officeTicketFoot()), in place
  *            of the company's address and contact line; null for the company's own
  *   footnote a line under the card - why they got it
+ *   unsubscribe  a link after it to leave email like this - the email sent to many (contactUnsubscribeUrl())
  */
 function emailHtml(array $email) {
     global $config_base_url;
@@ -144,6 +148,19 @@ function emailHtml(array $email) {
             $body .= '<p style="margin:-10px 0 18px;font-size:12px;line-height:1.5;color:' . $muted . ';word-break:break-all;">Or copy this into your browser: ' . $e($email['button']['url']) . '</p>';
         }
     }
+    if (!empty($email['offer']['button']['url'])) {
+        $offer = $email['offer'];
+        $primary = $tones['primary'];
+        $body .= '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;background:#f5f9ff;border:1px solid #cfe2ff;border-radius:8px;"><tr>'
+            . '<td style="padding:16px 18px;' . $font . '">'
+            . (trim((string) ($offer['title'] ?? '')) !== '' ? '<div style="margin:0 0 6px;font-size:15px;font-weight:700;color:' . $text . ';">' . $e($offer['title']) . '</div>' : '')
+            . (trim((string) ($offer['text'] ?? '')) !== '' ? '<p style="margin:0 0 14px;font-size:14px;line-height:1.55;color:' . $text . ';">' . nl2br($e($offer['text'])) . '</p>' : '')
+            . '<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#ffffff" style="border:1px solid ' . $primary . ';border-radius:6px;">'
+            . '<a href="' . $e($offer['button']['url']) . '" style="display:inline-block;padding:9px 20px;font-size:14px;font-weight:600;color:' . $primary . ';text-decoration:none;border-radius:6px;' . $font . '">' . $e($offer['button']['label']) . '</a>'
+            . '</td></tr></table>'
+            . (trim((string) ($offer['small'] ?? '')) !== '' ? '<p style="margin:10px 0 0;font-size:12px;line-height:1.5;color:' . $muted . ';">' . nl2br($e($offer['small'])) . '</p>' : '')
+            . '</td></tr></table>';
+    }
     foreach ((array) ($email['after'] ?? []) as $text_value) {
         $body .= '<p style="margin:0 0 12px;font-size:13px;line-height:1.55;color:' . $muted . ';">' . nl2br($e($text_value)) . '</p>';
     }
@@ -206,7 +223,8 @@ function emailHtml(array $email) {
         . '</td></tr>'
         . '<tr><td style="padding:18px 32px 24px;border-top:1px solid ' . $line . ';font-size:12px;line-height:1.6;color:' . $muted . ';' . $font . '">' . implode('<br>', array_map($e, $foot)) . '</td></tr>'
         . '</table>'
-        . (!empty($email['footnote']) ? '<div style="max-width:600px;padding:12px 8px 0;font-size:11px;line-height:1.5;color:#8a9199;' . $font . '">' . $e($email['footnote']) . '</div>' : '')
+        . (!empty($email['footnote']) || !empty($email['unsubscribe']) ? '<div style="max-width:600px;padding:12px 8px 0;font-size:11px;line-height:1.5;color:#8a9199;' . $font . '">'
+            . $e($email['footnote'] ?? '') . (!empty($email['unsubscribe']) ? (!empty($email['footnote']) ? ' ' : '') . '<a href="' . $e($email['unsubscribe']) . '" style="color:#8a9199;text-decoration:underline;">Unsubscribe</a>' : '') . '</div>' : '')
         . '</td></tr></table></body></html>';
 }
 
@@ -239,7 +257,7 @@ function emailCapturing() {
     return isset($GLOBALS['itflow_email_capture']) && is_array($GLOBALS['itflow_email_capture']);
 }
 
-/** Stop capturing - what was captured: [['to', 'to_name', 'from', 'from_name', 'subject', 'html', 'attachments', 'cal_str'], ...]. */
+/** Stop capturing - what was captured: [['to', 'to_name', 'cc', 'from', 'from_name', 'subject', 'html', 'attachments', 'cal_str'], ...]. */
 function emailCaptureStop() {
     $captured = $GLOBALS['itflow_email_capture'] ?? [];
     unset($GLOBALS['itflow_email_capture']);
@@ -271,6 +289,78 @@ function emailMailboxes() {
         $seen[$same] = true;
     }
     return $boxes;
+}
+
+/**
+ * ITFlow's own addresses, lower case - the mailboxes it sends from (emailMailboxes()) and the one
+ * it reads (Admin > Mail > Receiving). Mail from one of them is ITFlow's own come back - a copy to a
+ * CC that is the ticket mailbox, say - so the ticket mailbox reader skips it, and nothing about
+ * a ticket is sent to one (emailOwnAddress()).
+ */
+function emailOwnAddresses() {
+    global $mysqli;
+    static $own = null;
+    if ($own === null) {
+        $own = [];
+        $reads = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_imap_username FROM settings WHERE company_id = 1"))[0] ?? '');
+        foreach (array_merge(array_column(emailMailboxes(), 'email'), [$reads]) as $address) {
+            $address = strtolower(trim((string) $address));
+            if (filter_var($address, FILTER_VALIDATE_EMAIL)) {
+                $own[$address] = true;
+            }
+        }
+        $own = array_keys($own);
+    }
+    return $own;
+}
+
+/** Whether $email is one of ITFlow's own addresses (emailOwnAddresses()). */
+function emailOwnAddress($email) {
+    return in_array(strtolower(trim((string) $email)), emailOwnAddresses(), true);
+}
+
+/*
+ * The public domains that hand out addresses to anyone - an address at one of them isn't one of
+ * yours just because ITFlow's own mailbox is there too (emailOwnDomain()).
+ */
+const EMAIL_PUBLIC_DOMAINS = ['gmail.com', 'googlemail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'yahoo.com', 'ymail.com', 'aol.com',
+    'icloud.com', 'me.com', 'mac.com', 'proton.me', 'protonmail.com', 'pm.me', 'gmx.com', 'gmx.net', 'zoho.com', 'mail.com', 'fastmail.com', 'yandex.com'];
+
+/*
+ * Whether $email is at the domain of one of ITFlow's own addresses (emailOwnAddresses()) - another
+ * of your own mailboxes, or another name for the ticket mailbox - unless that domain is a public
+ * one anyone has an address at (EMAIL_PUBLIC_DOMAINS).
+ */
+function emailOwnDomain($email) {
+    static $domains = null;
+    if ($domains === null) {
+        $domains = [];
+        foreach (emailOwnAddresses() as $address) {
+            $domain = substr($address, strrpos($address, '@') + 1);
+            if (!in_array($domain, EMAIL_PUBLIC_DOMAINS, true)) {
+                $domains[$domain] = true;
+            }
+        }
+    }
+    $email = strtolower(trim((string) $email));
+    $at = strrpos($email, '@');
+    return $at !== false && isset($domains[substr($email, $at + 1)]);
+}
+
+/*
+ * Whether ITFlow reads tickets from $email - email-to-ticket is on and it is the Receiving username,
+ * or the ticket mailbox, which Admin > Mail says to make the same one. A notice sent there would be
+ * read back in as an email to it.
+ */
+function emailReadMailbox($email) {
+    global $mysqli;
+    $email = strtolower(trim((string) $email));
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_ticket_email_parse, config_imap_provider, config_imap_username, config_ticket_from_email
+        FROM settings WHERE company_id = 1")) ?: [];
+    if ($email === '' || !intval($row['config_ticket_email_parse'] ?? 0) || trim((string) ($row['config_imap_provider'] ?? '')) === '') {
+        return false;
+    }
+    return in_array($email, [strtolower(trim((string) $row['config_imap_username'])), strtolower(trim((string) $row['config_ticket_from_email']))], true);
 }
 
 /**
@@ -409,11 +499,16 @@ function emailReplyHasText($html) {
  * shows no picture carried as data, and the queue keeps each picture once rather than a copy in
  * every email. [html, [['path', 'name', 'cid'], ...]]. A tag at a time, as a scan through a
  * large picture's data runs out of PCRE's backtracking (emailMessageHtml()); a picture that isn't
- * one, or can't be saved, stays as it was.
+ * one, or can't be saved, stays as it was. With $ticket ['id' => ticket id, 'internal' => bool]
+ * the ticket's own pictures, kept as its files, go in too (ticketPicturesAsData()) - only those
+ * its client can see, unless 'internal' (an email to agents).
  */
-function emailInlineImages($html) {
+function emailInlineImages($html, array $ticket = []) {
     $images = [];
     $html = (string) $html;
+    if (!empty($ticket['id'])) {
+        $html = ticketPicturesAsData($html, intval($ticket['id']), !empty($ticket['internal']));
+    }
     if (stripos($html, 'data:image/') === false) {
         return [$html, []];
     }
@@ -449,7 +544,9 @@ function emailInlineImages($html) {
 /**
  * Queue an email - one per recipient, each greeted by name, each address once.
  * $recipients: [['email' => ..., 'name' => ..., 'greet' => name to greet (or
- * '' for "Hello,", null for none), 'footnote' => why they get it], ...].
+ * '' for "Hello,", null for none), 'footnote' => why they get it, 'unsubscribe' =>
+ * a link to leave email like it (emailHtml()), 'headers' => its own - List-Unsubscribe],
+ * ...] - unsubscribe and headers only on an email of its own, not one copied (together).
  * $email is emailHtml()'s, its values raw. $opts:
  *   from         ['email' => ..., 'name' => ...] - the system mailbox (emailFrom()) when not given
  *   attachments  [['path' => app-relative, 'name' => ...], ...]
@@ -463,7 +560,28 @@ function emailInlineImages($html) {
  *   sensitive    it carries a link or code that opens something - a shared login, an
  *                invite, a password link, a signing or approval link - so the mail queue
  *                clears what it said once it has gone (email_queue.email_sensitive)
- * Who it was queued to, "Name (email)". Nothing is queued without mail set up.
+ *   ticket_id    the ticket its message comes from - the pictures the ticket's client can
+ *                see go in it (emailInlineImages()). An email to agents built by
+ *                ticketAgentEmailContent() says its own ticket, in $email['ticket_pictures'],
+ *                and has an internal note's pictures too
+ *   together     one email to the first recipient, everyone else copied in (Cc) - greeted as
+ *                the first is, with together_footnote as why they get it. Before the 4.2.6
+ *                update, which gives the queue somewhere to keep them, one each
+ *   thread       the ticket whose conversation it is in - it gets a Message-ID of its own and
+ *                In-Reply-To and References naming the emails before it (ticketMailHeaders()),
+ *                and answering, the Message-ID of the email it answers, when it answers one. From
+ *                another address than the mailbox ITFlow reads, it asks for replies there
+ *                (Reply-To, ticketMailReplyToRead())
+ *   auto         replied (an automatic answer to an email) or generated (sent by ITFlow by
+ *                itself) - headers saying so, so it isn't answered (ticketMailAutoHeaders())
+ *   bulk         an email to many - the contacts or clients list's Email - which the mail queue
+ *                sends after everything else (email_queue.email_bulk)
+ *   about        what a billing email is about - invoice:12, quote:7 (email_queue.email_about) - so
+ *                a bounce goes in its history (mailQueueBounced())
+ * Each email has a Message-ID of its own (email_queue.email_message_id, 4.3.5) - a ticket's from its
+ * conversation, the rest made here (emailMessageId()) - so a bounce finds the email it was about.
+ * Who it was queued to, "Name (email)" - the copied in too: only those that went in the queue
+ * (addToMailQueue()). Nothing is queued without mail set up. The subject is cut to fit (emailFit()).
  */
 function emailQueue(array $recipients, $subject, array $email, array $opts = []) {
     global $mysqli;
@@ -471,44 +589,126 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
         return [];
     }
     $from = $opts['from'] ?? emailFrom();
+    // To fit the queue's columns (emailFit())
+    $subject = emailFit($subject);
     $queued_at = !empty($opts['queued_at']) && strtotime((string) $opts['queued_at']) ? date('Y-m-d H:i:s', strtotime((string) $opts['queued_at'])) : '';
     $attachments = array_values(array_filter((array) ($opts['attachments'] ?? [])));
-    $data = [];
-    $sent = [];
+    // The ticket whose pictures its message may carry (functions/ticket_pictures.php)
+    $pictures = !empty($opts['ticket_id']) ? ['id' => intval($opts['ticket_id']), 'internal' => false] : (array) ($email['ticket_pictures'] ?? []);
+    unset($email['ticket_pictures']);
+
+    // Each address once, and only an address
+    $people = [];
     foreach ($recipients as $recipient) {
         $address = trim((string) ($recipient['email'] ?? ''));
-        if (!filter_var($address, FILTER_VALIDATE_EMAIL) || isset($sent[strtolower($address)])) {
-            continue;
+        if (filter_var($address, FILTER_VALIDATE_EMAIL) && !isset($people[strtolower($address)])) {
+            $people[strtolower($address)] = ['email' => $address, 'name' => (string) ($recipient['name'] ?? '')] + $recipient;
         }
-        $name = (string) ($recipient['name'] ?? '');
+    }
+    $people = array_values($people);
+    $together = !empty($opts['together']) && count($people) > 1 && ticketMailThreadReady();
+    // Where the ticket's conversation stands as it is written - each email answers that
+    $thread_id = intval($opts['thread'] ?? 0);
+    $thread = $thread_id && ticketMailThreadReady() ? ticketMailThread($thread_id, (string) ($opts['answering'] ?? '')) : null;
+    // Replies to the mailbox ITFlow reads, when it is sent from another address (functions/ticket_reply_send.php)
+    $reply_to = $thread_id ? ticketMailReplyToRead((string) $from['email']) : '';
+    $auto_headers = !empty($opts['auto']) ? ticketMailAutoHeaders((string) $opts['auto']) : [];
+
+    $sent = [];
+    foreach ($together ? [$people[0]] : $people as $recipient) {
+        $address = $recipient['email'];
+        $name = $recipient['name'];
+        $cc = $together ? array_slice($people, 1) : [];
+        $footnote = $together && isset($opts['together_footnote']) ? $opts['together_footnote'] : ($recipient['footnote'] ?? null);
         $html = emailHtml(array_merge($email, [
             'name' => array_key_exists('greet', $recipient) ? $recipient['greet'] : $name,
-        ], isset($recipient['footnote']) ? ['footnote' => $recipient['footnote']] : []));
-        $sent[strtolower($address)] = $name !== '' ? "$name ($address)" : $address;
+        ], $footnote !== null ? ['footnote' => $footnote] : [], !empty($recipient['unsubscribe']) && !$together ? ['unsubscribe' => (string) $recipient['unsubscribe']] : []));
+        // Its own headers - a List-Unsubscribe for its link - with the conversation's and the automatic ones
+        $headers = ($thread !== null ? ticketMailHeaders($thread_id, (string) $from['email'], $thread) : []) + $auto_headers + (!$together ? (array) ($recipient['headers'] ?? []) : [])
+            + ($reply_to !== '' ? ['Reply-To' => $reply_to] : []);
+        // Its own Message-ID, for a bounce to find it by - a ticket's conversation made one already
+        if (!isset($headers['Message-ID']) && mailQueueBounceReady()) {
+            $headers['Message-ID'] = '<' . emailMessageId((string) $from['email']) . '>';
+        }
+        $went = [];
+        foreach (array_merge([$recipient], $cc) as $person) {
+            $went[strtolower($person['email'])] = $person['name'] !== '' ? $person['name'] . ' (' . $person['email'] . ')' : $person['email'];
+        }
+        $cc_list = array_map(function ($person) {
+            return ['email' => $person['email'], 'name' => $person['name']];
+        }, $cc);
         if (emailCapturing()) {
-            $GLOBALS['itflow_email_capture'][] = ['to' => $address, 'to_name' => $name, 'from' => (string) $from['email'], 'from_name' => (string) $from['name'],
+            $GLOBALS['itflow_email_capture'][] = ['to' => $address, 'to_name' => $name, 'cc' => $cc_list, 'from' => (string) $from['email'], 'from_name' => (string) $from['name'],
                 'subject' => (string) $subject, 'html' => $html, 'attachments' => $attachments, 'cal_str' => (string) ($opts['cal_str'] ?? '')];
+            $sent += $went;
             continue;
         }
         // Its pictures attached inline, not carried as data
-        [$html, $images] = emailInlineImages($html);
-        $data[] = [
+        [$html, $images] = emailInlineImages($html, $pictures);
+        $row = [
             'from' => mysqli_real_escape_string($mysqli, (string) $from['email']),
-            'from_name' => mysqli_real_escape_string($mysqli, (string) $from['name']),
+            'from_name' => mysqli_real_escape_string($mysqli, emailFit($from['name'])),
             'recipient' => mysqli_real_escape_string($mysqli, $address),
-            'recipient_name' => mysqli_real_escape_string($mysqli, $name !== '' ? $name : $address),
+            'recipient_name' => mysqli_real_escape_string($mysqli, emailFit($name !== '' ? $name : $address)),
             'subject' => mysqli_real_escape_string($mysqli, (string) $subject),
             'body' => mysqli_real_escape_string($mysqli, $html),
             'attachments' => array_merge($attachments, $images),
         ] + (!empty($opts['cal_str']) ? ['cal_str' => (string) $opts['cal_str']] : [])
           + ($queued_at !== '' ? ['queued_at' => $queued_at] : [])
           + (intval($opts['ticket_reply_id'] ?? 0) > 0 && ticketReplyEmailReady() ? ['ticket_reply_id' => intval($opts['ticket_reply_id'])] : [])
-          + (!empty($opts['sensitive']) ? ['sensitive' => 1] : []);
-    }
-    if ($data) {
-        addToMailQueue($data);
+          + (!empty($opts['sensitive']) ? ['sensitive' => 1] : [])
+          + (!empty($opts['bulk']) ? ['bulk' => 1] : [])
+          + (!empty($opts['about']) ? ['about' => (string) $opts['about']] : [])
+          + ($cc_list ? ['cc' => $cc_list] : [])
+          + ($headers ? ['headers' => $headers] : []);
+        // Each on its own, so who it went to is only those queued - one that couldn't be is logged (addToMailQueue())
+        if (addToMailQueue([$row]) === 1) {
+            $sent += $went;
+        }
     }
     return array_values($sent);
+}
+
+/*
+ * A new Message-ID - without its <> - at the domain of $from_email, or else ITFlow's own address: itflow.q.<random>@domain.
+ * The conversation of a ticket makes its own (ticketMailHeaders()).
+ */
+function emailMessageId($from_email) {
+    global $config_base_url;
+    $from_email = (string) $from_email;
+    $domain = strtolower(trim(substr($from_email, strrpos($from_email, '@') !== false ? strrpos($from_email, '@') + 1 : strlen($from_email))));
+    if (!preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', $domain)) {
+        $domain = preg_replace('/[^a-z0-9.-]/', '', strtolower((string) parse_url('https://' . $config_base_url, PHP_URL_HOST))) ?: 'itflow.invalid';
+    }
+    return 'itflow.q.' . bin2hex(random_bytes(12)) . '@' . $domain;
+}
+
+/*
+ * Whether a Message-ID is one ITFlow gave an email it sent - by how they are made (a ticket's itflow.<ticket>.<random>@,
+ * ticketMailHeaders(); the rest itflow.q.<random>@, emailMessageId()), or kept in the mail queue. The email parser
+ * tells ITFlow's own email, come back or bounced, from what someone sent from the mailbox by hand by it.
+ */
+function emailMessageIdOurs($message_id) {
+    global $mysqli;
+    $message_id = trim((string) $message_id, "<> \t\r\n");
+    if ($message_id === '' || strlen($message_id) > 255) {
+        return false;
+    }
+    if (preg_match('/^itflow\.(?:q|\d+)\.[0-9a-f]{16,}@/i', $message_id)) {
+        return true;
+    }
+    return mailQueueBounceReady()
+        && (bool) mysqli_fetch_row(mysqli_query($mysqli, "SELECT 1 FROM email_queue WHERE email_message_id = '" . mysqli_real_escape_string($mysqli, $message_id) . "' LIMIT 1"));
+}
+
+/*
+ * $text cut to the $length characters a column of the mail queue holds - its subject and names (255) -
+ * with an ellipsis. A ticket's subject can be 500 characters, and an email about one too long for
+ * email_subject failed to queue under strict SQL mode, MariaDB's default.
+ */
+function emailFit($text, $length = 255) {
+    $text = (string) $text;
+    return mb_strlen($text) > $length ? rtrim(mb_substr($text, 0, $length - 1)) . '…' : $text;
 }
 
 /** The test email in Admin > Mail, from one of the mailboxes - system, ticket, invoice or quote. Who it went to - [] when it didn't. */
@@ -524,17 +724,60 @@ function emailTestSend($to, $mailbox) {
 }
 
 /*
- * Send an email from the contacts or clients list (agent/includes/bulk_email_fields.php)
- * to $recipients (emailBulkSend()'s), $picked how many were asked for - then
- * say what happened and go back. Refuses without mail set up, a mailbox, a
- * subject or a message.
+ * Who an email to many goes to (emailBulkSend()), from contact rows - contact_id, contact_email, contact_name, client_name,
+ * and contactBounceColumns() and contactUnsubscribeColumns() - each address once, with why they get it and their link to
+ * leave. Left out and counted: an address that bounced (Email bounced - it only bounces again, and a run of bounces
+ * counts against your domain), one that left this email (contactUnsubscribed()), no address, and the same one again.
+ * ['recipients' => [...], 'out' => ['bounced' => n, 'unsubscribed' => n, 'none' => n, 'again' => n]].
  */
-function emailBulkPost(array $recipients, $picked) {
+function emailBulkRecipients(array $rows) {
+    $company_name = (string) (billingCompany()['company_name'] ?? '');
+    $recipients = [];
+    $out = ['bounced' => 0, 'unsubscribed' => 0, 'none' => 0, 'again' => 0];
+    // Left by any contact with the address - at another client, or added since (contactUnsubscribedAddresses())
+    $left = contactUnsubscribedAddresses(array_column($rows, 'contact_email'));
+    $seen = [];
+    foreach ($rows as $row) {
+        $address = trim((string) ($row['contact_email'] ?? ''));
+        $key = strtolower($address);
+        if (!filter_var($address, FILTER_VALIDATE_EMAIL)) {
+            $out['none']++;
+            continue;
+        }
+        if (isset($seen[$key])) {
+            $out['again']++;
+            continue;
+        }
+        $seen[$key] = true;
+        if (contactUnsubscribed($row) !== null || isset($left[$key])) {
+            $out['unsubscribed']++;
+        } elseif (contactBounce($row) !== null) {
+            $out['bounced']++;
+        } else {
+            $link = contactUnsubscribeUrl($row['contact_id'] ?? 0, $address);
+            $recipients[$key] = ['email' => $address, 'name' => (string) ($row['contact_name'] ?? ''),
+                'footnote' => "You received this as a contact for " . ($row['client_name'] ?? 'a client') . " with $company_name.",
+                'unsubscribe' => $link,
+                // Mail programs show their own Unsubscribe from it, and leave with one click (RFC 8058) - guest/unsubscribe.php
+                'headers' => $link !== '' ? ['List-Unsubscribe' => "<$link>", 'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click'] : []];
+        }
+    }
+    return ['recipients' => array_values($recipients), 'out' => $out];
+}
+
+/*
+ * Send an email from the contacts or clients list (agent/includes/bulk_email_fields.php) to the contacts in $rows
+ * (emailBulkRecipients()) - then say what happened, and who was left out, and go back. Refuses without mail set up,
+ * a mailbox, a subject or a message. Send at is typed on the agent's own clock (Account > Preferences) and kept on
+ * the company's, which the mail queue goes by - it was taken as the company's, hours out for an agent elsewhere.
+ */
+function emailBulkPost(array $rows) {
     global $session_name;
     $mailbox = (string) ($_POST['mailbox'] ?? '');
     $subject = trim((string) ($_POST['subject'] ?? ''));
     $body = (string) ($_POST['body'] ?? '');
     $at = trim((string) ($_POST['queued_at'] ?? ''));
+    $at = $at !== '' ? timezoneFromView($at) : '';
     $queued_at = $at !== '' && strtotime($at) ? date('Y-m-d H:i:s', strtotime($at)) : '';
     if (!emailReady()) {
         flashAlert('Outgoing mail is not set up, so nothing was sent', 'error');
@@ -548,23 +791,32 @@ function emailBulkPost(array $recipients, $picked) {
         flashAlert('Give it a subject and a message - nothing was sent', 'error');
         redirect();
     }
-    $sent = emailBulkSend($recipients, $mailbox, $_POST['mail_from_name'] ?? '', $subject, $body, !empty($_POST['greet']), $queued_at);
+    $picked = emailBulkRecipients($rows);
+    $out = $picked['out'];
+    $left_out = array_filter([
+        $out['bounced'] ? $out['bounced'] . ' marked Email bounced' : '',
+        $out['unsubscribed'] ? $out['unsubscribed'] . ' unsubscribed' : '',
+        $out['none'] + $out['again'] ? ($out['none'] + $out['again']) . ' with no email address, or the same one' : '',
+    ]);
+    $sent = $picked['recipients'] ? emailBulkSend($picked['recipients'], $mailbox, $_POST['mail_from_name'] ?? '', $subject, $body, !empty($_POST['greet']), $queued_at) : [];
     $count = count($sent);
     if (!$count) {
-        flashAlert('None of them has an email address, so nothing was sent', 'error');
+        flashAlert('Nothing was sent' . ($left_out ? ' - left out: ' . implode(', ', $left_out) : ' - none of them has an email address'), 'error');
         redirect();
     }
-    $later = $queued_at !== '' && strtotime($queued_at) > time() ? ' to go ' . date('M j, Y g:i A', strtotime($queued_at)) : '';
-    logAudit("Bulk Mail", "Send", "$session_name sent " . escapeSql($subject) . " to $count " . ($count === 1 ? 'contact' : 'contacts') . " via bulk mail" . ($later !== '' ? escapeSql($later) : ''));
-    $left_out = max(0, intval($picked) - $count);
-    flashAlert("<strong>$count</strong> email" . ($count === 1 ? '' : 's') . " queued$later" . ($left_out ? " - $left_out left out with no email address, or the same one" : ''));
+    $later = $queued_at !== '' && strtotime($queued_at) > time();
+    $later_view = $later ? ' to go ' . date('M j, Y g:i A', strtotime(timezoneToView($queued_at))) . (timezoneShifted() ? ' ' . timezoneAbbr(timezoneView()) : '') : '';
+    logAudit("Bulk Mail", "Send", "$session_name sent " . escapeSql($subject) . " to $count " . ($count === 1 ? 'contact' : 'contacts') . " via bulk mail"
+        . ($later ? escapeSql(' to go ' . date('M j, Y g:i A', strtotime($queued_at))) : '') . ($left_out ? escapeSql(' - left out: ' . implode(', ', $left_out)) : ''));
+    flashAlert("<strong>$count</strong> email" . ($count === 1 ? '' : 's') . " queued" . escapeHtml($later_view) . ($left_out ? ' - left out: ' . escapeHtml(implode(', ', $left_out)) : ''));
     redirect();
 }
 
 /*
  * An email an agent writes to many contacts - Email on the contacts or clients
  * list - in the email look, with the logo and the company's details. Each
- * $recipients entry: email, name and footnote (why they get it). $body is the
+ * $recipients entry: email, name, footnote (why they get it), and unsubscribe and
+ * headers (emailBulkRecipients() - the link to leave, List-Unsubscribe). $body is the
  * agent's HTML; $greet starts it "Hello Name,"; $from_name '' keeps the
  * mailbox's own; $queued_at when to send ('' for now). Who it was queued to.
  */
@@ -585,5 +837,5 @@ function emailBulkSend(array $recipients, $mailbox, $from_name, $subject, $body,
         'title' => trim((string) $subject),
         'preview' => mb_substr(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags((string) $body), ENT_QUOTES, 'UTF-8'))), 0, 140),
         'content' => (string) $body,
-    ], ['from' => ['email' => $box['email'], 'name' => $from_name !== '' ? $from_name : $box['name']], 'queued_at' => $queued_at]);
+    ], ['from' => ['email' => $box['email'], 'name' => $from_name !== '' ? $from_name : $box['name']], 'queued_at' => $queued_at, 'bulk' => true]);
 }

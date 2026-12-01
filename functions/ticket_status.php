@@ -522,7 +522,7 @@ function ticketStatusMovedByAgent($ticket_id, $from_status, $to_status) {
     $status_name = escapeSql((string) $ticket['ticket_status_name']);
 
     if ($mode === 2) {
-        // The message as a public note - from whoever moved it - then to the contact and watchers
+        // The message as a public note - from whoever moved it - then to the contact and CCs
         $agent_name = intval($ticket['ticket_assigned_to']) ? stripslashes((string) $ticket['user_name']) : '';
         $html = cannedResponsePlaceholders(nl2br(escapeHtml(trim(ticketAssignedMessage()))), $ticket_id, $agent_name !== '' ? $agent_name : 'our team');
         $by = intval($session_user_id ?? 0) ?: intval($ticket['ticket_assigned_to']);
@@ -531,8 +531,7 @@ function ticketStatusMovedByAgent($ticket_id, $from_status, $to_status) {
         $reply_id = intval(mysqli_insert_id($mysqli));
         $sent = 0;
         if (intval($config_ticket_client_general_notifications) === 1) {
-            $sent = ticketMailSend($ticket_id, ($agent_name !== '' ? 'Ticket assigned' : 'Ticket update') . " - [" . ticketReference($ticket) . "] - " . $ticket['ticket_subject'],
-                ticketEmailContent($ticket, 'assigned', ['message' => $html, 'agent' => $agent_name]), ['ticket_reply_id' => $reply_id]);
+            $sent = ticketMailSend($ticket_id, ticketEmailContent($ticket, 'assigned', ['message' => $html, 'agent' => $agent_name]), ['ticket_reply_id' => $reply_id]);
         }
         if ($sent < 1) {
             // Nobody got it - a note saying they were told would be wrong

@@ -23,13 +23,21 @@
 <script src="<?= staticFileUrl('/js/itflow_select.js') ?>"></script>
 <script src="<?= staticFileUrl('/libs/bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/bootstrap_defaults.js') ?>"></script>
-<script src="<?= staticFileUrl('/js/http.js') ?>"></script>
+<script src="<?= staticFileUrl('/js/http.js') ?>"<?= requestFieldsLimitAttributes() ?>></script>
 
 <!--- TinyMCE - set up on any .tinymce by js/portal.js -->
 <script src="<?= staticFileUrl('/libs/tinymce/tinymce.min.js') ?>" referrerpolicy="origin"></script>
 <script src="<?= staticFileUrl('/js/tinymce_defaults.js') ?>"></script>
+<?php if (!empty($portal_document_writer)) { ?>
+    <!-- Writing a document, in Markdown too (includes/document_editors.php) - before js/portal.js sets up its editor -->
+    <script src="<?= staticFileUrl('/js/document_markdown.js') ?>" data-markdown-url="/client/post.php"></script>
+<?php } ?>
 
 <script src="<?= staticFileUrl('/js/pretty_content.js') ?>"></script>
+<?php if (!empty($portal_document_contents)) { ?>
+    <!-- A long document's or article's Contents beside it (documentReadHtml()) -->
+    <script src="<?= staticFileUrl('/js/document_contents.js') ?>"></script>
+<?php } ?>
 
 <script src="<?= staticFileUrl('/libs/sweetalert2/js/sweetalert2.min.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/confirm_modal.js') ?>"></script>

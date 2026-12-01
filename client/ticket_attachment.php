@@ -97,8 +97,8 @@ if ((isset($_SERVER['HTTP_IF_NONE_MATCH']) && trim($_SERVER['HTTP_IF_NONE_MATCH'
     exit;
 }
 
-// Audit log - not for an agent viewing as the contact
-if (!portalViewingAs()) {
+// Audit log - not for an agent viewing as the contact, nor a picture in the ticket's text, which opening the ticket shows (functions/ticket_pictures.php)
+if (!portalViewingAs() && !ticketAttachmentIsPicture($row)) {
     logAudit("Ticket", "Download", "Client contact $session_contact_name viewed ticket attachment $attachment_name_escaped via portal", $session_client_id);
 }
 

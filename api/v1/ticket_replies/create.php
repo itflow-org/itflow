@@ -13,7 +13,7 @@
  *   ticket_id                required - Ticket to reply to
  *   ticket_reply             required - Reply body (HTML allowed, same as the UI)
  *   ticket_reply_type        optional - 'Internal' (default) or 'Public'.
- *                                       Public emails the contact and any watchers
+ *                                       Public emails the contact and any CCs
  *                                       and counts as the ticket's first response.
  *   ticket_reply_time_worked optional - HH:MM:SS, default 00:00:00
  *   ticket_status            optional - Also set the ticket status. Status 4 resolves
@@ -98,6 +98,9 @@ if (!empty($ticket_id) && !empty($reply)) {
         if ($insert_sql) {
             $insert_id = mysqli_insert_id($mysqli);
 
+            // Pictures in it as data kept as the ticket's files (functions/ticket_pictures.php)
+            ticketPicturesSaveReply($insert_id);
+
             // Optional status change alongside the reply
             if (!empty($reply_ticket_status)) {
                 // Out of Resolved into a working status is a reopen - the resolved time goes and the resolution clock runs again
@@ -141,7 +144,7 @@ if (!empty($ticket_id) && !empty($reply)) {
                 triggerCustomAction('reply_reply_agent_public', $ticket_id);
             }
 
-            // Email the contact and watchers on a public reply, as the agent reply handler does -
+            // Email the contact and CCs on a public reply, as the agent reply handler does -
             // the reply keeps who it went to
             if ($reply_type == 'Public') {
                 ticketMailReply($ticket_id, (string) getFieldById('ticket_replies', $insert_id, 'ticket_reply'), stripslashes($session_name), false, [], $insert_id);

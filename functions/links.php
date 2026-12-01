@@ -420,17 +420,28 @@ function linkRowHtml($to, $row, $client_id) {
  * Link button and an unlink button on each row (shown on hover, like the copy
  * buttons). Empty groups collapse to a single "Link a ..." line, so the card
  * says what can be linked without a wall of empty headings.
+ *
+ * $compact (the document page and its quick look): a group is its heading and
+ * count, opening to its rows - open already when there are $open_up_to links
+ * or fewer in all (0, the quick look: always closed). Linking is the one Link
+ * button above them, so groups have none of their own and empty ones aren't
+ * offered. $total is how many links there are.
  */
-function linkGroupsHtml($from, $id, $client_id, $archived = false) {
+function linkGroupsHtml($from, $id, $client_id, $archived = false, $compact = false, &$total = null, $open_up_to = 5) {
     $id = intval($id);
     $groups = '';
     $empty = [];
+    $found = [];
+    $total = 0;
     foreach (linkTypesFor($from) as $to) {
+        $found[$to] = linkedRecords($from, $id, $to);
+        $total += count($found[$to]);
+    }
+    foreach ($found as $to => $rows) {
         $entity = LINK_ENTITIES[$to];
-        $rows = linkedRecords($from, $id, $to);
         $can_edit = !$archived && linkCanEdit($from, $to);
         if (!$rows) {
-            if ($can_edit) {
+            if ($can_edit && !$compact) {
                 $empty[] = linkPickerButton($from, $id, $to, $entity['plural'], 'btn btn-xs btn-outline-secondary', "fas {$entity['icon']} me-1");
             }
             continue;
@@ -443,6 +454,15 @@ function linkGroupsHtml($from, $id, $client_id, $archived = false) {
             $items .= '<li class="itflow-link-row">' . linkRowHtml($to, $row, $client_id) . $unlink . '</li>';
         }
         $add = $can_edit ? linkPickerButton($from, $id, $to, 'Link', 'ms-auto small', 'fas fa-plus me-1', "Link {$entity['label']}") : '';
+        if ($compact) {
+            $open = $total <= $open_up_to;
+            $collapse_id = 'linked-' . preg_replace('/[^a-z0-9_-]/i', '', "$from-$id-$to");
+            $groups .= '<div class="itflow-link-group is-compact"><div class="itflow-link-group-head">'
+                . '<button type="button" class="itflow-link-group-toggle' . ($open ? '' : ' collapsed') . '" data-bs-toggle="collapse" data-bs-target="#' . $collapse_id . '" aria-expanded="' . ($open ? 'true' : 'false') . '" aria-controls="' . $collapse_id . '">'
+                . "<i class=\"fas fa-fw {$entity['icon']} me-1\"></i>{$entity['plural']}<span class=\"badge rounded-pill ms-1\">" . count($rows) . '</span><i class="fas fa-chevron-down itflow-link-group-chevron"></i></button></div>'
+                . '<div class="collapse' . ($open ? ' show' : '') . '" id="' . $collapse_id . '"><ul class="list-unstyled mb-0">' . $items . '</ul></div></div>';
+            continue;
+        }
         $groups .= "<div class=\"itflow-link-group\"><div class=\"itflow-link-group-head\"><i class=\"fas fa-fw {$entity['icon']} me-1\"></i>{$entity['plural']}<span class=\"badge rounded-pill ms-1\">" . count($rows) . "</span>$add</div><ul class=\"list-unstyled mb-0\">$items</ul></div>";
     }
     if ($empty) {

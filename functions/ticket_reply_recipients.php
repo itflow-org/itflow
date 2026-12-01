@@ -4,14 +4,17 @@
  * Who an email reply on a ticket goes to - the To line in its reply box
  * (agent/ticket.php), sent by add_ticket_reply (agent/post/ticket.php).
  *
- * An email reply has always gone to the contact, the watchers and the client's
+ * An email reply has always gone to the contact, the CCs and the client's
  * colleagues who asked for every update (ticketMailSend()). The To line starts
  * with those same people; the agent it's assigned to, the client's other
  * contacts and any address typed in can be added, and anyone taken out. Whoever
- * is in it gets the email, each told why. What was changed is kept for the
+ * is in it gets the email. A client's reply goes on to them too, those who
+ * didn't have it (ticketMailRelayClientReply()). What was changed is kept for the
  * ticket (ticket_mail_choices, 3.7.5), so its next email reply starts from the
  * same people - an address typed in stays while it stays in To. Moving the
- * ticket to another client forgets it (ticketReplyRecipientsForget()).
+ * ticket to another client forgets it (ticketReplyRecipientsForget()). The
+ * email goes to the contact with the rest copied in (Cc), unless Admin >
+ * Settings > Tickets says one each (ticketMailSend()).
  *
  * Bulk replies, the API, and every other email about the ticket still go to
  * the usual people.
@@ -23,7 +26,7 @@ const TICKET_REPLY_TO_MOST = 50;
 /** What each kind of person in the To line is - shown under their name. */
 const TICKET_REPLY_TO_GROUPS = [
     'contact' => 'Contact on the ticket',
-    'watcher' => 'Watcher',
+    'cc' => 'CC',
     'colleague' => 'Asked for every update',
     'agent' => 'Assigned agent',
     'client' => 'Contact at the client',
@@ -49,8 +52,8 @@ function ticketReplyRecipientsReady() {
 /**
  * Everyone the To line offers on a ticket, in order: [email (lower case) => [
  *   'name'     their name, or ''
- *   'group'    contact, watcher, colleague, agent, client or added (TICKET_REPLY_TO_GROUPS)
- *   'default'  in To unless someone changed it - the contact, watchers and colleagues
+ *   'group'    contact, CC, colleague, agent, client or added (TICKET_REPLY_TO_GROUPS)
+ *   'default'  in To unless someone changed it - the contact, CCs and colleagues
  *   'send'     in To now - the default, or what was kept for the ticket
  *   'look'     their picture or initials, as picker option attributes (selectOptionData())
  * ]]. Each address once, under the first thing it is.
@@ -64,9 +67,10 @@ function ticketReplyRecipients($ticket_id) {
     }
     $client_id = intval($ticket['ticket_client_id']);
     $list = [];
+    // Never one of ITFlow's own addresses - an email to it would be read back in (emailOwnAddresses())
     $add = function ($email, $name, $group, $default, $look = '') use (&$list) {
         $email = strtolower(trim((string) $email));
-        if ($email === '' || strlen($email) > 255 || !filter_var($email, FILTER_VALIDATE_EMAIL) || isset($list[$email])) {
+        if ($email === '' || strlen($email) > 255 || !filter_var($email, FILTER_VALIDATE_EMAIL) || isset($list[$email]) || emailOwnAddress($email)) {
             return;
         }
         $list[$email] = ['name' => trim((string) $name), 'group' => $group, 'default' => $default, 'send' => $default, 'look' => $look];
@@ -91,9 +95,9 @@ function ticketReplyRecipients($ticket_id) {
             $add($email, $contact['contact_name'], 'contact', true, $contact['look']);
         }
     }
-    $sql = mysqli_query($mysqli, "SELECT watcher_name, watcher_email FROM ticket_watchers WHERE watcher_ticket_id = $ticket_id ORDER BY watcher_id");
+    $sql = mysqli_query($mysqli, "SELECT ticket_cc_name, ticket_cc_email FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id ORDER BY ticket_cc_id");
     while ($row = mysqli_fetch_assoc($sql)) {
-        $contact_named($row['watcher_email'], (string) $row['watcher_name'], 'watcher', true);
+        $contact_named($row['ticket_cc_email'], (string) $row['ticket_cc_name'], 'cc', true);
     }
     foreach (ticketColleagueRecipients($ticket_id, 'update') as $email => $colleague) {
         $contact_named($email, $colleague['name'], 'colleague', true);
@@ -132,10 +136,13 @@ function ticketReplyRecipients($ticket_id) {
 /**
  * The people posted in a ticket's To line ($posted, the addresses), kept for
  * the ticket where that differs from the usual, as emailQueue() takes them -
- * each greeted by name and told why they get it. Anything that isn't an email
- * address is left out, and past TICKET_REPLY_TO_MOST.
+ * each greeted by name, told why they get it, and with their group (the
+ * contact goes first in To, the rest copied in - ticketMailSend()). Anything
+ * that isn't an email address is left out, and past TICKET_REPLY_TO_MOST.
+ * $remember false keeps nothing for the ticket - a client's reply passed on
+ * to some of them (ticketMailRelayClientReply()).
  */
-function ticketReplyRecipientsPick($ticket_id, array $posted) {
+function ticketReplyRecipientsPick($ticket_id, array $posted, $remember = true) {
     global $mysqli, $session_user_id;
     $ticket_id = intval($ticket_id);
     $list = ticketReplyRecipients($ticket_id);
@@ -153,13 +160,15 @@ function ticketReplyRecipientsPick($ticket_id, array $posted) {
         return [];
     }
     $keep = [];
-    foreach (array_keys($list + $picked) as $email) {
+    foreach ($remember ? array_keys($list + $picked) : [] as $email) {
         $send = isset($picked[$email]);
         if ($send !== !empty($list[$email]['default'])) {
             $keep[] = "($ticket_id, '" . escapeSql($email) . "', " . ($send ? 1 : 0) . ", " . intval($session_user_id) . ")";
         }
     }
-    mysqli_query($mysqli, "DELETE FROM ticket_mail_choices WHERE mail_choice_ticket_id = $ticket_id");
+    if ($remember) {
+        mysqli_query($mysqli, "DELETE FROM ticket_mail_choices WHERE mail_choice_ticket_id = $ticket_id");
+    }
     if ($keep) {
         mysqli_query($mysqli, "INSERT INTO ticket_mail_choices (mail_choice_ticket_id, mail_choice_email, mail_choice_send, mail_choice_by) VALUES " . implode(', ', array_slice($keep, 0, 200)));
     }
@@ -170,7 +179,7 @@ function ticketReplyRecipientsPick($ticket_id, array $posted) {
     $company_name = (string) (billingCompany()['company_name'] ?? 'us');
     $why = [
         'contact' => "You get this as the contact on ticket $reference with $company_name.",
-        'watcher' => "You get this because you are watching ticket $reference - ask $company_name if you would like to stop.",
+        'cc' => "You get this because you are copied in on ticket $reference - ask $company_name if you would like to stop.",
         'colleague' => "You get this because you asked for every update on $client_name's tickets - change that under Your account in the client portal.",
         'agent' => "You get this because ticket $reference is assigned to you.",
     ];
@@ -180,8 +189,9 @@ function ticketReplyRecipientsPick($ticket_id, array $posted) {
         $recipients[] = [
             'email' => $email,
             'name' => $person['name'],
-            'greet' => in_array($person['group'], ['watcher', 'added'], true) ? '' : $person['name'],
+            'greet' => in_array($person['group'], ['cc', 'added'], true) ? '' : $person['name'],
             'footnote' => $why[$person['group']] ?? "You get this because $company_name copied you in on ticket $reference.",
+            'group' => $person['group'],
         ];
     }
     return $recipients;

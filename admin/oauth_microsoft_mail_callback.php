@@ -85,14 +85,12 @@ $refresh_token = (string) $json['refresh_token'];
 $access_token = (string) $json['access_token'];
 $expires_at = date('Y-m-d H:i:s', time() + intval($json['expires_in'] ?? 3600));
 
-$refresh_token_esc = mysqli_real_escape_string($mysqli, $refresh_token);
-$access_token_esc = mysqli_real_escape_string($mysqli, $access_token);
 $expires_at_esc = mysqli_real_escape_string($mysqli, $expires_at);
 
-// Only the token - Sending and Receiving stay as they were set; connecting for one doesn't turn on the other
+// Only the token - Sending and Receiving stay as they were set; connecting for one doesn't turn on the other. Sealed (functions/mail_secret.php)
 mysqli_query($mysqli, "UPDATE settings SET
-    config_mail_oauth_refresh_token = '$refresh_token_esc',
-    config_mail_oauth_access_token = '$access_token_esc',
+    " . mailSecretSql('config_mail_oauth_refresh_token', $refresh_token) . ",
+    " . mailSecretSql('config_mail_oauth_access_token', $access_token) . ",
     config_mail_oauth_access_token_expires_at = '$expires_at_esc'
     WHERE company_id = 1
 ");

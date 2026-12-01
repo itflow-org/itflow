@@ -357,6 +357,11 @@ $preview = []; // the grid's previewer payload
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/document/document_add_from_template.php?client_id=<?= $client_id ?>&folder_id=<?= $folder_id ?>">
                             <i class="fas fa-fw fa-puzzle-piece me-2"></i>Document from Template
                         </a>
+                        <?php if (documentMarkdownReady()) { ?>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_import_markdown.php?client_id=<?= $client_id ?>&folder_id=<?= $folder_id ?>">
+                                <i class="fab fa-fw fa-markdown me-2"></i>Import Markdown Files
+                            </a>
+                        <?php } ?>
                         <div class="dropdown-divider"></div>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/folder/folder_add.php?client_id=<?= $client_id ?>&current_folder_id=<?= $folder_id ?>">
                             <i class="fas fa-fw fa-folder-plus me-2"></i>New Folder

@@ -8,7 +8,8 @@
  * one for a ticket opened outside business hours), else the client's. A ticket still open can be billed from
  * here too - time logged after that isn't billed. Write it (with AI, for
  * the Billing use case) says what was done in the description, from the
- * replies and notes, for the client. ?ticket_id=
+ * replies and notes, for the client. A new invoice's scope is the ticket's
+ * reference and subject, changed on the invoice if need be. ?ticket_id=
  */
 
 require_once '../../../includes/modal_header.php';
@@ -61,7 +62,7 @@ while ($draft = mysqli_fetch_assoc($sql)) {
 }
 $taxes = billingTaxes();
 $ai_describe = aiReady('Billing');
-$scopes = ["Ticket $reference - " . $row['ticket_subject'], 'Support - ' . date('F Y')];
+$scope = "Ticket $reference - " . $row['ticket_subject'];
 
 ob_start();
 
@@ -122,6 +123,11 @@ ob_start();
                         <?php } ?>
                     </select>
                 </div>
+                <!-- A new one is for the ticket - its scope can be changed on the invoice -->
+                <div class="form-text" data-ticket-invoice-new>
+                    <input type="hidden" name="scope" value="<?= escapeHtml($scope) ?>">
+                    Its scope is <?= escapeHtml($scope) ?> - change it on the invoice.
+                </div>
             </div>
             <div class="col-sm-6" data-ticket-invoice-new>
                 <label class="form-label">Invoice date <strong class="text-danger">*</strong></label>
@@ -139,18 +145,6 @@ ob_start();
                         <?= categoryOptionsHtml('Income') ?>
                     </select>
                     <?= categoryAddButtonHtml('Income') ?>
-                </div>
-            </div>
-            <div class="col-12" data-ticket-invoice-new>
-                <label class="form-label">Scope</label>
-                <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-comment"></i></span>
-                    <input type="text" class="form-control" name="scope" maxlength="255" value="<?= escapeHtml($scopes[0]) ?>" list="ticketInvoiceScopes">
-                    <datalist id="ticketInvoiceScopes">
-                        <?php foreach ($scopes as $scope) { ?>
-                            <option value="<?= escapeHtml($scope) ?>"></option>
-                        <?php } ?>
-                    </datalist>
                 </div>
             </div>
             <div class="col-12">

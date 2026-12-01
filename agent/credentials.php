@@ -314,7 +314,7 @@ $filter_url = function ($changes) use ($client_url) {
         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
 
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0 itflow-asset-table">
+            <table class="table table-hover align-middle mb-0 itflow-asset-table itflow-list-stack">
                 <thead class="<?php if (!$num_rows[0]) { echo "d-none"; } ?> text-nowrap table-light">
                 <tr>
                     <?php if ($can_edit) { ?>
@@ -383,7 +383,7 @@ $filter_url = function ($changes) use ($client_url) {
                                 </div>
                             </div>
                         </td>
-                        <td>
+                        <td data-label="Login">
                             <div class="d-flex align-items-center small"><i class="fas fa-fw fa-user text-body-secondary me-1"></i><?= credentialUsernameHtml(credentialUsername($row)) ?></div>
                             <div class="d-flex align-items-center flex-wrap gap-2 mt-1 small">
                                 <?= credentialPasswordHtml($credential_id) ?>
@@ -393,7 +393,7 @@ $filter_url = function ($changes) use ($client_url) {
                                 <div class="small text-nowrap mt-1"><?= credentialUriHtml($uri, 34) ?></div>
                             <?php } ?>
                         </td>
-                        <td class="small itflow-credential-for">
+                        <td class="small itflow-credential-for" data-label="For">
                             <div class="d-flex flex-column gap-1">
                                 <?= implode('', credentialOwnersHtml($row)) ?>
                                 <?php foreach (array_slice($credential_links, 0, 2) as [$type, $id, $name]) { ?>
@@ -409,12 +409,12 @@ $filter_url = function ($changes) use ($client_url) {
                                 <?php if (!$row['asset_id'] && !$row['contact_id'] && !$credential_links) { ?><span class="text-body-secondary">-</span><?php } ?>
                             </div>
                         </td>
-                        <td class="text-nowrap">
+                        <td class="text-nowrap" data-label="Changed">
                             <?= credentialAgePill($age, true) ?: '<span class="text-body-secondary">-</span>' ?>
                             <?php if ($row['credential_accessed_at']) { ?><div class="small text-body-secondary mt-1" title="Password last shown or copied <?= formatDateTime($row['credential_accessed_at']) ?>">Used <?= timeAgo($row['credential_accessed_at']) ?></div><?php } ?>
                         </td>
                         <?php if (!$client_url) { ?>
-                        <td><a data-client-card="<?= $row_client_id ?>" href="credentials.php?client_id=<?= $row_client_id ?>"><?= escapeHtml($row['client_name']) ?></a></td>
+                        <td data-label="Client"><a data-client-card="<?= $row_client_id ?>" href="credentials.php?client_id=<?= $row_client_id ?>"><?= escapeHtml($row['client_name']) ?></a></td>
                         <?php } ?>
                         <td class="text-end">
                             <div class="dropdown dropstart">

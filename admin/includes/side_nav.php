@@ -39,14 +39,6 @@
                         <p>Roles</p>
                     </a>
                 </li>
-                <!-- 2025-12-05 JQ - Hide Permission Modules currently just shows modules
-                <li class="nav-item">
-                    <a href="/admin/modules.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "modules.php") {echo "active";} ?>">
-                        <i class="nav-icon fas fa-puzzle-piece"></i>
-                        <p>Modules</p>
-                    </a>
-                </li>
-                -->
                 <li class="nav-item">
                     <a href="/admin/api_keys.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "api_keys.php") {echo "active";} ?>">
                         <i class="nav-icon fas fa-key"></i>
@@ -111,6 +103,14 @@
                         </a>
                     </li>
                 <?php } ?>
+                <?php if ($config_module_enable_ticketing && mailIgnoreReady()) { ?>
+                    <li class="nav-item">
+                        <a href="/admin/email_ignored_senders.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'email_ignored_senders.php' ? 'active' : '') ?>">
+                            <i class="nav-icon fas fa-eye-slash"></i>
+                            <p>Ignored Senders</p>
+                        </a>
+                    </li>
+                <?php } ?>
                 <li class="nav-item">
                     <a href="/admin/agent_banners.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'agent_banners.php' ? 'active' : '') ?>">
                         <i class="nav-icon fas fa-bullhorn"></i>
@@ -161,6 +161,12 @@
                     class="nav-link <?= (in_array(basename($_SERVER['PHP_SELF']), ['phone_systems.php', 'phone_domains.php']) ? 'active' : '') ?>">
                         <i class="nav-icon fas fa-phone-volume"></i>
                         <p>Phone Systems</p>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="/admin/identity_providers.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'identity_providers.php' ? 'active' : '') ?>">
+                        <i class="nav-icon fas fa-id-badge"></i>
+                        <p>Identity Providers</p>
                     </a>
                 </li>
                 <li class="nav-item">

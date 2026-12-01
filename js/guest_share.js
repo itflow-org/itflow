@@ -277,6 +277,10 @@
             if (typeof prettyContent === 'function') {
                 prettyContent();
             }
+            // A long one's Contents beside it (js/document_contents.js)
+            if (typeof window.itflowDocumentContents === 'function') {
+                window.itflowDocumentContents();
+            }
         }
     }
 

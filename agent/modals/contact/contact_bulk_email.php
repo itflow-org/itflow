@@ -6,6 +6,26 @@ $contact_ids = array_map('intval', $_GET['contact_ids'] ?? []);
 
 $count = count($contact_ids);
 
+// Those picked who are left out - marked Email bounced, or unsubscribed (emailBulkRecipients())
+$left_out = ['bounced' => 0, 'unsubscribed' => 0];
+if ($contact_ids) {
+    $sql = mysqli_query($mysqli, "SELECT contact_email, " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . " FROM contacts
+        WHERE contact_id IN (" . implode(',', $contact_ids) . ") AND contact_archived_at IS NULL");
+    $picked_rows = mysqli_fetch_all($sql, MYSQLI_ASSOC);
+    $left = contactUnsubscribedAddresses(array_column($picked_rows, 'contact_email'));
+    foreach ($picked_rows as $row) {
+        if (contactUnsubscribed($row) !== null || isset($left[strtolower(trim((string) $row['contact_email']))])) {
+            $left_out['unsubscribed']++;
+        } elseif (contactBounce($row) !== null) {
+            $left_out['bounced']++;
+        }
+    }
+}
+$left_out_text = implode(' and ', array_filter([
+    $left_out['bounced'] ? $left_out['bounced'] . ' marked Email bounced' : '',
+    $left_out['unsubscribed'] ? $left_out['unsubscribed'] . ' unsubscribed' : '',
+]));
+
 ob_start();
 
 ?>
@@ -18,6 +38,9 @@ ob_start();
     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
     <?php foreach ($contact_ids as $contact_id) { ?><input type="hidden" name="contact_ids[]" value="<?= $contact_id ?>"><?php } ?>
     <div class="modal-body">
+        <?php if ($left_out_text !== '') { ?>
+            <div class="alert alert-info py-2 small" data-bulk-left-out><i class="fas fa-fw fa-user-slash me-2"></i>Left out: <?= escapeHtml($left_out_text) ?>.</div>
+        <?php } ?>
         <?php require __DIR__ . '/../../includes/bulk_email_fields.php'; ?>
     </div>
 

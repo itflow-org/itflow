@@ -1021,25 +1021,42 @@ function clientExportPdfFacts(array $facts, $label_width = 26) {
  * page.
  */
 function clientExportPdfDocumentHtml($html, $document_id) {
-    $html = documentHtmlPurify($html);
+    return clientExportPdfImages(documentHtmlPurify($html), $document_id);
+}
+
+/**
+ * The images of purified HTML made fit for TCPDF, as above - its own from
+ * uploads/<$folder>/<id>/ (documents, or kb for an article) inlined, a WebP
+ * one as a PNG, any other dropped. Also for a document's or an article's own
+ * PDF (functions/document_pdf.php).
+ */
+function clientExportPdfImages($html, $id, $folder = 'documents') {
     if (stripos($html, '<img') === false) {
         return $html;
     }
-    $base = realpath(__DIR__ . '/../uploads/documents/' . intval($document_id));
-    return preg_replace_callback('/<img\b[^>]*>/i', function ($match) use ($base) {
+    $folder = $folder === 'kb' ? 'kb' : 'documents';
+    $base = realpath(__DIR__ . "/../uploads/$folder/" . intval($id));
+    return preg_replace_callback('/<img\b[^>]*>/i', function ($match) use ($base, $folder) {
         $tag = $match[0];
         $src = preg_match('/\bsrc\s*=\s*"([^"]*)"/i', $tag, $m) ? html_entity_decode($m[1], ENT_QUOTES, 'UTF-8') : '';
         $alt = preg_match('/\balt\s*=\s*"([^"]*)"/i', $tag, $m) ? $m[1] : '';
         $data = null;
         if (preg_match('#^data:image/(png|jpe?g|gif);base64,(.+)$#is', $src, $m)) {
             $data = base64_decode($m[2], true) ?: null;
-        } elseif ($base && preg_match('#^/?uploads/documents/\d+/([^/?\#]+)$#', $src, $m)) {
+        } elseif ($base && preg_match('#^/?uploads/' . $folder . '/\d+/([^/?\#]+)$#', $src, $m)) {
             $path = realpath($base . '/' . rawurldecode($m[1]));
             if ($path && strpos($path, $base . DIRECTORY_SEPARATOR) === 0 && is_file($path)) {
                 $data = file_get_contents($path);
             }
         }
         $info = $data ? @getimagesizefromstring($data) : false;
+        // A WebP one as a PNG, which TCPDF can draw
+        if ($info && $info[2] === IMAGETYPE_WEBP && function_exists('imagewebp') && ($image = @imagecreatefromstring($data))) {
+            ob_start();
+            imagepng($image);
+            $data = ob_get_clean();
+            $info = @getimagesizefromstring($data);
+        }
         if (!$info || !in_array($info[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_GIF], true)) {
             return $alt !== '' ? '<i>[' . $alt . ']</i>' : '<i>[image]</i>';
         }
@@ -1767,6 +1784,8 @@ function clientExportArchive($client_id, $options, &$error = '') {
         foreach ($rows['tickets'] as $i => $ticket) {
             $path = clientExportUniquePath('tickets', clientExportSafeName($ticket['number'] . ' - ' . $ticket['subject']) . '.html', $used);
             $files_html = '';
+            // The pictures in its text, pointed at where they are in the export (functions/ticket_pictures.php)
+            $pictures = [];
             foreach ($attachments[$ticket['id']] ?? [] as $attachment) {
                 $dir = realpath(__DIR__ . '/../uploads/tickets/' . $ticket['id']);
                 $source = $dir ? realpath($dir . '/' . basename((string) $attachment['ticket_attachment_reference_name'])) : false;
@@ -1775,7 +1794,12 @@ function clientExportArchive($client_id, $options, &$error = '') {
                     continue;
                 }
                 $target = clientExportUniquePath('tickets/attachments/' . clientExportSafeName($ticket['number']), clientExportSafeName($attachment['ticket_attachment_name']), $used);
-                if ($add_file($target, $source)) {
+                if (!$add_file($target, $source)) {
+                    continue;
+                }
+                if (ticketAttachmentIsPicture($attachment)) {
+                    $pictures[intval($attachment['ticket_attachment_id'])] = '../' . $target;
+                } else {
                     $files_html .= '<li><a href="../' . escapeHtml($target) . '">' . escapeHtml($attachment['ticket_attachment_name']) . '</a></li>';
                 }
             }
@@ -1804,13 +1828,13 @@ function clientExportArchive($client_id, $options, &$error = '') {
                 $label = $type === 'Internal' ? 'Internal note' : ($type === 'Client' ? 'Client' : 'Reply');
                 $thread .= '<div class="reply ' . $class . '"><div class="small muted"><strong>' . escapeHtml($by ?: 'Unknown') . '</strong> · ' . escapeHtml($label)
                     . ' · ' . escapeHtml(date('M j, Y g:i A', strtotime($reply['ticket_reply_created_at']))) . ($worked !== '' ? ' · ' . escapeHtml($worked) . ' worked' : '')
-                    . '</div><div class="content">' . documentHtmlPurify($reply['ticket_reply']) . '</div></div>';
+                    . '</div><div class="content">' . documentHtmlPurify(ticketPicturesHtml($reply['ticket_reply'], $pictures)) . '</div></div>';
             }
             $add_string($path, clientExportHtmlPage($ticket['number'] . ' - ' . $ticket['subject'],
                 '<div class="card"><div class="muted small">' . escapeHtml($ticket['number']) . ($ticket['archived'] !== '' ? ' · Archived' : '') . '</div>'
                 . '<h1>' . escapeHtml($ticket['subject']) . '</h1><div>' . $badges . '</div></div>'
                 . '<div class="card">' . $facts_html . '</div>'
-                . '<div class="card"><h3 style="margin-top:0">Details</h3><div class="content">' . documentHtmlPurify($details) . '</div></div>'
+                . '<div class="card"><h3 style="margin-top:0">Details</h3><div class="content">' . documentHtmlPurify(ticketPicturesHtml($details, $pictures)) . '</div></div>'
                 . ($thread !== '' ? '<div class="card"><h3 style="margin-top:0">Conversation</h3>' . $thread . '</div>' : '')
                 . ($files_html !== '' ? '<div class="card"><h3 style="margin-top:0">Attachments</h3><ul>' . $files_html . '</ul></div>' : ''), '../'));
             $rows['tickets'][$i]['path'] = $path;

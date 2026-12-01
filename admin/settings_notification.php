@@ -30,7 +30,7 @@ echo settingsPageStart('notification');
                 <?= settingsSectionStart('team', 'Emails and notices to your team', 'What ITFlow tells your agents about their tickets by itself. The new-ticket address is set in <a href="settings_ticket.php">Tickets</a>.') ?>
                     <?= settingsSwitch('config_notify_assigned_app', ticketTeamNotifyOn('assigned_app') ? 1 : 0, ['help' => 'In the bell, for the agent a ticket or recurring ticket is assigned to - when someone else assigns it.']) ?>
                     <?= settingsSwitch('config_notify_assigned_email', ticketTeamNotifyOn('assigned_email') ? 1 : 0, ['help' => 'The email to that agent, with the ticket - or a list of them, when several are assigned at once.']) ?>
-                    <?= settingsSwitch('config_notify_helper_replies', ticketTeamNotifyOn('helper_replies') ? 1 : 0, ['help' => 'The agent a ticket is assigned to is always emailed the client\'s replies. This is the copy to the other agents helping on it.']) ?>
+                    <?= settingsSwitch('config_notify_helper_replies', ticketTeamNotifyOn('helper_replies') ? 1 : 0, ['help' => 'The agent a ticket is assigned to is always emailed the client\'s replies - on a ticket nobody has, the new-ticket address in Tickets is, or the admins get a notice in the bell. This is the copy to the other agents helping on it.']) ?>
                 <?= settingsSectionEnd() ?>
             <?php } ?>
 
@@ -58,7 +58,7 @@ echo settingsPageStart('notification');
                     <div class="alert alert-warning py-2 small" data-notification-no-mail><i class="fas fa-exclamation-triangle me-2"></i>Mail sending is off, so none of these go. <a href="settings_mail.php?tab=sending">Set up sending</a></div>
                 <?php } ?>
                 <?php if ($config_module_enable_ticketing) { ?>
-                    <?= settingsSwitch('config_ticket_client_general_notifications', $config_ticket_client_general_notifications, ['help' => 'The contact and watchers on a ticket hear when it is raised, scheduled, resolved and closed, and colleagues when one is raised at their company. Off, they still get the replies an agent sends.']) ?>
+                    <?= settingsSwitch('config_ticket_client_general_notifications', $config_ticket_client_general_notifications, ['help' => 'The contact and CCs on a ticket hear when it is raised, scheduled, resolved and closed, and colleagues when one is raised at their company. Off, they still get the replies an agent sends.']) ?>
                 <?php } ?>
                 <?php if ($config_module_enable_accounting) { ?>
                     <?= settingsSwitch('config_recurring_auto_send_invoice', $config_recurring_auto_send_invoice, ['help' => 'Each recurring invoice set to send itself goes to the client\'s primary and billing contacts. Off, they are made as drafts to check and send.']) ?>
@@ -75,7 +75,9 @@ echo settingsPageStart('notification');
             <?php if (smsColumnExists('settings', 'config_sms_client_tickets')) {
                 $sms_client = smsClientSettings(); ?>
                 <?= settingsSectionStart('texts', 'Texts to clients', 'What ITFlow texts your clients by itself - only to contacts who agreed to texts, on their contact or in the client portal. Texts that would land between ' . date('g A', mktime(SMS_QUIET_FROM, 0)) . ' and ' . date('g A', mktime(SMS_QUIET_UNTIL, 0)) . ' wait for the morning. A reply to one about a ticket goes on the ticket.') ?>
-                    <?php if (!smsReady()) { ?>
+                    <?php if (smsReceiveOnly()) { ?>
+                        <div class="alert alert-light border py-2 small" data-notification-no-texting="receive-only"><i class="fas fa-info-circle me-2"></i>Texting is set to Receive only, so none of these go. <a href="text_messaging.php">Text Messaging</a></div>
+                    <?php } elseif (!smsReady()) { ?>
                         <div class="alert alert-light border py-2 small" data-notification-no-texting><i class="fas fa-info-circle me-2"></i>Texting isn't set up, so none of these go. <a href="text_messaging.php">Set up texting</a></div>
                     <?php } ?>
                     <?php if ($config_module_enable_ticketing) { ?>

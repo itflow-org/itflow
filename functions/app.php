@@ -803,10 +803,16 @@ function updateChangelogHtml(string $markdown): string
     return $html;
 }
 
+/*
+ * Put emails in the queue (email_queue) - $data, each value SQL-escaped already. How many went in: one that
+ * can't - too long for a column under strict SQL mode, the database gone for a moment - is logged (App Logs,
+ * Mail) and left out, rather than ending the page or the job queuing it after the work it is about was saved.
+ */
 function addToMailQueue($data) {
 
     global $mysqli;
 
+    $queued = 0;
     foreach ($data as $email) {
         $from = (string) $email['from'];
         $from_name = (string) $email['from_name'];
@@ -853,11 +859,42 @@ function addToMailQueue($data) {
         $ticket_reply_sql = !empty($email['ticket_reply_id']) ? ', email_ticket_reply_id = ' . intval($email['ticket_reply_id']) : '';
         // One with a link or code that opens something, cleared once it has gone (emailQueue()'s sensitive) - once the 3.7.1 update has made the column
         $sensitive_sql = !empty($email['sensitive']) && mailQueueHasSensitive() ? ', email_sensitive = 1' : '';
+        // An email to many, sent after everything else (emailQueue()'s bulk) - once the 4.2.9 update has made the column
+        $sensitive_sql .= !empty($email['bulk']) && mailQueuePaceReady() ? ', email_bulk = 1' : '';
+        // The people copied in, and the conversation's headers (emailQueue()'s together and thread) - once the 4.2.6 update has made the columns
+        $thread_sql = '';
+        if (ticketMailThreadReady()) {
+            // As they are - escapeSql() would take a Message-ID's <...> for a tag
+            $thread_sql = (!empty($email['cc']) ? ", email_cc = '" . mysqli_real_escape_string($mysqli, json_encode(array_values((array) $email['cc']), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . "'" : '')
+                . (!empty($email['headers']) ? ", email_headers = '" . mysqli_real_escape_string($mysqli, json_encode((array) $email['headers'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . "'" : '');
+        }
+        // Its Message-ID, for a bounce to find it by, and what a billing email is about - once the 4.3.5 update has made the columns
+        if (mailQueueBounceReady()) {
+            $message_id = trim((string) (((array) ($email['headers'] ?? []))['Message-ID'] ?? ''), "<> \t");
+            $thread_sql .= ($message_id !== '' && strlen($message_id) <= 255 ? ", email_message_id = '" . mysqli_real_escape_string($mysqli, $message_id) . "'" : '')
+                . (!empty($email['about']) && preg_match('/^(invoice|quote):\d+$/', (string) $email['about']) ? ", email_about = '" . $email['about'] . "'" : '');
+        }
 
-        mysqli_query($mysqli, "INSERT INTO email_queue SET email_recipient = '$recipient', email_recipient_name = '$recipient_name', email_from = '$from', email_from_name = '$from_name', email_subject = '$subject', email_content = '$body', email_queued_at = $queued_at, email_cal_str = '$cal_str', email_attachments = '$attachments'$ticket_reply_sql$sensitive_sql");
+        $error = '';
+        try {
+            $inserted = mysqli_query($mysqli, "INSERT INTO email_queue SET email_recipient = '$recipient', email_recipient_name = '$recipient_name', email_from = '$from', email_from_name = '$from_name', email_subject = '$subject', email_content = '$body', email_queued_at = $queued_at, email_cal_str = '$cal_str', email_attachments = '$attachments'$ticket_reply_sql$sensitive_sql$thread_sql");
+            $error = $inserted ? '' : mysqli_error($mysqli);
+        } catch (\mysqli_sql_exception $e) {
+            $inserted = false;
+            $error = $e->getMessage();
+        }
+        if ($inserted) {
+            $queued++;
+            continue;
+        }
+        try {
+            logApp("Mail", "error", "An email to " . stripslashes($recipient) . " couldn't be queued, so it wasn't sent - " . ($error !== '' ? $error : 'the database turned it away') . ". Subject: " . stripslashes($subject));
+        } catch (\Throwable $e) {
+            error_log("ITFlow: an email to " . stripslashes($recipient) . " couldn't be queued - $error");
+        }
     }
 
-    return true;
+    return $queued;
 }
 
 function getTicketCalendarUid($ticket_id) {

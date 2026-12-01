@@ -66,7 +66,7 @@ $config_invoice_late_fee_percent = floatval($row['config_invoice_late_fee_percen
 $config_smtp_provider = escapeSql($row['config_smtp_provider']);
 $config_smtp_host = $row['config_smtp_host'];
 $config_smtp_username = $row['config_smtp_username'];
-$config_smtp_password = $row['config_smtp_password'];
+$config_smtp_password = mailSecretOpen($row['config_smtp_password']);
 $config_smtp_port = intval($row['config_smtp_port']);
 $config_smtp_encryption = $row['config_smtp_encryption'];
 $config_mail_from_email = escapeSql($row['config_mail_from_email']);
@@ -182,6 +182,12 @@ mailQueueClearSensitive();
 mailQueueImageCleanup();
 mysqli_query($mysqli, "DELETE FROM email_queue WHERE email_queued_at < CURDATE() - INTERVAL " . MAIL_QUEUE_KEEP_DAYS . " DAY");
 
+// Mail passwords and tokens still saved as typed - while config.php had no backup key - encrypted once it has one (functions/mail_secret.php)
+mailSecretsSealAll();
+
+// Unprocessed email (Tickets > Unprocessed Email) sorted or dismissed a month ago, and ones nobody sorted in three - their copies too (functions/mail_unprocessed.php)
+mailUnprocessedCleanup();
+
 // Clean-up the PDFs made to go with billing emails - sent or given up on by now
 billingEmailPdfCleanup(7);
 
@@ -239,7 +245,7 @@ while ($row = mysqli_fetch_assoc($sql)) {
 // Whitelabel - Disable if expired/invalid
 if ($config_whitelabel_enabled && !validateWhitelabelKey($config_whitelabel_key)) {
     mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_enabled = 0, config_whitelabel_key = '' WHERE company_id = 1");
-    appNotify("Settings", "White-labelling was disabled due to expired/invalid key", "/admin/settings_modules.php");
+    appNotify("Settings", "White-labelling was disabled due to expired/invalid key", "/admin/settings_module.php");
 }
 
 
@@ -521,7 +527,7 @@ if ($reminder_rules['enabled']) {
         if ($reminder_rules['attach_pdf'] && ($file = billingEmailPdf(billingPdf('invoice', $invoice)))) {
             $attach[] = $file;
         }
-        $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach]);
+        $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach, 'about' => 'invoice:' . intval($invoice['invoice_id'])]);
         // Texted too, in the morning, to those of them who agreed to texts (functions/sms.php)
         $texted = smsInvoiceNotify($invoice, 'reminder', $recipients);
         billingLog('invoice', intval($invoice['invoice_id']), $invoice['invoice_status'], 'Reminder emailed to ' . implode(', ', $sent) . ' - ' . billingReminderWhen($days) . ($texted ? ' - and texted to ' . implode(', ', $texted) : ''));
@@ -629,7 +635,7 @@ if ($reminder_rules['enabled']) {
         if ($reminder_rules['attach_pdf'] && ($file = billingEmailPdf(billingStatementPdf($statement)))) {
             $attach[] = $file;
         }
-        $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach]);
+        $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach, 'about' => 'invoice:' . intval($invoices[0]['invoice']['invoice_id'])]);
         $texted = smsClientOverdueNotify($statement, $recipients);
         $others = count($invoices) - 1;
         foreach ($invoices as $late) {

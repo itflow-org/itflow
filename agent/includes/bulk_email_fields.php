@@ -5,7 +5,9 @@
  * the mailbox it comes from, the name it shows, the subject, the message, a
  * greeting, and when to send it. They post what emailBulkSend() takes
  * (functions/email.php) - the email goes out in the email look, with the
- * logo and the company's details.
+ * logo and the company's details, and a link to unsubscribe. Under From,
+ * where its bounces go (mailQueueBouncesTo()); Send at is on the agent's
+ * own clock (functions/user_timezone.php).
  *
  * Should not be accessed directly.
  */
@@ -13,6 +15,11 @@
 isset($mysqli) || die("Direct file access is not allowed");
 
 $bulk_mailboxes = emailMailboxes();
+$bulk_bounces = [];
+foreach ($bulk_mailboxes as $key => $box) {
+    $bulk_bounces[$key] = mailQueueBouncesTo($box['email']);
+}
+$bulk_reads = (string) ($config_imap_username ?? '');
 
 ?>
 
@@ -29,10 +36,13 @@ $bulk_mailboxes = emailMailboxes();
             <span class="input-group-text"><i class="fas fa-fw fa-inbox"></i></span>
             <select class="form-select" name="mailbox" required>
                 <?php foreach ($bulk_mailboxes as $key => $box) { ?>
-                    <option value="<?= $key ?>" data-name="<?= escapeHtml($box['name']) ?>"><?= escapeHtml($box['label'] . ' - ' . $box['email']) ?></option>
+                    <option value="<?= $key ?>" data-name="<?= escapeHtml($box['name']) ?>" data-bounces="<?= escapeHtml($bulk_bounces[$key]['address']) ?>" data-bounces-read="<?= $bulk_bounces[$key]['read'] ? 1 : 0 ?>"><?= escapeHtml($box['label'] . ' - ' . $box['email']) ?></option>
                 <?php } ?>
             </select>
         </div>
+        <!-- Where its bounces go - read, they mark their contacts Email bounced (functions/mail_queue.php, mailQueueReturnPath()) -->
+        <div class="form-text" data-bulk-bounces-read hidden>Bounces come back to <span data-bulk-bounces-to></span>, where ITFlow marks the contacts Email bounced.</div>
+        <div class="form-text" data-bulk-bounces-unread hidden>Bounces go to <span data-bulk-bounces-to></span>, which ITFlow doesn't read<?= $config_ticket_email_parse && filter_var($bulk_reads, FILTER_VALIDATE_EMAIL) ? ' - from ' . escapeHtml($bulk_reads) . ', they would be' : '' ?>.</div>
     </div>
     <div class="col-sm-6">
         <label class="form-label">Name it shows</label>
@@ -64,25 +74,40 @@ $bulk_mailboxes = emailMailboxes();
         <label class="form-label">Send at</label>
         <div class="input-group">
             <span class="input-group-text"><i class="fas fa-fw fa-calendar"></i></span>
-            <input type="datetime-local" class="form-control" name="queued_at">
+            <input type="datetime-local" class="form-control" name="queued_at" min="<?= escapeHtml(substr(timezoneNow(), 0, 16)) ?>">
         </div>
         <div class="form-text">Leave it empty to send now.</div>
+        <?= timezoneFormHint() ?>
+    </div>
+    <div class="col-12">
+        <div class="form-text mt-0"><i class="fas fa-fw fa-info-circle me-1"></i>Contacts marked Email bounced, and those who unsubscribed, are left out. Each email has a link to unsubscribe from email like this - ticket emails and invoices still go.</div>
     </div>
 </div>
 
 <script>
     itflowReady(function () {
-        // The name follows the mailbox, until it is typed over
+        // The name follows the mailbox, until it is typed over - and the line under it says where its bounces go
         document.querySelectorAll('select[name="mailbox"]').forEach(function (select) {
             var form = select.closest('form');
             var name = form.querySelector('input[name="mail_from_name"]');
             var last = name.value;
+            var bounces = function () {
+                var option = select.options[select.selectedIndex];
+                var read = option && option.getAttribute('data-bounces-read') === '1';
+                form.querySelector('[data-bulk-bounces-read]').hidden = !option || !read;
+                form.querySelector('[data-bulk-bounces-unread]').hidden = !option || read;
+                form.querySelectorAll('[data-bulk-bounces-to]').forEach(function (to) {
+                    to.textContent = option ? option.getAttribute('data-bounces') : '';
+                });
+            };
+            bounces();
             select.addEventListener('change', function () {
                 var picked = select.options[select.selectedIndex].getAttribute('data-name') || '';
                 if (name.value === last) {
                     name.value = picked;
                 }
                 last = picked;
+                bounces();
             });
         });
     });

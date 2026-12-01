@@ -98,7 +98,7 @@ if (isset($_GET['export_contract_pdf'])) {
  * resolved ticket, rate a closed one. Posted, never links - mail scanners and
  * link previews open links, and must not close a ticket. The ticket's link
  * key is the only proof, matched exactly (ticketByGuestKey()). Who pressed
- * it isn't known - the link goes to watchers too - so it is noted as from
+ * it isn't known - the link goes to CCs too - so it is noted as from
  * the guest link, never as the contact. Each happens once: a second press,
  * or a ticket an agent has moved on since, just goes back to the page.
  */
@@ -227,6 +227,10 @@ if (isset($_GET['export_quote_pdf'])) {
         http_response_code(404);
         exit('That quote is not available.');
     }
+    if (guestLinkExpired('quote', $quote['quote_id'])) {
+        http_response_code(410);
+        exit('This quote link has expired.');
+    }
 
     billingPdfSend(billingPdf('quote', $quote));
 
@@ -239,6 +243,10 @@ if (isset($_GET['export_invoice_pdf'])) {
     if (!$invoice || (string) $invoice['invoice_url_key'] === '' || !hash_equals((string) $invoice['invoice_url_key'], (string) ($_GET['url_key'] ?? ''))) {
         http_response_code(404);
         exit('That invoice is not available.');
+    }
+    if (guestLinkExpired('invoice', $invoice['invoice_id'])) {
+        http_response_code(410);
+        exit('This invoice link has expired.');
     }
 
     billingPdfSend(billingPdf('invoice', $invoice));
@@ -253,7 +261,7 @@ if (isset($_POST['guest_quote_upload_file'])) {
     // Select only the necessary fields
     $sql = mysqli_query($mysqli, "SELECT quote_id FROM quotes WHERE quote_id = $quote_id AND quote_url_key = '$url_key'");
 
-    if (mysqli_num_rows($sql) == 1) {
+    if (mysqli_num_rows($sql) == 1 && !guestLinkExpired('quote', $quote_id)) {
 
         // Each PDF to the client's Client Uploads and onto the quote - functions/billing.php, shared with the client portal
         if (!empty($_FILES['file'])) {
@@ -276,6 +284,31 @@ if (isset($_POST['guest_quote_upload_file'])) {
         exit("This quote link isn't working - open it again from the email.");
     }
 
+}
+
+/*
+ * Back from Stripe's form on guest_autopay.php - the card is checked with
+ * Stripe and autopay turned on with it (autopayCheckoutFinish(),
+ * functions/billing_pay.php), then back to that page, which says so.
+ */
+if (isset($_GET['guest_autopay_done'])) {
+
+    $invoice = billingRow('invoice', intval($_GET['invoice_id'] ?? 0), false);
+    $url_key = is_string($_GET['url_key'] ?? null) ? $_GET['url_key'] : '';
+    $back = 'guest_autopay.php?invoice_id=' . intval($_GET['invoice_id'] ?? 0) . '&url_key=' . rawurlencode($url_key);
+
+    // A link that isn't right comes back to the page, which says so
+    if (!$invoice || (string) $invoice['invoice_url_key'] === '' || !hash_equals((string) $invoice['invoice_url_key'], $url_key) || guestLinkExpired('invoice', $invoice['invoice_id'])) {
+        redirect($back);
+    }
+
+    $result = autopayCheckoutFinish($invoice, is_string($_GET['session_id'] ?? null) ? $_GET['session_id'] : '');
+    if (!$result['ok']) {
+        flashAlert(escapeHtml($result['error']), 'error');
+    } elseif (!$result['again']) {
+        flashAlert('Thank you - autopay is on' . ($result['card'] !== '' ? ', with <strong>' . escapeHtml($result['card']) . '</strong>' : '') . '.' . ($result['emailed'] ? ' A confirmation is on its way by email.' : ''));
+    }
+    redirect($back);
 }
 
 if (isset($_POST['create_stripe_customer'])) {

@@ -3,7 +3,8 @@
 /*
  * Maintenance > Mail Queue - every email ITFlow sends, from being queued to
  * sent, and what came of it (functions/mail_queue.php says what each status
- * is). The tabs pick Waiting, Sending, Retrying, Failed, Sent or Cancelled,
+ * is). The tabs pick Waiting, Sending, Retrying, Failed, Sent, Bounced (sent, then a mail
+ * server's bounce for it came back - mailQueueBounced()) or Cancelled,
  * each with how many; at the top, anything stopping the queue moving -
  * sending switched off, cron not running, the job off, or email waiting
  * longer than it should. An email can be retried from the start, cancelled
@@ -35,11 +36,11 @@ if (!isset($sortable_columns[$sort])) {
 }
 
 $search = "(email_id LIKE '%$q%' OR email_from LIKE '%$q%' OR email_from_name LIKE '%$q%' OR email_recipient LIKE '%$q%' OR email_recipient_name LIKE '%$q%' OR email_subject LIKE '%$q%'"
-    . (mailQueueHasError() ? " OR email_error LIKE '%$q%'" : '') . ")
+    . (mailQueueHasError() ? " OR email_error LIKE '%$q%'" : '') . (ticketMailThreadReady() ? " OR email_cc LIKE '%$q%'" : '') . ")
     AND DATE(email_queued_at) BETWEEN '$dtf' AND '$dtt'";
 
-$sql = mysqli_query($mysqli, "SELECT SQL_CALC_FOUND_ROWS email_id, email_status, email_attempts, email_from, email_from_name, email_recipient, email_recipient_name,
-        email_subject, email_queued_at, email_failed_at, email_sent_at, " . mailQueueErrorColumn() . ", email_attachments, COALESCE(email_cal_str, '') <> '' AS has_invite, email_content = '' AS email_cleared
+$sql = mysqli_query($mysqli, "SELECT SQL_CALC_FOUND_ROWS email_id, email_status, email_attempts, email_from, email_from_name, email_recipient, email_recipient_name, " . (ticketMailThreadReady() ? 'email_cc' : "'' AS email_cc") . ",
+        email_subject, email_queued_at, email_failed_at, email_sent_at, " . mailQueueErrorColumn() . ", email_attachments, COALESCE(email_cal_str, '') <> '' AS has_invite, email_content = '' AS email_cleared" . mailQueueBounceColumns() . "
     FROM email_queue
     WHERE $search AND {$tabs[$show][2]}
     ORDER BY {$sortable_columns[$sort]}, email_id DESC
@@ -144,7 +145,7 @@ $filtered_dates = isset($_GET['dtf']) && $_GET['dtf'] !== '' && $_GET['dtf'] !==
             <?php foreach ($tabs as $key => [$label, $icon]) {
                 $alert = '';
                 if ($show !== $key && $counts[$key]) {
-                    $alert = ['failed' => 'text-bg-danger', 'retrying' => 'text-bg-warning'][$key] ?? '';
+                    $alert = ['failed' => 'text-bg-danger', 'retrying' => 'text-bg-warning', 'bounced' => 'text-bg-danger'][$key] ?? '';
                 } ?>
                 <a class="nav-link text-nowrap <?= $show === $key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($key)) ?>" data-mail-queue-tab="<?= $key === '' ? 'all' : $key ?>">
                     <i class="fas fa-fw <?= $icon ?> me-1"></i><?= $label ?> <span class="badge rounded-pill ms-1 <?= $alert ?>"><?= $counts[$key] ?></span>
@@ -203,6 +204,9 @@ $filtered_dates = isset($_GET['dtf']) && $_GET['dtf'] !== '' && $_GET['dtf'] !==
                         </td>
                         <td class="min-w-0">
                             <div><?= $person($row['email_recipient_name'], $row['email_recipient']) ?></div>
+                            <?php if ($cc = mailQueueCc($row['email_cc'])) { ?>
+                                <div class="small text-body-secondary" title="<?= escapeHtml(implode(', ', array_column($cc, 'email'))) ?>" data-email-cc>+ <?= count($cc) ?> copied in</div>
+                            <?php } ?>
                             <!-- On smaller screens the subject comes along under who it is to, and on a phone where it stands -->
                             <div class="d-md-none small"><a class="ajax-modal" href="#" <?= $view ?>><?= $subject ?></a></div>
                             <div class="d-sm-none small mt-1"><span class="badge rounded-pill <?= $state['badge'] ?>"><?= $state['label'] ?></span> <span class="text-body-secondary"><?= escapeHtml($state['detail']) ?></span></div>

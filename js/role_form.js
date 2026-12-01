@@ -1,7 +1,7 @@
 // New Role and Edit Role (admin/modals/role/role_form.php). An admin role
 // opens everything, so its levels are hidden while Admin is on. Picking a
-// module's level ticks off what that level lets its agents do - each level
-// takes in the ones before it. Each client's pages need Clients, so a role
+// module's level says, under its name, what that level lets its agents do -
+// each level takes in the ones before it. Each client's pages need Clients, so a role
 // given other modules with Clients at None is warned. The server checks it
 // all again.
 //
@@ -42,11 +42,21 @@
                     return;
                 }
                 const level = parseInt(e.target.value, 10);
-                module.querySelectorAll('[data-role-level]').forEach(function (line) {
-                    const on = parseInt(line.dataset.roleLevel, 10) <= level;
-                    line.classList.toggle('is-off', !on);
-                    line.querySelector('i').className = 'fas fa-fw me-1 ' + (on ? 'fa-check text-success' : 'fa-times');
-                });
+                const allows = JSON.parse(module.dataset.roleAllows || '{}');
+                const text = Object.keys(allows).filter(function (value) {
+                    return parseInt(value, 10) <= level;
+                }).map(function (value) {
+                    return allows[value];
+                }).join(' · ') || 'Nothing';
+                const can = module.querySelector('[data-role-can]');
+                can.title = text;
+                can.classList.toggle('text-body', level > 0);
+                can.classList.toggle('text-secondary', level === 0);
+                can.replaceChildren();
+                const icon = document.createElement('i');
+                icon.className = 'fas fa-fw me-1 ' + (level > 0 ? 'fa-check text-success' : 'fa-times');
+                icon.setAttribute('aria-hidden', 'true');
+                can.append(icon, text);
                 checkClients();
             });
         });

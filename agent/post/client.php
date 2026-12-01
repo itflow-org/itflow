@@ -444,14 +444,12 @@ if (isset($_GET['delete_client'])) {
     // Delete Software
     mysqli_query($mysqli, "DELETE FROM software WHERE software_client_id = $client_id");
 
-    // Delete tickets and related data
+    // Delete tickets and everything that is only theirs - attachments and the pictures in their text, files and all,
+    // tasks, CCs and history too (functions/ticket.php)
     $sql = mysqli_query($mysqli, "SELECT ticket_id FROM tickets WHERE ticket_client_id = $client_id");
     while($row = mysqli_fetch_assoc($sql)) {
-        $ticket_id = $row['ticket_id'];
-        mysqli_query($mysqli, "DELETE FROM ticket_replies WHERE ticket_reply_ticket_id = $ticket_id");
-        mysqli_query($mysqli, "DELETE FROM ticket_views WHERE view_ticket_id = $ticket_id");
+        ticketDeleteForGood(intval($row['ticket_id']));
     }
-    mysqli_query($mysqli, "DELETE FROM tickets WHERE ticket_client_id = $client_id");
     mysqli_query($mysqli, "DELETE FROM trips WHERE trip_client_id = $client_id");
     // Their calls and phones go, and their phone system domains are no longer linked (functions/phone.php)
     if (phoneTablesReady()) {
@@ -690,6 +688,8 @@ if (isset($_POST['bulk_add_client_ticket'])) {
         if ($template) {
             ticketTemplateFinish($ticket_id, $ticket_template_id, true, true, $fill_in_answers);
         }
+        // Pictures pasted into it kept as its files (functions/ticket_pictures.php)
+        ticketPicturesSaveTicket($ticket_id);
 
         logAudit("Ticket", "Create", "$session_name created ticket $ticket_prefix$ticket_number - $subject", $client_id, $ticket_id);
         triggerCustomAction('ticket_create', $ticket_id);
@@ -872,21 +872,19 @@ if (isset($_POST['bulk_send_client_email']) && isset($_POST['client_ids'])) {
     // Prepare client ID list for SQL
     $client_ids_str = implode(',', $client_ids);
 
-    // The clients' contacts that match, not archived - emailBulkSend() sends each address once
-    $result = mysqli_query($mysqli, "SELECT contact_email, contact_name, client_name FROM contacts
+    // The clients' contacts that match, not archived - each address once, and not those who bounced or left (emailBulkRecipients())
+    $result = mysqli_query($mysqli, "SELECT contact_id, contact_email, contact_name, client_name, " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . " FROM contacts
         JOIN clients ON client_id = contact_client_id
         WHERE contact_client_id IN ($client_ids_str) AND contact_archived_at IS NULL
         $contact_filter_query
         ORDER BY client_name ASC, contact_primary DESC, contact_name ASC");
 
-    $recipients = [];
-    $company_name = (string) (billingCompany()['company_name'] ?? '');
+    $rows = [];
     while ($row = mysqli_fetch_assoc($result)) {
-        $recipients[] = ['email' => trim((string) $row['contact_email']), 'name' => (string) $row['contact_name'],
-            'footnote' => "You received this as a contact for {$row['client_name']} with $company_name."];
+        $rows[] = $row;
     }
 
-    emailBulkPost($recipients, count($recipients));
+    emailBulkPost($rows);
 
 }
 

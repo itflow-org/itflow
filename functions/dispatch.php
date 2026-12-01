@@ -249,7 +249,7 @@ function dispatchItems($from, $to, array $agent_ids) {
 /*
  * Give a ticket to an agent (when it's someone new) and book it for $start (on
  * the company's clock) for $minutes, onsite or remote. $tell_client false keeps
- * the contact and watchers out of it - the agent is always told.
+ * the contact and CCs out of it - the agent is always told.
  * [ok, message, conflicts].
  */
 function dispatchBook($ticket_id, $agent_id, $start, $minutes, $onsite, $tell_client = true) {

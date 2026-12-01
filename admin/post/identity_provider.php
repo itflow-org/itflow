@@ -1,37 +1,95 @@
 <?php
 
 /*
- * Admin > Settings > Single sign-on (admin/identity_providers.php):
- * edit_identity_provider saves the Microsoft Entra app the client portal
- * signs in with. A secret left empty stays as saved; an empty app ID turns
- * it off and forgets the secret. An ID that isn't one, or an app with no
- * secret, comes back to the page saying so - nothing is saved.
+ * Admin > Identity Providers (functions/identity_provider.php) - Add and Edit, turning one off and
+ * on, and Delete. What changed is in the audit log - never the secret.
  */
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 
-if (isset($_POST['edit_identity_provider'])) {
+if (isset($_POST['save_identity_provider'])) {
 
     validateCSRFToken();
 
-    $before = settingsCurrent(['config_azure_client_id', 'config_azure_client_secret']);
-
-    $client_id = trim((string) ($_POST['config_azure_client_id'] ?? $before['config_azure_client_id']));
-    $secret = trim((string) ($_POST['config_azure_client_secret'] ?? ''));
-    $after = ['config_azure_client_id' => $client_id, 'config_azure_client_secret' => $client_id === '' ? '' : ($secret !== '' ? $secret : (string) $before['config_azure_client_secret'])];
-
-    $errors = [];
-    if ($client_id !== '' && !preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $client_id)) {
-        $errors['config_azure_client_id'] = 'The Application (client) ID - 32 letters and numbers in five groups, as e721e3b6-01d6-50e8-7f22-c84d951a52e7.';
-    } elseif ($client_id !== '' && $after['config_azure_client_secret'] === '') {
-        $errors['config_azure_client_secret'] = 'And a secret for it, from Certificates & secrets.';
+    if (!identityProvidersReady()) {
+        flashAlert('Identity providers arrive with a database update - run it first.', 'error');
+        redirect('update.php');
     }
+
+    $identity_provider_id = intval($_POST['identity_provider_id'] ?? 0);
+    $before = $identity_provider_id ? identityProviderRow($identity_provider_id) : null;
+    if ($identity_provider_id && !$before) {
+        flashAlert('That identity provider no longer exists.', 'error');
+        redirect('identity_providers.php');
+    }
+
+    [$after, $errors] = identityProviderCheck($_POST, $before);
     if ($errors) {
-        settingsRefuse('identity', $errors);
+        flashAlert('Not saved - ' . escapeHtml(reset($errors)), 'error');
+        redirect();
     }
 
-    settingsSave('identity', $before, $after);
+    $name = $after['identity_provider_name'];
+    $kind = identityProviderKinds()[$after['identity_provider_kind']];
+    if ($before) {
+        $lines = identityProviderChangeLines($before, $after);
+        if (!$lines) {
+            flashAlert('Nothing changed on <strong>' . escapeHtml($name) . '</strong>', 'info');
+            redirect();
+        }
+        identityProviderWrite($after, $identity_provider_id);
+        logAudit("Identity Provider", "Edit", "$session_name changed identity provider " . escapeSql($before['identity_provider_name'] . ': ' . implode('; ', $lines)), 0, $identity_provider_id);
+        flashAlert('<strong>' . escapeHtml($name) . '</strong> saved');
+        redirect();
+    }
 
+    $identity_provider_id = identityProviderWrite($after);
+    logAudit("Identity Provider", "Create", "$session_name added identity provider " . escapeSql($name . ($name !== $kind['name'] ? " ({$kind['name']})" : '') . ($after['identity_provider_domains'] !== '' ? ' for ' . $after['identity_provider_domains'] : '')), 0, $identity_provider_id);
+    flashAlert('<strong>' . escapeHtml($name) . '</strong> created' . ($kind['oauth'] ? ' - its button is on the sign-in page' : ''));
+    redirect('identity_providers.php');
+
+}
+
+// Turn it off - no one signs in with it - or on again
+if (isset($_GET['turn_identity_provider_off']) || isset($_GET['turn_identity_provider_on'])) {
+
+    validateCSRFToken();
+
+    $on = isset($_GET['turn_identity_provider_on']);
+    $provider = identityProviderRow($on ? $_GET['turn_identity_provider_on'] : $_GET['turn_identity_provider_off']);
+    if (!$provider) {
+        flashAlert('That identity provider no longer exists.', 'error');
+        redirect('identity_providers.php');
+    }
+    $identity_provider_id = intval($provider['identity_provider_id']);
+    // A mail server has to answer before it checks passwords - one that doesn't would turn every one on its domains away
+    if ($on && $provider['identity_provider_kind'] === 'imap') {
+        [$reached, $why] = identityProviderImapReach($provider);
+        if (!$reached) {
+            flashAlert('<strong>' . escapeHtml($provider['identity_provider_name']) . '</strong> is still off - ' . escapeHtml(lcfirst($why)), 'error');
+            redirect();
+        }
+    }
+    mysqli_query($mysqli, "UPDATE identity_providers SET identity_provider_enabled = " . ($on ? 1 : 0) . " WHERE identity_provider_id = $identity_provider_id");
+    logAudit("Identity Provider", "Edit", "$session_name turned identity provider " . escapeSql($provider['identity_provider_name']) . ($on ? ' on' : ' off'), 0, $identity_provider_id);
+    flashAlert('<strong>' . escapeHtml($provider['identity_provider_name']) . '</strong> turned ' . ($on ? 'on' : 'off - no one signs in with it'), $on ? 'success' : 'error');
     redirect();
+
+}
+
+if (isset($_GET['delete_identity_provider'])) {
+
+    validateCSRFToken();
+
+    $provider = identityProviderRow($_GET['delete_identity_provider']);
+    if (!$provider) {
+        flashAlert('That identity provider no longer exists.', 'error');
+        redirect('identity_providers.php');
+    }
+    $identity_provider_id = intval($provider['identity_provider_id']);
+    mysqli_query($mysqli, "DELETE FROM identity_providers WHERE identity_provider_id = $identity_provider_id");
+    logAudit("Identity Provider", "Delete", "$session_name deleted identity provider " . escapeSql($provider['identity_provider_name']), 0, $identity_provider_id);
+    flashAlert('<strong>' . escapeHtml($provider['identity_provider_name']) . '</strong> deleted', 'error');
+    redirect('identity_providers.php');
 
 }

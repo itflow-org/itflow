@@ -1,7 +1,7 @@
 <?php
 
 // Query Settings
-$sql_settings = mysqli_query($mysqli, "SELECT config_azure_client_id, config_azure_client_secret, config_client_portal_enable, config_client_portal_require_mfa,
+$sql_settings = mysqli_query($mysqli, "SELECT config_client_portal_enable, config_client_portal_require_mfa,
     config_current_database_version, config_default_calendar, config_default_expense_account,
     config_default_expense_payment_method, config_default_hourly_rate,
     config_default_net_terms, config_default_payment_account, config_default_payment_method,
@@ -39,17 +39,14 @@ $row = mysqli_fetch_assoc($sql_settings);
 // Database version
 DEFINE("CURRENT_DATABASE_VERSION", $row['config_current_database_version']);
 
-// Microsoft OAuth
-$config_azure_client_id = $row['config_azure_client_id'];
-$config_azure_client_secret = $row['config_azure_client_secret'];
-
 // Mail - SMTP
 $config_smtp_provider = $row['config_smtp_provider'];
 $config_smtp_host = $row['config_smtp_host'];
 $config_smtp_port = intval($row['config_smtp_port']);
 $config_smtp_encryption = $row['config_smtp_encryption'];
 $config_smtp_username = $row['config_smtp_username'];
-$config_smtp_password = $row['config_smtp_password'];
+// Encrypted in the database (functions/mail_secret.php)
+$config_smtp_password = function_exists('mailSecretOpen') ? mailSecretOpen($row['config_smtp_password']) : $row['config_smtp_password'];
 $config_mail_from_email = $row['config_mail_from_email'];
 $config_mail_from_name = $row['config_mail_from_name'];
 
@@ -59,14 +56,14 @@ $config_imap_host = $row['config_imap_host'];
 $config_imap_port = intval($row['config_imap_port']);
 $config_imap_encryption = $row['config_imap_encryption'];
 $config_imap_username = $row['config_imap_username'];
-$config_imap_password = $row['config_imap_password'];
+$config_imap_password = function_exists('mailSecretOpen') ? mailSecretOpen($row['config_imap_password']) : $row['config_imap_password'];
 
 // Mail OAUTH2
 $config_mail_oauth_client_id = $row['config_mail_oauth_client_id'];
-$config_mail_oauth_client_secret = $row['config_mail_oauth_client_secret'];
+$config_mail_oauth_client_secret = function_exists('mailSecretOpen') ? mailSecretOpen($row['config_mail_oauth_client_secret']) : $row['config_mail_oauth_client_secret'];
 $config_mail_oauth_tenant_id = $row['config_mail_oauth_tenant_id'];
-$config_mail_oauth_refresh_token = $row['config_mail_oauth_refresh_token'];
-$config_mail_oauth_access_token = $row['config_mail_oauth_access_token'];
+$config_mail_oauth_refresh_token = function_exists('mailSecretOpen') ? mailSecretOpen($row['config_mail_oauth_refresh_token']) : $row['config_mail_oauth_refresh_token'];
+$config_mail_oauth_access_token = function_exists('mailSecretOpen') ? mailSecretOpen($row['config_mail_oauth_access_token']) : $row['config_mail_oauth_access_token'];
 $config_mail_oauth_access_token_expires_at = $row['config_mail_oauth_access_token_expires_at'];
 
 // Defaults

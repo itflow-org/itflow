@@ -11,7 +11,7 @@ require_once '../../../includes/modal_header.php';
 enforceUserPermission('module_support', 2);
 
 $ticket_reply_id = intval($_GET['id'] ?? 0);
-$reply = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_ticket_id, ticket_reply_created_at, contact_name
+$reply = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_ticket_id, ticket_reply_created_at, " . ticketReplyAuthorSql() . "
     FROM ticket_replies LEFT JOIN contacts ON contact_id = ticket_reply_by
     WHERE ticket_reply_id = $ticket_reply_id AND ticket_reply_archived_at IS NULL"));
 if (!$reply || $reply['ticket_reply_type'] !== 'Client') {

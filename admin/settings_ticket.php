@@ -2,7 +2,8 @@
 
 /*
  * Admin > Settings > Tickets - how tickets are numbered, made from email
- * (cron/ticket_email_parser.php, reading the mailbox in Mail > Receiving) and
+ * (cron/ticket_email_parser.php, reading the mailbox in Mail > Receiving), who
+ * the emails about one go to (functions/ticket_mail_thread.php), made
  * from texts (functions/sms.php, once texting is set up in Text Messaging),
  * timed and billed, who hears about new ones, when resolved ones close, and
  * how the tickets page opens, and whether AI triages new tickets
@@ -32,20 +33,52 @@ echo settingsPageStart('ticket');
                 <?php } ?>
                 <?= settingsSwitch('config_ticket_email_parse', $config_ticket_email_parse) ?>
                 <div data-settings-depends-on="config_ticket_email_parse">
-                    <?= settingsSwitch('config_ticket_email_parse_unknown_senders', $config_ticket_email_parse_unknown_senders, ['help' => 'From someone who isn\'t a contact, at a domain no client has - otherwise those are left in the mailbox, flagged and unread.']) ?>
+                    <?= settingsSwitch('config_ticket_email_parse_unknown_senders', $config_ticket_email_parse_unknown_senders, ['help' => 'From someone who isn\'t a contact, at a domain no client has - otherwise ITFlow leaves those in the mailbox\'s inbox, flagged, so a mailbox shared with other email keeps them.']) ?>
                     <?php // What an email from someone with some subject would become, without sending one (functions/ticket_mail_try.php) ?>
                     <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
                         <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/ticket_mail/ticket_mail_try.php" data-ticket-mail-try><i class="fas fa-vial me-2"></i>Try an Email</button>
-                        <span class="small text-body-secondary">What an email from someone would become - a reply, a ticket, or left in the mailbox - and why. Uses the saved settings.</span>
+                        <span class="small text-body-secondary">What an email from someone would become - a reply, a ticket, or kept for your team to sort - and why. Uses the saved settings.</span>
                     </div>
+                    <?php if (mailIgnoreReady()) {
+                        $ignored_count = count(mailIgnoreRules()); ?>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-2" data-ignored-senders-link>
+                            <a class="btn btn-sm btn-outline-secondary" href="email_ignored_senders.php"><i class="fas fa-eye-slash me-2"></i>Ignored Senders<?= $ignored_count ? " ($ignored_count)" : '' ?></a>
+                            <span class="small text-body-secondary">Addresses and domains whose email is set aside - no ticket, and no answer.</span>
+                        </div>
+                    <?php } ?>
                 </div>
             <?= settingsSectionEnd() ?>
+
+            <?php if (ticketMailThreadReady()) {
+                $ticket_mail = ticketMailSettings(); ?>
+                <?= settingsSectionStart('emails', 'Emails about a ticket', 'Each has the subject <code>[' . escapeHtml($config_ticket_prefix) . '123] Subject</code>, the same from the first to the last, and carries the headers a mail program keeps a conversation together by - so they stay together in the client\'s inbox, and a reply finds its ticket even when its subject was changed.') ?>
+                    <?= settingsSwitch('config_ticket_email_copy', $ticket_mail['copy'] ? 1 : 0, ['help' => 'An email about a ticket goes to its contact with the CCs, and the colleagues who asked for every update, copied in - everyone sees who else has it, and a reply to all reaches them. Off, each gets an email of their own.']) ?>
+                    <?= settingsSwitch('config_ticket_email_relay', $ticket_mail['relay'] ? 1 : 0, ['help' => 'When the client replies - by email, text or in the portal - the people an agent\'s reply would go to get it too, with its files, unless it was already to them. By email, only a reply to one of the ticket\'s emails: anyone can put a ticket number in a subject.']) ?>
+                    <?php if (ticketReplySendReady()) {
+                        $reply_send = ticketReplySendSettings();
+                        $ticket_from = strtolower(trim((string) emailFrom('ticket')['email']));
+                        if (!$reply_send['parse'] || $reply_send['reads'] === '') {
+                            $reply_to_help = 'Nothing to do now - email to ticket isn\'t reading a mailbox.';
+                        } elseif ($reply_send['reads'] === $ticket_from) {
+                            $reply_to_help = 'Nothing to do now - ticket emails are from <strong>' . escapeHtml($ticket_from) . '</strong>, the mailbox ITFlow reads.';
+                        } else {
+                            $reply_to_help = 'Ticket emails are from <strong>' . escapeHtml($ticket_from ?: 'the system mailbox') . '</strong>. On, they ask for replies at <strong>' . escapeHtml($reply_send['reads'])
+                                . '</strong>, the mailbox ITFlow reads (Reply-To), so a reply isn\'t lost on an address nobody reads. Turn it off if ' . escapeHtml($ticket_from ?: 'that address') . ' already comes to that mailbox and you\'d rather clients only saw it.';
+                        } ?>
+                        <?= settingsSelect('config_ticket_reply_undo_seconds', ticketReplyUndoSeconds(), TICKET_REPLY_UNDO_CHOICES, ['icon' => 'fa-undo-alt',
+                            'help' => 'An emailed or texted reply waits this long on the ticket page, with Undo, before it goes - Undo leaves it in the reply box to change. Nothing about it happens until then.']) ?>
+                        <?= settingsSwitch('config_ticket_reply_to_read', $reply_send['reply_to_read'] ? 1 : 0, ['help' => $reply_to_help]) ?>
+                    <?php } ?>
+                <?= settingsSectionEnd() ?>
+            <?php } ?>
 
             <?php if (settingsColumnExists($mysqli, 'config_ticket_sms_parse')) {
                 $sms_settings = smsTicketSettings(); ?>
                 <?= settingsSectionStart('text', 'Text to ticket', 'A text to your number from one of your contacts becomes a ticket, and a text on a ticket goes on it - texts from anyone else, verification codes and spam wait in Texts instead. Texting is set up in <a href="text_messaging.php">Text Messaging</a>.') ?>
                     <?php if (!smsProvider()) { ?>
                         <div class="alert alert-light border py-2 small" data-ticket-no-texting><i class="fas fa-info-circle me-2"></i>Texting isn't set up yet, so no texts come in.</div>
+                    <?php } elseif (smsReceiveOnly()) { ?>
+                        <div class="alert alert-light border py-2 small" data-ticket-no-texting="receive-only"><i class="fas fa-info-circle me-2"></i>Texting is set to Receive only - texts come in as below, but nothing is texted back: not the ticket number, and no answer to STOP, START or HELP.</div>
                     <?php } ?>
                     <?= settingsSwitch('config_ticket_sms_parse', intval($sms_settings['config_ticket_sms_parse']), ['help' => 'Off, every text waits in Texts for an agent - STOP, START and HELP are still answered.']) ?>
                     <div data-settings-depends-on="config_ticket_sms_parse">
@@ -57,7 +90,7 @@ echo settingsPageStart('ticket');
 
             <?= settingsSectionStart('new', 'New tickets', 'Who hears about a ticket as it is raised - in the portal, by email or on a schedule - and whether AI sorts it.') ?>
                 <?= settingsInput('config_ticket_new_ticket_notification_email', $config_ticket_new_ticket_notification_email, ['icon' => 'fa-bell', 'type' => 'email', 'maxlength' => 200,
-                    'placeholder' => 'support@company.com', 'help' => 'A shared mailbox or list works best. Empty, nobody is emailed.']) ?>
+                    'placeholder' => 'techs@company.com', 'help' => 'Each new ticket, and a client\'s reply on a ticket nobody is assigned. A team mailbox or list works best - not the one ITFlow reads tickets from, as each notice would come back as an email. Empty, nobody is emailed, and the admins get those replies in the bell.']) ?>
                 <?php if (aiTriageReady()) { ?>
                     <?php if (!getAiModel('Tickets')) { ?>
                         <div class="alert alert-warning py-2 small" data-ticket-ai-no-model><i class="fas fa-exclamation-triangle me-2"></i>AI triage needs an AI model for Tickets, or one for everything - <a href="ai_providers.php">AI Providers</a>.</div>
@@ -74,7 +107,7 @@ echo settingsPageStart('ticket');
             <?php } ?>
 
             <?= settingsSectionStart('time', 'Time and billing', 'How time on a ticket starts, and whether it bills.') ?>
-                <?= settingsSwitch('config_ticket_timer_autostart', $config_ticket_timer_autostart, ['help' => 'The timer runs from opening a ticket, rather than from pressing start.']) ?>
+                <?= settingsSwitch('config_ticket_timer_autostart', $config_ticket_timer_autostart, ['help' => 'The timer runs from opening a ticket, rather than from pressing start. A reply or note puts the time on it and stops the timer - press start to time more, and it starts again the next time the ticket is opened.']) ?>
                 <?php if ($config_module_enable_accounting) { ?>
                     <?= settingsSwitch('config_ticket_default_billable', $config_ticket_default_billable, ['help' => 'A new ticket starts billable - each can be changed. How the time is billed is in <a href="settings_invoice.php#billing-time">Invoices and billing</a>.']) ?>
                 <?php } ?>
@@ -112,7 +145,7 @@ echo settingsPageStart('ticket');
                 }), 'ticket_status_name'); ?>
                 <?= settingsSectionStart('messages', 'Messages to clients', 'Sent for you as a ticket moves along. Words in square brackets are filled in from the ticket - <code>[Ticket]</code>, <code>[Subject]</code>, <code>[Contact]</code>, <code>[First Name]</code>, <code>[Client]</code>, <code>[Agent]</code>, <code>[Ticket Link]</code>, <code>[Date]</code> and the others canned responses take. The email greets each person by name, so the message needn\'t.', 'messages') ?>
                     <?= settingsTextarea('config_ticket_assigned_message', ticketAssignedMessage(), ['rows' => 5, 'maxlength' => 5000,
-                        'help' => 'Emailed to the contact and watchers when an agent moves a ticket nobody has answered yet into a status that counts as the first response by emailing the client - set in <a href="ticket_statuses.php">Ticket Statuses</a>. It is kept on the ticket as a public note. <code>[Agent]</code> is who it is assigned to. '
+                        'help' => 'Emailed to the contact and CCs when an agent moves a ticket nobody has answered yet into a status that counts as the first response by emailing the client - set in <a href="ticket_statuses.php">Ticket Statuses</a>. It is kept on the ticket as a public note. <code>[Agent]</code> is who it is assigned to. '
                             . ($assigned_sent_by ? 'Sent on moving into <strong>' . escapeHtml(implode(', ', $assigned_sent_by)) . '</strong>.' : 'No status sends it yet.')]) ?>
                     <?php if (ticketNoResponseReady()) { ?>
                         <?= settingsTextarea('config_ticket_no_response_message', ticketNoResponseMessage(), ['rows' => 7, 'maxlength' => 5000,

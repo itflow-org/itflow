@@ -29,6 +29,13 @@
 // Where the Site Manager API is
 defined('UNIFI_SITE_MANAGER_URL') || define('UNIFI_SITE_MANAGER_URL', 'https://api.ui.com');
 
+/**
+ * A console asked directly (unifi_os) has its sites' device counts asked of it, a request each, only
+ * when it has at most this many - a console with hundreds of sites would spend its requests a minute
+ * on counts. Its linked sites are counted as their devices come in.
+ */
+const UNIFI_COUNT_SITES_MAX = 50;
+
 /** The UniFi kinds - one for each way in. */
 function rmmUnifiKinds(): array
 {
@@ -138,6 +145,7 @@ function rmmUnifiKind(string $key): array
             'auth' => 'check the key, made at unifi.ui.com under API - and, for a console someone else owns, that it is an organization key.',
             'not_found' => 'that console may need firmware 5.0.3 or later, or have no Network application.',
             'not_json' => '',
+            'rate' => 'Site Manager lets each console be asked 100 times a minute.',
         ],
     ]);
 }
@@ -425,23 +433,50 @@ function rmmUnifiSites(array $provider): array
             if (!is_array($site) || !preg_match('/^[A-Za-z0-9-]{1,100}$/', (string) ($site['id'] ?? ''))) {
                 continue;
             }
-            $count = rmmUnifiNetwork($provider, 'sites/' . $site['id'] . '/devices', ['limit' => 1]);
+            // Its device count is a request of its own - asked for a console with few sites, while the sync's listing has time; else the count kept stays
+            $count = count($answer['data']) > UNIFI_COUNT_SITES_MAX || rmmPastDeadline() ? ['ok' => false] : rmmUnifiNetwork($provider, 'sites/' . $site['id'] . '/devices', ['limit' => 1]);
             $label = rmmText($site['name'] ?? '', 200);
-            $sites[] = ['id' => (string) $site['id'], 'name' => $label !== '' ? $label : (string) ($site['internalReference'] ?? $site['id']), 'sites' => 1, 'devices' => $count['ok'] ? $count['total'] : 0];
+            $sites[] = ['id' => (string) $site['id'], 'name' => $label !== '' ? $label : (string) ($site['internalReference'] ?? $site['id']), 'sites' => 1, 'devices' => $count['ok'] ? $count['total'] : null];
         }
         $sites = rmmUnifiLoneDefault($provider, $sites);
         $api = rmmUnifiNetworkApi($provider);
         return ['ok' => true, 'clients' => $sites, 'error' => '', 'about' => 'Its Network API' . ($api['version'] !== '' ? ' is version ' . $api['version'] : ' answered') . '.'];
     }
 
-    // Through Site Manager - each console's sites, named with the console when it has more than one
+    /*
+     * Through Site Manager - each console's sites, named with the console when it has more than one. Site
+     * Manager's own list of sites (rmmUnifiSiteManagerSites()) has every site's device count, in a request or
+     * two, so no site is asked for its count. A console is asked for its sites through its connector - which
+     * allows 100 requests a minute a console - only when that list says it has sites ITFlow doesn't know: a
+     * console with just its Default site, which ITFlow has already, isn't asked at all. Past the sync's
+     * listing time (rmmDeadline()), the consoles not asked yet are asked next sync, and their sites stay.
+     */
     $consoles = rmmUnifiConsoles($provider);
     if (!$consoles['ok']) {
         return ['ok' => false, 'clients' => [], 'error' => $consoles['error']];
     }
+    $listing = rmmUnifiSiteManagerSites($provider);
+    $known = rmmUnifiKnownSites($provider);
     $map = [];
     $unreached = [];
+    $left = 0;
     foreach ($consoles['consoles'] as $console => $console_name) {
+        $key = substr(md5((string) $console), 0, 16);
+        $listed = $listing['ok'] ? ($listing['sites'][$console] ?? []) : null;
+        $have = $known[$key] ?? [];
+
+        // Just its Default site, which ITFlow has - nothing to ask the console
+        if ($listed !== null && count($listed) === 1 && isset($listed['default']) && count($have) === 1) {
+            $id = (string) array_key_first($have);
+            $map[$id] = [(string) $console, (string) substr($id, 17)];
+            $label = rmmText($listed['default']['desc'], 100);
+            $sites[] = ['id' => $id, 'name' => $label === '' || strtolower($label) === 'default' ? $console_name : $label, 'sites' => 1, 'devices' => $listed['default']['devices']];
+            continue;
+        }
+        if (rmmPastDeadline()) {
+            $left++;
+            continue;
+        }
         $answer = rmmUnifiNetwork($provider, 'sites', [], $console);
         if (!$answer['ok']) {
             $unreached[] = $console_name;
@@ -452,17 +487,21 @@ function rmmUnifiSites(array $provider): array
             if (!is_array($site) || !preg_match('/^[A-Za-z0-9-]{1,60}$/', (string) ($site['id'] ?? ''))) {
                 continue;
             }
-            $id = substr(md5($console), 0, 16) . '.' . $site['id'];
+            $id = "$key." . $site['id'];
             $map[$id] = [$console, (string) $site['id']];
-            $count = rmmUnifiNetwork($provider, 'sites/' . $site['id'] . '/devices', ['limit' => 1], $console);
             // A console's one Default site is the console; the rest go by their names, with the console's when it has more
             $label = rmmText($site['name'] ?? '', 100);
             $plain = $label === '' || strtolower($label) === 'default';
+            $reference = (string) ($site['internalReference'] ?? '');
             $sites[] = ['id' => $id, 'name' => $plain ? $console_name . ($many ? ' (Default)' : '') : ($many ? "$label ($console_name)" : $label),
-                'sites' => 1, 'devices' => $count['ok'] ? $count['total'] : 0];
+                'sites' => 1, 'devices' => $listed[$reference]['devices'] ?? null];
         }
     }
     rmmUnifiCloudSites($map);
+    $partial = $left ? "Listed the sites of " . number_format(count($consoles['consoles']) - $left) . ' of ' . number_format(count($consoles['consoles'])) . ' consoles - the other ' . number_format($left) . ' next sync' : '';
+    if ($left && !$sites && !$unreached) {
+        return ['ok' => true, 'clients' => [], 'error' => '', 'partial' => $partial, 'about' => ''];
+    }
     if ($unreached && !$sites) {
         return ['ok' => false, 'clients' => [], 'error' => 'Site Manager answered, but none of its consoles did through its connector (' . implode(', ', array_slice($unreached, 0, 5)) . ') - consoles need firmware 5.0.3 or later and the Network application'];
     }
@@ -473,7 +512,55 @@ function rmmUnifiSites(array $provider): array
     if ($consoles['skipped']) {
         $about .= '; ' . $consoles['skipped'] . ' self-hosted controller' . ($consoles['skipped'] === 1 ? '' : 's') . ' left out - add ' . ($consoles['skipped'] === 1 ? 'it' : 'them') . ' as a UniFi controller (sign-in)';
     }
-    return ['ok' => true, 'clients' => $sites, 'error' => '', 'about' => "It reaches $about."];
+    return ['ok' => true, 'clients' => $sites, 'error' => '', 'about' => "It reaches $about.", 'partial' => $partial];
+}
+
+/**
+ * Every site Site Manager lists, with its device count - ['ok', 'sites' => [console id => [short name =>
+ * ['desc', 'devices']]], 'error']. A site's short name there is its internalReference in the Network API -
+ * "default" for a console's first. Not ok when Site Manager doesn't list them: each console is asked.
+ */
+function rmmUnifiSiteManagerSites(array $provider): array
+{
+    $key = rmmSecret($provider, 'api_key');
+    $sites = [];
+    $next = '';
+    for ($page = 0; $page < 50; $page++) {
+        $query = ['pageSize' => 500] + ($next !== '' ? ['nextToken' => $next] : []);
+        $answer = rmmHttp($provider, 'GET', rtrim(UNIFI_SITE_MANAGER_URL, '/') . '/v1/sites?' . http_build_query($query, '', '&'), ['X-API-KEY: ' . $key]);
+        if (!$answer['ok'] || !rmmIsList($answer['json']['data'] ?? null)) {
+            return ['ok' => false, 'sites' => [], 'error' => $answer['ok'] ? 'Site Manager answered, but not with a list of sites' : $answer['error']];
+        }
+        foreach ($answer['json']['data'] as $site) {
+            $host = is_array($site) ? (string) ($site['hostId'] ?? '') : '';
+            $name = is_array($site['meta'] ?? null) ? (string) ($site['meta']['name'] ?? '') : '';
+            if ($host === '' || $name === '') {
+                continue;
+            }
+            $total = $site['statistics']['counts']['totalDevice'] ?? null;
+            $sites[$host][$name] = ['desc' => (string) ($site['meta']['desc'] ?? ''), 'devices' => is_numeric($total) ? intval($total) : null];
+        }
+        $next = (string) ($answer['json']['nextToken'] ?? '');
+        if ($next === '') {
+            break;
+        }
+    }
+    return ['ok' => true, 'sites' => $sites, 'error' => ''];
+}
+
+/** The sites ITFlow has of a Site Manager platform, still listed - [the console's part of their ids => [id => name]]. */
+function rmmUnifiKnownSites(array $provider): array
+{
+    global $mysqli;
+    $known = [];
+    $sql = mysqli_query($mysqli, "SELECT rmm_client_remote_id, rmm_client_name FROM rmm_clients
+        WHERE rmm_client_provider_id = " . intval($provider['rmm_provider_id'] ?? 0) . " AND rmm_client_removed_at IS NULL");
+    while ($sql && ($row = mysqli_fetch_row($sql))) {
+        if (preg_match('/^([a-f0-9]{16})\.[A-Za-z0-9-]{1,60}$/', (string) $row[0], $m)) {
+            $known[$m[1]][(string) $row[0]] = (string) $row[1];
+        }
+    }
+    return $known;
 }
 
 /** One site's devices - ['ok', 'devices', 'error'], each as rmmDeviceSave() takes it. */

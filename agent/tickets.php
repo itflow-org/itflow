@@ -286,7 +286,18 @@ $export_extra = [
     'dtt' => $date_filter_active ? $dtt : '',
 ];
 
+// Email the ticket mailbox couldn't take, waiting to be sorted (Tickets > Unprocessed Email) - not on a client's tickets
+$unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
+
 ?>
+
+<?php if ($unprocessed_waiting && $can_edit) { ?>
+    <div class="alert alert-warning d-flex align-items-center gap-2 py-2 small" data-unprocessed-banner>
+        <i class="fas fa-fw fa-envelope-open-text"></i>
+        <span><strong><?= $unprocessed_waiting ?></strong> email<?= $unprocessed_waiting === 1 ? '' : 's' ?> the ticket mailbox couldn't make a ticket from <?= $unprocessed_waiting === 1 ? 'is' : 'are' ?> waiting to be sorted.</span>
+        <a class="alert-link ms-auto text-nowrap" href="email_unprocessed.php">Sort <?= $unprocessed_waiting === 1 ? 'it' : 'them' ?></a>
+    </div>
+<?php } ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">
@@ -303,6 +314,12 @@ $export_extra = [
                     <a class="dropdown-item" href="recurring_tickets.php<?= $client_url ? '?' . rtrim($client_url, '&') : '' ?>">
                         <i class="fas fa-fw fa-redo-alt me-2"></i>Recurring Tickets
                     </a>
+                    <?php if (!$client_url && mailUnprocessedReady()) { ?>
+                        <a class="dropdown-item d-flex align-items-center" href="email_unprocessed.php" data-unprocessed-link>
+                            <i class="fas fa-fw fa-envelope-open-text me-2"></i>Unprocessed Email
+                            <?php if ($unprocessed_waiting) { ?><span class="badge rounded-pill text-bg-warning ms-auto ps-2"><?= $unprocessed_waiting ?></span><?php } ?>
+                        </a>
+                    <?php } ?>
                     <a class="dropdown-item ajax-modal" href="#"
                         data-modal-url="<?= buildExportModalUrl('modals/ticket/ticket_export.php', ['client_id', 'client', 'status', 'billing', 'category', 'priority', 'assigned', 'sla', 'project', 'tags', 'q'], $export_extra) ?>">
                         <i class="fas fa-fw fa-download me-2"></i>Export

@@ -84,7 +84,7 @@ function emailPreviewSample() {
     $insert("INSERT INTO ticket_replies SET ticket_reply = '" . $e($reply) . "', ticket_reply_type = 'Public', ticket_reply_time_worked = '00:10:00', ticket_reply_by = $me, ticket_reply_ticket_id = $ticket");
     $client_reply = '<p>The test page came out fine - thank you!</p>';
     $insert("INSERT INTO ticket_replies SET ticket_reply = '" . $e($client_reply) . "', ticket_reply_type = 'Client', ticket_reply_time_worked = '00:00:00', ticket_reply_by = $alex, ticket_reply_ticket_id = $ticket");
-    $insert("INSERT INTO ticket_watchers SET watcher_email = '" . $e($jamie_email) . "', watcher_ticket_id = $ticket");
+    $insert("INSERT INTO ticket_ccs SET ticket_cc_email = '" . $e($jamie_email) . "', ticket_cc_ticket_id = $ticket");
     $recurring = $insert("INSERT INTO recurring_tickets SET recurring_ticket_subject = 'Monthly backup check', recurring_ticket_details = '<p>Check last month''s backups ran, and test a restore.</p>',
         recurring_ticket_priority = 'Low', recurring_ticket_frequency = 'Monthly', recurring_ticket_billable = 0, recurring_ticket_start_date = CURDATE(), recurring_ticket_next_run = CURDATE(),
         recurring_ticket_created_by = $me, recurring_ticket_assigned_to = $agent, recurring_ticket_client_id = $client_id, recurring_ticket_contact_id = $alex");
@@ -165,37 +165,45 @@ function emailPreviewCatalog() {
     };
     return [
         // ---- Tickets, to clients
-        'ticket_created' => ['group' => 'Tickets - to clients', 'label' => 'Ticket opened for them', 'to' => 'The contact and the watchers', 'when' => 'An agent opens a ticket for a contact',
+        'ticket_created' => ['group' => 'Tickets - to clients', 'label' => 'Ticket opened for them', 'to' => 'The contact, with the CCs copied in', 'when' => 'An agent opens a ticket for a contact',
             'run' => function ($s) {
-                ticketMailCreated($s['ticket'], 'Ticket Created -');
+                ticketMailCreated($s['ticket']);
             }],
         'ticket_created_email' => ['group' => 'Tickets - to clients', 'label' => 'Their email became a ticket', 'to' => 'Whoever emailed', 'when' => 'The email parser makes a ticket from an email',
             'run' => function ($s) {
-                ticketMailCreated($s['ticket'], 'Ticket created -', [], false, 'email', [['email' => $s['alex_email'], 'name' => $s['alex_name']]]);
+                ticketMailCreated($s['ticket'], [], false, 'email', [['email' => $s['alex_email'], 'name' => $s['alex_name']]]);
             }],
-        'ticket_created_scheduled' => ['group' => 'Tickets - to clients', 'label' => 'Scheduled ticket raised', 'to' => 'The contact and the watchers', 'when' => 'A recurring ticket raises its ticket',
+        'ticket_created_scheduled' => ['group' => 'Tickets - to clients', 'label' => 'Scheduled ticket raised', 'to' => 'The contact', 'when' => 'A recurring ticket raises its ticket',
             'pick' => 'contact', 'run' => function ($s) {
                 recurringTicketRaise($s['recurring'], 'Preview');
             }],
-        'ticket_reply' => ['group' => 'Tickets - to clients', 'label' => 'Reply', 'to' => 'The contact and the watchers', 'when' => 'An agent replies publicly',
+        'ticket_reply' => ['group' => 'Tickets - to clients', 'label' => 'Reply', 'to' => 'The contact, with the CCs copied in', 'when' => 'An agent replies publicly',
             'run' => function ($s) {
                 ticketMailReply($s['ticket'], $s['reply'], $s['by']);
             }],
-        'ticket_resolved' => ['group' => 'Tickets - to clients', 'label' => 'Resolved', 'to' => 'The contact and the watchers', 'when' => 'An agent resolves a ticket',
+        'ticket_resolved' => ['group' => 'Tickets - to clients', 'label' => 'Resolved', 'to' => 'The contact, with the CCs copied in', 'when' => 'An agent resolves a ticket',
             'run' => function ($s) {
                 global $mysqli;
                 mysqli_query($mysqli, "UPDATE tickets SET ticket_status = 4, ticket_resolved_at = NOW() WHERE ticket_id = " . intval($s['ticket']));
                 ticketMailReply($s['ticket'], $s['reply'], $s['by'], true);
             }],
-        'ticket_closed' => ['group' => 'Tickets - to clients', 'label' => 'Closed', 'to' => 'The contact and the watchers', 'when' => 'A ticket is closed, by an agent or after it was resolved',
+        'ticket_closed' => ['group' => 'Tickets - to clients', 'label' => 'Closed', 'to' => 'The contact, with the CCs copied in', 'when' => 'A ticket is closed, by an agent or after it was resolved',
             'run' => function ($s) {
                 global $mysqli;
                 mysqli_query($mysqli, "UPDATE tickets SET ticket_status = 5, ticket_resolved_at = NOW(), ticket_closed_at = NOW() WHERE ticket_id = " . intval($s['ticket']));
                 ticketMailClosed($s['ticket']);
             }],
-        'ticket_watcher' => ['group' => 'Tickets - to clients', 'label' => 'Made a watcher', 'to' => 'The new watcher', 'when' => 'An agent adds a watcher and asks to tell them',
+        'ticket_client_reply' => ['group' => 'Tickets - to clients', 'label' => 'Client\'s reply, passed on', 'to' => 'The people following the ticket who weren\'t on it',
+            'when' => 'The client replies by email, text or in the portal (Admin > Settings > Tickets)',
             'run' => function ($s) {
-                ticketMailWatchersAdded($s['ticket'], [$s['jamie_email']], $s['by']);
+                global $mysqli;
+                $reply_id = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT ticket_reply_id FROM ticket_replies WHERE ticket_reply_ticket_id = " . intval($s['ticket']) . "
+                    AND ticket_reply_type = 'Client' ORDER BY ticket_reply_id DESC LIMIT 1"))[0] ?? 0);
+                ticketMailRelayClientReply($s['ticket'], $reply_id, $s['alex_name'], $s['alex_email']);
+            }],
+        'ticket_cc' => ['group' => 'Tickets - to clients', 'label' => 'Added as a CC', 'to' => 'The new CC', 'when' => 'An agent adds a CC and asks to tell them',
+            'run' => function ($s) {
+                ticketMailCcsAdded($s['ticket'], [$s['jamie_email']], $s['by']);
             }],
         'ticket_colleague_new' => ['group' => 'Tickets - to clients', 'label' => 'New ticket at their company', 'to' => 'Primary and technical contacts who asked', 'when' => 'Anyone raises a ticket for their company',
             'run' => function ($s) {
@@ -205,9 +213,9 @@ function emailPreviewCatalog() {
             'run' => function ($s) {
                 ticketMailTaskApproval($s['approval'], $s['by']);
             }],
-        'ticket_scheduled' => ['group' => 'Tickets - to clients', 'label' => 'Work booked', 'to' => 'The contact and the watchers, with a calendar file', 'when' => 'An agent schedules the work',
+        'ticket_scheduled' => ['group' => 'Tickets - to clients', 'label' => 'Work booked', 'to' => 'The contact, with the CCs copied in and a calendar file', 'when' => 'An agent schedules the work',
             'pick' => 'contact', 'run' => $ticket_schedule],
-        'ticket_schedule_cancelled' => ['group' => 'Tickets - to clients', 'label' => 'Booked work cancelled', 'to' => 'The contact and the watchers, with a calendar file', 'when' => 'An agent cancels the scheduled work',
+        'ticket_schedule_cancelled' => ['group' => 'Tickets - to clients', 'label' => 'Booked work cancelled', 'to' => 'The contact, with the CCs copied in and a calendar file', 'when' => 'An agent cancels the scheduled work',
             'pick' => 'contact', 'run' => function ($s) use ($ticket_schedule) {
                 $ticket_schedule($s);
                 emailCaptureStart(); // only the cancellation
@@ -350,6 +358,14 @@ function emailPreviewCatalog() {
             'run' => function ($s) {
                 portalMailAccountChange($s['alex_email'], $s['alex_name'], 'mfa_off_by_us');
             }],
+        'portal_passkey_added' => ['group' => 'Client portal', 'label' => 'Passkey added', 'to' => 'The contact', 'when' => 'They add a passkey in Your account',
+            'run' => function ($s) {
+                portalMailAccountChange($s['alex_email'], $s['alex_name'], 'passkey_added');
+            }],
+        'portal_passkey_removed' => ['group' => 'Client portal', 'label' => 'Passkey removed', 'to' => 'The contact', 'when' => 'They remove a passkey in Your account',
+            'run' => function ($s) {
+                portalMailAccountChange($s['alex_email'], $s['alex_name'], 'passkey_removed');
+            }],
 
         // ---- Shared links
         'share_link' => ['group' => 'Shared links', 'label' => 'Secure link', 'to' => 'Whoever it is for', 'when' => 'An agent shares something and asks to email the link',
@@ -419,7 +435,8 @@ function emailPreviewCatalog() {
             }],
         'bulk' => ['group' => 'Other', 'label' => 'Email to many contacts', 'to' => 'The contacts picked', 'when' => 'Email on the contacts or clients list',
             'run' => function ($s) {
-                emailBulkSend([['email' => $s['alex_email'], 'name' => $s['alex_name'], 'footnote' => 'You received this as a contact for ' . $s['client'] . ' with ' . (billingCompany()['company_name'] ?? '') . '.']],
+                // As the contacts list sends it - with their link to leave (emailBulkRecipients())
+                emailBulkSend(emailBulkRecipients([['contact_id' => $s['alex'], 'contact_email' => $s['alex_email'], 'contact_name' => $s['alex_name'], 'client_name' => $s['client']]])['recipients'],
                     array_key_first(emailMailboxes()) ?? 'system', '', 'Our office is closed on Friday',
                     '<p>Our office is closed this Friday for staff training. Support is still there for anything urgent - call us as usual.</p><p>Have a good weekend!</p>', true);
             }],
@@ -585,15 +602,14 @@ function emailPreviewSendCopy($key, $to, $name) {
         return false;
     }
     $from = $email['from'] !== '' ? ['email' => $email['from'], 'name' => $email['from_name']] : emailFrom();
-    addToMailQueue([[
+    return addToMailQueue([[
         'from' => mysqli_real_escape_string($mysqli, $from['email']),
-        'from_name' => mysqli_real_escape_string($mysqli, $from['name']),
+        'from_name' => mysqli_real_escape_string($mysqli, emailFit($from['name'])),
         'recipient' => mysqli_real_escape_string($mysqli, (string) $to),
-        'recipient_name' => mysqli_real_escape_string($mysqli, (string) $name),
-        'subject' => mysqli_real_escape_string($mysqli, '[Preview] ' . $email['subject']),
+        'recipient_name' => mysqli_real_escape_string($mysqli, emailFit($name)),
+        'subject' => mysqli_real_escape_string($mysqli, emailFit('[Preview] ' . $email['subject'])),
         'body' => mysqli_real_escape_string($mysqli, $email['html']),
-    ]]);
-    return true;
+    ]]) === 1;
 }
 
 /*

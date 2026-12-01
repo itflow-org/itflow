@@ -8,8 +8,18 @@
 const TICKET_ATTACHMENT_EXTENSIONS = [
     'jpg', 'jpeg', 'gif', 'png', 'webp', 'pdf', 'txt', 'md', 'doc', 'docx',
     'odt', 'csv', 'xls', 'xlsx', 'ods', 'pptx', 'odp', 'zip', 'tar', 'gz',
-    'xml', 'msg', 'json', 'wav', 'mp3', 'ogg', 'mov', 'mp4', 'av1', 'ovpn'
+    'xml', 'msg', 'json', 'wav', 'mp3', 'ogg', 'mov', 'mp4', 'av1', 'ovpn',
+    // Phone photos, scans, forwarded emails, macro workbooks, older slides, rich text and logs - the
+    // email parser took .xlsm on a list of its own, and now takes this one (cron/ticket_email_parser.php)
+    'heic', 'heif', 'tif', 'tiff', 'eml', 'xlsm', 'ppt', 'rtf', 'log'
 ];
+
+/** A file input's accept list for ticket files - ".jpg, .jpeg, ..." from TICKET_ATTACHMENT_EXTENSIONS, raw. */
+function ticketAttachmentAccept() {
+    return implode(', ', array_map(function ($extension) {
+        return ".$extension";
+    }, TICKET_ATTACHMENT_EXTENSIONS));
+}
 
 function removeDirectory($path) {
     if (!file_exists($path)) {
@@ -775,9 +785,9 @@ function filesZipFolderItems($client_id, $folder_id) {
 
 /**
  * Copy a document - for the same client or another one the agent can reach. The copy has the
- * content, summary, tags, template and review schedule; its pictures are copied with it, so it
- * keeps them if the original goes. It starts out of the client portal, linked to nothing, with
- * no history. Returns the new document's id.
+ * content (in Markdown, for one written in it), summary, tags, template and review schedule;
+ * its pictures are copied with it, so it keeps them if the original goes. It starts out of the
+ * client portal, linked to nothing, with no history. Returns the new document's id.
  */
 function documentCopy($document_id, $client_id, $folder_id, $name) {
     global $mysqli, $session_user_id;
@@ -801,13 +811,15 @@ function documentCopy($document_id, $client_id, $folder_id, $name) {
     $new_id = mysqli_insert_id($mysqli);
 
     $content = (string) $row['document_content'];
+    $markdown = $row['document_markdown'] ?? null; // written in Markdown, what it says as written
     $from = dirname(__DIR__) . "/uploads/documents/$document_id";
     if (is_dir($from)) {
         copyDirectory($from, dirname(__DIR__) . "/uploads/documents/$new_id");
         $content = str_replace("/uploads/documents/$document_id/", "/uploads/documents/$new_id/", $content);
+        $markdown = $markdown === null ? null : str_replace("/uploads/documents/$document_id/", "/uploads/documents/$new_id/", $markdown);
     }
     mysqli_query($mysqli, "UPDATE documents SET document_content = '" . mysqli_real_escape_string($mysqli, $content) . "',
-        document_content_raw = '" . escapeSql(documentContentRaw($name, $content)) . "' WHERE document_id = $new_id");
+        document_content_raw = '" . escapeSql(documentContentRaw($name, $content)) . "'" . documentMarkdownSet($markdown) . " WHERE document_id = $new_id");
 
     tagSetForRecord('document', $new_id, tagIdsForRecord('document', $document_id));
 
@@ -889,4 +901,24 @@ function documentHtmlPurify($html) {
         $purifier = new HTMLPurifier($config);
     }
     return $purifier->purify((string) $html);
+}
+
+/**
+ * A document or Knowledge Base article to read outside the agent app - the client portal, a shared
+ * link, the public help center: what it says ($html, purified already) laid out as on the agent's
+ * document page (.itflow-prose), and beside it the Contents of a long one (js/document_contents.js),
+ * which sits above it on a phone. $panel is the class of the box it is in; $attributes go on what
+ * it says (a shared link fills it in later). With $keep_address the Contents leaves the address as
+ * it is - a shared link's secret is after its #.
+ */
+function documentReadHtml($html, $panel = 'itflow-portal-panel itflow-portal-panel-body', $attributes = '', $keep_address = false) {
+    return '<div class="itflow-document-read mb-4">'
+        . '<aside class="itflow-portal-panel itflow-document-contents itflow-document-read-contents d-print-none" data-document-contents' . ($keep_address ? ' data-document-contents-keep-address' : '') . ' hidden>'
+        . '<div class="itflow-portal-panel-head"><h2><i class="fas fa-list-ul"></i>Contents</h2></div>'
+        . '<nav class="itflow-document-read-nav" aria-label="Contents"></nav>'
+        . '</aside>'
+        . '<article class="itflow-document-read-body ' . $panel . '">'
+        . '<div class="prettyContent itflow-prose itflow-portal-document" data-document-body' . ($attributes !== '' ? ' ' . $attributes : '') . '>' . $html . '</div>'
+        . '</article>'
+        . '</div>';
 }

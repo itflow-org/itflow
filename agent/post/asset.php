@@ -318,7 +318,9 @@ if (isset($_POST['rmm_link_asset'])) {
     // What the asset picked is missing comes in now
     set_time_limit(180);
     $provider = rmmProviderRow($device['rmm_device_provider_id']);
-    $sync = $provider ? rmmSync($provider, intval($device['rmm_device_rmm_client_id']), 60) : ['ok' => false, 'note' => ''];
+    $sync = $provider ? rmmWithoutSession(function () use ($provider, $device) {
+        return rmmSync($provider, intval($device['rmm_device_rmm_client_id']), 60);
+    }) : ['ok' => false, 'note' => ''];
 
     $message = '<strong>' . escapeHtml($device['rmm_device_hostname']) . '</strong> in ' . escapeHtml(rmmProviderName($device)) . ' linked to <strong>' . escapeHtml((string) getFieldById('assets', $asset_id, 'asset_name')) . '</strong>';
     if (!$sync['ok'] && $sync['note'] !== '') {

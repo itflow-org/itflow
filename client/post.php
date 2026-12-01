@@ -20,13 +20,35 @@ if (!empty($_SESSION['portal_view_as']) && (isset($_GET['exit_view_as']) || isse
     unset($_SESSION['portal_view_as']);
     redirect($back);
 }
-if (portalViewingAs() && !isset($_GET['export_statement_pdf']) && !isset($_GET['kb_suggest'])) {
+if (portalViewingAs() && !isset($_GET['export_statement_pdf']) && !isset($_GET['kb_suggest']) && !isset($_GET['markdown_to_html']) && !isset($_GET['html_to_markdown'])) {
     flashAlert("You're viewing the portal as " . escapeHtml($portal_view_as['contact_name']) . " - nothing can be changed", 'error');
     redirect();
 }
 
 // Two-step sign-in required and not set up yet: client/includes/check_login.php has
 // already turned away everything but setting it up, or signing out
+
+/*
+ * Markdown for New Document's editors (js/document_markdown.js, includes/document_editors.php) -
+ * Markdown as the HTML it shows as (Preview, switching to the rich text editor, Markdown pasted
+ * into it) and the rich text editor's HTML as Markdown, as agent/ajax.php does for agents. For
+ * whoever can write a document; it changes nothing. Answers {html}, or {markdown, kept, dropped}.
+ */
+if (isset($_GET['markdown_to_html']) || isset($_GET['html_to_markdown'])) {
+    header('Content-Type: application/json');
+    if (!($config_module_enable_itdoc && contactCan('itdoc')) || !documentMarkdownReady()) {
+        exit(json_encode(['error' => 'Markdown isn\'t available here.']));
+    }
+    $text = (string) ($_POST[isset($_GET['markdown_to_html']) ? 'markdown' : 'html'] ?? '');
+    if (strlen($text) > 4 * 1024 * 1024) {
+        exit(json_encode(['error' => 'That is too long to convert - over 4 MB.']));
+    }
+    if (isset($_GET['markdown_to_html'])) {
+        exit(json_encode(['html' => markdownToHtml($text)]));
+    }
+    $markdown = htmlToMarkdown($text, $markdown_notes);
+    exit(json_encode(['markdown' => $markdown, 'kept' => $markdown_notes['kept'], 'dropped' => $markdown_notes['dropped']]));
+}
 
 /*
  * The Help articles that might answer a new ticket's subject, as it is typed
@@ -126,8 +148,10 @@ if (isset($_POST['add_ticket'])) {
     $ticket_id = mysqli_insert_id($mysqli);
     applyTicketSla($ticket_id);
 
-    // Screenshots and files sent with it belong to the ticket itself
+    // Screenshots and files sent with it belong to the ticket itself - pictures pasted into it too,
+    // as its files rather than inside its text (functions/ticket_pictures.php)
     saveTicketAttachments($ticket_id, null, 'file');
+    ticketPicturesSaveTicket($ticket_id);
 
     // The new-ticket address (Admin > Ticket), when there is one
     ticketMailNewTicketAddress($ticket_id, 'portal');
@@ -214,6 +238,9 @@ if (isset($_POST['add_ticket_comment'])) {
 
         $ticket_reply_id = mysqli_insert_id($mysqli);
 
+        // Pictures pasted into it kept as the ticket's files, not inside the reply (functions/ticket_pictures.php)
+        ticketPicturesSaveReply($ticket_reply_id);
+
         // Update Ticket Last Response Field & set ticket to open as client has replied
         $original_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_status FROM tickets WHERE ticket_id = $ticket_id LIMIT 1"));
         $original_ticket_status = intval($original_row['ticket_status'] ?? 0);
@@ -239,6 +266,9 @@ if (isset($_POST['add_ticket_comment'])) {
 
         // Store any attached files against this reply
         saveTicketAttachments($ticket_id, $ticket_reply_id, 'file');
+
+        // On to the people following the ticket, with its files - as an agent's reply goes to them (functions/ticket_mail_thread.php)
+        ticketMailRelayClientReply($ticket_id, $ticket_reply_id, stripslashes($session_contact_name), stripslashes($session_contact_email));
 
         // Custom action/notif handler
         triggerCustomAction('ticket_reply_client', $ticket_id);
@@ -629,6 +659,80 @@ if (isset($_POST['portal_password_change'])) {
 
 }
 
+/*
+ * Passkeys (functions/passkey.php, js/passkey.js) - their password is checked before the browser
+ * makes one (passkey_create_options, JSON), so a typo doesn't leave one on their device that
+ * doesn't work here; the passkey then comes back with the form (portal_passkey_add).
+ */
+if (isset($_POST['passkey_create_options'])) {
+
+    validateCSRFToken();
+    header('Content-Type: application/json');
+
+    if (!passkeysOn() || $session_auth_method !== 'local') {
+        http_response_code(403);
+        exit(json_encode(['error' => 'Passkeys can\'t be added to this account.']));
+    }
+    [$password_ok, $password_message, $me] = passkeyPasswordCheck($session_user_id, (string) ($_POST['current_password'] ?? ''), 'add a passkey in the client portal');
+    if (!$password_ok) {
+        exit(json_encode(['error' => $password_message]));
+    }
+    echo json_encode(passkeyCreateOptions($session_user_id, $me['user_email'], stripslashes($session_contact_name)));
+    exit;
+
+}
+
+if (isset($_POST['portal_passkey_add'])) {
+
+    validateCSRFToken();
+
+    if (!passkeysOn() || $session_auth_method !== 'local') {
+        redirect('profile.php');
+    }
+    [$password_ok, $password_message] = passkeyPasswordCheck($session_user_id, (string) ($_POST['current_password'] ?? ''), 'add a passkey in the client portal');
+    if (!$password_ok) {
+        flashAlert($password_message, 'error');
+        redirect('profile.php#security');
+    }
+
+    $name = trim((string) ($_POST['passkey_name'] ?? ''));
+    if ($name === '') {
+        $name = passkeyDefaultName($_SERVER['HTTP_USER_AGENT'] ?? '');
+    }
+    $name = mb_substr($name, 0, PASSKEY_NAME_MAX);
+
+    [$passkey_id, $how] = passkeyRegister($session_user_id, $name, [
+        'client_data' => $_POST['passkey_client_data'] ?? '',
+        'attestation' => $_POST['passkey_attestation'] ?? '',
+        'transports' => $_POST['passkey_transports'] ?? '',
+    ]);
+    if (!$passkey_id) {
+        flashAlert(escapeHtml($how), 'error');
+        redirect('profile.php#security');
+    }
+
+    logAudit("Contact", "Edit", "Client contact $session_contact_name added a passkey (" . escapeSql($name) . ") in the client portal", $session_client_id, $session_contact_id);
+    portalMailAccountChange(stripslashes($session_contact_email), stripslashes($session_contact_name), 'passkey_added');
+
+    flashAlert("Passkey <strong>" . escapeHtml($name) . "</strong> added - sign in with it next time, no password needed");
+    redirect('profile.php#security');
+
+}
+
+if (isset($_GET['portal_passkey_remove'])) {
+
+    validateCSRFToken();
+
+    $name = passkeyDelete($session_user_id, intval($_GET['portal_passkey_remove']));
+    if ($name !== false) {
+        logAudit("Contact", "Edit", "Client contact $session_contact_name removed a passkey (" . escapeSql($name) . ") in the client portal", $session_client_id, $session_contact_id);
+        portalMailAccountChange(stripslashes($session_contact_email), stripslashes($session_contact_name), 'passkey_removed');
+        flashAlert("Passkey <strong>" . escapeHtml($name) . "</strong> removed - it no longer signs you in");
+    }
+    redirect('profile.php#security');
+
+}
+
 if (isset($_POST['portal_mfa_enable'])) {
 
     validateCSRFToken();
@@ -719,6 +823,15 @@ if (isset($_POST['portal_email_prefs'])) {
         WHERE contact_id = $session_contact_id AND contact_client_id = $session_client_id");
 
     logAudit("Contact", "Edit", "Client contact $session_contact_name changed the ticket emails they get in the client portal", $session_client_id, $session_contact_id);
+
+    // Bulk email - every contact with their address, as the link in one does (functions/contact_unsubscribe.php)
+    if (contactUnsubscribeReady()) {
+        $my_email = (string) getFieldById('contacts', intval($session_contact_id), 'contact_email');
+        $bulk_out = empty($_POST['bulk_email']);
+        if (trim($my_email) !== '' && contactUnsubscribeSet($my_email, $bulk_out)) {
+            logAudit("Contact", "Edit", "Client contact $session_contact_name " . ($bulk_out ? 'unsubscribed from' : 'subscribed again to') . " bulk email in the client portal", $session_client_id, $session_contact_id);
+        }
+    }
 
     flashAlert("Saved - those are the emails you will get");
     redirect('profile.php#emails');
@@ -1647,13 +1760,22 @@ if (isset($_POST['set_recurring_payment'])) {
         $recurring_payment_id = mysqli_insert_id($mysqli);
 
         logAudit("Recurring Invoice", "Auto Payment", "$session_contact_name created Auto Pay for Recurring Invoice $recurring_invoice_prefix$recurring_invoice_number in the amount of " . billingMoney($recurring_invoice_amount, $recurring_invoice_currency_code), $session_client_id, $recurring_invoice_id);
+        // In its history, and the agents told - as when it is set up from an invoice's link (autopayCheckoutFinish())
+        $card_label = billingCardParts(stripslashes($saved_payment_description))['label'];
+        billingLog('recurring', $recurring_invoice_id, 'Autopay', "Autopay turned on with $card_label by " . stripslashes($session_contact_name) . ' (' . stripslashes($session_contact_email) . ') in the client portal');
+        appNotify("Autopay", stripslashes($session_contact_name) . " set up autopay for " . $session_client_name . "'s recurring invoice " . stripslashes($recurring_invoice_prefix) . "$recurring_invoice_number with $card_label, in the client portal",
+            "/agent/recurring_invoice.php?recurring_invoice_id=$recurring_invoice_id", $session_client_id, $recurring_invoice_id);
 
         flashAlert("Automatic payment with $saved_payment_description turned on for recurring invoice $recurring_invoice_prefix$recurring_invoice_number");
     } else {
         // Delete
         mysqli_query($mysqli, "DELETE FROM recurring_payments WHERE recurring_payment_recurring_invoice_id = $recurring_invoice_id");
+        $was_on = mysqli_affected_rows($mysqli) > 0;
 
         logAudit("Recurring Invoice", "Auto Payment", "$session_contact_name removed Auto Pay for Recurring Invoice $recurring_invoice_prefix$recurring_invoice_number in the amount of " . billingMoney($recurring_invoice_amount, $recurring_invoice_currency_code), $session_client_id, $recurring_invoice_id);
+        if ($was_on) {
+            billingLog('recurring', $recurring_invoice_id, 'Autopay', 'Autopay turned off by ' . stripslashes($session_contact_name) . ' (' . stripslashes($session_contact_email) . ') in the client portal');
+        }
 
         flashAlert("Automatic payment turned off for recurring invoice $recurring_invoice_prefix$recurring_invoice_number");
     }
@@ -1669,10 +1791,12 @@ if (isset($_POST['client_add_document'])) {
     // Primary and technical contacts, with IT documentation on
     portalItGate();
 
-    $raw_content = (string) ($_POST['document_content'] ?? '');
+    // Written in the rich text editor, or in Markdown (includes/document_editors.php)
+    $is_markdown = documentMarkdownReady() && ($_POST['format'] ?? '') === 'markdown';
+    $raw_content = $is_markdown ? markdownToHtml((string) ($_POST['markdown'] ?? '')) : (string) ($_POST['content'] ?? '');
     $name = trim(mb_substr((string) ($_POST['document_name'] ?? ''), 0, 200));
     $description = trim(mb_substr((string) ($_POST['document_description'] ?? ''), 0, 255));
-    if ($name === '' || portalHtmlIsEmpty($raw_content)) {
+    if ($name === '' || ($is_markdown ? trim((string) ($_POST['markdown'] ?? '')) === '' : portalHtmlIsEmpty($raw_content))) {
         flashAlert('Give the document a name and write something in it', 'error');
         redirect('document_add.php');
     }
@@ -1693,9 +1817,9 @@ if (isset($_POST['client_add_document'])) {
 
     $document_id = mysqli_insert_id($mysqli);
 
-    // Pasted pictures are saved as files rather than kept in the HTML
-    $processed_content = mysqli_escape_string($mysqli, saveBase64Images($raw_content, $_SERVER['DOCUMENT_ROOT'] . "/uploads/documents/", "uploads/documents/", $document_id));
-    mysqli_query($mysqli, "UPDATE documents SET document_content = '$processed_content' WHERE document_id = $document_id");
+    // Pasted pictures are saved as files rather than kept in the HTML - or in the Markdown
+    [$processed_html, $markdown] = documentPostedContent($document_id);
+    mysqli_query($mysqli, "UPDATE documents SET document_content = '" . mysqli_real_escape_string($mysqli, $processed_html) . "'" . documentMarkdownSet($markdown) . " WHERE document_id = $document_id");
 
     logAudit("Document", "Create", "Client contact $session_contact_name created document $document_name in the client portal", $session_client_id, $document_id);
     appNotify("Document", "$session_contact_name added the document $document_name in the client portal", "/agent/document.php?document_id=$document_id", $session_client_id, $document_id);

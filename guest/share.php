@@ -178,7 +178,7 @@ $item_id = intval($_GET['id'] ?? 0);
                 <button type="button" class="btn btn-outline-secondary btn-sm" onclick="window.print();"><i class="fas fa-print me-2"></i>Print</button>
             </div>
             <div class="itflow-share-note mb-3 d-print-none" data-share-note hidden></div>
-            <div class="prettyContent itflow-share-document" data-share-document></div>
+            <?= documentReadHtml('', 'itflow-share-document', 'data-share-document', true) ?>
             <div class="small text-body-secondary mt-3 d-print-none" data-share-after></div>
         </div>
 
@@ -251,6 +251,7 @@ $item_id = intval($_GET['id'] ?? 0);
 </div>
 
 <script src="<?= staticFileUrl('/js/pretty_content.js') ?>"></script>
+<script src="<?= staticFileUrl('/js/document_contents.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/otp_input.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/guest_share.js') ?>"></script>
 

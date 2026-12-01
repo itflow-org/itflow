@@ -345,7 +345,7 @@
         if (!canEdit) {
             return;
         }
-        confirmBox('Take ' + (ticket.reference || 'it') + ' off the schedule?', 'The agent - and the contact and watchers, when client emails are on - are sent the cancellation. It goes back to the queue.').then(function (ok) {
+        confirmBox('Take ' + (ticket.reference || 'it') + ' off the schedule?', 'The agent - and the contact and CCs, when client emails are on - are sent the cancellation. It goes back to the queue.').then(function (ok) {
             if (!ok) {
                 refreshBoard();
                 return;

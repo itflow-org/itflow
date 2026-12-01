@@ -7,7 +7,7 @@
  * (signInNewIpIds()); and telling the admins about a run of failures from one
  * address or against one account (signInWatch()) - how many is Admin >
  * Settings > Security (config_login_alert_failures, 0 for never). login.php,
- * client/login_microsoft.php and api/v1/validate_api_key.php write it; Admin >
+ * login_provider.php and api/v1/validate_api_key.php write it; Admin >
  * Sign-ins, the audit log and Your account > Activity read it.
  */
 
@@ -76,6 +76,20 @@ function signInFailureReason($email) {
         'type' => $agent ? 'Login' : 'Client Login',
         'reason' => $reason,
     ];
+}
+
+/*
+ * How many times the sign-in page turned away $email (raw) in the last
+ * SIGN_IN_WINDOW_MINUTES - its "Failed sign in as <email> - ..." rows, whether
+ * or not the address has an account.
+ */
+function signInAddressFailures($email) {
+    global $mysqli;
+    $prefix = escapeSql('Failed sign in as ' . trim((string) $email) . ' - ');
+    return intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(log_id) FROM logs
+        WHERE log_type IN ('" . implode("', '", SIGN_IN_TYPES) . "') AND log_action = 'Failed'
+          AND log_created_at > NOW() - INTERVAL " . SIGN_IN_WINDOW_MINUTES . " MINUTE
+          AND LEFT(log_description, CHAR_LENGTH('$prefix')) = '$prefix'"))[0] ?? 0);
 }
 
 /*

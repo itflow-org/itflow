@@ -3313,10 +3313,12 @@ a.itflow-tag:focus-visible {
     box-shadow: 0 0 0 2px var(--itflow-accent, var(--bs-primary));
 }
 .itflow-tag-icons {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr));
     gap: .125rem;
-    max-height: 10.5rem;
+    /* Three rows - the rest scroll, and the search finds any of them */
+    max-height: 6.6rem;
     overflow-y: auto;
 }
 .itflow-tag-icon {
@@ -3379,9 +3381,9 @@ a.itflow-tag:focus-visible {
 .itflow-role-agents > .itflow-contact-avatar {
     box-shadow: 0 0 0 2px var(--bs-body-bg);
 }
-.itflow-role-level-list li.is-off {
-    color: var(--bs-secondary-color);
-    opacity: .7;
+/* A role's module, one line - what its level allows under its name (admin/modals/role/role_form.php) */
+.itflow-role-module .btn-group .btn {
+    min-width: 3.6rem;
 }
 /* A category's icon beside its name in a list (categoryMarkHtml()) - in its
    colour, set as the dot it stands in for is */
@@ -5392,6 +5394,52 @@ tr:hover .itflow-files-rename,
     color: var(--bs-secondary-color);
     font-weight: 500;
 }
+/* A group that opens to its rows (linkGroupsHtml() $compact - the document page) */
+.itflow-link-group.is-compact + .itflow-link-group.is-compact {
+    margin-top: .15rem;
+}
+.itflow-link-group.is-compact .itflow-link-group-head {
+    margin-bottom: 0;
+    font-size: .875rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--bs-body-color);
+}
+.itflow-link-group.is-compact .itflow-link-group-head > i,
+.itflow-link-group-toggle > .fa-fw {
+    color: var(--bs-secondary-color);
+}
+.itflow-link-group-toggle {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    padding: .35rem .4rem;
+    margin: 0 -.4rem;
+    border: 0;
+    border-radius: var(--bs-border-radius);
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-align: left;
+}
+.itflow-link-group-toggle:hover {
+    background-color: var(--bs-tertiary-bg);
+}
+.itflow-link-group-chevron {
+    margin-left: auto;
+    padding-left: .5rem;
+    font-size: .7rem;
+    transition: transform .15s ease;
+}
+.itflow-link-group-toggle.collapsed .itflow-link-group-chevron {
+    transform: rotate(-90deg);
+}
+.itflow-link-group.is-compact ul {
+    padding: .1rem 0 .35rem;
+}
 .itflow-link-group-head a {
     text-transform: none;
     letter-spacing: 0;
@@ -5468,6 +5516,206 @@ tr:hover .itflow-files-rename,
     border-radius: var(--bs-border-radius-lg);
     overflow-wrap: anywhere;
 }
+/* A document to read (.itflow-prose - the document page): headings in proportion to the text, room
+   between the parts, and tables, code and quotes that look like part of it */
+.itflow-prose {
+    line-height: 1.65;
+}
+@media (min-width: 992px) {
+    .itflow-document-body.itflow-prose {
+        padding: 1.75rem 2rem;
+    }
+}
+.itflow-prose > :first-child,
+.itflow-prose > .itflow-markdown > :first-child {
+    margin-top: 0;
+}
+.itflow-prose > :last-child,
+.itflow-prose > .itflow-markdown > :last-child {
+    margin-bottom: 0;
+}
+.itflow-prose :is(h1, h2, h3, h4, h5, h6) {
+    margin: 1.75rem 0 .6rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--bs-emphasis-color);
+}
+.itflow-prose h1 { font-size: 1.6rem; }
+.itflow-prose h2 {
+    font-size: 1.3rem;
+    padding-bottom: .35rem;
+    border-bottom: 1px solid var(--bs-border-color-translucent);
+}
+.itflow-prose h3 { font-size: 1.12rem; }
+.itflow-prose h4 { font-size: 1rem; }
+.itflow-prose :is(h5, h6) {
+    font-size: .9rem;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    color: var(--bs-secondary-color);
+}
+.itflow-prose :is(p, ul, ol, table, pre, blockquote, figure) {
+    margin-bottom: 1rem;
+}
+.itflow-prose :is(ul, ol) {
+    padding-left: 1.5rem;
+}
+.itflow-prose li + li,
+.itflow-prose li > :is(ul, ol) {
+    margin-top: .25rem;
+}
+.itflow-prose a {
+    text-underline-offset: .15em;
+}
+.itflow-prose hr {
+    margin: 2rem 0;
+}
+.itflow-prose img {
+    border-radius: var(--bs-border-radius);
+}
+.itflow-prose table {
+    width: auto;
+    max-width: 100%;
+    border: 1px solid var(--bs-border-color);
+    font-size: .925rem;
+}
+.itflow-prose table :is(td, th) {
+    padding: .4rem .65rem;
+    border: 1px solid var(--bs-border-color);
+}
+.itflow-prose table :is(th, thead td) {
+    background-color: var(--bs-tertiary-bg);
+    font-weight: 600;
+}
+/* Code and quotes in a document read on its page */
+.itflow-prose pre,
+.itflow-prose blockquote {
+    margin-left: 0;
+}
+.itflow-prose pre {
+    padding: .75rem 1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background-color: var(--bs-tertiary-bg);
+    white-space: pre;
+    overflow-x: auto;
+    overflow-wrap: normal;
+}
+.itflow-prose :not(pre) > code {
+    padding: .1rem .3rem;
+    border-radius: .25rem;
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-emphasis-color);
+}
+.itflow-prose blockquote {
+    padding: .25rem 0 .25rem 1rem;
+    border-left: .25rem solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+}
+/* A document written in Markdown, wherever it shows (functions/markdown.php markdownToHtml()) */
+.itflow-markdown img {
+    max-width: 100%;
+    height: auto;
+}
+.itflow-markdown pre {
+    padding: .75rem 1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background-color: var(--bs-tertiary-bg);
+    white-space: pre;
+    overflow-x: auto;
+    overflow-wrap: normal;
+}
+.itflow-markdown :not(pre) > code {
+    padding: .1rem .3rem;
+    border-radius: .25rem;
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-emphasis-color);
+}
+.itflow-markdown blockquote {
+    margin-left: 0;
+    padding: .25rem 0 .25rem 1rem;
+    border-left: .25rem solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+}
+.itflow-markdown blockquote > :last-child {
+    margin-bottom: 0;
+}
+.itflow-markdown li:has(> .itflow-task) {
+    list-style: none;
+    margin-left: -1.1rem;
+}
+.itflow-task {
+    display: inline-block;
+    width: 1.1rem;
+    color: var(--bs-secondary-color);
+}
+.itflow-task.is-done {
+    color: var(--bs-success);
+}
+/* ...and as it is written (agent/modals/document/document_form.php, js/document_markdown.js) */
+.itflow-markdown-tabs .nav-link {
+    padding: .35rem .8rem;
+    font-size: .875rem;
+}
+/* Its toolbar - the rich text editor's, as Markdown */
+.itflow-markdown-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .125rem;
+    padding: .3rem .4rem;
+    border: 1px solid var(--bs-border-color);
+    border-top: 0;
+    background-color: var(--bs-body-bg);
+}
+.itflow-markdown-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0 .35rem;
+    border: 0;
+    border-radius: .3rem;
+    background: none;
+    color: var(--bs-body-color);
+}
+.itflow-markdown-button:hover,
+.itflow-markdown-button:focus-visible,
+.itflow-markdown-button[aria-expanded="true"] {
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-emphasis-color);
+}
+.itflow-markdown-button.dropdown-toggle::after {
+    margin-left: .2rem;
+}
+.itflow-markdown-toolbar-gap {
+    width: 1px;
+    height: 1.25rem;
+    margin: 0 .25rem;
+    background-color: var(--bs-border-color);
+}
+.itflow-markdown-input {
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    border-top: 0;
+    font-size: .875rem;
+    line-height: 1.5;
+    tab-size: 4;
+    resize: vertical;
+}
+.itflow-markdown-preview {
+    padding: 1rem 1.25rem;
+    overflow: auto;
+}
+.itflow-markdown-help td {
+    padding: .3rem .6rem;
+    vertical-align: middle;
+}
+.itflow-markdown-help td:nth-child(even) {
+    color: var(--bs-secondary-color);
+}
 /* A client at a glance, on hovering its name (js/client_card.js) */
 .itflow-client-card-popover {
     --bs-popover-max-width: 20rem;
@@ -5504,6 +5752,15 @@ tr:hover .itflow-files-rename,
 }
 .itflow-document-contents a:hover {
     color: var(--bs-link-hover-color);
+}
+/* Where a document lives, its template and its review, under its name */
+.itflow-document-facts .btn {
+    font-size: inherit;
+    line-height: inherit;
+}
+/* The section being read, marked as the page scrolls */
+.itflow-document-contents a.active {
+    color: var(--bs-link-color);
 }
 .itflow-document-contents-level-0 a {
     font-weight: 600;
@@ -5961,6 +6218,107 @@ tr:hover .itflow-files-rename,
 .itflow-ticket-row.is-warning > td:first-child {
     box-shadow: inset 3px 0 0 var(--bs-warning), inset 0 0 0 9999px var(--bs-table-bg-state, var(--bs-table-bg-type, var(--bs-table-accent-bg)));
 }
+
+/* Lists on a phone (.itflow-list-stack - tickets, credentials, assets, contacts): each row stacks into
+   a card - its tick box, name and menu across the top, then every other column as a label (the cell's
+   data-label) and its value. The column heads become a row of sort links over the cards. */
+@media (max-width: 767.98px) {
+    .table.itflow-list-stack,
+    .table.itflow-list-stack > thead,
+    .table.itflow-list-stack > tbody {
+        display: block;
+    }
+    .table.itflow-list-stack > thead > tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .3rem 1rem;
+        padding: .55rem .75rem;
+        border-bottom: 1px solid var(--bs-border-color);
+        background-color: var(--bs-tertiary-bg);
+    }
+    .table.itflow-list-stack > thead > tr > th {
+        display: block;
+        padding: 0;
+        border: 0 !important;
+        background-color: transparent !important;
+        box-shadow: none;
+        font-size: .8rem;
+    }
+    /* Only the heads that sort, and the tick box that picks them all */
+    .table.itflow-list-stack > thead > tr > th:not(.checkbox-column):not(:has(a)) {
+        display: none;
+    }
+    .table.itflow-list-stack > tbody > tr {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: start;
+        column-gap: .6rem;
+        row-gap: .4rem;
+        padding: .75rem;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+    .table.itflow-list-stack > tbody > tr > td {
+        display: block;
+        min-width: 0;
+        max-width: none;
+        padding: 0;
+        border: 0 !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        white-space: normal;
+        text-align: start !important;
+        overflow-wrap: anywhere;
+    }
+    .table.itflow-list-stack > tbody > tr > td.checkbox-column {
+        grid-column: 1;
+        grid-row: 1;
+        padding-top: .1rem;
+    }
+    .table.itflow-list-stack > tbody > tr > td:is(.checkbox-column + td, :first-child:not(.checkbox-column)) {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    .table.itflow-list-stack > tbody > tr > td:last-child:not(:first-child) {
+        grid-column: 3;
+        grid-row: 1;
+    }
+    .table.itflow-list-stack > tbody > tr > td[data-label] {
+        position: relative;
+        grid-column: 1 / -1;
+        min-height: 1.25rem;
+        padding-left: 6.5rem;
+    }
+    /* A long email or address wraps rather than pushing the card wider than the phone */
+    .table.itflow-list-stack > tbody > tr > td .text-nowrap {
+        white-space: normal !important;
+    }
+    .table.itflow-list-stack > tbody > tr > td[data-label]::before {
+        content: attr(data-label);
+        position: absolute;
+        top: .15rem;
+        left: 0;
+        width: 6rem;
+        font-size: .7rem;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: var(--bs-secondary-color);
+    }
+    /* The compact layout's row padding is the card's here */
+    .itflow-compact .app-main .table.itflow-list-stack > * > tr > * {
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+    /* Late, or close to it - the edge down the card */
+    .table.itflow-list-stack > tbody > tr.is-danger {
+        box-shadow: inset 3px 0 0 var(--bs-danger);
+    }
+    .table.itflow-list-stack > tbody > tr.is-warning {
+        box-shadow: inset 3px 0 0 var(--bs-warning);
+    }
+}
 /* Urgent is dark everywhere - on a dark page it needs to stand out the other way */
 [data-bs-theme=dark] .itflow-ticket-list .badge.text-bg-dark,
 [data-bs-theme=dark] .itflow-ticket-card .badge.text-bg-dark,
@@ -6016,6 +6374,17 @@ tr:hover .itflow-files-rename,
 /* Ticket quick look - agent/modals/ticket/ticket.php. The details and replies
    are whatever came in by email, so they scroll in their box and their
    pictures and tables fit it. */
+/* A picture from another site in a ticket, held back until Show pictures (functions/ticket_pictures.php) - a small
+   dashed box where it goes, whatever size it asks for */
+img.itflow-remote-image {
+    display: inline-block;
+    width: 2.5rem !important;
+    height: 2rem !important;
+    border: 1px dashed var(--bs-border-color);
+    border-radius: .25rem;
+    background: var(--bs-tertiary-bg);
+}
+
 .itflow-ticket-glance-text {
     max-height: 14rem;
     overflow: auto;
@@ -9338,6 +9707,38 @@ a.itflow-portal-request:focus-visible {
 .itflow-portal-document > :last-child {
     margin-bottom: 0;
 }
+/* A document or article read outside the agent app (documentReadHtml() - the portal, a shared link,
+   the public help center): laid out as on the document page, with a long one's Contents beside it,
+   in view as you scroll, or above it on a phone (js/document_contents.js) */
+.itflow-document-read {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+}
+.itflow-document-read-nav {
+    padding: .6rem 1.1rem;
+}
+.itflow-document-read .itflow-prose :is(h1, h2, h3, h4) {
+    scroll-margin-top: calc(var(--itflow-portal-header-height, 0px) + 1rem);
+}
+@media screen and (min-width: 992px) {
+    .itflow-document-read:has(> .itflow-document-read-contents:not([hidden])) {
+        grid-template-columns: minmax(0, 1fr) 15rem;
+    }
+    .itflow-document-read-body {
+        grid-row: 1;
+        grid-column: 1;
+    }
+    .itflow-document-read-contents {
+        grid-row: 1;
+        grid-column: 2;
+        align-self: start;
+        position: sticky;
+        top: calc(var(--itflow-portal-header-height, 0px) + 1rem);
+        max-height: calc(100vh - var(--itflow-portal-header-height, 0px) - 2rem);
+        overflow-y: auto;
+    }
+}
 @media (max-width: 575.98px) {
     .itflow-portal-ticket > .itflow-portal-tile {
         display: none;
@@ -10981,4 +11382,295 @@ input.itflow-filter-on {
     outline: 2px dashed var(--bs-primary);
     outline-offset: -2px;
     background-color: var(--bs-primary-bg-subtle);
+}
+/* ==========================================================================
+   Printed sheets - a ticket's work order and an asset's spec sheet
+   (functions/print_sheet.php). Hidden on screen; printing a page that has one
+   prints the sheet and nothing else of the page. Black on white in either
+   theme, sized in points so the print-wide 71% root size doesn't shrink it.
+   ========================================================================== */
+.itflow-print-sheet {
+    display: none;
+}
+@media print {
+    .app-content > .container-fluid:has(> .itflow-print-sheet) > :not(.itflow-print-sheet) {
+        display: none !important;
+    }
+    .itflow-print-sheet {
+        --print-rule: #b8b8b8;
+        --print-muted: #555;
+        display: block;
+        color: #000;
+        background: #fff;
+        font-size: 10pt;
+        line-height: 1.4;
+    }
+    .itflow-print-sheet a {
+        color: inherit;
+        text-decoration: none;
+    }
+    .itflow-print-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 14pt;
+        padding-bottom: 8pt;
+        margin-bottom: 10pt;
+        border-bottom: 1.5pt solid #000;
+    }
+    .itflow-print-company {
+        display: flex;
+        align-items: flex-start;
+        gap: 8pt;
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 8.5pt;
+        color: var(--print-muted);
+    }
+    .itflow-print-logo {
+        max-width: 110pt;
+        max-height: 40pt;
+        object-fit: contain;
+    }
+    .itflow-print-company-name {
+        font-size: 12pt;
+        font-weight: 700;
+        color: #000;
+    }
+    .itflow-print-doc {
+        flex: 0 0 auto;
+        text-align: right;
+        font-size: 8.5pt;
+        color: var(--print-muted);
+    }
+    .itflow-print-kind {
+        font-size: 8.5pt;
+        font-weight: 700;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: #000;
+    }
+    .itflow-print-ref {
+        font-size: 17pt;
+        font-weight: 700;
+        line-height: 1.15;
+        color: #000;
+    }
+    .itflow-print-qr {
+        flex: 0 0 auto;
+    }
+    .itflow-print-qr svg {
+        display: block;
+        width: 62pt;
+        height: 62pt;
+    }
+    .itflow-print-title {
+        margin: 0;
+        font-size: 15pt;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+    .itflow-print-subtitle {
+        margin-top: 2pt;
+        font-size: 9.5pt;
+        color: var(--print-muted);
+    }
+    .itflow-print-grid {
+        display: flex;
+        gap: 8pt;
+        margin-top: 10pt;
+    }
+    .itflow-print-box {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 6pt 8pt;
+        border: .75pt solid var(--print-rule);
+        border-radius: 3pt;
+        font-size: 9pt;
+        break-inside: avoid;
+        overflow-wrap: anywhere;
+    }
+    .itflow-print-heading {
+        margin: 0 0 4pt;
+        font-size: 7.5pt;
+        font-weight: 700;
+        letter-spacing: .1em;
+        text-transform: uppercase;
+        color: var(--print-muted);
+    }
+    .itflow-print-section {
+        margin-top: 12pt;
+    }
+    .itflow-print-section > .itflow-print-heading {
+        padding-bottom: 2pt;
+        border-bottom: .75pt solid var(--print-rule);
+        break-after: avoid;
+    }
+    .itflow-print-strong {
+        font-weight: 700;
+    }
+    .itflow-print-muted {
+        color: var(--print-muted);
+    }
+    .itflow-print-note {
+        margin-top: 4pt;
+        padding-top: 4pt;
+        border-top: .75pt dotted var(--print-rule);
+    }
+    .itflow-print-fields {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: 1pt 8pt;
+        margin: 0;
+    }
+    .itflow-print-fields dt {
+        font-weight: 600;
+        color: var(--print-muted);
+    }
+    .itflow-print-fields dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+    .itflow-print-section > .itflow-print-fields {
+        grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
+    }
+    .itflow-print-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9pt;
+    }
+    .itflow-print-table th {
+        padding: 2pt 6pt 2pt 0;
+        font-size: 7.5pt;
+        font-weight: 700;
+        text-align: left;
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        color: var(--print-muted);
+    }
+    .itflow-print-table td {
+        padding: 3pt 6pt 3pt 0;
+        vertical-align: top;
+        border-top: .75pt solid var(--print-rule);
+        overflow-wrap: anywhere;
+    }
+    .itflow-print-table tr {
+        break-inside: avoid;
+    }
+    /* A table with no heads sits right under its section's rule */
+    .itflow-print-table > tbody:first-child > tr:first-child > td {
+        border-top: 0;
+    }
+    .itflow-print-prose {
+        overflow-wrap: anywhere;
+    }
+    .itflow-print-prose > :last-child {
+        margin-bottom: 0;
+    }
+    .itflow-print-prose img {
+        max-width: 100% !important;
+        height: auto !important;
+    }
+    .itflow-print-prose table {
+        max-width: 100%;
+    }
+    .itflow-print-tasks {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .itflow-print-tasks li {
+        display: flex;
+        align-items: baseline;
+        gap: 6pt;
+        padding: 2.5pt 0;
+        break-inside: avoid;
+    }
+    .itflow-print-tasks li.is-done {
+        color: var(--print-muted);
+    }
+    .itflow-print-check {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 auto;
+        width: 10pt;
+        height: 10pt;
+        border: .75pt solid #000;
+        font-size: 8pt;
+        line-height: 1;
+        color: #000;
+        transform: translateY(1pt);
+    }
+    .itflow-print-reply {
+        padding: 4pt 0 6pt 8pt;
+        margin-bottom: 6pt;
+        border-left: 1.5pt solid var(--print-rule);
+    }
+    .itflow-print-reply.is-client {
+        border-left-color: #000;
+    }
+    .itflow-print-reply-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 2pt 10pt;
+        margin-bottom: 2pt;
+        font-size: 8.5pt;
+        color: var(--print-muted);
+        break-after: avoid;
+    }
+    .itflow-print-reply-head .fw-semibold {
+        color: #000;
+    }
+    .itflow-print-signoff {
+        break-inside: avoid;
+    }
+    .itflow-print-label {
+        margin-top: 8pt;
+        font-size: 8.5pt;
+        font-weight: 600;
+        color: var(--print-muted);
+    }
+    .itflow-print-times {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12pt;
+        margin-top: 14pt;
+    }
+    .itflow-print-sign-line {
+        min-height: 16pt;
+        border-bottom: .75pt solid #000;
+    }
+    .itflow-print-times span,
+    .itflow-print-sign span {
+        display: block;
+        font-size: 7.5pt;
+        color: var(--print-muted);
+    }
+    .itflow-print-lines > div {
+        height: 18pt;
+        border-bottom: .75pt solid var(--print-rule);
+    }
+    .itflow-print-sign {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18pt 24pt;
+        margin-top: 22pt;
+    }
+    .itflow-print-sign-line {
+        display: flex;
+        align-items: flex-end;
+        padding-bottom: 1pt;
+    }
+    .itflow-print-times span,
+    .itflow-print-sign span {
+        padding-top: 2pt;
+    }
+    .itflow-print-foot {
+        margin-top: 14pt;
+        padding-top: 4pt;
+        border-top: .75pt solid var(--print-rule);
+        font-size: 7.5pt;
+        color: var(--print-muted);
+    }
 }

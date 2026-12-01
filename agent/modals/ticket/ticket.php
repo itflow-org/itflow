@@ -67,7 +67,7 @@ $also_open_shares = count($also_open_shares) > 1 ? 'contact or asset' : ($also_o
 $tasks = ticketTaskCounts([$ticket_id])[$ticket_id] ?? null;
 
 $replies = [];
-$sql_replies = mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply, ticket_reply_type, ticket_reply_created_at, ticket_reply_by, user_name, contact_name
+$sql_replies = mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply, ticket_reply_type, ticket_reply_created_at, ticket_reply_by, user_name, " . ticketReplyAuthorSql() . "
     FROM ticket_replies
     LEFT JOIN users ON ticket_reply_type <> 'Client' AND ticket_reply_by = user_id
     LEFT JOIN contacts ON ticket_reply_type = 'Client' AND ticket_reply_by = contact_id
@@ -222,8 +222,10 @@ ob_start();
         </div>
     <?php } ?>
 
+    <!-- Pictures from other sites, hidden - shown with a click (functions/ticket_pictures.php, js/app.js) -->
+    <?= ticketRemoteImagesNote() ?>
     <h6 class="small text-body-secondary fw-semibold text-uppercase">What it is about</h6>
-    <div class="itflow-ticket-glance-text border rounded p-2 mb-3"><?= $purifier->purify($ticket['ticket_details']) ?: '<span class="text-body-secondary">No details.</span>' ?></div>
+    <div class="itflow-ticket-glance-text border rounded p-2 mb-3"><?= ticketHtmlForAgents($purifier, $ticket['ticket_details']) ?: '<span class="text-body-secondary">No details.</span>' ?></div>
 
     <?php if ($replies) { ?>
         <h6 class="small text-body-secondary fw-semibold text-uppercase">
@@ -240,7 +242,7 @@ ob_start();
                     <span class="fw-semibold"><?= escapeHtml($who ?? '') ?></span>
                     <span class="text-body-secondary ms-auto" title="<?= formatDateTime($reply['ticket_reply_created_at']) ?>"><?= timeAgo($reply['ticket_reply_created_at']) ?></span>
                 </div>
-                <div class="itflow-ticket-glance-text small"><?= $purifier->purify($reply['ticket_reply']) ?></div>
+                <div class="itflow-ticket-glance-text small"><?= ticketHtmlForAgents($purifier, $reply['ticket_reply']) ?></div>
             </div>
         <?php } ?>
     <?php } else { ?>

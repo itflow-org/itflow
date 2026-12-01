@@ -70,7 +70,8 @@ if (isset($_GET['ticket_id'])) {
         $ticket_category = intval($ticket['ticket_category']);
         $ticket_category_display = escapeHtml($ticket['category_name']);
         $ticket_subject = escapeHtml($ticket['ticket_subject']);
-        $ticket_details = $purifier->purify($ticket['ticket_details']);
+        // Pictures from other sites held back until Show pictures (functions/ticket_pictures.php)
+        $ticket_details = ticketHtmlForAgents($purifier, $ticket['ticket_details']);
         $ticket_priority = escapeHtml($ticket['ticket_priority']);
         $ticket_billable = intval($ticket['ticket_billable']);
         $ticket_scheduled_for = escapeHtml($ticket['ticket_schedule']);
@@ -271,7 +272,7 @@ if (isset($_GET['ticket_id'])) {
         ))['user_names']);
 
         // Get ticket replies - with whether each of yours was emailed, and who to
-        $sql_ticket_replies = mysqli_query($mysqli, "SELECT contact_name, contact_photo, ticket_reply, ticket_reply_by, ticket_reply_created_at, ticket_reply_id,
+        $sql_ticket_replies = mysqli_query($mysqli, "SELECT " . ticketReplyAuthorSql() . ", contact_photo, ticket_reply, ticket_reply_by, ticket_reply_created_at, ticket_reply_id,
             ticket_reply_time_worked, ticket_reply_type, ticket_reply_updated_at, user_avatar, user_id, user_name,
             " . (ticketWorkTimesReady() ? 'ticket_reply_work_start, ticket_reply_work_end,' : 'NULL AS ticket_reply_work_start, NULL AS ticket_reply_work_end,') . "
             " . (ticketReplyEmailReady() ? 'ticket_reply_emailed, ticket_reply_emailed_to' : 'NULL AS ticket_reply_emailed, NULL AS ticket_reply_emailed_to') . "
@@ -300,7 +301,7 @@ if (isset($_GET['ticket_id'])) {
         $sql_all_attachments = mysqli_query(
             $mysqli,
             "SELECT ticket_attachment_id, ticket_attachment_name, ticket_attachment_reply_id
-            FROM ticket_attachments WHERE ticket_attachment_ticket_id = $ticket_id"
+            FROM ticket_attachments WHERE ticket_attachment_ticket_id = $ticket_id" . ticketAttachmentsListedSql()
         );
         while ($attachment_row = mysqli_fetch_assoc($sql_all_attachments)) {
             $attachment_reply_id = intval($attachment_row['ticket_attachment_reply_id']);
@@ -311,9 +312,9 @@ if (isset($_GET['ticket_id'])) {
             }
         }
 
-        // Get Watchers
-        $sql_ticket_watchers = mysqli_query($mysqli, "SELECT watcher_email, watcher_id FROM ticket_watchers WHERE watcher_ticket_id = $ticket_id ORDER BY watcher_email DESC");
-        $watcher_count = mysqli_num_rows($sql_ticket_watchers);
+        // Get CCs
+        $sql_ticket_ccs = mysqli_query($mysqli, "SELECT ticket_cc_email, ticket_cc_id FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id ORDER BY ticket_cc_email DESC");
+        $cc_count = mysqli_num_rows($sql_ticket_ccs);
 
         // Get Additional Assets
         $sql_additional_assets = mysqli_query($mysqli, "SELECT assets.asset_id, asset_name, asset_type FROM assets, ticket_assets
@@ -362,7 +363,7 @@ if (isset($_GET['ticket_id'])) {
 
         /*
          * Ticket history. agent/post/ticket.php has been writing priority, SLA,
-         * contact, watcher and asset changes here all along - the page fetched
+         * contact, CC and asset changes here all along - the page fetched
          * the rows and then never rendered them.
          */
         $sql_ticket_history = mysqli_query($mysqli, "SELECT ticket_history_description, ticket_history_created_at
@@ -473,6 +474,8 @@ if (isset($_GET['ticket_id'])) {
         $reply_to = $can_email_reply && $can_edit_ticket && $ticket_is_open && ticketReplyRecipientsReady() ? ticketReplyRecipients($ticket_id) : [];
         // A text reply - to its contact's mobile, or the number texting on it (functions/sms.php)
         $sms_recipient = smsTicketRecipient($ticket);
+        // Texted in while texting is Receive only - replies can't be texted, so the box says how to reach them
+        $sms_texted_in = $sms_recipient ? '' : smsTicketTextedInNumber($ticket);
 
         // The Resolve confirmation says what resolving does - resolve_ticket emails the
         // contact when client notifications are on, and the nightly job closes it later
@@ -583,9 +586,9 @@ if (isset($_GET['ticket_id'])) {
                         <!--
                             One primary action for the stage the ticket is at. Billing and
                             the rarer actions live in the menu; Invoice comes out of it once
-                            the work is done, which is when it is actually wanted.
+                            the work is done, which is when it is actually wanted. The menu is
+                            there for everyone: it prints the work order.
                         -->
-                        <?php if ($can_edit_ticket || $ai_summary_available || $show_trips || $kb_write_up_available) { ?>
                             <div class="ticket-actions d-flex flex-wrap align-items-center gap-2 d-print-none">
 
                                 <?php if ($can_edit_ticket && $ticket_is_open) { ?>
@@ -646,6 +649,12 @@ if (isset($_GET['ticket_id'])) {
                                         <i class="fas fa-fw fa-ellipsis-v"></i>
                                     </button>
                                     <div class="dropdown-menu dropdown-menu-end">
+                                        <button type="button" class="dropdown-item" data-print-page title="The ticket as a work order: who, where, the job, its tasks and public replies, and lines to sign it off">
+                                            <i class="fas fa-fw fa-print me-2"></i>Print Work Order
+                                        </button>
+                                        <?php if ($ai_summary_available || $ai_triage_available || $ai_document_available || $kb_write_up_available || $show_trips || $can_edit_ticket) { ?>
+                                            <div class="dropdown-divider"></div>
+                                        <?php } ?>
                                         <?php if ($ai_summary_available) { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_summary.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
                                                 <i class="fas fa-fw fa-magic me-2"></i>Summarize with AI
@@ -722,7 +731,6 @@ if (isset($_GET['ticket_id'])) {
                                 </div>
 
                             </div>
-                        <?php } ?>
 
                     </div>
                 </div>
@@ -768,6 +776,9 @@ if (isset($_GET['ticket_id'])) {
                         <?php } ?>
                     </form>
                 <?php } ?>
+
+                <!-- Pictures from other sites, hidden - shown with a click (functions/ticket_pictures.php, js/app.js) -->
+                <?= ticketRemoteImagesNote() ?>
 
                 <!-- The original request -->
                 <div class="card mb-3">
@@ -852,7 +863,8 @@ if (isset($_GET['ticket_id'])) {
                     ?>
 
                     <form action="post.php" method="post" enctype="multipart/form-data" autocomplete="off" id="ticketReplyForm"
-                        data-billable="<?= $config_module_enable_accounting && $ticket_billable ? 1 : 0 ?>" data-drafts="<?= ticketReplyDraftsReady() ? 1 : 0 ?>">
+                        data-billable="<?= $config_module_enable_accounting && $ticket_billable ? 1 : 0 ?>" data-drafts="<?= ticketReplyDraftsReady() ? 1 : 0 ?>"
+                        data-undo-seconds="<?= ticketReplySendReady() ? ticketReplyUndoSeconds() : 0 ?>">
                         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                         <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
 
@@ -883,6 +895,9 @@ if (isset($_GET['ticket_id'])) {
                                 <?php if ($sms_recipient && $sms_recipient['opted_out']) { ?>
                                     <div class="small text-body-secondary mt-2"><i class="fas fa-fw fa-ban me-1"></i><?= escapeHtml(smsNumberText($sms_recipient['number'])) ?> replied STOP to your texts - they can't be texted until they reply START.</div>
                                 <?php } ?>
+                                <?php if ($sms_texted_in !== '') { ?>
+                                    <div class="small text-body-secondary mt-2" data-sms-receive-only><i class="fas fa-fw fa-sms me-1"></i>This came in by text from <strong><?= escapeHtml(smsNumberText($sms_texted_in)) ?></strong>. Texting is Receive only, so replies aren't texted - <?= $can_email_reply ? 'email them, or call that number.' : 'call that number, or add an email address to the contact to email them.' ?></div>
+                                <?php } ?>
 
                                 <?php if ($reply_draft) { ?>
                                     <div class="small text-body-secondary mt-2" data-reply-draft-note>
@@ -905,7 +920,7 @@ if (isset($_GET['ticket_id'])) {
                                                 </div>
                                             <?php } elseif ($can_email_reply) { ?>
                                                 <div data-audience="2" hidden>
-                                                    <i class="fas fa-fw fa-paper-plane me-1"></i>Emails <strong><?= $contact_name ?></strong> &lt;<?= $contact_email ?>&gt;<?php if ($watcher_count) { ?> and <?= $watcher_count ?> watcher<?= $watcher_count == 1 ? '' : 's' ?><?php } ?>, and shows in the portal.
+                                                    <i class="fas fa-fw fa-paper-plane me-1"></i>Emails <strong><?= $contact_name ?></strong> &lt;<?= $contact_email ?>&gt;<?php if ($cc_count) { ?> and <?= $cc_count ?> CC<?= $cc_count == 1 ? '' : 's' ?><?php } ?>, and shows in the portal.
                                                 </div>
                                             <?php } ?>
                                             <?php if ($sms_recipient && !$sms_recipient['opted_out']) { ?>
@@ -919,7 +934,7 @@ if (isset($_GET['ticket_id'])) {
 
                                         <?php if ($reply_to) { ?>
                                             <!--
-                                             * Who an email reply goes to: the contact, watchers and colleagues to start
+                                             * Who an email reply goes to: the contact, CCs and colleagues to start
                                              * with; anyone else here, or an address typed in, can be added. Whatever is
                                              * changed is kept for the ticket, so its next email reply starts from it.
                                             -->
@@ -934,7 +949,7 @@ if (isset($_GET['ticket_id'])) {
                                                     </select>
                                                 </div>
                                                 <div class="invalid-feedback d-block" id="replyToProblem" hidden></div>
-                                                <div class="form-text">Who's in To is kept for this ticket - its next email reply starts with the same people.</div>
+                                                <div class="form-text"><?= ticketMailSettings()['copy'] ? 'One email, to the contact with everyone else copied in. ' : '' ?>Who's in To is kept for this ticket - its next email reply starts with the same people.</div>
                                             </div>
                                         <?php } ?>
 
@@ -979,7 +994,7 @@ if (isset($_GET['ticket_id'])) {
 
                                         <div class="mb-3">
                                             <label class="form-label small text-secondary mb-1" for="ticket_reply_attachments"><i class="fas fa-fw fa-paperclip me-1"></i>Attach files</label>
-                                            <input type="file" class="form-control form-control-sm" id="ticket_reply_attachments" name="attachments[]" multiple accept=".jpg, .jpeg, .gif, .png, .webp, .pdf, .txt, .md, .doc, .docx, .odt, .csv, .xls, .xlsx, .ods, .pptx, .odp, .zip, .tar, .gz, .xml, .msg, .json, .wav, .mp3, .ogg, .mov, .mp4, .av1, .ovpn">
+                                            <input type="file" class="form-control form-control-sm" id="ticket_reply_attachments" name="attachments[]" multiple accept="<?= escapeHtml(ticketAttachmentAccept()) ?>">
                                         </div>
 
                                         <!-- The time, and when it was worked - filled from the timer until typed (agent/js/ticket_work_times.js) -->
@@ -993,6 +1008,8 @@ if (isset($_GET['ticket_id'])) {
                                                     <button type="button" class="btn btn-light border" id="startStopTimer" title="Start / pause the timer"><i class="fas fa-play"></i></button>
                                                     <button type="button" class="btn btn-light border" id="resetTimer" title="Reset the timer"><i class="fas fa-redo-alt"></i></button>
                                                 </div>
+                                                <!-- Sending a reply stops the timer - said when the page comes back (agent/js/ticket_time_tracking.js) -->
+                                                <div class="form-text mt-1" data-timer-replied title="Press play to time more" hidden><i class="fas fa-fw fa-stopwatch me-1"></i>Stopped with your reply</div>
                                                 <!-- Add a block of time in one click - the timer stops at the new total (agent/js/ticket_reply_extras.js) -->
                                                 <div class="d-flex flex-wrap gap-1 mt-1" data-time-add>
                                                     <?php foreach ([15 => '+15m', 30 => '+30m', 60 => '+1h'] as $minutes => $label) { ?>
@@ -1021,7 +1038,7 @@ if (isset($_GET['ticket_id'])) {
                                         <div class="row g-2 align-items-end">
                                             <div class="col-md-5">
                                                 <label class="form-label small text-secondary mb-1" for="ticket_reply_status">Status after this</label>
-                                                <select class="form-select select2" name="status" id="ticket_reply_status" required>
+                                                <select class="form-select select2" name="status" id="ticket_reply_status" required data-timer-pause="<?= implode(',', [TICKET_STATUS_ON_HOLD, TICKET_STATUS_RESOLVED, TICKET_STATUS_CLOSED]) ?>">
                                                     <!-- Resolved stays on offer here (reply and resolve in one go) unless open tasks block it -->
                                                     <?php foreach ($ticket_status_options as $status_option) {
                                                         $ticket_status_id_select = intval($status_option['ticket_status_id']);
@@ -1052,6 +1069,14 @@ if (isset($_GET['ticket_id'])) {
 
                             </div>
                         </div>
+
+                        <!-- Undo send - an emailed or texted reply waits here, the reply box above it locked, before it goes (agent/js/ticket_reply_extras.js) -->
+                        <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 py-2 mb-3 d-print-none" role="status" data-reply-hold hidden>
+                            <i class="fas fa-fw fa-paper-plane"></i>
+                            <span class="me-auto"><span data-reply-hold-what>Sending it</span> in <strong data-reply-hold-count></strong> seconds</span>
+                            <button type="button" class="btn btn-sm btn-dark" data-reply-hold-undo><i class="fas fa-undo-alt me-2"></i>Undo</button>
+                            <button type="button" class="btn btn-sm btn-outline-dark" data-reply-hold-now><i class="fas fa-paper-plane me-2"></i>Send now</button>
+                        </div>
                     </form>
 
                 <?php } ?>
@@ -1074,7 +1099,7 @@ if (isset($_GET['ticket_id'])) {
 
                 foreach ($ticket_reply_rows as $reply_row) {
                     $ticket_reply_id = intval($reply_row['ticket_reply_id']);
-                    $ticket_reply = $purifier->purify($reply_row['ticket_reply']);
+                    $ticket_reply = ticketHtmlForAgents($purifier, $reply_row['ticket_reply']);
                     $ticket_reply_type = escapeHtml($reply_row['ticket_reply_type']);
                     // A note that mentions you says so, and your name in it stands out
                     $reply_mentions_me = in_array(intval($session_user_id), $reply_mentions[$ticket_reply_id] ?? [], true);
@@ -1415,7 +1440,7 @@ if (isset($_GET['ticket_id'])) {
                                     <dt>Due</dt>
                                     <dd>
                                         <?php if ($can_change_fields) { ?>
-                                            <a href="#" class="ticket-prop-edit ajax-modal" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>" data-modal-size="lg" title="Change due date">
+                                            <a href="#" class="ticket-prop-edit ajax-modal" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=planning" data-modal-size="lg" title="Change due date">
                                                 <span><?= $due_value ?></span>
                                                 <i class="fas fa-pen ticket-prop-edit-icon"></i>
                                             </a>
@@ -1860,7 +1885,7 @@ if (isset($_GET['ticket_id'])) {
                 $can_link = $can_edit_ticket && !$ticket_is_closed;
                 // The services it is about - raised for them, or through its assets
                 $ticket_services = $client_id ? ticketServices($ticket_id) : [];
-                $has_links = $asset_id || $vendor_id || $project_id || $watcher_count || $ticket_services;
+                $has_links = $asset_id || $vendor_id || $project_id || $cc_count || $ticket_services;
                 if ($has_links || $can_link) { ?>
                     <div class="card mb-3">
                         <div class="card-header px-3 py-2">
@@ -1885,8 +1910,8 @@ if (isset($_GET['ticket_id'])) {
                                                 <?= linkPickerButton('ticket', $ticket_id, 'service', 'Link a service', 'dropdown-item', 'fas fa-fw fa-stream me-2') ?>
                                                 <div class="dropdown-divider"></div>
                                             <?php } ?>
-                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add_watcher.php?ticket_id=<?= $ticket_id ?>">
-                                                <i class="fas fa-fw fa-eye me-2"></i>Add Watcher
+                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add_cc.php?ticket_id=<?= $ticket_id ?>">
+                                                <i class="fas fa-fw fa-user-plus me-2"></i>Add CC
                                             </a>
                                         </div>
                                     </div>
@@ -1899,7 +1924,7 @@ if (isset($_GET['ticket_id'])) {
                         <div class="card-body p-3">
 
                             <?php if (!$has_links) { ?>
-                                <div class="text-body-secondary small">Nothing linked yet. Use <i class="fas fa-fw fa-plus"></i> to add an asset, vendor, project, service or watcher.</div>
+                                <div class="text-body-secondary small">Nothing linked yet. Use <i class="fas fa-fw fa-plus"></i> to add an asset, vendor, project, service or CC.</div>
                             <?php } ?>
 
                             <?php if ($asset_id) { ?>
@@ -2000,18 +2025,18 @@ if (isset($_GET['ticket_id'])) {
                                 <?php } ?>
                             <?php } ?>
 
-                            <?php if ($watcher_count) { ?>
+                            <?php if ($cc_count) { ?>
                                 <div class="ticket-link-heading <?= ($asset_id || $vendor_id || $project_id || $ticket_services) ? 'mt-3 pt-2 border-top' : '' ?>">
-                                    Watchers <span class="text-body-secondary text-lowercase fw-normal">&middot; copied on emailed replies</span>
+                                    CC <span class="text-body-secondary text-lowercase fw-normal">&middot; copied in on its emails</span>
                                 </div>
-                                <?php while ($watcher_row = mysqli_fetch_assoc($sql_ticket_watchers)) {
-                                    $watcher_id = intval($watcher_row['watcher_id']);
-                                    $ticket_watcher_email = escapeHtml($watcher_row['watcher_email']);
+                                <?php while ($cc_row = mysqli_fetch_assoc($sql_ticket_ccs)) {
+                                    $cc_id = intval($cc_row['ticket_cc_id']);
+                                    $cc_email_html = escapeHtml($cc_row['ticket_cc_email']);
                                     ?>
                                     <div class="mt-1 d-flex align-items-center">
-                                        <span class="text-truncate flex-grow-1" title="<?= $ticket_watcher_email ?>"><i class="fas fa-fw fa-envelope text-secondary me-2"></i><?= $ticket_watcher_email ?></span>
+                                        <span class="text-truncate flex-grow-1" title="<?= $cc_email_html ?>"><i class="fas fa-fw fa-envelope text-secondary me-2"></i><?= $cc_email_html ?></span>
                                         <?php if ($can_link) { ?>
-                                            <a class="confirm-link ms-2" href="post.php?delete_ticket_watcher=<?= $watcher_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Stop copying <?= $ticket_watcher_email ?>">
+                                            <a class="confirm-link ms-2" href="post.php?delete_ticket_cc=<?= $cc_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Stop copying <?= $cc_email_html ?>">
                                                 <i class="fas fa-fw fa-times text-secondary"></i>
                                             </a>
                                         <?php } ?>
@@ -2113,6 +2138,9 @@ if (isset($_GET['ticket_id'])) {
             </div> <!-- End ticket-layout-side -->
 
         </div> <!-- End ticket-layout -->
+
+        <!-- What prints - the work order, in place of the page (functions/print_sheet.php) -->
+        <?= ticketWorkOrderHtml($ticket, $purifier, $ticket_reply_rows) ?>
 
     <?php
     }

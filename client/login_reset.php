@@ -8,7 +8,9 @@
  * runs out: an hour for Forgot password, a week for an invite
  * (functions/portal.php). Using it spends it. Asking for a link always says
  * the same thing, whether or not the address has an account, and sends at
- * most one per account every PORTAL_RESET_REQUEST_GAP_MINUTES.
+ * most one per account every PORTAL_RESET_REQUEST_GAP_MINUTES. On a domain
+ * whose password isn't one here - its mail server checks it (IMAP), or a
+ * provider is required - it says how they sign in instead, and sends nothing.
  */
 
 header("Content-Security-Policy: default-src 'self'; img-src 'self' data:");
@@ -52,8 +54,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['password_reset_email_
     $asked = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM logs WHERE log_type = 'Client Login' AND log_action = 'Reset Requested'
         AND log_ip = '$ip' AND log_created_at > NOW() - INTERVAL 10 MINUTE"))[0]);
 
+    // Where the password isn't ITFlow's - their mail server checks it, or a provider is required - there is nothing to reset.
+    // Said by the address's domain, so it tells no one whether the address has an account (functions/portal.php)
+    $how = filter_var($email, FILTER_VALIDATE_EMAIL) ? portalSignInHow($email, 'local') : '';
+
     $row = null;
-    if ($asked < 10 && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    if ($how !== '') {
+        $reset_log('Reset Requested', 'Asked for a portal password link for ' . mb_substr($email, 0, 200) . ' - none sent, its domain doesn\'t sign in with a password here', 0, 0);
+        $message = 'There is no password to reset here for an address on ' . identityProviderEmailDomain($email) . '. ' . $how
+            . (identityProviderPasswordUse($email, 2)['use'] === 'mail' ? ' To change your email password, ask whoever looks after your email.' : '');
+        $message_type = 'info';
+    } elseif ($asked < 10 && filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $email_sql = escapeSql($email);
         $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_id, user_email, contact_name, contact_client_id FROM users
             JOIN contacts ON contact_user_id = user_id
@@ -62,29 +73,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['password_reset_email_
               AND contact_archived_at IS NULL AND client_archived_at IS NULL
             LIMIT 1"));
     }
-    $reset_log('Reset Requested', 'Asked for a portal password link for ' . mb_substr($email, 0, 200), intval($row['user_id'] ?? 0), intval($row['contact_client_id'] ?? 0));
+    if ($how === '') {
+        $reset_log('Reset Requested', 'Asked for a portal password link for ' . mb_substr($email, 0, 200), intval($row['user_id'] ?? 0), intval($row['contact_client_id'] ?? 0));
 
-    if ($row) {
-        $user_id = intval($row['user_id']);
-        $recent = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM logs WHERE log_type = 'Client Login' AND log_action = 'Reset Sent'
-            AND log_user_id = $user_id AND log_created_at > NOW() - INTERVAL " . PORTAL_RESET_REQUEST_GAP_MINUTES . " MINUTE"))[0]);
-        if (!$recent) {
-            portalMailPasswordReset($user_id);
-            $reset_log('Reset Sent', 'Emailed a portal password link to ' . $row['user_email'], $user_id, intval($row['contact_client_id']));
+        if ($row) {
+            $user_id = intval($row['user_id']);
+            $recent = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM logs WHERE log_type = 'Client Login' AND log_action = 'Reset Sent'
+                AND log_user_id = $user_id AND log_created_at > NOW() - INTERVAL " . PORTAL_RESET_REQUEST_GAP_MINUTES . " MINUTE"))[0]);
+            if (!$recent && portalMailPasswordReset($user_id)) {
+                $reset_log('Reset Sent', 'Emailed a portal password link to ' . $row['user_email'], $user_id, intval($row['contact_client_id']));
+            }
         }
-    }
 
-    $message = "If there is a client portal account for that address, a link to reset its password is on its way. It works for " . PORTAL_RESET_LINK_MINUTES . " minutes.";
-    $message_type = 'success';
+        $message = "If there is a client portal account for that address, a link to reset its password is on its way. It works for " . PORTAL_RESET_LINK_MINUTES . " minutes.";
+        $message_type = 'success';
+    }
 
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['password_reset_set_password'])) {
 
     $link = ['email' => (string) ($_POST['email'] ?? ''), 'token' => (string) ($_POST['token'] ?? ''), 'client' => intval($_POST['client'] ?? 0)];
     $link_user = portalPasswordLinkUser($link['email'], $link['token'], $link['client']);
     $password = (string) ($_POST['new_password'] ?? '');
+    $how = $link_user ? portalSignInHow($link_user['user_email'], 'local') : '';
 
     if (!$link_user) {
         $message = 'That link has run out or has been used already. Ask for a new one below.';
+    } elseif ($how !== '') {
+        // Sent before their mail server or a required provider took over - a password here wouldn't sign them in
+        $link_user = null;
+        $message = "There is no password to set here any more. $how";
+        $message_type = 'info';
     } elseif (($problem = userPasswordProblem($password)) !== '') {
         $message = $problem;
     } elseif ($password !== (string) ($_POST['confirm_password'] ?? '')) {
@@ -105,8 +123,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['password_reset_email_
 
     $link = ['email' => (string) ($_GET['email'] ?? ''), 'token' => (string) $_GET['token'], 'client' => intval($_GET['client'] ?? 0)];
     $link_user = portalPasswordLinkUser($link['email'], $link['token'], $link['client']);
+    $how = $link_user ? portalSignInHow($link_user['user_email'], 'local') : '';
     if (!$link_user) {
         $message = 'That link has run out or has been used already.' . ($can_email ? ' Ask for a new one below.' : ' Ask us for a new one.');
+    } elseif ($how !== '') {
+        $link_user = null;
+        $message = "There is no password to set here any more. $how";
+        $message_type = 'info';
     }
 }
 

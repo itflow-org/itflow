@@ -27,6 +27,8 @@ $document_form_mode = 'add';
 $document_name = $document_description = $document_content = '';
 $document_folder_id = folderOwnedId($_GET['folder_id'] ?? 0, $client_id);
 $document_client_visible = 0;
+$document_markdown = null;
+$document_format_remember = true; // starts in the way the agent wrote last (js/document_markdown.js)
 // Drafted by AI when a model is set up for documentation and the role may use AI
 $ai_draft = aiReady('Documentation');
 
@@ -121,6 +123,13 @@ ob_start();
                 }
                 if (description.value.trim() === '' && answer.description) {
                     description.value = answer.description;
+                }
+                // Written in Markdown - the draft goes in as Markdown
+                if (window.itflowDocumentFormat && itflowDocumentFormat.isMarkdown(form)) {
+                    return itflowDocumentFormat.putHtml(form, answer.html).then(function () {
+                        say('success', 'Drafted by AI - check it and fill in what is in [square brackets].');
+                        said.setAttribute('data-ai-document-drafted', '');
+                    });
                 }
                 var editor = window.tinymce ? tinymce.get().filter(function (ed) { return ed.getElement() === textarea; })[0] : null;
                 if (editor) {

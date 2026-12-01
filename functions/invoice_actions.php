@@ -190,7 +190,7 @@ function invoiceBulkEmail(array $row) {
     if (billingReminderRules()['attach_pdf'] && ($file = billingEmailPdf(billingPdf('invoice', $invoice)))) {
         $attach[] = $file;
     }
-    $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach]);
+    $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach, 'about' => 'invoice:' . intval($invoice['invoice_id'])]);
     $texted = smsInvoiceNotify($invoice, 'invoice', $recipients);
     billingLog('invoice', $invoice_id, $invoice['invoice_status'] === 'Draft' ? 'Sent' : $invoice['invoice_status'],
         'Invoice emailed by ' . stripslashes($session_name) . ' to ' . implode(', ', $sent) . ($attach ? ' with the PDF' : '') . ($texted ? ' - and texted to ' . implode(', ', $texted) : '') . ' (bulk)');

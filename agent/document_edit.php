@@ -6,7 +6,8 @@
  * edit_document; saving keeps what it said before as a version and goes back to the document.
  *
  * The editor is .tinymce-page (js/app.js): as tall as the window, with its toolbar always in
- * view. Leaving with changes unsaved asks first - js/app.js does that for any editor on a page.
+ * view, and what it says as it will read on the document's page. Ctrl+S saves. Leaving with
+ * changes unsaved asks first - js/app.js does that for any editor on a page.
  */
 
 require_once "includes/inc_all_client.php";
@@ -16,7 +17,7 @@ enforceUserPermission('module_support', 2);
 $document_id = intval($_GET['document_id'] ?? 0);
 
 $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT document_client_visible, document_content, document_description, document_folder_id,
-    document_name, document_archived_at FROM documents WHERE document_client_id = $client_id AND document_id = $document_id LIMIT 1"));
+    document_name, document_archived_at, " . documentMarkdownSql() . " FROM documents WHERE document_client_id = $client_id AND document_id = $document_id LIMIT 1"));
 
 if (!$row || !empty($row['document_archived_at'])) {
     echo "<div class='text-center'><h1 class='text-secondary mt-5'>Nothing to edit here</h1><a class='btn btn-lg btn-secondary mt-3' href='files.php?client_id=$client_id'><i class='fas fa-fw fa-arrow-left me-2'></i>Back to files</a></div>";
@@ -28,6 +29,7 @@ $document_form_mode = 'edit';
 $document_name = escapeHtml($row['document_name']);
 $document_description = escapeHtml($row['document_description']);
 $document_content = escapeHtml($row['document_content']);
+$document_markdown = $row['document_markdown']; // raw - null for a document in the rich text editor
 $document_folder_id = intval($row['document_folder_id']);
 $document_client_visible = intval($row['document_client_visible']);
 
@@ -56,7 +58,7 @@ $page_title = 'Editing ' . $row['document_name'];
     <div class="card mb-3">
         <div class="card-header d-flex flex-wrap align-items-center gap-2">
             <h3 class="card-title mb-0 me-auto text-truncate"><i class="fas fa-fw fa-edit me-2"></i>Editing <strong><?= $document_name ?></strong></h3>
-            <button type="submit" name="edit_document" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Save</button>
+            <button type="submit" name="edit_document" class="btn btn-primary fw-bold" title="Save (Ctrl+S)"><i class="fas fa-check me-2"></i>Save</button>
             <a class="btn btn-light border" href="document.php?client_id=<?= $client_id ?>&document_id=<?= $document_id ?>"><i class="fas fa-times me-2"></i>Cancel</a>
         </div>
         <div class="card-body itflow-document-page-form">
@@ -64,22 +66,32 @@ $page_title = 'Editing ' . $row['document_name'];
             // The page's own editor, not the window's
             ob_start();
             require 'modals/document/document_form.php';
-            echo str_replace('class="form-control tinymce"', 'class="form-control tinymce-page"', ob_get_clean());
+            echo str_replace('class="form-control tinymce-document"', 'class="form-control tinymce-page"', ob_get_clean());
             ?>
         </div>
     </div>
 </form>
 
 <script>
-    // Saving is not leaving with changes unsaved - the editor is marked clean as the form goes
-    document.querySelector('form[data-document-page-form]').addEventListener('submit', function () {
-        if (window.tinymce) {
-            tinymce.get().forEach(function (editor) {
-                editor.save();
-                editor.setDirty(false);
-            });
-        }
-    });
+    (function () {
+        var form = document.querySelector('form[data-document-page-form]');
+        // Saving is not leaving with changes unsaved - the editor is marked clean as the form goes
+        form.addEventListener('submit', function () {
+            if (window.tinymce) {
+                tinymce.get().forEach(function (editor) {
+                    editor.save();
+                    editor.setDirty(false);
+                });
+            }
+        });
+        // Ctrl+S saves from the fields and the Markdown box - the rich text editor has its own (js/app.js)
+        document.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                form.requestSubmit(form.querySelector('button[name="edit_document"]'));
+            }
+        });
+    })();
 </script>
 
 <?php

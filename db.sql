@@ -1144,6 +1144,7 @@ CREATE TABLE `contacts` (
   `contact_email` varchar(200) DEFAULT NULL,
   `contact_email_bounced_at` datetime DEFAULT NULL,
   `contact_email_bounce` varchar(255) DEFAULT NULL,
+  `contact_unsubscribed_at` datetime DEFAULT NULL,
   `contact_phone_country_code` varchar(10) DEFAULT NULL,
   `contact_phone` varchar(200) DEFAULT NULL,
   `contact_extension` varchar(200) DEFAULT NULL,
@@ -1633,6 +1634,7 @@ CREATE TABLE `document_versions` (
   `document_version_name` varchar(200) NOT NULL,
   `document_version_description` text DEFAULT NULL,
   `document_version_content` longtext NOT NULL,
+  `document_version_markdown` longtext DEFAULT NULL,
   `document_version_created_by` int(11) DEFAULT 0,
   `document_version_created_at` datetime NOT NULL,
   `document_version_document_id` int(11) NOT NULL,
@@ -1653,6 +1655,7 @@ CREATE TABLE `documents` (
   `document_description` text DEFAULT NULL,
   `document_content` longtext NOT NULL,
   `document_content_raw` longtext NOT NULL,
+  `document_markdown` longtext DEFAULT NULL,
   `document_client_visible` int(11) NOT NULL DEFAULT 1,
   `document_favorite` tinyint(1) NOT NULL DEFAULT 0,
   `document_created_at` datetime NOT NULL DEFAULT current_timestamp(),
@@ -1749,6 +1752,26 @@ CREATE TABLE `domains` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `email_ignored_senders`
+--
+
+DROP TABLE IF EXISTS `email_ignored_senders`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `email_ignored_senders` (
+  `ignored_sender_id` int(11) NOT NULL AUTO_INCREMENT,
+  `ignored_sender_match` varchar(255) NOT NULL,
+  `ignored_sender_note` varchar(255) NOT NULL DEFAULT '',
+  `ignored_sender_matches` int(11) NOT NULL DEFAULT 0,
+  `ignored_sender_matched_at` datetime DEFAULT NULL,
+  `ignored_sender_created_by` int(11) NOT NULL DEFAULT 0,
+  `ignored_sender_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`ignored_sender_id`),
+  UNIQUE KEY `ignored_sender_match` (`ignored_sender_match`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `email_queue`
 --
 
@@ -1760,22 +1783,82 @@ CREATE TABLE `email_queue` (
   `email_status` tinyint(1) NOT NULL DEFAULT 0,
   `email_recipient` varchar(255) NOT NULL,
   `email_recipient_name` varchar(255) DEFAULT NULL,
+  `email_cc` text DEFAULT NULL,
   `email_from` varchar(255) NOT NULL,
   `email_from_name` varchar(255) NOT NULL,
   `email_subject` varchar(255) NOT NULL,
   `email_content` longtext NOT NULL,
   `email_cal_str` text DEFAULT NULL,
   `email_attachments` text DEFAULT NULL,
+  `email_headers` text DEFAULT NULL,
+  `email_message_id` varchar(255) DEFAULT NULL,
+  `email_about` varchar(50) DEFAULT NULL,
   `email_queued_at` datetime NOT NULL DEFAULT current_timestamp(),
   `email_failed_at` datetime DEFAULT NULL,
   `email_error` varchar(500) DEFAULT NULL,
   `email_attempts` tinyint(1) NOT NULL DEFAULT 0,
   `email_sent_at` datetime DEFAULT NULL,
+  `email_bounced_at` datetime DEFAULT NULL,
+  `email_bounce` text DEFAULT NULL,
   `email_ticket_reply_id` int(11) DEFAULT NULL,
   `email_sensitive` tinyint(1) NOT NULL DEFAULT 0,
+  `email_bulk` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`email_id`),
   KEY `email_status` (`email_status`,`email_queued_at`),
-  KEY `email_ticket_reply_id` (`email_ticket_reply_id`)
+  KEY `email_ticket_reply_id` (`email_ticket_reply_id`),
+  KEY `email_message_id` (`email_message_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `email_templates`
+--
+
+DROP TABLE IF EXISTS `email_templates`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `email_templates` (
+  `email_template_key` varchar(50) NOT NULL,
+  `email_template_subject` varchar(255) DEFAULT NULL,
+  `email_template_title` varchar(255) DEFAULT NULL,
+  `email_template_intro` text DEFAULT NULL,
+  `email_template_after` text DEFAULT NULL,
+  `email_template_updated_by` int(11) NOT NULL DEFAULT 0,
+  `email_template_updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`email_template_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `email_unprocessed`
+--
+
+DROP TABLE IF EXISTS `email_unprocessed`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `email_unprocessed` (
+  `email_unprocessed_id` int(11) NOT NULL AUTO_INCREMENT,
+  `email_unprocessed_message_id` varchar(255) NOT NULL DEFAULT '',
+  `email_unprocessed_from_email` varchar(255) NOT NULL DEFAULT '',
+  `email_unprocessed_from_name` varchar(255) NOT NULL DEFAULT '',
+  `email_unprocessed_subject` varchar(500) NOT NULL DEFAULT '',
+  `email_unprocessed_preview` varchar(500) NOT NULL DEFAULT '',
+  `email_unprocessed_received_at` datetime DEFAULT NULL,
+  `email_unprocessed_reason` varchar(500) NOT NULL DEFAULT '',
+  `email_unprocessed_file` varchar(255) NOT NULL DEFAULT '',
+  `email_unprocessed_action` varchar(20) NOT NULL DEFAULT '',
+  `email_unprocessed_action_client_id` int(11) NOT NULL DEFAULT 0,
+  `email_unprocessed_action_contact_id` int(11) NOT NULL DEFAULT 0,
+  `email_unprocessed_action_ticket_id` int(11) NOT NULL DEFAULT 0,
+  `email_unprocessed_action_add` tinyint(1) NOT NULL DEFAULT 0,
+  `email_unprocessed_action_by` int(11) NOT NULL DEFAULT 0,
+  `email_unprocessed_action_at` datetime DEFAULT NULL,
+  `email_unprocessed_done_at` datetime DEFAULT NULL,
+  `email_unprocessed_ticket_id` int(11) NOT NULL DEFAULT 0,
+  `email_unprocessed_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`email_unprocessed_id`),
+  KEY `email_unprocessed_done_at` (`email_unprocessed_done_at`,`email_unprocessed_action`),
+  KEY `email_unprocessed_message_id` (`email_unprocessed_message_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1910,6 +1993,37 @@ CREATE TABLE `history` (
   PRIMARY KEY (`history_id`),
   KEY `history_invoice_id` (`history_invoice_id`),
   KEY `history_quote_id` (`history_quote_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `identity_providers`
+--
+
+DROP TABLE IF EXISTS `identity_providers`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `identity_providers` (
+  `identity_provider_id` int(11) NOT NULL AUTO_INCREMENT,
+  `identity_provider_kind` varchar(20) NOT NULL,
+  `identity_provider_name` varchar(100) NOT NULL,
+  `identity_provider_enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `identity_provider_agents` tinyint(1) NOT NULL DEFAULT 0,
+  `identity_provider_contacts` tinyint(1) NOT NULL DEFAULT 0,
+  `identity_provider_domains` varchar(1000) NOT NULL DEFAULT '',
+  `identity_provider_required` tinyint(1) NOT NULL DEFAULT 0,
+  `identity_provider_client_id` varchar(255) NOT NULL DEFAULT '',
+  `identity_provider_client_secret` varchar(1000) NOT NULL DEFAULT '',
+  `identity_provider_tenant` varchar(100) NOT NULL DEFAULT '',
+  `identity_provider_url` varchar(500) NOT NULL DEFAULT '',
+  `identity_provider_port` int(11) NOT NULL DEFAULT 0,
+  `identity_provider_security` varchar(10) NOT NULL DEFAULT '',
+  `identity_provider_username` varchar(10) NOT NULL DEFAULT '',
+  `identity_provider_redirect_path` varchar(100) NOT NULL DEFAULT '/login_provider.php',
+  `identity_provider_used_at` datetime DEFAULT NULL,
+  `identity_provider_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `identity_provider_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
+  PRIMARY KEY (`identity_provider_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -3389,6 +3503,7 @@ CREATE TABLE `recurring_invoices` (
   `recurring_invoice_note` text DEFAULT NULL,
   `recurring_invoice_auto_send` tinyint(1) NOT NULL DEFAULT 1,
   `recurring_invoice_email_notify` tinyint(1) NOT NULL DEFAULT 1,
+  `recurring_invoice_offer_autopay` tinyint(1) NOT NULL DEFAULT 1,
   `recurring_invoice_created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `recurring_invoice_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
   `recurring_invoice_archived_at` datetime DEFAULT NULL,
@@ -3990,12 +4105,14 @@ CREATE TABLE `settings` (
   `config_smtp_port` int(5) DEFAULT NULL,
   `config_smtp_encryption` varchar(200) DEFAULT NULL,
   `config_smtp_username` varchar(200) DEFAULT NULL,
-  `config_smtp_password` varchar(200) DEFAULT NULL,
+  `config_smtp_password` varchar(500) DEFAULT NULL,
+  `config_mail_send_per_minute` int(11) NOT NULL DEFAULT 30,
+  `config_mail_unsubscribe_secret` varchar(64) DEFAULT NULL,
   `config_mail_from_email` varchar(200) DEFAULT NULL,
   `config_mail_from_name` varchar(200) DEFAULT NULL,
   `config_imap_provider` varchar(200) DEFAULT NULL,
   `config_mail_oauth_client_id` varchar(255) DEFAULT NULL,
-  `config_mail_oauth_client_secret` varchar(255) DEFAULT NULL,
+  `config_mail_oauth_client_secret` varchar(500) DEFAULT NULL,
   `config_mail_oauth_tenant_id` varchar(255) DEFAULT NULL,
   `config_mail_oauth_refresh_token` text DEFAULT NULL,
   `config_mail_oauth_access_token` text DEFAULT NULL,
@@ -4007,7 +4124,7 @@ CREATE TABLE `settings` (
   `config_imap_port` int(5) DEFAULT NULL,
   `config_imap_encryption` varchar(200) DEFAULT NULL,
   `config_imap_username` varchar(200) DEFAULT NULL,
-  `config_imap_password` varchar(200) DEFAULT NULL,
+  `config_imap_password` varchar(500) DEFAULT NULL,
   `config_default_transfer_from_account` int(11) DEFAULT NULL,
   `config_default_transfer_to_account` int(11) DEFAULT NULL,
   `config_default_payment_account` int(11) DEFAULT NULL,
@@ -4045,6 +4162,7 @@ CREATE TABLE `settings` (
   `config_invoice_late_fee_percent` decimal(5,2) NOT NULL DEFAULT 0.00,
   `config_invoice_paid_notification_email` varchar(200) DEFAULT NULL,
   `config_invoice_paid_lead_to_client` tinyint(1) NOT NULL DEFAULT 1,
+  `config_invoice_offer_autopay` tinyint(1) NOT NULL DEFAULT 1,
   `config_invoice_show_tax_id` tinyint(1) NOT NULL DEFAULT 0,
   `config_tax_default_id` int(11) NOT NULL DEFAULT 0,
   `config_tax_time` tinyint(1) NOT NULL DEFAULT 0,
@@ -4081,6 +4199,10 @@ CREATE TABLE `settings` (
   `config_sms_visit_reminder_hours` int(11) NOT NULL DEFAULT 24,
   `config_sms_client_invoices` tinyint(1) NOT NULL DEFAULT 1,
   `config_ticket_client_general_notifications` tinyint(1) NOT NULL DEFAULT 1,
+  `config_ticket_email_copy` tinyint(1) NOT NULL DEFAULT 1,
+  `config_ticket_email_relay` tinyint(1) NOT NULL DEFAULT 1,
+  `config_ticket_reply_undo_seconds` tinyint(3) NOT NULL DEFAULT 10,
+  `config_ticket_reply_to_read` tinyint(1) NOT NULL DEFAULT 1,
   `config_ticket_autoclose_hours` int(5) NOT NULL DEFAULT 72,
   `config_ticket_new_ticket_notification_email` varchar(200) DEFAULT NULL,
   `config_ticket_ai_triage` tinyint(1) NOT NULL DEFAULT 0,
@@ -4114,8 +4236,6 @@ CREATE TABLE `settings` (
   `config_statement_monthly` tinyint(1) NOT NULL DEFAULT 0,
   `config_statement_day` tinyint(2) NOT NULL DEFAULT 1,
   `config_billing_email_attach_pdf` tinyint(1) NOT NULL DEFAULT 1,
-  `config_azure_client_id` varchar(200) DEFAULT NULL,
-  `config_azure_client_secret` varchar(200) DEFAULT NULL,
   `config_module_enable_itdoc` tinyint(1) NOT NULL DEFAULT 1,
   `config_module_enable_accounting` tinyint(1) NOT NULL DEFAULT 1,
   `config_client_portal_enable` tinyint(1) NOT NULL DEFAULT 1,
@@ -4128,6 +4248,7 @@ CREATE TABLE `settings` (
   `config_login_key_required` tinyint(1) NOT NULL DEFAULT 0,
   `config_login_key_secret` varchar(255) DEFAULT NULL,
   `config_login_remember_me_expire` int(11) NOT NULL DEFAULT 3,
+  `config_login_passkeys` tinyint(1) NOT NULL DEFAULT 1,
   `config_log_retention` int(11) NOT NULL DEFAULT 90,
   `config_module_enable_ticketing` tinyint(1) NOT NULL DEFAULT 1,
   `config_module_enable_purchasing` tinyint(1) NOT NULL DEFAULT 0,
@@ -4172,6 +4293,7 @@ CREATE TABLE `settings` (
   `config_manager_ticket_category_id` int(11) NOT NULL DEFAULT 0,
   `config_share_max_hours` int(11) NOT NULL DEFAULT 720,
   `config_share_require_protection` tinyint(1) NOT NULL DEFAULT 0,
+  `config_guest_link_days` smallint(5) NOT NULL DEFAULT 90,
   `config_login_alert_failures` int(11) NOT NULL DEFAULT 10,
   `config_api_key_in_address` tinyint(1) NOT NULL DEFAULT 0,
   `config_app_log_retention` int(11) NOT NULL DEFAULT 90,
@@ -4183,6 +4305,8 @@ CREATE TABLE `settings` (
   `config_log_forward_audit` tinyint(1) NOT NULL DEFAULT 1,
   `config_log_forward_app_level` varchar(10) NOT NULL DEFAULT 'warning',
   `config_log_forward_tls_verify` tinyint(1) NOT NULL DEFAULT 1,
+  `config_ticket_pictures_ticket_id` int(11) NOT NULL DEFAULT 0,
+  `config_ticket_pictures_reply_id` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`company_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -4360,6 +4484,7 @@ CREATE TABLE `sms_providers` (
   `sms_provider_number` varchar(20) NOT NULL DEFAULT '',
   `sms_provider_inbound_key` varchar(64) NOT NULL DEFAULT '',
   `sms_provider_active` tinyint(1) NOT NULL DEFAULT 1,
+  `sms_provider_send` tinyint(1) NOT NULL DEFAULT 1,
   `sms_provider_last_inbound_at` datetime DEFAULT NULL,
   `sms_provider_created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `sms_provider_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
@@ -4761,8 +4886,26 @@ CREATE TABLE `ticket_attachments` (
   `ticket_attachment_created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `ticket_attachment_ticket_id` int(11) NOT NULL,
   `ticket_attachment_reply_id` int(11) DEFAULT NULL,
+  `ticket_attachment_inline` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`ticket_attachment_id`),
   KEY `ticket_attachment_reply_id` (`ticket_attachment_reply_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ticket_ccs`
+--
+
+DROP TABLE IF EXISTS `ticket_ccs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ticket_ccs` (
+  `ticket_cc_id` int(11) NOT NULL AUTO_INCREMENT,
+  `ticket_cc_name` varchar(255) DEFAULT NULL,
+  `ticket_cc_email` varchar(255) NOT NULL,
+  `ticket_cc_ticket_id` int(11) NOT NULL,
+  PRIMARY KEY (`ticket_cc_id`),
+  KEY `ticket_cc_ticket_id` (`ticket_cc_ticket_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -4866,6 +5009,26 @@ CREATE TABLE `ticket_mail_choices` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `ticket_mail_threads`
+--
+
+DROP TABLE IF EXISTS `ticket_mail_threads`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ticket_mail_threads` (
+  `mail_thread_id` int(11) NOT NULL AUTO_INCREMENT,
+  `mail_thread_ticket_id` int(11) NOT NULL,
+  `mail_thread_message_id` varchar(255) NOT NULL,
+  `mail_thread_ours` tinyint(1) NOT NULL DEFAULT 0,
+  `mail_thread_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`mail_thread_id`),
+  UNIQUE KEY `mail_thread_message_id` (`mail_thread_message_id`,`mail_thread_ticket_id`),
+  KEY `mail_thread_ticket_id` (`mail_thread_ticket_id`),
+  CONSTRAINT `ticket_mail_threads_ibfk_1` FOREIGN KEY (`mail_thread_ticket_id`) REFERENCES `tickets` (`ticket_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `ticket_reads`
 --
 
@@ -4901,6 +5064,8 @@ CREATE TABLE `ticket_replies` (
   `ticket_reply_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
   `ticket_reply_archived_at` datetime DEFAULT NULL,
   `ticket_reply_by` int(11) NOT NULL,
+  `ticket_reply_from_name` varchar(200) DEFAULT NULL,
+  `ticket_reply_from_email` varchar(255) DEFAULT NULL,
   `ticket_reply_ticket_id` int(11) NOT NULL,
   PRIMARY KEY (`ticket_reply_id`),
   KEY `ticket_reply_ticket_id` (`ticket_reply_ticket_id`,`ticket_reply_archived_at`),
@@ -5087,23 +5252,6 @@ CREATE TABLE `ticket_views` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Table structure for table `ticket_watchers`
---
-
-DROP TABLE IF EXISTS `ticket_watchers`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `ticket_watchers` (
-  `watcher_id` int(11) NOT NULL AUTO_INCREMENT,
-  `watcher_name` varchar(255) DEFAULT NULL,
-  `watcher_email` varchar(255) NOT NULL,
-  `watcher_ticket_id` int(11) NOT NULL,
-  PRIMARY KEY (`watcher_id`),
-  KEY `watcher_ticket_id` (`watcher_ticket_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
 -- Table structure for table `tickets`
 --
 
@@ -5160,6 +5308,7 @@ CREATE TABLE `tickets` (
   PRIMARY KEY (`ticket_id`),
   KEY `ticket_response_due_at` (`ticket_response_due_at`),
   KEY `ticket_resolution_due_at` (`ticket_resolution_due_at`),
+  KEY `ticket_number` (`ticket_number`),
   KEY `ticket_client_id` (`ticket_client_id`,`ticket_archived_at`),
   KEY `ticket_project_id` (`ticket_project_id`),
   KEY `ticket_template_id` (`ticket_template_id`),
@@ -5323,6 +5472,33 @@ CREATE TABLE `user_invites` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `user_passkeys`
+--
+
+DROP TABLE IF EXISTS `user_passkeys`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `user_passkeys` (
+  `passkey_id` int(11) NOT NULL AUTO_INCREMENT,
+  `passkey_user_id` int(11) NOT NULL,
+  `passkey_name` varchar(200) NOT NULL,
+  `passkey_credential_id` varchar(1400) NOT NULL,
+  `passkey_credential_hash` char(64) NOT NULL,
+  `passkey_public_key` text NOT NULL,
+  `passkey_sign_count` int(10) unsigned NOT NULL DEFAULT 0,
+  `passkey_aaguid` char(36) NOT NULL DEFAULT '',
+  `passkey_transports` varchar(100) NOT NULL DEFAULT '',
+  `passkey_synced` tinyint(1) NOT NULL DEFAULT 0,
+  `passkey_vault` varchar(255) NOT NULL DEFAULT '',
+  `passkey_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `passkey_used_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`passkey_id`),
+  UNIQUE KEY `passkey_credential_hash` (`passkey_credential_hash`),
+  KEY `passkey_user_id` (`passkey_user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `user_role_permissions`
 --
 
@@ -5401,6 +5577,7 @@ CREATE TABLE `users` (
   `user_service_account` tinyint(1) NOT NULL DEFAULT 0,
   `user_status` tinyint(1) NOT NULL DEFAULT 1,
   `user_token` varchar(200) DEFAULT NULL,
+  `user_passkey_handle` varchar(64) DEFAULT NULL,
   `user_password_reset_token` varchar(200) DEFAULT NULL,
   `user_password_reset_token_expire` datetime DEFAULT NULL,
   `user_avatar` varchar(200) DEFAULT NULL,

@@ -89,12 +89,8 @@ $company_logo          = $row['company_logo'];
 $config_start_page     = escapeHtml($row['config_start_page']);
 $config_login_message  = escapeHtml($row['config_login_message']);
 
+// Whether mail is set up, for Forgot password - the sign-in page doesn't need the mail server's details or password
 $config_smtp_provider       = $row['config_smtp_provider'];
-$config_smtp_host       = $row['config_smtp_host'];
-$config_smtp_port       = intval($row['config_smtp_port']);
-$config_smtp_encryption = $row['config_smtp_encryption'];
-$config_smtp_username   = $row['config_smtp_username'];
-$config_smtp_password   = $row['config_smtp_password'];
 $config_mail_from_email = escapeSql($row['config_mail_from_email']);
 $config_mail_from_name  = escapeSql($row['config_mail_from_name']);
 
@@ -105,7 +101,18 @@ $config_whitelabel_enabled       = intval($row['config_whitelabel_enabled']);
 $config_login_key_required = $row['config_login_key_required'];
 $config_login_key_secret   = $row['config_login_key_secret'];
 
-$azure_client_id = $row['config_azure_client_id'] ?? null;
+// Signing in through an identity provider - Microsoft 365, Google, Nextcloud (functions/identity_provider.php, login_provider.php).
+// Without the login key the page is the contacts', so only theirs show - the agents' sign-in stays out of sight
+$login_providers = identityProviderButtons();
+$login_key_ok = !$config_login_key_required || hash_equals((string) $config_login_key_secret, is_string($_GET['key'] ?? null) ? $_GET['key'] : '');
+if (!$login_key_ok) {
+    $login_providers = array_values(array_filter($login_providers, function ($login_provider) {
+        return identityProviderFor($login_provider, 2);
+    }));
+}
+
+// Signing in with a passkey (functions/passkey.php, login_passkey.php) - once the database has them
+$config_login_passkeys = intval($row['config_login_passkeys'] ?? 0);
 
 // The public help center link, once the database has the Knowledge Base settings (functions/kb.php)
 if (isset($row['config_module_enable_kb'], $row['config_kb_public_enable'])) {
@@ -142,13 +149,33 @@ function pendingExpired($sess, $ttl_seconds = 120) {
 }
 
 // POST handling
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_POST['role_choice']) || isset($_POST['mfa_login']))) {
+// Back from an identity provider, which login_provider.php has checked - a GET, as the provider's redirect was
+$is_provider_return = $_SERVER['REQUEST_METHOD'] === 'GET' && is_string($_GET['provider_login'] ?? null) && $_GET['provider_login'] !== '';
+
+if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_POST['role_choice']) || isset($_POST['mfa_login']) || isset($_POST['passkey_login']))) || $is_provider_return) {
 
     $role_choice = $_POST['role_choice'] ?? null;
 
     $is_login_step = isset($_POST['login']);
     $is_role_step  = isset($_POST['role_choice']) && !$is_login_step && !isset($_POST['mfa_login']);
     $is_mfa_step   = isset($_POST['mfa_login']);
+    // After login_passkey.php checked a passkey - which counts as two-step sign-in
+    $is_passkey_step = isset($_POST['passkey_login']) && !$is_login_step && !$is_mfa_step && !$is_role_step;
+    // After login_provider.php: an identity provider signed them in - its own two-step sign-in stands in for ours
+    $is_provider_step = $is_provider_return && !$is_login_step && !$is_mfa_step && !$is_role_step && !$is_passkey_step;
+    // Signed in by a provider - straight back from it, or choosing agent or client after it (functions/identity_provider.php)
+    $via_provider = null;
+    // The IMAP provider that checked the password, when one did - the password is the mail server's, not ours.
+    // By account type, as one may be an agent's and not a client's; $via_imap is the signed-in one's
+    $via_imap = null;
+    $via_imap_types = [];
+    // A provider on the address's domain that is required, so its password isn't looked at here; whether
+    // its mail server has had too many wrong passwords for it to be asked again for now; and whether a
+    // password was checked at all. The kinds of account this page can sign in - without the login key, contacts
+    $required_provider = null;
+    $mail_locked = false;
+    $password_checked = false;
+    $login_types = $login_key_ok ? [1, 2] : [2];
 
     // -----------------------------------
     // STEP 2: ROLE CHOICE (no email/pass)
@@ -168,6 +195,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
         } else {
             $email = escapeSql($sess['email'] ?? '');
             $email_raw = (string) ($sess['email'] ?? '');
+            // Agent or client, after a provider signed them in - or after the mail server checked their password
+            if (($sess['via'] ?? '') === 'provider') {
+                $via_provider = $sess['provider'] ?? null;
+            }
+            $via_imap_types = (array) ($sess['via_imap'] ?? []);
         }
     }
 
@@ -191,6 +223,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
             $email_raw = (string) ($sess['email'] ?? '');
             // A client portal user's code, or an agent's
             $role_choice = ($sess['type'] ?? 'agent') === 'client' ? 'client' : 'agent';
+            // The mail server checked their password (an IMAP provider) - for the one account this code is for
+            $via_imap_types = !empty($sess['via_imap']) ? [1 => $sess['via_imap'], 2 => $sess['via_imap']] : [];
+        }
+    }
+
+    // -----------------------------------
+    // A PASSKEY, checked by login_passkey.php (no email/pass)
+    // -----------------------------------
+    if ($is_passkey_step && empty($response)) {
+
+        $posted_token = $_POST['pending_passkey_token'] ?? '';
+        $sess = $_SESSION['pending_passkey_login'] ?? null;
+
+        if (pendingExpired($sess) || empty($posted_token) || empty($sess['token']) || !hash_equals($sess['token'], $posted_token)) {
+            unset($_SESSION['pending_passkey_login']);
+            header("HTTP/1.1 401 Unauthorized");
+            $response = "
+              <div class='alert alert-danger'>
+                Your passkey sign in expired. Please sign in again.
+              </div>";
+        } else {
+            $email = escapeSql($sess['email'] ?? '');
+            $email_raw = (string) ($sess['email'] ?? '');
+            $role_choice = ($sess['type'] ?? 'agent') === 'client' ? 'client' : 'agent';
+            $passkey_name = escapeSql(mb_substr((string) ($sess['passkey_name'] ?? 'Passkey'), 0, PASSKEY_NAME_MAX));
+        }
+    }
+
+    // -----------------------------------
+    // AN IDENTITY PROVIDER, checked by login_provider.php (no email/pass)
+    // -----------------------------------
+    if ($is_provider_step && empty($response)) {
+
+        $posted_token = (string) $_GET['provider_login'];
+        $sess = $_SESSION['pending_provider_login'] ?? null;
+        unset($_SESSION['pending_provider_login']);
+
+        if (pendingExpired($sess) || empty($sess['token']) || !hash_equals($sess['token'], $posted_token)) {
+            header("HTTP/1.1 401 Unauthorized");
+            $response = "
+              <div class='alert alert-danger'>
+                Your sign in expired. Please sign in again.
+              </div>";
+        } else {
+            $email = escapeSql($sess['email'] ?? '');
+            $email_raw = (string) ($sess['email'] ?? '');
+            $via_provider = ['id' => intval($sess['provider_id'] ?? 0), 'name' => (string) ($sess['provider_name'] ?? 'an identity provider')];
+            $provider_accounts = ['agent' => intval($sess['agent_user_id'] ?? 0), 'client' => intval($sess['client_user_id'] ?? 0)];
         }
     }
 
@@ -246,9 +326,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
             $allowed_client_id = isset($sess['client_user_id']) ? intval($sess['client_user_id']) : null;
         }
 
-        if ($is_mfa_step) {
-            $sess = $_SESSION['pending_mfa_login'] ?? null;
-            // Only the account whose password was checked - the other kind is left out altogether (-1 matches no one)
+        // The accounts the provider can sign in - the other kind, or one it isn't for, is left out (-1 matches no one)
+        if ($is_provider_step) {
+            $allowed_agent_id = $provider_accounts['agent'] ?: -1;
+            $allowed_client_id = $provider_accounts['client'] ?: -1;
+        }
+
+        if ($is_mfa_step || $is_passkey_step) {
+            $sess = $_SESSION[$is_passkey_step ? 'pending_passkey_login' : 'pending_mfa_login'] ?? null;
+            // Only the account whose password (or passkey) was checked - the other kind is left out altogether (-1 matches no one)
             if (($sess['type'] ?? 'agent') === 'client') {
                 $allowed_client_id = intval($sess['client_user_id'] ?? 0);
                 $allowed_agent_id = -1;
@@ -258,13 +344,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
             }
         }
 
+        // Too many wrong passwords for an address its mail server checks - it isn't asked again for now (functions/identity_provider.php)
+        if ($is_login_step && empty($response)) {
+            $mail_locked = identityProviderMailLocked($email_raw, $login_types);
+        }
+
         while ($r = mysqli_fetch_assoc($sql)) {
 
             $ut = intval($r['user_type']);
 
             if ($is_login_step) {
-                // Only Step 1 checks password
-                if (!password_verify($password, $r['user_password'])) {
+                // A required provider on its domains turns its password off, the mail server's too - an administrator
+                // keeps theirs. Decided before the password is looked at, so what the page says can't tell whether it was right
+                $required = identityProviderRequiredFor($email_raw, $ut, intval($r['user_role_id'] ?? 0));
+                if ($required) {
+                    if (in_array($ut, $login_types, true)) {
+                        $required_provider = $required_provider ?: $required;
+                    }
+                    continue;
+                }
+                // Only Step 1 checks password - the mail server's, for an account an IMAP provider signs in
+                $password_checked = true;
+                $imap = identityProviderImapFor($email_raw, $ut);
+                if ($imap) {
+                    $mail_ok = $ut === 1 || ($r['user_auth_method'] ?? '') === 'local';
+                    if ($mail_ok && !$mail_locked && identityProviderImapCheck($imap, $email_raw, $password)[0]) {
+                        $via_imap_types[$ut] = ['id' => intval($imap['identity_provider_id']), 'name' => (string) $imap['identity_provider_name']];
+                        identityProviderUsed($via_imap_types[$ut]['id']);
+                    } elseif ($ut !== 1 || !identityProviderAdminRole($r['user_role_id'] ?? 0) || !password_verify($password, $r['user_password'])) {
+                        // An administrator's own password still works - for when the mail server is down
+                        continue;
+                    }
+                } elseif (!password_verify($password, $r['user_password'])) {
                     continue;
                 }
             } else {
@@ -287,7 +398,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
             }
         }
 
-        if ($agentRow === null && $clientRow === null) {
+        // Nobody signed in: a provider required on the address's domain says so - whatever was typed, account or not
+        if ($is_login_step && $agentRow === null && $clientRow === null) {
+            foreach ($login_types as $login_type) {
+                $required_provider = $required_provider ?: identityProviderRequiredFor($email_raw, $login_type);
+            }
+        }
+
+        if ($agentRow === null && $clientRow === null && $required_provider) {
+            header("HTTP/1.1 401 Unauthorized");
+
+            // Its password isn't looked at - this address signs in through its provider (an administrator's mistyped is said the same)
+            $failed_why = signInFailureReason($email_raw ?? '');
+            $required_name = (string) $required_provider['identity_provider_name'];
+            $failed_reason = $failed_why['reason'] === 'wrong password' && !$password_checked ? "it signs in with $required_name, not a password" : $failed_why['reason'] . " - $required_name is required for it";
+            signInLogFailure($failed_why['type'], 'Failed', escapeSql('Failed sign in as ' . ($email_raw ?? '') . ' - ' . $failed_reason), $failed_why['user_id'], $failed_why['client_id']);
+
+            $response = "
+              <div class='alert alert-warning'>
+                Sign in with <strong>" . escapeHtml($required_name) . "</strong> - accounts on " . escapeHtml(identityProviderEmailDomain($email_raw)) . " don't sign in with a password here.
+              </div>";
+        } elseif ($agentRow === null && $clientRow === null && $mail_locked) {
+            header("HTTP/1.1 429 Too Many Requests");
+
+            // Its mail server wasn't asked - guesses spread over many IP addresses would otherwise go on to it
+            $failed_why = signInFailureReason($email_raw ?? '');
+            signInLogFailure($failed_why['type'], 'Failed', escapeSql('Failed sign in as ' . ($email_raw ?? '') . ' - ' . IDENTITY_PROVIDER_MAIL_TRIES . ' wrong passwords in ' . SIGN_IN_WINDOW_MINUTES . ' minutes, so its mail server wasn\'t asked'), $failed_why['user_id'], $failed_why['client_id']);
+
+            $response = "
+              <div class='alert alert-danger'>
+                Too many wrong passwords for this address - wait " . SIGN_IN_WINDOW_MINUTES . " minutes, then try again.
+              </div>";
+        } elseif ($agentRow === null && $clientRow === null) {
             header("HTTP/1.1 401 Unauthorized");
 
             // Why, and whose account it was - so it counts against the account too
@@ -316,6 +458,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
                     // Show role choice screen
                     $show_role_choice = true;
 
+                    // Straight back from a provider - stash who it can be, as for a password; the vault stays locked
+                    if ($is_provider_step) {
+                        $_SESSION['pending_dual_login'] = [
+                            'email'            => $email,
+                            'agent_user_id'    => intval($agentRow['user_id']),
+                            'client_user_id'   => intval($clientRow['contact_user_id'] ?? 0) ?: intval($clientRow['user_id'] ?? 0),
+                            'agent_vault'      => false,
+                            'via'              => 'provider',
+                            'provider'         => $via_provider,
+                            'token'            => bin2hex(random_bytes(32)),
+                            'created'          => time()
+                        ];
+                    }
+
                     // If this is the first time (Step 1), we need to stash allowed ids and open the agent's vault
                     // WITHOUT storing password.
                     if ($is_login_step) {
@@ -331,6 +487,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
                             'agent_user_id'    => intval($agentRow['user_id']),
                             'client_user_id'   => intval($clientRow['contact_user_id'] ?? 0) ?: intval($clientRow['user_id'] ?? 0),
                             'agent_vault'      => $agent_vault,
+                            'via_imap'         => $via_imap_types,
                             'token'            => $pending_token,
                             'created'          => time()
                         ];
@@ -350,6 +507,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
 
             // Proceed if selected
             if ($selectedRow !== null && $selectedType !== null) {
+
+                // Whether the mail server checked this account's password (an IMAP provider)
+                $via_imap = $via_imap_types[$selectedType] ?? null;
 
                 // Cache pending sessions BEFORE unsetting anything (needed for role->MFA and MFA success)
                 $pending_dual = $_SESSION['pending_dual_login'] ?? null;
@@ -442,6 +602,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
                         $extended_log    = 'with MFA';
                     }
 
+                    // A passkey is two-step sign-in in itself - the device, unlocked with their PIN, fingerprint or face
+                    if ($is_passkey_step) {
+                        $mfa_is_complete = true;
+                        $extended_log    = "with a passkey ($passkey_name)";
+                    }
+
+                    // So is an identity provider - its own two-step sign-in stands in for ours
+                    if ($via_provider) {
+                        $mfa_is_complete = true;
+                        $extended_log    = 'with ' . escapeSql($via_provider['name']);
+                    }
+
+                    // The mail server checked the password - the two-step code is still ours to ask
+                    if ($via_imap && $mfa_is_complete) {
+                        $extended_log = trim('with their mail password (' . escapeSql($via_imap['name']) . ") $extended_log");
+                    }
+
                     if ($mfa_is_complete) {
 
                         // Remember me token creation
@@ -495,24 +672,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
                         $_SESSION['logged']     = true;
                         // A later password change ends this session (userSessionStamp())
                         $_SESSION['user_session_stamp'] = userSessionStamp($selectedRow['user_password'] ?? '');
+                        // A passkey or provider sign-in is two-step already - MFA enforcement leaves it be (includes/load_user_session.php)
+                        $_SESSION['signed_in_with'] = $via_provider ? 'provider' : ($is_passkey_step ? 'passkey' : ($via_imap ? 'imap' : 'password'));
+                        $_SESSION['signed_in_via'] = ($via_provider ?: $via_imap)['name'] ?? '';
 
-                        if ($force_mfa == 1 && $token == NULL) {
+                        $mfa_to_set_up = $force_mfa == 1 && $token == NULL && !$is_passkey_step && !$via_provider;
+                        if ($mfa_to_set_up) {
                             $config_start_page = "user/mfa_enforcement.php";
                         }
 
                         // The vault session WITHOUT PASSWORD IN SESSION - opened at step 1, while the password was here (vaultSignIn()).
                         // After the role choice or two-step code it is already there; signing straight in, it is opened now.
-                        if (!$is_mfa_step && !$is_role_step) {
+                        // With a passkey it was opened by login_passkey.php, when the passkey could - or is unlocked later (vaultUnlock()).
+                        // After a provider it stays locked - they never typed their password here
+                        if (!$is_mfa_step && !$is_role_step && !$is_passkey_step && !$via_provider) {
                             vaultSignIn($user_id, $user_encryption_ciphertext, $password);
                         }
 
                         // NOW safe to clear pending sessions AFTER we used them
                         unset($_SESSION['pending_mfa_login']);
                         unset($_SESSION['pending_dual_login']);
+                        unset($_SESSION['pending_passkey_login']);
 
                         // A new install's first admin is walked through what is left to set up, once (functions/getting_started.php) -
                         // after MFA enforcement, and not instead of a page they were on their way to
-                        if (!($force_mfa == 1 && $token == NULL) && !isset($_GET['last_visited']) && gettingStartedFirstVisit($user_id)) {
+                        if (!$mfa_to_set_up && !isset($_GET['last_visited']) && gettingStartedFirstVisit($user_id)) {
                             redirect('admin/getting_started.php');
                         }
 
@@ -543,6 +727,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
                             'email'            => $user_email,
                             'agent_user_id'    => $user_id,
                             'agent_vault'      => $agent_vault,
+                            'via_imap'         => $via_imap,
                             'token'            => $pending_mfa_token,
                             // Keep the original issue time on a retry so the pending
                             // window actually expires, instead of being pushed forward
@@ -616,14 +801,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
                         // a remembered browser, or a code from their app. Wrong codes are
                         // counted per account, as an agent's are.
                         $client_mfa_secret = trim((string) ($selectedRow['user_token'] ?? ''));
-                        $client_mfa_done = $client_mfa_secret === '';
-                        $client_mfa_how = '';
+                        // A passkey is two-step sign-in in itself, and so is an identity provider
+                        $client_mfa_done = $client_mfa_secret === '' || $is_passkey_step || $via_provider;
+                        $client_mfa_how = $via_provider ? ' with ' . escapeSql($via_provider['name']) : ($is_passkey_step ? " with a passkey ($passkey_name)" : '');
+                        if ($via_imap) {
+                            $client_mfa_how = ' with their mail password (' . escapeSql($via_imap['name']) . ')' . $client_mfa_how;
+                        }
+                        // A provider signs in a contact set to sign in only that way, too (user_auth_method azure)
+                        $client_can_sign_in = $user_auth_method === 'local' || ($via_provider && $user_auth_method === 'azure');
                         $client_mfa_locked = false;
                         $client_code = preg_replace('/\s+/', '', (string) ($_POST['current_code'] ?? ''));
                         if (!preg_match('/^[0-9]{6}$/', $client_code)) {
                             $client_code = '';
                         }
-                        if ($client_id && $contact_id && $user_auth_method === 'local' && !$client_mfa_done) {
+                        if ($client_id && $contact_id && $client_can_sign_in && !$client_mfa_done) {
                             if (isset($_COOKIE['rememberme'])) {
                                 $remember_tokens = mysqli_query($mysqli, "SELECT remember_token_token FROM remember_tokens
                                     WHERE remember_token_user_id = $user_id AND remember_token_created_at > (NOW() - INTERVAL $config_login_remember_me_expire DAY)");
@@ -650,7 +841,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
                             }
                         }
 
-                        if ($client_id && $contact_id && $user_auth_method === 'local' && !$client_mfa_done) {
+                        if ($client_id && $contact_id && $client_can_sign_in && !$client_mfa_done) {
 
                             // Ask for the code - keeping only who it is for, never the password
                             $pending_mfa_token = bin2hex(random_bytes(32));
@@ -658,6 +849,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
                                 'type'           => 'client',
                                 'email'          => $user_email,
                                 'client_user_id' => $user_id,
+                                'via_imap'       => $via_imap,
                                 'token'          => $pending_mfa_token,
                                 'created'        => ($is_mfa_step && !empty($pending_mfa['created'])) ? intval($pending_mfa['created']) : time(),
                             ];
@@ -674,7 +866,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
                                 $response = "<div class='alert alert-danger'>That code is not right - try the newest one in your app.</div>";
                             }
 
-                        } elseif ($client_id && $contact_id && $user_auth_method === 'local') {
+                        } elseif ($client_id && $contact_id && $client_can_sign_in) {
 
                             // Remember this browser for two-step sign-in, when asked
                             if ($client_mfa_secret !== '' && isset($_POST['remember_me']) && $is_mfa_step) {
@@ -692,7 +884,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
                             $_SESSION['user_id']          = $user_id;
                             $_SESSION['user_type']        = 2;
                             $_SESSION['contact_id']       = $contact_id;
-                            $_SESSION['login_method']     = "local";
+                            $_SESSION['login_method']     = $via_provider ? 'provider' : 'local';
+                            $_SESSION['signed_in_with']   = $via_provider ? 'provider' : ($is_passkey_step ? 'passkey' : ($via_imap ? 'imap' : 'password'));
+                            $_SESSION['signed_in_via']    = ($via_provider ?: $via_imap)['name'] ?? '';
                             // A later password change ends this session (userSessionStamp())
                             $_SESSION['user_session_stamp'] = userSessionStamp($selectedRow['user_password'] ?? '');
 
@@ -708,6 +902,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
                             // and the vault a dual-role user's password opened, as they went on as the client
                             unset($_SESSION['pending_dual_login']);
                             unset($_SESSION['pending_mfa_login']);
+                            unset($_SESSION['pending_passkey_login']);
                             unset($_SESSION['portal_view_as']);
                             unset($_SESSION['user_encryption_session_ciphertext'], $_SESSION['user_encryption_session_iv']);
 
@@ -717,7 +912,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_
                         } else {
 
                             // The account is there, but can't sign in here with a password
-                            signInLogFailure('Client Login', 'Failed', "Failed sign in as $email - " . ($user_auth_method === 'azure' ? 'the account signs in with Microsoft 365' : 'the account has no contact or client'), $user_id, $client_id ?? 0);
+                            signInLogFailure('Client Login', 'Failed', "Failed sign in as $email - " . ($user_auth_method === 'azure' ? 'the account signs in with an identity provider, not a password' : 'the account has no contact or client'), $user_id, $client_id ?? 0);
 
                             header("HTTP/1.1 401 Unauthorized");
                             $response = "
@@ -824,6 +1019,7 @@ $show_login_form = (!$show_role_choice && !$show_mfa_form);
                             placeholder="<?php if ($config_login_key_required) { if (!isset($_GET['key']) || $_GET['key'] !== $config_login_key_secret) { echo "Client "; } } echo "Email"; ?>"
                             name="email"
                             value="<?= htmlspecialchars($email ?? '', ENT_QUOTES) ?>"
+                            <?= $config_login_passkeys === 1 ? 'autocomplete="username webauthn"' : 'autocomplete="username"' ?>
                             required autofocus
                         >
                             <div class="input-group-text">
@@ -877,6 +1073,41 @@ $show_login_form = (!$show_role_choice && !$show_mfa_form);
 
             </form>
 
+            <?php if ($show_login_form && $login_providers) {
+                // Carried through the provider and back - the agents' sign-in key, and where they were going
+                $provider_carry = array_filter(['key' => is_string($_GET['key'] ?? null) ? $_GET['key'] : '', 'last_visited' => is_string($_GET['last_visited'] ?? null) ? $_GET['last_visited'] : '']); ?>
+                <!-- Signing in through an identity provider (login_provider.php) -->
+                <div data-login-providers>
+                    <div class="d-flex align-items-center gap-2 mb-3 small text-body-secondary">
+                        <hr class="flex-grow-1 my-0"><span>or</span><hr class="flex-grow-1 my-0">
+                    </div>
+                    <?php foreach ($login_providers as $login_provider) {
+                        $login_provider_kind = identityProviderKind($login_provider);
+                        $login_provider_url = ($login_provider['identity_provider_redirect_path'] ?: '/login_provider.php') . '?' . http_build_query(['provider' => intval($login_provider['identity_provider_id'])] + $provider_carry); ?>
+                        <a class="btn btn-outline-secondary w-100 mb-2" href="<?= escapeHtml($login_provider_url) ?>">
+                            <i class="<?= escapeHtml($login_provider_kind['icon']) ?> fa-fw me-2"></i><?= escapeHtml(count($login_providers) > 1 || $login_provider_kind['name'] !== $login_provider['identity_provider_name'] ? 'Sign in with ' . $login_provider['identity_provider_name'] : $login_provider_kind['button']) ?>
+                        </a>
+                    <?php } ?>
+                </div>
+            <?php } ?>
+
+            <?php if ($show_login_form && $config_login_passkeys === 1) { ?>
+                <!-- Sign in with a passkey (js/passkey.js, login_passkey.php) - shown once the browser is known to do passkeys -->
+                <div data-passkey-sign-in data-endpoint="login_passkey.php" hidden>
+                    <div class="d-flex align-items-center gap-2 mb-3 small text-body-secondary">
+                        <hr class="flex-grow-1 my-0"><span>or</span><hr class="flex-grow-1 my-0">
+                    </div>
+                    <div data-passkey-message></div>
+                    <button type="button" class="btn btn-outline-primary w-100 mb-3" data-passkey-button>
+                        <i class="fas fa-fingerprint me-2"></i>Sign in with a passkey
+                    </button>
+                    <form method="post" data-passkey-form>
+                        <input type="hidden" name="passkey_login" value="1">
+                        <input type="hidden" name="pending_passkey_token" value="">
+                    </form>
+                </div>
+            <?php } ?>
+
             <?php if($config_client_portal_enable == 1){ ?>
                 <hr>
                 <div class="d-flex flex-wrap justify-content-between gap-2">
@@ -888,13 +1119,6 @@ $show_login_form = (!$show_role_choice && !$show_mfa_form);
                         <a href="client/signup.php" data-login-signup><i class="fas fa-user-plus me-1"></i>Create an account</a>
                     <?php } ?>
                 </div>
-                <?php if (!empty($azure_client_id)) { ?>
-                    <div class="col text-center mt-2">
-                        <a href="client/login_microsoft.php">
-                            <button type="button" class="btn btn-secondary">Login with Microsoft Entra</button>
-                        </a>
-                    </div>
-                <?php } ?>
             <?php } ?>
 
             <?php if (kbPublicOn()) { ?>
@@ -918,6 +1142,9 @@ if (!$config_whitelabel_enabled) {
 <script src="<?= staticFileUrl('/libs/adminlte/js/adminlte.min.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/login_prevent_resubmit.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/otp_input.js') ?>"></script>
+<?php if ($show_login_form && $config_login_passkeys === 1) { ?>
+    <script src="<?= staticFileUrl('/js/passkey.js') ?>"></script>
+<?php } ?>
 
 </body>
 </html>

@@ -461,7 +461,7 @@ function projectActivity($project_id, $limit = 20) {
     $project_id = intval($project_id);
     $sql = mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply, ticket_reply_type, ticket_reply_time_worked, ticket_reply_created_at,
             ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_client_id, ticket_resolved_at, ticket_closed_at,
-            user_name, user_avatar, contact_name
+            user_name, user_avatar, " . ticketReplyAuthorSql() . "
         FROM ticket_replies
         JOIN tickets ON ticket_id = ticket_reply_ticket_id
         LEFT JOIN users ON ticket_reply_type <> 'Client' AND user_id = ticket_reply_by

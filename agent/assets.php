@@ -484,7 +484,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
 
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0 itflow-asset-table">
+            <table class="table table-hover align-middle mb-0 itflow-asset-table itflow-list-stack">
                 <thead class="<?php if (!$num_rows[0]) { echo "d-none"; } ?> text-nowrap table-light">
                 <tr>
                     <?php if ($can_edit) { ?>
@@ -620,7 +620,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                             </div>
                         </td>
 
-                        <td>
+                        <td data-label="Type">
                             <div><?= $asset_type ?></div>
                             <?php if ($asset_os) { ?>
                                 <div class="small text-body-secondary text-nowrap"><i class="<?= $asset_os_icon ?> fa-fw me-1"></i><?= $asset_os ?></div>
@@ -628,7 +628,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                         </td>
 
                         <?php if ($show_model) { ?>
-                            <td class="itflow-asset-model-cell">
+                            <td class="itflow-asset-model-cell" data-label="Model">
                                 <div><?= $asset_make_model ?: '<span class="text-body-secondary">-</span>' ?></div>
                                 <?php if ($asset_serial) { ?>
                                     <div class="small text-body-secondary text-nowrap">
@@ -650,7 +650,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                             </td>
                         <?php } ?>
 
-                        <td class="text-nowrap">
+                        <td class="text-nowrap" data-label="IP">
                             <?php if ($asset_ip) { ?>
                                 <span class="font-monospace"><?= $asset_ip ?></span><?php if ($asset_ip !== 'DHCP') { ?><button type="button" class="itflow-copy clipboardjs" title="Copy IP" data-clipboard-text="<?= $asset_ip ?>"><i class="far fa-copy"></i></button><?php } ?>
                             <?php } else { ?>
@@ -670,7 +670,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                             <?php } ?>
                         </td>
                         <?php if ($show_mac) { ?>
-                            <td class="text-nowrap">
+                            <td class="text-nowrap" data-label="MAC">
                                 <?php if ($asset_mac) { ?>
                                     <span class="font-monospace"><?= $asset_mac ?></span><button type="button" class="itflow-copy clipboardjs" title="Copy MAC" data-clipboard-text="<?= $asset_mac ?>"><i class="far fa-copy"></i></button>
                                 <?php } else { ?>
@@ -679,13 +679,13 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                             </td>
                         <?php } ?>
                         <?php if ($show_purchase) { ?>
-                            <td class="text-nowrap">
+                            <td class="text-nowrap" data-label="Purchased">
                                 <?= $asset_purchase_date ?: '<span class="text-body-secondary">-</span>' ?>
                                 <?php if ($asset_purchase_date) { ?><div class="small text-body-secondary"><?= assetAge($row['asset_purchase_date']) ?> old</div><?php } ?>
                             </td>
                         <?php } ?>
                         <?php if ($show_details) { ?>
-                            <td class="small" data-asset-details>
+                            <td class="small" data-label="Details" data-asset-details>
                                 <?php if ($asset_spec_rows) { ?>
                                     <?php foreach ($asset_spec_rows as $spec_row) { ?>
                                         <div class="text-nowrap"><?= $spec_row['flag'] ? '<span class="text-body-secondary">' . escapeHtml($spec_row['label']) . '</span> <span class="text-' . $spec_row['flag']['tone'] . '-emphasis">' . escapeHtml($spec_row['flag']['date']) . '</span>' : $spec_row['brief'] ?></div>
@@ -696,10 +696,10 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                             </td>
                         <?php } ?>
                         <?php if ($show_install) { ?>
-                            <td class="text-nowrap"><?= $asset_install_date ?: '<span class="text-body-secondary">-</span>' ?></td>
+                            <td class="text-nowrap" data-label="Installed"><?= $asset_install_date ?: '<span class="text-body-secondary">-</span>' ?></td>
                         <?php } ?>
                         <?php if ($show_warranty) { ?>
-                            <td class="text-nowrap">
+                            <td class="text-nowrap" data-label="Warranty">
                                 <?php if ($asset_warranty) { ?>
                                     <?= escapeHtml($asset_warranty['date']) ?>
                                     <div class="small text-<?= $asset_warranty['tone'] ?>-emphasis"><?= $asset_warranty['tone'] === 'success' ? 'Covered for ' . escapeHtml(str_replace('in ', '', timeAgo($asset_warranty['date']))) : escapeHtml($asset_warranty['text']) ?></div>
@@ -709,7 +709,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                             </td>
                         <?php } ?>
                         <?php if ($show_contact) { ?>
-                            <td>
+                            <td data-label="Assigned">
                                 <?php if ($can_edit && ($asset_contact_id || assetTypeHasField($row['asset_type'], 'contact'))) { // a type that is assigned to someone (functions/asset_type.php) ?>
                                     <?= quickPick('asset_contact', $asset_id, (string) $asset_contact_id, assetQuickHtml('asset_contact', $row), 'list', 0, $client_id) ?>
                                 <?php } elseif ($contact_name) { ?>
@@ -719,7 +719,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                 <?php } ?>
                             </td>
                         <?php } ?>
-                        <td>
+                        <td data-label="Location">
                             <?php if ($can_edit) { ?>
                                 <?= quickPick('asset_location', $asset_id, (string) intval($row['asset_location_id']), assetQuickHtml('asset_location', $row), 'list', 0, $client_id) ?>
                             <?php } elseif ($location_name) { ?>
@@ -736,7 +736,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                 </a>
                             <?php } ?>
                         </td>
-                        <td>
+                        <td data-label="Status">
                             <?php if ($can_edit) { ?>
                                 <?= quickPick('asset_status', $asset_id, (string) $row['asset_status'], assetQuickHtml('asset_status', $row), 'list', 0, $client_id) ?>
                             <?php } else { ?>
@@ -744,7 +744,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                             <?php } ?>
                         </td>
                         <?php if (!$client_url) { ?>
-                        <td><a data-client-card="<?= $client_id ?>" href="assets.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></td>
+                        <td data-label="Client"><a data-client-card="<?= $client_id ?>" href="assets.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></td>
                         <?php } ?>
                         <td class="text-end">
                             <?php if ($can_edit) { ?>

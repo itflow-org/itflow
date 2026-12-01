@@ -2,7 +2,7 @@
 
 /*
  * Admin > Settings > Tickets (admin/settings_ticket.php):
- * edit_ticket_settings saves the numbering, email and text to ticket, who hears of a
+ * edit_ticket_settings saves the numbering, email to ticket, the emails about a ticket (with undo send and Reply-To), text to ticket, who hears of a
  * new ticket and whether AI triages it, whether the first agent to reply to an
  * unassigned ticket is assigned it, what a quick ticket starts with, the timer
  * and billing, the messages to clients, closing and the tickets page. A next
@@ -23,6 +23,8 @@ if (isset($_POST['edit_ticket_settings'])) {
         'config_ticket_new_ticket_notification_email', 'config_ticket_timer_autostart', 'config_ticket_default_billable', 'config_ticket_autoclose_hours',
         'config_ticket_default_view', 'config_ticket_ordering', 'config_ticket_moving_columns'], aiTriageReady() ? ['config_ticket_ai_triage'] : [],
         version_compare((string) CURRENT_DATABASE_VERSION, '4.0.9', '>=') ? ['config_ticket_reply_assigns'] : [],
+        ticketMailThreadReady() ? ['config_ticket_email_copy', 'config_ticket_email_relay'] : [],
+        ticketReplySendReady() ? ['config_ticket_reply_undo_seconds', 'config_ticket_reply_to_read'] : [],
         settingsColumnExists($mysqli, 'config_ticket_sms_parse') ? ['config_ticket_sms_parse', 'config_ticket_sms_unknown_senders', 'config_ticket_sms_acknowledge'] : [],
         ticketStatusReplyReady() ? ['config_ticket_assigned_message'] : [], ticketNoResponseReady() ? ['config_ticket_no_response_message'] : [],
         quickTicketReady() ? ['config_quick_ticket_on', 'config_quick_ticket_assign', 'config_quick_ticket_status', 'config_quick_ticket_priority', 'config_quick_ticket_category',
@@ -46,6 +48,20 @@ if (isset($_POST['edit_ticket_settings'])) {
     // Assigning a ticket to the first agent to reply - once the database has it
     if (array_key_exists('config_ticket_reply_assigns', $before)) {
         $after['config_ticket_reply_assigns'] = empty($_POST['config_ticket_reply_assigns']) ? 0 : 1;
+    }
+    // Emails about a ticket - once the database has them
+    if (array_key_exists('config_ticket_email_copy', $before)) {
+        foreach (['config_ticket_email_copy', 'config_ticket_email_relay'] as $switch) {
+            $after[$switch] = empty($_POST[$switch]) ? 0 : 1;
+        }
+    }
+    // Undo send and Reply-To - once the database has them (functions/ticket_reply_send.php)
+    if (array_key_exists('config_ticket_reply_to_read', $before)) {
+        $after['config_ticket_reply_to_read'] = empty($_POST['config_ticket_reply_to_read']) ? 0 : 1;
+        $after['config_ticket_reply_undo_seconds'] = intval($in['config_ticket_reply_undo_seconds']);
+        if (!isset(TICKET_REPLY_UNDO_CHOICES[$after['config_ticket_reply_undo_seconds']])) {
+            $errors['config_ticket_reply_undo_seconds'] = 'Pick how long from the list.';
+        }
     }
     // Text to ticket - once the database has it
     if (array_key_exists('config_ticket_sms_parse', $before)) {
@@ -97,6 +113,9 @@ if (isset($_POST['edit_ticket_settings'])) {
 
     if ($problem = settingsEmailProblem($after['config_ticket_new_ticket_notification_email'])) {
         $errors['config_ticket_new_ticket_notification_email'] = $problem;
+    } elseif (emailReadMailbox($after['config_ticket_new_ticket_notification_email'])) {
+        // Read back in, each notice would be an email to raise a ticket - which sends another notice
+        $errors['config_ticket_new_ticket_notification_email'] = 'That is the mailbox ITFlow reads tickets from, so each notice would come back as an email and raise another ticket. Use a team or agent address.';
     }
     $hours = $after['config_ticket_autoclose_hours'];
     if ($hours !== intval($before['config_ticket_autoclose_hours']) && ($hours < 24 || $hours > 8760)) {

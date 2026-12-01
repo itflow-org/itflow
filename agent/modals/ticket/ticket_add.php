@@ -3,12 +3,14 @@
 require_once '../../../includes/modal_header.php';
 
 /*
- * New Ticket - who it is for and what it is about, what it is related to,
- * and its tasks. Opened from a client, contact, asset, site, vendor,
- * project or service, it starts with that filled in; picking an asset fills
- * in the person it is assigned to and its site. When the person or the asset
- * already has open tickets, they show under the contact - so a second ticket
- * for the same problem gets noticed before it is raised.
+ * New Ticket - who it is for and what it is about (Details), when it is
+ * due, the status it starts in, the work booked, its tags and billing
+ * (Planning), what it is related to, and its tasks. Opened from a client,
+ * contact, asset, site, vendor, project or service, it starts with that
+ * filled in; picking an asset fills in the person it is assigned to and its
+ * site. When the person or the asset already has open tickets, they show
+ * under the contact - so a second ticket for the same problem gets noticed
+ * before it is raised.
  *
  * Copy of a ticket (copy_ticket_id - its More actions > Copy as a new ticket): it starts with
  * that ticket's subject, details, priority, category, billing, contact, asset, site, vendor and
@@ -136,6 +138,9 @@ ob_start();
                 <a class="nav-link active" data-bs-toggle="pill" href="#pills-add-details"><i class="fas fa-fw fa-life-ring me-2"></i>Details</a>
             </li>
             <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="pill" href="#pills-add-planning"><i class="fas fa-fw fa-calendar-alt me-2"></i>Planning</a>
+            </li>
+            <li class="nav-item">
                 <a class="nav-link" data-bs-toggle="pill" href="#pills-add-relationships"><i class="fas fa-fw fa-link me-2"></i>Related</a>
             </li>
             <li class="nav-item">
@@ -252,7 +257,7 @@ ob_start();
                 </div>
 
                 <div class="row">
-                    <div class="col">
+                    <div class="col-sm-6">
                         <div class="mb-3">
                             <label class="form-label">Assign to</label>
                             <div class="input-group">
@@ -275,6 +280,15 @@ ob_start();
                             </div>
                         </div>
                     </div>
+                </div>
+
+            </div>
+
+            <!-- When it is due, where it starts, the work booked, its tags and billing -->
+            <div class="tab-pane fade" id="pills-add-planning">
+
+                <!-- When it is due, and where it starts - as the ticket's own status menu -->
+                <div class="row">
                     <div class="col">
                         <div class="mb-3">
                             <label class="form-label">Due</label>
@@ -284,10 +298,6 @@ ob_start();
                             </div>
                         </div>
                     </div>
-                </div>
-
-                <!-- Where it starts - as the ticket's own status menu - and its tags -->
-                <div class="row">
                     <div class="col">
                         <div class="mb-3">
                             <label class="form-label">Status</label>
@@ -300,11 +310,6 @@ ob_start();
                                     <?php } ?>
                                 </select>
                             </div>
-                        </div>
-                    </div>
-                    <div class="col">
-                        <div class="mb-3">
-                            <?= tagFormFieldHtml('ticket', [], 'Onboarding, Hardware, Escalated', 'Tags', 'data-template-field="tags"') ?>
                         </div>
                     </div>
                 </div>
@@ -326,6 +331,10 @@ ob_start();
                         </select>
                     </div>
                     <div class="form-text">Leave it empty to book the work later.</div>
+                </div>
+
+                <div class="mb-3">
+                    <?= tagFormFieldHtml('ticket', [], 'Onboarding, Hardware, Escalated', 'Tags', 'data-template-field="tags"') ?>
                 </div>
 
                 <?php if ($config_module_enable_accounting) { ?>
@@ -411,17 +420,17 @@ ob_start();
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">Watchers</label>
+                    <label class="form-label">CC</label>
                     <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-envelope"></i></span>
-                        <select class="form-select select2" name="watchers[]" id="watchersSelect" data-tags="true" data-placeholder="Type a name or an email address" multiple>
+                        <select class="form-select select2" name="ccs[]" id="ccsSelect" data-tags="true" data-placeholder="Type a name or an email address" multiple>
                         </select>
                     </div>
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label"><i class="fas fa-fw fa-paperclip me-1"></i>Attachments</label>
-                    <input type="file" class="form-control" name="attachments[]" multiple accept=".jpg, .jpeg, .gif, .png, .webp, .pdf, .txt, .md, .doc, .docx, .odt, .csv, .xls, .xlsx, .ods, .pptx, .odp, .zip, .tar, .gz, .xml, .msg, .json, .wav, .mp3, .ogg, .mov, .mp4, .av1, .ovpn">
+                    <input type="file" class="form-control" name="attachments[]" multiple accept="<?= escapeHtml(ticketAttachmentAccept()) ?>">
                 </div>
 
             </div>

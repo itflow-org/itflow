@@ -28,7 +28,7 @@ enforceUserPermission('module_client');
 $contact_id = intval($_GET['contact_id'] ?? 0);
 
 $sql = mysqli_query($mysqli, "SELECT client_id, client_name, contact_archived_at, contact_billing, contact_client_id, contact_created_at,
-    contact_department, contact_email, " . contactBounceColumns() . ", contact_extension, contact_id, contact_important, contact_location_id, contact_mobile,
+    contact_department, contact_email, " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . ", contact_extension, contact_id, contact_important, contact_location_id, contact_mobile,
     contact_mobile_country_code, contact_name, contact_notes, contact_phone, contact_phone_country_code, contact_photo, contact_pin,
     contact_primary, contact_technical, contact_title, contact_updated_at, contact_user_id,
     contact_ticket_emails, contact_company_ticket_emails, location_archived_at, location_city, location_name, location_state, user_auth_method, user_token
@@ -68,6 +68,8 @@ $contact_mobile_copy = escapeHtml(formatPhoneNumber($row['contact_mobile'], $row
 $contact_dial = $row['contact_phone'] ? 'phone' : ($row['contact_mobile'] ? 'mobile' : '');
 $contact_portal = contactPortalAccess($row['contact_user_id'], $row['user_auth_method']);
 $contact_portal_mfa = $contact_portal === 'Password' && trim((string) $row['user_token']) !== '';
+// Their passkeys count as two-step sign-in (functions/passkey.php)
+$contact_portal_passkeys = $contact_portal === 'Password' && passkeysReady() ? passkeyCount($row['contact_user_id']) : 0;
 $contact_portal_last = $contact_portal ? portalContactLastSignIn($row['contact_user_id']) : null;
 // How they joined, when it was by an invite or signing up (functions/portal_invite.php)
 $contact_portal_joined = $contact_portal ? portalContactJoined($contact_id) : null;
@@ -412,24 +414,42 @@ if (!$can_support) {
                     <?php } ?>
                     <dt>Portal</dt>
                     <dd>
-                        <?= $contact_portal ? "Can log in &middot; <span class='text-body-secondary'>$contact_portal" . ($contact_portal_mfa ? ' and a code' : '') . "</span>" : '<span class="text-body-secondary">No access</span>' ?>
+                        <?= $contact_portal ? "Can log in &middot; <span class='text-body-secondary'>$contact_portal" . ($contact_portal_mfa ? ' and a code' : '') . ($contact_portal_passkeys ? ', or a passkey' : '') . "</span>" : '<span class="text-body-secondary">No access</span>' ?>
                         <?php if ($contact_portal) { ?>
                             <div class="small text-body-secondary"><?= $contact_portal_last ? 'Last signed in <span title="' . escapeHtml($contact_portal_last) . '">' . timeAgo($contact_portal_last) . '</span>' : 'Has not signed in yet' ?></div>
                         <?php } ?>
                         <?php if ($contact_portal_joined) { ?>
                             <div class="small text-body-secondary" data-contact-joined><?= $contact_portal_joined['kind'] === 'signup' ? 'Signed up themselves' : 'Joined from ' . ($contact_portal_joined['by'] !== '' ? escapeHtml($contact_portal_joined['by']) . "'s invite" : 'an invite') ?> on <?= date('M j, Y', strtotime($contact_portal_joined['at'])) ?></div>
                         <?php } ?>
-                        <?php if ($can_view_as || ($contact_portal_mfa && $can_edit)) { ?>
+                        <?php if ($can_view_as || (($contact_portal_mfa || $contact_portal_passkeys) && $can_edit)) { ?>
                             <div class="d-flex flex-wrap gap-2 mt-1 small d-print-none">
                                 <?php if ($can_view_as) { ?>
                                     <a href="post.php?portal_view_as=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" target="_blank" rel="noopener" title="Open the client portal as <?= $contact_name ?> sees it - read only, in a new tab"><i class="fas fa-eye me-1"></i>View portal as them</a>
                                 <?php } ?>
-                                <?php if ($contact_portal_mfa && $can_edit) { ?>
-                                    <a class="text-danger confirm-link" href="post.php?reset_contact_portal_mfa=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $contact_name ?> will sign in with their password alone until they set it up again. For a lost phone." title="For a lost phone - they can set it up again from Your account"><i class="fas fa-mobile-alt me-1"></i>Turn off two-step sign-in</a>
+                                <?php if (($contact_portal_mfa || $contact_portal_passkeys) && $can_edit) { ?>
+                                    <a class="text-danger confirm-link" href="post.php?reset_contact_portal_mfa=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $contact_name ?> will sign in with their password alone until they set it up again<?= $contact_portal_passkeys ? ' - their passkeys are removed too' : '' ?>. For a lost phone." title="For a lost phone - they can set it up again from Your account"><i class="fas fa-mobile-alt me-1"></i>Turn off two-step sign-in</a>
                                 <?php } ?>
                             </div>
                         <?php } ?>
                     </dd>
+                    <?php if ($contact_email && contactUnsubscribeReady()) {
+                        // Bulk email - Email on the contacts or clients list - left by its link, in the portal or here (functions/contact_unsubscribe.php)
+                        $unsubscribed_at = contactUnsubscribed($contact_row) ?? (contactUnsubscribedAddresses([$contact_row['contact_email']])[strtolower(trim((string) $contact_row['contact_email']))] ?? null); ?>
+                        <dt>Bulk email</dt>
+                        <dd data-contact-bulk-email="<?= $unsubscribed_at !== null ? 'out' : 'in' ?>">
+                            <?php if ($unsubscribed_at !== null) { ?>
+                                <?= contactUnsubscribeBadge(['contact_unsubscribed_at' => $unsubscribed_at]) ?> <span class="small text-body-secondary"><?= escapeHtml(date('M j, Y', strtotime($unsubscribed_at))) ?></span>
+                                <?php if (lookupUserPermission('module_client') >= 2) { ?>
+                                    <a class="small ms-2 d-print-none" href="post.php?contact_bulk_email=in&contact_id=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="They asked to get them again">Subscribe again</a>
+                                <?php } ?>
+                            <?php } else { ?>
+                                Gets it
+                                <?php if (lookupUserPermission('module_client') >= 2) { ?>
+                                    <a class="small ms-2 d-print-none confirm-link" href="post.php?contact_bulk_email=out&contact_id=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $contact_email ?> won't get bulk email - Email on the contacts or clients list. Ticket emails and invoices still go." title="They asked not to get it">Unsubscribe</a>
+                                <?php } ?>
+                            <?php } ?>
+                        </dd>
+                    <?php } ?>
                     <?php if ($contact_portal || $contact_row['contact_ticket_emails'] !== 'all' || $contact_row['contact_company_ticket_emails'] !== 'none') { ?>
                         <dt>Ticket emails</dt>
                         <dd>

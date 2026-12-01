@@ -264,3 +264,78 @@ if (isset($_POST['revoke_your_remember_token'])) {
     redirect("user_security.php");
 
 }
+
+/*
+ * Passkeys (functions/passkey.php) - adding one takes their password, checked again here, and the
+ * passkey the browser made (js/passkey.js). Their vault key - from this session, or their copy with
+ * the password - is sealed with the passkey's PRF secret when it gave one, so it opens the vault too.
+ */
+if (isset($_POST['add_your_passkey'])) {
+
+    validateCSRFToken();
+
+    if (!passkeysOn()) {
+        flashAlert('Passkeys are turned off - ask an administrator.', 'error');
+        redirect("user_security.php");
+    }
+
+    $password = (string) ($_POST['current_password'] ?? '');
+    [$password_ok, $password_message, $me] = passkeyPasswordCheck($session_user_id, $password, 'add a passkey');
+    if (!$password_ok) {
+        flashAlert($password_message, 'error');
+        redirect("user_security.php");
+    }
+
+    $master = vaultSessionMaster();
+    if ($master === false && trim((string) $me['user_specific_encryption_ciphertext']) !== '') {
+        $master = decryptUserSpecificKey($me['user_specific_encryption_ciphertext'], $password);
+    }
+
+    $name = trim((string) ($_POST['passkey_name'] ?? ''));
+    if ($name === '') {
+        $name = passkeyDefaultName($_SERVER['HTTP_USER_AGENT'] ?? '');
+    }
+    $name = mb_substr($name, 0, PASSKEY_NAME_MAX);
+
+    [$passkey_id, $how] = passkeyRegister($session_user_id, $name, [
+        'client_data' => $_POST['passkey_client_data'] ?? '',
+        'attestation' => $_POST['passkey_attestation'] ?? '',
+        'transports' => $_POST['passkey_transports'] ?? '',
+        'prf' => $_POST['passkey_prf'] ?? '',
+    ], is_string($master) ? $master : null);
+
+    if (!$passkey_id) {
+        flashAlert(escapeHtml($how), 'error');
+        redirect("user_security.php");
+    }
+
+    logAudit("User Account", "Edit", "$session_name added a passkey (" . escapeSql($name) . ")" . ($how === 'opens' ? ' that opens their credentials' : ''));
+    userNotifyChange($me['user_name'], $me['user_email'], "a passkey ($name) was added - it signs you in without your password");
+
+    flashAlert("Passkey <strong>" . escapeHtml($name) . "</strong> added - " . ($how === 'opens'
+        ? 'it signs you in and opens your credentials'
+        : 'it signs you in, and you type your password once each time to open your credentials'));
+
+    redirect("user_security.php");
+
+}
+
+if (isset($_GET['delete_your_passkey'])) {
+
+    validateCSRFToken();
+
+    $name = passkeyDelete($session_user_id, intval($_GET['delete_your_passkey']));
+    if ($name === false) {
+        flashAlert('That passkey is already gone.', 'error');
+        redirect("user_security.php");
+    }
+
+    $me = userRow($session_user_id);
+    logAudit("User Account", "Edit", "$session_name removed a passkey (" . escapeSql($name) . ")");
+    userNotifyChange($me['user_name'], $me['user_email'], "a passkey ($name) was removed");
+
+    flashAlert("Passkey <strong>" . escapeHtml($name) . "</strong> removed - it no longer signs you in", 'error');
+
+    redirect("user_security.php");
+
+}

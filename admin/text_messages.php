@@ -81,7 +81,13 @@ $ready = smsReady();
         </div>
     </div>
 
-    <?php if (!$ready) { ?>
+    <?php if (!$ready && smsReceiveOnly()) { ?>
+        <div class="alert alert-info rounded-0 border-0 border-bottom mb-0 d-flex flex-wrap align-items-center gap-2" data-sms-health="receive-only">
+            <i class="fas fa-fw fa-inbox"></i>
+            <div class="me-auto"><strong>Receive only</strong> - texts to your number come in, and nothing is texted out.</div>
+            <a class="btn btn-sm btn-info" href="text_messaging.php">Text Messaging</a>
+        </div>
+    <?php } elseif (!$ready) { ?>
         <div class="alert alert-warning rounded-0 border-0 border-bottom mb-0 d-flex flex-wrap align-items-center gap-2" data-sms-health="off">
             <i class="fas fa-fw fa-exclamation-triangle"></i>
             <div class="me-auto"><strong>Texting isn't on</strong> - nothing goes out, and texts to your number aren't taken in.</div>

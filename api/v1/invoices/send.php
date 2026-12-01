@@ -68,7 +68,7 @@ if ($invoice) {
     if ($attach_pdf && ($file = billingEmailPdf(billingPdf('invoice', $invoice)))) {
         $attach[] = $file;
     }
-    $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach]);
+    $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach, 'about' => 'invoice:' . intval($invoice['invoice_id'])]);
     $reminder = $kind === 'reminder' && $email['kind'] === 'Payment reminder';
     // Texted with its link too, to those of them who agreed to texts (functions/sms.php)
     $texted = smsInvoiceNotify($invoice, $reminder ? 'reminder' : 'invoice', $recipients);

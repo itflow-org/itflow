@@ -54,7 +54,6 @@ $summaries = [
     'notification' => 'Domain alerts ' . $on_off($config_enable_alert_domain_expire) . ' · ticket emails to clients ' . $on_off($config_ticket_client_general_notifications),
     'security' => 'Login key ' . $on_off($config_login_key_required) . ' · devices remembered ' . $days($config_login_remember_me_expire),
     'client_portal' => 'Two-step sign-in ' . ($config_client_portal_require_mfa ? 'required' : 'optional'),
-    'identity' => 'Microsoft Entra ' . ($config_azure_client_id ? 'set up' : 'not set up'),
     'module' => $modules_on ? escapeHtml(implode(', ', $modules_on)) : 'None in use',
     'telemetry' => $config_telemetry ? 'Nightly report on' : 'Off',
 ];
@@ -74,7 +73,7 @@ if ($config_login_key_required && trim((string) $config_login_key_secret) === ''
 $mail_queue = mailQueueSummary();
 if ($mail_queue['failed_day']) {
     $attention[] = ['danger', 'fa-envelope-open-text', $mail_queue['failed_day'] . ' email' . ($mail_queue['failed_day'] === 1 ? '' : 's') . ' failed to send',
-        'In the last day - ITFlow tried ' . MAIL_QUEUE_TRIES . ' times and gave up. The Mail Queue says why, and can try again.', 'mail_queue.php?show=failed', 'See why'];
+        'In the last day - out of tries, or turned away for good by the mail server. The Mail Queue says why, and can try again.', 'mail_queue.php?show=failed', 'See why'];
 }
 $mail_queue_health = mailQueueHealth();
 if (!empty($config_smtp_provider) && in_array($mail_queue_health['key'], ['cron_off', 'cron_stopped', 'job_off', 'slow'], true)) {

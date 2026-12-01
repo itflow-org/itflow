@@ -8,8 +8,12 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/page_title.php';
 // Perms
 enforceUserPermission('module_client');
 
-if (isset($_GET['client_id'])) {
-    $client_id = intval($_GET['client_id']);
+// The client the page is for. Without one in the address - an old bookmark to a client page - or
+// with one that isn't there, the page says so below, instead of failing on an SQL error.
+$client_id = intval($_GET['client_id'] ?? 0);
+$client_not_here = $client_id <= 0;
+
+if ($client_id > 0) {
 
     // Client Access Check
     enforceClientAccess();
@@ -31,10 +35,7 @@ if (isset($_GET['client_id'])) {
     );
 
     if (mysqli_num_rows($sql) == 0) {
-        require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/header.php';
-
-        echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='javascript:history.back()'><i class='fas fa-fw fa-arrow-left'></i> Go Back</a></center>";
-        exit;
+        $client_not_here = true;
     } else {
 
         $row = mysqli_fetch_assoc($sql);
@@ -283,6 +284,26 @@ if (isset($_GET['client_id'])) {
         $num_phone_calls = phoneSystemsExist() ? intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM phone_calls WHERE phone_call_client_id = $client_id AND phone_call_started_at >= NOW() - INTERVAL 30 DAY"))[0]) : 0;
 
     }
+}
+
+// No client - the app's own page, with the agent menu, saying so (as billingNotFound() does for an invoice)
+if ($client_not_here) {
+    require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/header.php';
+    require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/top_nav.php';
+    require_once $_SERVER['DOCUMENT_ROOT'] . '/agent/includes/get_side_nav_counts.php';
+    require_once $_SERVER['DOCUMENT_ROOT'] . '/agent/includes/side_nav.php';
+    require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/inc_wrapper.php';
+    require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/inc_alert_feedback.php';
+    ?>
+    <div class="itflow-asset-empty mt-5" data-client-not-here>
+        <i class="fas fa-building fa-3x mb-3 opacity-50"></i>
+        <h1 class="h4">That client isn't here</h1>
+        <p><?= $client_id > 0 ? 'It may have been deleted, or the address is wrong.' : 'The address doesn\'t say which client - it may be from an old bookmark.' ?></p>
+        <a class="btn btn-outline-secondary" href="/agent/clients.php"><i class="fas fa-arrow-left me-2"></i>Back to Clients</a>
+    </div>
+    <?php
+    require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/footer.php';
+    exit;
 }
 
 require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/header.php';
