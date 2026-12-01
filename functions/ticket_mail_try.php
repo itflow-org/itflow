@@ -6,7 +6,8 @@
  * this address with this subject - without doing any of it. It asks the same
  * questions in the same order, against the same records:
  *
- *   0. ITFlow's own email come back (emailOwnAddresses()) is skipped;
+ *   0. ITFlow's own email come back (emailOwnAddresses()) is skipped - anything else from one of those addresses is left
+ *      in the inbox when unknown senders aren't let in;
  *   -  a mail server's bounce (ticketMailIsBounce() - here, by its address alone) is read as one,
  *      whatever the settings - never a ticket;
  *   -  an ignored sender (mailIgnoreFind(), functions/mail_ignore.php) is set aside;
@@ -55,7 +56,8 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
 
     if (emailOwnAddress($from_email)) {
         $steps[] = ['From one of ITFlow\'s own addresses?', 'Yes'];
-        return $end('fa-sync-alt', 'secondary', 'Skipped', 'It is ITFlow\'s own email come back - a copy to this mailbox, or a notice sent to it - so it is moved to the ITFlow folder without a ticket. Taken, it would reopen the ticket, or raise one that sends another.');
+        return $end('fa-sync-alt', 'secondary', 'Never a ticket', 'ITFlow\'s own email come back - a copy to this mailbox, or a notice sent to it - is moved to the ITFlow folder: taken, it would reopen the ticket, or raise one that sends another. '
+            . ($config_ticket_email_parse_unknown_senders ? 'So is anything else from the address.' : 'Anything else from the address - a scanner emailing the mailbox as itself, a note to self - is left in the inbox, flagged.'));
     }
     $steps[] = ['From one of ITFlow\'s own addresses?', 'No'];
 
@@ -63,7 +65,8 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     if (ticketMailBounceSender($from_email)) {
         $steps[] = ['A mail server saying an email couldn\'t be delivered?', 'Yes - from ' . $from_email];
         return $end('fa-envelope-open-text', 'info', 'Read as a bounce',
-            'Never a ticket, and never answered - whatever the settings. The contacts with the address it failed for are marked Email bounced, the ticket the email was about gets a note, and the agent it is assigned to gets a notice - the admins, when nobody has it. A notice that an email is only delayed is set aside.');
+            'Never a ticket, and never answered - whatever the settings. The contacts with the address it failed for are marked Email bounced, the ticket the email was about gets a note, and the agent it is assigned to gets a notice - the admins, when nobody has it. A notice that an email is only delayed is set aside.'
+            . ($config_ticket_email_parse_unknown_senders ? '' : ' One that isn\'t about a ticket, an email ITFlow sent or a contact - for an email someone sent from the mailbox by hand - is left in the inbox, flagged.'));
     }
     $steps[] = ['A mail server saying an email couldn\'t be delivered?', 'No'];
 
@@ -84,6 +87,13 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
         if ($answered) {
             return $end('fa-robot', 'secondary', 'An internal note on ' . $answered['reference'],
                 'Out-of-office and other automatic replies go on the ticket they answer as a note, to read - it isn\'t reopened, nothing is passed on, and nobody is answered, so two systems can\'t answer each other forever.');
+        }
+        // A stranger's, with unknown senders not let in: ITFlow's only when it answers an email ITFlow sent - by its headers
+        $auto_known = $config_ticket_email_parse_unknown_senders || ticketMailSenderContact($from_email, $domain)['contact']
+            || ($domain !== '' && mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM domains WHERE domain_name = '" . escapeSql($domain) . "' AND domain_archived_at IS NULL LIMIT 1")));
+        if (!$auto_known) {
+            return $end('fa-inbox', 'warning', 'Left in the inbox - unless it answers an email ITFlow sent',
+                'It answers no ticket, and is from someone who isn\'t a contact, at a domain no client has. One answering an email ITFlow sent - an invoice, say - is moved to the ITFlow folder; an out-of-office to an email someone sent from the mailbox by hand stays in the inbox, flagged.');
         }
         return $end('fa-forward', 'secondary', 'Set aside',
             'It answers no ticket, so it is moved to the ITFlow folder without one, and isn\'t answered.');

@@ -669,6 +669,24 @@ function emailMessageId($from_email) {
 }
 
 /*
+ * Whether a Message-ID is one ITFlow gave an email it sent - by how they are made (a ticket's itflow.<ticket>.<random>@,
+ * ticketMailHeaders(); the rest itflow.q.<random>@, emailMessageId()), or kept in the mail queue. The email parser
+ * tells ITFlow's own email, come back or bounced, from what someone sent from the mailbox by hand by it.
+ */
+function emailMessageIdOurs($message_id) {
+    global $mysqli;
+    $message_id = trim((string) $message_id, "<> \t\r\n");
+    if ($message_id === '' || strlen($message_id) > 255) {
+        return false;
+    }
+    if (preg_match('/^itflow\.(?:q|\d+)\.[0-9a-f]{16,}@/i', $message_id)) {
+        return true;
+    }
+    return mailQueueBounceReady()
+        && (bool) mysqli_fetch_row(mysqli_query($mysqli, "SELECT 1 FROM email_queue WHERE email_message_id = '" . mysqli_real_escape_string($mysqli, $message_id) . "' LIMIT 1"));
+}
+
+/*
  * $text cut to the $length characters a column of the mail queue holds - its subject and names (255) -
  * with an ellipsis. A ticket's subject can be 500 characters, and an email about one too long for
  * email_subject failed to queue under strict SQL mode, MariaDB's default.

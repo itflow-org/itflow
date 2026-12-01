@@ -250,18 +250,19 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
  * nobody has it or it is about no ticket (ticketNotifyOwner()). The email in the mail queue is marked Bounced
  * (mailQueueBounced(), functions/mail_queue.php) - an agent's reply says so, and an invoice's or quote's history. A report
  * that an email is only delayed is set aside.
+ *
+ * Whether it was ITFlow's to take: always when $take_all - unknown senders are let in, so everything in the mailbox is.
+ * Otherwise only a bounce about a ticket, an email ITFlow sent (its Message-ID, or in the mail queue) or a contact's
+ * address. One for an email someone sent from the mailbox by hand is none of those: false, nothing done, and the parser
+ * leaves it in the inbox.
  */
-function addBounce($message, array $headers, $from_email, $subject) {
+function addBounce($message, array $headers, $from_email, $subject, $take_all = true) {
     global $mysqli;
     $parts = [];
     foreach ($message->parse()->getAllParts() as $part) {
         $parts[] = [(string) $part->getContentType(), (string) ($part->getContent() ?? '')];
     }
     $bounce = ticketMailBounceRead($parts, (string) ($headers['x-failed-recipients'] ?? ''), (string) ($message->text() ?? ''));
-    if ($bounce['delayed']) {
-        logApp("Cron-Email-Parser", "info", "Email parser set aside a delivery delay notice from $from_email ($subject) - the email is still being tried");
-        return;
-    }
 
     // The ticket the email was about
     $ticket_id = ticketMailIdTicket($bounce['message_id']);
@@ -269,6 +270,24 @@ function addBounce($message, array $headers, $from_email, $subject) {
         $numbered = ticketMailSubjectTicket($bounce['subject']) ?: ticketMailSubjectTicket(stripslashes($subject));
         $ticket_id = intval($numbered['ticket_id'] ?? 0);
     }
+
+    // ITFlow's, or someone else's (above)
+    if (!$take_all && !$ticket_id && !emailMessageIdOurs($bounce['message_id']) && !mailQueueBounceRow($bounce['message_id'], $bounce['failed'], $bounce['subject'])) {
+        $contacts = 0;
+        foreach (array_keys($bounce['failed']) as $failed) {
+            $contacts += intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM contacts WHERE LOWER(contact_email) = '" . escapeSql(strtolower((string) $failed)) . "' AND contact_archived_at IS NULL"))[0] ?? 0);
+        }
+        if (!$contacts) {
+            logApp("Cron-Email-Parser", "info", "Email parser left a mail server's report from $from_email ($subject) in the inbox - it isn't about a ticket, an email ITFlow sent or a contact");
+            return false;
+        }
+    }
+
+    if ($bounce['delayed']) {
+        logApp("Cron-Email-Parser", "info", "Email parser set aside a delivery delay notice from $from_email ($subject) - the email is still being tried");
+        return true;
+    }
+
     $ticket = $ticket_id ? ticketRow($ticket_id) : null;
     $client_id = intval($ticket['ticket_client_id'] ?? 0);
 
@@ -293,6 +312,7 @@ function addBounce($message, array $headers, $from_email, $subject) {
     }
     ticketNotifyOwner($ticket, escapeSql("Email parser: an email to $to bounced" . ($ticket ? ' - ' . ticketReference($ticket) . ' has a note' : '')
         . ($why !== '' ? ". The mail server said: " . mb_strimwidth($why, 0, 300, '...') : '') . ". Subject: " . ($bounce['subject'] !== '' ? $bounce['subject'] : stripslashes($subject))));
+    return true;
 }
 
 /*
@@ -998,12 +1018,22 @@ foreach ($messages as $message) {
         $subject = escapeSql(mb_substr((string)$message->subject() ?: 'No Subject', 0, 500));
 
         // ITFlow's own email come back - a copy to a CC that is this mailbox, a notice sent to it. Taken, it would
-        // go on the ticket as a note and reopen it, or raise a ticket that sends another, round and round
+        // go on the ticket as a note and reopen it, or raise a ticket that sends another, round and round. Never a ticket,
+        // then - and when unknown senders aren't let in, only what ITFlow sent is moved: by its Message-ID
+        // (emailMessageIdOurs()), or, where a mail relay gave it another, a ticket's number in its subject or a ticket's
+        // email that it answers. A scanner emailing the mailbox as itself, or a note to self, stays in the inbox, flagged
         if (in_array(strtolower(stripslashes($from_email)), $own_addresses, true)) {
-            logApp("Cron-Email-Parser", "info", "Email parser skipped an email from ITFlow's own address $from_email ($subject) - mail it sent came back to this mailbox");
-            $processed_count++;
-            $message->markSeen();
-            $message->move($targetFolderPath);
+            if ($config_ticket_email_parse_unknown_senders || $message instanceof MailUnprocessedMessage || emailMessageIdOurs(ticketMailIdClean((string) $message->messageId()))
+                || ticketMailSubjectTicket(stripslashes($subject))
+                || ticketMailHeaderTicket((string) ($message->header('In-Reply-To')?->getRawValue() ?? ''), (string) ($message->header('References')?->getRawValue() ?? ''))) {
+                logApp("Cron-Email-Parser", "info", "Email parser skipped an email from ITFlow's own address $from_email ($subject) - mail it sent came back to this mailbox");
+                $processed_count++;
+                $message->markSeen();
+                $message->move($targetFolderPath);
+            } else {
+                $unprocessed_count++;
+                $message->markFlagged();
+            }
             continue;
         }
 
@@ -1013,10 +1043,15 @@ foreach ($messages as $message) {
         // "daemon" or "bounce" anywhere in it was taken for a mail server
         $headers = ticketMailHeaderMap($message);
         if (ticketMailIsBounce($headers, stripslashes($from_email))) {
-            addBounce($message, $headers, $from_email, $subject);
-            $processed_count++;
-            $message->markSeen();
-            $message->move($targetFolderPath);
+            // With unknown senders not let in, one that isn't about ITFlow's email stays in the inbox, flagged (addBounce())
+            if (addBounce($message, $headers, $from_email, $subject, $config_ticket_email_parse_unknown_senders || $message instanceof MailUnprocessedMessage)) {
+                $processed_count++;
+                $message->markSeen();
+                $message->move($targetFolderPath);
+            } else {
+                $unprocessed_count++;
+                $message->markFlagged();
+            }
             continue;
         }
 
@@ -1208,15 +1243,6 @@ foreach ($messages as $message) {
             $email_processed = addReply($from_email, $date, $subject, $subject_ticket['ticket_id'], $message_body, $attachments, $original_message_file, $email);
         }
 
-        // An automatic reply - an out-of-office - that answers no ticket is set aside: it isn't a ticket, and isn't answered
-        if (!$email_processed && !$asked_only && $automatic === 'auto-reply') {
-            logApp("Cron-Email-Parser", "info", "Email parser set aside an automatic reply from $from_email ($subject) - it answers no ticket");
-            $email_processed = true;
-        }
-
-        // 3. Almost the same subject as an open ticket of the sender's client from the last week - a reply on it when they are
-        // its contact or a CC on it. From anyone else at the client it is a ticket of its own, linked to that one as related
-        // (linkSimilarTicket()): two people with "Printer not working" in a week used to land on one ticket.
         // The sender's contact - at the client whose domain it is, when they are one at more than one (ticketMailSenderContact()) -
         // or the client whose domain it is. A website form's ($answer) is never a contact: its client only
         $picked = ticketMailSenderContact($from_raw, $from_domain);
@@ -1226,6 +1252,24 @@ foreach ($messages as $message) {
             $domain_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT domain_client_id, domain_name FROM domains WHERE domain_name = '" . escapeSql($from_domain) . "' AND domain_archived_at IS NULL LIMIT 1"));
             $domain_row = $domain_row && strcasecmp($from_domain, $domain_row['domain_name']) === 0 ? $domain_row : null;
         }
+
+        // An automatic reply - an out-of-office - that answers no ticket is set aside: it isn't a ticket, and isn't answered.
+        // With unknown senders not let in, a stranger's is ITFlow's only when it answers an email ITFlow sent: an
+        // out-of-office to an email someone sent from the mailbox by hand goes on, and is left in the inbox as a stranger's is
+        if (!$email_processed && !$asked_only && $automatic === 'auto-reply') {
+            $answers_ours = false;
+            foreach (ticketMailIdsIn($in_reply_to . ' ' . $references) as $answered_id) {
+                $answers_ours = $answers_ours || emailMessageIdOurs($answered_id);
+            }
+            if ($config_ticket_email_parse_unknown_senders || $contact_row || ($domain_row && $forged === '') || $answers_ours || $message instanceof MailUnprocessedMessage) {
+                logApp("Cron-Email-Parser", "info", "Email parser set aside an automatic reply from $from_email ($subject) - it answers no ticket");
+                $email_processed = true;
+            }
+        }
+
+        // 3. Almost the same subject as an open ticket of the sender's client from the last week - a reply on it when they are
+        // its contact or a CC on it. From anyone else at the client it is a ticket of its own, linked to that one as related
+        // (linkSimilarTicket()): two people with "Printer not working" in a week used to land on one ticket.
         $similar_ticket_id = 0;
         if (!$email_processed && !$asked_only && strlen(trim($subject)) > 10) {
             $contact_id = $contact_row && !$answer ? intval($contact_row['contact_id']) : 0;
@@ -1334,9 +1378,9 @@ foreach ($messages as $message) {
                 );
             }
         } else {
-            // Not taken. From someone who isn't a contact, at a domain no client has (or not who it says) - not ITFlow's: left
-            // in the inbox as it is, flagged so it isn't looked at again, for whoever reads the mailbox. One that failed - kept
-            // for agents to sort (Tickets > Unprocessed Email), and out of the inbox like the rest
+            // Not taken. From someone who isn't a contact, at a domain no client has (or not who it says) - their out-of-office
+            // too - not ITFlow's: left in the inbox as it is, flagged so it isn't looked at again, for whoever reads the mailbox.
+            // One that failed - kept for agents to sort (Tickets > Unprocessed Email), and out of the inbox like the rest
             $unprocessed_count++;
             $not_ours = false;
             if ($asked_failed !== '') {
