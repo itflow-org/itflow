@@ -77,6 +77,10 @@ echo settingsPageStart('invoice');
                     <?= settingsSwitch('config_invoice_paid_lead_to_client', settingsCurrent(['config_invoice_paid_lead_to_client'])['config_invoice_paid_lead_to_client'],
                         ['help' => 'However it is paid in full - online, by autopay or a payment you record. A ticket linked to the invoice that is On Hold opens again at the same time, and its agent is told.']) ?>
                 <?php } ?>
+                <?php if (settingsColumnExists($mysqli, 'config_invoice_offer_autopay')) { ?>
+                    <?= settingsSwitch('config_invoice_offer_autopay', settingsCurrent(['config_invoice_offer_autopay'])['config_invoice_offer_autopay'],
+                        ['help' => 'An invoice from a recurring invoice without autopay gets a Set up autopay button, in its email and on its page. The client agrees, adds a card through Stripe with no sign-in, and each invoice after that is charged on its due date. Turn it off for one recurring invoice on its page.']) ?>
+                <?php } ?>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSectionStart('reminders', 'Reminders and statements', 'Reminders go to each client\'s primary and billing contacts while an invoice is still owed, with a button to view and pay it. A client can be left out of reminders and statements on the Billing tab of its Edit window.', 'reminders') ?>

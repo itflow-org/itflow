@@ -51,6 +51,11 @@ if (isset($_POST['edit_invoice_settings'])) {
         $before += settingsCurrent(['config_invoice_paid_lead_to_client']);
         $after['config_invoice_paid_lead_to_client'] = empty($_POST['config_invoice_paid_lead_to_client']) ? 0 : 1;
     }
+    // From 4.3.7 - invoices offer autopay (autopayOffer())
+    if (settingsColumnExists($mysqli, 'config_invoice_offer_autopay')) {
+        $before += settingsCurrent(['config_invoice_offer_autopay']);
+        $after['config_invoice_offer_autopay'] = empty($_POST['config_invoice_offer_autopay']) ? 0 : 1;
+    }
 
     // Late fees - a percent of what is owed
     $late_fee = billingNumberInput(str_replace('%', '', (string) $in['config_invoice_late_fee_percent']));

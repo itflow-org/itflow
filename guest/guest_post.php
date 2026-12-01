@@ -286,6 +286,31 @@ if (isset($_POST['guest_quote_upload_file'])) {
 
 }
 
+/*
+ * Back from Stripe's form on guest_autopay.php - the card is checked with
+ * Stripe and autopay turned on with it (autopayCheckoutFinish(),
+ * functions/billing_pay.php), then back to that page, which says so.
+ */
+if (isset($_GET['guest_autopay_done'])) {
+
+    $invoice = billingRow('invoice', intval($_GET['invoice_id'] ?? 0), false);
+    $url_key = is_string($_GET['url_key'] ?? null) ? $_GET['url_key'] : '';
+    $back = 'guest_autopay.php?invoice_id=' . intval($_GET['invoice_id'] ?? 0) . '&url_key=' . rawurlencode($url_key);
+
+    // A link that isn't right comes back to the page, which says so
+    if (!$invoice || (string) $invoice['invoice_url_key'] === '' || !hash_equals((string) $invoice['invoice_url_key'], $url_key) || guestLinkExpired('invoice', $invoice['invoice_id'])) {
+        redirect($back);
+    }
+
+    $result = autopayCheckoutFinish($invoice, is_string($_GET['session_id'] ?? null) ? $_GET['session_id'] : '');
+    if (!$result['ok']) {
+        flashAlert(escapeHtml($result['error']), 'error');
+    } elseif (!$result['again']) {
+        flashAlert('Thank you - autopay is on' . ($result['card'] !== '' ? ', with <strong>' . escapeHtml($result['card']) . '</strong>' : '') . '.' . ($result['emailed'] ? ' A confirmation is on its way by email.' : ''));
+    }
+    redirect($back);
+}
+
 if (isset($_POST['create_stripe_customer'])) {
 
     $invoice_url_key = escapeSql($_POST['url_key']);

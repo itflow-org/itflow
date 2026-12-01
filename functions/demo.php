@@ -85,7 +85,7 @@ const DEMO_MODE_LOCKS = [
         'message' => "Card payments and payment providers are turned off in the demo.",
         'keys' => ['add_payment_provider', 'check_payment_provider', 'check_payment_provider_connection', 'delete_payment_provider', 'edit_payment_provider',
             'record_payment_provider_fees', 'turn_payment_provider_off', 'turn_payment_provider_on', 'delete_saved_payment', 'create_stripe_checkout',
-            'create_stripe_customer', 'stripe_save_card', 'set_recurring_payment', 'portal_pay'],
+            'create_stripe_customer', 'stripe_save_card', 'set_recurring_payment', 'portal_pay', 'guest_autopay_checkout', 'guest_autopay_done', 'set_recurring_offer_autopay'],
     ],
     [
         'message' => "AI providers can't be set up in the demo.",

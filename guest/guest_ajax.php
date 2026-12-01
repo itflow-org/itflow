@@ -139,3 +139,44 @@ if (isset($_GET['stripe_create_pi'])) {
 
     exit;
 }
+
+/*
+ * Starts setting autopay up from an invoice's link (guest_autopay.php,
+ * js/guest_autopay_stripe.js) - the client secret of Stripe's form to add
+ * the card (autopayCheckoutStart(), functions/billing_pay.php). Posted:
+ * invoice_id, url_key, name, email and agree. The invoice's link key is the
+ * only proof, matched exactly.
+ */
+if (isset($_GET['guest_autopay_checkout'])) {
+
+    header('Content-Type: application/json');
+    header('Cache-Control: no-store');
+
+    // logAudit() reads these globals - without them guest audit rows have no IP
+    $session_ip = escapeSql(getIP());
+    $session_user_agent = escapeSql(mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 250));
+
+    $invoice = billingRow('invoice', intval($_POST['invoice_id'] ?? 0), false);
+    $url_key = is_string($_POST['url_key'] ?? null) ? $_POST['url_key'] : '';
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !$invoice || (string) $invoice['invoice_url_key'] === '' || !hash_equals((string) $invoice['invoice_url_key'], $url_key)
+        || guestLinkExpired('invoice', $invoice['invoice_id'])) {
+        http_response_code(404);
+        echo json_encode(['error' => "This invoice link isn't working - open it again from the email."]);
+        exit;
+    }
+    if (empty($_POST['agree'])) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Tick the box to agree to autopay first.']);
+        exit;
+    }
+
+    $error = '';
+    $secret = autopayCheckoutStart($invoice, is_string($_POST['name'] ?? null) ? $_POST['name'] : '', is_string($_POST['email'] ?? null) ? $_POST['email'] : '', $error);
+    if ($secret === '') {
+        http_response_code(400);
+        echo json_encode(['error' => $error]);
+        exit;
+    }
+    echo json_encode(['clientSecret' => $secret]);
+    exit;
+}

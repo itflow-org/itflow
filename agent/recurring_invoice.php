@@ -89,6 +89,10 @@ while ($row = mysqli_fetch_assoc($sql)) {
 $autopay_id = intval($recurring['recurring_payment_saved_payment_id'] ?? 0);
 // The card fee autopay adds, when the client pays one (functions/billing_pay.php)
 $autopay_fee = billingCardFeeFor($client_id);
+// Autopay offered to the client in each invoice's email and on its page, while it has none - its switch, and why it isn't offered now when it isn't
+$offer_switch = array_key_exists('recurring_invoice_offer_autopay', $recurring) && !$autopay_id && billingStripeProvider();
+$offer_on = intval($recurring['recurring_invoice_offer_autopay'] ?? 0) === 1;
+$offer_blocked = $offer_switch ? autopayOfferBlocked($recurring) : '';
 
 // Override Tab Title // No Sanitizing needed as this var will only be used in the tab title
 $tab_title = $recurring['client_name'];
@@ -381,7 +385,27 @@ echo agentBannersHtml($client_id);
                     </form>
                     <div class="form-text"><?= $autopay_id ? 'Charged on the due date of each invoice it makes.' : 'Charge a card on file on the due date of each invoice it makes.' ?><?= $autopay_fee ? ' With the ' . escapeHtml(billingCardFeeText($autopay_fee, $recurring['recurring_invoice_currency_code'] ?? '')) . ' card fee, as a line on the invoice.' : '' ?></div>
                 <?php } else { ?>
-                    <div class="small text-body-secondary">No card on file for <?= escapeHtml($recurring['client_name']) ?>. Once they save one paying an invoice online, it can be charged here automatically.</div>
+                    <div class="small text-body-secondary">No card on file for <?= escapeHtml($recurring['client_name']) ?>. Once they save one, it can be charged here automatically.</div>
+                <?php } ?>
+                <?php if ($offer_switch) { ?>
+                    <form action="post.php" method="post" class="border-top mt-3 pt-3" data-offer-autopay>
+                        <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
+                        <input type="hidden" name="set_recurring_offer_autopay" value="1">
+                        <input type="hidden" name="recurring_invoice_id" value="<?= $recurring_invoice_id ?>">
+                        <div class="form-check form-switch mb-1">
+                            <input class="form-check-input" type="checkbox" role="switch" id="offerAutopay" name="offer_autopay" value="1" onchange="this.form.submit()" <?= $offer_on ? 'checked' : '' ?> <?= $can_edit ? '' : 'disabled' ?>>
+                            <label class="form-check-label" for="offerAutopay">Offer autopay to the client</label>
+                        </div>
+                        <div class="form-text mt-0">
+                            <?php if (!$offer_on) { ?>
+                                Off - its invoices don't ask the client to set up autopay.
+                            <?php } elseif ($offer_blocked !== '') { ?>
+                                Not offered just now - <?= escapeHtml(lcfirst($offer_blocked)) ?>.
+                            <?php } else { ?>
+                                Each invoice it makes has a Set up autopay button, in its email and on its page - the client adds a card and turns autopay on, with no sign-in.
+                            <?php } ?>
+                        </div>
+                    </form>
                 <?php } ?>
             </div>
         </div>

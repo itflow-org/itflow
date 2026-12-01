@@ -420,6 +420,41 @@ if (isset($_POST['set_recurring_payment'])) {
 
 }
 
+/*
+ * Whether a recurring invoice's invoices offer the client autopay while it
+ * has none - its switch in the Autopay card (autopayOffer(),
+ * functions/billing_pay.php).
+ */
+if (isset($_POST['set_recurring_offer_autopay'])) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_sales', 2);
+
+    $recurring_invoice_id = intval($_POST['recurring_invoice_id'] ?? 0);
+    $recurring = billingRow('recurring', $recurring_invoice_id);
+    if (!$recurring || !array_key_exists('recurring_invoice_offer_autopay', $recurring)) {
+        flashAlert('That recurring invoice no longer exists.', 'error');
+        redirect();
+    }
+    $client_id = intval($recurring['recurring_invoice_client_id']);
+
+    enforceClientAccess();
+
+    $offer = empty($_POST['offer_autopay']) ? 0 : 1;
+    $number = billingNumber('recurring', $recurring);
+    if ($offer !== intval($recurring['recurring_invoice_offer_autopay'])) {
+        mysqli_query($mysqli, "UPDATE recurring_invoices SET recurring_invoice_offer_autopay = $offer WHERE recurring_invoice_id = $recurring_invoice_id");
+        billingLog('recurring', $recurring_invoice_id, 'Autopay', ($offer ? 'Autopay offered to the client again' : 'Autopay no longer offered to the client') . ' - by ' . stripslashes($session_name));
+        logAudit("Recurring Invoice", "Edit", "$session_name " . ($offer ? 'turned on' : 'turned off') . " offering autopay for recurring invoice " . escapeSql($number), $client_id, $recurring_invoice_id);
+    }
+
+    flashAlert($offer ? 'Invoices from <strong>' . escapeHtml($number) . '</strong> offer the client autopay' : 'Invoices from <strong>' . escapeHtml($number) . "</strong> no longer offer the client autopay");
+
+    redirect();
+
+}
+
 if (isExportRequest('export_recurring_invoices')) {
 
     validateCSRFToken();
