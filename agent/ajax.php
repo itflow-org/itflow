@@ -2651,7 +2651,7 @@ if (isset($_GET['ai_reword'])) {
         exit;
     }
 
-    $input = json_decode(file_get_contents('php://input'), true);
+    $input = requestJson();   // JSON, or as a file when it holds HTML (functions/request_fields.php)
     $text = is_array($input) ? (string) ($input['text'] ?? '') : '';
     if (trim(str_replace("\xC2\xA0", ' ', html_entity_decode(strip_tags($text), ENT_QUOTES, 'UTF-8'))) === '') {
         echo json_encode(['error' => 'There is nothing to reword yet - write something first.']);
@@ -2778,7 +2778,7 @@ if (isset($_GET['ai_ticket_summary'])) {
 
 // The next reply, drafted - from what the agent has typed so far, for who will read it
 if (isset($_GET['ai_ticket_draft'])) {
-    $input = json_decode(file_get_contents('php://input'), true);
+    $input = requestJson();   // JSON, or as a file when it holds HTML (functions/request_fields.php)
     $input = is_array($input) ? $input : [];
     $row = $aiTicket($input['ticket_id'] ?? 0, 2);
     if (!empty($row['ticket_closed_at'])) {

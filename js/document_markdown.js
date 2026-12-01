@@ -38,11 +38,13 @@
     var URL_BASE = (script && script.getAttribute('data-markdown-url')) || '/agent/ajax.php';
 
     function post(action, data) {
+        // What is written goes as a file, past a web application firewall (js/http.js)
+        var body = window.itflowFields ? window.itflowFields.body(new URLSearchParams(data), ['html', 'markdown']) : new URLSearchParams(data).toString();
         return fetch(URL_BASE + '?' + action, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            headers: typeof body === 'string' ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {},
             credentials: 'same-origin',
-            body: new URLSearchParams(data).toString()
+            body: body
         }).then(function (response) {
             return response.json().catch(function () {
                 throw new Error('');

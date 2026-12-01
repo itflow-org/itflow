@@ -67,7 +67,7 @@
 <!-- Bootstrap 5 -->
 <script src="<?= staticFileUrl('/libs/bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/bootstrap_defaults.js') ?>"></script>
-<script src="<?= staticFileUrl('/js/http.js') ?>"></script>
+<script src="<?= staticFileUrl('/js/http.js') ?>"<?= requestFieldsLimitAttributes() ?>></script>
 
 <!-- Custom js-->
 <script src="<?= staticFileUrl('/libs/chart.js/chart.umd.min.js') ?>"></script>

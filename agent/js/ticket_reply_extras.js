@@ -144,6 +144,10 @@
             data.append('csrf_token', csrf);
             data.append('ticket_id', ticketId);
             data.append('html', html);
+            // As a file, past a web application firewall (js/http.js)
+            if (window.itflowFields) {
+                window.itflowFields.pack(data, ['html']);
+            }
             navigator.sendBeacon('ajax.php', data);
         });
 

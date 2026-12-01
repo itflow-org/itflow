@@ -74,6 +74,12 @@
     tinymce.on('AddEditor', function (added) {
         var editor = added.editor;
 
+        // Its form posts as multipart, so what is written can go as a file (itflowFields, js/http.js)
+        var element = editor.getElement();
+        if (window.itflowFields && element && element.form) {
+            window.itflowFields.multipart(element.form);
+        }
+
         // Ahead of TinyMCE's own paste handling, which leaves a paste that was already dealt with alone
         editor.on('paste', function (event) {
             if (event.isDefaultPrevented() || !editor.options.get('paste_data_images')) {

@@ -235,12 +235,7 @@ function itflowAiReword(editor, ticket) {
         var clientId = element ? parseInt(element.getAttribute('data-ai-client-id') || '0', 10) : 0;
         buttonApi.setEnabled(false);
         editor.setProgressState(true);
-        fetch(ai.endpoint + '?ai_reword' + (ticket ? '&use_case=Tickets' : ''), {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: editor.getContent(), client_id: clientId || 0, tone: tone, language: language || '' })
-        })
+        fetch(ai.endpoint + '?ai_reword' + (ticket ? '&use_case=Tickets' : ''), itflowJsonPost({ text: editor.getContent(), client_id: clientId || 0, tone: tone, language: language || '' }))
             .then(function (response) {
                 return response.json().catch(function () {
                     throw new Error('HTTP ' + response.status);
@@ -348,12 +343,7 @@ function itflowAiDraft(editor, ticketId, say) {
             var notes = editor.getContent({ format: 'text' }).trim() === '' ? '' : editor.getContent();
             buttonApi.setEnabled(false);
             editor.setProgressState(true);
-            fetch(window.itflowAi.endpoint + '?ai_ticket_draft', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ticket_id: ticketId, notes: notes, type: types[picked ? picked.value : '2'] || 'email' })
-            })
+            fetch(window.itflowAi.endpoint + '?ai_ticket_draft', itflowJsonPost({ ticket_id: ticketId, notes: notes, type: types[picked ? picked.value : '2'] || 'email' }))
                 .then(function (response) {
                     return response.json().catch(function () {
                         throw new Error('HTTP ' + response.status);

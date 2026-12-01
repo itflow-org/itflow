@@ -64,6 +64,10 @@
         body.append('csrf_token', form.querySelector('input[name="csrf_token"]').value);
         body.append('ticket_id', form.dataset.ticketId);
         body.append('html', written);
+        // As a file, past a web application firewall (js/http.js)
+        if (window.itflowFields) {
+            window.itflowFields.pack(body, ['html']);
+        }
         fetch('/agent/ajax.php?canned_response_unfill', { method: 'POST', body: body, credentials: 'same-origin' })
             .then(function (response) {
                 if (!response.ok) {

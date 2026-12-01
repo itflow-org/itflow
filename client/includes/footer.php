@@ -23,7 +23,7 @@
 <script src="<?= staticFileUrl('/js/itflow_select.js') ?>"></script>
 <script src="<?= staticFileUrl('/libs/bootstrap/js/bootstrap.bundle.min.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/bootstrap_defaults.js') ?>"></script>
-<script src="<?= staticFileUrl('/js/http.js') ?>"></script>
+<script src="<?= staticFileUrl('/js/http.js') ?>"<?= requestFieldsLimitAttributes() ?>></script>
 
 <!--- TinyMCE - set up on any .tinymce by js/portal.js -->
 <script src="<?= staticFileUrl('/libs/tinymce/tinymce.min.js') ?>" referrerpolicy="origin"></script>

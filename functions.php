@@ -15,6 +15,7 @@ require_once __DIR__ . '/functions/security.php';
 require_once __DIR__ . '/functions/sanitize.php';
 require_once __DIR__ . '/functions/format.php';
 require_once __DIR__ . '/functions/request.php';
+require_once __DIR__ . '/functions/request_fields.php';
 require_once __DIR__ . '/functions/files.php';
 require_once __DIR__ . '/functions/text_diff.php';
 require_once __DIR__ . '/functions/markdown.php';
@@ -166,3 +167,7 @@ require_once __DIR__ . '/functions/dev_mode.php';
 // The connection config.php opened takes the collation the tables have, so that a string the
 // server makes (CAST(x AS CHAR), say) matches them - functions/database_collation.php
 databaseConnectionCollation();
+
+// What an editor held, sent beside the form as a file so web application firewalls don't take its
+// HTML for an attack - back into $_POST before anything reads it (functions/request_fields.php)
+requestFieldsRestore();
