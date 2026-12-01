@@ -361,6 +361,11 @@ function sendQueueEmail(array $mailer, string $from_email, string $from_name, st
     foreach ($headers as $name => $value) {
         if ($name === 'Message-ID') {
             $mail->MessageID = $value;
+        } elseif ($name === 'Reply-To') {
+            // PHPMailer's own, so there is one Reply-To - and Graph's large-email draft carries it too (mailGraphSendLarge())
+            if (filter_var($value, FILTER_VALIDATE_EMAIL)) {
+                $mail->addReplyTo($value);
+            }
         } else {
             $mail->addCustomHeader($name, $value);
         }

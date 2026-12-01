@@ -526,6 +526,8 @@ const MAIL_QUEUE_HEADERS = [
     // Bulk email's link to leave, which mail programs show as their own Unsubscribe - one click (RFC 8058, functions/contact_unsubscribe.php)
     'List-Unsubscribe' => '/^<https:\/\/[^<>\s]+>$/',
     'List-Unsubscribe-Post' => '/^List-Unsubscribe=One-Click$/',
+    // A ticket's email from another address than the mailbox ITFlow reads asks for replies there - one address (functions/ticket_reply_send.php)
+    'Reply-To' => '/^[^<>\s@,;:"()\[\]\\\\]+@[^<>\s@,;:"()\[\]\\\\]+$/',
 ];
 
 /*

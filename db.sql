@@ -4155,6 +4155,8 @@ CREATE TABLE `settings` (
   `config_ticket_client_general_notifications` tinyint(1) NOT NULL DEFAULT 1,
   `config_ticket_email_copy` tinyint(1) NOT NULL DEFAULT 1,
   `config_ticket_email_relay` tinyint(1) NOT NULL DEFAULT 1,
+  `config_ticket_reply_undo_seconds` tinyint(3) NOT NULL DEFAULT 10,
+  `config_ticket_reply_to_read` tinyint(1) NOT NULL DEFAULT 1,
   `config_ticket_autoclose_hours` int(5) NOT NULL DEFAULT 72,
   `config_ticket_new_ticket_notification_email` varchar(200) DEFAULT NULL,
   `config_ticket_ai_triage` tinyint(1) NOT NULL DEFAULT 0,
