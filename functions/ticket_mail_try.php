@@ -163,7 +163,7 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     if (!$config_ticket_email_parse_unknown_senders) {
         $steps[] = ['Tickets from unknown senders?', 'Off'];
         return ['steps' => $steps, 'outcome' => ['fa-inbox', 'warning', 'Left in the inbox',
-            'ITFlow leaves it in the mailbox\'s inbox, flagged, and doesn\'t look at it again. Make the sender a contact, add their domain to a client, or turn on Tickets from unknown senders to have email like it taken.']];
+            'ITFlow leaves it in the mailbox\'s inbox, flagged, and doesn\'t look at it again. Make the sender a contact, add their domain to a client, or turn on From unknown senders too, to have email like it taken - and clear the flag on one already there to have it taken as well.']];
     }
     $steps[] = ['Tickets from unknown senders?', 'On'];
     return ['steps' => $steps, 'outcome' => ['fa-plus-circle', 'success', 'A new ticket with no client',

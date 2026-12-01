@@ -34,7 +34,8 @@ function mailIgnoreClean($input) {
     if (filter_var($input, FILTER_VALIDATE_EMAIL) && mb_strlen($input) <= 255) {
         return ['match' => $input, 'kind' => 'address'];
     }
-    if (preg_match('/^(?=.{3,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/', $input)) {
+    // Its last part letters, or an international one as mail servers write it (xn--p1ai)
+    if (preg_match('/^(?=.{3,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/D', $input)) {
         return ['match' => $input, 'kind' => 'domain'];
     }
     return null;
@@ -142,6 +143,7 @@ function mailIgnoreAdd(array $rule, $note, $user_id) {
     }
     mysqli_query($mysqli, "INSERT INTO email_ignored_senders SET ignored_sender_match = '$match_sql', ignored_sender_note = '" . escapeSql(mb_substr(trim((string) $note), 0, 255)) . "',
         ignored_sender_created_by = " . intval($user_id));
+    $id = intval(mysqli_insert_id($mysqli));
     mailIgnoreRules(true);
-    return intval(mysqli_insert_id($mysqli));
+    return $id;
 }
