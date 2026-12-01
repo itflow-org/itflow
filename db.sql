@@ -1786,6 +1786,25 @@ CREATE TABLE `email_queue` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `email_templates`
+--
+
+DROP TABLE IF EXISTS `email_templates`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `email_templates` (
+  `email_template_key` varchar(50) NOT NULL,
+  `email_template_subject` varchar(255) DEFAULT NULL,
+  `email_template_title` varchar(255) DEFAULT NULL,
+  `email_template_intro` text DEFAULT NULL,
+  `email_template_after` text DEFAULT NULL,
+  `email_template_updated_by` int(11) NOT NULL DEFAULT 0,
+  `email_template_updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`email_template_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `email_unprocessed`
 --
 
@@ -4247,6 +4266,7 @@ CREATE TABLE `settings` (
   `config_manager_ticket_category_id` int(11) NOT NULL DEFAULT 0,
   `config_share_max_hours` int(11) NOT NULL DEFAULT 720,
   `config_share_require_protection` tinyint(1) NOT NULL DEFAULT 0,
+  `config_guest_link_days` smallint(5) NOT NULL DEFAULT 90,
   `config_login_alert_failures` int(11) NOT NULL DEFAULT 10,
   `config_api_key_in_address` tinyint(1) NOT NULL DEFAULT 0,
   `config_app_log_retention` int(11) NOT NULL DEFAULT 90,

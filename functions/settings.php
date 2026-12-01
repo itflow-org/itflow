@@ -422,6 +422,8 @@ function settingsFields() {
         'config_login_alert_failures' => ['page' => 'security', 'section' => 'Failed sign-ins', 'label' => 'Tell admins', 'kind' => 'select', 'options' => 'sign_in_alerts', 'words' => 'failed login brute force lockout alert'],
         'config_api_key_in_address' => ['page' => 'security', 'section' => 'API keys', 'label' => 'Take API keys in the address', 'words' => 'api key address url query string api_key header x-api-key access log'] + $on_off,
         'config_share_max_hours' => ['page' => 'security', 'section' => 'Shared links', 'label' => 'Longest a shared link can last', 'kind' => 'select', 'options' => 'share_max', 'words' => 'share link expiry guest'],
+        'config_guest_link_days' => ['page' => 'security', 'section' => 'Links in emails', 'label' => 'Links stop working', 'kind' => 'select', 'options' => GUEST_LINK_DAYS_CHOICES,
+            'words' => 'guest link url key expire expiry old email ticket invoice quote public link stop working days'],
         'config_share_require_protection' => ['page' => 'security', 'section' => 'Shared links', 'label' => 'Shared passwords need a passphrase or code', 'words' => 'share passphrase code protect'] + $on_off,
 
         // Client portal

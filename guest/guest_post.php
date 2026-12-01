@@ -227,6 +227,10 @@ if (isset($_GET['export_quote_pdf'])) {
         http_response_code(404);
         exit('That quote is not available.');
     }
+    if (guestLinkExpired('quote', $quote['quote_id'])) {
+        http_response_code(410);
+        exit('This quote link has expired.');
+    }
 
     billingPdfSend(billingPdf('quote', $quote));
 
@@ -239,6 +243,10 @@ if (isset($_GET['export_invoice_pdf'])) {
     if (!$invoice || (string) $invoice['invoice_url_key'] === '' || !hash_equals((string) $invoice['invoice_url_key'], (string) ($_GET['url_key'] ?? ''))) {
         http_response_code(404);
         exit('That invoice is not available.');
+    }
+    if (guestLinkExpired('invoice', $invoice['invoice_id'])) {
+        http_response_code(410);
+        exit('This invoice link has expired.');
     }
 
     billingPdfSend(billingPdf('invoice', $invoice));
@@ -253,7 +261,7 @@ if (isset($_POST['guest_quote_upload_file'])) {
     // Select only the necessary fields
     $sql = mysqli_query($mysqli, "SELECT quote_id FROM quotes WHERE quote_id = $quote_id AND quote_url_key = '$url_key'");
 
-    if (mysqli_num_rows($sql) == 1) {
+    if (mysqli_num_rows($sql) == 1 && !guestLinkExpired('quote', $quote_id)) {
 
         // Each PDF to the client's Client Uploads and onto the quote - functions/billing.php, shared with the client portal
         if (!empty($_FILES['file'])) {

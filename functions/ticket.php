@@ -357,10 +357,19 @@ function ticketEmailUrl(array $row) {
  * on, so it is compared here, whole and case for case: MySQL's = would let
  * another case or trailing spaces match.
  */
-function ticketByGuestKey($ticket_id, $url_key) {
+function ticketByGuestKey($ticket_id, $url_key, &$expired = null) {
+    $expired = false;
     $row = ticketRow($ticket_id);
     $key = (string) ($row['ticket_url_key'] ?? '');
-    return $row && $key !== '' && is_string($url_key) && hash_equals($key, $url_key) ? $row : null;
+    if (!$row || $key === '' || !is_string($url_key) || !hash_equals($key, $url_key)) {
+        return null;
+    }
+    // Closed long enough ago, the link has stopped working (functions/guest_link.php) - $expired says so
+    if (guestLinkExpired('ticket', $row['ticket_id'])) {
+        $expired = true;
+        return null;
+    }
+    return $row;
 }
 
 /**
@@ -701,6 +710,25 @@ function ticketEmailContent(array $row, $kind, array $opts = []) {
         $email['summary'] = $summary;
         $email['history'] = ticketEmailHistory($row, ['request' => false, 'label' => 'Replies so far']);
     }
+
+    // Your own wording for it, where you changed it (functions/email_template.php) - to someone who isn't a contact, never
+    // their subject; Resolve - no response's message is its opening
+    $template = [
+        'created' => ['agent' => 'ticket_created', 'email' => 'ticket_created_email', 'scheduled' => 'ticket_created_scheduled'][(string) ($opts['how'] ?? 'agent')] ?? '',
+        'reply' => 'ticket_reply', 'client_reply' => 'ticket_client_reply', 'resolved' => 'ticket_resolved', 'closed' => 'ticket_closed', 'cc' => 'ticket_cc',
+        'scheduled' => !empty($opts['cancelled']) ? 'ticket_schedule_cancelled' : 'ticket_scheduled',
+    ][$kind] ?? '';
+    if ($template !== '' && emailTemplateReady()) {
+        $hours = intval($config_ticket_autoclose_hours);
+        $stranger = $kind === 'created' && !empty($opts['stranger']);
+        $values = emailTemplateValues($stranger ? ['ticket_subject' => ''] + $row : $row, [
+            'By' => $by,
+            'Closes After' => $hours > 0 ? ($hours % 24 === 0 ? ($hours / 24) . ' day' . ($hours === 24 ? '' : 's') : "$hours hours") : '',
+            'When' => (string) ($opts['when'] ?? ''),
+            'Where' => !empty($row['ticket_onsite']) ? (trim((string) ($opts['where'] ?? '')) !== '' ? (string) $opts['where'] : 'Onsite') : 'Remote',
+        ]);
+        $email = emailTemplateApply($template, $email, $values, array_merge($stranger ? ['subject'] : [], !empty($opts['no_response']) ? ['intro'] : []));
+    }
     return ticketEmailPreview($email);
 }
 
@@ -794,7 +822,9 @@ function ticketMailSend($ticket_id, array $email, array $opts = []) {
         return (($b['group'] ?? '') === 'contact') <=> (($a['group'] ?? '') === 'contact');
     });
     $to_contact = ($recipients[0]['group'] ?? '') === 'contact';
-    return count(emailQueue($recipients, (string) ($opts['subject'] ?? ticketEmailSubject($row)), $email, ['from' => ticketEmailFrom(), 'attachments' => $opts['attachments'] ?? [], 'cal_str' => $opts['cal_str'] ?? '',
+    // Your own subject for it, when you changed it (emailTemplateSubject(), functions/email_template.php) - a fixed one ($opts) first
+    $templated = emailTemplateSubject($row, $email, ticketEmailSubject($row));
+    return count(emailQueue($recipients, (string) ($opts['subject'] ?? $templated), $email, ['from' => ticketEmailFrom(), 'attachments' => $opts['attachments'] ?? [], 'cal_str' => $opts['cal_str'] ?? '',
         'ticket_reply_id' => intval($opts['ticket_reply_id'] ?? 0), 'ticket_id' => $ticket_id,
         'together' => ticketMailSettings()['copy'],
         'together_footnote' => $to_contact
@@ -862,10 +892,7 @@ function ticketMailColleaguesNew($ticket_id) {
     $sent = 0;
     foreach (ticketColleagueRecipients($ticket_id, 'created') as $email => $colleague) {
         $url = $colleague['portal'] ? "https://$config_base_url/client/ticket.php?id=$ticket_id" : ticketEmailUrl($ticket);
-        $sent += count(emailQueue([[
-            'email' => $email, 'name' => $colleague['name'],
-            'footnote' => "You get this because you asked to hear about new tickets at " . $colleague['client_name'] . ($colleague['portal'] ? ' - change that under Your account in the client portal.' : '.'),
-        ]], ticketEmailSubject($ticket), [
+        $content = [
             'kind' => 'New ticket', 'tone' => 'primary', 'preview' => ($echo ? preg_replace('/\s+/', ' ', emailPlainText($ticket['ticket_details'], 140)) : '') ?: "$reference - " . $ticket['ticket_subject'],
             'title' => "New ticket at " . $colleague['client_name'],
             'intro' => ["$raised_by raised a ticket at " . $colleague['client_name'] . '.'],
@@ -874,7 +901,16 @@ function ticketMailColleaguesNew($ticket_id) {
             'button' => ['label' => $colleague['portal'] ? 'View it in the portal' : 'View the ticket', 'url' => $url],
             'contact' => ticketEmailContactLine(),
             'office' => officeTicketFoot($ticket),
-        ], ['from' => ticketEmailFrom(), 'ticket_id' => $ticket_id, 'thread' => $ticket_id, 'auto' => 'generated']));
+        ];
+        // Your own wording for it, where you changed it (functions/email_template.php)
+        if (emailTemplateReady()) {
+            $content = emailTemplateApply('ticket_colleague_new', $content, emailTemplateValues($ticket, ['Raised By' => $raised_by]));
+        }
+        $subject = emailTemplateSubject($ticket, $content, ticketEmailSubject($ticket));
+        $sent += count(emailQueue([[
+            'email' => $email, 'name' => $colleague['name'],
+            'footnote' => "You get this because you asked to hear about new tickets at " . $colleague['client_name'] . ($colleague['portal'] ? ' - change that under Your account in the client portal.' : '.'),
+        ]], $subject, $content, ['from' => ticketEmailFrom(), 'ticket_id' => $ticket_id, 'thread' => $ticket_id, 'auto' => 'generated']));
     }
     return $sent;
 }
@@ -1059,9 +1095,11 @@ function ticketMailCcsAdded($ticket_id, array $emails, $by) {
         return 0;
     }
     $company_name = (string) (billingCompany()['company_name'] ?? 'us');
+    $email = ticketEmailContent($row, 'cc', ['by' => (string) $by]);
+    $subject = emailTemplateSubject($row, $email, ticketEmailSubject($row));
     return count(emailQueue(array_map(function ($cc_email) use ($row, $company_name) {
         return ['email' => $cc_email, 'greet' => '', 'footnote' => "You get this because you are copied in on ticket " . ticketReference($row) . " - ask $company_name if you would like to stop."];
-    }, $emails), ticketEmailSubject($row), ticketEmailContent($row, 'cc', ['by' => (string) $by]), ['from' => ticketEmailFrom(), 'thread' => intval($row['ticket_id'])]));
+    }, $emails), $subject, $email, ['from' => ticketEmailFrom(), 'thread' => intval($row['ticket_id'])]));
 }
 
 /* ------------------------------------------------------------ Emails about a ticket, to agents */
@@ -1365,7 +1403,7 @@ function ticketMailTaskApproval($approval_id, $by) {
                 'footnote' => $type === 'any' ? "You get this as the contact on ticket $reference." : "You get this as a $type contact for " . $row['client_name'] . "."];
         }
     }
-    return count(emailQueue($recipients, "Ticket task approval required - [$reference] - " . $row['ticket_subject'], [
+    $email = [
         'marker' => true, 'kind' => 'Approval needed', 'tone' => 'warning', 'preview' => "$by needs your approval - " . $approval['task_name'],
         'title' => 'Your approval is needed',
         'intro' => ["$by needs your approval for a task on ticket $reference before the work goes ahead."],
@@ -1374,7 +1412,13 @@ function ticketMailTaskApproval($approval_id, $by) {
         'after' => ['Want to know more first? Just reply to this email.'],
         'contact' => ticketEmailContactLine(),
         'office' => officeTicketFoot($row),
-    ], ['from' => ticketEmailFrom(), 'sensitive' => true]));
+    ];
+    // Your own wording for the client's, where you changed it (functions/email_template.php)
+    if ($approval['approval_scope'] === 'client' && emailTemplateReady()) {
+        $email = emailTemplateApply('ticket_approval', $email, emailTemplateValues($row, ['By' => $by, 'Task' => (string) $approval['task_name']]));
+    }
+    $subject = emailTemplateSubject($row, $email, "Ticket task approval required - [$reference] - " . $row['ticket_subject']);
+    return count(emailQueue($recipients, $subject, $email, ['from' => ticketEmailFrom(), 'sensitive' => true]));
 }
 
 /*
@@ -1390,14 +1434,21 @@ function ticketMailClosedReply($ticket_id, $from_email, $answering = '') {
         return 0;
     }
     $support = ticketEmailFrom()['email'];
-    return count(emailQueue([['email' => (string) $from_email, 'greet' => '', 'footnote' => 'You get this because you replied to a closed ticket.']], ticketEmailSubject($closed), [
+    $email = [
         'kind' => 'Ticket closed', 'tone' => 'warning', 'preview' => 'That ticket is closed, so nobody will act on your reply - raise a new ticket instead',
         'title' => 'That ticket is closed',
         'intro' => ["You replied to ticket " . ticketReference($closed) . " - \"" . $closed['ticket_subject'] . "\" - which is closed. Your reply is kept with it, but the ticket isn't reopened, so nobody will act on it.", "To raise a new ticket, send a new email to $support."],
         'button' => ['label' => 'Email us', 'url' => "mailto:$support"],
         'contact' => ticketEmailContactLine(),
         'office' => officeTicketFoot($closed),
-    ], ['from' => ticketEmailFrom(), 'thread' => intval($closed['ticket_id']), 'answering' => (string) $answering, 'auto' => 'replied']));
+    ];
+    // Your own wording for it, where you changed it (functions/email_template.php)
+    if (emailTemplateReady()) {
+        $email = emailTemplateApply('ticket_closed_reply', $email, emailTemplateValues($closed, ['Support Email' => $support]));
+    }
+    $subject = emailTemplateSubject($closed, $email, ticketEmailSubject($closed));
+    return count(emailQueue([['email' => (string) $from_email, 'greet' => '', 'footnote' => 'You get this because you replied to a closed ticket.']], $subject, $email,
+        ['from' => ticketEmailFrom(), 'thread' => intval($closed['ticket_id']), 'answering' => (string) $answering, 'auto' => 'replied']));
 }
 
 /*

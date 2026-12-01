@@ -48,7 +48,7 @@ $brand_html = $company['logo_url'] !== ''
     : '<span class="itflow-brand-mark itflow-brand-mark-initials" aria-hidden="true">' . escapeHtml(clientInitials('', $session_company_name)) . '</span>'
         . '<span class="itflow-portal-brand-name">' . escapeHtml($session_company_name) . '</span>';
 
-$found = ticketByGuestKey($_GET['ticket_id'] ?? 0, $_GET['url_key'] ?? '');
+$found = ticketByGuestKey($_GET['ticket_id'] ?? 0, $_GET['url_key'] ?? '', $link_expired);
 $ticket_id = $found ? intval($found['ticket_id']) : 0;
 
 $ticket = $ticket_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT " . portalTicketColumnsSql() . ", tickets.ticket_details, tickets.ticket_feedback, tickets.ticket_url_key,
@@ -63,6 +63,16 @@ $ticket = $ticket_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT " . port
     LEFT JOIN assets ON asset_id = tickets.ticket_asset_id AND asset_client_id = tickets.ticket_client_id
     LEFT JOIN locations ON location_id = IF(tickets.ticket_location_id > 0, tickets.ticket_location_id, contacts.contact_location_id) AND location_client_id = tickets.ticket_client_id
     WHERE tickets.ticket_id = $ticket_id LIMIT 1")) : null;
+
+if (!$ticket && $link_expired) {
+    // Closed long enough ago - its link has stopped working (functions/guest_link.php)
+    ?>
+    <div class="d-flex align-items-center py-3"><span class="itflow-portal-brand"><?= $brand_html ?></span></div>
+    <section class="itflow-portal-panel my-4"><?= guestLinkExpiredHtml('ticket') ?></section>
+    <?php
+    require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/footer.php';
+    exit;
+}
 
 if (!$ticket) {
     ?>

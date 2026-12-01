@@ -4,8 +4,9 @@
  * Admin > Settings > Security (admin/settings_security.php):
  * edit_security_settings saves the sign-in page's message and login key, how
  * long a browser is remembered, whether passkeys sign people in, when admins
- * hear of failed sign-ins, whether the API takes a key in the address, and
- * shared links. A login key required with none set - which would leave
+ * hear of failed sign-ins, whether the API takes a key in the address,
+ * shared links, and how long the links in emails work once a ticket, invoice
+ * or quote is done. A login key required with none set - which would leave
  * agents no way in but the database - is refused, as is a key that couldn't
  * be typed into an address, or a time out of range. Nothing is saved then.
  * A choice not offered settles to the usual one.
@@ -20,7 +21,9 @@ if (isset($_POST['edit_security_settings'])) {
     $before = settingsCurrent(array_merge(['config_login_message', 'config_login_key_required', 'config_login_key_secret', 'config_login_remember_me_expire',
         'config_login_alert_failures', 'config_api_key_in_address', 'config_share_max_hours', 'config_share_require_protection'],
         // Passkeys, once the database has them (functions/passkey.php)
-        passkeysReady() ? ['config_login_passkeys'] : []));
+        passkeysReady() ? ['config_login_passkeys'] : [],
+        // How long a done ticket's, invoice's or quote's link works (functions/guest_link.php)
+        guestLinkReady() ? ['config_guest_link_days'] : []));
 
     // What was sent, and what is saved for anything that wasn't - a switch not sent is off
     $in = $_POST + array_map(function ($value) { return (string) $value; }, $before);
@@ -37,6 +40,9 @@ if (isset($_POST['edit_security_settings'])) {
     ];
     if (array_key_exists('config_login_passkeys', $before)) {
         $after['config_login_passkeys'] = empty($_POST['config_login_passkeys']) ? 0 : 1;
+    }
+    if (array_key_exists('config_guest_link_days', $before)) {
+        $after['config_guest_link_days'] = intval($in['config_guest_link_days']);
     }
 
     $errors = [];
@@ -55,6 +61,9 @@ if (isset($_POST['edit_security_settings'])) {
     }
     if (!isset(shareMaxOptions()[$after['config_share_max_hours']])) {
         $after['config_share_max_hours'] = 720;
+    }
+    if (isset($after['config_guest_link_days']) && !isset(GUEST_LINK_DAYS_CHOICES[$after['config_guest_link_days']])) {
+        $after['config_guest_link_days'] = GUEST_LINK_DAYS_DEFAULT;
     }
     if ($errors) {
         settingsRefuse('security', $errors);

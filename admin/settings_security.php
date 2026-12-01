@@ -69,6 +69,13 @@ echo settingsPageStart('security');
                 <?= settingsSwitch('config_share_require_protection', $config_share_require_protection, ['help' => 'A shared password or secure note opens only with a passphrase the agent gives, or a code emailed to the person it is for.']) ?>
             <?= settingsSectionEnd() ?>
 
+            <?php if (guestLinkReady()) { ?>
+                <?= settingsSectionStart('guest-links', 'Links in emails', 'The link in an email about a ticket, an invoice or a quote opens it without signing in - for anyone the email reaches, forwarded or kept for years. Once it is done, the link can stop working.') ?>
+                    <?= settingsSelect('config_guest_link_days', guestLinkDays(), GUEST_LINK_DAYS_CHOICES, ['icon' => 'fa-link',
+                        'help' => 'This long after a ticket is closed, an invoice paid in full, or a quote accepted, declined, invoiced or run out. Open tickets, unpaid invoices and quotes still waiting always work, a ticket reopened works again, and emailing an invoice or quote again counts from then. The client portal always shows them.']) ?>
+                <?= settingsSectionEnd() ?>
+            <?php } ?>
+
             <?= settingsSaveBar('edit_security_settings') ?>
         </div>
     </div>

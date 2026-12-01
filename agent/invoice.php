@@ -75,6 +75,8 @@ $billed_trips = $can_see_expenses ? tripsOnInvoice($invoice_id) : [];
 $unbilled_trips = $can_bill_expenses ? count(tripUnbilled($client_id)) : 0;
 $can_unbill_trips = $can_edit && tripCanUnbill($status);
 $guest_url = billingGuestUrl('invoice', $invoice);
+// Done long enough ago, its link no longer opens it - emailing it again does (functions/guest_link.php)
+$guest_expired = guestLinkExpired('invoice', $invoice['invoice_id']);
 // Hardware sold on it, and how much of it is on the client's assets (functions/products.php)
 $can_see_assets = lookupUserPermission('module_support') >= 1;
 $hardware = $can_see_assets ? productInvoiceHardware($invoice_id) : [];
@@ -237,8 +239,8 @@ echo agentBannersHtml($client_id);
                         <i class="fas fa-fw fa-box-open text-secondary me-2"></i>Packing Slip
                     </a>
                     <div class="dropdown-divider"></div>
-                    <a class="dropdown-item clipboardjs" href="#" data-clipboard-text="<?= escapeHtml($guest_url) ?>">
-                        <i class="fas fa-fw fa-link text-secondary me-2"></i>Copy Client Link
+                    <a class="dropdown-item clipboardjs" href="#" data-clipboard-text="<?= escapeHtml($guest_url) ?>"<?= $guest_expired ? ' title="It was paid more than ' . guestLinkDays() . ' days ago, so the link has expired - emailing it again makes it work" data-guest-link-expired' : '' ?>>
+                        <i class="fas fa-fw fa-link text-secondary me-2"></i>Copy Client Link<?php if ($guest_expired) { ?> <span class="badge text-bg-secondary ms-1">Expired</span><?php } ?>
                     </a>
                     <a class="dropdown-item" href="<?= escapeHtml($guest_url) ?>" target="_blank" rel="noopener">
                         <i class="fas fa-fw fa-external-link-alt text-secondary me-2"></i>View as Client

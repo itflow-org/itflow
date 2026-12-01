@@ -19,6 +19,13 @@ if (!$invoice || (string) $invoice['invoice_url_key'] === '' || !hash_equals((st
     exit();
 }
 
+// Paid long enough ago - its link has stopped working (functions/guest_link.php)
+if (guestLinkExpired('invoice', $invoice['invoice_id'])) {
+    echo guestLinkExpiredHtml('invoice');
+    require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/footer.php';
+    exit();
+}
+
 $invoice_id = intval($invoice['invoice_id']);
 $client_id = intval($invoice['client_id']);
 $number = billingNumber('invoice', $invoice);

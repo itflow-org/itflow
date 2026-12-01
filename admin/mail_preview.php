@@ -46,5 +46,8 @@ echo json_encode([
     'also' => array_values(array_unique($others)),
     'calendar' => !empty($email['cal_str']),
     'html' => $email['html'] ?? '',
+    // Its wording can be changed - one of the emails about a ticket to clients (functions/email_template.php)
+    'template' => isset(EMAIL_TEMPLATES[(string) ($_GET['email'] ?? '')]) && emailTemplateReady(),
+    'edited' => emailTemplateEdited((string) ($_GET['email'] ?? '')),
     'error' => $email ? '' : ($preview['error'] !== '' ? 'It could not be made: ' . $preview['error'] : 'Nothing would be sent with the sample records.'),
 ]);

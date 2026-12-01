@@ -150,6 +150,8 @@ require_once __DIR__ . '/functions/mail_queue.php';
 require_once __DIR__ . '/functions/mail_secret.php';
 require_once __DIR__ . '/functions/mail_unprocessed.php';
 require_once __DIR__ . '/functions/ticket_reply_send.php';
+require_once __DIR__ . '/functions/guest_link.php';
+require_once __DIR__ . '/functions/email_template.php';
 require_once __DIR__ . '/functions/mail_graph.php';
 require_once __DIR__ . '/functions/purchase_orders.php';
 require_once __DIR__ . '/functions/kb.php';

@@ -20,6 +20,13 @@ if (!$quote || (string) $quote['quote_url_key'] === '' || !hash_equals((string) 
     exit();
 }
 
+// Answered, or ran out, long enough ago - its link has stopped working (functions/guest_link.php)
+if (guestLinkExpired('quote', $quote['quote_id'])) {
+    echo guestLinkExpiredHtml('quote');
+    require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/footer.php';
+    exit();
+}
+
 $quote_id = intval($quote['quote_id']);
 $number = billingNumber('quote', $quote);
 $status = (string) $quote['quote_status'];
