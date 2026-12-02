@@ -13,6 +13,9 @@
  *   - it can't sign in to ITFlow in a browser (login.php; includes/load_user_session.php ends a
  *     session it already had)
  *   - Admin > Users lists it in a section of its own; Roles and API Keys show it as before
+ *   - it takes no seat on the agent user limit (getActiveAgentUserCount(), functions/app.php), so
+ *     one can be added, enabled or restored when every seat is taken - but turning one back into
+ *     an agent who signs in takes a seat (serviceAccountLeavingNeedsSeat())
  */
 
 /** Whether the 3.8.1 update has run. */
@@ -68,4 +71,20 @@ function serviceAccountSave($user_id, array $post) {
     }
     mysqli_query($mysqli, "UPDATE users SET user_service_account = " . ($want ? 1 : 0) . " WHERE user_id = $user_id AND user_type = 1");
     return $want ? 'now an API / service account' : 'no longer an API / service account';
+}
+
+/*
+ * Would the Edit user window's $post turn $row - an active API / service account - into an agent who
+ * signs in when every seat is taken? Then it waits for a free seat, or marking someone an API account
+ * for a moment would be a way past the limit. A disabled or archived one takes no seat until it is
+ * enabled or restored, and that checks then.
+ */
+function serviceAccountLeavingNeedsSeat(array $row, array $post) {
+    if (!serviceAccountsReady() || !isset($post['service_account_present']) || !empty($post['service_account'])) {
+        return false;
+    }
+    if (intval($row['user_status'] ?? 0) !== 1 || !empty($row['user_archived_at']) || !serviceAccountIs($row['user_id'] ?? 0)) {
+        return false;
+    }
+    return agentUserLimitReached();
 }

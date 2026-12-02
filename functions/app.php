@@ -1101,7 +1101,9 @@ function getProductsForAutocomplete($mysqli, $client_id = 0): string
  * An active agent is user_type 1, enabled and not archived. Disabled and archived
  * users do not use a seat. An invite waiting and in date does
  * (userInvitesHoldingSeats(), functions/user_invite.php) - it is a seat promised.
- * The manager's support user doesn't: it is the manager's, not one of theirs.
+ * The manager's support user doesn't: it is the manager's, not one of theirs. Nor does an API /
+ * service account (functions/service_account.php): it can't sign in, so nobody uses ITFlow as it -
+ * it is an integration's login for its API keys.
  */
 function getAgentUserLimit(): int
 {
@@ -1122,7 +1124,7 @@ function getActiveAgentUserCount(): int
     $support_user_id = managedSupportUserId();
 
     $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(user_id) FROM users WHERE user_type = 1 AND user_status = 1 AND user_archived_at IS NULL"
-        . ($support_user_id ? " AND user_id <> $support_user_id" : '')));
+        . serviceAccountsOutSql() . ($support_user_id ? " AND user_id <> $support_user_id" : '')));
 
     return intval($row[0]);
 }
