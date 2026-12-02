@@ -19,6 +19,8 @@
  *      ticket was given (ticketMailSubjectTicket()) - a reply on that ticket,
  *      as whoever sent it is to the ticket (its contact or another of the
  *      client's, an agent, a CC, or a stranger), or a closed one turned away;
+ *   -  a client's email an agent forwarded is read as from the client it forwards (ticketMailForwarded()) - only
+ *      said here, where there is no email to read;
  *   3. a subject almost the same as an open ticket of the sender's client from
  *      the last 7 days - a reply on that ticket from its contact or a CC, and
  *      from anyone else at the client a new ticket linked to it as related;
@@ -112,6 +114,12 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     $steps[] = ['A ticket number in the subject?', preg_match('/\[[^\[\]\s]{0,40}\d\]/', $subject)
         ? 'No - there is no ticket with the number in brackets, so it carries on'
         : 'No - it would be [' . $config_ticket_prefix . '123] somewhere in it'];
+
+    // An agent's: a client's email they forward is read as from the client - said, as there is no email here to read
+    if ($forward_agent = ticketMailForwardAgent($from_email)) {
+        $steps[] = ['From one of your agents?', 'Yes - ' . $forward_agent['user_name'] . '. A client\'s email they forward to the mailbox is read as from the client: its sender, subject and text go the steps below,'
+            . ' and what ' . $forward_agent['user_name'] . ' wrote above it is their internal note on the ticket. One from someone who isn\'t a client\'s is a ticket with no client even when tickets from unknown senders are off, and they aren\'t answered or copied in. Anything else from them goes on as from them'];
+    }
 
     // The sender: a contact - at the client whose domain it is, when they are one at more than one - or the client whose domain it is
     $picked = ticketMailSenderContact($from_email, $domain);
