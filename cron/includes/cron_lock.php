@@ -37,6 +37,32 @@
  * itself early - that would take the rest of the cycle down with it. cronJobStop() is
  * the replacement: it exits when the script was run directly and unwinds back to the
  * dispatcher when it wasn't.
+ *
+ * RUNS OUTSIDE THE DISPATCHER
+ *
+ * Before 26.08 each job had a crontab line of its own, and an install that kept one - the
+ * install script wrote them to /etc/cron.d/itflow - runs that job twice a minute: once on
+ * its own, once by cron.php. The run on its own held the lock, so the dispatcher passed the
+ * job by, its row never changed, Maintenance > Cron showed it last running days ago and
+ * Cron Watch said it had fallen behind - while its work got done, and its Off switch was
+ * ignored. So now:
+ *   - the dispatcher touches a heartbeat file each cycle (cronLockDispatchBeat()), and a run
+ *     on its own with no terminal - cron, a timer - while it is fresh steps aside: cron.php
+ *     runs the job, on its schedule. It leaves a mark (cronLockOutsideFile()) the dispatcher
+ *     records on the job's row, and Maintenance > Cron and Cron Watch say so. An install
+ *     with only its old lines and no cron.php line runs them as before, and a job run by
+ *     hand from a terminal always runs.
+ *   - a run on its own writes "direct" into its lock file, so a dispatcher that finds the
+ *     lock taken can tell who has it.
+ *
+ * RUN AS ROOT
+ *
+ * A run as root left its lock files, and whatever else it wrote, owned by root. The web
+ * server's user can't open a lock file root made in /tmp, and every later run of that job
+ * - and, before 26.12.5, the whole cycle behind it - stopped there until the server was
+ * restarted. Started as root, cron now becomes the user that owns ITFlow's files first
+ * (cronLockRunAsOwner()); and a lock file that can't be opened fails that one job, saying
+ * which file to delete (cronLockAcquire()'s null).
  */
 
 /*
@@ -66,20 +92,31 @@ function cronJobStop(string $message = '', int $exit_code = 0): void
 }
 
 /*
- * Take the single-run lock for a cron script. $script_path must be the script's own
- * __FILE__ (or the same resolved path when the dispatcher takes it on the job's behalf),
- * because that path is what the lock is named after.
- *
- * Returns the open handle on success, or false when another run holds the lock. The
- * handle must stay open for as long as the lock is wanted - closing it releases the lock.
+ * A cron script's lock file. $script_path must be the script's own __FILE__ (or the same
+ * resolved path when the dispatcher takes it on the job's behalf), because that path is
+ * what the lock is named after.
  */
-function cronLockAcquire(string $script_path)
+function cronLockFile(string $script_path): string
 {
-    $lock_file = sys_get_temp_dir() . '/itflow_cron_' . md5($script_path) . '.lock';
+    return sys_get_temp_dir() . '/itflow_cron_' . md5($script_path) . '.lock';
+}
 
-    $lock_handle = fopen($lock_file, 'c');
+/*
+ * Take the single-run lock for a cron script. Returns the open handle on success, false
+ * when another run holds the lock, or null when the lock file can't be opened at all - one
+ * another user made, usually root (cronLockFileProblem() says what to do). The handle must
+ * stay open for as long as the lock is wanted - closing it releases the lock.
+ *
+ * $stamp is written into the file while the lock is held: "direct" for a run on its own,
+ * '' for the dispatcher - so whoever finds the lock taken can tell who has it.
+ */
+function cronLockAcquire(string $script_path, string $stamp = '')
+{
+    $lock_file = cronLockFile($script_path);
+
+    $lock_handle = @fopen($lock_file, 'c');
     if ($lock_handle === false) {
-        die("Cannot open the cron lock file at $lock_file - check permissions and open_basedir.\n");
+        return null;
     }
 
     if (!flock($lock_handle, LOCK_EX | LOCK_NB)) {
@@ -88,8 +125,87 @@ function cronLockAcquire(string $script_path)
         return false;
     }
 
+    // Ours now - say whose, for anyone who finds it taken (a stamp left by a run before goes)
+    @ftruncate($lock_handle, 0);
+    if ($stamp !== '') {
+        @fwrite($lock_handle, $stamp);
+        @fflush($lock_handle);
+    }
+
     return $lock_handle;
 }
+
+/* Who holds a lock found taken: 'direct' (unattended), 'terminal' (run by hand) or '' (the dispatcher, or unknown). */
+function cronLockHolder(string $script_path): string
+{
+    $stamp = trim((string) @file_get_contents(cronLockFile($script_path), false, null, 0, 100));
+    return in_array($stamp, ['direct', 'terminal'], true) ? $stamp : '';
+}
+
+/* Why a lock file can't be opened, and what to do about it - for the job's error. */
+function cronLockFileProblem(string $script_path): string
+{
+    $lock_file = cronLockFile($script_path);
+    $owner = @fileowner($lock_file);
+    $name = $owner !== false && function_exists('posix_getpwuid') ? (posix_getpwuid($owner)['name'] ?? "user $owner") : '';
+    if ($owner === false) {
+        return "Can't make its lock file, $lock_file - check that the temp folder can be written to, and open_basedir.";
+    }
+    return "Can't open its lock file, $lock_file" . ($name !== '' ? " - it belongs to $name, from a run as that user" : '')
+        . ". Delete it - it's only a lock: sudo rm $lock_file - or restart the server. Cron runs as the user that owns ITFlow's files from now on.";
+}
+
+/* The heartbeat the dispatcher touches each cycle, for runs on their own to find (one per install). */
+function cronLockDispatchBeat(): string
+{
+    return sys_get_temp_dir() . '/itflow_cron_dispatch_' . md5(dirname(__DIR__, 2)) . '.beat';
+}
+
+/* The mark a run on its own leaves when it steps aside or holds the lock - its mtime is when. */
+function cronLockOutsideFile(string $script_path): string
+{
+    return sys_get_temp_dir() . '/itflow_cron_' . md5($script_path) . '.outside';
+}
+
+/* Whether a person started this - a terminal on its input. Cron, timers and scripts have none. */
+function cronLockAttended(): bool
+{
+    return defined('STDIN') && function_exists('stream_isatty') && @stream_isatty(STDIN);
+}
+
+/*
+ * Started as root on an install whose files are another user's: become that user, so nothing
+ * this run makes - lock files, uploads, backups, git's own files - ends up root's, where the
+ * web server and the next run can't use it. Root's own install (files owned by root) runs as
+ * root, as before. An owner with no account here - a container's bind mount, say - is taken
+ * with the files' group. If it can't be done, or there are no posix functions to do it with,
+ * the run carries on as root, as it did before 26.12.5, and says so: stopping cron there would
+ * be worse than the files it leaves.
+ */
+function cronLockRunAsOwner(): void
+{
+    if (!function_exists('posix_geteuid') || posix_geteuid() !== 0) {
+        return;
+    }
+    $owner = @fileowner(dirname(__DIR__) . '/cron.php');
+    if ($owner === false || $owner === 0) {
+        return;
+    }
+    $user = posix_getpwuid($owner) ?: null;
+    $group = $user ? intval($user['gid']) : @filegroup(dirname(__DIR__) . '/cron.php');
+    $name = $user['name'] ?? "user $owner";
+    $switched = $group !== false
+        && (!$user || @posix_initgroups($user['name'], $group))
+        && @posix_setgid($group)
+        && @posix_setuid($owner)
+        && posix_geteuid() === $owner;
+    if (!$switched) {
+        fwrite(STDERR, "Cron was started as root and couldn't become $name, the user that owns ITFlow's files, so it runs as root - run it as that user: sudo -u $name php " . ($_SERVER['argv'][0] ?? 'cron/cron.php') . "\n");
+    }
+}
+
+// First, before anything here can make a file
+cronLockRunAsOwner();
 
 /*
  * Release a lock taken by cronLockAcquire(). Only the dispatcher needs this - a direct run
@@ -111,7 +227,22 @@ if (!defined('ITFLOW_CRON_DISPATCHER')) {
         die("Cron scripts must set \$cron_lock_script = __FILE__ before requiring cron/includes/cron_lock.php.\n");
     }
 
-    $cron_lock_handle = cronLockAcquire($cron_lock_script);
+    $cron_lock_attended = cronLockAttended();
+
+    // Unattended - a crontab line from before 26.08, say - while cron.php is running: cron.php runs this
+    // job on its schedule, so this run steps aside, and leaves a mark for Maintenance > Cron to say so
+    $cron_lock_beat = @filemtime(cronLockDispatchBeat());
+    if (!$cron_lock_attended && $cron_lock_beat && time() - $cron_lock_beat < 180) {
+        @touch(cronLockOutsideFile($cron_lock_script));
+        exit(0);
+    }
+
+    $cron_lock_handle = cronLockAcquire($cron_lock_script, $cron_lock_attended ? 'terminal' : 'direct');
+
+    if ($cron_lock_handle === null) {
+        echo cronLockFileProblem($cron_lock_script) . "\n";
+        exit(1);
+    }
 
     if ($cron_lock_handle === false) {
         // Exit silently. On a per-minute schedule, finding a previous run still going is

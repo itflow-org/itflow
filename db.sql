@@ -1449,6 +1449,7 @@ CREATE TABLE `cron_jobs` (
   `cron_job_last_status` varchar(200) DEFAULT NULL,
   `cron_job_last_error` text DEFAULT NULL,
   `cron_job_last_error_at` datetime DEFAULT NULL,
+  `cron_job_outside_at` datetime DEFAULT NULL,
   PRIMARY KEY (`cron_job_id`),
   UNIQUE KEY `cron_job_name` (`cron_job_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;

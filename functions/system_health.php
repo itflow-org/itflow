@@ -216,6 +216,11 @@ function healthJobChecks() {
     } else {
         $items[] = healthItem('Cron', 'ok', 'Last ran ' . healthAgo($heard));
     }
+    // Old crontab lines that run job scripts on their own, besides cron.php (functions/cron_health.php)
+    $stray = function_exists('cronStrayLines') ? cronStrayLines() : [];
+    if ($stray) {
+        $items[] = healthItem('Old cron lines', 'warning', count($stray) . ' still there', escapeHtml(cronStrayText($stray)), 'cron.php', 'Maintenance > Cron');
+    }
     if (empty($settings['config_enable_cron'])) {
         $items[] = healthItem('Cron switch', 'danger', 'Off', 'Every job stops itself while it is off. Turn it on, unless this is a copy that mustn\'t email clients or charge cards.', 'cron.php', 'Maintenance > Cron');
     }

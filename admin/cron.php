@@ -65,7 +65,7 @@ $tidy_reason = function ($reason) {
 $job_rows = [];
 $sql = mysqli_query($mysqli, "SELECT cron_job_daily_at, cron_job_enabled, cron_job_id, cron_job_interval_minutes,
     cron_job_last_duration, cron_job_last_error, cron_job_last_error_at, cron_job_last_run_at, cron_job_last_status,
-    cron_job_name, cron_job_run_now, cron_job_schedule FROM cron_jobs");
+    cron_job_name, cron_job_run_now, cron_job_schedule" . (cronOutsideReady() ? ', cron_job_outside_at' : '') . " FROM cron_jobs");
 while ($job_row = mysqli_fetch_assoc($sql)) {
     $job_rows[$job_row['cron_job_name']] = $job_row;
 }
@@ -100,6 +100,8 @@ foreach (cronJobRegistry() as $position => $entry) {
         'last_error_at' => $job_row['cron_job_last_error_at'] ?? null,
         'reason' => '',
         'not_in_use' => cronJobNotInUse($entry),
+        // Run by something other than cron.php lately - an old crontab line (functions/cron_health.php)
+        'outside_at' => !empty($job_row['cron_job_outside_at']) && strtotime($job_row['cron_job_outside_at']) > time() - CRON_HEALTH_OUTSIDE_HOURS * 3600 ? $job_row['cron_job_outside_at'] : null,
     ];
     $job['schedule_text'] = cronJobScheduleDescription($job['schedule'], $job['interval_minutes'], $job['daily_at']);
     $job['every_minute'] = $job['schedule'] !== 'Daily' && $job['interval_minutes'] === 1;
@@ -136,6 +138,10 @@ foreach (cronJobRegistry() as $position => $entry) {
 
     $jobs[$job['name']] = $job;
 }
+
+// Old crontab lines that run job scripts on their own, besides cron.php
+$stray_lines = cronStrayLines();
+$stray_jobs = array_filter(array_column($stray_lines, 'job'));
 
 $jobs_on = array_filter($jobs, function ($job) { return $job['enabled']; });
 $jobs_off = count($jobs) - count($jobs_on);
@@ -344,6 +350,33 @@ $status_looks = [
             </div>
         </div>
 
+        <?php if ($stray_lines) { ?>
+            <!-- Old crontab lines that run jobs again, outside cron.php (functions/cron_health.php) -->
+            <div class="card mb-3 border-warning" data-cron-stray>
+                <div class="card-body">
+                    <div class="d-flex align-items-start gap-3">
+                        <i class="fas fa-fw fa-exclamation-triangle text-warning mt-1" aria-hidden="true"></i>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="fw-semibold">Old cron lines run some jobs a second time</div>
+                            <p class="text-body-secondary small mb-2">
+                                Before 26.08 each job had a cron line of its own. These are still in the server's cron files and start their jobs on their own, besides
+                                <code>cron.php</code>. While <code>cron.php</code> is running they step aside, so the schedules and switches here hold - but whenever it isn't, they run their jobs outside them. Take them out - <code>cron.php</code> runs every job now:
+                            </p>
+                            <?php foreach ($stray_lines as $stray_line) { ?>
+                                <div class="small mb-2" data-cron-stray-line>
+                                    <div><strong><?= escapeHtml($stray_line['file']) ?></strong>, line <?= intval($stray_line['line']) ?> - <?= escapeHtml(cronStrayWhat($stray_line)) ?></div>
+                                    <pre class="itflow-command bg-body-tertiary border rounded p-2 mb-0 mt-1 small text-wrap text-break"><code><?= escapeHtml($stray_line['text']) ?></code></pre>
+                                </div>
+                            <?php } ?>
+                            <p class="text-body-secondary small mb-0">
+                                Put <code>#</code> in front of each, or delete the file if every line in it is one of these - with <code>sudo nano</code>, say. Then this goes by itself.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php } ?>
+
         <!-- Every job: what it does, its schedule, and how its last run went -->
         <div class="card mb-3">
             <div class="card-header py-3">
@@ -447,6 +480,11 @@ $status_looks = [
                                     <div class="small text-body-secondary mt-1"><i class="fas fa-fw fa-info-circle me-1"></i>It stopped early without saying why - <a href="app_logs.php">App Logs</a> may have it.</div>
                                 <?php } elseif ($reason !== '') { ?>
                                     <div class="small text-body-secondary mt-1 text-break" data-cron-reason><i class="fas fa-fw fa-info-circle me-1"></i><?= escapeHtml($reason) ?></div>
+                                <?php } ?>
+
+                                <?php if ($job['outside_at']) { ?>
+                                    <div class="small text-warning-emphasis mt-1" data-cron-outside><i class="fas fa-fw fa-exclamation-triangle me-1"></i>Also started by something other than cron.php, last <?= $ago($job['outside_at']) ?> -
+                                        <?= in_array($job['name'], $stray_jobs, true) ? 'an old cron line, above.' : 'a crontab line from before 26.08, most likely: look with <code>crontab -l</code>, as root and as ' . escapeHtml(cronFilesOwner()) . '.' ?> Take it out - while cron.php runs, it steps aside.</div>
                                 <?php } ?>
 
                                 <?php if ($job['last_error'] !== '') { ?>
