@@ -1574,7 +1574,7 @@ if (isset($_GET['kb_picker']) || isset($_GET['kb_article_reply'])) {
 
 /*
  * The reply an agent is writing on a ticket, kept as they type (agent/js/ticket_reply_extras.js;
- * functions/ticket_reply_draft.php). POST ticket_id and html - empty drops it; answers whether one
+ * functions/ticket_reply_draft.php). POST ticket_id, html - empty drops it - and type, how it was to go; answers whether one
  * is kept now, and the time on the agent's clock.
  */
 if (isset($_POST['ticket_reply_draft'])) {
@@ -1592,7 +1592,7 @@ if (isset($_POST['ticket_reply_draft'])) {
         echo json_encode(['ok' => false]);
         exit;
     }
-    ticketReplyDraftSave($draft_ticket['ticket_id'], $session_user_id, (string) ($_POST['html'] ?? ''));
+    ticketReplyDraftSave($draft_ticket['ticket_id'], $session_user_id, (string) ($_POST['html'] ?? ''), $_POST['type'] ?? null);
     $kept = ticketReplyDraft($draft_ticket['ticket_id'], $session_user_id) !== null;
     echo json_encode(['ok' => true, 'kept' => $kept, 'time' => date('g:i A', strtotime(timezoneToView(date('Y-m-d H:i:s'))))]);
     exit;

@@ -424,16 +424,7 @@ function ticketMailRelayClientReply($ticket_id, $reply_id, $by, $author_email, a
         return 0;
     }
     // Its files, as an agent's reply sends them - not the email itself, kept beside it
-    $attachments = [];
-    $sql = mysqli_query($mysqli, "SELECT ticket_attachment_name, ticket_attachment_reference_name FROM ticket_attachments
-        WHERE ticket_attachment_reply_id = $reply_id AND ticket_attachment_ticket_id = " . intval($ticket_id) . " AND ticket_attachment_name <> 'Original-parsed-email.eml'"
-        . (ticketPicturesReady() ? ' AND ticket_attachment_inline = 0' : ''));
-    while ($file = mysqli_fetch_assoc($sql)) {
-        $path = 'uploads/tickets/' . intval($ticket_id) . '/' . basename((string) $file['ticket_attachment_reference_name']);
-        if (is_file(dirname(__DIR__) . '/' . $path)) {
-            $attachments[] = ['path' => $path, 'name' => (string) $file['ticket_attachment_name'], 'size' => filesize(dirname(__DIR__) . '/' . $path)];
-        }
-    }
+    $attachments = ticketReplyFiles($ticket_id, $reply_id);
     // What they wrote - without the "Email from: ... :-" line the email parser puts on what it saves
     $message = (string) preg_replace('#^\s*<i>\s*Email from:.*?</i>(\s*<br\s*/?>)*#is', '', (string) $reply['ticket_reply']);
     return ticketMailSend($ticket_id, ticketEmailContent($row, 'client_reply', ['message' => $message, 'skip' => (string) $reply['ticket_reply'], 'by' => (string) $by]), [
@@ -442,4 +433,23 @@ function ticketMailRelayClientReply($ticket_id, $reply_id, $by, $author_email, a
         'answering' => $answering,
         'auto' => 'generated',
     ]);
+}
+
+/*
+ * A reply's files, to email with it - ['path' (from ITFlow's folder), 'name', 'size'] each: not the email it came in as
+ * (Original-parsed-email.eml), nor a picture shown inside it, and only those still on disk.
+ */
+function ticketReplyFiles($ticket_id, $reply_id) {
+    global $mysqli;
+    $files = [];
+    $sql = mysqli_query($mysqli, "SELECT ticket_attachment_name, ticket_attachment_reference_name FROM ticket_attachments
+        WHERE ticket_attachment_reply_id = " . intval($reply_id) . " AND ticket_attachment_ticket_id = " . intval($ticket_id) . " AND ticket_attachment_name <> 'Original-parsed-email.eml'"
+        . (ticketPicturesReady() ? ' AND ticket_attachment_inline = 0' : ''));
+    while ($sql && ($file = mysqli_fetch_assoc($sql))) {
+        $path = 'uploads/tickets/' . intval($ticket_id) . '/' . basename((string) $file['ticket_attachment_reference_name']);
+        if (is_file(dirname(__DIR__) . '/' . $path)) {
+            $files[] = ['path' => $path, 'name' => (string) $file['ticket_attachment_name'], 'size' => filesize(dirname(__DIR__) . '/' . $path)];
+        }
+    }
+    return $files;
 }

@@ -1379,10 +1379,42 @@ if (isset($_POST['edit_ticket_reply'])) {
         redirect();
     }
 
-    // Public or internal - anything else keeps what it was
-    $ticket_reply_type = in_array($_POST['ticket_reply_type'] ?? '', ['Public', 'Internal'], true) ? $_POST['ticket_reply_type'] : $reply['ticket_reply_type'];
+    // Internal or public - or Email: public, and emailed now as the reply box would (ticket_reply_edit.php). Anything else
+    // keeps what it was
+    $ticket_id = intval($row['ticket_id']);
+    $picked_type = (string) ($_POST['ticket_reply_type'] ?? '');
+    $send_email = $picked_type === 'Email';
+    $ticket_reply_type = $send_email ? 'Public' : (in_array($picked_type, ['Public', 'Internal'], true) ? $picked_type : $reply['ticket_reply_type']);
+    $was_type = (string) $reply['ticket_reply_type'];
+
+    // Who wrote it - the email is from them by name, with their signature - and whether it went by email before
+    $written = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply_by, user_name, user_status, user_archived_at" . (ticketReplyEmailReady() ? ', ticket_reply_emailed' : ', 0 AS ticket_reply_emailed') . "
+        FROM ticket_replies LEFT JOIN users ON user_id = ticket_reply_by AND user_type = 1 WHERE ticket_reply_id = $ticket_reply_id"));
+    $writer_id = $written['user_name'] !== null ? intval($written['ticket_reply_by']) : 0;
+    $writer_name = $written['user_name'] !== null ? (string) $written['user_name'] : stripslashes((string) $session_name);
+
+    // Emailed only as the reply box can: not on a closed ticket, not a second time, with mail set up and a contact to email
+    $email_refused = '';
+    if ($send_email) {
+        $contact_email = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_email FROM contacts WHERE contact_id = " . intval($row['ticket_contact_id'])))[0] ?? '');
+        if (!empty($row['ticket_closed_at'])) {
+            $email_refused = 'the ticket is closed';
+        } elseif (intval($written['ticket_reply_emailed']) === 1) {
+            $email_refused = 'it was emailed already';
+        } elseif (empty($config_smtp_provider)) {
+            $email_refused = 'mail isn\'t set up';
+        } elseif ($contact_email === '') {
+            $email_refused = 'the ticket has no contact with an email address';
+        }
+        $send_email = $email_refused === '';
+    }
+
     // Its @mentions put right - made public, it mentions nobody
     [$ticket_reply_html, $mentioned] = ticketMentionsFromHtml((string) ($_POST['ticket_reply'] ?? ''), $row['ticket_client_id'], $ticket_reply_type === 'Internal');
+    // Emailed, it ends with its writer's signature, as one sent from the reply box does
+    if ($send_email && trim($ticket_reply_html) !== '') {
+        $ticket_reply_html .= (string) getFieldById('user_settings', $writer_id ?: intval($session_user_id), 'user_config_signature');
+    }
     $ticket_reply = mysqli_real_escape_string($mysqli, $ticket_reply_html);
     $ticket_reply_time_worked = escapeSql(ticketTimeWorked($_POST['time'] ?? ''));
 
@@ -1427,9 +1459,61 @@ if (isset($_POST['edit_ticket_reply'])) {
         logTicketHistory(intval($row['ticket_id']), "$session_name mentioned " . escapeSql(ticketMentionNames($told)) . " in an internal note");
     }
 
-    logAudit("Ticket", "Reply", "$session_name edited a reply on ticket " . escapeSql(ticketReference($row)), $client_id, intval($row['ticket_id']));
+    // Emailed now - to the people in To, from its writer by name, with its files - and a text saying so, when Texts to clients
+    // says each reply (functions/sms.php)
+    $emailed_to = 0;
+    $email_to = null;
+    $files_skipped = [];
+    if ($send_email) {
+        if (!empty($_POST['email_to_shown']) && ticketReplyRecipientsReady()) {
+            $email_to = ticketReplyRecipientsPick($ticket_id, (array) ($_POST['email_to'] ?? []));
+        }
+        $files = filterEmailableAttachments(ticketReplyFiles($ticket_id, $ticket_reply_id));
+        $files_skipped = $files['skipped'];
+        $emailed_to = ticketMailReply($ticket_id, (string) getFieldById('ticket_replies', $ticket_reply_id, 'ticket_reply'), $writer_name, false, $files['send'], $ticket_reply_id, $email_to);
+        if ($emailed_to) {
+            smsTicketReplyNotify($row);
+        }
+    }
 
-    flashAlert("Reply saved" . ($told ? " - <strong>" . escapeHtml(ticketMentionNames($told)) . "</strong> " . (count($told) === 1 ? 'was' : 'were') . " told" : ''));
+    // The client sees it now - as a reply from the reply box: the ticket's first response, and its writer's when nobody had it
+    $taken = false;
+    if ($ticket_reply_type === 'Public' && ($was_type !== 'Public' || $emailed_to)) {
+        if (empty($row['ticket_first_response_at'])) {
+            setTicketFirstResponse($ticket_id);
+        }
+        if (!intval($row['ticket_assigned_to']) && ticketReplyAssigns()) {
+            $assign_to = $writer_id && intval($written['user_status']) === 1 && $written['user_archived_at'] === null ? $writer_id : intval($session_user_id);
+            [$taken] = ticketChangeAssignee($ticket_id, $assign_to);
+        }
+    }
+
+    // Its history says who changed who sees it
+    $whose = $writer_id && $writer_id === intval($session_user_id) ? 'their' : escapeSql($writer_name) . "'s";
+    $kind_words = ['Internal' => 'internal note', 'Public' => 'public note'];
+    if ($emailed_to) {
+        logTicketHistory($ticket_id, "$session_name " . ($was_type === 'Internal' ? "made $whose internal note public and emailed it" : "emailed $whose public note") . " to $emailed_to " . ($emailed_to === 1 ? 'person' : 'people'));
+    } elseif ($ticket_reply_type !== $was_type && isset($kind_words[$was_type])) {
+        logTicketHistory($ticket_id, "$session_name made $whose " . $kind_words[$was_type] . ' ' . ($ticket_reply_type === 'Public' ? 'public' : 'internal'));
+    }
+
+    logAudit("Ticket", "Reply", "$session_name edited a reply on ticket " . escapeSql(ticketReference($row)) . ($emailed_to ? " and emailed it to $emailed_to" : ''), $client_id, intval($row['ticket_id']));
+
+    $told_words = $told ? " - <strong>" . escapeHtml(ticketMentionNames($told)) . "</strong> " . (count($told) === 1 ? 'was' : 'were') . " told" : '';
+    // Files too big for the email stay on the ticket - said with the rest, not in place of it
+    $skipped_words = $files_skipped ? ' - too large to email, so only on the ticket: <strong>' . implode(', ', array_map(function ($file) {
+        return escapeHtml($file['name']);
+    }, $files_skipped)) . '</strong>' : '';
+    $taken_words = $taken ? ' - the ticket is now assigned to ' . escapeHtml($writer_id && $assign_to === $writer_id ? $writer_name : 'you') : '';
+    if ($email_refused !== '') {
+        flashAlert("Reply saved and made public, but not emailed - $email_refused" . $taken_words, 'warning');
+    } elseif ($picked_type === 'Email' && !$emailed_to) {
+        flashAlert("Reply saved and made public, but not emailed - " . (!emailReady() ? 'mail isn\'t set up' : ($email_to === [] ? 'nobody was in To' : 'there\'s no contact or CC with an email address to send it to')) . $taken_words, 'warning');
+    } elseif ($emailed_to) {
+        flashAlert("Reply saved and emailed to <strong>$emailed_to</strong> " . ($emailed_to === 1 ? 'person' : 'people') . $taken_words . $told_words . $skipped_words, $skipped_words !== '' ? 'warning' : 'success');
+    } else {
+        flashAlert("Reply saved" . ($ticket_reply_type !== $was_type ? ($ticket_reply_type === 'Public' ? ' - the client can see it now, not emailed' : ' - only your team can see it now') : '') . $taken_words . $told_words);
+    }
 
     redirect();
 
