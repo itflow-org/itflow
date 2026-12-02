@@ -112,7 +112,8 @@ function mailRouteTargets(array $rule) {
     }
     $contact_id = intval($rule['routing_rule_contact_id']);
     if ($contact_id && $out['client']) {
-        $out['contact'] = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_email, contact_client_id FROM contacts
+        // With their alternate email, so email from it is theirs as well (contactHasEmail(), functions/contact.php)
+        $out['contact'] = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_email, " . contactEmailAltColumn() . ", contact_client_id FROM contacts
             WHERE contact_id = $contact_id AND contact_client_id = $client_id AND contact_archived_at IS NULL LIMIT 1")) ?: null;
         if (!$out['contact']) {
             $out['gone'][] = 'its contact is archived or deleted';
