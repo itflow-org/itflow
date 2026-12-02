@@ -1146,6 +1146,7 @@ CREATE TABLE `contacts` (
   `contact_name` varchar(200) NOT NULL,
   `contact_title` varchar(200) DEFAULT NULL,
   `contact_email` varchar(200) DEFAULT NULL,
+  `contact_email_alt` varchar(200) DEFAULT NULL,
   `contact_email_bounced_at` datetime DEFAULT NULL,
   `contact_email_bounce` varchar(255) DEFAULT NULL,
   `contact_unsubscribed_at` datetime DEFAULT NULL,

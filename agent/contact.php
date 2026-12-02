@@ -28,7 +28,7 @@ enforceUserPermission('module_client');
 $contact_id = intval($_GET['contact_id'] ?? 0);
 
 $sql = mysqli_query($mysqli, "SELECT client_id, client_name, contact_archived_at, contact_billing, contact_client_id, contact_created_at,
-    contact_department, contact_email, " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . ", contact_extension, contact_id, contact_important, contact_location_id, contact_mobile,
+    contact_department, contact_email, " . contactEmailAltColumn() . ", " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . ", contact_extension, contact_id, contact_important, contact_location_id, contact_mobile,
     contact_mobile_country_code, contact_name, contact_notes, contact_phone, contact_phone_country_code, contact_photo, contact_pin,
     contact_primary, contact_technical, contact_title, contact_updated_at, contact_user_id,
     contact_ticket_emails, contact_company_ticket_emails, location_archived_at, location_city, location_name, location_state, user_auth_method, user_token
@@ -56,6 +56,7 @@ $contact_name = escapeHtml($row['contact_name']);
 $contact_title = escapeHtml($row['contact_title']);
 $contact_department = escapeHtml($row['contact_department']);
 $contact_email = escapeHtml($row['contact_email']);
+$contact_email_alt = escapeHtml($row['contact_email_alt'] ?? '');
 $contact_pin = escapeHtml($row['contact_pin']);
 $contact_notes = escapeHtml($row['contact_notes']);
 $contact_primary = intval($row['contact_primary']);
@@ -363,7 +364,7 @@ if (!$can_support) {
                 <h3 class="card-title mb-0"><i class="fas fa-fw fa-phone-alt text-secondary me-2"></i>Reach</h3>
             </div>
             <div class="card-body">
-                <?php if ($contact_phone_link || $contact_mobile_link || $contact_email) { ?>
+                <?php if ($contact_phone_link || $contact_mobile_link || $contact_email || $contact_email_alt) { ?>
                     <dl class="itflow-asset-dl mb-0">
                         <?php if ($contact_phone_link) { ?>
                             <dt>Phone</dt>
@@ -386,6 +387,10 @@ if (!$can_support) {
                                     <?php } ?>
                                 </dd>
                             <?php } ?>
+                        <?php } ?>
+                        <?php if ($contact_email_alt) { ?>
+                            <dt>Alternate email</dt>
+                            <dd class="d-flex align-items-center min-w-0" data-contact-email-alt><a class="text-truncate" href="mailto:<?= $contact_email_alt ?>" title="<?= $contact_email_alt ?> - email from it is theirs too"><?= $contact_email_alt ?></a><button type="button" class="itflow-copy clipboardjs" title="Copy alternate email" data-clipboard-text="<?= $contact_email_alt ?>"><i class="far fa-copy"></i></button></dd>
                         <?php } ?>
                     </dl>
                 <?php } else { ?>

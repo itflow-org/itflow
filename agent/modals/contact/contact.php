@@ -19,7 +19,7 @@ enforceUserPermission('module_client');
 $contact_id = intval($_GET['id'] ?? 0);
 
 $contact_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_archived_at, contact_billing, contact_client_id, contact_department,
-    contact_email, " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . ", contact_extension, contact_id, contact_important, contact_location_id, contact_mobile, contact_mobile_country_code,
+    contact_email, " . contactEmailAltColumn() . ", " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . ", contact_extension, contact_id, contact_important, contact_location_id, contact_mobile, contact_mobile_country_code,
     contact_name, contact_notes, contact_phone, contact_phone_country_code, contact_photo, contact_pin, contact_primary, contact_technical,
     contact_title, contact_user_id, location_archived_at, location_name, user_auth_method
     FROM contacts
@@ -43,6 +43,7 @@ $can_support = lookupUserPermission('module_support') >= 1;
 
 $contact_name = escapeHtml($contact_row['contact_name']);
 $contact_email = escapeHtml($contact_row['contact_email']);
+$contact_email_alt = escapeHtml($contact_row['contact_email_alt'] ?? '');
 $contact_pin = escapeHtml($contact_row['contact_pin']);
 $contact_notes = escapeHtml($contact_row['contact_notes']);
 $contact_archived = !empty($contact_row['contact_archived_at']);
@@ -129,7 +130,7 @@ $quick_tabs = array_filter([
 });
 $first_tab = array_key_first($quick_tabs);
 
-$has_reach = $contact_phone_link || $contact_mobile_link || $contact_email;
+$has_reach = $contact_phone_link || $contact_mobile_link || $contact_email || $contact_email_alt;
 
 ob_start();
 
@@ -155,7 +156,7 @@ ob_start();
 
 <div class="modal-body">
 
-    <?php if ($contact_tags_display || $contact_row['contact_phone'] || $contact_row['contact_mobile'] || $contact_email) { ?>
+    <?php if ($contact_tags_display || $contact_row['contact_phone'] || $contact_row['contact_mobile'] || $contact_email || $contact_email_alt) { ?>
         <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
             <div class="min-w-0"><?= $contact_tags_display ?></div>
             <div class="d-flex flex-wrap gap-2">
@@ -194,6 +195,12 @@ ob_start();
                     <div class="itflow-glance-item" title="Email">
                         <i class="far fa-fw fa-envelope"></i>
                         <span class="d-flex align-items-center min-w-0"><a class="text-truncate" href="mailto:<?= $contact_email ?>"><?= $contact_email ?></a><button type="button" class="itflow-copy clipboardjs" title="Copy email" data-clipboard-text="<?= $contact_email ?>"><i class="far fa-copy"></i></button></span>
+                    </div>
+                <?php } ?>
+                <?php if ($contact_email_alt) { ?>
+                    <div class="itflow-glance-item" title="Alternate email - email from it is theirs too" data-contact-email-alt>
+                        <i class="fas fa-fw fa-at"></i>
+                        <span class="d-flex align-items-center min-w-0"><a class="text-truncate" href="mailto:<?= $contact_email_alt ?>"><?= $contact_email_alt ?></a><button type="button" class="itflow-copy clipboardjs" title="Copy alternate email" data-clipboard-text="<?= $contact_email_alt ?>"><i class="far fa-copy"></i></button></span>
                     </div>
                 <?php } ?>
             </div>

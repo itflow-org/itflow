@@ -10,6 +10,9 @@ $extension = preg_replace("/[^0-9]/", '', $_POST['extension'] ?? '');
 $mobile_country_code = preg_replace("/[^0-9]/", '', $_POST['mobile_country_code'] ?? '');
 $mobile = preg_replace("/[^0-9]/", '', $_POST['mobile'] ?? '');
 $email = escapeSql($_POST['email'] ?? '');
+// Their alternate email - an address, not the same as Email (functions/contact.php); SQL-escaped
+$email_alt = escapeSql(contactEmailAltClean($_POST['email_alt'] ?? '', $_POST['email'] ?? ''));
+$email_alt_sql = contactEmailAltReady() && isset($_POST['email_alt']) ? ", contact_email_alt = '$email_alt'" : '';
 $notes = escapeSql($_POST['notes'] ?? '');
 $contact_primary = intval($_POST['contact_primary'] ?? 0);
 $contact_important = intval($_POST['contact_important'] ?? 0);

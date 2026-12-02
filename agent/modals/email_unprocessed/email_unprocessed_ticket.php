@@ -22,10 +22,10 @@ $from_email = trim((string) $row['email_unprocessed_from_email']);
 $from_name = trim((string) $row['email_unprocessed_from_name']);
 $can_add = filter_var($from_email, FILTER_VALIDATE_EMAIL) !== false;
 
-// A sender who is a contact already starts picked - their client and them
+// A sender who is a contact already - by their email or their alternate one - starts picked: their client and them
 $known = $from_email !== '' ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_id, contact_client_id FROM contacts
     LEFT JOIN clients ON client_id = contact_client_id
-    WHERE contact_email = '" . escapeSql($from_email) . "' AND contact_archived_at IS NULL AND client_archived_at IS NULL " . clientScopeSql('contact_client_id') . "
+    WHERE " . contactEmailSql($from_email) . " AND contact_archived_at IS NULL AND client_archived_at IS NULL " . clientScopeSql('contact_client_id') . "
     ORDER BY contact_primary DESC, contact_id LIMIT 1")) : null;
 $client_id = intval($known['contact_client_id'] ?? 0);
 $contact_id = intval($known['contact_id'] ?? 0);
