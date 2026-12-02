@@ -103,6 +103,14 @@
                         </a>
                     </li>
                 <?php } ?>
+                <?php if ($config_module_enable_ticketing && mailRouteReady()) { ?>
+                    <li class="nav-item">
+                        <a href="/admin/email_routing_rules.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'email_routing_rules.php' ? 'active' : '') ?>">
+                            <i class="nav-icon fas fa-route"></i>
+                            <p>Email Routing</p>
+                        </a>
+                    </li>
+                <?php } ?>
                 <?php if ($config_module_enable_ticketing && mailIgnoreReady()) { ?>
                     <li class="nav-item">
                         <a href="/admin/email_ignored_senders.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'email_ignored_senders.php' ? 'active' : '') ?>">

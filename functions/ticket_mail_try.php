@@ -21,6 +21,8 @@
  *      client's, an agent, a CC, or a stranger), or a closed one turned away;
  *   -  a client's email an agent forwarded is read as from the client it forwards (ticketMailForwarded()) - only
  *      said here, where there is no email to read;
+ *   -  an email routing rule (mailRouteFor(), functions/mail_route.php) sets the ticket up, and the client it is for
+ *      over the sender's contact or domain;
  *   3. a subject almost the same as an open ticket of the sender's client from
  *      the last 7 days - a reply on that ticket from its contact or a CC, and
  *      from anyone else at the client a new ticket linked to it as related;
@@ -121,6 +123,12 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
             . ' and what ' . $forward_agent['user_name'] . ' wrote above it is their internal note on the ticket. One from someone who isn\'t a client\'s is a ticket with no client even when tickets from unknown senders are off, and they aren\'t answered or copied in. Anything else from them goes on as from them'];
     }
 
+    // An email routing rule (Admin > Email Routing)
+    $route = mailRouteFor($from_email, $subject);
+    if (mailRouteReady()) {
+        $steps[] = ['An email routing rule?', $route ? 'Yes - ' . $route['name'] . ': ' . mailRouteSummary($route) . ($route['gone'] ? ' - but ' . implode(', ', $route['gone']) : '') : 'No'];
+    }
+
     // The sender: a contact - at the client whose domain it is, when they are one at more than one - or the client whose domain it is
     $picked = ticketMailSenderContact($from_email, $domain);
     $contact = $picked['contact'];
@@ -130,9 +138,21 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
         $domain_row = null;
     }
 
+    // Routed to a client - the rule's contact, else the sender as one of that client's contacts, else none
+    $route_client = $route && $route['client'] ? $route['client'] : null;
+    if ($route_client) {
+        $picked = ['contact' => null, 'others' => [], 'why' => ''];
+        $domain_row = null;
+        $contact = $route['contact'] ? $route['contact'] + ['client_name' => $route_client['client_name']] : (mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_email, contact_client_id, client_name
+            FROM contacts LEFT JOIN clients ON client_id = contact_client_id WHERE contact_client_id = " . intval($route_client['client_id']) . " AND contact_email = '$from_sql' AND contact_archived_at IS NULL LIMIT 1")) ?: null);
+    }
+    // Its sender answered only as the ticket's contact
+    $route_quiet = $route && !(($contact && strtolower((string) $contact['contact_email']) === $from_email) || $domain_row);
+    $route_text = $route ? ticketMailTryRoute($route, $route_quiet) : '';
+
     // 3. Almost the same subject as an open ticket of theirs from the last week - a reply from its contact or a CC; from
     // anyone else at the client, a ticket of its own linked to it
-    $client_id = $contact ? intval($contact['contact_client_id']) : ($domain_row ? intval($domain_row['domain_client_id']) : 0);
+    $client_id = $route_client ? intval($route_client['client_id']) : ($contact ? intval($contact['contact_client_id']) : ($domain_row ? intval($domain_row['domain_client_id']) : 0));
     $similar = null;
     if (strlen(escapeSql($subject)) > 10 && $client_id) {
         $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_contact_id FROM tickets WHERE ticket_client_id = $client_id AND ticket_resolved_at IS NULL
@@ -147,8 +167,8 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     }
     $linked = '';
     if ($similar) {
-        $theirs = ($contact && intval($contact['contact_id']) === intval($similar['ticket_contact_id']))
-            || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = " . intval($similar['ticket_id']) . " AND ticket_cc_email = '$from_sql' LIMIT 1"));
+        $theirs = !$route_quiet && (($contact && intval($contact['contact_id']) === intval($similar['ticket_contact_id']))
+            || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = " . intval($similar['ticket_id']) . " AND ticket_cc_email = '$from_sql' LIMIT 1")));
         if ($theirs && ($reply = ticketMailTryReply($from_email, intval($similar['ticket_id'])))) {
             $steps[] = ['The same subject as an open ticket of theirs from the last week?', 'Yes - ' . ticketReference($similar)];
             return ['steps' => $steps, 'outcome' => $reply];
@@ -159,13 +179,21 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
         $steps[] = ['The same subject as an open ticket of theirs from the last week?', $client_id ? 'No' : 'No - they aren\'t a client\'s'];
     }
 
+    // Routed to a client: its ticket, whoever the sender is
+    if ($route_client) {
+        $contact_text = $contact ? (strtolower((string) $contact['contact_email']) === $from_email ? 'From ' . $contact['contact_name'] . ', its contact. ' : 'From ' . $from_email . ', with ' . $contact['contact_name'] . ' as its contact. ')
+            : 'From ' . $from_email . ', with no contact - they aren\'t one of ' . $route_client['client_name'] . '\'s. ';
+        return ['steps' => $steps, 'outcome' => ['fa-route', 'success', 'A new ticket for ' . $route_client['client_name'],
+            $contact_text . 'The subject is its subject and the email its details. ' . $route_text . ($route_quiet ? '' : ' ' . ticketMailTryNoReply($from_email)) . $linked]];
+    }
+
     // 4. A contact
     if ($contact) {
         $others = $picked['others'] ? ' - and at ' . implode(', ', $picked['others']) . ' too, so it goes to ' . ($contact['client_name'] ?? 'no client') . ', ' . $picked['why'] : '';
         $steps[] = ['A contact\'s address?', 'Yes - ' . $contact['contact_name'] . ($contact['client_name'] !== null ? ', ' . $contact['client_name'] : '') . $others];
         return ['steps' => $steps, 'outcome' => ['fa-plus-circle', 'success', 'A new ticket for ' . ($contact['client_name'] ?? 'no client'),
             'From ' . $contact['contact_name'] . ', with the subject as its subject and the email as its details. ' . ($picked['others'] ? 'A note on it names the other clients they are a contact at. ' : '')
-            . ticketMailTryNoReply($from_email) . $linked]];
+            . ($route_text !== '' ? $route_text . ' ' : '') . ticketMailTryNoReply($from_email) . $linked]];
     }
     $steps[] = ['A contact\'s address?', 'No'];
 
@@ -173,11 +201,15 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     if ($domain_row) {
         $steps[] = ['At a client\'s domain?', 'Yes - ' . $domain . ', ' . $domain_row['client_name']];
         return ['steps' => $steps, 'outcome' => ['fa-plus-circle', 'success', 'A new contact and ticket for ' . $domain_row['client_name'],
-            'The sender is added as a contact of ' . $domain_row['client_name'] . ' with the name in their email, and the ticket is theirs. ' . ticketMailTryNoReply($from_email) . $linked]];
+            'The sender is added as a contact of ' . $domain_row['client_name'] . ' with the name in their email, and the ticket is theirs. ' . ($route_text !== '' ? $route_text . ' ' : '') . ticketMailTryNoReply($from_email) . $linked]];
     }
     $steps[] = ['At a client\'s domain?', $domain !== '' ? 'No - no client has ' . $domain : 'No'];
 
-    // 6. Anyone else
+    // 6. Anyone else - a routing rule takes theirs whatever the setting
+    if ($route) {
+        return ['steps' => $steps, 'outcome' => ['fa-route', 'success', 'A new ticket with no client',
+            'The routing rule takes it even with tickets from unknown senders ' . ($config_ticket_email_parse_unknown_senders ? 'on' : 'off') . ' - open for an agent to give it a client. ' . $route_text]];
+    }
     if (!$config_ticket_email_parse_unknown_senders) {
         $steps[] = ['Tickets from unknown senders?', 'Off'];
         return ['steps' => $steps, 'outcome' => ['fa-inbox', 'warning', 'Left in the inbox',
@@ -186,6 +218,25 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     $steps[] = ['Tickets from unknown senders?', 'On'];
     return ['steps' => $steps, 'outcome' => ['fa-plus-circle', 'success', 'A new ticket with no client',
         'Open for an agent to give it a client. The sender is added as a CC, so replies reach them. ' . ticketMailTryNoReply($from_email, true)]];
+}
+
+/*
+ * What a routing rule does to the ticket, as sentences - how it is set up (its own, else its template's), and with $quiet
+ * that nobody at the client is emailed. Raw text.
+ */
+function ticketMailTryRoute(array $route, $quiet) {
+    global $config_ticket_default_billable;
+    [$priority, $category_id, $assigned_to] = mailRouteTicketFields($route, $config_ticket_default_billable);
+    $agent = $assigned_to ? (string) (getFieldById('users', $assigned_to, 'user_name') ?? '') : '';
+    $category = $category_id ? (string) (getFieldById('categories', $category_id, 'category_name') ?? '') : '';
+    $text = 'The routing rule makes it ' . $priority . ' priority' . ($category !== '' ? ", in $category" : '') . ($agent !== '' ? ", and assigns it to $agent, who is told - so it starts Open" : '') . '.';
+    if ($route['template']) {
+        $text .= ' Template ' . $route['template']['ticket_template_name'] . ' adds its tasks, tags and due time.';
+    }
+    if ($quiet) {
+        $text .= ' The sender isn\'t its contact, so nobody at the client is emailed that it is a ticket, and the sender isn\'t copied in on its replies.';
+    }
+    return $text;
 }
 
 /*

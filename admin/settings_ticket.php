@@ -46,6 +46,13 @@ echo settingsPageStart('ticket');
                             <span class="small text-body-secondary">Addresses and domains whose email is set aside - no ticket, and no answer.</span>
                         </div>
                     <?php } ?>
+                    <?php if (mailRouteReady()) {
+                        $route_count = count(mailRouteRules()); ?>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-2" data-routing-rules-link>
+                            <a class="btn btn-sm btn-outline-secondary" href="email_routing_rules.php"><i class="fas fa-route me-2"></i>Email Routing<?= $route_count ? " ($route_count)" : '' ?></a>
+                            <span class="small text-body-secondary">Send an address's or a domain's new tickets to a client, with a category, priority, agent or template - alerts from a vendor's system, say.</span>
+                        </div>
+                    <?php } ?>
                 </div>
             <?= settingsSectionEnd() ?>
 
