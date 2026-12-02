@@ -60,7 +60,8 @@ function cronHealthSaveState(array $state) {
 
 /*
  * The switched-on jobs cron is expected to run, with their rows: name => row + label.
- * A job a manager has paused (a read-only or suspended managed instance) isn't expected to.
+ * A job a manager has paused (a read-only or suspended managed instance) isn't expected to,
+ * nor one with nothing to do here (cronJobNotInUse(), includes/cron_jobs.php).
  */
 function cronHealthJobs() {
     global $mysqli;
@@ -75,7 +76,7 @@ function cronHealthJobs() {
     }
     $jobs = [];
     foreach (cronJobRegistry() as $entry) {
-        if (!isset($rows[$entry['name']]) || ($kept !== null && !in_array($entry['name'], $kept, true))) {
+        if (!isset($rows[$entry['name']]) || ($kept !== null && !in_array($entry['name'], $kept, true)) || cronJobNotInUse($entry) !== '') {
             continue;
         }
         $jobs[$entry['name']] = $rows[$entry['name']] + ['label' => $entry['label']];

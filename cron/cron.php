@@ -71,13 +71,13 @@ require_once "../includes/cron_jobs.php";
  * With $paused (why), the job is not claimed: if it is due, its status says why it hasn't run,
  * and it is left due - a Run Now request standing - so it runs as soon as it isn't paused.
  */
-function cronJobClaim($mysqli, array $job, string $paused = ''): bool
+/*
+ * Register the job the first time it is seen, seeded with the schedule it ships with. From here on
+ * the row is what runs - Maintenance > Cron writes to it.
+ */
+function cronJobRegister($mysqli, array $job): void
 {
     $name = escapeSql($job['name']);
-    $now = date('Y-m-d H:i:s');
-
-    // Register the job the first time it is seen, seeded with the schedule it ships with.
-    // From here on the row is what runs - Maintenance > Cron writes to it.
     $default_schedule = escapeSql($job['schedule']);
     $default_interval = intval($job['interval_minutes'] ?? 1);
     $default_daily_at = isset($job['daily_at']) ? "'" . escapeSql($job['daily_at']) . ":00'" : 'NULL';
@@ -90,6 +90,14 @@ function cronJobClaim($mysqli, array $job, string $paused = ''): bool
         cron_job_schedule = '$default_schedule',
         cron_job_interval_minutes = $default_interval,
         cron_job_daily_at = $default_daily_at");
+}
+
+function cronJobClaim($mysqli, array $job, string $paused = ''): bool
+{
+    $name = escapeSql($job['name']);
+    $now = date('Y-m-d H:i:s');
+
+    cronJobRegister($mysqli, $job);
 
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT cron_job_daily_at, cron_job_enabled, cron_job_interval_minutes, cron_job_schedule FROM cron_jobs WHERE cron_job_name = '$name' LIMIT 1"));
 
@@ -221,6 +229,17 @@ $cron_dispatch_started = null;
  */
 $cron_dispatch_stop_cycle = false;
 
+/*
+ * The jobs with a row, and those asked to Run Now - read once, for the jobs not in use: one of those
+ * isn't locked, claimed or loaded (includes/cron_jobs.php), only given its row the first time, so
+ * Maintenance > Cron can change it, and run when somebody asks.
+ */
+$cron_dispatch_rows = [];
+$cron_dispatch_result = mysqli_query($mysqli, "SELECT cron_job_name, cron_job_run_now FROM cron_jobs");
+while ($cron_dispatch_result && ($cron_dispatch_row = mysqli_fetch_assoc($cron_dispatch_result))) {
+    $cron_dispatch_rows[$cron_dispatch_row['cron_job_name']] = intval($cron_dispatch_row['cron_job_run_now']);
+}
+
 register_shutdown_function(function () use (&$cron_dispatch_running, &$cron_dispatch_started, $mysqli) {
     if ($cron_dispatch_running === null) {
         return;
@@ -240,6 +259,14 @@ foreach (cronJobRegistry() as $cron_dispatch_job) {
     if ($cron_dispatch_path === false) {
         // A job listed in the registry with no script behind it is a mistake worth hearing about
         echo "Cron: job '{$cron_dispatch_job['name']}' points at {$cron_dispatch_job['script']}, which does not exist.\n";
+        continue;
+    }
+
+    // Nothing to do here - its feature is off or not set up - so it isn't run at all, unless asked to
+    if (empty($cron_dispatch_rows[$cron_dispatch_job['name']]) && cronJobNotInUse($cron_dispatch_job) !== '') {
+        if (!isset($cron_dispatch_rows[$cron_dispatch_job['name']])) {
+            cronJobRegister($mysqli, $cron_dispatch_job);
+        }
         continue;
     }
 
