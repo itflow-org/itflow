@@ -1574,7 +1574,7 @@ if (isset($_GET['kb_picker']) || isset($_GET['kb_article_reply'])) {
 
 /*
  * The reply an agent is writing on a ticket, kept as they type (agent/js/ticket_reply_extras.js;
- * functions/ticket_reply_draft.php). POST ticket_id and html - empty drops it; answers whether one
+ * functions/ticket_reply_draft.php). POST ticket_id, html - empty drops it - and type, how it was to go; answers whether one
  * is kept now, and the time on the agent's clock.
  */
 if (isset($_POST['ticket_reply_draft'])) {
@@ -1592,7 +1592,7 @@ if (isset($_POST['ticket_reply_draft'])) {
         echo json_encode(['ok' => false]);
         exit;
     }
-    ticketReplyDraftSave($draft_ticket['ticket_id'], $session_user_id, (string) ($_POST['html'] ?? ''));
+    ticketReplyDraftSave($draft_ticket['ticket_id'], $session_user_id, (string) ($_POST['html'] ?? ''), $_POST['type'] ?? null);
     $kept = ticketReplyDraft($draft_ticket['ticket_id'], $session_user_id) !== null;
     echo json_encode(['ok' => true, 'kept' => $kept, 'time' => date('g:i A', strtotime(timezoneToView(date('Y-m-d H:i:s'))))]);
     exit;
@@ -2602,13 +2602,15 @@ if (isset($_GET['contact_email_check'])) {
 
         // 1. Duplicate check - who has it, where the agent may see them; not the contact being edited
         $exclude_contact = intval($_GET['exclude'] ?? 0);
-        $sql_contacts = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id, contact_archived_at, client_name FROM contacts
+        // Their email, or their alternate one (contactEmailSql(), functions/contact.php)
+        $sql_contacts = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id, contact_archived_at, client_name,
+            " . (contactEmailAltReady() ? "contact_email_alt = '$email' AND contact_email <> '$email'" : '0') . " AS as_alt FROM contacts
             LEFT JOIN clients ON client_id = contact_client_id
-            WHERE contact_email = '$email' AND contact_id != $exclude_contact ORDER BY contact_archived_at IS NOT NULL, contact_id DESC LIMIT 1");
+            WHERE " . contactEmailSql(stripslashes($email)) . " AND contact_id != $exclude_contact ORDER BY contact_archived_at IS NOT NULL, contact_id DESC LIMIT 1");
         if ($row = mysqli_fetch_assoc($sql_contacts)) {
             $response['message'] = hasClientAccess($row['contact_client_id'])
                 ? "<i class='far fa-fw fa-copy me-2'></i>Already on file: <a href='contact.php?client_id=" . intval($row['contact_client_id']) . "&contact_id=" . intval($row['contact_id']) . "' target='_blank' rel='noopener'>" . escapeHtml($row['contact_name']) . "</a>"
-                    . " at " . escapeHtml($row['client_name']) . ($row['contact_archived_at'] ? ' (archived)' : '')
+                    . " at " . escapeHtml($row['client_name']) . (intval($row['as_alt']) ? ', as their alternate email' : '') . ($row['contact_archived_at'] ? ' (archived)' : '')
                 : "<i class='far fa-fw fa-copy me-2'></i>Already on file for a client you cannot open.";
         }
 

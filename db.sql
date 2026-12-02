@@ -933,6 +933,10 @@ CREATE TABLE `client_saved_payment_methods` (
   `saved_payment_provider_id` int(11) NOT NULL,
   `saved_payment_created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `saved_payment_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
+  `saved_payment_checked_at` datetime DEFAULT NULL,
+  `saved_payment_reminded_expiry` int(11) DEFAULT NULL,
+  `saved_payment_reminded` tinyint(1) NOT NULL DEFAULT 0,
+  `saved_payment_update_key` varchar(64) DEFAULT NULL,
   PRIMARY KEY (`saved_payment_id`),
   KEY `saved_payment_client_id` (`saved_payment_client_id`),
   KEY `saved_payment_provider_id` (`saved_payment_provider_id`),
@@ -1142,6 +1146,7 @@ CREATE TABLE `contacts` (
   `contact_name` varchar(200) NOT NULL,
   `contact_title` varchar(200) DEFAULT NULL,
   `contact_email` varchar(200) DEFAULT NULL,
+  `contact_email_alt` varchar(200) DEFAULT NULL,
   `contact_email_bounced_at` datetime DEFAULT NULL,
   `contact_email_bounce` varchar(255) DEFAULT NULL,
   `contact_unsubscribed_at` datetime DEFAULT NULL,
@@ -1768,6 +1773,35 @@ CREATE TABLE `email_ignored_senders` (
   `ignored_sender_created_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`ignored_sender_id`),
   UNIQUE KEY `ignored_sender_match` (`ignored_sender_match`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `email_routing_rules`
+--
+
+DROP TABLE IF EXISTS `email_routing_rules`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `email_routing_rules` (
+  `routing_rule_id` int(11) NOT NULL AUTO_INCREMENT,
+  `routing_rule_match` varchar(255) NOT NULL,
+  `routing_rule_subject` varchar(255) NOT NULL DEFAULT '',
+  `routing_rule_client_id` int(11) NOT NULL DEFAULT 0,
+  `routing_rule_contact_id` int(11) NOT NULL DEFAULT 0,
+  `routing_rule_category_id` int(11) NOT NULL DEFAULT 0,
+  `routing_rule_priority` varchar(20) NOT NULL DEFAULT '',
+  `routing_rule_assigned_to` int(11) NOT NULL DEFAULT 0,
+  `routing_rule_ticket_template_id` int(11) NOT NULL DEFAULT 0,
+  `routing_rule_note` varchar(255) NOT NULL DEFAULT '',
+  `routing_rule_matches` int(11) NOT NULL DEFAULT 0,
+  `routing_rule_matched_at` datetime DEFAULT NULL,
+  `routing_rule_created_by` int(11) NOT NULL DEFAULT 0,
+  `routing_rule_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `routing_rule_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
+  PRIMARY KEY (`routing_rule_id`),
+  KEY `routing_rule_match` (`routing_rule_match`),
+  KEY `routing_rule_client_id` (`routing_rule_client_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -4163,6 +4197,7 @@ CREATE TABLE `settings` (
   `config_invoice_paid_notification_email` varchar(200) DEFAULT NULL,
   `config_invoice_paid_lead_to_client` tinyint(1) NOT NULL DEFAULT 1,
   `config_invoice_offer_autopay` tinyint(1) NOT NULL DEFAULT 1,
+  `config_invoice_card_expiry_reminders` tinyint(1) NOT NULL DEFAULT 1,
   `config_invoice_show_tax_id` tinyint(1) NOT NULL DEFAULT 0,
   `config_tax_default_id` int(11) NOT NULL DEFAULT 0,
   `config_tax_time` tinyint(1) NOT NULL DEFAULT 0,
@@ -5084,6 +5119,7 @@ CREATE TABLE `ticket_reply_drafts` (
   `ticket_id` int(11) NOT NULL,
   `user_id` int(11) NOT NULL,
   `draft_body` longtext NOT NULL,
+  `draft_type` tinyint(1) DEFAULT NULL,
   `draft_updated_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`ticket_id`,`user_id`),
   KEY `draft_updated_at` (`draft_updated_at`)

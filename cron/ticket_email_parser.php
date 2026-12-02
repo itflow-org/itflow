@@ -97,6 +97,12 @@ $read_mail_minutes = 60;           // Mail someone opened before this got to it 
  *   via         the address it was sent from, when it is taken as from its Reply-To (ticketMailReplyTo()) -
  *               shown beside who it is from
  *   picked      the sender is a contact at more than one client (ticketMailSenderContact()) - said in a note
+ *   forward     an agent forwarded it - ['agent' => ['user_id', 'user_name'], 'note' => what they wrote above it, HTML]
+ *               (functions/ticket_mail_forward.php): named beside who it is from, their note on the ticket by them
+ *   route       an email routing rule took it (mailRouteFor(), functions/mail_route.php) - its priority, category, agent
+ *               and template set the ticket up, its history says which rule, and with 'quiet' (the sender isn't the
+ *               ticket's contact) nobody at the client is emailed and the sender isn't copied in
+ *   sender      ['name', 'email'] who it is from, raw, when that isn't the ticket's contact - a rule's contact
  * One from someone who isn't a contact ($contact_id 0) is answered without its own subject or a link to the
  * ticket: anyone can send an email from someone else's address, and the answer carried their words to them.
  * One with no sender address ($contact_email '') is answered by nobody. The new ticket's id.
@@ -115,6 +121,24 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
     $dropped = (array) ($email['dropped'] ?? []);
     $forged = (string) ($email['forged'] ?? '');
     $via = (string) ($email['via'] ?? '');
+    $forward = (array) ($email['forward'] ?? []);
+    $route = (array) ($email['route'] ?? []);
+    $quiet = $route && !empty($route['quiet']);
+    // Who it is from - the ticket's contact, unless a routing rule gave it another
+    $sender = (array) ($email['sender'] ?? []);
+    $from_name_raw = $sender ? (string) $sender['name'] : $contact_name_raw;
+    $from_email_raw = $sender ? (string) $sender['email'] : $contact_email_raw;
+
+    // Set up as a routing rule says - its own, else its template's - or as any email's ticket. Open once it has an agent
+    $priority = 'Medium';
+    $category_id = 0;
+    $assigned_to = 0;
+    $billable = intval($config_ticket_default_billable) === 1 ? 1 : 0;
+    if ($route) {
+        [$priority, $category_id, $assigned_to, $billable] = mailRouteTicketFields($route, $billable);
+    }
+    $status = $assigned_to ? TICKET_STATUS_OPEN : TICKET_STATUS_NEW;
+    $priority_esc = escapeSql($priority);
 
     // Atomically increment and get the new ticket number
     mysqli_query($mysqli, "
@@ -139,20 +163,31 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
     // Convert newlines to <br>
     $message = nl2br($message);
     // Wrap final formatted message
-    $from_line = $contact_email_raw !== '' ? "<b>" . escapeHtml($contact_name_raw) . "</b> &lt;" . escapeHtml($contact_email_raw) . "&gt;" : '<b>No sender address</b>';
+    $from_line = $from_email_raw !== '' ? "<b>" . escapeHtml($from_name_raw) . "</b> &lt;" . escapeHtml($from_email_raw) . "&gt;" : '<b>No sender address</b>';
     $from_line .= $via !== '' ? ' - sent by ' . escapeHtml($via) : '';
+    $from_line .= $forward ? ' - forwarded by ' . escapeHtml($forward['agent']['user_name']) : '';
     $message = "<i>Email from: $from_line at $date:-</i> <br><br><div style='line-height:1.5;'>$message</div>";
 
     $ticket_prefix_esc = mysqli_real_escape_string($mysqli, $config_ticket_prefix);
     $message_esc = mysqli_real_escape_string($mysqli, $message);
     $contact_email_esc = mysqli_real_escape_string($mysqli, $contact_email_raw);
+    $from_email_esc = mysqli_real_escape_string($mysqli, $from_email_raw);
     $client_id = intval($client_id);
 
     $url_key = randomString(32);
 
-    mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = '$ticket_prefix_esc', ticket_number = $ticket_number, ticket_source = 'Email', ticket_subject = '$subject', ticket_details = '$message_esc', ticket_priority = 'Medium', ticket_status = 1, ticket_billable = $config_ticket_default_billable, ticket_created_by = 0, ticket_contact_id = $contact_id, ticket_url_key = '$url_key', ticket_client_id = $client_id");
+    mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = '$ticket_prefix_esc', ticket_number = $ticket_number, ticket_source = 'Email', ticket_subject = '$subject', ticket_details = '$message_esc', ticket_priority = '$priority_esc', ticket_category = $category_id, ticket_status = $status, ticket_billable = $billable, ticket_created_by = 0, ticket_assigned_to = $assigned_to, ticket_contact_id = $contact_id, ticket_url_key = '$url_key', ticket_client_id = $client_id");
     $id = mysqli_insert_id($mysqli);
     applyTicketSla($id);
+
+    // Routed - its history says by which rule and what it set, and its template's tasks, tags and due time are added
+    if ($route) {
+        logTicketHistory($id, escapeSql('Routed by the email routing rule for ' . $route['name'] . ' - ' . mailRouteSummary($route)));
+        if ($route['template']) {
+            ticketTemplateFinish($id, $route['template']['ticket_template_id'], true, true, null,
+                'Raised from template ' . $route['template']['ticket_template_name'] . ' by the email routing rule for ' . $route['name']);
+        }
+    }
 
     // The email it came from is the first in its conversation - the email saying it is a ticket now answers it
     ticketMailKeepId($id, $message_id);
@@ -161,7 +196,9 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
     ticketPicturesSaveTicket($id);
 
     // Logging
-    logAudit("Ticket", "Create", "Email parser: Client contact $contact_email_esc created ticket $ticket_prefix_esc$ticket_number ($subject) ($id)", $client_id, $id);
+    logAudit("Ticket", "Create", "Email parser: Client contact $from_email_esc created ticket $ticket_prefix_esc$ticket_number ($subject) ($id)"
+        . ($forward ? escapeSql(' - from an email ' . $forward['agent']['user_name'] . ' forwarded') : '')
+        . ($route ? escapeSql(' - routed by the rule for ' . $route['name']) : ''), $client_id, $id);
 
     mkdirMissing('../uploads/tickets/');
     $att_dir = "../uploads/tickets/" . $id . "/";
@@ -191,14 +228,19 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
             mysqli_query($mysqli, "INSERT INTO ticket_attachments SET ticket_attachment_name = '$ticket_attachment_name_esc', ticket_attachment_reference_name = '$ticket_attachment_reference_name_esc', ticket_attachment_ticket_id = $id");
         } else {
             $ticket_attachment_name_esc = mysqli_real_escape_string($mysqli, $att_name);
-            logAudit("Ticket", "Edit", "Email parser: Blocked attachment $ticket_attachment_name_esc from Client contact $contact_email_esc for ticket $ticket_prefix_esc$ticket_number", $client_id, $id);
+            logAudit("Ticket", "Edit", "Email parser: Blocked attachment $ticket_attachment_name_esc from Client contact $from_email_esc for ticket $ticket_prefix_esc$ticket_number", $client_id, $id);
             $dropped[] = ['name' => $att_name, 'why' => ticketMailFileTypeWhy($att_extension)];
         }
     }
 
     // Found forged by the mail server that took it - said first, before anything else on the ticket
     if ($forged !== '') {
-        ticketMailForgedNote($id, $forged, $contact_email_raw, $copied);
+        ticketMailForgedNote($id, $forged, $from_email_raw, $copied);
+    }
+
+    // Forwarded by an agent - what they wrote above it, their note on the ticket, and the history saying who
+    if ($forward) {
+        ticketMailForwardNote($id, $forward['agent'], (string) ($forward['note'] ?? ''), $from_email_raw);
     }
 
     // From a contact at more than one client - which it went to, and the others
@@ -208,15 +250,18 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
     ticketMailFilesLeftOut($id, $dropped);
 
     // The person whose email raised a ticket with no contact is its CC, so its emails reach them - a website form's visitor, at
-    // a client's domain or none - not when it was forged
-    if (!$contact_id && $forged === '' && $contact_email_raw !== '' && !preg_match($bad_pattern, $contact_email_esc)) {
+    // a client's domain or none - not when it was forged, nor when an agent forwarded it: someone who isn't a client's, sent
+    // in to be looked at - a phishing email, a vendor's - is only answered once an agent gives the ticket its contact
+    // A routed one's sender is only answered as the ticket's contact - a system's address isn't copied in on every reply
+    $forward_stranger = $forward && !$contact_id;
+    if (!$contact_id && $forged === '' && !$forward_stranger && !$quiet && $contact_email_raw !== '' && !preg_match($bad_pattern, $contact_email_esc)) {
         mysqli_query($mysqli, "INSERT INTO ticket_ccs SET ticket_cc_email = '$contact_email_esc', ticket_cc_ticket_id = $id");
     }
 
     // The people it was also to or copied to are its CCs - not your own addresses or agents (ticketMailCopiedCcs()), and none
     // from a forged email, whose sender could copy themselves in on every reply
     if ($forged === '') {
-        ticketMailCopiedCcs($id, $copied, $contact_email_raw);
+        ticketMailCopiedCcs($id, $copied, $from_email_raw);
     }
 
     // The sender is told it is a ticket now - unless they asked for replies only (Your account in the client portal), it was
@@ -224,7 +269,7 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
     // already. Someone who isn't a contact is told without their own subject or the ticket's link (above)
     $contact_wants = !$contact_id || ticketContactWantsEmail(getFieldById('contacts', intval($contact_id), 'contact_ticket_emails'), 'created');
     if ($config_ticket_client_general_notifications == 1 && $contact_email_raw !== '' && !preg_match($bad_pattern, $contact_email) && $contact_wants && $automatic === '' && $forged === ''
-        && ticketMailAnswersLeft($contact_email_raw)) {
+        && !$forward_stranger && !$quiet && ticketMailAnswersLeft($contact_email_raw)) {
         ticketMailCreated($id, [], false, 'email', [['email' => $contact_email_raw, 'name' => $contact_name_raw]], !$contact_id);
     }
 
@@ -232,12 +277,23 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
     ticketMailNewTicketAddress($id, 'email');
 
     // The client's primary and technical contacts who asked to hear about new tickets - not of a forged one, whose subject
-    // would go to them from your own mailbox, nor of one from someone who isn't a contact (a form on the client's website)
-    if ($forged === '' && $contact_id) {
+    // would go to them from your own mailbox, nor of one from someone who isn't a contact (a form on the client's website),
+    // nor of one a routing rule sent them that their contact didn't send - a system's alert
+    if ($forged === '' && $contact_id && !$quiet) {
         ticketMailColleaguesNew($id);
     }
 
     triggerCustomAction('ticket_create', $id);
+
+    // The agent a routing rule (or its template) gave it hears about it, as when it is assigned by hand
+    if ($assigned_to) {
+        $row = ticketRow($id);
+        $by = 'The email routing rule for ' . $route['name'];
+        ticketTeamNotifyOn('assigned_app') && mysqli_query($mysqli, "INSERT INTO notifications SET notification_type = 'Ticket', notification = '"
+            . escapeSql('Ticket ' . ticketReference($row) . ' - ' . $row['ticket_subject'] . ' has been assigned to you by the email routing rule for ' . $route['name']) . "',
+            notification_action = '" . escapeSql('/agent/' . ticketUrl($id, $client_id)) . "', notification_client_id = $client_id, notification_user_id = $assigned_to");
+        ticketMailAssigned($assigned_to, [$id], $by);
+    }
 
     return intval($id);
 }
@@ -320,14 +376,16 @@ function addBounce($message, array $headers, $from_email, $subject, $take_all = 
  * someone who isn't its contact or a CC on it: kept as a ticket of its own, linked to that one as related
  * (functions/ticket_link.php), so an agent sees both and can merge them.
  */
-function linkSimilarTicket($new_id, $similar_id) {
+function linkSimilarTicket($new_id, $similar_id, $why = '') {
     $session_name = $GLOBALS['session_name'] ?? null;
     $GLOBALS['session_name'] = 'The email parser';
     ticketLinkTogether([intval($new_id), intval($similar_id)]);
     $GLOBALS['session_name'] = $session_name;
     $similar = ticketRow($similar_id);
     if ($similar) {
-        logTicketHistory(intval($new_id), escapeSql("Its subject is almost the same as " . ticketReference($similar) . "'s, from someone else at the client - linked as related, in case it is the same thing"));
+        $whys = ['forward' => 'and an email an agent forwarded is a ticket of its own', 'route' => 'and an email a routing rule sends is a ticket of its own'];
+        logTicketHistory(intval($new_id), escapeSql("Its subject is almost the same as " . ticketReference($similar) . "'s, " . ($whys[$why] ?? 'from someone else at the client')
+            . " - linked as related, in case it is the same thing"));
     }
 }
 
@@ -380,7 +438,7 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
 
     $from_email_esc = mysqli_real_escape_string($mysqli, $from_email);
 
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_status, ticket_contact_id, ticket_client_id, contact_email, client_name
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_status, ticket_contact_id, ticket_client_id, contact_email, " . contactEmailAltColumn() . ", client_name
         FROM tickets
         LEFT JOIN contacts on tickets.ticket_contact_id = contacts.contact_id
         LEFT JOIN clients on tickets.ticket_client_id = clients.client_id
@@ -401,10 +459,11 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
     $reply_by = 0;
     if ($no_sender) {
         $who = 'stranger';
-    } elseif (trim((string) $row['contact_email']) !== '' && strcasecmp(trim((string) $row['contact_email']), stripslashes($from_email)) === 0) {
+    } elseif (intval($row['ticket_contact_id']) && contactHasEmail($row, stripslashes($from_email))) {
+        // The ticket's contact - from their email or their alternate one
         $who = 'contact';
         $reply_by = intval($row['ticket_contact_id']);
-    } elseif ($client_id && ($contact_row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_id FROM contacts WHERE contact_email = '$from_email_esc' AND contact_client_id = $client_id AND contact_archived_at IS NULL LIMIT 1")))) {
+    } elseif ($client_id && ($contact_row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_id FROM contacts WHERE " . contactEmailSql(stripslashes($from_email)) . " AND contact_client_id = $client_id AND contact_archived_at IS NULL LIMIT 1")))) {
         $who = 'contact';
         $reply_by = intval($contact_row[0]);
     } elseif ($agent_row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_id FROM users WHERE user_email = '$from_email_esc' AND user_type = 1 AND user_status = 1 AND user_archived_at IS NULL LIMIT 1"))) {
@@ -1179,7 +1238,7 @@ foreach ($messages as $message) {
             }
 
             if (!$is_inline && $content !== '') {
-                $attachments[] = ['name' => $name, 'content' => $content];
+                $attachments[] = ['name' => $name, 'content' => $content, 'mime' => strtolower((string) $mime)];
             }
         }
 
@@ -1230,128 +1289,117 @@ foreach ($messages as $message) {
             }
         }
 
-        // 1. A reply in a ticket's conversation - it answers one of the emails on the ticket, by its In-Reply-To or
-        // References - whatever its subject says (functions/ticket_mail_thread.php)
-        $thread_ticket_id = !in_array($asked, ['reply', 'ticket'], true) ? ticketMailHeaderTicket($in_reply_to, $references) : 0;
-        if ($thread_ticket_id) {
-            $email['threaded'] = true;
-            $email_processed = addReply($from_email, $date, $subject, $thread_ticket_id, $message_body, $attachments, $original_message_file, $email);
-        }
-
-        // 2. Reply to existing ticket with the number in subject - with the prefix that ticket was given
-        if (!$email_processed && !$asked_only && ($subject_ticket = ticketMailSubjectTicket(stripslashes($subject)))) {
-            $email_processed = addReply($from_email, $date, $subject, $subject_ticket['ticket_id'], $message_body, $attachments, $original_message_file, $email);
-        }
-
-        // The sender's contact - at the client whose domain it is, when they are one at more than one (ticketMailSenderContact()) -
-        // or the client whose domain it is. A website form's ($answer) is never a contact: its client only
-        $picked = ticketMailSenderContact($from_raw, $from_domain);
-        $contact_row = $picked['contact'];
-        $domain_row = null;
-        if (!$contact_row && $from_domain !== '') {
-            $domain_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT domain_client_id, domain_name FROM domains WHERE domain_name = '" . escapeSql($from_domain) . "' AND domain_archived_at IS NULL LIMIT 1"));
-            $domain_row = $domain_row && strcasecmp($from_domain, $domain_row['domain_name']) === 0 ? $domain_row : null;
-        }
-
-        // An automatic reply - an out-of-office - that answers no ticket is set aside: it isn't a ticket, and isn't answered.
-        // With unknown senders not let in, a stranger's is ITFlow's only when it answers an email ITFlow sent: an
-        // out-of-office to an email someone sent from the mailbox by hand goes on, and is left in the inbox as a stranger's is
-        if (!$email_processed && !$asked_only && $automatic === 'auto-reply') {
+        // Where it goes - a reply on a ticket, a ticket, set aside or left - decided by ticketMailDecide()
+        // (functions/ticket_mail_decide.php), the same steps Try an Email shows, and done here. An agent's email that forwards a
+        // client's is read from the forwarded part (functions/ticket_mail_forward.php) and decided again, as the client's: it goes
+        // to the client whose email it is, and what the agent wrote above it is their note on the ticket. Not a forged one - anyone
+        // can write an agent's address in a From line - nor a reply to a ticket: an agent's email with a ticket's number is their
+        // note on it, as always. A colleague's email forwarded is the agent's, as before
+        $decision = null;
+        $forward = null;
+        if (!$asked_only) {
+            // An out-of-office that answers an email ITFlow sent is ITFlow's to take, whoever it is from
             $answers_ours = false;
-            foreach (ticketMailIdsIn($in_reply_to . ' ' . $references) as $answered_id) {
-                $answers_ours = $answers_ours || emailMessageIdOurs($answered_id);
+            if ($automatic === 'auto-reply') {
+                foreach (ticketMailIdsIn($in_reply_to . ' ' . $references) as $answered_id) {
+                    $answers_ours = $answers_ours || emailMessageIdOurs($answered_id);
+                }
             }
-            if ($config_ticket_email_parse_unknown_senders || $contact_row || ($domain_row && $forged === '') || $answers_ours || $message instanceof MailUnprocessedMessage) {
-                logApp("Cron-Email-Parser", "info", "Email parser set aside an automatic reply from $from_email ($subject) - it answers no ticket");
-                $email_processed = true;
-            }
-        }
+            $facts = ['from' => $from_raw, 'from_name' => stripslashes($from_name), 'subject' => stripslashes($subject),
+                'visitor' => $answer ? ['email' => stripslashes($answer['email']), 'name' => stripslashes($answer['name'])] : null,
+                'thread_ticket_id' => ticketMailHeaderTicket($in_reply_to, $references), 'automatic' => $automatic, 'forged' => $forged,
+                'answers_ours' => $answers_ours, 'unprocessed' => $message instanceof MailUnprocessedMessage];
+            $decision = ticketMailDecide($facts);
 
-        // 3. Almost the same subject as an open ticket of the sender's client from the last week - a reply on it when they are
-        // its contact or a CC on it. From anyone else at the client it is a ticket of its own, linked to that one as related
-        // (linkSimilarTicket()): two people with "Printer not working" in a week used to land on one ticket.
-        $similar_ticket_id = 0;
-        if (!$email_processed && !$asked_only && strlen(trim($subject)) > 10) {
-            $contact_id = $contact_row && !$answer ? intval($contact_row['contact_id']) : 0;
-            $client_id  = $contact_row ? intval($contact_row['contact_client_id']) : intval($domain_row['domain_client_id'] ?? 0);
-            $from_email_esc = mysqli_real_escape_string($mysqli, $from_email);
-
-            // If we found either a contact or a domain, check recent tickets for a matching subject
-            if ($client_id) {
-                $recent_tickets_sql = mysqli_query($mysqli,
-                    "SELECT ticket_id, ticket_subject, ticket_contact_id
-                    FROM tickets
-                    WHERE ticket_client_id = $client_id AND ticket_resolved_at IS NULL
-                    AND ticket_created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)"
-                );
-
-                while ($rowt = mysqli_fetch_assoc($recent_tickets_sql)) {
-                    $existing_subject = $rowt['ticket_subject'];
-
-                    // Calculate similarity percentage
-                    similar_text(strtolower($subject), strtolower($existing_subject), $percent);
-
-                    if ($percent >= 95) {
-                        $similar_id = intval($rowt['ticket_id']);
-                        $theirs = !$answer && (($contact_id && $contact_id === intval($rowt['ticket_contact_id']))
-                            || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = $similar_id AND ticket_cc_email = '$from_email_esc' LIMIT 1")));
-                        if ($theirs) {
-                            $email_processed = addReply($from_email, $date, $subject, $similar_id, $message_body, $attachments, $original_message_file, $email);
-                        } else {
-                            $similar_ticket_id = $similar_id;
-                        }
-                        break;
+            if ($decision['agent']) {
+                $forward_agent = $decision['agent'];
+                $forward = ticketMailForwarded(!empty($message_body_html) ? $message_body : '', (string) $message_body_text, stripslashes($subject), $attachments);
+                if ($forward && ticketMailForwardFromClient($forward['email'])) {
+                    logApp("Cron-Email-Parser", "info", escapeSql("Email parser took an email " . $forward_agent['user_name'] . " forwarded (" . stripslashes($subject) . ") as from " . $forward['email']));
+                    $from_raw = $forward['email'];
+                    $from_email = escapeSql($from_raw);
+                    $from_name = escapeSql($forward['name'] !== '' ? $forward['name'] : 'Unknown');
+                    $from_domain = strtolower(substr($from_raw, strrpos($from_raw, '@') + 1));
+                    $subject = escapeSql(mb_substr($forward['subject'], 0, 500));
+                    if ($forward['html'] !== '') {
+                        $message_body = $forward['html'];
                     }
+                    $via = '';
+                    $email['via'] = '';
+                    $email['from_name'] = $from_name;
+                    $email['forward'] = ['agent' => $forward_agent, 'note' => $forward['note']];
+                    $decision = ticketMailDecide(['from' => $from_raw, 'from_name' => stripslashes($from_name), 'subject' => stripslashes($subject), 'forward' => $forward_agent] + $facts);
+                } else {
+                    $forward = null;
                 }
             }
         }
 
-        // 4. A known, registered contact? A website form sent as one - an address made a contact before - is for that
-        // contact's client, from its visitor
-        if (!$email_processed && !$asked_only && $contact_row) {
-            $client_id = intval($contact_row['contact_client_id']);
-            if ($answer) {
-                $email_processed = addTicket(0, $answer['name'], $answer['email'], $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $email);
-            } else {
-                $contact_name  = escapeSql($contact_row['contact_name']);
-                $contact_id    = intval($contact_row['contact_id']);
-                $contact_email = escapeSql($contact_row['contact_email']);
-                $email_processed = addTicket($contact_id, $contact_name, $contact_email, $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $email + ['picked' => $picked]);
-            }
+        $route = $decision['route'] ?? null;
+        if ($route && $route['gone']) {
+            logApp("Cron-Email-Parser", "warning", escapeSql("The email routing rule for " . $route['name'] . " names what isn't there any more - " . implode(', ', $route['gone']) . " - fix it in Admin > Email Routing"));
         }
 
-        // 5. A known domain? Not a forged one: anyone could make themselves a client's contact by saying they are from its domain.
-        // A website form's is the client's ticket, from its visitor - the site isn't made a contact
-        if (!$email_processed && !$asked_only && $domain_row && mb_strlen($from_raw) <= 200 && $forged === '') {
-            $client_id = intval($domain_row['domain_client_id']);
+        // 1-3. A reply on a ticket - in its conversation, with its number in the subject, or with almost the same subject as an
+        // open ticket of theirs from the last week
+        if ($decision && $decision['action'] === 'reply') {
+            $email['threaded'] = $decision['by'] === 'thread';
+            $email_processed = addReply($from_email, $date, $subject, $decision['ticket_id'], $message_body, $attachments, $original_message_file, $email);
+        }
+
+        // An out-of-office that answers no ticket - set aside: it isn't a ticket, and isn't answered
+        if ($decision && $decision['action'] === 'set_aside') {
+            logApp("Cron-Email-Parser", "info", "Email parser set aside an automatic reply from $from_email ($subject) - it answers no ticket");
+            $email_processed = true;
+        }
+
+        // 4-6. A ticket - a contact's, a routed client's, a new contact's at a client's domain, or nobody's - from its sender, or a
+        // website form's visitor. Set up by its routing rule, saying on it which client the sender is a contact at as well
+        if ($decision && $decision['action'] === 'ticket') {
+            $client_id = intval($decision['client_id']);
+            $set_up = [];
+            if ($route) {
+                $set_up['route'] = $route + ['quiet' => $decision['quiet']];
+            }
+            if ($decision['sender']) {
+                $set_up['sender'] = $decision['sender'];
+            }
+            if ($decision['picked']) {
+                $set_up['picked'] = $decision['picked'];
+            }
             if ($answer) {
-                $email_processed = addTicket(0, $answer['name'], $answer['email'], $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $email);
-            } else {
-                // Create a new contact - its name cut to the 200 characters the column holds, and escaped once: $from_name and
-                // $from_email come SQL-escaped, and escaped again, an O'Brien was saved as O\'Brien
+                $email_processed = addTicket(0, $answer['name'], $answer['email'], $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $email + $set_up);
+            } elseif ($decision['new_contact']) {
+                // A new contact at the client whose domain it is - its name cut to the 200 characters the column holds, and escaped
+                // once: $from_name and $from_email come SQL-escaped, and escaped again, an O'Brien was saved as O\'Brien
                 $contact_name  = mysqli_real_escape_string($mysqli, rtrim(mb_substr(stripslashes($from_name), 0, 200)));
                 $contact_email = $from_email;
-                mysqli_query($mysqli, "INSERT INTO contacts SET contact_name = '$contact_name', contact_email = '$contact_email', contact_notes = 'Added automatically via email parsing.', contact_client_id = $client_id");
+                $contact_notes = $forward ? escapeSql('Added from an email ' . $email['forward']['agent']['user_name'] . ' forwarded.') : 'Added automatically via email parsing.';
+                mysqli_query($mysqli, "INSERT INTO contacts SET contact_name = '$contact_name', contact_email = '$contact_email', contact_notes = '$contact_notes', contact_client_id = $client_id");
                 $contact_id = mysqli_insert_id($mysqli);
 
                 logAudit("Contact", "Create", "Email parser: created contact $contact_name", $client_id, $contact_id);
                 triggerCustomAction('contact_create', $contact_id);
 
-                $email_processed = addTicket($contact_id, $contact_name, $contact_email, $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $email);
+                $email_processed = addTicket($contact_id, $contact_name, $contact_email, $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $email + $set_up);
+            } elseif ($decision['contact']) {
+                $contact = $decision['contact'];
+                $email_processed = addTicket(intval($contact['contact_id']), escapeSql($contact['contact_name']), escapeSql($contact['contact_email']), $client_id, $date, $subject, $message_body,
+                    $attachments, $original_message_file, $email + $set_up);
+            } else {
+                $email_processed = addTicket(0, $from_name, $from_email, $client_id, $date, $subject, $message_body, $attachments, $original_message_file, $email + $set_up);
             }
-        }
 
-        // 6. Unknown sender allowed? A ticket with no client - a mail server's bounce never gets here. A website form's from its
-        // visitor; one with no sender address from nobody, answered by nobody
-        if (!$email_processed && !$asked_only && $config_ticket_email_parse_unknown_senders) {
-            $email_processed = $answer
-                ? addTicket(0, $answer['name'], $answer['email'], 0, $date, $subject, $message_body, $attachments, $original_message_file, $email)
-                : addTicket(0, $from_name, $from_email, 0, $date, $subject, $message_body, $attachments, $original_message_file, $email);
-        }
+            // Almost the subject of another of the client's tickets, from someone else - linked as related
+            if ($decision['similar'] && is_int($email_processed) && $email_processed > 0) {
+                linkSimilarTicket($email_processed, intval($decision['similar']['ticket_id']), $decision['link_why']);
+            }
 
-        // A new ticket whose subject is almost that of another's at the client, from someone else - linked as related
-        if ($similar_ticket_id && is_int($email_processed) && $email_processed > 0) {
-            linkSimilarTicket($email_processed, $similar_ticket_id);
+            // A routing rule raised it - counted on its rule, with when
+            if ($route && is_int($email_processed) && $email_processed > 0) {
+                mailRouteHit($route['rule']['routing_rule_id']);
+                logApp("Cron-Email-Parser", "info", escapeSql("Email parser routed an email from $from_raw (" . stripslashes($subject) . ") by the rule for " . $route['name'] . " - " . mailRouteSummary($route)));
+            }
         }
 
 
@@ -1387,14 +1435,12 @@ foreach ($messages as $message) {
                 $why = $asked_failed;
             } elseif ($asked_only) {
                 $why = 'It couldn\'t be ' . ($asked === 'reply' ? 'added to the ticket' : 'made a ticket') . ' - try again, or pick something else';
-            } elseif ($config_ticket_email_parse_unknown_senders || $contact_row) {
-                $why = 'It couldn\'t be made a ticket';
-            } elseif ($domain_row && $forged !== '') {
-                $why = "Its sender checks failed - $forged - so it isn't taken as from the client whose domain it is from";
-                $not_ours = true;
+            } elseif ($decision && $decision['action'] === 'leave') {
+                // Nobody's - a stranger's, or not who it says (ticketMailDecide())
+                $why = $decision['why'];
+                $not_ours = $decision['not_ours'];
             } else {
-                $why = 'From someone who isn\'t a contact, at a domain no client has';
-                $not_ours = true;
+                $why = 'It couldn\'t be made a ticket';
             }
             if ($not_ours && !($message instanceof MailUnprocessedMessage)) {
                 $message->markFlagged();

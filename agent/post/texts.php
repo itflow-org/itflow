@@ -2,7 +2,8 @@
 
 /*
  * Texts (agent/texts.php) - open a ticket from an unmatched text, dismiss one, mark one spam
- * (which blocks its number) or not, say a code isn't one, name a number, and delete spam
+ * (which blocks its number) or not, say a code isn't one, name a number, and delete spam -
+ * and dismiss, mark spam, clear codes, say not spam or delete many at once, or a whole tab
  * (functions/sms.php).
  */
 
@@ -159,6 +160,69 @@ if (isset($_GET['sms_delete'])) {
     $row = textsForRequest($_GET['sms_delete'], ['spam']);
     mysqli_query($mysqli, "DELETE FROM sms_messages WHERE sms_message_id = " . intval($row['sms_message_id']));
     flashAlert('Text deleted', 'error');
+    redirect();
+
+}
+
+// Many texts at once - the ticked ones, or with bulk_texts_all every one in the tab (smsInboxBulk())
+if (isset($_POST['bulk_texts']) || isset($_POST['bulk_texts_all'])) {
+
+    validateCSRFToken();
+
+    $all = isset($_POST['bulk_texts_all']);
+    $action = (string) ($all ? $_POST['bulk_texts_all'] : $_POST['bulk_texts']);
+    if (!isset(SMS_INBOX_BULK[$action])) {
+        flashAlert('That isn\'t something Texts can do.', 'error');
+        redirect('texts.php');
+    }
+    enforceUserPermission(SMS_INBOX_BULK[$action][1], 2);
+
+    $ids = $all ? null : (array) ($_POST['sms_message_ids'] ?? []);
+    if (!$all && !$ids) {
+        flashAlert('Tick the texts first', 'error');
+        redirect();
+    }
+
+    $done = smsInboxBulk($action, $ids, intval($session_user_id));
+    $texts = $done['texts'];
+    $numbers = $done['numbers'];
+    if (!$texts) {
+        flashAlert('Nothing changed - those texts have moved on, someone may have dealt with them already.', 'error');
+        redirect();
+    }
+    $s = $texts === 1 ? '' : 's';
+    $ns = $numbers === 1 ? '' : 's';
+
+    if ($action === 'dismiss') {
+        logAudit("Text Message", "Edit", "$session_name dismissed $texts text$s");
+        flashAlert("<strong>$texts</strong> text$s dismissed - kept in the text log for " . SMS_SPAM_KEEP_DAYS . " days");
+    } elseif ($action === 'clear') {
+        logAudit("Text Message", "Edit", "$session_name cleared $texts code$s from Texts, wiping them");
+        flashAlert("<strong>$texts</strong> code$s cleared");
+    } elseif ($action === 'delete') {
+        logAudit("Text Message", "Delete", "$session_name deleted $texts spam text$s");
+        flashAlert("<strong>$texts</strong> spam text$s deleted", 'error');
+    } elseif ($action === 'spam') {
+        logAudit("Text Message", "Edit", "$session_name marked texts from $numbers number$ns as spam and blocked them");
+        flashAlert("<strong>$numbers</strong> number$ns blocked - $texts text$s moved to Spam, and what they send goes straight there");
+    } else {
+        logAudit("Text Message", "Edit", "$session_name said texts from $numbers number$ns aren't spam and unblocked them");
+        flashAlert("<strong>$numbers</strong> number$ns unblocked - $texts text$s moved to Unmatched");
+    }
+    redirect();
+
+}
+
+// One code cleared - its words and code wiped now, and out of Codes (smsInboxBulk())
+if (isset($_GET['sms_clear_code'])) {
+
+    validateCSRFToken();
+    enforceUserPermission('module_credential', 2);
+
+    $row = textsForRequest($_GET['sms_clear_code'], ['code']);
+    smsInboxBulk('clear', [intval($row['sms_message_id'])], intval($session_user_id));
+    logAudit("Text Message", "Edit", "$session_name cleared a code from " . escapeSql(smsNumberText($row['sms_message_number'])) . " from Texts, wiping it");
+    flashAlert('Code cleared');
     redirect();
 
 }

@@ -245,3 +245,62 @@ function signInNewIpIds(array $rows) {
 function signInNewIpBadge() {
     return '<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-normal text-nowrap" title="The first time this account signed in from this IP address" data-new-ip><i class="fas fa-map-marker-alt me-1"></i>New IP</span>';
 }
+
+/** How long the session id a sign-in replaced still leads on to the signed-in one, for a second copy of that sign-in (signInNewSession()). */
+const SIGN_IN_MOVED_SECONDS = 60;
+
+/**
+ * A new session id for someone who just signed in (CWE-384), keeping what the
+ * session holds. After a step that carried a pending sign-in token - the role
+ * choice, the two-step code, a passkey - the old id isn't deleted: for
+ * SIGN_IN_MOVED_SECONDS it holds only the new id and a digest of that token.
+ * A second copy of the same form sent before the first answer came back - Enter
+ * after the code boxes had already sent it, a password manager or a phone
+ * keyboard submitting too, a double click - still carries the old id. Deleted,
+ * it found nothing, answered that the sign-in had expired, and left the browser,
+ * which never got the first answer, signed out. Now it is taken on to the
+ * signed-in session (signInMovedSession()). Only the browser that was signing in
+ * has the token, so an id someone planted before the sign-in leads nowhere.
+ */
+function signInNewSession($pending_token = '') {
+    if (!is_string($pending_token) || $pending_token === '' || session_status() !== PHP_SESSION_ACTIVE || headers_sent()) {
+        session_regenerate_id(true);
+        return;
+    }
+    $data = $_SESSION;
+    $new_id = session_create_id();
+    $_SESSION = ['signed_in_moved' => ['id' => $new_id, 'at' => time(), 'token' => hash('sha256', $pending_token)]];
+    session_write_close();
+    signInOpenSession($new_id);
+    $_SESSION = $data;
+}
+
+/**
+ * A second copy of a sign-in that went through a moment ago (signInNewSession()):
+ * when this session is the one it left and $posted_token is that sign-in's, carry
+ * on in the signed-in session - its cookie goes back with this answer - and true.
+ * False, with nothing changed, otherwise.
+ */
+function signInMovedSession($posted_token) {
+    $moved = $_SESSION['signed_in_moved'] ?? null;
+    if (!is_array($moved) || !is_string($posted_token) || $posted_token === '' || headers_sent()
+        || time() - intval($moved['at'] ?? 0) > SIGN_IN_MOVED_SECONDS
+        || !hash_equals((string) ($moved['token'] ?? ''), hash('sha256', $posted_token))) {
+        return false;
+    }
+    session_write_close();
+    signInOpenSession((string) $moved['id']);
+    return !empty($_SESSION['logged']);
+}
+
+/**
+ * Go on in session $id, made by this server a moment ago. Strict mode, which
+ * turns away an id the browser brings that the server doesn't have, would refuse
+ * it before it is written; this request is done choosing its session, so it stays
+ * off for the rest of it (session settings can't change while one is open).
+ */
+function signInOpenSession($id) {
+    ini_set('session.use_strict_mode', '0');
+    session_id($id);
+    session_start();
+}

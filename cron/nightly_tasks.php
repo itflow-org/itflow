@@ -744,6 +744,12 @@ while ($row = mysqli_fetch_assoc($sql_quotes_expiring)) {
 
 
 
+// Saved cards running out - read back from Stripe, and the client and the team told about the ones on autopay (functions/card_expiry.php)
+$card_expiry = cardExpiryNightly();
+if ($card_expiry['checked'] || $card_expiry['notified']) {
+    echo "Saved cards: {$card_expiry['checked']} checked with Stripe ({$card_expiry['updated']} updated), {$card_expiry['notified']} running out on autopay, {$card_expiry['emailed']} client(s) emailed\n";
+}
+
 // Start Recurring Payments
 $sql_recurring_payments = mysqli_query($mysqli, "
     SELECT client_id, client_name, contact_email, contact_name, invoice_amount, invoice_currency_code,
@@ -813,6 +819,7 @@ while ($row = mysqli_fetch_assoc($sql_recurring_payments)) {
 
         if (!$saved_payment) {
             logAudit("Invoice", "Payment", "Failed auto Payment for invoice $invoice_prefix$invoice_number: Saved payment method not found or provider inactive", $client_id, $invoice_id);
+            autopayFailedNotify($invoice_id, "$invoice_prefix$invoice_number", $client_id, $row['client_name'], "its saved card isn't there any more, or its payment provider is turned off");
             continue;
         }
 
@@ -886,6 +893,7 @@ while ($row = mysqli_fetch_assoc($sql_recurring_payments)) {
                     logApp("Stripe", "error", "Exception during PI for invoice ID $invoice_id: $error");
                     mysqli_query($mysqli, "INSERT INTO history SET history_status = 'Payment failed', history_description = 'Stripe autopay failed due to payment error', history_invoice_id = $invoice_id");
                     logAudit("Invoice", "Payment", "Failed auto Payment amount of invoice $invoice_prefix$invoice_number due to Stripe payment error: $error", $client_id, $invoice_id);
+                    autopayFailedNotify($invoice_id, "$invoice_prefix$invoice_number", $client_id, $row['client_name'], $e instanceof \Stripe\Exception\CardException ? 'Stripe declined it: ' . rtrim($e->getMessage(), '.') : "Stripe couldn't take it: " . rtrim($e->getMessage(), '.'));
                     continue;
                 }
 
@@ -916,6 +924,7 @@ while ($row = mysqli_fetch_assoc($sql_recurring_payments)) {
                 } else {
                     mysqli_query($mysqli, "INSERT INTO history SET history_status = 'Payment failed', history_description = 'Stripe autopay failed: Status {$payment_intent->status}', history_invoice_id = $invoice_id");
                     logAudit("Invoice", "Payment", "Failed auto Payment for invoice $invoice_prefix$invoice_number. Stripe PI status: {$payment_intent->status}", $client_id, $invoice_id);
+                    autopayFailedNotify($invoice_id, "$invoice_prefix$invoice_number", $client_id, $row['client_name'], $payment_intent->status === 'requires_action' ? 'the bank wants the client to approve it' : "Stripe left it {$payment_intent->status}");
                 }
             } // End if Stripe creds and IDs
         } // End if Stripe provider

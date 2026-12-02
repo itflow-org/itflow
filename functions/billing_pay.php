@@ -324,8 +324,9 @@ function billingCardFeeSplit($metadata) {
 
 /**
  * A saved card's description ("visa - 4242 | Exp 9/2028", as saved) in
- * parts: brand, last4, exp ("09/28"), expired, icon and label ("Visa ••••
- * 4242"). One saved some other way keeps its description as the label.
+ * parts: brand, last4, exp ("09/28"), expires (202809, 0 when it doesn't
+ * say), expired, icon and label ("Visa •••• 4242"). One saved some other
+ * way keeps its description as the label.
  */
 function billingCardParts($description) {
     $description = trim((string) $description);
@@ -340,7 +341,7 @@ function billingCardParts($description) {
         'unionpay' => ['UnionPay', 'fas fa-credit-card'],
     ];
     if (!preg_match('/^(.+?)\s*-\s*(\d{4})\s*\|\s*Exp\s*(\d{1,2})\/(\d{2,4})$/i', $description, $m)) {
-        return ['brand' => '', 'last4' => '', 'exp' => '', 'expired' => false, 'icon' => 'fas fa-credit-card', 'label' => $description !== '' ? $description : 'Card'];
+        return ['brand' => '', 'last4' => '', 'exp' => '', 'expires' => 0, 'expired' => false, 'icon' => 'fas fa-credit-card', 'label' => $description !== '' ? $description : 'Card'];
     }
     $key = strtolower(trim($m[1]));
     [$brand, $icon] = $brands[$key] ?? [ucwords($key), 'fas fa-credit-card'];
@@ -353,6 +354,7 @@ function billingCardParts($description) {
         'brand' => $brand,
         'last4' => $m[2],
         'exp' => sprintf('%02d/%02d', $month, $year % 100),
+        'expires' => $year * 100 + $month,
         'expired' => $expired,
         'icon' => $icon,
         'label' => "$brand •••• {$m[2]}",
@@ -763,6 +765,15 @@ function autopayCheckoutFinish(array $invoice, $session_id) {
     }
 }
 
+/*
+ * Tell the team an autopay charge didn't go through (cron/nightly_tasks.php) - the invoice, the client and why,
+ * in words. The invoice stays owed, and its reminders carry on as for any other.
+ */
+function autopayFailedNotify($invoice_id, $number, $client_id, $client_name, $why) {
+    appNotify("Autopay Failed", escapeSql("Autopay didn't go through for invoice $number ($client_name) - $why. The invoice is still owed."),
+        "/agent/invoice.php?invoice_id=" . intval($invoice_id), intval($client_id), intval($invoice_id));
+}
+
 /* ------------------------------------------------------- Choosing and paying */
 
 /**
@@ -897,7 +908,9 @@ function billingStripeChargeSaved(array $selection, $client_id, $saved_payment_i
     if (!$provider || !$card || $customer === '') {
         return ['ok' => false, 'error' => 'That card is no longer saved - choose another'];
     }
-    if (billingCardParts($card['saved_payment_description'])['expired']) {
+    // Expired as it was saved - Stripe may have the card the bank sent in its place (cardRefresh())
+    if (billingCardParts($card['saved_payment_description'])['expired']
+        && billingCardParts(cardRefresh(['saved_payment_id' => $saved_payment_id, 'saved_payment_client_id' => $client_id] + $card) ?? $card['saved_payment_description'])['expired']) {
         return ['ok' => false, 'error' => 'That card has expired - choose another or pay with a new card'];
     }
     $params = billingStripeIntentParams($selection, $client_id, $by) + [

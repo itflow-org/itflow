@@ -193,7 +193,7 @@ function globalSearchGroups($terms, $deep) {
         'select' => 'contact_id, contact_name, contact_title, contact_email, contact_photo, contact_client_id, client_name',
         'from' => 'contacts LEFT JOIN clients ON contact_client_id = client_id',
         'where' => "contact_archived_at IS NULL
-            AND (contact_name LIKE '%$like%' OR contact_email LIKE '%$like%' OR contact_title LIKE '%$like%' $contact_phone_match
+            AND (contact_name LIKE '%$like%' OR contact_email LIKE '%$like%'" . contactEmailAltLikeSql($like) . " OR contact_title LIKE '%$like%' $contact_phone_match
                 " . tagSearchSql('contact', $like, 'contacts.contact_id') . ")",
         'scope' => 'contact_client_id',
         'tags' => ['contact', 'contacts.contact_id'],

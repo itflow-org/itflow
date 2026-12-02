@@ -150,6 +150,17 @@ $contact_roles = [
             <!-- The address already on file for someone else - as it is typed (agent/ajax.php contact_email_check) -->
             <div class="form-text text-warning-emphasis" id="contactFormEmailCheck" data-exclude="<?= $contact_form_mode === 'edit' ? intval($contact_id) : 0 ?>"></div>
         </div>
+        <?php if (contactEmailAltReady()) { ?>
+            <div class="col-12">
+                <label class="form-label">Alternate email</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="far fa-envelope fa-fw"></i></span>
+                    <input type="email" class="form-control" name="email_alt" id="contactFormEmailAlt" placeholder="name@personal.example" maxlength="200" value="<?= $contact_email_alt ?? '' ?>">
+                </div>
+                <div class="form-text">Email from it is theirs too - their new tickets and replies. What ITFlow sends goes to Email.</div>
+                <div class="form-text text-warning-emphasis" id="contactFormEmailAltCheck" data-exclude="<?= $contact_form_mode === 'edit' ? intval($contact_id) : 0 ?>"></div>
+            </div>
+        <?php } ?>
     </div>
 
     <?php if ($contact_form_mode === 'edit') { ?>
@@ -307,20 +318,51 @@ $contact_roles = [
             });
         }
 
-        // An email already on file for someone else
-        var emailCheck = form.querySelector('#contactFormEmailCheck');
-        if (emailCheck) {
-            form.querySelector('#contactFormEmail').addEventListener('change', function () {
-                var email = this.value.trim();
-                if (email === '') {
-                    emailCheck.textContent = '';
-                    return;
+        // An email already on file for someone else - their email or their alternate one - and an alternate the same as Email
+        var emailMain = form.querySelector('#contactFormEmail');
+        var emailAlt = form.querySelector('#contactFormEmailAlt');
+        var emailAltCheck = form.querySelector('#contactFormEmailAltCheck');
+        var emailAltSame = 'That is their Email already - an alternate is another address.';
+        var altIsEmail = function () {
+            return emailMain && emailAlt && emailAlt.value.trim() !== '' && emailMain.value.trim().toLowerCase() === emailAlt.value.trim().toLowerCase();
+        };
+        // Said as it is typed, not when the field is left - said then, the line moved Save from under the click
+        if (emailAlt && emailAltCheck) {
+            [emailMain, emailAlt].forEach(function (input) {
+                if (input) {
+                    input.addEventListener('input', function () {
+                        if (altIsEmail()) {
+                            emailAltCheck.textContent = emailAltSame;
+                        } else if (emailAltCheck.textContent === emailAltSame) {
+                            emailAltCheck.textContent = '';
+                        }
+                    });
                 }
-                itflowGet('ajax.php', { contact_email_check: 'true', email: email, exclude: emailCheck.dataset.exclude }, function (data) {
-                    emailCheck.innerHTML = JSON.parse(data).message || '';
-                });
             });
         }
+        [['#contactFormEmail', '#contactFormEmailCheck'], ['#contactFormEmailAlt', '#contactFormEmailAltCheck']].forEach(function (pair) {
+            var input = form.querySelector(pair[0]);
+            var check = form.querySelector(pair[1]);
+            if (!input || !check) {
+                return;
+            }
+            input.addEventListener('change', function () {
+                var email = this.value.trim();
+                if (email === '') {
+                    check.textContent = '';
+                    return;
+                }
+                if (input === emailAlt && altIsEmail()) {
+                    return;
+                }
+                itflowGet('ajax.php', { contact_email_check: 'true', email: email, exclude: check.dataset.exclude }, function (data) {
+                    if (input === emailAlt && altIsEmail()) {
+                        return;
+                    }
+                    check.innerHTML = JSON.parse(data).message || '';
+                });
+            });
+        });
 
         // A required field on a tab that isn't showing: show that tab and point
         // at the field - otherwise the browser just quietly refuses to send

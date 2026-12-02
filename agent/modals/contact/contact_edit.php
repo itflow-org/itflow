@@ -6,7 +6,7 @@ enforceUserPermission('module_client', 2);
 
 $contact_id = intval($_GET['id'] ?? 0);
 
-$row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_billing, contact_client_id, contact_department, contact_email,
+$row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_billing, contact_client_id, contact_department, contact_email, " . (contactEmailAltReady() ? 'contact_email_alt' : "'' AS contact_email_alt") . ",
     contact_extension, contact_important, contact_location_id, contact_mobile, contact_mobile_country_code, contact_name,
     contact_notes, contact_phone, contact_phone_country_code, contact_photo, contact_pin, contact_primary, contact_technical,
     contact_title, contact_user_id, user_auth_method FROM contacts
@@ -43,6 +43,7 @@ $contact_phone = escapeHtml(formatPhoneNumber($row['contact_phone'], $row['conta
 $contact_mobile_country_code = escapeHtml($row['contact_mobile_country_code']);
 $contact_mobile = escapeHtml(formatPhoneNumber($row['contact_mobile'], $row['contact_mobile_country_code'], false));
 $contact_email = escapeHtml($row['contact_email']);
+$contact_email_alt = escapeHtml($row['contact_email_alt'] ?? '');
 $contact_pin = escapeHtml($row['contact_pin']);
 $contact_photo = escapeHtml($row['contact_photo']);
 $contact_notes = escapeHtml($row['contact_notes']);

@@ -56,6 +56,11 @@ if (isset($_POST['edit_invoice_settings'])) {
         $before += settingsCurrent(['config_invoice_offer_autopay']);
         $after['config_invoice_offer_autopay'] = empty($_POST['config_invoice_offer_autopay']) ? 0 : 1;
     }
+    // From 4.3.8 - clients are emailed before their autopay card expires (cardExpiryNightly())
+    if (settingsColumnExists($mysqli, 'config_invoice_card_expiry_reminders')) {
+        $before += settingsCurrent(['config_invoice_card_expiry_reminders']);
+        $after['config_invoice_card_expiry_reminders'] = empty($_POST['config_invoice_card_expiry_reminders']) ? 0 : 1;
+    }
 
     // Late fees - a percent of what is owed
     $late_fee = billingNumberInput(str_replace('%', '', (string) $in['config_invoice_late_fee_percent']));

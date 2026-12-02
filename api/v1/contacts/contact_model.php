@@ -38,6 +38,12 @@ if (isset($_POST['contact_email'])) {
     $email = '';
 }
 
+// The alternate email - an address, not the same as the email (functions/contact.php); kept as it was when not posted
+$email_alt_sql = '';
+if (contactEmailAltReady() && isset($_POST['contact_email_alt'])) {
+    $email_alt_sql = ", contact_email_alt = '" . escapeSql(contactEmailAltClean($_POST['contact_email_alt'], stripslashes($email))) . "'";
+}
+
 if (isset($_POST['contact_phone'])) {
     $phone = preg_replace(number_regex, '', $_POST['contact_phone']);
 } elseif ($contact_row) {

@@ -23,7 +23,7 @@ $from_name = trim((string) $row['email_unprocessed_from_name']);
 $can_add = filter_var($from_email, FILTER_VALIDATE_EMAIL) !== false;
 
 // Open tickets, and ones closed lately - the newest first
-$sql_tickets = mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_closed_at, ticket_status_name, client_name, contact_name, contact_email FROM tickets
+$sql_tickets = mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_closed_at, ticket_status_name, client_name, contact_name, contact_email, " . contactEmailAltColumn() . " FROM tickets
     LEFT JOIN ticket_statuses ON ticket_status_id = ticket_status
     LEFT JOIN clients ON client_id = ticket_client_id
     LEFT JOIN contacts ON contact_id = ticket_contact_id
@@ -58,7 +58,7 @@ ob_start();
                     <?php while ($ticket = mysqli_fetch_assoc($sql_tickets)) {
                         $details = array_filter([(string) $ticket['client_name'], $ticket['ticket_closed_at'] ? 'Closed' : (string) $ticket['ticket_status_name'], (string) $ticket['contact_name']]);
                         ?>
-                        <option value="<?= intval($ticket['ticket_id']) ?>" data-description="<?= escapeHtml(implode(' · ', $details)) ?>" data-keywords="<?= escapeHtml(trim($ticket['ticket_number'] . ' ' . $ticket['client_name'] . ' ' . $ticket['contact_email'])) ?>"><?= escapeHtml(ticketReference($ticket) . ' - ' . $ticket['ticket_subject']) ?></option>
+                        <option value="<?= intval($ticket['ticket_id']) ?>" data-description="<?= escapeHtml(implode(' · ', $details)) ?>" data-keywords="<?= escapeHtml(trim($ticket['ticket_number'] . ' ' . $ticket['client_name'] . ' ' . $ticket['contact_email'] . ' ' . $ticket['contact_email_alt'])) ?>"><?= escapeHtml(ticketReference($ticket) . ' - ' . $ticket['ticket_subject']) ?></option>
                     <?php } ?>
                 </select>
             </div>

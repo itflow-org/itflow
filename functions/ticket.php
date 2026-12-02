@@ -337,9 +337,47 @@ function ticketDeleteForGood($ticket_id) {
 
 /* ------------------------------------------------------------ Emails about a ticket */
 
-/** Who ticket emails come from - the ticket mailbox (Admin > Mail). */
-function ticketEmailFrom() {
-    return emailFrom('ticket');
+/*
+ * Who ticket emails come from - the ticket mailbox (Admin > Mail). $agent_name (raw): an email with an agent's own words
+ * in it - their reply, resolving with a note, "your ticket is with" - comes from them by name, at the same address:
+ * "Tess Tech | PittPC Support" (ticketEmailFromName()). The client sees who wrote, and their reply still reaches the
+ * mailbox. ITFlow's automatic emails, and those to agents, keep the mailbox's own name.
+ */
+function ticketEmailFrom($agent_name = '') {
+    $from = emailFrom('ticket');
+    $from['name'] = ticketEmailFromName($agent_name, $from['name']);
+    return $from;
+}
+
+/*
+ * The From name of an email an agent wrote - "Tess Tech | PittPC Support": their name and the mailbox's, or their name
+ * alone when the mailbox has none or it is the same. Without an agent, the mailbox's name as it is. Line breaks, quotes
+ * and angle brackets are taken out, an old install's &amp; read as &, and it is cut to the 255 characters the mail
+ * queue keeps.
+ */
+function ticketEmailFromName($agent_name, $mailbox_name) {
+    $clean = function ($name) {
+        $name = html_entity_decode((string) $name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return trim((string) preg_replace('/\s+/u', ' ', str_replace(["\r", "\n", "\t", '<', '>', '"'], ' ', $name)));
+    };
+    $agent = mb_substr($clean($agent_name), 0, 100);
+    if ($agent === '') {
+        return (string) $mailbox_name;
+    }
+    $mailbox = $clean($mailbox_name);
+    return mb_substr($mailbox !== '' && mb_strtolower($mailbox) !== mb_strtolower($agent) ? "$agent | $mailbox" : $agent, 0, 255);
+}
+
+/** The agent who wrote $reply_id - their name, raw - when it is a public reply by an agent, else ''. */
+function ticketReplyAgentName($reply_id) {
+    global $mysqli;
+    $reply_id = intval($reply_id);
+    if (!$reply_id) {
+        return '';
+    }
+    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_name FROM ticket_replies JOIN users ON user_id = ticket_reply_by AND user_type = 1
+        WHERE ticket_reply_id = $reply_id AND ticket_reply_type = 'Public' LIMIT 1"));
+    return $row ? (string) $row[0] : '';
 }
 
 /** Where a contact or CC opens a ticket - its guest link, no sign-in needed, or the portal when it has none. */
@@ -769,7 +807,9 @@ function ticketEmailPreview(array $email) {
  *                company's tickets get the rest, as a CC does
  *                (ticketColleagueRecipients())
  *   ticket_reply_id  the agent's reply it carries - each email is kept with it
- *                (emailQueue()), for ticketReplyEmailed()
+ *                (emailQueue()), for ticketReplyEmailed() - and comes from them by name
+ *                (ticketEmailFrom(), ticketReplyAgentName())
+ *   agent_name   who wrote it, raw, for its From name - in place of the reply's agent (a preview has no reply)
  *   answering    the Message-ID of the email it answers, when it answers one
  *   auto         replied or generated - one of ITFlow's own automatic emails (emailQueue()'s auto)
  *   subject      in place of the ticket's own (ticketEmailSubject()) - with its number, so a reply finds it
@@ -824,7 +864,9 @@ function ticketMailSend($ticket_id, array $email, array $opts = []) {
     $to_contact = ($recipients[0]['group'] ?? '') === 'contact';
     // Your own subject for it, when you changed it (emailTemplateSubject(), functions/email_template.php) - a fixed one ($opts) first
     $templated = emailTemplateSubject($row, $email, ticketEmailSubject($row));
-    return count(emailQueue($recipients, (string) ($opts['subject'] ?? $templated), $email, ['from' => ticketEmailFrom(), 'attachments' => $opts['attachments'] ?? [], 'cal_str' => $opts['cal_str'] ?? '',
+    // An agent's own words come from them by name, at the mailbox's address
+    $agent_name = (string) ($opts['agent_name'] ?? ticketReplyAgentName($opts['ticket_reply_id'] ?? 0));
+    return count(emailQueue($recipients, (string) ($opts['subject'] ?? $templated), $email, ['from' => ticketEmailFrom($agent_name), 'attachments' => $opts['attachments'] ?? [], 'cal_str' => $opts['cal_str'] ?? '',
         'ticket_reply_id' => intval($opts['ticket_reply_id'] ?? 0), 'ticket_id' => $ticket_id,
         'together' => ticketMailSettings()['copy'],
         'together_footnote' => $to_contact
@@ -948,8 +990,9 @@ function ticketMailReply($ticket_id, $reply_html, $by, $resolved = false, $attac
         ticketReplyEmailed($reply_id, false);
         return 0;
     }
+    // From them by name - read from the reply, or for a preview, which has none, $by
     $sent = ticketMailSend($row['ticket_id'], ticketEmailContent($row, $resolved ? 'resolved' : 'reply', ['message' => (string) $reply_html, 'by' => (string) $by]),
-        ['attachments' => $attachments, 'ticket_reply_id' => intval($reply_id)] + ($to !== null ? ['recipients' => $to] : []));
+        ['attachments' => $attachments, 'ticket_reply_id' => intval($reply_id)] + ($to !== null ? ['recipients' => $to] : []) + (intval($reply_id) ? [] : ['agent_name' => (string) $by]));
     ticketReplyEmailed($reply_id, $sent > 0);
     return $sent;
 }

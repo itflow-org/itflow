@@ -27,7 +27,7 @@ if ($client_id) {
 
 $contact_form_mode = 'add';
 $contact_id = 0;
-$contact_name = $contact_title = $contact_department = $contact_email = $contact_pin = $contact_notes = $contact_photo = '';
+$contact_name = $contact_title = $contact_department = $contact_email = $contact_email_alt = $contact_pin = $contact_notes = $contact_photo = '';
 $contact_phone = $contact_phone_country_code = $contact_extension = $contact_mobile = $contact_mobile_country_code = '';
 $contact_primary = $contact_important = $contact_billing = $contact_technical = 0;
 // Opened from a location's page - start at that location

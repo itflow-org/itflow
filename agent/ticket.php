@@ -864,7 +864,7 @@ if (isset($_GET['ticket_id'])) {
 
                     <form action="post.php" method="post" enctype="multipart/form-data" autocomplete="off" id="ticketReplyForm"
                         data-billable="<?= $config_module_enable_accounting && $ticket_billable ? 1 : 0 ?>" data-drafts="<?= ticketReplyDraftsReady() ? 1 : 0 ?>"
-                        data-undo-seconds="<?= ticketReplySendReady() ? ticketReplyUndoSeconds() : 0 ?>">
+                        data-undo-seconds="<?= ticketReplySendReady() ? ticketReplyUndoSeconds() : 0 ?>"<?= $reply_draft ? ' data-draft-type="' . intval($reply_draft['type'] ?? 0) . '"' : '' ?>>
                         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                         <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
 
@@ -901,7 +901,7 @@ if (isset($_GET['ticket_id'])) {
 
                                 <?php if ($reply_draft) { ?>
                                     <div class="small text-body-secondary mt-2" data-reply-draft-note>
-                                        <i class="fas fa-fw fa-pen me-1"></i>Your unsent reply from <span title="<?= escapeHtml(timezoneToView($reply_draft['updated_at'])) ?>"><?= escapeHtml(timeAgo($reply_draft['updated_at'])) ?></span> is kept - pick how to send it to carry on, or <a href="#" data-reply-draft-discard>discard it</a>.
+                                        <i class="fas fa-fw fa-pen me-1"></i>Your unsent reply from <span title="<?= escapeHtml(timezoneToView($reply_draft['updated_at'])) ?>"><?= escapeHtml(timeAgo($reply_draft['updated_at'])) ?></span> is kept below - carry on with it, or <a href="#" data-reply-draft-discard>discard it</a>.
                                     </div>
                                 <?php } ?>
                                 <!-- Files dropped on the reply box before a type is picked (agent/js/ticket_reply_extras.js) -->
@@ -1224,7 +1224,7 @@ if (isset($_GET['ticket_id'])) {
                                                 <?php if ($ticket_reply_type !== "Client" && !$ticket_is_closed) { ?>
                                                     <a href="#" class="dropdown-item ajax-modal" data-modal-size="lg"
                                                         data-modal-url="modals/ticket/ticket_reply_edit.php?id=<?= $ticket_reply_id ?>">
-                                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                                        <i class="fas fa-fw fa-edit me-2"></i>Edit or Change Type
                                                     </a>
                                                 <?php } ?>
                                                 <?php if ($ticket_reply_type === "Client" && !$ticket_is_closed) { ?>
@@ -2381,9 +2381,23 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
             });
         }
 
+        // The type picked last on this ticket, in this browser - for coming back to it while its timer runs
+        const replyTicketId = <?= intval($ticket_id) ?>;
+        const replyTypeKey = 'ticket-reply-type-' + replyTicketId;
+        function rememberReplyType(type) {
+            try {
+                if (type === null) {
+                    localStorage.removeItem(replyTypeKey);
+                } else {
+                    localStorage.setItem(replyTypeKey, type);
+                }
+            } catch (e) {}
+        }
+
         // Only ever opens. Switching Internal -> Public mid-draft must not throw the draft away.
         replyTypes.forEach(radio => radio.addEventListener('change', () => {
             showReplyType(radio.value);
+            rememberReplyType(radio.value);
             replyComposerCollapse.show();
         }));
 
@@ -2401,11 +2415,40 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
             }
         });
 
+        /*
+         * Back on a ticket with a reply on the go - an unsent reply kept as a draft, or its timer running from before this
+         * page (not one that only started now, with Start the timer on opening a ticket): the reply box is open, on the
+         * type it was - the draft's, else the one picked last here - and an internal note when neither is known or that
+         * type can't be used now. Opened as the page is drawn, without moving the page to it or taking the focus.
+         */
+        const replyFormEl = replyComposer.closest('form');
+        let replyTimerRunning = false;
+        let replyTypeRemembered = null;
+        try {
+            replyTimerRunning = !!localStorage.getItem(replyTicketId + '-startTime');
+            replyTypeRemembered = localStorage.getItem(replyTypeKey);
+        } catch (e) {}
+        const replyDraftType = replyFormEl && replyFormEl.dataset.draftType !== undefined ? replyFormEl.dataset.draftType : null;
+        const replyOpenOn = replyDraftType !== null ? replyDraftType : (replyTimerRunning ? (replyTypeRemembered || '0') : null);
+        if (replyOpenOn !== null) {
+            let radio = document.querySelector('input[name="public_reply_type"][value="' + CSS.escape(replyOpenOn) + '"]');
+            if (!radio || radio.disabled) {
+                radio = document.getElementById('public_reply_type_opt0');
+            }
+            if (radio) {
+                radio.checked = true;
+                showReplyType(radio.value);
+                replyComposer.classList.add('show');
+                replyComposer.dataset.openedOnReturn = replyDraftType !== null ? 'draft' : 'timer';
+            }
+        }
+
         const cancelReply = document.getElementById('cancelReply');
         if (cancelReply) {
             cancelReply.addEventListener('click', function () {
                 replyComposerCollapse.hide();
                 replyTypes.forEach(radio => { radio.checked = false; });
+                rememberReplyType(null);
             });
         }
 
@@ -2426,7 +2469,10 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
                     replyToProblem.textContent = problem;
                     replyToProblem.hidden = false;
                     replyTo.scrollIntoView({ block: 'nearest' });
+                    return;
                 }
+                // On its way - the next visit starts from nothing picked, not this type
+                rememberReplyType(null);
             });
         }
     }

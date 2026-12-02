@@ -76,6 +76,7 @@ function getExportColumns($export_type) {
             'contact_title'      => ['label' => 'Title'],
             'contact_department' => ['label' => 'Department'],
             'contact_email'      => ['label' => 'Email', 'weight' => 2],
+            'contact_email_alt'  => ['label' => 'Alternate Email', 'weight' => 2],
             'contact_phone'      => ['label' => 'Phone', 'format' => 'phone'],
             'contact_extension'  => ['label' => 'Ext'],
             'contact_mobile'     => ['label' => 'Mobile', 'format' => 'phone'],

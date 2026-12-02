@@ -148,17 +148,37 @@ function pendingExpired($sess, $ttl_seconds = 120) {
     return !$sess || empty($sess['created']) || (time() - intval($sess['created']) > $ttl_seconds);
 }
 
+// How long after the password the two-step code can take - finding the account among many in an authenticator app, or the phone itself
+const SIGN_IN_CODE_SECONDS = 300;
+
+// A step whose pending sign-in is gone: a second copy of a sign-in that just went through (signInMovedSession()), or
+// a form from before this browser signed in - on into the app, rather than "expired" for someone who is signed in
+function signInMovedOn($posted_token) {
+    if (!signInMovedSession($posted_token) && empty($_SESSION['logged'])) {
+        return;
+    }
+    if (!empty($_SESSION['client_logged_in'])) {
+        redirect('client/index.php');
+    }
+    // The page they were on their way to, as after signing in
+    $last_visited = base64_decode((string) ($_GET['last_visited'] ?? ''));
+    redirect(str_starts_with($last_visited, '/agent') || str_starts_with($last_visited, '/admin') ? $last_visited : 'agent/');
+}
+
 // POST handling
 // Back from an identity provider, which login_provider.php has checked - a GET, as the provider's redirect was
 $is_provider_return = $_SERVER['REQUEST_METHOD'] === 'GET' && is_string($_GET['provider_login'] ?? null) && $_GET['provider_login'] !== '';
 
-if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_POST['role_choice']) || isset($_POST['mfa_login']) || isset($_POST['passkey_login']))) || $is_provider_return) {
+// The code step by its token, not only its button: a password manager or phone that fills the code and sends the form itself sends no button
+$is_code_post = $_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['mfa_login']) || (isset($_POST['pending_mfa_token']) && !isset($_POST['login']) && !isset($_POST['role_choice'])));
+
+if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($_POST['role_choice']) || $is_code_post || isset($_POST['passkey_login']))) || $is_provider_return) {
 
     $role_choice = $_POST['role_choice'] ?? null;
 
     $is_login_step = isset($_POST['login']);
-    $is_role_step  = isset($_POST['role_choice']) && !$is_login_step && !isset($_POST['mfa_login']);
-    $is_mfa_step   = isset($_POST['mfa_login']);
+    $is_role_step  = isset($_POST['role_choice']) && !$is_login_step && !$is_code_post;
+    $is_mfa_step   = $is_code_post;
     // After login_passkey.php checked a passkey - which counts as two-step sign-in
     $is_passkey_step = isset($_POST['passkey_login']) && !$is_login_step && !$is_mfa_step && !$is_role_step;
     // After login_provider.php: an identity provider signed them in - its own two-step sign-in stands in for ours
@@ -186,6 +206,7 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
         $sess = $_SESSION['pending_dual_login'] ?? null;
 
         if (pendingExpired($sess) || empty($posted_token) || empty($sess['token']) || !hash_equals($sess['token'], $posted_token)) {
+            signInMovedOn($posted_token);
             unset($_SESSION['pending_dual_login']);
             header("HTTP/1.1 401 Unauthorized");
             $response = "
@@ -211,7 +232,8 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
         $posted_token = $_POST['pending_mfa_token'] ?? '';
         $sess = $_SESSION['pending_mfa_login'] ?? null;
 
-        if (pendingExpired($sess) || empty($posted_token) || empty($sess['token']) || !hash_equals($sess['token'], $posted_token)) {
+        if (pendingExpired($sess, SIGN_IN_CODE_SECONDS) || empty($posted_token) || empty($sess['token']) || !hash_equals($sess['token'], $posted_token)) {
+            signInMovedOn($posted_token);
             unset($_SESSION['pending_mfa_login']);
             header("HTTP/1.1 401 Unauthorized");
             $response = "
@@ -237,6 +259,7 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
         $sess = $_SESSION['pending_passkey_login'] ?? null;
 
         if (pendingExpired($sess) || empty($posted_token) || empty($sess['token']) || !hash_equals($sess['token'], $posted_token)) {
+            signInMovedOn($posted_token);
             unset($_SESSION['pending_passkey_login']);
             header("HTTP/1.1 401 Unauthorized");
             $response = "
@@ -664,8 +687,9 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                         $session_user_id = $user_id;
                         logAudit("Login", "Success", "$user_name successfully logged in $extended_log", 0, $user_id);
 
-                        // New session ID for the authenticated session (CWE-384)
-                        session_regenerate_id(true);
+                        // New session ID for the authenticated session (CWE-384) - after the role choice, code or passkey, the old one
+                        // leads on to it for a minute, for a second copy of the same form (signInNewSession())
+                        signInNewSession($is_role_step || $is_mfa_step || $is_passkey_step ? $posted_token : '');
 
                         $_SESSION['user_id']    = $user_id;
                         $_SESSION['csrf_token'] = randomString(32);
@@ -709,8 +733,9 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
 
                     } else {
 
-                        // MFA required — store *only what we need*, not password
-                        $pending_mfa_token = bin2hex(random_bytes(32));
+                        // MFA required — store *only what we need*, not password. A retried code keeps its token, so a
+                        // second copy of a wrong code is checked as one more, not taken for a sign-in that ran out
+                        $pending_mfa_token = ($is_mfa_step && !empty($pending_mfa['token'])) ? (string) $pending_mfa['token'] : bin2hex(random_bytes(32));
 
                         // The vault: from the role choice it was opened at step 1, on a retried code it was opened before,
                         // and from the initial login step it is opened now, with the password in memory (vaultSignIn())
@@ -843,8 +868,8 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
 
                         if ($client_id && $contact_id && $client_can_sign_in && !$client_mfa_done) {
 
-                            // Ask for the code - keeping only who it is for, never the password
-                            $pending_mfa_token = bin2hex(random_bytes(32));
+                            // Ask for the code - keeping only who it is for, never the password; a retried code keeps its token, as for agents
+                            $pending_mfa_token = ($is_mfa_step && !empty($pending_mfa['token'])) ? (string) $pending_mfa['token'] : bin2hex(random_bytes(32));
                             $_SESSION['pending_mfa_login'] = [
                                 'type'           => 'client',
                                 'email'          => $user_email,
@@ -876,8 +901,8 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                                 $client_mfa_how .= ', remembering this browser';
                             }
 
-                            // New session ID for the authenticated session (CWE-384)
-                            session_regenerate_id(true);
+                            // New session ID for the authenticated session (CWE-384), as for agents (signInNewSession())
+                            signInNewSession($is_role_step || $is_mfa_step || $is_passkey_step ? $posted_token : '');
 
                             $_SESSION['client_logged_in'] = true;
                             $_SESSION['client_id']        = $client_id;

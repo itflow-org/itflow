@@ -4,9 +4,13 @@
  * ITFlow - reply drafts. The reply an agent is writing on a ticket is kept as they type
  * (agent/js/ticket_reply_extras.js posting to agent/ajax.php), one per agent per ticket, so leaving
  * the page, closing the browser or being signed out doesn't lose it. The ticket page puts it back
- * in the reply box. It goes when the reply is sent (add_ticket_reply), when the agent discards it,
+ * in the reply box, and opens the box on how it was to go - an internal note, a public note, an email or a text reply
+ * (4.4.0, draft_type). It goes when the reply is sent (add_ticket_reply), when the agent discards it,
  * and nightly once it is a month old or its ticket is closed (cron/nightly_tasks.php).
  */
+
+/** The reply box's types - public_reply_type - a draft can have. */
+const TICKET_REPLY_DRAFT_TYPES = [0 => 'Internal note', 1 => 'Public note', 2 => 'Email reply', 3 => 'Text reply'];
 
 /** Whether the 4.0.1 update has run - the ticket_reply_drafts table. */
 function ticketReplyDraftsReady() {
@@ -24,19 +28,34 @@ function ticketReplyDraftsReady() {
     return $ready;
 }
 
-/** An agent's draft on a ticket - ['body' (HTML, as typed), 'updated_at'] - or null. */
+/** Whether the 4.4.0 update has run - a draft keeps how it was to go (draft_type). */
+function ticketReplyDraftTypeReady() {
+    global $mysqli;
+    static $ready = null;
+    if ($ready === null) {
+        $version = defined('CURRENT_DATABASE_VERSION') ? CURRENT_DATABASE_VERSION
+            : (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1"))[0] ?? '0');
+        $ready = version_compare($version, '4.4.0', '>=');
+    }
+    return $ready;
+}
+
+/** An agent's draft on a ticket - ['body' (HTML, as typed), 'type' (public_reply_type, or null), 'updated_at'] - or null. */
 function ticketReplyDraft($ticket_id, $user_id) {
     global $mysqli;
     if (!ticketReplyDraftsReady()) {
         return null;
     }
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT draft_body, draft_updated_at FROM ticket_reply_drafts
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT draft_body, " . (ticketReplyDraftTypeReady() ? 'draft_type' : 'NULL AS draft_type') . ", draft_updated_at FROM ticket_reply_drafts
         WHERE ticket_id = " . intval($ticket_id) . " AND user_id = " . intval($user_id) . " LIMIT 1"));
-    return $row ? ['body' => (string) $row['draft_body'], 'updated_at' => $row['draft_updated_at']] : null;
+    return $row ? ['body' => (string) $row['draft_body'], 'type' => $row['draft_type'] !== null ? intval($row['draft_type']) : null, 'updated_at' => $row['draft_updated_at']] : null;
 }
 
-/** Keep an agent's draft - made safe first. Nothing worth keeping (no words, no picture) drops it. */
-function ticketReplyDraftSave($ticket_id, $user_id, $html) {
+/*
+ * Keep an agent's draft - made safe first - and how it was to go, $type (public_reply_type; null keeps what it had).
+ * Nothing worth keeping (no words, no picture) drops it.
+ */
+function ticketReplyDraftSave($ticket_id, $user_id, $html, $type = null) {
     global $mysqli;
     if (!ticketReplyDraftsReady()) {
         return false;
@@ -50,8 +69,12 @@ function ticketReplyDraftSave($ticket_id, $user_id, $html) {
     $ticket_id = intval($ticket_id);
     $user_id = intval($user_id);
     $body = mysqli_real_escape_string($mysqli, $html);
-    mysqli_query($mysqli, "INSERT INTO ticket_reply_drafts SET ticket_id = $ticket_id, user_id = $user_id, draft_body = '$body', draft_updated_at = NOW()
-        ON DUPLICATE KEY UPDATE draft_body = '$body', draft_updated_at = NOW()");
+    $type_sql = '';
+    if (ticketReplyDraftTypeReady() && $type !== null && $type !== '' && isset(TICKET_REPLY_DRAFT_TYPES[intval($type)])) {
+        $type_sql = ', draft_type = ' . intval($type);
+    }
+    mysqli_query($mysqli, "INSERT INTO ticket_reply_drafts SET ticket_id = $ticket_id, user_id = $user_id, draft_body = '$body'$type_sql, draft_updated_at = NOW()
+        ON DUPLICATE KEY UPDATE draft_body = '$body'$type_sql, draft_updated_at = NOW()");
     return true;
 }
 

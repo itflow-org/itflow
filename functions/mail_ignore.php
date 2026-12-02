@@ -104,12 +104,12 @@ function mailIgnoreReach($match) {
     }
     $match_sql = escapeSql($match);
     if (strpos($match, '@') !== false) {
-        $out['contacts'] = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM contacts WHERE contact_archived_at IS NULL AND LOWER(contact_email) = '$match_sql'"))[0] ?? 0);
+        $out['contacts'] = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM contacts WHERE contact_archived_at IS NULL AND " . contactEmailMatchSql($match)))[0] ?? 0);
         return $out;
     }
     $like = escapeSql(str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $match));
-    $out['contacts'] = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM contacts WHERE contact_archived_at IS NULL
-        AND (LOWER(contact_email) LIKE '%@$like' OR LOWER(contact_email) LIKE '%.$like')"))[0] ?? 0);
+    // Their email or their alternate one (functions/contact.php)
+    $out['contacts'] = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM contacts WHERE contact_archived_at IS NULL AND " . contactEmailMatchSql($match)))[0] ?? 0);
     $sql = mysqli_query($mysqli, "SELECT DISTINCT client_name FROM domains JOIN clients ON client_id = domain_client_id
         WHERE domain_archived_at IS NULL AND client_archived_at IS NULL AND (LOWER(domain_name) = '$match_sql' OR LOWER(domain_name) LIKE '%.$like') ORDER BY client_name LIMIT 5");
     while ($sql && ($row = mysqli_fetch_row($sql))) {

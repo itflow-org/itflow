@@ -12,8 +12,8 @@ if (isset($_GET['contact_id'])) {
 
 } elseif (isset($_GET['contact_email'])) {
     // Specific contact via email (single)
-    $email = mysqli_real_escape_string($mysqli, $_GET['contact_email']);
-    $sql = mysqli_query($mysqli, "SELECT * FROM contacts WHERE contact_email = '$email' AND 1=1 " . apiClientScopeSql('contact_client_id') . "");
+    // Their email, or their alternate one
+    $sql = mysqli_query($mysqli, "SELECT * FROM contacts WHERE " . contactEmailSql((string) $_GET['contact_email']) . " AND 1=1 " . apiClientScopeSql('contact_client_id') . "");
 
 } elseif (isset($_GET['contact_phone_or_mobile'])) {
     // Specific contact via phone number or mobile (single)
