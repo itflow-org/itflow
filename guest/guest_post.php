@@ -311,6 +311,27 @@ if (isset($_GET['guest_autopay_done'])) {
     redirect($back);
 }
 
+// Back from Stripe with the new card for one running out (cardUpdateFinish()) - to the page, which then has nothing left to do
+if (isset($_GET['guest_card_update_done'])) {
+
+    $key = is_string($_GET['key'] ?? null) ? $_GET['key'] : '';
+    $back = 'guest_card_update.php?card=' . intval($_GET['card'] ?? 0) . '&key=' . rawurlencode($key);
+    $card = cardUpdateRow($_GET['card'] ?? 0, $key);
+
+    // Done already - the key went with it, so it is the session that says so - or a link that isn't right
+    if (!$card) {
+        redirect($back . (cardUpdateDone(is_string($_GET['session_id'] ?? null) ? $_GET['session_id'] : '') !== null ? '&done=1' : ''));
+    }
+
+    $result = cardUpdateFinish($card, is_string($_GET['session_id'] ?? null) ? $_GET['session_id'] : '');
+    if (!$result['ok']) {
+        flashAlert(escapeHtml($result['error']), 'error');
+    } elseif (!$result['again']) {
+        flashAlert('Thank you - autopay now charges <strong>' . escapeHtml($result['card']) . '</strong>.' . ($result['emailed'] ? ' A confirmation is on its way by email.' : ''));
+    }
+    redirect($back . ($result['ok'] ? '&done=1' : ''));
+}
+
 if (isset($_POST['create_stripe_customer'])) {
 
     $invoice_url_key = escapeSql($_POST['url_key']);

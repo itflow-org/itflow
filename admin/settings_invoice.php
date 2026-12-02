@@ -81,6 +81,10 @@ echo settingsPageStart('invoice');
                     <?= settingsSwitch('config_invoice_offer_autopay', settingsCurrent(['config_invoice_offer_autopay'])['config_invoice_offer_autopay'],
                         ['help' => 'An invoice from a recurring invoice without autopay gets a Set up autopay button, in its email and on its page. The client agrees, adds a card through Stripe with no sign-in, and each invoice after that is charged on its due date. Turn it off for one recurring invoice on its page.']) ?>
                 <?php } ?>
+                <?php if (settingsColumnExists($mysqli, 'config_invoice_card_expiry_reminders')) { ?>
+                    <?= settingsSwitch('config_invoice_card_expiry_reminders', settingsCurrent(['config_invoice_card_expiry_reminders'])['config_invoice_card_expiry_reminders'],
+                        ['help' => 'A month before a card on autopay runs out, and again in the month it does, its client\'s primary and billing contacts are emailed a link to add their new card - no sign-in. Cards are checked with Stripe first, so one the bank has already replaced isn\'t asked about. Your team gets a notification either way. A client left out of reminders isn\'t emailed.']) ?>
+                <?php } ?>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSectionStart('reminders', 'Reminders and statements', 'Reminders go to each client\'s primary and billing contacts while an invoice is still owed, with a button to view and pay it. A client can be left out of reminders and statements on the Billing tab of its Edit window.', 'reminders') ?>

@@ -147,6 +147,39 @@ if (isset($_GET['stripe_create_pi'])) {
  * invoice_id, url_key, name, email and agree. The invoice's link key is the
  * only proof, matched exactly.
  */
+// A new card in place of one on autopay running out - from the reminder's link (guest/guest_card_update.php, cardUpdateCheckoutStart())
+if (isset($_GET['guest_card_update_checkout'])) {
+
+    header('Content-Type: application/json');
+    header('Cache-Control: no-store');
+
+    // logAudit() reads these globals - without them guest audit rows have no IP
+    $session_ip = escapeSql(getIP());
+    $session_user_agent = escapeSql(mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 250));
+
+    $card = cardUpdateRow($_POST['card'] ?? 0, is_string($_POST['key'] ?? null) ? $_POST['key'] : '');
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !$card) {
+        http_response_code(404);
+        echo json_encode(['error' => "This link isn't working - open it again from the email."]);
+        exit;
+    }
+    if (empty($_POST['agree'])) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Tick the box to agree to autopay first.']);
+        exit;
+    }
+
+    $error = '';
+    $secret = cardUpdateCheckoutStart($card, is_string($_POST['name'] ?? null) ? $_POST['name'] : '', is_string($_POST['email'] ?? null) ? $_POST['email'] : '', $error);
+    if ($secret === '') {
+        http_response_code(400);
+        echo json_encode(['error' => $error]);
+        exit;
+    }
+    echo json_encode(['clientSecret' => $secret]);
+    exit;
+}
+
 if (isset($_GET['guest_autopay_checkout'])) {
 
     header('Content-Type: application/json');

@@ -593,6 +593,68 @@ function billingMailCardSaved($email, $name, $client_name, $brand, $last4, $exp_
     ]);
 }
 
+/**
+ * Tell a client their card on autopay is running out (cardExpiryNightly(), functions/card_expiry.php) -
+ * to their primary and billing contacts, with a link to add the new card with no sign-in. $entry is
+ * cardAutopayCards()'s, $exp the month it runs out (yyyymm), $kind soon, this_month or expired. Who it
+ * went to.
+ */
+function billingMailCardExpiring(array $entry, int $exp, string $kind, string $url) {
+    $card = $entry['card'];
+    $parts = billingCardParts($card['saved_payment_description']);
+    $month = cardExpiryMonth($exp);
+    $recipients = billingEmailRecipients($card['saved_payment_client_id']);
+    if (!$recipients) {
+        return [];
+    }
+    $count = count($entry['recurring']);
+    // "your REC-1 and REC-50 invoices", or by what the one is for - "your "Managed services" invoices"
+    $what = 'your ' . ($count > 1 ? cardRecurringNumbers($entry['recurring']) : ($entry['recurring'][0]['title'] !== $entry['recurring'][0]['number'] ? '"' . $entry['recurring'][0]['title'] . '"' : $entry['recurring'][0]['number'])) . ' invoices';
+    [$subject, $title, $when] = [
+        'soon' => ["Your card on file expires at the end of $month", 'Your card on file expires soon', "expires at the end of $month"],
+        'this_month' => ['Your card on file expires this month', 'Your card on file expires this month', 'expires at the end of this month'],
+        'expired' => ['Your card on file has expired', 'Your card on file has expired', "expired at the end of $month"],
+    ][$kind] ?? ['Your card on file expires soon', 'Your card on file expires soon', "expires at the end of $month"];
+    $summary = ['Card' => $parts['label'], 'Expires' => $parts['exp']];
+    foreach ($entry['recurring'] as $recurring) {
+        $summary[$count > 1 ? $recurring['number'] : 'Pays'] = billingMoney($recurring['amount'], $recurring['currency']) . ' each ' . $recurring['period'] . ($count > 1 || $recurring['title'] === $recurring['number'] ? '' : ' - ' . $recurring['title']);
+    }
+    $next = min(array_column($entry['recurring'], 'next'));
+    if ($next !== '') {
+        $summary['Next invoice'] = billingEmailDate($next);
+    }
+    return billingEmailQueue($recipients, $subject, [
+        'kind' => 'Autopay', 'tone' => $kind === 'soon' ? 'warning' : 'danger', 'preview' => "Add your new card so autopay keeps paying $what",
+        'title' => $title,
+        'intro' => ["The {$parts['label']} that autopay charges for $what $when. "
+            . ($kind === 'expired' ? 'Autopay can\'t charge it now, so add the card you use today' : 'Add your new card before then and autopay carries on as it is')
+            . " - it takes a minute, with no sign-in."],
+        'summary' => $summary,
+        'button' => ['label' => 'Add your new card', 'url' => $url],
+        'after' => [
+            'Your card goes straight to Stripe, our payment processor - we never see its number. If your bank has sent you a new card, it may update it with Stripe for you, and you won\'t hear about it from us again.',
+            autopayChangeText(),
+        ],
+        'footnote' => billingEmailFootnote((string) $card['client_name']),
+    ]);
+}
+
+/** Confirm a new card put in place of one running out (cardUpdateFinish()) to whoever added it. $entry is cardAutopayCards()'s. Who it went to. */
+function billingMailCardUpdated($email, $name, array $entry, $old_label, $new_label) {
+    $summary = ['New card' => $new_label, 'In place of' => $old_label];
+    foreach ($entry['recurring'] as $recurring) {
+        $summary[$recurring['number']] = billingMoney($recurring['amount'], $recurring['currency']) . ' each ' . $recurring['period'];
+    }
+    return billingEmailQueue([['email' => (string) $email, 'name' => (string) $name]], 'Your card for autopay is updated', [
+        'kind' => 'Autopay', 'tone' => 'success', 'preview' => "Autopay now charges $new_label",
+        'title' => 'Your card is updated',
+        'intro' => ["Thank you - from now on, autopay charges $new_label for each invoice from " . cardRecurringNumbers($entry['recurring']) . ' on its due date, and a receipt is emailed each time.'],
+        'summary' => $summary,
+        'after' => ['Your card details are kept by Stripe, our payment processor - not by us. ' . autopayChangeText()],
+        'footnote' => 'You received this email because you updated the card ' . $entry['card']['client_name'] . ' pays ' . (billingCompany()['company_name'] ?? 'us') . ' with.',
+    ]);
+}
+
 /** An email to one of our own addresses - no greeting, from the invoice or quote address. Who it went to. */
 function billingNotifyEmail($to, $subject, array $email, $from = 'invoice') {
     $to = trim((string) $to);

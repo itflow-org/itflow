@@ -1,7 +1,10 @@
 /*
- * Setting up autopay from an invoice's link (guest/guest_autopay.php). Their
- * name, email and agreement go to guest_ajax.php (guest_autopay_checkout),
- * which answers with a Checkout Session's client secret; Stripe's card form
+ * Setting up autopay from an invoice's link (guest/guest_autopay.php), or
+ * adding a new card in place of one running out (guest/guest_card_update.php,
+ * whose form names its own address in data-checkout-url). Their name, email
+ * and agreement go to guest_ajax.php (guest_autopay_checkout or
+ * guest_card_update_checkout), which answers with a Checkout Session's client
+ * secret; Stripe's card form
  * then takes the place of the form, and sends them on to the return address
  * once the card is added. Anything that stops it is said on the page.
  */
@@ -57,7 +60,7 @@
         var stripe = window.Stripe(form.getAttribute('data-stripe-key'));
         stripe.initEmbeddedCheckout({
             fetchClientSecret: function () {
-                return fetch('guest_ajax.php?guest_autopay_checkout=1', {method: 'POST', body: new FormData(form), credentials: 'same-origin'})
+                return fetch(form.getAttribute('data-checkout-url') || 'guest_ajax.php?guest_autopay_checkout=1', {method: 'POST', body: new FormData(form), credentials: 'same-origin'})
                     .then(function (response) {
                         return response.json().catch(function () {
                             return {};
