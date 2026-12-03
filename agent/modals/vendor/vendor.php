@@ -64,7 +64,14 @@ if ($can_support) {
 if ($can_credentials && $client_id) {
     $logins = linkedRecords('vendor', $vendor_id, 'credential');
 }
-$spend = !$client_id && $can_financial ? vendorSpend($vendor_id) : null;
+$spend = !$client_id && $can_financial && moduleOn('accounting') ? vendorSpend($vendor_id) : null;
+// The parts of ITFlow switched off (Admin > Settings > Modules) - none of their tabs
+if (!moduleOn('itdoc')) {
+    $licenses = $assets = $logins = [];
+}
+if (!moduleOn('ticketing')) {
+    $cases = [];
+}
 
 $quick_tabs = array_filter([
     'cases' => ['label' => 'Open cases', 'count' => count($cases)],
@@ -170,7 +177,7 @@ ob_start();
         </div>
     </div>
 
-    <?php if ($vendor_dial || $vendor_email || $vendor_website_url || ($client_id && $can_support_edit && !$vendor_archived)) { ?>
+    <?php if ($vendor_dial || $vendor_email || $vendor_website_url || ($client_id && $can_support_edit && !$vendor_archived && moduleOn('ticketing'))) { ?>
         <div class="d-flex flex-wrap gap-2 mt-3">
             <?php if ($vendor_dial) { ?>
                 <a class="btn btn-sm btn-outline-primary" href="tel:<?= escapeHtml($vendor_dial) ?><?= $vendor['vendor_extension'] ? ',' . escapeHtml($vendor['vendor_extension']) : '' ?>"><i class="fas fa-phone me-1"></i>Call Support</a>
@@ -181,7 +188,7 @@ ob_start();
             <?php if ($vendor_website_url) { ?>
                 <a class="btn btn-sm btn-outline-primary" href="<?= escapeHtml($vendor_website_url) ?>" target="_blank" rel="noopener"><i class="fas fa-external-link-alt me-1"></i>Support Site</a>
             <?php } ?>
-            <?php if ($client_id && $can_support_edit && !$vendor_archived) { ?>
+            <?php if ($client_id && $can_support_edit && !$vendor_archived && moduleOn('ticketing')) { ?>
                 <a class="btn btn-sm btn-outline-secondary ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_add.php?client_id=<?= $client_id ?>&vendor_id=<?= $vendor_id ?>"><i class="fas fa-life-ring me-1"></i>New Case</a>
             <?php } ?>
         </div>

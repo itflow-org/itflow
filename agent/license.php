@@ -151,9 +151,11 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                     <div class="dropdown">
                         <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-plus me-2"></i>New</button>
                         <div class="dropdown-menu dropdown-menu-end">
+                            <?php if (moduleOn('ticketing')) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= escapeHtml($renewal_ticket_url) ?>">
                                 <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Renewal Ticket
                             </a>
+                            <?php } ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/software/software_key_add.php?software_id=<?= $software_id ?>">
                                 <i class="fas fa-fw fa-key text-secondary me-2"></i>Keys
                             </a>

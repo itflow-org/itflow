@@ -139,8 +139,8 @@ function cronJobRegistry(): array
             'schedule' => 'Interval',
             'interval_minutes' => 1,
             'not_in_use' => function () {
-                if (intval(cronJobSettings()['config_module_enable_ticketing'] ?? 0) === 0) {
-                    return 'Ticketing is turned off';
+                if ($off = cronJobModuleOff('ticketing')) {
+                    return $off;
                 }
                 foreach (rmmProviders(true) as $provider) {
                     if (rmmAlertsOn($provider)) {
@@ -160,6 +160,9 @@ function cronJobRegistry(): array
             'interval_minutes' => 1,
             'not_in_use' => function () {
                 $settings = cronJobSettings();
+                if ($off = cronJobModuleOff('ticketing')) {
+                    return $off;
+                }
                 if (intval($settings['config_ticket_email_parse'] ?? 0) === 0) {
                     return 'Email to ticket is off in Settings > Tickets';
                 }
@@ -177,6 +180,9 @@ function cronJobRegistry(): array
             'description' => 'Moves tickets through their SLA warning and breach stages and sends the alerts.',
             'schedule' => 'Interval',
             'interval_minutes' => 1,
+            'not_in_use' => function () {
+                return cronJobModuleOff('ticketing');
+            },
         ],
         [
             'name' => 'calendar_reminders',
@@ -196,7 +202,7 @@ function cronJobRegistry(): array
             'schedule' => 'Interval',
             'interval_minutes' => 1,
             'not_in_use' => function () {
-                return aiTriageNotInUse();
+                return cronJobModuleOff('ticketing') ?: aiTriageNotInUse();
             },
         ],
         [
@@ -227,6 +233,9 @@ function cronJobRegistry(): array
             'interval_minutes' => 15,
             'not_in_use' => function () {
                 global $mysqli;
+                if ($off = cronJobModuleOff('accounting')) {
+                    return $off;
+                }
                 return mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM payment_providers WHERE payment_provider_name = 'Stripe' LIMIT 1")) ? '' : 'No Stripe payment provider - Admin > Payment Providers';
             },
         ],
@@ -235,6 +244,9 @@ function cronJobRegistry(): array
             'label' => 'Ticket Pictures',
             'icon' => 'fa-image',
             'script' => 'ticket_pictures.php',
+            'not_in_use' => function () {
+                return cronJobModuleOff('ticketing');
+            },
             'description' => 'Moves pictures still kept inside tickets\' text - from before the update, or put there by a recurring ticket or a template - into each ticket\'s files, a batch each run, so long tickets open quickly. Once it has been through every ticket it only looks at new ones.',
             'schedule' => 'Interval',
             'interval_minutes' => 1,
@@ -247,6 +259,9 @@ function cronJobRegistry(): array
             'description' => 'Looks up DNS, registration and expiry for domains that are due - never looked up, not in a week, or expiring within 60 days. Up to 50 a run.',
             'schedule' => 'Daily',
             'daily_at' => '04:00',
+            'not_in_use' => function () {
+                return cronJobModuleOff('itdoc');
+            },
         ],
         [
             'name' => 'nightly_tasks',
@@ -277,6 +292,9 @@ function cronJobRegistry(): array
             'description' => 'Checks the host of every certificate once a day - what it serves now, its expiry and issuer, and whether it is OK, for another name, untrusted, expired or unreachable.',
             'schedule' => 'Daily',
             'daily_at' => '03:30',
+            'not_in_use' => function () {
+                return cronJobModuleOff('itdoc');
+            },
         ],
         [
             'name' => 'update_check',
@@ -424,8 +442,18 @@ function cronJobSettings(): array
     global $mysqli;
     static $settings = null;
     if ($settings === null) {
-        $settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_smtp_provider, config_imap_provider, config_ticket_email_parse,
-            config_module_enable_ticketing FROM settings WHERE company_id = 1")) ?: [];
+        // The whole row - the module switches (Admin > Settings > Modules) are there only once the update that added each has run
+        $settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM settings WHERE company_id = 1")) ?: [];
     }
     return $settings;
+}
+
+/*
+ * Why a job has nothing to do because its part of ITFlow is switched off in Admin > Settings > Modules - or ''.
+ * itdoc, ticketing or accounting.
+ */
+function cronJobModuleOff(string $module): string
+{
+    $names = ['itdoc' => 'IT documentation is', 'ticketing' => 'Ticketing is', 'accounting' => 'Invoicing and accounting are'];
+    return intval(cronJobSettings()["config_module_enable_$module"] ?? 1) === 1 ? '' : ($names[$module] ?? 'Its module is') . ' turned off in Settings > Modules';
 }

@@ -23,7 +23,7 @@ function categoryApiCanRead($kind) {
 
 /* The kinds the key's user can read - category_type values, in Admin > Categories' order. */
 function categoryApiReadableKinds() {
-    return array_values(array_filter(array_keys(categoryKinds()), 'categoryApiCanRead'));
+    return array_values(array_filter(array_keys(categoryKindsOn()), 'categoryApiCanRead'));
 }
 
 /*
@@ -35,6 +35,10 @@ function categoryApiKind($value) {
     $key = str_replace([' ', '-'], '_', strtolower(trim((string) $value)));
     foreach (categoryKinds() as $kind => $config) {
         if ($key === strtolower($kind) || $key === str_replace(' ', '_', strtolower($config['label']))) {
+            // A kind of a part of ITFlow switched off (Admin > Settings > Modules)
+            if (categoryKindModule($kind) !== null && !moduleOn(categoryKindModule($kind))) {
+                apiDeny(moduleOffText(categoryKindModule($kind)));
+            }
             if (!categoryApiCanRead($kind)) {
                 apiDeny("The user linked to this API key does not have permission for " . $config['many'] . ".");
             }

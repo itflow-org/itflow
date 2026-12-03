@@ -136,6 +136,14 @@ function ticketUrl($ticket_id, $client_id = 0) {
 function ticketLink($row, $options = []) {
     $url = escapeHtml(ticketUrl($row['ticket_id'], $row['ticket_client_id'] ?? 0));
     $reference = escapeHtml(ticketReference($row));
+    // Ticketing switched off (Admin > Settings > Modules) - named, with nothing to open
+    if (!moduleOn('ticketing')) {
+        $html = '<span class="font-monospace text-nowrap">' . $reference . '</span>';
+        if (($options['subject'] ?? true) && isset($row['ticket_subject'])) {
+            $html .= ' <span class="text-body-secondary">' . escapeHtml($row['ticket_subject']) . '</span>';
+        }
+        return $html;
+    }
     $html = '<a class="font-monospace text-nowrap" href="' . $url . '">' . $reference . '</a>';
     if (($options['subject'] ?? true) && isset($row['ticket_subject'])) {
         $html .= ' <a class="' . (ticketIsOpen($row) ? 'text-body' : 'text-body-secondary') . '" href="' . $url . '">' . escapeHtml($row['ticket_subject']) . '</a>';

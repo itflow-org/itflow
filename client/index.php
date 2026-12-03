@@ -21,6 +21,8 @@ $scope_sql = portalTicketScopeSql();
 $sees_all = portalSeesAllTickets();
 $can_billing = contactCan('accounting') && $config_module_enable_accounting == 1;
 $can_it = $config_module_enable_itdoc && contactCan('itdoc');
+// Ticketing switched off (Admin > Settings > Modules) - no tickets, approvals or request forms here
+$can_tickets = moduleOn('ticketing');
 $ticket_from = "FROM tickets LEFT JOIN ticket_statuses ON ticket_status = ticket_status_id WHERE $scope_sql AND tickets.ticket_archived_at IS NULL";
 
 // Tickets - counted, and the ones that need the contact
@@ -36,7 +38,7 @@ $you_count = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) $tic
 $needs_you = [];
 $sql = mysqli_query($mysqli, "SELECT " . portalTicketColumnsSql() . " $ticket_from AND ({$tabs['you']['where']} OR {$tabs['resolved']['where']})
     ORDER BY COALESCE(tickets.ticket_updated_at, tickets.ticket_created_at) DESC LIMIT 6");
-while ($row = mysqli_fetch_assoc($sql)) {
+while ($can_tickets && $row = mysqli_fetch_assoc($sql)) {
     $resolved = !empty($row['ticket_resolved_at']);
     $needs_you[] = [
         'href' => 'ticket.php?id=' . intval($row['ticket_id']),
@@ -54,7 +56,7 @@ $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_nu
     LEFT JOIN ticket_statuses ON ticket_status = ticket_status_id
     WHERE $scope_sql AND approval_scope = 'client' AND approval_status = 'pending' AND task_completed_at IS NULL AND tickets.ticket_closed_at IS NULL
     ORDER BY approval_id DESC LIMIT 4");
-while ($row = mysqli_fetch_assoc($sql)) {
+while ($can_tickets && $row = mysqli_fetch_assoc($sql)) {
     $needs_you[] = [
         'href' => 'ticket.php?id=' . intval($row['ticket_id']),
         'icon' => 'fa-clipboard-check',
@@ -149,12 +151,12 @@ if ($can_it) {
 $devices = [];
 $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_warranty_expire, asset_uri_client FROM assets
     WHERE asset_contact_id = $session_contact_id AND asset_client_id = $session_client_id AND asset_archived_at IS NULL ORDER BY asset_name ASC LIMIT 6");
-while ($row = mysqli_fetch_assoc($sql)) {
+while ($config_module_enable_itdoc && $row = mysqli_fetch_assoc($sql)) {
     $devices[] = $row;
 }
 
 // The request forms they can use - ticket templates offered in the portal
-$request_forms = ticketTemplatePortalForms($session_client_id, $sees_all);
+$request_forms = $can_tickets ? ticketTemplatePortalForms($session_client_id, $sees_all) : [];
 
 // How to reach us
 $company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_phone, company_phone_country_code, company_email, company_website FROM companies WHERE company_id = 1"));
@@ -192,6 +194,7 @@ $first_name = strtok(trim((string) $contact['contact_name']), ' ') ?: '';
 <?php } ?>
 
 <div class="row g-3 mb-4">
+    <?php if ($can_tickets) { ?>
     <div class="col-6 col-lg-3">
         <a class="itflow-portal-stat" href="tickets.php">
             <span class="itflow-portal-stat-icon"><i class="fas fa-life-ring"></i></span>
@@ -210,6 +213,7 @@ $first_name = strtok(trim((string) $contact['contact_name']), ' ') ?: '';
             </span>
         </a>
     </div>
+    <?php } ?>
     <?php if ($can_billing) { ?>
         <div class="col-6 col-lg-3">
             <a class="itflow-portal-stat<?= $overdue > 0 ? ' itflow-portal-stat-danger' : '' ?>" href="<?= $balance > 0 ? $pay_href : 'invoices.php' ?>">
@@ -269,6 +273,7 @@ $first_name = strtok(trim((string) $contact['contact_name']), ' ') ?: '';
             <?php } ?>
         </section>
 
+        <?php if ($can_tickets) { ?>
         <section class="itflow-portal-panel">
             <div class="itflow-portal-panel-head">
                 <h2><i class="fas fa-life-ring"></i><?= $sees_all ? 'Open tickets' : 'Your open tickets' ?></h2>
@@ -300,6 +305,7 @@ $first_name = strtok(trim((string) $contact['contact_name']), ' ') ?: '';
                 </ul>
             <?php } ?>
         </section>
+        <?php } ?>
 
     </div>
     <div class="col-lg-4">
@@ -391,7 +397,7 @@ $first_name = strtok(trim((string) $contact['contact_name']), ' ') ?: '';
                     <h2><i class="fas fa-headset"></i>Need us fast?</h2>
                 </div>
                 <div class="itflow-portal-panel-body">
-                    <p class="text-body-secondary small mb-2">For anything urgent, call us - and raise a ticket so it is on record.</p>
+                    <p class="text-body-secondary small mb-2">For anything urgent, call us<?= $can_tickets ? ' - and raise a ticket so it is on record' : '' ?>.</p>
                     <?php if (!empty($company['company_phone'])) { ?>
                         <div class="mb-1"><i class="fas fa-fw fa-phone me-2 text-body-secondary"></i><a href="tel:<?= escapeHtml(phoneDialNumber($company['company_phone'], $company['company_phone_country_code'])) ?>"><?= escapeHtml(formatPhoneNumber($company['company_phone'], $company['company_phone_country_code'])) ?></a></div>
                     <?php } ?>

@@ -31,6 +31,11 @@ header('Content-Type: application/json');
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex, nofollow');
 
+// IT documentation switched off (Admin > Settings > Modules) - what was shared is its, and doesn't open while it is off
+if (!moduleOn('itdoc')) {
+    exit(json_encode(['state' => 'gone', 'reason' => 'It isn\'t available.']));
+}
+
 // logAudit() reads these - guest rows record where the request came from
 $session_ip = escapeSql(getIP());
 $session_user_agent = escapeSql($_SERVER['HTTP_USER_AGENT'] ?? '');

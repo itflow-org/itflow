@@ -108,6 +108,8 @@ function globalSearchGroups($terms, $deep) {
 
     $ticketing = intval($config_module_enable_ticketing) === 1;
     $accounting = intval($config_module_enable_accounting) === 1;
+    // Assets, credentials, domains, documents and the rest - IT documentation (Admin > Settings > Modules)
+    $itdoc = moduleOn('itdoc');
 
     $groups = [];
 
@@ -240,7 +242,7 @@ function globalSearchGroups($terms, $deep) {
     $asset_mac = normalizeMacAddress($q);
     $asset_mac_match = $asset_mac ? "OR REPLACE(REPLACE(REPLACE(UPPER(interface_mac), ':', ''), '-', ''), '.', '') = '" . str_replace(':', '', $asset_mac) . "'" : '';
     $groups[] = [
-        'key' => 'assets', 'label' => 'Assets', 'icon' => 'desktop', 'module' => 'module_support',
+        'key' => 'assets', 'label' => 'Assets', 'icon' => 'desktop', 'module' => 'module_support', 'enabled' => $itdoc,
         'select' => 'asset_id, asset_name, asset_type, asset_make, asset_model, asset_client_id, client_name,
             primary_interface.interface_ip AS asset_ip',
         'from' => 'assets
@@ -282,7 +284,7 @@ function globalSearchGroups($terms, $deep) {
             = (INET_ATON(SUBSTRING_INDEX(network, '/', 1)) >> (32 - CAST(SUBSTRING_INDEX(network, '/', -1) AS UNSIGNED))))";
     $vlan_match = ctype_digit($q) ? "OR network_vlan = " . intval($q) : '';
     $groups[] = [
-        'key' => 'networks', 'label' => 'Networks', 'icon' => 'network-wired', 'module' => 'module_support',
+        'key' => 'networks', 'label' => 'Networks', 'icon' => 'network-wired', 'module' => 'module_support', 'enabled' => $itdoc,
         'select' => "network_id, network_name, network_description, network_type, network, network_vlan, network_client_id, client_name, location_name, $contains AS q_contains",
         'from' => 'networks
             LEFT JOIN clients ON network_client_id = client_id
@@ -312,7 +314,7 @@ function globalSearchGroups($terms, $deep) {
     $mac = normalizeMacAddress($q);
     $mac_match = $mac ? "OR ip_mac = '$mac'" : '';
     $groups[] = [
-        'key' => 'network_ips', 'label' => 'IP Addresses', 'icon' => 'map-pin', 'module' => 'module_support',
+        'key' => 'network_ips', 'label' => 'IP Addresses', 'icon' => 'map-pin', 'module' => 'module_support', 'enabled' => $itdoc,
         'select' => 'ip_id, ip_address, ip_type, ip_hostname, ip_description, network_id, network_name, network_client_id, client_name',
         'from' => 'network_ips
             JOIN networks ON network_id = ip_network_id
@@ -335,7 +337,7 @@ function globalSearchGroups($terms, $deep) {
     // Licenses by name, vendor and order reference - and by key, so a key read
     // off a sticker or a screen finds the license it belongs to
     $groups[] = [
-        'key' => 'licenses', 'label' => 'Licenses', 'icon' => 'cube', 'module' => 'module_support',
+        'key' => 'licenses', 'label' => 'Licenses', 'icon' => 'cube', 'module' => 'module_support', 'enabled' => $itdoc,
         'select' => 'software.software_id, software_name, software_version, software_license_type, software_expire, software_client_id, client_name, vendor_name',
         'from' => 'software
             LEFT JOIN clients ON software_client_id = client_id
@@ -363,7 +365,7 @@ function globalSearchGroups($terms, $deep) {
     // What a client runs on - by name, category and description, and its notes in a deep search
     $service_deep_match = $deep ? "OR service_notes LIKE '%$like%' OR service_backup LIKE '%$like%'" : '';
     $groups[] = [
-        'key' => 'services', 'label' => 'Services', 'icon' => 'stream', 'module' => 'module_support',
+        'key' => 'services', 'label' => 'Services', 'icon' => 'stream', 'module' => 'module_support', 'enabled' => $itdoc,
         'select' => 'service_id, service_name, service_description, service_category, service_importance, service_client_id, client_name',
         'from' => 'services LEFT JOIN clients ON service_client_id = client_id',
         'where' => "service_archived_at IS NULL
@@ -388,7 +390,7 @@ function globalSearchGroups($terms, $deep) {
     // and the results page reveals passwords through the audited endpoint, never
     // in the markup.
     $groups[] = [
-        'key' => 'credentials', 'label' => 'Credentials', 'icon' => 'key', 'module' => 'module_credential',
+        'key' => 'credentials', 'label' => 'Credentials', 'icon' => 'key', 'module' => 'module_credential', 'enabled' => $itdoc,
         'select' => 'credential_id, credential_name, credential_description, credential_client_id, client_name',
         'from' => 'credentials LEFT JOIN clients ON credential_client_id = client_id',
         'where' => "credential_archived_at IS NULL
@@ -411,7 +413,7 @@ function globalSearchGroups($terms, $deep) {
     ];
 
     $groups[] = [
-        'key' => 'domains', 'label' => 'Domains', 'icon' => 'globe', 'module' => 'module_support',
+        'key' => 'domains', 'label' => 'Domains', 'icon' => 'globe', 'module' => 'module_support', 'enabled' => $itdoc,
         'select' => 'domain_id, domain_name, domain_description, domain_expire, domain_auto_renew, domain_client_id, client_name',
         'from' => 'domains LEFT JOIN clients ON domain_client_id = client_id',
         'where' => "domain_archived_at IS NULL AND (domain_name LIKE '%$like%' OR domain_description LIKE '%$like%' " . tagSearchSql('domain', $like, 'domains.domain_id') . ")",
@@ -431,7 +433,7 @@ function globalSearchGroups($terms, $deep) {
     ];
 
     $groups[] = [
-        'key' => 'certificates', 'label' => 'Certificates', 'icon' => 'lock', 'module' => 'module_support',
+        'key' => 'certificates', 'label' => 'Certificates', 'icon' => 'lock', 'module' => 'module_support', 'enabled' => $itdoc,
         'select' => 'certificate_id, certificate_name, certificate_description, certificate_domain, certificate_expire, certificate_issued_at, certificate_check_status, certificate_client_id, client_name',
         'from' => 'certificates LEFT JOIN clients ON certificate_client_id = client_id',
         'where' => "certificate_archived_at IS NULL AND (certificate_name LIKE '%$like%' OR certificate_domain LIKE '%$like%' OR certificate_names LIKE '%$like%'
@@ -459,7 +461,7 @@ function globalSearchGroups($terms, $deep) {
 
     $document_deep_match = $deep ? "OR MATCH(document_content_raw) AGAINST ('$eq')" : '';
     $groups[] = [
-        'key' => 'documents', 'label' => 'Documents', 'icon' => 'file-alt', 'module' => 'module_support',
+        'key' => 'documents', 'label' => 'Documents', 'icon' => 'file-alt', 'module' => 'module_support', 'enabled' => $itdoc,
         'select' => 'document_id, document_name, document_description, document_client_id, client_name',
         'from' => 'documents LEFT JOIN clients ON document_client_id = client_id',
         'where' => "document_archived_at IS NULL
@@ -505,7 +507,7 @@ function globalSearchGroups($terms, $deep) {
     ];
 
     $groups[] = [
-        'key' => 'files', 'label' => 'Files', 'icon' => 'paperclip', 'module' => 'module_support',
+        'key' => 'files', 'label' => 'Files', 'icon' => 'paperclip', 'module' => 'module_support', 'enabled' => $itdoc,
         'select' => 'file_id, file_name, file_ext, file_description, file_client_id, file_folder_id, client_name, folder_name',
         'from' => 'files
             LEFT JOIN clients ON file_client_id = client_id
@@ -718,7 +720,7 @@ function globalSearchGroups($terms, $deep) {
     // Tags by name or description - each opens its kind's list filtered by it,
     // for the kinds this agent can open. Tag names aren't a client's, so no scope
     $tag_types = [];
-    foreach (tagKinds() as $tag_type => $tag_entity) {
+    foreach (tagKindsOn() as $tag_type => $tag_entity) {
         if (lookupUserPermission(tagEntity($tag_entity)['module']) >= 1) {
             $tag_types[] = $tag_type;
         }
@@ -912,7 +914,7 @@ function globalSearchPages($raw_query) {
         ['Dashboard', '/agent/dashboard.php', true],
         ['Clients', '/agent/clients.php', $client],
         ['Across clients', '/agent/contacts.php', $client && $support],
-        ['Services', '/agent/services.php', $support],
+        ['Services', '/agent/services.php', $support && moduleOn('itdoc')],
         ['Vendors', '/agent/vendors.php', true],
         ['Calendar', '/agent/calendar.php', moduleOn('calendar')],
         ['Knowledge Base', '/agent/kb.php', kbCan(1)],

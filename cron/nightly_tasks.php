@@ -87,6 +87,8 @@ $config_ticket_email_parse = intval($row['config_ticket_email_parse']);
 $config_module_enable_itdoc = intval($row['config_module_enable_itdoc']);
 $config_module_enable_ticketing = intval($row['config_module_enable_ticketing']);
 $config_module_enable_accounting = intval($row['config_module_enable_accounting']);
+// A part switched off in Admin > Settings > Modules does nothing here either - no recurring tickets or invoices,
+// no autopay or payment reminders, no ticket closing, and none of its notifications
 $config_telemetry = intval($row['config_telemetry']);
 
 // Alerts
@@ -250,7 +252,7 @@ if ($config_whitelabel_enabled && !validateWhitelabelKey($config_whitelabel_key)
 
 
 // CONTRACTS - renew the ones that renew themselves, end the ones that don't, and remind owners before the notice date
-$contracts_done = contractsNightly();
+$contracts_done = $config_module_enable_accounting ? contractsNightly() : [];
 if (array_sum($contracts_done)) {
     logApp("Cron", "info", "Contracts: {$contracts_done['renewed']} renewed, {$contracts_done['ended']} ended, {$contracts_done['reminded']} owner(s) reminded, {$contracts_done['drawn']} ticket(s) drawn from prepaid hours, {$contracts_done['paused']} recurring invoice(s) paused");
 }
@@ -271,7 +273,7 @@ if ($user_invites_cleared) {
 
 // DOMAINS EXPIRING
 
-if ($config_enable_alert_domain_expire == 1) {
+if ($config_enable_alert_domain_expire == 1 && $config_module_enable_itdoc) {
 
     $domainAlertArray = [1,7,45];
 
@@ -310,7 +312,7 @@ if ($config_enable_alert_domain_expire == 1) {
 // certificate (Let's Encrypt and friends) renews itself with about 30 days
 // left, so its 45-day mark is routine - only the week and the day are said,
 // and by then it should already have renewed.
-$certificateAlertArray = [1,7,45];
+$certificateAlertArray = $config_module_enable_itdoc ? [1,7,45] : [];
 
 foreach ($certificateAlertArray as $day) {
 
@@ -359,7 +361,7 @@ while ($row = mysqli_fetch_assoc($sql)) {
 
 // Asset Warranties Expiring
 
-$warranty_alert_array = [1,7,45];
+$warranty_alert_array = $config_module_enable_itdoc ? [1,7,45] : [];
 
 foreach ($warranty_alert_array as $day) {
 
@@ -389,7 +391,7 @@ foreach ($warranty_alert_array as $day) {
 // UPS batteries due for replacing - the same days ahead as warranties (asset_specs, functions/asset_type.php) - and the
 // dates your own types flag as they near, like an inspection: on the types that have them
 $flagged_dates = [];
-foreach (assetSpecsReady() ? assetTypes() : [] as $flag_type => $flag_info) {
+foreach (assetSpecsReady() && $config_module_enable_itdoc ? assetTypes() : [] as $flag_type => $flag_info) {
     foreach (assetTypeSpecs($flag_type) as $flag_key => $flag_spec) {
         if (!empty($flag_spec['flag'])) {
             $flagged_dates[$flag_key]['types'][] = $flag_type;
@@ -424,7 +426,7 @@ foreach ($flagged_dates as $flag_key => $flagged) {
 $sql = mysqli_query($mysqli, "SELECT service_id, service_name, service_importance, client_id, client_name FROM services
     JOIN clients ON service_client_id = client_id
     WHERE service_review_due = CURDATE() AND service_archived_at IS NULL AND client_archived_at IS NULL");
-while ($row = mysqli_fetch_assoc($sql)) {
+while ($config_module_enable_itdoc && $row = mysqli_fetch_assoc($sql)) {
     $service_id = intval($row['service_id']);
     $service_name = escapeSql($row['service_name']);
     $client_id = intval($row['client_id']);
@@ -438,7 +440,7 @@ $sql_tickets_pending_assignment = mysqli_query($mysqli,"SELECT ticket_id FROM ti
 
 $tickets_pending_assignment = mysqli_num_rows($sql_tickets_pending_assignment);
 
-if ($tickets_pending_assignment > 0) {
+if ($tickets_pending_assignment > 0 && $config_module_enable_ticketing) {
 
     appNotify("Pending Tickets", "There are $tickets_pending_assignment new tickets pending assignment", "/agent/tickets.php?status=New");
 
@@ -455,7 +457,7 @@ $sql_recurring_tickets = mysqli_query($mysqli, "SELECT recurring_ticket_id, recu
     FROM recurring_tickets WHERE " . recurringTicketDueSql() . " AND recurring_ticket_paused_at IS NULL");
 
 $recurring_tickets_raised = 0;
-while ($row = mysqli_fetch_assoc($sql_recurring_tickets)) {
+while ($config_module_enable_ticketing && $row = mysqli_fetch_assoc($sql_recurring_tickets)) {
     if (recurringTicketRunNow($row, 'Cron')) {
         $recurring_tickets_raised++;
     }
@@ -480,7 +482,7 @@ $sql_resolved_tickets_to_close = mysqli_query(
     AND ticket_updated_at < NOW() - INTERVAL $config_ticket_autoclose_hours HOUR"
 );
 
-while ($row = mysqli_fetch_assoc($sql_resolved_tickets_to_close)) {
+while ($config_module_enable_ticketing && $row = mysqli_fetch_assoc($sql_resolved_tickets_to_close)) {
 
     $ticket_id = $row['ticket_id'];
     $ticket_prefix = escapeSql($row['ticket_prefix']);
@@ -518,7 +520,7 @@ while ($row = mysqli_fetch_assoc($sql_resolved_tickets_to_close)) {
  */
 $reminder_rules = billingReminderRules(true);
 $reminded_clients = [];
-if ($reminder_rules['enabled']) {
+if ($reminder_rules['enabled'] && $config_module_enable_accounting) {
 
     // One invoice's own reminder - emailed, texted, and written in its history
     $remind_invoice = function (array $invoice, int $days, array $recipients) use ($reminder_rules) {
@@ -680,7 +682,7 @@ if ($weekly_summary_sent) {
 }
 
 // Recurring invoices paused until today run again first - so one due today bills today
-$recurring_invoices_resumed = recurringInvoiceResumePaused();
+$recurring_invoices_resumed = $config_module_enable_accounting ? recurringInvoiceResumePaused() : 0;
 if ($recurring_invoices_resumed) {
     logApp("Cron", "info", "Cron resumed $recurring_invoices_resumed recurring invoice(s) at the end of their pause");
 }
@@ -700,7 +702,7 @@ $sql_recurring_invoices = mysqli_query($mysqli, "SELECT recurring_invoice_id, re
     ORDER BY recurring_invoice_next_date ASC, recurring_invoice_id ASC");
 
 $recurring_invoices_made = 0;
-while ($row = mysqli_fetch_assoc($sql_recurring_invoices)) {
+while ($config_module_enable_accounting && $row = mysqli_fetch_assoc($sql_recurring_invoices)) {
     if (recurringInvoiceGenerate($row['recurring_invoice_id'], 'Cron', $row['recurring_invoice_next_date'] > date('Y-m-d'), $row['recurring_invoice_next_date'])) {
         $recurring_invoices_made++;
     }
@@ -713,7 +715,7 @@ if ($recurring_invoices_made) {
 // Start Flag any active recurring "next run" dates that are in the past - too far behind for the run above to bill
 $sql_invalid_recurring_invoices = mysqli_query($mysqli, "SELECT recurring_invoice_id, recurring_invoice_number, recurring_invoice_prefix, recurring_invoice_client_id FROM recurring_invoices
     WHERE recurring_invoice_next_date < CURDATE() AND recurring_invoice_status = 1 AND recurring_invoice_archived_at IS NULL");
-while ($row = mysqli_fetch_assoc($sql_invalid_recurring_invoices)) {
+while ($config_module_enable_accounting && $row = mysqli_fetch_assoc($sql_invalid_recurring_invoices)) {
     $invoice_prefix = $row['recurring_invoice_prefix'];
     $invoice_number = intval($row['recurring_invoice_number']);
     appNotify("Invoice", escapeSql("Recurring invoice $invoice_prefix$invoice_number is behind - its next date has passed and it won't bill until it is invoiced or moved on"), "/agent/recurring_invoice.php?recurring_invoice_id=" . intval($row['recurring_invoice_id']), intval($row['recurring_invoice_client_id']));
@@ -725,7 +727,7 @@ $drafts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*), COALESCE(SUM(
 $invoices_pending_send = intval($drafts[0]);
 $invoices_pending_stale = intval($drafts[1]);
 
-if ($invoices_pending_send > 0) {
+if ($invoices_pending_send > 0 && $config_module_enable_accounting) {
 
     appNotify("Draft Invoices", "There are $invoices_pending_send draft invoices pending review" . ($invoices_pending_stale ? ", $invoices_pending_stale of them left more than " . INVOICE_DRAFT_STALE_DAYS . " days" : ''),
         $invoices_pending_stale ? "/agent/invoices.php?status=StaleDraft" : "/agent/invoices.php?&status=Draft");
@@ -736,7 +738,7 @@ if ($invoices_pending_send > 0) {
 $sql_quotes_expiring = mysqli_query($mysqli, "SELECT quote_id, quote_prefix, quote_number, quote_scope, quote_expire, quote_client_id, client_name FROM quotes
     JOIN clients ON client_id = quote_client_id
     WHERE quote_status IN ('Sent', 'Viewed') AND quote_archived_at IS NULL AND quote_expire = CURDATE() + INTERVAL " . QUOTE_EXPIRY_NUDGE_DAYS . " DAY");
-while ($row = mysqli_fetch_assoc($sql_quotes_expiring)) {
+while ($config_module_enable_accounting && $row = mysqli_fetch_assoc($sql_quotes_expiring)) {
     $quote_label = billingNumber('quote', $row) . (trim((string) $row['quote_scope']) !== '' ? ' (' . $row['quote_scope'] . ')' : '');
     appNotify("Quote Expiring", escapeSql("Quote $quote_label for {$row['client_name']} runs out on {$row['quote_expire']}, in " . QUOTE_EXPIRY_NUDGE_DAYS . " days, with no answer yet - a good time to follow it up"),
         "/agent/quote.php?quote_id=" . intval($row['quote_id']), intval($row['quote_client_id']), intval($row['quote_id']));
@@ -745,7 +747,7 @@ while ($row = mysqli_fetch_assoc($sql_quotes_expiring)) {
 
 
 // Saved cards running out - read back from Stripe, and the client and the team told about the ones on autopay (functions/card_expiry.php)
-$card_expiry = cardExpiryNightly();
+$card_expiry = $config_module_enable_accounting ? cardExpiryNightly() : ['checked' => 0, 'notified' => 0];
 if ($card_expiry['checked'] || $card_expiry['notified']) {
     echo "Saved cards: {$card_expiry['checked']} checked with Stripe ({$card_expiry['updated']} updated), {$card_expiry['notified']} running out on autopay, {$card_expiry['emailed']} client(s) emailed\n";
 }
@@ -763,7 +765,7 @@ $sql_recurring_payments = mysqli_query($mysqli, "
       AND invoice_status IN ('Sent', 'Viewed', 'Partial')
 ");
 
-while ($row = mysqli_fetch_assoc($sql_recurring_payments)) {
+while ($config_module_enable_accounting && $row = mysqli_fetch_assoc($sql_recurring_payments)) {
     // Development mode charges no cards (functions/dev_mode.php)
     if (devModeOn()) {
         echo "Development mode - autopay doesn't charge cards\n";
@@ -955,7 +957,7 @@ $sql_recurring_expenses = mysqli_query($mysqli, "SELECT recurring_expense_id, re
     WHERE " . recurringExpenseRunningSql() . "
     AND recurring_expense_next_date <= CURDATE() AND recurring_expense_next_date >= CURDATE() - INTERVAL " . RECURRING_EXPENSE_GRACE_DAYS . " DAY
     ORDER BY recurring_expense_next_date ASC, recurring_expense_id ASC");
-while ($row = mysqli_fetch_assoc($sql_recurring_expenses)) {
+while ($config_module_enable_accounting && $row = mysqli_fetch_assoc($sql_recurring_expenses)) {
     $expense_id = recurringExpenseRecord(intval($row['recurring_expense_id']), 0, $row['recurring_expense_next_date']);
     if ($expense_id) {
         $expense = expenseRow($expense_id, false);
@@ -965,7 +967,7 @@ while ($row = mysqli_fetch_assoc($sql_recurring_expenses)) {
 
 $sql_recurring_expenses = mysqli_query($mysqli, "SELECT recurring_expense_id FROM recurring_expenses
     WHERE " . recurringExpenseRunningSql() . " AND recurring_expense_next_date = CURDATE() - INTERVAL " . (RECURRING_EXPENSE_GRACE_DAYS + 1) . " DAY");
-while ($row = mysqli_fetch_assoc($sql_recurring_expenses)) {
+while ($config_module_enable_accounting && $row = mysqli_fetch_assoc($sql_recurring_expenses)) {
     $recurring = recurringExpenseRow(intval($row['recurring_expense_id']), false);
     appNotify("Expense", escapeSql("The recurring expense " . recurringExpenseLabel($recurring) . " is " . (RECURRING_EXPENSE_GRACE_DAYS + 1) . " days behind and won't be recorded by itself - record the missed runs or move it on"),
         "/agent/recurring_expenses.php?status=late", intval($recurring['recurring_expense_client_id']));

@@ -532,6 +532,20 @@ function tagKinds() {
         8 => 'license', 9 => 'service', 10 => 'network', 11 => 'document', 12 => 'ticket'] + ($kb ? [13 => 'kb_article'] : []);
 }
 
+/* The part of ITFlow a kind of tag's records belong to (Admin > Settings > Modules) - null for clients, locations, contacts and vendors. */
+function tagKindModule($entity) {
+    return ['credential' => 'itdoc', 'asset' => 'itdoc', 'domain' => 'itdoc', 'license' => 'itdoc', 'service' => 'itdoc', 'network' => 'itdoc',
+        'document' => 'itdoc', 'ticket' => 'ticketing', 'kb_article' => 'kb'][(string) $entity] ?? null;
+}
+
+/* tagKinds() of the parts of ITFlow switched on - what Admin > Tags lists and the API and search offer. */
+function tagKindsOn() {
+    return array_filter(tagKinds(), function ($entity) {
+        $module = tagKindModule($entity);
+        return $module === null || moduleOn($module);
+    });
+}
+
 /* "an asset tag", "a client tag" - for messages. */
 function tagKindPhrase($type) {
     $word = strtolower(tagEntityByType($type)['title'] ?? 'unknown');

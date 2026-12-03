@@ -114,7 +114,7 @@ echo agentBannersHtml($client_id);
                 <?php if (trim((string) $quote['quote_scope']) !== '') { ?><span><i class="fas fa-fw fa-comment me-1"></i><?= escapeHtml($quote['quote_scope']) ?></span><?php } ?>
                 <?php if ($quote['category_name']) { ?><span><i class="fas fa-fw fa-tag me-1"></i><?= escapeHtml($quote['category_name']) ?></span><?php } ?>
                 <?php if ($ticket) { ?>
-                    <span><i class="fas fa-fw fa-life-ring me-1"></i>For <a class="text-reset" href="ticket.php?ticket_id=<?= intval($ticket['ticket_id']) ?>"><?= escapeHtml($ticket['ticket_prefix'] . $ticket['ticket_number']) ?></a></span>
+                    <span><i class="fas fa-fw fa-life-ring me-1"></i>For <?= moduleLink('ticketing', 'ticket.php?ticket_id=' . intval($ticket['ticket_id']), escapeHtml($ticket['ticket_prefix'] . $ticket['ticket_number']), 'class="text-reset"') ?></span>
                 <?php } ?>
                 <span title="<?= formatDateTime($quote['quote_created_at']) ?>"><i class="far fa-fw fa-clock me-1"></i>Created <?= escapeHtml(timeAgo($quote['quote_created_at'])) ?></span>
             </div>
@@ -318,7 +318,11 @@ echo agentBannersHtml($client_id);
                         <div class="list-group-item d-flex align-items-center gap-2">
                             <?= fileTypeTile($file['file_ext'], 'sm') ?>
                             <div class="flex-grow-1 min-w-0">
-                                <a class="ajax-modal text-break" href="#" data-modal-size="lg" data-modal-url="modals/file/file.php?id=<?= $file_id ?>"><?= escapeHtml($file['file_name']) ?></a>
+                                <?php if (moduleOn('itdoc')) { ?>
+                                    <a class="ajax-modal text-break" href="#" data-modal-size="lg" data-modal-url="modals/file/file.php?id=<?= $file_id ?>"><?= escapeHtml($file['file_name']) ?></a>
+                                <?php } else { // The quick look is IT documentation's; the download stays ?>
+                                    <span class="text-break"><?= escapeHtml($file['file_name']) ?></span>
+                                <?php } ?>
                                 <div class="small text-body-secondary"><?= formatBytes(intval($file['file_size'])) ?> &middot; <span title="<?= formatDateTime($file['file_created_at']) ?>"><?= escapeHtml(timeAgo($file['file_created_at'])) ?></span></div>
                             </div>
                             <a class="btn btn-sm btn-link text-body-secondary" href="file.php?file_id=<?= $file_id ?>" title="Download"><i class="fas fa-fw fa-download"></i></a>

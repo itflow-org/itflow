@@ -163,7 +163,7 @@ ob_start();
         <dt>Assigned</dt>
         <dd><?= formatAssignee($ticket['ticket_assigned_to'], $ticket['user_name'], $ticket['user_avatar'], $is_open) ?></dd>
 
-        <?php if (intval($ticket['ticket_asset_id']) && $ticket['asset_name'] !== null) { ?>
+        <?php if (intval($ticket['ticket_asset_id']) && $ticket['asset_name'] !== null && moduleOn('itdoc')) { ?>
             <dt>Asset</dt>
             <dd><a class="ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/asset/asset.php?id=<?= intval($ticket['ticket_asset_id']) ?>"><i class="fas fa-desktop text-body-secondary me-1"></i><?= escapeHtml($ticket['asset_name']) ?></a></dd>
         <?php } ?>

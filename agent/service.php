@@ -132,6 +132,10 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
     if (!$can_credentials) {
         unset($service_tabs['logins']);
     }
+    // Ticketing switched off (Admin > Settings > Modules) - no tickets about it
+    if (!moduleOn('ticketing')) {
+        unset($service_tabs['tickets']);
+    }
     $unlink_url = function ($to, $other_id) use ($service_id) {
         return "post.php?unlink_item&from=service&id=$service_id&to=$to&other=" . intval($other_id) . "&csrf_token=" . $_SESSION['csrf_token'];
     };
@@ -184,9 +188,11 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
 
             <div class="d-flex flex-wrap gap-2 d-print-none">
                 <?php if ($can_edit) { ?>
+                    <?php if (isset($service_tabs['tickets'])) { ?>
                     <button type="button" class="btn btn-outline-danger ajax-modal" data-modal-size="lg" data-modal-url="<?= escapeHtml($report_url) ?>">
                         <i class="fas fa-life-ring me-2"></i>Report a Problem
                     </button>
+                    <?php } ?>
                     <div class="dropdown">
                         <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-link me-2"></i>Link</button>
                         <div class="dropdown-menu dropdown-menu-end">
@@ -592,6 +598,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                         <?php } ?>
                     </div>
 
+                    <?php if (isset($service_tabs['tickets'])) { ?>
                     <!-- Tickets about it, or about what it runs on -->
                     <div class="tab-pane fade" id="service-pane-tickets" role="tabpanel">
                         <div class="itflow-asset-pane-bar">
@@ -623,6 +630,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                             <div class="itflow-asset-empty">No tickets about it or what it runs on.</div>
                         <?php } ?>
                     </div>
+                    <?php } ?>
 
                     <!-- History, from the audit log -->
                     <div class="tab-pane fade" id="service-pane-history" role="tabpanel">

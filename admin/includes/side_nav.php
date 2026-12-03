@@ -157,6 +157,7 @@
                         <p>RMM Providers</p>
                     </a>
                 </li>
+                <?php if ($config_module_enable_itdoc) { // What a platform brings in are assets ?>
                 <li class="nav-item">
                     <a href="/admin/network_platforms.php"
                     class="nav-link <?= ($nav_rmm_page === 'network_platforms.php' || ($nav_rmm_page === 'rmm_clients.php' && $nav_rmm_family === 'network') ? 'active' : '') ?>">
@@ -164,6 +165,7 @@
                         <p>Network Platforms</p>
                     </a>
                 </li>
+                <?php } ?>
                 <li class="nav-item">
                     <a href="/admin/phone_systems.php"
                     class="nav-link <?= (in_array(basename($_SERVER['PHP_SELF']), ['phone_systems.php', 'phone_domains.php']) ? 'active' : '') ?>">

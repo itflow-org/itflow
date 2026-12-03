@@ -355,9 +355,9 @@ if (!$config_module_enable_ticketing) {
                     </div>
 
                     <?= $from_box('mail', 'System emails', 'Share links, password resets, alerts - anything without its own address below.', $config_mail_from_email, $config_mail_from_name, 'noreply@example.com', (string) ($session_company_name ?? 'Your company')) ?>
-                    <?= $from_box('invoice', 'Invoices', 'Invoices, receipts, statements and payment reminders.', $config_invoice_from_email, $config_invoice_from_name, 'billing@example.com', 'Billing') ?>
-                    <?= $from_box('quote', 'Quotes', 'Quotes sent to clients. Empty - they come from the invoices address.', $config_quote_from_email, $config_quote_from_name, 'sales@example.com', 'Sales') ?>
-                    <?= $from_box('ticket', 'Tickets', 'Ticket emails to clients. Make it the mailbox Receiving reads, so their replies go on the ticket. An agent\'s reply goes out with their name in front of this one - <em>' . escapeHtml(ticketEmailFromName(stripslashes((string) ($session_name ?? 'Tess Tech')), (string) $config_ticket_from_name !== '' ? (string) $config_ticket_from_name : 'Support')) . '</em> - from the same address.', $config_ticket_from_email, $config_ticket_from_name, 'support@example.com', 'Support') ?>
+                    <?= !$config_module_enable_accounting ? '' : $from_box('invoice', 'Invoices', 'Invoices, receipts, statements and payment reminders.', $config_invoice_from_email, $config_invoice_from_name, 'billing@example.com', 'Billing') ?>
+                    <?= !$config_module_enable_accounting ? '' : $from_box('quote', 'Quotes', 'Quotes sent to clients. Empty - they come from the invoices address.', $config_quote_from_email, $config_quote_from_name, 'sales@example.com', 'Sales') ?>
+                    <?= !$config_module_enable_ticketing ? '' : $from_box('ticket', 'Tickets', 'Ticket emails to clients. Make it the mailbox Receiving reads, so their replies go on the ticket. An agent\'s reply goes out with their name in front of this one - <em>' . escapeHtml(ticketEmailFromName(stripslashes((string) ($session_name ?? 'Tess Tech')), (string) $config_ticket_from_name !== '' ? (string) $config_ticket_from_name : 'Support')) . '</em> - from the same address.', $config_ticket_from_email, $config_ticket_from_name, 'support@example.com', 'Support') ?>
 
                     <?= settingsSaveBar('edit_mail_from_settings') ?>
                 </form>
@@ -435,7 +435,12 @@ if (!$config_module_enable_ticketing) {
             <!-- ============================ PREVIEWS ============================ -->
             <?php
             // Every email ITFlow sends, made on sample records that are thrown away again (functions/email_preview.php)
-            $preview_catalog = emailPreviewCatalog();
+            // Only the emails of the parts of ITFlow switched on (Admin > Settings > Modules)
+            $preview_catalog = array_filter(emailPreviewCatalog(), function ($entry) {
+                $module = ['Tickets - to clients' => 'ticketing', 'Tickets - to your team' => 'ticketing', 'Billing' => 'accounting', 'Contracts' => 'accounting',
+                    'Calendar' => 'calendar', 'Client portal' => 'portal', 'Shared links' => 'itdoc'][$entry['group']] ?? null;
+                return $module === null || moduleOn($module);
+            });
             $preview_groups = [];
             foreach ($preview_catalog as $preview_key => $preview_entry) {
                 $preview_groups[$preview_entry['group']][$preview_key] = $preview_entry;

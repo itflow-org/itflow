@@ -240,7 +240,7 @@ if ($client) {
         $advice[] = ['info', 'fa-tags', '<strong>' . escapeHtml($top['label']) . ' was ' . reportPercent(reportShare($top['value'], $t['opened'], 0)) . ' of tickets</strong> (' . reportCount($top['value']) . ').
             Fixing the cause, or some training, could cut that down.', ''];
     }
-    if ($t && $t['assets'] && intval($t['assets'][0]['n']) >= 3) {
+    if ($t && $itdoc && $t['assets'] && intval($t['assets'][0]['n']) >= 3) {
         $asset = $t['assets'][0];
         $advice[] = ['info', 'fa-redo', '<strong>' . escapeHtml($asset['asset_name']) . ' was on ' . reportCount(intval($asset['n'])) . ' tickets.</strong> Worth repairing properly or replacing.',
             '/agent/asset.php?client_id=' . $client_id . '&asset_id=' . intval($asset['asset_id'])];
@@ -573,8 +573,8 @@ $header = [
         <?php } ?>
 
         <p class="small text-body-secondary">
-            Times run on the clock from when a ticket was raised; "typical" is the middle ticket, so a few long ones do not skew it. The SLA counts business hours.
-            Hardware age runs from the purchase date, else the install date.
+            <?php if ($ticketing) { ?>Times run on the clock from when a ticket was raised; "typical" is the middle ticket, so a few long ones do not skew it. The SLA counts business hours.<?php } ?>
+            <?php if ($itdoc) { ?>Hardware age runs from the purchase date, else the install date.<?php } ?>
         </p>
 
     <?php } ?>

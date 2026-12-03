@@ -441,12 +441,14 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                     <i class="fas fa-fw fa-tags me-2"></i>Tags
                                 </a>
                                 <div class="dropdown-divider"></div>
+                                <?php if (moduleOn('ticketing')) { ?>
                                 <a class="dropdown-item ajax-modal" href="#"
                                     data-modal-url="modals/asset/asset_bulk_add_ticket.php"
                                     data-modal-size="lg"
                                     data-bulk="true">
                                     <i class="fas fa-fw fa-life-ring me-2"></i>Create Tickets
                                 </a>
+                                <?php } ?>
                                 <a class="dropdown-item ajax-modal" href="#"
                                     data-modal-url="modals/asset/asset_bulk_transfer_client.php?<?= $client_url ?>"
                                     data-bulk="true">

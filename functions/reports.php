@@ -2005,9 +2005,11 @@ function reportLifecycleAssets($client_id = 0, $type = '') {
 
 /** An asset's type tile and name, opening its page. */
 function reportAssetCell($row) {
-    return '<a class="d-inline-flex align-items-center gap-2 text-body text-decoration-none" href="/agent/asset.php?client_id=' . intval($row['asset_client_id']) . '&asset_id=' . intval($row['asset_id']) . '">'
-        . '<span class="itflow-asset-icon itflow-asset-icon-sm itflow-asset-tone-' . assetTypeTone($row['asset_type']) . '" aria-hidden="true"><i class="fas fa-fw fa-' . getAssetIcon($row['asset_type']) . '"></i></span>'
-        . '<span class="fw-semibold text-nowrap">' . escapeHtml($row['asset_name']) . '</span></a>';
+    // Named, with nothing to open, while IT documentation is switched off (Admin > Settings > Modules)
+    return moduleLink('itdoc', '/agent/asset.php?client_id=' . intval($row['asset_client_id']) . '&asset_id=' . intval($row['asset_id']),
+        '<span class="itflow-asset-icon itflow-asset-icon-sm itflow-asset-tone-' . assetTypeTone($row['asset_type']) . '" aria-hidden="true"><i class="fas fa-fw fa-' . getAssetIcon($row['asset_type']) . '"></i></span>'
+        . '<span class="fw-semibold text-nowrap">' . escapeHtml($row['asset_name']) . '</span>',
+        'class="d-inline-flex align-items-center gap-2 text-body text-decoration-none"');
 }
 
 /** "3.4 yrs" from days, or '' without. */

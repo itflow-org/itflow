@@ -172,7 +172,9 @@ $view_empty = [
                         <div class="col-lg-9 col-md-6 small" data-audit-entity="<?= $entity_filter ?>">
                             <input type="hidden" name="entity" value="<?= $entity_filter ?>">
                             <span class="text-body-secondary"><i class="fas fa-fw fa-filter me-1"></i>Just one record:</span>
-                            <?php if ($entity_record) { ?>
+                            <?php if ($entity_record && $entity_record['url'] === '') { ?>
+                                <span><?= escapeHtml($type_filter . ' ' . $entity_record['name']) ?></span>
+                            <?php } elseif ($entity_record) { ?>
                                 <a href="<?= escapeHtml($entity_record['url']) ?>"><?= escapeHtml($type_filter . ' ' . $entity_record['name']) ?></a>
                             <?php } else { ?>
                                 <span class="text-body-secondary"><?= escapeHtml($type_filter !== '' ? $type_filter : 'record') ?> #<?= $entity_filter ?></span>

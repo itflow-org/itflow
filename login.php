@@ -728,6 +728,11 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                         if (isset($_GET['last_visited']) && (str_starts_with(base64_decode($_GET['last_visited']), '/agent') || str_starts_with(base64_decode($_GET['last_visited']), '/admin'))) {
                             redirect($_SERVER["REQUEST_SCHEME"] . "://" . $config_base_url . base64_decode($_GET['last_visited']));
                         } else {
+                            // A start page whose module is switched off (Admin > Settings > Modules) - the dashboard instead
+                            moduleSwitchesLoad();
+                            if (modulePathOff('agent/' . strtok((string) $config_start_page, '?'))) {
+                                $config_start_page = 'dashboard.php';
+                            }
                             redirect("agent/$config_start_page");
                         }
 

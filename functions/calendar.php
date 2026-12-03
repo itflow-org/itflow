@@ -601,28 +601,28 @@ function calendarIsDate($value) {
 
 /**
  * The schedule other modules contribute, each a source that can be shown or
- * hidden: [key => label, icon, colour, the module it needs, shown by default].
- * Only the ones this agent may see.
+ * hidden: [key => label, icon, colour, the module it needs, the part of ITFlow it is (Admin > Settings > Modules),
+ * shown by default]. Only the ones this agent may see, of the parts switched on.
  */
 function calendarSources() {
     $sources = [
-        'tickets' => ['label' => 'Scheduled tickets', 'icon' => 'fa-life-ring', 'color' => '#0d6efd', 'module' => 'module_support', 'default' => true,
+        'tickets' => ['label' => 'Scheduled tickets', 'icon' => 'fa-life-ring', 'color' => '#0d6efd', 'module' => 'module_support', 'part' => 'ticketing', 'default' => true,
             'title' => 'Onsite and remote work booked on tickets'],
-        'projects' => ['label' => 'Projects', 'icon' => 'fa-project-diagram', 'color' => '#0f9d8a', 'module' => 'module_support', 'default' => true,
+        'projects' => ['label' => 'Projects', 'icon' => 'fa-project-diagram', 'color' => '#0f9d8a', 'module' => 'module_support', 'part' => 'ticketing', 'default' => true,
             'title' => 'When open projects start and are due'],
-        'reviews' => ['label' => 'Service reviews', 'icon' => 'fa-clipboard-check', 'color' => '#64748b', 'module' => 'module_support', 'default' => true,
+        'reviews' => ['label' => 'Service reviews', 'icon' => 'fa-clipboard-check', 'color' => '#64748b', 'module' => 'module_support', 'part' => 'itdoc', 'default' => true,
             'title' => 'When each service is next due for review'],
-        'recurring' => ['label' => 'Recurring tickets', 'icon' => 'fa-redo-alt', 'color' => '#7c3aed', 'module' => 'module_support', 'default' => false,
+        'recurring' => ['label' => 'Recurring tickets', 'icon' => 'fa-redo-alt', 'color' => '#7c3aed', 'module' => 'module_support', 'part' => 'ticketing', 'default' => false,
             'title' => 'When each recurring ticket is next raised'],
-        'renewals' => ['label' => 'Renewals', 'icon' => 'fa-hourglass-half', 'color' => '#d97706', 'module' => 'module_support', 'default' => false,
+        'renewals' => ['label' => 'Renewals', 'icon' => 'fa-hourglass-half', 'color' => '#d97706', 'module' => 'module_support', 'part' => 'itdoc', 'default' => false,
             'title' => 'Domains, certificates, licenses and warranties expiring'],
-        'invoices' => ['label' => 'Invoices due', 'icon' => 'fa-file-invoice-dollar', 'color' => '#15803d', 'module' => 'module_sales', 'default' => false,
+        'invoices' => ['label' => 'Invoices due', 'icon' => 'fa-file-invoice-dollar', 'color' => '#15803d', 'module' => 'module_sales', 'part' => 'accounting', 'default' => false,
             'title' => 'Unpaid invoices on the day they fall due'],
-        'holidays' => ['label' => 'Holidays', 'icon' => 'fa-calendar-times', 'color' => '#dc3545', 'module' => 'module_support', 'default' => true,
+        'holidays' => ['label' => 'Holidays', 'icon' => 'fa-calendar-times', 'color' => '#dc3545', 'module' => 'module_support', 'part' => 'ticketing', 'default' => true,
             'title' => 'Days the office is closed - the closure days in Admin > SLA'],
     ];
     return array_filter($sources, function ($source) {
-        return lookupUserPermission($source['module']) >= 1;
+        return lookupUserPermission($source['module']) >= 1 && moduleOn($source['part']);
     });
 }
 
@@ -1589,7 +1589,8 @@ function calendarFirstName($name) {
  * calendarAgentColorSave() reads. Nothing before the update.
  */
 function calendarAgentColorField($user_id, $col = 'col-md-6', $own = false) {
-    if (!calendarAgentSettingsReady()) {
+    // Shown on the calendar and the Dispatch board - with both switched off (Admin > Settings > Modules) there is nowhere to see it
+    if (!calendarAgentSettingsReady() || (!moduleOn('calendar') && !moduleOn('dispatch'))) {
         return '';
     }
     $user_id = intval($user_id);

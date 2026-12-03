@@ -183,6 +183,8 @@ function dashboardAccess() {
 
     return [
         'support' => lookupUserPermission('module_support') >= 1,
+        // Assets, domains, certificates, licenses and services - IT documentation (Admin > Settings > Modules)
+        'itdoc' => moduleOn('itdoc') && lookupUserPermission('module_support') >= 1,
         'tickets' => $ticketing && lookupUserPermission('module_support') >= 1,
         'sales' => $accounting && lookupUserPermission('module_sales') >= 1,
         'financial' => $accounting && lookupUserPermission('module_financial') >= 1,
@@ -293,7 +295,7 @@ function dashboardAttention($access) {
             'url' => '/agent/products_reprice.php',
         ];
         // Hardware sold in the last 90 days that isn't on the client's assets yet
-        if ($access['support']) {
+        if ($access['itdoc']) {
             $hardware = productHardwarePending(90);
             $items[] = [
                 'count' => $hardware['units'],
@@ -327,14 +329,14 @@ function dashboardAttention($access) {
                 'url' => '/agent/expenses.php?show=to_reimburse',
             ];
             // Trips to bill to clients, and the driving in their own vehicles not paid for yet
-            $trips_to_bill = tripUnbilledCount();
+            $trips_to_bill = moduleOn('trips') ? tripUnbilledCount() : ['count' => 0, 'value' => 0];
             $items[] = [
                 'count' => $trips_to_bill['count'],
                 'label' => 'Trips to bill', 'one' => 'Trip to bill', 'icon' => 'route', 'tone' => 'info',
                 'detail' => $trips_to_bill['count'] ? dashboardMoney($trips_to_bill['value']) . ' of travel' : null,
                 'url' => '/agent/unbilled_time.php',
             ];
-            if (tripPayBackOn()) {
+            if (moduleOn('trips') && tripPayBackOn()) {
                 $mileage = tripToClaimCount();
                 $items[] = [
                     'count' => $mileage['count'],
@@ -346,7 +348,7 @@ function dashboardAttention($access) {
         }
     }
 
-    if ($access['support']) {
+    if ($access['itdoc']) {
         $soon = "BETWEEN CURDATE() AND CURDATE() + INTERVAL 30 DAY";
         $items[] = [
             'count' => dashboardCount("SELECT COUNT(domain_id) FROM domains WHERE domain_archived_at IS NULL AND domain_expire $soon " . clientScopeSql('domain_client_id')),

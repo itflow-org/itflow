@@ -183,8 +183,11 @@ function portalNav() {
 
     $nav = [
         'home' => ['label' => 'Home', 'icon' => 'fa-home', 'href' => '/client/index.php', 'pages' => ['index.php']],
-        'tickets' => ['label' => 'Tickets', 'icon' => 'fa-life-ring', 'href' => '/client/tickets.php', 'pages' => ['tickets.php', 'ticket.php', 'ticket_add.php', 'ticket_view_all.php']],
     ];
+    // Ticketing switched off (Admin > Settings > Modules) - no Tickets
+    if (moduleOn('ticketing')) {
+        $nav['tickets'] = ['label' => 'Tickets', 'icon' => 'fa-life-ring', 'href' => '/client/tickets.php', 'pages' => ['tickets.php', 'ticket.php', 'ticket_add.php', 'ticket_view_all.php']];
+    }
 
     if (contactCan('accounting') && $config_module_enable_accounting == 1) {
         $cards = billingStripeProvider() !== null;

@@ -186,7 +186,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $edit_url ?>">
                                     <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                 </a>
-                                <?php if ($used['total']) { ?>
+                                <?php if ($used['total'] && moduleOn('bookkeeping')) { ?>
                                     <a class="dropdown-item" href="<?= escapeHtml($records_url) ?>">
                                         <i class="fas fa-fw fa-exchange-alt text-secondary me-2"></i>See Its Transactions
                                     </a>

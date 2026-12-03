@@ -19,8 +19,12 @@ $order = "ASC";
 
 require_once "includes/inc_all_admin.php";
 
-$kinds = categoryKinds();
-$kind = isset($kinds[$_GET['category'] ?? '']) ? (string) $_GET['category'] : 'Expense';
+// The kinds of the parts of ITFlow switched on (Admin > Settings > Modules) - the first when none is asked for
+$kinds = categoryKindsOn();
+$kind = isset($kinds[$_GET['category'] ?? '']) ? (string) $_GET['category'] : (string) array_key_first($kinds);
+// The sort and page links keep the kind shown, not one asked for that isn't there (includes/filter_header.php built the sort ones)
+$_GET['category'] = $kind;
+$url_query_strings_sort = http_build_query(['category' => $kind] + array_diff_key($_GET, ['sort' => 1, 'order' => 1]));
 $config = categoryKind($kind);
 // ?archived=1 is how older links asked for the archived ones
 $show_archived = ($_GET['show'] ?? '') === 'archived' || !empty($_GET['archived']);

@@ -148,6 +148,22 @@ function categoryKinds() {
     ];
 }
 
+/* The part of ITFlow a kind of category belongs to (Admin > Settings > Modules) - null for one every install uses. */
+function categoryKindModule($kind) {
+    return [
+        'Expense' => 'accounting', 'Income' => 'accounting', 'Ticket' => 'ticketing', 'kb' => 'kb',
+        'network_interface' => 'itdoc', 'asset_status' => 'itdoc', 'software_type' => 'itdoc', 'rack_type' => 'itdoc', 'asset_note_type' => 'itdoc',
+    ][(string) $kind] ?? null;
+}
+
+/* The kinds of category of the parts of ITFlow switched on - what Admin > Categories lists. */
+function categoryKindsOn() {
+    return array_filter(categoryKinds(), function ($kind) {
+        $module = categoryKindModule($kind);
+        return $module === null || moduleOn($module);
+    }, ARRAY_FILTER_USE_KEY);
+}
+
 /* One kind's settings, with 'kind' (its category_type) - or null. */
 function categoryKind($kind) {
     $kinds = categoryKinds();

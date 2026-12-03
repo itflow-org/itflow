@@ -251,6 +251,11 @@ if (mysqli_num_rows($sql) == 0) {
     if (!$can_credentials) {
         unset($asset_tabs['credentials']);
     }
+    // Ticketing switched off (Admin > Settings > Modules) - its tabs and New items go
+    $asset_ticketing = moduleOn('ticketing');
+    if (!$asset_ticketing) {
+        unset($asset_tabs['tickets'], $asset_tabs['recurring']);
+    }
 
     ?>
 
@@ -339,12 +344,14 @@ if (mysqli_num_rows($sql) == 0) {
                     <div class="dropdown">
                         <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-plus me-2"></i>New</button>
                         <div class="dropdown-menu dropdown-menu-end">
+                            <?php if ($asset_ticketing) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add.php?<?= $client_url ?>&asset_id=<?= $asset_id ?>" data-modal-size="lg">
                                 <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Ticket
                             </a>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/recurring_ticket/recurring_ticket_add.php?<?= $client_url ?>&asset_id=<?= $asset_id ?>" data-modal-size="lg">
                                 <i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Recurring Ticket
                             </a>
+                            <?php } ?>
                             <?php if ($can_credentials_edit) { ?>
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/credential/credential_add.php?<?= $client_url ?>asset_id=<?= $asset_id ?>">
                                     <i class="fas fa-fw fa-key text-secondary me-2"></i>Credential
@@ -493,7 +500,7 @@ if (mysqli_num_rows($sql) == 0) {
                                 <ul class="list-unstyled small mt-3 mb-0" data-rmm-alerts="<?= count($rmm_alerts) ?>">
                                     <?php foreach ($rmm_alerts as $rmm_alert) { ?>
                                         <li class="text-<?= ['error' => 'danger', 'warning' => 'warning'][$rmm_alert['rmm_alert_severity']] ?? 'secondary' ?>-emphasis">
-                                            <i class="fas fa-fw fa-bell me-1"></i><a class="fw-semibold" href="<?= escapeHtml(ticketUrl($rmm_alert['ticket_id'], $rmm_alert['ticket_client_id'])) ?>"><?= escapeHtml($rmm_alert['ticket_prefix'] . $rmm_alert['ticket_number']) ?></a>
+                                            <i class="fas fa-fw fa-bell me-1"></i><?php if ($asset_ticketing) { ?><a class="fw-semibold" href="<?= escapeHtml(ticketUrl($rmm_alert['ticket_id'], $rmm_alert['ticket_client_id'])) ?>"><?= escapeHtml($rmm_alert['ticket_prefix'] . $rmm_alert['ticket_number']) ?></a><?php } else { ?><span class="fw-semibold"><?= escapeHtml($rmm_alert['ticket_prefix'] . $rmm_alert['ticket_number']) ?></span><?php } ?>
                                             <?= escapeHtml(mb_strimwidth((string) $rmm_alert['rmm_alert_message'], 0, 120, '...')) ?>
                                         </li>
                                     <?php } ?>
@@ -1079,6 +1086,7 @@ if (mysqli_num_rows($sql) == 0) {
                     </div>
                     <?php } ?>
 
+                    <?php if (isset($asset_tabs['tickets'])) { ?>
                     <!-- Tickets -->
                     <div class="tab-pane fade" id="asset-pane-tickets" role="tabpanel">
                         <div class="itflow-asset-pane-bar">
@@ -1095,7 +1103,9 @@ if (mysqli_num_rows($sql) == 0) {
                             <div class="itflow-asset-empty">No tickets have mentioned this asset.</div>
                         <?php } ?>
                     </div>
+                    <?php } ?>
 
+                    <?php if (isset($asset_tabs['recurring'])) { ?>
                     <!-- Recurring tickets -->
                     <div class="tab-pane fade" id="asset-pane-recurring" role="tabpanel">
                         <div class="itflow-asset-pane-bar">
@@ -1170,6 +1180,7 @@ if (mysqli_num_rows($sql) == 0) {
                             <div class="itflow-asset-empty">Nothing scheduled for this asset.</div>
                         <?php } ?>
                     </div>
+                    <?php } ?>
 
                     <!-- Licenses -->
                     <div class="tab-pane fade" id="asset-pane-licenses" role="tabpanel">

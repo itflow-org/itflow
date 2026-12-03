@@ -206,6 +206,15 @@ if (!$can_support) {
     unset($contact_tabs['assets'], $contact_tabs['tickets'], $contact_tabs['recurring'], $contact_tabs['licenses'],
         $contact_tabs['documents'], $contact_tabs['files'], $contact_tabs['services']);
 }
+// The parts of ITFlow switched off (Admin > Settings > Modules) - their tabs and New items go
+$contact_itdoc = moduleOn('itdoc');
+$contact_ticketing = moduleOn('ticketing');
+if (!$contact_itdoc) {
+    unset($contact_tabs['assets'], $contact_tabs['credentials'], $contact_tabs['licenses'], $contact_tabs['documents'], $contact_tabs['files'], $contact_tabs['services']);
+}
+if (!$contact_ticketing) {
+    unset($contact_tabs['tickets'], $contact_tabs['recurring']);
+}
 
 ?>
 
@@ -264,27 +273,31 @@ if (!$can_support) {
                     <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-plus me-2"></i>New</button>
                     <div class="dropdown-menu dropdown-menu-end">
                         <?php if ($can_support_edit) { ?>
+                            <?php if ($contact_ticketing) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add.php?<?= $client_url ?>&contact_id=<?= $contact_id ?>" data-modal-size="lg">
                                 <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Ticket
                             </a>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/recurring_ticket/recurring_ticket_add.php?<?= $client_url ?>&contact_id=<?= $contact_id ?>" data-modal-size="lg">
                                 <i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Recurring Ticket
                             </a>
+                            <?php } ?>
                             <?php if (moduleOn('calendar')) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/calendar/calendar_event_add.php?<?= $client_url ?>&contact_id=<?= $contact_id ?>&lock_client=1" data-modal-size="lg">
                                 <i class="far fa-fw fa-calendar-plus text-secondary me-2"></i>Meeting
                             </a>
                             <?php } ?>
+                            <?php if ($contact_itdoc) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/asset/asset_add.php?<?= $client_url ?>&contact_id=<?= $contact_id ?>">
                                 <i class="fas fa-fw fa-desktop text-secondary me-2"></i>Asset
                             </a>
+                            <?php } ?>
                         <?php } ?>
-                        <?php if ($can_credentials_edit) { ?>
+                        <?php if ($can_credentials_edit && $contact_itdoc) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/credential/credential_add.php?<?= $client_url ?>&contact_id=<?= $contact_id ?>">
                                 <i class="fas fa-fw fa-key text-secondary me-2"></i>Credential
                             </a>
                         <?php } ?>
-                        <?php if ($can_support_edit) { ?>
+                        <?php if ($can_support_edit && $contact_itdoc) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_add.php?<?= $client_url ?>&contact_id=<?= $contact_id ?>" data-modal-size="xl">
                                 <i class="fas fa-fw fa-file-alt text-secondary me-2"></i>Document
                             </a>
@@ -300,6 +313,7 @@ if (!$can_support) {
                         </a>
                     </div>
                 </div>
+                <?php if ($contact_itdoc) { ?>
                 <div class="dropdown">
                     <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-link me-2"></i>Link</button>
                     <div class="dropdown-menu dropdown-menu-end">
@@ -317,6 +331,7 @@ if (!$can_support) {
                         <?= linkPickerButton('contact', $contact_id, 'file', 'File', 'dropdown-item', 'fas fa-fw fa-paperclip text-secondary me-2') ?>
                     </div>
                 </div>
+                <?php } ?>
                 <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/contact/contact_edit.php?id=<?= $contact_id ?>">
                     <i class="fas fa-user-edit me-2"></i>Edit
                 </button>
@@ -527,6 +542,7 @@ if (!$can_support) {
             <div class="tab-content">
 
                 <?php if ($can_support) { ?>
+                <?php if (isset($contact_tabs['assets'])) { ?>
                 <!-- Assets -->
                 <div class="tab-pane fade" id="contact-pane-assets" role="tabpanel">
                     <div class="itflow-asset-pane-bar">
@@ -604,8 +620,10 @@ if (!$can_support) {
                     <?php } ?>
                 </div>
                 <?php } ?>
+                <?php } ?>
 
                 <?php if ($can_credentials) { ?>
+                <?php if (isset($contact_tabs['credentials'])) { ?>
                 <!-- Credentials -->
                 <div class="tab-pane fade" id="contact-pane-credentials" role="tabpanel">
                     <div class="itflow-asset-pane-bar">
@@ -630,8 +648,10 @@ if (!$can_support) {
                     <?php } ?>
                 </div>
                 <?php } ?>
+                <?php } ?>
 
                 <?php if ($can_support) { ?>
+                <?php if (isset($contact_tabs['tickets'])) { ?>
                 <!-- Tickets -->
                 <div class="tab-pane fade" id="contact-pane-tickets" role="tabpanel">
                     <div class="itflow-asset-pane-bar">
@@ -648,6 +668,7 @@ if (!$can_support) {
                         <div class="itflow-asset-empty">No tickets yet.</div>
                     <?php } ?>
                 </div>
+                <?php } ?>
 
                 <?php if ($contact_calls !== null) { ?>
                     <!-- Calls from the phone systems -->
@@ -666,6 +687,7 @@ if (!$can_support) {
                     </div>
                 <?php } ?>
 
+                <?php if (isset($contact_tabs['recurring'])) { ?>
                 <!-- Recurring tickets -->
                 <div class="tab-pane fade" id="contact-pane-recurring" role="tabpanel">
                     <div class="itflow-asset-pane-bar">
@@ -728,8 +750,10 @@ if (!$can_support) {
                     <?php } ?>
                 </div>
                 <?php } ?>
+                <?php } ?>
 
                 <?php if ($can_support) { ?>
+                <?php if (isset($contact_tabs['licenses'])) { ?>
                 <!-- Licenses -->
                 <div class="tab-pane fade" id="contact-pane-licenses" role="tabpanel">
                     <div class="itflow-asset-pane-bar">
@@ -750,8 +774,10 @@ if (!$can_support) {
                     <?php } ?>
                 </div>
                 <?php } ?>
+                <?php } ?>
 
                 <?php if ($can_support) { ?>
+                <?php if (isset($contact_tabs['documents'])) { ?>
                 <!-- Documents -->
                 <div class="tab-pane fade" id="contact-pane-documents" role="tabpanel">
                     <div class="itflow-asset-pane-bar">
@@ -790,7 +816,9 @@ if (!$can_support) {
                         <div class="itflow-asset-empty">No documents.</div>
                     <?php } ?>
                 </div>
+                <?php } ?>
 
+                <?php if (isset($contact_tabs['files'])) { ?>
                 <!-- Files -->
                 <div class="tab-pane fade" id="contact-pane-files" role="tabpanel">
                     <div class="itflow-asset-pane-bar">
@@ -827,7 +855,9 @@ if (!$can_support) {
                         <div class="itflow-asset-empty">No files.</div>
                     <?php } ?>
                 </div>
+                <?php } ?>
 
+                <?php if (isset($contact_tabs['services'])) { ?>
                 <!-- Services -->
                 <div class="tab-pane fade" id="contact-pane-services" role="tabpanel">
                     <div class="itflow-asset-pane-bar">
@@ -844,6 +874,7 @@ if (!$can_support) {
                         <div class="itflow-asset-empty">Not a contact for any service.</div>
                     <?php } ?>
                 </div>
+                <?php } ?>
                 <?php } ?>
 
                 <!-- History, from the audit log -->

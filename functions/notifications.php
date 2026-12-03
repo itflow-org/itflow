@@ -119,6 +119,10 @@ function notificationActionUrl($action) {
     if ($action[0] !== '/') {
         $action = '/agent/' . $action;
     }
+    // A page of a part of ITFlow that is switched off (Admin > Settings > Modules) - no link
+    if (modulePathOff((string) parse_url($action, PHP_URL_PATH))) {
+        return null;
+    }
 
     return $action;
 }
