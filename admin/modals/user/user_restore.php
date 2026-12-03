@@ -34,7 +34,7 @@ ob_start();
             </div>
         </div>
 
-        <?php if (agentUserLimitReached()) { ?>
+        <?php if (agentUserLimitReached() && !serviceAccountIs($user_id)) { ?>
             <div class="alert alert-danger small"><?= agentUserLimitMessage() ?></div>
         <?php } ?>
         <?php if ($email_taken) { ?>

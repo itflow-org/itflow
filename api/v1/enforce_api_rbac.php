@@ -163,6 +163,8 @@ $resource_module = [
     'tasks'         => 'module_support',
     'task_approvals' => 'module_support',
     'recurring_tickets' => 'module_support',
+    // Knowledge Base articles - api/v1/kb_articles/ also wants the Knowledge Base switched on (kbOn())
+    'kb_articles'   => 'module_support',
     'clients'       => 'module_client',
     'contacts'      => 'module_client',
     'contact_notes' => 'module_client',
@@ -272,7 +274,10 @@ $client_id_supplied = isset($_POST['client_id']) || isset($_GET['client_id']);
 // client's record just as update does, so they name a client the user can reach too.
 // Listing the reads, not the writes, keeps a new kind of write from slipping past.
 $is_write = !in_array($operation_file, ['read.php', 'time.php', 'download.php'], true);
-if ($is_write && !apiUserCanAccessClient($client_id)) {
+// Records that are no client's - Knowledge Base articles - take no target client, as on their pages:
+// an agent limited to some clients writes them there too
+$resource_without_client = ['kb_articles'];
+if ($is_write && !in_array($resource, $resource_without_client, true) && !apiUserCanAccessClient($client_id)) {
     // Writes act on a single client the caller names (client_id 0 = a global record).
     // The user must be able to access it - this also blocks a restricted user from
     // writing global (client_id 0) records, which their access does not include.

@@ -572,7 +572,8 @@ function managedReport(): array
     $clients = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM clients WHERE client_archived_at IS NULL AND client_lead = 0"))[0] ?? 0);
 
     // Who holds the seats - the active agents (not the support user, which takes none), then the
-    // invites waiting in date - as getAgentSeatsTaken() counts them
+    // invites waiting in date - as getAgentSeatsTaken() counts them. API / service accounts are
+    // listed with 'service' set, and take none either (functions/service_account.php)
     $agent_list = [];
     $support_user_id = managedSupportUserId();
     $service = function_exists('serviceAccountsReady') && serviceAccountsReady();

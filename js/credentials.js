@@ -11,8 +11,10 @@
  * is one of the credential's earlier passwords, fetched the same way.
  *
  * After a passkey sign-in that couldn't open the vault, both answer {locked}:
- * the Unlock window (includes/footer.php) asks for their password, then what
- * was asked for is tried again. [data-vault-unlock] opens it too.
+ * the Unlock window (includes/footer.php) asks for their password - or a
+ * passkey that opens it (js/passkey.js, which says so with the
+ * itflow:vault-unlocked event) - then what was asked for is tried again.
+ * [data-vault-unlock] opens it too.
  */
 
 (function () {
@@ -30,7 +32,9 @@
         modal.itflowThen = then;
         bootstrap.Modal.getOrCreateInstance(modal).show();
         setTimeout(function () {
-            var input = modal.querySelector('[name=password]');
+            // A passkey that opens it first, where there is one (js/passkey.js shows its button)
+            var passkey = modal.querySelector('[data-vault-unlock-passkey-box]:not([hidden]) [data-vault-unlock-passkey]');
+            var input = passkey || modal.querySelector('[name=password]');
             if (input) {
                 input.focus();
             }
@@ -39,6 +43,17 @@
 
     var unlockModal = document.getElementById('vaultUnlockModal');
     if (unlockModal) {
+        // Unlocked - with the password here, or a passkey (js/passkey.js): try again what was asked for, or show the page afresh
+        var unlocked = function () {
+            bootstrap.Modal.getOrCreateInstance(unlockModal).hide();
+            if (document.querySelector('[data-vault-locked]') || typeof unlockModal.itflowThen !== 'function') {
+                window.location.reload();
+                return;
+            }
+            unlockModal.itflowThen();
+        };
+        unlockModal.addEventListener('itflow:vault-unlocked', unlocked);
+
         unlockModal.querySelector('[data-vault-unlock-form]').addEventListener('submit', function (e) {
             e.preventDefault();
             var form = this;
@@ -65,12 +80,7 @@
                     return;
                 }
                 input.value = '';
-                bootstrap.Modal.getOrCreateInstance(unlockModal).hide();
-                if (document.querySelector('[data-vault-locked]') || typeof unlockModal.itflowThen !== 'function') {
-                    window.location.reload();
-                    return;
-                }
-                unlockModal.itflowThen();
+                unlocked();
             }).catch(function () {
                 submit.disabled = false;
             });

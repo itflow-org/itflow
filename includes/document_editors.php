@@ -7,14 +7,19 @@
  * switched either way as it is written (js/document_markdown.js). The form posts format, with
  * content or markdown (documentPostedContent()).
  *
- * Used by New and Edit Document (agent/modals/document/document_form.php) and New Document in the
- * client portal (client/document_add.php). Expects the escaped $document_content, and
+ * Used by New and Edit Document (agent/modals/document/document_form.php), New Document in the
+ * client portal (client/document_add.php) and New and Edit Article in the Knowledge Base
+ * (agent/modals/kb/kb_article_form.php). Expects the escaped $document_content, and
  * $document_markdown - what a Markdown document says, raw, or unset or null for rich text. With
  * $document_format_remember it starts in the way of writing used last in this browser; with
  * $document_editor_required something has to be written in it (js/portal.js checks).
+ * $document_editor_rich_class is the rich text editor's (tinymce-document unless set - an article
+ * keeps its own, tinymce), and $document_editor_markdown_ready whether Markdown can be saved
+ * where this posts (documentMarkdownReady() unless set - kbMarkdownReady() for an article).
  */
 
-$document_markdown_ready = documentMarkdownReady();
+$document_markdown_ready = isset($document_editor_markdown_ready) ? (bool) $document_editor_markdown_ready : documentMarkdownReady();
+$document_rich_class = in_array($document_editor_rich_class ?? '', ['tinymce', 'tinymce-document'], true) ? $document_editor_rich_class : 'tinymce-document';
 $document_is_markdown = $document_markdown_ready && isset($document_markdown) && $document_markdown !== null;
 $document_format_uid = bin2hex(random_bytes(4));
 $document_editor_required = !empty($document_editor_required);
@@ -34,7 +39,7 @@ $document_editor_required = !empty($document_editor_required);
 
     <div data-editor-rich<?= $document_is_markdown ? ' hidden' : '' ?>>
         <!-- Written as it will read on its page (.tinymce-document, js/app.js) -->
-        <textarea class="form-control tinymce-document" name="content" aria-label="Content"<?= $document_editor_required ? ' data-required' : '' ?>><?= $document_content ?></textarea>
+        <textarea class="form-control <?= $document_rich_class ?>" name="content" aria-label="Content"<?= $document_editor_required ? ' data-required' : '' ?>><?= $document_content ?></textarea>
     </div>
 
     <?php if ($document_markdown_ready) { ?>

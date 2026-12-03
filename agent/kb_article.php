@@ -6,7 +6,7 @@
  * page: a header card with the actions, the article beside a column with its
  * category, who can read it, its review, how its readers found it, what they
  * said didn't help and its versions; its files under it. It can be taken as
- * a PDF, and reviewed by AI (modals/kb/kb_article_review.php).
+ * a PDF or a Markdown file, and reviewed by AI (modals/kb/kb_article_review.php).
  *
  * Open to anyone who can read Support; changing it takes Support edit, like
  * the handlers behind it (agent/post/kb.php).
@@ -98,6 +98,7 @@ $page_title = $row['kb_article_title'];
                 <span title="<?= formatDateTime($updated_at) ?>">Updated <?= timeAgo($updated_at) ?></span><?= $updated_by !== '' ? " by $updated_by" : '' ?>
                 &middot; Written <?= date('M j, Y', strtotime($row['kb_article_created_at'])) ?><?= $row['created_by_name'] !== null ? ' by ' . escapeHtml($row['created_by_name']) : '' ?>
                 <?php if ($versions) { ?>&middot; <a class="text-reset d-print-none" href="#kbArticleVersions"><?= count($versions) ?> earlier version<?= count($versions) === 1 ? '' : 's' ?></a><?php } ?>
+                <?php if (($row['kb_article_markdown'] ?? null) !== null) { ?>&middot; <span title="Written in Markdown - Edit shows the Markdown"><i class="fab fa-fw fa-markdown me-1"></i>Markdown</span><?php } ?>
             </div>
         </div>
         <div class="d-flex flex-wrap gap-2 d-print-none">
@@ -116,8 +117,17 @@ $page_title = $row['kb_article_title'];
                     <i class="fas fa-clipboard-check"></i><span class="d-none d-md-inline ms-2">Review with AI</span>
                 </button>
             <?php } ?>
-            <button type="button" class="btn btn-outline-secondary" onclick="window.print();" title="Print"><i class="fas fa-print"></i></button>
-            <a class="btn btn-outline-secondary" href="post.php?export_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>" title="Export as PDF"><i class="fas fa-file-pdf"></i><span class="d-none d-md-inline ms-2">PDF</span></a>
+            <div class="dropdown">
+                <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Download or print it">
+                    <i class="fas fa-download"></i><span class="d-none d-md-inline ms-2">Export</span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end">
+                    <a class="dropdown-item" href="post.php?export_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-file-pdf me-2"></i>PDF</a>
+                    <a class="dropdown-item" href="post.php?export_kb_article_markdown=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fab fa-fw fa-markdown me-2"></i>Markdown (.md)</a>
+                    <div class="dropdown-divider"></div>
+                    <button type="button" class="dropdown-item" onclick="window.print();"><i class="fas fa-fw fa-print me-2"></i>Print</button>
+                </div>
+            </div>
             <?php if ($can_edit) { ?>
                 <div class="dropdown">
                     <button type="button" class="btn btn-outline-secondary" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-ellipsis-v"></i></button>

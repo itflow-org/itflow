@@ -27,7 +27,7 @@ ob_start();
 
     <div class="modal-body">
         <?php if (agentUserLimitReached()) { ?>
-            <div class="alert alert-danger small"><?= agentUserLimitMessage() ?></div>
+            <div class="alert alert-danger small" data-user-limit><?= agentUserLimitMessage() ?><?= serviceAccountsReady() ? ' You can still add an API / service account - it takes no seat.' : '' ?></div>
         <?php } ?>
         <?php require 'user_form.php'; ?>
     </div>

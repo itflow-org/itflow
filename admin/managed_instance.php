@@ -352,7 +352,7 @@ if ($error_count > 0) {
                                     <td class="ps-3">
                                         <div class="fw-semibold"><?= escapeHtml((string) ($agent['name'] ?? '')) ?>
                                             <?php if ($invited) { ?><span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle fw-normal ms-1">Invited</span><?php } ?>
-                                            <?php if (!empty($agent['service'])) { ?><span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle fw-normal ms-1">API account</span><?php } ?>
+                                            <?php if (!empty($agent['service'])) { ?><span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle fw-normal ms-1" title="A login only for API keys - it can't sign in, and takes no seat">API account</span><?php } ?>
                                         </div>
                                         <div class="text-body-secondary text-break"><?= escapeHtml((string) ($agent['email'] ?? '')) ?></div>
                                     </td>

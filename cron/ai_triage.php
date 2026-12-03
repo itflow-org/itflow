@@ -32,6 +32,12 @@ if (intval($row['config_enable_cron'] ?? 0) === 0) {
     cronJobStop("Cron: is not enabled -- Quitting..");
 }
 
+// Triage off, or no AI model to ask - nothing to do (functions/ai_ticket.php)
+$ai_triage_not_in_use = aiTriageNotInUse();
+if ($ai_triage_not_in_use !== '') {
+    cronJobStop($ai_triage_not_in_use);
+}
+
 // Development mode: no AI calls on production's key, and no changes to the tickets (functions/dev_mode.php)
 if (devModeOn()) {
     cronJobStop("Development mode - AI Triage doesn't run");

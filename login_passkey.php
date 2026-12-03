@@ -4,7 +4,8 @@
  * The sign-in page's passkey (functions/passkey.php) - JSON, POST only:
  *   action=options - what to ask the browser for, with a challenge kept in the session
  *   action=verify  - the browser's answer, checked. For an agent, the vault is opened with the
- *                    passkey's PRF secret where it can be. Then {token}: the page posts it to
+ *                    passkey's PRF secret where it can be - or the secret kept, to seal a copy of
+ *                    the vault key to the passkey once the vault opens (passkeySealKeep()). Then {token}: the page posts it to
  *                    login.php (passkey_login), which signs them in its usual way, as it does
  *                    after a two-step code - a passkey counts as two-step sign-in.
  * Failures count towards the same lockout as passwords.
@@ -127,8 +128,8 @@ $token = bin2hex(random_bytes(32));
 if (intval($user['user_type']) === 1) {
 
     // The vault: opened with the passkey's PRF secret when it has a copy and the browser gave one -
-    // otherwise it stays locked until they type their password (vaultUnlock())
-    unset($_SESSION['user_encryption_session_ciphertext'], $_SESSION['user_encryption_session_iv']);
+    // otherwise it stays locked until they type their password (vaultUnlock()) or use a passkey that opens it
+    unset($_SESSION['user_encryption_session_ciphertext'], $_SESSION['user_encryption_session_iv'], $_SESSION['passkey_seal']);
     $agent_vault = false;
     $prf = passkeyFromB64url($_POST['prf'] ?? '');
     if ($passkey['passkey_vault'] !== '' && $prf !== false) {
@@ -137,6 +138,12 @@ if (intval($user['user_type']) === 1) {
             generateUserSessionKey($master);
             $agent_vault = true;
         }
+    }
+    // It gave its secret but has no copy that opens with it - added where the browser didn't give the
+    // secret then. Kept until the vault opens this session, which seals a copy to it (passkeySealKept()),
+    // so from the next sign-in it opens the vault itself
+    if (!$agent_vault && $prf !== false && strlen($prf) >= 32 && trim((string) $user['user_specific_encryption_ciphertext']) !== '') {
+        passkeySealKeep($passkey, $prf);
     }
 
     $_SESSION['pending_passkey_login'] = [

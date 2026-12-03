@@ -335,6 +335,21 @@ function aiTriageMode() {
     return max(0, min(2, intval($row[0] ?? 0)));
 }
 
+/*
+ * Why AI Triage has nothing to do here - it is off, or there is no AI model it could ask - or '' when it
+ * has. The cron job stops on it, and the dispatcher doesn't run the job at all while it says so
+ * (includes/cron_jobs.php).
+ */
+function aiTriageNotInUse() {
+    if (aiTriageMode() === 0) {
+        return 'AI triage is off in Settings > Tickets';
+    }
+    if (getAiModel('Tickets') === null) {
+        return 'No AI model to ask - add one in Admin > AI Models';
+    }
+    return '';
+}
+
 /* The ways new tickets can be triaged, for Settings > Tickets. */
 function aiTriageModes() {
     return [

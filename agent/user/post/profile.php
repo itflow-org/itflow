@@ -314,7 +314,7 @@ if (isset($_POST['add_your_passkey'])) {
 
     flashAlert("Passkey <strong>" . escapeHtml($name) . "</strong> added - " . ($how === 'opens'
         ? 'it signs you in and opens your credentials'
-        : 'it signs you in, and you type your password once each time to open your credentials'));
+        : 'it signs you in. The first time you sign in with it, unlock your credentials with your password - from then on it opens them too, if the passkey can'));
 
     redirect("user_security.php");
 

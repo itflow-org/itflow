@@ -65,7 +65,7 @@ $tidy_reason = function ($reason) {
 $job_rows = [];
 $sql = mysqli_query($mysqli, "SELECT cron_job_daily_at, cron_job_enabled, cron_job_id, cron_job_interval_minutes,
     cron_job_last_duration, cron_job_last_error, cron_job_last_error_at, cron_job_last_run_at, cron_job_last_status,
-    cron_job_name, cron_job_run_now, cron_job_schedule FROM cron_jobs");
+    cron_job_name, cron_job_run_now, cron_job_schedule" . (cronOutsideReady() ? ', cron_job_outside_at' : '') . " FROM cron_jobs");
 while ($job_row = mysqli_fetch_assoc($sql)) {
     $job_rows[$job_row['cron_job_name']] = $job_row;
 }
@@ -74,7 +74,8 @@ while ($job_row = mysqli_fetch_assoc($sql)) {
  * Each job the registry lists, with what its row says. How its last run went is one of:
  * queued (Run now, not picked up yet), running, lost (still Running hours later - it was cut
  * off, and nothing recorded how), completed, failed, skipped (it stopped itself early, and
- * says why), paused (by a manager), never.
+ * says why), paused (by a manager), never - or unused: it has nothing to do here, its feature
+ * off or not set up, so cron leaves it alone until that changes (cronJobNotInUse()).
  */
 $jobs = [];
 foreach (cronJobRegistry() as $position => $entry) {
@@ -98,6 +99,9 @@ foreach (cronJobRegistry() as $position => $entry) {
         'last_error' => trim((string) ($job_row['cron_job_last_error'] ?? '')),
         'last_error_at' => $job_row['cron_job_last_error_at'] ?? null,
         'reason' => '',
+        'not_in_use' => cronJobNotInUse($entry),
+        // Run by something other than cron.php lately - an old crontab line (functions/cron_health.php)
+        'outside_at' => !empty($job_row['cron_job_outside_at']) && strtotime($job_row['cron_job_outside_at']) > time() - CRON_HEALTH_OUTSIDE_HOURS * 3600 ? $job_row['cron_job_outside_at'] : null,
     ];
     $job['schedule_text'] = cronJobScheduleDescription($job['schedule'], $job['interval_minutes'], $job['daily_at']);
     $job['every_minute'] = $job['schedule'] !== 'Daily' && $job['interval_minutes'] === 1;
@@ -122,15 +126,27 @@ foreach (cronJobRegistry() as $position => $entry) {
         }
     }
 
+    // Nothing to do here - whatever its last run said, unless it's asked for or going now
+    if ($job['not_in_use'] !== '' && !in_array($job['state'], ['queued', 'running'], true)) {
+        $job['state'] = 'unused';
+        $job['reason'] = $job['not_in_use'];
+    }
+
     // When it runs next - nothing to say while cron isn't running, is switched off, or holds this job back
-    $dispatched = $cron_heard && $cron_on && ($managed_mode === 'active' || in_array($job['name'], $managed_kept, true));
+    $dispatched = $cron_heard && $cron_on && $job['state'] !== 'unused' && ($managed_mode === 'active' || in_array($job['name'], $managed_kept, true));
     $job['next_run'] = $job_row && $job['enabled'] && $dispatched ? cronJobNextRun($job_row) : null;
 
     $jobs[$job['name']] = $job;
 }
 
+// Old crontab lines that run job scripts on their own, besides cron.php
+$stray_lines = cronStrayLines();
+$stray_jobs = array_filter(array_column($stray_lines, 'job'));
+
 $jobs_on = array_filter($jobs, function ($job) { return $job['enabled']; });
 $jobs_off = count($jobs) - count($jobs_on);
+// On, with nothing to do here yet
+$jobs_unused = count(array_filter($jobs_on, function ($job) { return $job['state'] === 'unused'; }));
 // Failed on its last run - with an error, or cut off without a word
 $jobs_failed = array_filter($jobs, function ($job) { return in_array($job['state'], ['failed', 'lost'], true); });
 // Failed before and has run since - its error stays until somebody dismisses it
@@ -223,7 +239,7 @@ $sort_keys = [
     'schedule' => function ($job) { return $job['schedule'] === 'Daily' ? 100000 + intval(substr($job['daily_at'], 0, 2)) * 60 + intval(substr($job['daily_at'], 3, 2)) : $job['interval_minutes']; },
     'last_run' => function ($job) { return $job['last_run_at'] ? strtotime($job['last_run_at']) : 0; },
     // What needs a look first
-    'status' => function ($job) { return array_search($job['state'], ['failed', 'lost', 'queued', 'running', 'paused', 'skipped', 'never', 'completed'], true); },
+    'status' => function ($job) { return array_search($job['state'], ['failed', 'lost', 'queued', 'running', 'paused', 'skipped', 'never', 'completed', 'unused'], true); },
 ];
 if (!isset($sort_keys[$sort])) {
     $sort = 'schedule';
@@ -247,6 +263,7 @@ $status_looks = [
     'skipped' => ['label' => 'Skipped', 'tone' => 'secondary'],
     'paused' => ['label' => 'Paused', 'tone' => 'warning'],
     'never' => ['label' => 'Not run yet', 'tone' => 'secondary'],
+    'unused' => ['label' => 'Not in use', 'tone' => 'secondary', 'title' => "It has nothing to do here, so cron doesn't run it - it starts by itself once that changes. Run now still works."],
 ];
 
 ?>
@@ -299,7 +316,7 @@ $status_looks = [
 
                         <?php } else { ?>
                             <p class="mb-0 text-body-secondary">
-                                It last ran <?= $ago($cron_last_dispatch_at) ?>. <?= count($jobs_on) ?> job<?= count($jobs_on) === 1 ? ' is' : 's are' ?> on<?= $jobs_off ? ", $jobs_off off" : '' ?>, and none failed on its last run.
+                                It last ran <?= $ago($cron_last_dispatch_at) ?>. <?= count($jobs_on) ?> job<?= count($jobs_on) === 1 ? ' is' : 's are' ?> on<?= $jobs_unused ? " ($jobs_unused with nothing to do here yet)" : '' ?><?= $jobs_off ? ", $jobs_off off" : '' ?>, and none failed on its last run.
                                 <?php if ($next_job) { ?>
                                     Next is <?= $job_names([$next_job]) ?>, <?= $next_job['next_run'] <= date('Y-m-d H:i:s') ? 'within a minute' : $ago($next_job['next_run']) ?>.
                                 <?php } ?>
@@ -333,6 +350,33 @@ $status_looks = [
             </div>
         </div>
 
+        <?php if ($stray_lines) { ?>
+            <!-- Old crontab lines that run jobs again, outside cron.php (functions/cron_health.php) -->
+            <div class="card mb-3 border-warning" data-cron-stray>
+                <div class="card-body">
+                    <div class="d-flex align-items-start gap-3">
+                        <i class="fas fa-fw fa-exclamation-triangle text-warning mt-1" aria-hidden="true"></i>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="fw-semibold">Old cron lines run some jobs a second time</div>
+                            <p class="text-body-secondary small mb-2">
+                                Before 26.08 each job had a cron line of its own. These are still in the server's cron files and start their jobs on their own, besides
+                                <code>cron.php</code>. While <code>cron.php</code> is running they step aside, so the schedules and switches here hold - but whenever it isn't, they run their jobs outside them. Take them out - <code>cron.php</code> runs every job now:
+                            </p>
+                            <?php foreach ($stray_lines as $stray_line) { ?>
+                                <div class="small mb-2" data-cron-stray-line>
+                                    <div><strong><?= escapeHtml($stray_line['file']) ?></strong>, line <?= intval($stray_line['line']) ?> - <?= escapeHtml(cronStrayWhat($stray_line)) ?></div>
+                                    <pre class="itflow-command bg-body-tertiary border rounded p-2 mb-0 mt-1 small text-wrap text-break"><code><?= escapeHtml($stray_line['text']) ?></code></pre>
+                                </div>
+                            <?php } ?>
+                            <p class="text-body-secondary small mb-0">
+                                Put <code>#</code> in front of each, or delete the file if every line in it is one of these - with <code>sudo nano</code>, say. Then this goes by itself.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php } ?>
+
         <!-- Every job: what it does, its schedule, and how its last run went -->
         <div class="card mb-3">
             <div class="card-header py-3">
@@ -352,7 +396,7 @@ $status_looks = [
                     <?php foreach ($jobs as $job) {
                         $look = $status_looks[$job['state']];
                         $failing = in_array($job['state'], ['failed', 'lost'], true);
-                        $icon_tone = $failing ? 'bg-danger-subtle text-danger-emphasis' : ($job['enabled'] ? 'itflow-asset-tone-peripheral' : 'itflow-asset-tone-other opacity-50');
+                        $icon_tone = $failing ? 'bg-danger-subtle text-danger-emphasis' : ($job['enabled'] && $job['state'] !== 'unused' ? 'itflow-asset-tone-peripheral' : 'itflow-asset-tone-other opacity-50');
                         // Why a skipped run was skipped - but not the switch, twelve times over, while the top of the page is saying it
                         $reason = $job['reason'] === 'Cron is switched off' && !$cron_on ? '' : $job['reason'];
                         ?>
@@ -384,7 +428,7 @@ $status_looks = [
                                 <?php } ?>
                             </td>
                             <td class="border-bottom-0 pt-3 pb-1">
-                                <span class="badge rounded-pill bg-<?= $look['tone'] ?>-subtle text-<?= $look['tone'] ?>-emphasis"><?php if ($job['state'] === 'running') { ?><i class="fas fa-circle-notch fa-spin me-1"></i><?php } ?><?= escapeHtml($look['label']) ?></span>
+                                <span class="badge rounded-pill bg-<?= $look['tone'] ?>-subtle text-<?= $look['tone'] ?>-emphasis"<?= isset($look['title']) ? ' title="' . escapeHtml($look['title']) . '"' : '' ?>><?php if ($job['state'] === 'running') { ?><i class="fas fa-circle-notch fa-spin me-1"></i><?php } ?><?= escapeHtml($look['label']) ?></span>
                             </td>
                             <td class="border-bottom-0 pt-3 pb-1 text-end pe-3">
                                 <?php if ($job['id']) { ?>
@@ -436,6 +480,11 @@ $status_looks = [
                                     <div class="small text-body-secondary mt-1"><i class="fas fa-fw fa-info-circle me-1"></i>It stopped early without saying why - <a href="app_logs.php">App Logs</a> may have it.</div>
                                 <?php } elseif ($reason !== '') { ?>
                                     <div class="small text-body-secondary mt-1 text-break" data-cron-reason><i class="fas fa-fw fa-info-circle me-1"></i><?= escapeHtml($reason) ?></div>
+                                <?php } ?>
+
+                                <?php if ($job['outside_at']) { ?>
+                                    <div class="small text-warning-emphasis mt-1" data-cron-outside><i class="fas fa-fw fa-exclamation-triangle me-1"></i>Also started by something other than cron.php, last <?= $ago($job['outside_at']) ?> -
+                                        <?= in_array($job['name'], $stray_jobs, true) ? 'an old cron line, above.' : 'a crontab line from before 26.08, most likely: look with <code>crontab -l</code>, as root and as ' . escapeHtml(cronFilesOwner()) . '.' ?> Take it out - while cron.php runs, it steps aside.</div>
                                 <?php } ?>
 
                                 <?php if ($job['last_error'] !== '') { ?>

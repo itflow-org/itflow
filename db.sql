@@ -1449,6 +1449,7 @@ CREATE TABLE `cron_jobs` (
   `cron_job_last_status` varchar(200) DEFAULT NULL,
   `cron_job_last_error` text DEFAULT NULL,
   `cron_job_last_error_at` datetime DEFAULT NULL,
+  `cron_job_outside_at` datetime DEFAULT NULL,
   PRIMARY KEY (`cron_job_id`),
   UNIQUE KEY `cron_job_name` (`cron_job_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -2256,6 +2257,7 @@ CREATE TABLE `kb_article_versions` (
   `kb_article_version_title` varchar(200) NOT NULL,
   `kb_article_version_summary` varchar(255) DEFAULT NULL,
   `kb_article_version_content` longtext NOT NULL,
+  `kb_article_version_markdown` longtext DEFAULT NULL,
   `kb_article_version_created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `kb_article_version_created_by` int(11) NOT NULL DEFAULT 0,
   `kb_article_version_kb_article_id` int(11) NOT NULL,
@@ -2277,6 +2279,7 @@ CREATE TABLE `kb_articles` (
   `kb_article_summary` varchar(255) DEFAULT NULL,
   `kb_article_content` longtext NOT NULL,
   `kb_article_content_raw` longtext NOT NULL,
+  `kb_article_markdown` longtext DEFAULT NULL,
   `kb_article_category_id` int(11) NOT NULL DEFAULT 0,
   `kb_article_published_at` datetime DEFAULT NULL,
   `kb_article_visibility` varchar(20) NOT NULL DEFAULT 'agents',

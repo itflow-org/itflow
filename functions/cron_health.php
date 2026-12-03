@@ -21,6 +21,8 @@
 
 // A job still running after this many minutes counts as stuck
 const CRON_HEALTH_STUCK_MINUTES = 120;
+// A job run by something other than cron.php is said so for this long after the last time - a day and a bit, for a nightly line
+const CRON_HEALTH_OUTSIDE_HOURS = 26;
 
 // The dispatcher writes its heartbeat every minute - older than this and cron isn't running
 const CRON_HEALTH_HEARTBEAT_SECONDS = 300;
@@ -60,7 +62,8 @@ function cronHealthSaveState(array $state) {
 
 /*
  * The switched-on jobs cron is expected to run, with their rows: name => row + label.
- * A job a manager has paused (a read-only or suspended managed instance) isn't expected to.
+ * A job a manager has paused (a read-only or suspended managed instance) isn't expected to,
+ * nor one with nothing to do here (cronJobNotInUse(), includes/cron_jobs.php).
  */
 function cronHealthJobs() {
     global $mysqli;
@@ -69,13 +72,13 @@ function cronHealthJobs() {
     $kept = $mode === 'active' ? null : (MANAGED_KEEP_JOBS[$mode] ?? []);
     $rows = [];
     $result = mysqli_query($mysqli, "SELECT cron_job_name, cron_job_schedule, cron_job_interval_minutes, cron_job_daily_at, cron_job_last_run_at,
-        cron_job_last_status, cron_job_last_error, cron_job_last_error_at FROM cron_jobs WHERE cron_job_enabled = 1");
+        cron_job_last_status, cron_job_last_error, cron_job_last_error_at, " . (cronOutsideReady() ? 'cron_job_outside_at' : 'NULL AS cron_job_outside_at') . " FROM cron_jobs WHERE cron_job_enabled = 1");
     while ($row = mysqli_fetch_assoc($result)) {
         $rows[$row['cron_job_name']] = $row;
     }
     $jobs = [];
     foreach (cronJobRegistry() as $entry) {
-        if (!isset($rows[$entry['name']]) || ($kept !== null && !in_array($entry['name'], $kept, true))) {
+        if (!isset($rows[$entry['name']]) || ($kept !== null && !in_array($entry['name'], $kept, true)) || cronJobNotInUse($entry) !== '') {
             continue;
         }
         $jobs[$entry['name']] = $rows[$entry['name']] + ['label' => $entry['label']];
@@ -145,6 +148,23 @@ function cronHealthProblems($fresh = false) {
         return $problems;
     }
 
+    // Old crontab lines that run job scripts on their own, and jobs found run that way
+    $outside = cronOutsideJobs();
+    $stray = cronStrayLines();
+    if ($stray) {
+        $problems[] = ['key' => 'stray:' . md5(json_encode(array_column($stray, 'text'))), 'job' => '', 'label' => 'Cron', 'kind' => 'stray',
+            'text' => cronStrayText($stray),
+            'detail' => implode("\n", array_map(function ($line) { return $line['file'] . ' line ' . $line['line'] . ': ' . $line['text']; }, $stray))];
+    }
+    $stray_jobs = array_filter(array_column($stray, 'job'));
+    foreach ($outside as $name => $job) {
+        if (!in_array($name, $stray_jobs, true)) {
+            $problems[] = ['key' => "outside:$name", 'job' => $name, 'label' => $job['label'], 'kind' => 'outside', 'detail' => '',
+                'text' => $job['label'] . ' is started by something other than cron.php too - last ' . timeAgo($job['at'])
+                    . '. A crontab line from before 26.08, most likely - crontab -l, as root and as ' . cronFilesOwner() . '. Take it out: cron.php runs it now.'];
+        }
+    }
+
     foreach (cronHealthJobs() as $name => $job) {
         $label = $job['label'];
         $status = (string) $job['cron_job_last_status'];
@@ -167,7 +187,8 @@ function cronHealthProblems($fresh = false) {
         } elseif ($status === 'Running' && time() - strtotime($job['cron_job_last_run_at']) > CRON_HEALTH_STUCK_MINUTES * 60) {
             $problems[] = ['key' => "stuck:$name", 'job' => $name, 'label' => $label, 'kind' => 'stuck', 'detail' => '',
                 'text' => "$label started " . timeAgo($job['cron_job_last_run_at']) . ' and is still running - it may have stopped part way.'];
-        } elseif ($running && cronHealthOverdue($job)) {
+        } elseif ($running && cronHealthOverdue($job) && !isset($outside[$name])) {
+            // Behind because something else runs it is said above, as what it is
             // Late only means something while cron is running - otherwise "isn't running" says it all
             $problems[] = ['key' => "overdue:$name", 'job' => $name, 'label' => $label, 'kind' => 'overdue', 'detail' => '',
                 'text' => "$label is behind - it last ran " . timeAgo($job['cron_job_last_run_at']) . '.'];
@@ -339,4 +360,128 @@ function cronHealthKey($renew = false) {
 function cronHealthUrl() {
     global $config_base_url;
     return 'https://' . $config_base_url . '/health.php?key=' . cronHealthKey();
+}
+
+/** Whether the 4.4.2 update has run - cron_jobs.cron_job_outside_at is there. */
+function cronOutsideReady() {
+    global $mysqli;
+    static $ready = null;
+    if ($ready === null) {
+        if (defined('CURRENT_DATABASE_VERSION')) {
+            $version = CURRENT_DATABASE_VERSION;
+        } else {
+            $result = mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1");
+            $version = $result && ($row = mysqli_fetch_row($result)) ? (string) $row[0] : '0';
+        }
+        $ready = version_compare($version, '4.4.2', '>=');
+    }
+    return $ready;
+}
+
+/*
+ * The jobs found run by something other than cron.php in the last CRON_HEALTH_OUTSIDE_HOURS - an old
+ * crontab line that runs the job's script on its own (cron/includes/cron_lock.php): name => ['label', 'at'].
+ * Whether the job is on or off - a line that runs a job switched off is the point.
+ */
+function cronOutsideJobs() {
+    global $mysqli;
+    if (!cronOutsideReady()) {
+        return [];
+    }
+    require_once __DIR__ . '/../includes/cron_jobs.php';
+    $registry = cronJobRegistryByName();
+    $since = date('Y-m-d H:i:s', time() - CRON_HEALTH_OUTSIDE_HOURS * 3600);
+    $jobs = [];
+    $result = mysqli_query($mysqli, "SELECT cron_job_name, cron_job_outside_at FROM cron_jobs WHERE cron_job_outside_at > '$since'");
+    while ($result && ($row = mysqli_fetch_assoc($result))) {
+        if (isset($registry[$row['cron_job_name']])) {
+            $jobs[$row['cron_job_name']] = ['label' => $registry[$row['cron_job_name']]['label'], 'at' => $row['cron_job_outside_at']];
+        }
+    }
+    return $jobs;
+}
+
+/*
+ * Lines in the system's cron files - /etc/crontab and /etc/cron.d - that run one of this install's job scripts
+ * on its own: a script in cron/ other than cron.php, or the scripts/cron*.php and cron_*.php from before 26.08.
+ * The install script wrote them to /etc/cron.d/itflow, and since 26.08 cron.php runs every job, so they only run
+ * the job a second time, outside its schedule and its Off switch. Each: file, line (from 1), text, script (as the
+ * line names it), job and label (the job it is for), gone (the script isn't there any more - the line only errors).
+ * A file cron itself skips - a name
+ * with a dot, like itflow.bak - isn't read, and nor is anything this user can't read (users' own crontabs).
+ * $files is for tests.
+ */
+function cronStrayLines(?array $files = null) {
+    $root = dirname(__DIR__);
+    $roots = array_values(array_unique(array_filter([$root, (string) realpath($root)])));
+    if ($files === null) {
+        $files = ['/etc/crontab'];
+        foreach ((@scandir('/etc/cron.d') ?: []) as $name) {
+            if (preg_match('/^[A-Za-z0-9_-]+$/', $name)) {
+                $files[] = "/etc/cron.d/$name";
+            }
+        }
+    }
+    require_once __DIR__ . '/../includes/cron_jobs.php';
+    $by_script = [];
+    foreach (cronJobRegistry() as $job) {
+        $by_script[$job['script']] = $job;
+    }
+    $found = [];
+    foreach ($files as $file) {
+        if (!@is_file($file) || !@is_readable($file)) {
+            continue;
+        }
+        foreach ((@file($file, FILE_IGNORE_NEW_LINES) ?: []) as $i => $text) {
+            $text = trim($text);
+            if ($text === '' || $text[0] === '#') {
+                continue;
+            }
+            foreach ($roots as $install) {
+                // This install's folder - /var/www/itflow/cron/x.php, or cd /var/www/itflow && php cron/x.php - not /var/www/itflow2's
+                if (!preg_match('#' . preg_quote(rtrim($install, '/'), '#') . '(?=[/\s;&|"\']|$)#', $text)
+                    || !preg_match('#(?:^|[\s/])(cron/(?!cron\.php\b)[A-Za-z0-9_]+\.php|scripts/cron[A-Za-z0-9_]*\.php|cron_[A-Za-z0-9_]+\.php)#', $text, $match)) {
+                    continue;
+                }
+                // cron/mail_queue.php, or what it was called before: scripts/cron_mail_queue.php, cron_mail_queue.php
+                $script = preg_replace('#^(?:cron/|scripts/)?(?:cron_)?#', '', $match[1]);
+                $job = $by_script[$script] ?? null;
+                $found[] = ['file' => $file, 'line' => $i + 1, 'text' => mb_substr($text, 0, 300), 'script' => $match[1],
+                    'job' => $job['name'] ?? '', 'label' => $job['label'] ?? '', 'gone' => !is_file(rtrim($install, '/') . '/' . $match[1])];
+                break;
+            }
+        }
+    }
+    return $found;
+}
+
+/* What cronStrayLines() found, in a sentence: which file and lines, and what they run. */
+function cronStrayText(array $stray) {
+    $by_file = [];
+    foreach ($stray as $line) {
+        $by_file[$line['file']][] = 'line ' . $line['line'] . ' (' . cronStrayWhat($line) . ')';
+    }
+    $where = [];
+    foreach ($by_file as $file => $lines) {
+        $where[] = $file . ' ' . implode(', ', $lines);
+    }
+    return 'Old cron lines run ITFlow\'s jobs on their own, besides cron.php: ' . implode('; ', $where)
+        . '. Take them out - cron.php runs every job now. While it runs they step aside, but whenever it doesn\'t, they run their jobs outside the schedules and switches on Maintenance > Cron.';
+}
+
+/* The user that owns ITFlow's files - who cron should run as. */
+function cronFilesOwner() {
+    $owner = @fileowner(dirname(__DIR__) . '/cron/cron.php');
+    if ($owner !== false && function_exists('posix_getpwuid')) {
+        return (string) (posix_getpwuid($owner)['name'] ?? 'the user that owns ITFlow\'s files');
+    }
+    return 'the user that owns ITFlow\'s files';
+}
+
+/* What a stray line is for: "Mail Queue", or "an old Mail Queue script that no longer exists - it only errors". */
+function cronStrayWhat(array $line) {
+    if (!$line['gone']) {
+        return $line['label'] !== '' ? $line['label'] : $line['script'];
+    }
+    return 'an old ' . ($line['label'] !== '' ? $line['label'] . ' ' : '') . 'script that no longer exists - it only errors';
 }

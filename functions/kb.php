@@ -13,7 +13,15 @@
  * An article has a title, a line saying what it is for, a category (Admin >
  * Categories, the 'kb' kind), tags (the kb_article kind) and its content - the
  * editor's HTML, purified wherever it is shown (documentHtmlPurify()). Without
- * a publish date it is a draft. Each edit keeps what it said before as a
+ * a publish date it is a draft.
+ *
+ * Written in Markdown (database 4.4.3, kbMarkdownReady()), as a document can
+ * be (functions/markdown.php, includes/document_editors.php): what was written
+ * is kept in kb_article_markdown, and kb_article_content is the HTML made from
+ * it each time it is saved - so everywhere an article is shown, searched, put
+ * in a reply or made a PDF stays as it is. It switches either way, versions
+ * keep their Markdown, .md files are imported as articles, and an article
+ * downloads as one. Each edit keeps what it said before as a
  * version. When it says how often, it is due for review that long after it was
  * last made, edited or reviewed - an edit counts, as it does for documents.
  *
@@ -54,6 +62,36 @@ function kbOn() {
 /** Is the public help center open - the Knowledge Base on, and its switch in Admin > Settings > Knowledge Base? */
 function kbPublicOn() {
     return kbOn() && intval($GLOBALS['config_kb_public_enable']) === 1;
+}
+
+/** Can articles be written in Markdown - the database at 4.4.3? */
+function kbMarkdownReady() {
+    global $mysqli;
+    static $ready = null;
+    if ($ready === null) {
+        if (defined('CURRENT_DATABASE_VERSION')) {
+            $version = CURRENT_DATABASE_VERSION;
+        } else {
+            $result = mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1");
+            $version = $result && ($row = mysqli_fetch_row($result)) ? (string) $row[0] : '0';
+        }
+        $ready = version_compare($version, '4.4.3', '>=');
+    }
+    return $ready;
+}
+
+/** The column to SELECT for what a Markdown article (or version) says - NULL before 4.4.3. */
+function kbMarkdownSql($column = 'kb_article_markdown') {
+    return kbMarkdownReady() ? $column : "NULL AS $column";
+}
+
+/** ", kb_article_markdown = ..." for an UPDATE or INSERT - NULL for rich text, nothing before 4.4.3. */
+function kbMarkdownSet($markdown, $column = 'kb_article_markdown') {
+    global $mysqli;
+    if (!kbMarkdownReady()) {
+        return '';
+    }
+    return ", $column = " . ($markdown === null ? 'NULL' : "'" . mysqli_real_escape_string($mysqli, (string) $markdown) . "'");
 }
 
 /* The published articles a client's portal shows, as a WHERE condition on kb_articles. */
@@ -190,6 +228,14 @@ function kbPickerRowsHtml(array $rows, $client_id) {
 function kbArticleReplyHtml(array $row) {
     global $config_base_url;
     $html = documentHtmlPurify((string) $row['kb_article_content']);
+    // A table written in Markdown is bordered by the app's styles (table-bordered, markdownToHtml()),
+    // which an email doesn't have - it gets a plain border of its own, as a rich text table has
+    $html = preg_replace_callback('#<table\b([^>]*\bclass="[^"]*\btable-bordered\b[^"]*"[^>]*)>#i', function ($m) {
+        if (preg_match('/\sborder\s*=/i', $m[1])) {
+            return $m[0];
+        }
+        return '<table' . $m[1] . ' border="1" cellpadding="6"' . (preg_match('/\sstyle\s*=/i', $m[1]) ? '' : ' style="border-collapse: collapse;"') . '>';
+    }, $html);
     return preg_replace('#\b(src|href)="/?(uploads/kb/\d+/[^"]+)"#', '$1="https://' . $config_base_url . '/$2"', $html);
 }
 
@@ -263,7 +309,12 @@ function kbClosedText($level = 1) {
 function kbArticleRow($kb_article_id) {
     global $mysqli;
     $kb_article_id = intval($kb_article_id);
-    return mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT kb_article_id, kb_article_title, kb_article_summary, kb_article_content, kb_article_category_id,
+    return mysqli_fetch_assoc(mysqli_query($mysqli, kbArticleSelectSql() . " WHERE kb_article_id = $kb_article_id")) ?: null;
+}
+
+/** How kbArticleRow() reads an article - for a WHERE of its own (the API's list, api/v1/kb_articles/read.php). */
+function kbArticleSelectSql() {
+    return "SELECT kb_article_id, kb_article_title, kb_article_summary, kb_article_content, " . kbMarkdownSql() . ", kb_article_category_id,
             kb_article_published_at, kb_article_visibility, kb_article_all_clients, kb_article_review_months, kb_article_reviewed_at, kb_article_reviewed_by,
             " . (kbFeedbackReady() ? 'kb_article_views' : '0 AS kb_article_views') . ", kb_article_created_at, kb_article_created_by,
             kb_article_updated_at, kb_article_updated_by, kb_article_archived_at,
@@ -273,14 +324,15 @@ function kbArticleRow($kb_article_id) {
         LEFT JOIN categories ON category_id = kb_article_category_id AND kb_article_category_id > 0
         LEFT JOIN users creator ON creator.user_id = kb_article_created_by AND kb_article_created_by > 0
         LEFT JOIN users updater ON updater.user_id = kb_article_updated_by AND kb_article_updated_by > 0
-        LEFT JOIN users reviewer ON reviewer.user_id = kb_article_reviewed_by AND kb_article_reviewed_by > 0
-        WHERE kb_article_id = $kb_article_id")) ?: null;
+        LEFT JOIN users reviewer ON reviewer.user_id = kb_article_reviewed_by AND kb_article_reviewed_by > 0";
 }
 
 /*
  * An article's fields from a form - title (required), summary, category_id,
  * review_months, published (on or off) and content - as [fields, error]. A
- * category must be a Knowledge Base one; anything else counts as none.
+ * category must be a Knowledge Base one; anything else counts as none. Written
+ * in Markdown (format, includes/document_editors.php), markdown is what was
+ * written and content is made from it on saving; otherwise markdown is null.
  */
 function kbArticleFields(array $in) {
     $title = trim((string) ($in['title'] ?? ''));
@@ -296,6 +348,7 @@ function kbArticleFields(array $in) {
     }
     $category_id = kbCategoryId($in['category_id'] ?? 0);
     $review_months = intval($in['review_months'] ?? 0);
+    $markdown = kbMarkdownReady() && ($in['format'] ?? '') === 'markdown' ? str_replace(["\r\n", "\r"], "\n", (string) ($in['markdown'] ?? '')) : null;
 
     // Who can read it - clients need a way to be picked
     $visibility = isset(KB_VISIBILITY[$in['visibility'] ?? '']) ? (string) $in['visibility'] : 'agents';
@@ -315,7 +368,8 @@ function kbArticleFields(array $in) {
         'category_id' => $category_id,
         'review_months' => isset(KB_REVIEW_MONTHS[$review_months]) ? $review_months : 0,
         'published' => !empty($in['published']),
-        'content' => (string) ($in['content'] ?? ''),
+        'content' => $markdown === null ? (string) ($in['content'] ?? '') : '',
+        'markdown' => $markdown,
         'visibility' => $visibility,
         'all_clients' => $all_clients,
         'client_tag_ids' => $client_tag_ids,
@@ -372,7 +426,7 @@ function kbArticleDir($kb_article_id) {
     return dirname(__DIR__) . '/uploads/kb/' . intval($kb_article_id);
 }
 
-/** Keep what an article says now as a version, before it changes. */
+/** Keep what an article says now as a version, before it changes - its Markdown too, when it is written in it. */
 function kbKeepVersion(array $row) {
     global $mysqli;
     $by = intval($row['kb_article_updated_by']) ?: intval($row['kb_article_created_by']);
@@ -380,7 +434,8 @@ function kbKeepVersion(array $row) {
     mysqli_query($mysqli, "INSERT INTO kb_article_versions SET
         kb_article_version_title = '" . escapeSql($row['kb_article_title']) . "',
         kb_article_version_summary = '" . escapeSql((string) $row['kb_article_summary']) . "',
-        kb_article_version_content = '" . mysqli_real_escape_string($mysqli, (string) $row['kb_article_content']) . "',
+        kb_article_version_content = '" . mysqli_real_escape_string($mysqli, (string) $row['kb_article_content']) . "'
+        " . kbMarkdownSet($row['kb_article_markdown'] ?? null, 'kb_article_version_markdown') . ",
         kb_article_version_created_at = '$at',
         kb_article_version_created_by = $by,
         kb_article_version_kb_article_id = " . intval($row['kb_article_id']));
@@ -389,11 +444,14 @@ function kbKeepVersion(array $row) {
 /*
  * Save an article - a new one ($row null), or a change to $row, which keeps
  * what it said before as a version when its words change. Images pasted into
- * the editor go into its folder. Its id.
+ * the editor go into its folder. With markdown (a string - null or left out
+ * for rich text) its content is the HTML made from that, and pictures pasted
+ * into the Markdown go into its folder too. Its id.
  */
 function kbArticleSave(array $f, $row = null) {
     global $mysqli, $session_user_id;
     $user_id = intval($session_user_id ?? 0);
+    $markdown = kbMarkdownReady() && isset($f['markdown']) ? str_replace(["\r\n", "\r"], "\n", (string) $f['markdown']) : null;
     if ($row === null) {
         mysqli_query($mysqli, "INSERT INTO kb_articles SET kb_article_title = '" . escapeSql($f['title']) . "', kb_article_content = '', kb_article_content_raw = '',
             kb_article_created_by = $user_id");
@@ -401,18 +459,26 @@ function kbArticleSave(array $f, $row = null) {
         $published_sql = $f['published'] ? 'NOW()' : 'NULL';
     } else {
         $kb_article_id = intval($row['kb_article_id']);
-        if ($f['title'] !== $row['kb_article_title'] || $f['summary'] !== (string) $row['kb_article_summary'] || $f['content'] !== (string) $row['kb_article_content']) {
+        $was_markdown = $row['kb_article_markdown'] ?? null;
+        $words_changed = $markdown !== null ? $markdown !== $was_markdown : ($was_markdown !== null || $f['content'] !== (string) $row['kb_article_content']);
+        if ($words_changed || $f['title'] !== $row['kb_article_title'] || $f['summary'] !== (string) $row['kb_article_summary']) {
             kbKeepVersion($row);
         }
         // Published stays when it was - its date is when it first went out
         $published_sql = $f['published'] ? ($row['kb_article_published_at'] ? 'kb_article_published_at' : 'NOW()') : 'NULL';
     }
-    $content = saveBase64Images($f['content'], dirname(__DIR__) . '/uploads/kb/', 'uploads/kb/', $kb_article_id);
+    if ($markdown !== null) {
+        $markdown = markdownSaveImages($markdown, $kb_article_id, 'kb');
+        $content = markdownToHtml($markdown);
+    } else {
+        $content = saveBase64Images($f['content'], dirname(__DIR__) . '/uploads/kb/', 'uploads/kb/', $kb_article_id);
+    }
     mysqli_query($mysqli, "UPDATE kb_articles SET
         kb_article_title = '" . escapeSql($f['title']) . "',
         kb_article_summary = " . ($f['summary'] !== '' ? "'" . escapeSql($f['summary']) . "'" : 'NULL') . ",
         kb_article_content = '" . mysqli_real_escape_string($mysqli, $content) . "',
-        kb_article_content_raw = '" . escapeSql(kbArticleContentRaw($f['title'], $f['summary'], $content)) . "',
+        kb_article_content_raw = '" . escapeSql(kbArticleContentRaw($f['title'], $f['summary'], $content)) . "'
+        " . kbMarkdownSet($markdown) . ",
         kb_article_category_id = " . intval($f['category_id']) . ",
         kb_article_review_months = " . intval($f['review_months']) . ",
         kb_article_published_at = $published_sql,
@@ -533,13 +599,14 @@ function kbArticleDelete($kb_article_id) {
 
 /*
  * A new draft article from a client's document - its name, description and
- * content, with copies of its images. The caller has checked the document's
- * client. The article's id, or 0.
+ * content, with copies of its images. A document written in Markdown makes an
+ * article written in Markdown. The caller has checked the document's client.
+ * The article's id, or 0.
  */
 function kbArticleFromDocument($document_id) {
     global $mysqli;
     $document_id = intval($document_id);
-    $doc = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT document_name, document_description, document_content FROM documents WHERE document_id = $document_id"));
+    $doc = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT document_name, document_description, document_content, " . documentMarkdownSql() . " FROM documents WHERE document_id = $document_id"));
     if (!$doc) {
         return 0;
     }
@@ -553,12 +620,15 @@ function kbArticleFromDocument($document_id) {
     ]);
     $from = dirname(__DIR__) . "/uploads/documents/$document_id";
     $content = (string) $doc['document_content'];
+    $markdown = $doc['document_markdown'] ?? null;
     if (is_dir($from)) {
         copyDirectory($from, kbArticleDir($kb_article_id));
         $content = str_replace("/uploads/documents/$document_id/", "/uploads/kb/$kb_article_id/", $content);
+        $markdown = $markdown === null ? null : str_replace("/uploads/documents/$document_id/", "/uploads/kb/$kb_article_id/", $markdown);
     }
     mysqli_query($mysqli, "UPDATE kb_articles SET kb_article_content = '" . mysqli_real_escape_string($mysqli, $content) . "',
         kb_article_content_raw = '" . escapeSql(kbArticleContentRaw($doc['document_name'], (string) $doc['document_description'], $content)) . "'
+        " . kbMarkdownSet($markdown) . "
         WHERE kb_article_id = $kb_article_id");
     return $kb_article_id;
 }

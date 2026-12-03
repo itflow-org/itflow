@@ -19,6 +19,14 @@
  * under HKDF-SHA256 of the secret) - so signing in with it opens the vault too. One that doesn't
  * leaves the vault locked; the agent types their password once to open it (vaultUnlock()).
  *
+ * That copy is made when the passkey is added, if the browser gives the secret then - and some
+ * don't, though the same passkey gives it at every sign-in after (Windows Hello before Chrome 147,
+ * some password managers). So a passkey sign-in that gives the secret, with no copy that opens with
+ * it, keeps the secret for the session (passkeySealKeep()) until the vault is opened - by their
+ * password, or another passkey - and a copy is sealed to it then (passkeySealKept()). A sign-in
+ * that didn't bring the secret (a phone's QR code, some autofill) can be followed by Unlock with a
+ * passkey, which asks for one of theirs that opens the vault (vaultUnlockPasskey()).
+ *
  * Passkeys are made for this install's address (config_base_url) - one made for another address
  * doesn't work here, and moving ITFlow to a new address means adding them again.
  */
@@ -29,6 +37,7 @@ const PASSKEY_CHALLENGE_SECONDS = 300;
 const PASSKEY_VAULT_FORMAT = 'pk1:';
 const PASSKEY_PER_USER = 20;
 const PASSKEY_NAME_MAX = 60;
+const PASSKEY_SEAL_COOKIE = 'passkey_seal_key';
 
 /*
  * Whether the database has passkeys yet (4.2.2), and whether they can be used to sign in - Admin >
@@ -95,7 +104,7 @@ function passkeyPrfSalt() {
     return hash('sha256', 'ITFlow passkey vault key', true);
 }
 
-/** A new challenge for $purpose (sign_in, create), kept in the session - replacing any before it. */
+/** A new challenge for $purpose (sign_in, create, unlock), kept in the session - replacing any before it. */
 function passkeyChallenge($purpose, $user_id = 0) {
     $challenge = random_bytes(32);
     $_SESSION['passkey_challenge'] = ['value' => passkeyB64url($challenge), 'purpose' => $purpose, 'user_id' => intval($user_id), 'created' => time()];
@@ -315,23 +324,35 @@ function passkeyRegister($user_id, $name, array $post, $master = null) {
  * person was verified. [the passkey and its user, or false; why not, for the log; the user it was, if known].
  */
 function passkeyVerifySignIn(array $post) {
+    return passkeyVerify($post, 'sign_in');
+}
+
+/**
+ * Check a passkey's answer to the challenge given this session for $purpose - sign_in (any passkey
+ * added here) or unlock (one of $user_id's). As passkeyVerifySignIn().
+ */
+function passkeyVerify(array $post, $purpose, $user_id = 0) {
     global $mysqli;
-    $challenge = passkeyChallengeTake('sign_in');
+    $user_id = intval($user_id);
+    $challenge = passkeyChallengeTake($purpose, $user_id);
     if ($challenge === false) {
-        return [false, 'the sign-in took too long', 0];
+        return [false, 'the sign-in took too long', $user_id];
     }
     $id = passkeyFromB64url($post['id'] ?? '');
     $client_data = passkeyFromB64url($post['client_data'] ?? '');
     $authenticator_data = passkeyFromB64url($post['authenticator_data'] ?? '');
     $signature = passkeyFromB64url($post['signature'] ?? '');
     if ($id === false || $client_data === false || $authenticator_data === false || $signature === false) {
-        return [false, 'the browser sent no passkey', 0];
+        return [false, 'the browser sent no passkey', $user_id];
     }
     $hash = hash('sha256', $id);
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_passkeys.*, users.user_id, users.user_email, users.user_name, users.user_type, users.user_passkey_handle
         FROM user_passkeys JOIN users ON users.user_id = user_passkeys.passkey_user_id WHERE passkey_credential_hash = '$hash'"));
     if (!$row) {
-        return [false, 'the passkey is not one added here - it may have been removed', 0];
+        return [false, 'the passkey is not one added here - it may have been removed', $user_id];
+    }
+    if ($user_id && intval($row['user_id']) !== $user_id) {
+        return [false, 'the passkey is someone else\'s', $user_id];
     }
     $user_id = intval($row['user_id']);
     $handle = passkeyFromB64url($post['user_handle'] ?? '');
@@ -370,7 +391,8 @@ function passkeyMetaHtml(array $passkey, $vault = true) {
 
 /**
  * Is this agent's vault locked - they have a copy of the vault key, but this session's vault
- * doesn't open (a passkey sign-in that couldn't open it)? Unlocked with their password (vaultUnlock()).
+ * doesn't open (a passkey sign-in that couldn't open it)? Unlocked with their password (vaultUnlock()),
+ * or a passkey of theirs that opens it (vaultUnlockPasskey()).
  */
 function vaultLocked() {
     global $mysqli, $session_user_id;
@@ -422,7 +444,7 @@ function vaultSessionMaster() {
     return is_string($master) && strlen($master) === 16 ? $master : false;
 }
 
-/** Open a locked vault with the agent's password. [ok, message]. */
+/** Open a locked vault with the agent's password - sealing it to a passkey kept for that (passkeySealKept()). [ok, message]. */
 function vaultUnlock($user_id, #[\SensitiveParameter] $password) {
     [$ok, $message, $row] = passkeyPasswordCheck($user_id, $password, 'unlock their credentials');
     if (!$ok) {
@@ -431,20 +453,170 @@ function vaultUnlock($user_id, #[\SensitiveParameter] $password) {
     if (intval($row['user_type']) !== 1 || !vaultSignIn(intval($user_id), $row['user_specific_encryption_ciphertext'], $password)) {
         return [false, 'Your copy of the vault key did not open - ask an administrator to set your password again.'];
     }
-    logAudit('Login', 'Unlock', escapeSql($row['user_name']) . ' unlocked their credentials with their password', 0, intval($user_id));
+    // The vault key vaultSignIn() just opened - remembered from there, not worked out again
+    $sealed = passkeySealKept($user_id, decryptUserSpecificKey($row['user_specific_encryption_ciphertext'], $password));
+    logAudit('Login', 'Unlock', escapeSql($row['user_name']) . ' unlocked their credentials with their password'
+        . ($sealed !== '' ? ' - their passkey (' . escapeSql($sealed) . ') opens them from now on' : ''), 0, intval($user_id));
     return [true, ''];
 }
 
 /*
+ * Open a locked vault with a passkey (Unlock, js/passkey.js) - one of theirs with a copy of the vault
+ * key, and the PRF secret it gives. One whose copy doesn't open with the secret it gave keeps that
+ * secret, for their password to seal a copy that does (passkeySealKept()). [ok, message].
+ */
+function vaultUnlockPasskey($user_id, array $post) {
+    global $mysqli;
+    $user_id = intval($user_id);
+    [$passkey, $why] = passkeyVerify($post, 'unlock', $user_id);
+    if (!$passkey) {
+        $name = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_name FROM users WHERE user_id = $user_id"))[0] ?? 'Someone');
+        logAudit('Login', 'Unlock Failed', escapeSql("$name couldn't unlock their credentials with a passkey - $why"), 0, $user_id);
+        return [false, str_starts_with($why, 'the sign-in took too long') ? 'That took too long - try again.'
+            : 'That passkey didn\'t unlock them - try again, or type your password.'];
+    }
+    $prf = passkeyFromB64url($post['prf'] ?? '');
+    if ($prf === false || strlen($prf) < 32) {
+        return [false, 'Your passkey didn\'t give what opens your credentials in this browser - type your password instead.'];
+    }
+    $master = $passkey['passkey_vault'] !== '' ? passkeyOpenVault($passkey['passkey_vault'], $prf, $passkey['passkey_credential_hash']) : false;
+    if ($master === false) {
+        passkeySealKeep($passkey, $prf);
+        return [false, 'That passkey didn\'t open them - type your password, and it will from your next sign-in.'];
+    }
+    generateUserSessionKey($master);
+    $sealed = passkeySealKept($user_id, $master);
+    logAudit('Login', 'Unlock', escapeSql($passkey['user_name']) . ' unlocked their credentials with a passkey (' . escapeSql($passkey['passkey_name']) . ')'
+        . ($sealed !== '' ? ' - their passkey (' . escapeSql($sealed) . ') opens them from now on' : ''), 0, $user_id);
+    return [true, ''];
+}
+
+/** What Unlock asks the browser for - one of $user_id's passkeys that opens the vault, and its PRF secret. Null when none of theirs does. */
+function passkeyUnlockOptions($user_id) {
+    global $mysqli;
+    $allow = [];
+    $sql = mysqli_query($mysqli, "SELECT passkey_credential_id, passkey_transports FROM user_passkeys WHERE passkey_user_id = " . intval($user_id) . " AND passkey_vault <> ''");
+    while ($sql && $row = mysqli_fetch_assoc($sql)) {
+        $item = ['type' => 'public-key', 'id' => $row['passkey_credential_id']];
+        if ($row['passkey_transports'] !== '') {
+            $item['transports'] = explode(',', $row['passkey_transports']);
+        }
+        $allow[] = $item;
+    }
+    if (!$allow) {
+        return null;
+    }
+    $rp = passkeyRp();
+    return [
+        'challenge' => passkeyChallenge('unlock', $user_id),
+        'rpId' => $rp['id'],
+        'timeout' => 120000,
+        'userVerification' => 'required',
+        'allowCredentials' => $allow,
+        'extensions' => ['prf' => ['eval' => ['first' => passkeyB64url(passkeyPrfSalt())]]],
+        'address' => $rp['address'],
+    ];
+}
+
+/** How many of $user_id's passkeys open the vault - for Unlock to offer them. 0 while passkeys are off or not in the database yet. */
+function passkeyVaultCount($user_id) {
+    global $mysqli;
+    if (!passkeysReady() || !passkeysOn()) {
+        return 0;
+    }
+    $sql = mysqli_query($mysqli, "SELECT COUNT(*) FROM user_passkeys WHERE passkey_user_id = " . intval($user_id) . " AND passkey_vault <> ''");
+    return $sql ? intval(mysqli_fetch_row($sql)[0]) : 0;
+}
+
+/*
+ * A passkey's PRF secret, kept for this session until the vault opens (passkeySealKept()) - from a
+ * sign-in (login_passkey.php) or Unlock that gave it, where the passkey has no copy of the vault key
+ * that opens with it. Encrypted, with its key in a cookie, as the vault session is (generateUserSessionKey()),
+ * so neither the session store nor the browser has it alone.
+ */
+function passkeySealKeep(array $passkey, #[\SensitiveParameter] $prf) {
+    $key = random_bytes(32);
+    $nonce = random_bytes(12);
+    $tag = '';
+    $ciphertext = openssl_encrypt((string) $prf, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $nonce, $tag, 'ITFlow passkey seal');
+    $_SESSION['passkey_seal'] = [
+        'user_id' => intval($passkey['passkey_user_id']),
+        'passkey_id' => intval($passkey['passkey_id']),
+        'hash' => (string) $passkey['passkey_credential_hash'],
+        'name' => (string) $passkey['passkey_name'],
+        'secret' => base64_encode($nonce . $tag . $ciphertext),
+    ];
+    passkeySealCookie(base64_encode($key));
+}
+
+/** The name of the passkey whose secret is kept for $user_id, waiting for the vault to open - '' when there is none. */
+function passkeySealPending($user_id) {
+    $kept = $_SESSION['passkey_seal'] ?? null;
+    return is_array($kept) && intval($kept['user_id'] ?? 0) === intval($user_id) && !empty($_COOKIE[PASSKEY_SEAL_COOKIE]) ? (string) $kept['name'] : '';
+}
+
+/*
+ * The vault just opened with $master, the vault key: seal a copy of it to the passkey kept for that
+ * (passkeySealKeep()), so the passkey opens the vault itself from then on - checked to open before
+ * it is written. The kept secret is dropped either way. The passkey's name, or '' when nothing was sealed.
+ */
+function passkeySealKept($user_id, #[\SensitiveParameter] $master) {
+    global $mysqli;
+    $kept = $_SESSION['passkey_seal'] ?? null;
+    $key = base64_decode((string) ($_COOKIE[PASSKEY_SEAL_COOKIE] ?? ''), true);
+    unset($_SESSION['passkey_seal']);
+    if (isset($_COOKIE[PASSKEY_SEAL_COOKIE])) {
+        passkeySealCookie('');
+    }
+    if (!is_array($kept) || intval($kept['user_id'] ?? 0) !== intval($user_id) || !is_string($master) || strlen($master) < 16 || !is_string($key) || strlen($key) !== 32) {
+        return '';
+    }
+    $raw = base64_decode((string) ($kept['secret'] ?? ''), true);
+    $prf = is_string($raw) && strlen($raw) > 28
+        ? openssl_decrypt(substr($raw, 28), 'aes-256-gcm', $key, OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16), 'ITFlow passkey seal') : false;
+    if (!is_string($prf) || strlen($prf) < 32) {
+        return '';
+    }
+    $hash = (string) $kept['hash'];
+    $sealed = passkeySealVault($master, $prf, $hash);
+    if (passkeyOpenVault($sealed, $prf, $hash) !== $master) {
+        return '';
+    }
+    mysqli_query($mysqli, "UPDATE user_passkeys SET passkey_vault = '" . escapeSql($sealed) . "'
+        WHERE passkey_id = " . intval($kept['passkey_id']) . " AND passkey_user_id = " . intval($user_id) . " AND passkey_credential_hash = '" . escapeSql($hash) . "'");
+    return mysqli_affected_rows($mysqli) > 0 ? (string) $kept['name'] : '';
+}
+
+/** The cookie with the key to a kept secret (passkeySealKeep()) - set as the vault session's is (generateUserSessionKey()), or cleared with ''. */
+function passkeySealCookie($value) {
+    global $config_https_only;
+    if (!isset($config_https_only)) {
+        include __DIR__ . '/../config.php';
+    }
+    $options = ['path' => '/', 'httponly' => true, 'expires' => $value === '' ? time() - 3600 : 0];
+    if ($config_https_only) {
+        $options += ['secure' => true, 'samesite' => 'None'];
+    } else {
+        $options['samesite'] = 'Lax';
+    }
+    if (!headers_sent()) {
+        setcookie(PASSKEY_SEAL_COOKIE, (string) $value, $options);
+    }
+    if ($value === '') {
+        unset($_COOKIE[PASSKEY_SEAL_COOKIE]);
+    }
+}
+
+/*
  * Why the vault is locked, as it is said to the agent - how they signed in without the password
- * that opens it (login.php): a passkey that can't, an identity provider, or their mail password.
+ * that opens it (login.php): a passkey sign-in that didn't, an identity provider, or their mail password.
  */
 function vaultLockedReason() {
     $via = trim((string) ($_SESSION['signed_in_via'] ?? ''));
     return [
         'provider' => 'you signed in with ' . ($via !== '' ? $via : 'an identity provider') . ', which can\'t open them',
         'imap' => 'you signed in with your mail password, which can\'t open them',
-    ][$_SESSION['signed_in_with'] ?? ''] ?? 'you signed in with a passkey that can\'t open them';
+    ][$_SESSION['signed_in_with'] ?? ''] ?? 'your passkey sign-in didn\'t open them';
 }
 
 /** The note in a credential window while the vault is locked - with the button that unlocks it (js/credentials.js). */

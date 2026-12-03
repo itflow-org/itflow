@@ -189,7 +189,7 @@ $value = function ($key) use ($form) {
                         <input class="form-check-input" type="checkbox" role="switch" name="service_account" value="1" id="<?= $form_id ?>ServiceAccount" <?= $form_service ? 'checked' : '' ?>>
                         <label class="form-check-label fw-semibold" for="<?= $form_id ?>ServiceAccount"><i class="fas fa-fw fa-plug text-body-secondary me-1"></i>API / service account</label>
                         <div class="form-text mt-0">
-                            For a login that API keys act as, for an integration. It keeps its role, so its keys work, but it's left out of the calendar, every assign picker, the reports and the other agent lists, gets no notifications, and can't sign in to ITFlow.
+                            For a login that API keys act as, for an integration. It keeps its role, so its keys work, but it takes no seat on the agent user limit, it's left out of the calendar, every assign picker, the reports and the other agent lists, gets no notifications, and can't sign in to ITFlow.
                             <?= $is_new ? 'Set a password for it - it isn\'t invited.' : '' ?>
                         </div>
                     </div>

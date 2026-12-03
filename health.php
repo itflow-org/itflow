@@ -39,7 +39,11 @@ if ($health_key === '' || !hash_equals($health_key, $health_given)) {
 }
 
 try {
-    $health_problems = cronHealthProblems();
+    // Old cron lines that run jobs a second time are for tidying up, not for waking someone - the jobs still run
+    // (Maintenance > Cron and Cron Watch's email say so)
+    $health_problems = array_values(array_filter(cronHealthProblems(), function ($problem) {
+        return !in_array($problem['kind'], ['stray', 'outside'], true);
+    }));
 } catch (Throwable $e) {
     http_response_code(503);
     exit("PROBLEM\n- The health check could not read the database\n");

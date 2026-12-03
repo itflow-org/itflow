@@ -201,17 +201,19 @@ function htmlToMarkdown($html, &$notes = null) {
 /**
  * Pictures pasted into a Markdown document arrive as data - each is saved under
  * uploads/documents/<id>/, as a picture pasted into the rich text editor is, and the
- * Markdown points at the file instead.
+ * Markdown points at the file instead. A Knowledge Base article's go under uploads/kb/<id>/
+ * ($folder 'kb').
  */
-function markdownSaveImages($markdown, $document_id) {
+function markdownSaveImages($markdown, $document_id, $folder = 'documents') {
     $document_id = intval($document_id);
-    return preg_replace_callback('#data:image/(png|jpe?g|gif|webp);base64,([A-Za-z0-9+/=\r\n]+)#i', function ($m) use ($document_id) {
+    $folder = $folder === 'kb' ? 'kb' : 'documents';
+    return preg_replace_callback('#data:image/(png|jpe?g|gif|webp);base64,([A-Za-z0-9+/=\r\n]+)#i', function ($m) use ($document_id, $folder) {
         $binary = base64_decode(preg_replace('/\s+/', '', $m[2]), true);
         if ($binary === false || $binary === '' || @getimagesizefromstring($binary) === false) {
             return $m[0];
         }
         $ext = strtolower($m[1]) === 'jpeg' ? 'jpg' : strtolower($m[1]);
-        $dir = dirname(__DIR__) . "/uploads/documents/$document_id";
+        $dir = dirname(__DIR__) . "/uploads/$folder/$document_id";
         if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
             return $m[0];
         }
@@ -219,7 +221,7 @@ function markdownSaveImages($markdown, $document_id) {
         if (file_put_contents("$dir/$filename", $binary) === false) {
             return $m[0];
         }
-        return "/uploads/documents/$document_id/$filename";
+        return "/uploads/$folder/$document_id/$filename";
     }, (string) $markdown);
 }
 

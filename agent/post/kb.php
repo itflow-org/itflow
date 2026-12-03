@@ -3,16 +3,16 @@
 /*
  * ITFlow - GET/POST request handlers for the Knowledge Base (agent/kb.php,
  * agent/kb_article.php): writing, editing, publishing, reviewing, archiving,
- * copying and deleting articles, their versions, the bulk actions, and
- * copying a client's document in as a new article. The work is in
- * functions/kb.php.
+ * copying and deleting articles, their versions, the bulk actions, copying a
+ * client's document in as a new article, importing .md files as articles and
+ * downloading one as PDF or Markdown. The work is in functions/kb.php.
  */
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 
 // Closed while the Knowledge Base is off, or to a role that can't write in it (or delete, for the deletes)
 $kb_requested = array_merge(
-    array_intersect(['add_kb_article', 'edit_kb_article', 'restore_kb_article_version', 'bulk_category_kb_articles', 'bulk_publish_kb_articles', 'upload_kb_article_files', 'set_kb_article_summary',
+    array_intersect(['add_kb_article', 'edit_kb_article', 'restore_kb_article_version', 'bulk_category_kb_articles', 'bulk_publish_kb_articles', 'upload_kb_article_files', 'set_kb_article_summary', 'import_markdown_kb_articles',
         'bulk_draft_kb_articles', 'bulk_archive_kb_articles', 'bulk_restore_kb_articles', 'bulk_delete_kb_articles'], array_keys($_POST)),
     array_intersect(['publish_kb_article', 'draft_kb_article', 'mark_kb_article_reviewed', 'archive_kb_article', 'restore_kb_article', 'delete_kb_article',
         'copy_kb_article', 'delete_kb_article_version', 'copy_document_to_kb', 'deal_with_kb_feedback', 'deal_with_kb_article_feedback', 'dismiss_kb_search_miss',
@@ -192,15 +192,19 @@ if (isset($_GET['copy_kb_article'])) {
         'published' => false,
         'content' => '',
     ] + kbAudienceFields($row));
+    // In Markdown when it is written in it
     $content = (string) $row['kb_article_content'];
+    $markdown = $row['kb_article_markdown'] ?? null;
     $from = kbArticleDir($row['kb_article_id']);
     if (is_dir($from)) {
         copyDirectory($from, kbArticleDir($kb_article_id));
         $content = str_replace('/uploads/kb/' . intval($row['kb_article_id']) . '/', "/uploads/kb/$kb_article_id/", $content);
+        $markdown = $markdown === null ? null : str_replace('/uploads/kb/' . intval($row['kb_article_id']) . '/', "/uploads/kb/$kb_article_id/", $markdown);
         kbArticleCopyFileRows($row['kb_article_id'], $kb_article_id);
     }
     mysqli_query($mysqli, "UPDATE kb_articles SET kb_article_content = '" . mysqli_real_escape_string($mysqli, $content) . "',
         kb_article_content_raw = '" . escapeSql(kbArticleContentRaw('Copy of ' . $row['kb_article_title'], (string) $row['kb_article_summary'], $content)) . "'
+        " . kbMarkdownSet($markdown) . "
         WHERE kb_article_id = $kb_article_id");
     mysqli_query($mysqli, "INSERT INTO kb_article_tags (kb_article_id, tag_id) SELECT $kb_article_id, tag_id FROM kb_article_tags WHERE kb_article_id = " . intval($row['kb_article_id']));
 
@@ -214,7 +218,8 @@ if (isset($_GET['copy_kb_article'])) {
 if (isset($_POST['restore_kb_article_version'])) {
 
     $kb_article_version_id = intval($_POST['kb_article_version_id'] ?? 0);
-    $version = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT kb_article_version_title, kb_article_version_summary, kb_article_version_content, kb_article_version_kb_article_id
+    $version = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT kb_article_version_title, kb_article_version_summary, kb_article_version_content,
+            " . kbMarkdownSql('kb_article_version_markdown') . ", kb_article_version_kb_article_id
         FROM kb_article_versions WHERE kb_article_version_id = $kb_article_version_id"));
     if (!$version) {
         flashAlert('That version no longer exists.', 'error');
@@ -223,7 +228,7 @@ if (isset($_POST['restore_kb_article_version'])) {
     $row = kbArticleForHandler($version['kb_article_version_kb_article_id']);
     $kb_article_id = intval($row['kb_article_id']);
 
-    // What it says now becomes a version itself
+    // What it says now becomes a version itself - and it is back in the way it was written then, Markdown or rich text
     kbArticleSave([
         'title' => $version['kb_article_version_title'],
         'summary' => (string) $version['kb_article_version_summary'],
@@ -231,6 +236,7 @@ if (isset($_POST['restore_kb_article_version'])) {
         'review_months' => intval($row['kb_article_review_months']),
         'published' => !empty($row['kb_article_published_at']),
         'content' => (string) $version['kb_article_version_content'],
+        'markdown' => $version['kb_article_version_markdown'],
     ] + kbAudienceFields($row), $row);
 
     logAudit("Knowledge Base", "Edit", "$session_name put back an earlier version of article " . escapeSql($version['kb_article_version_title']), 0, $kb_article_id);
@@ -468,4 +474,99 @@ if (isset($_GET['export_kb_article'])) {
     require_once '../libs/TCPDF/tcpdf.php';
     require_once '../functions/document_pdf.php';
     billingPdfSend(documentPdfRender(documentPdfKbArticle($row)));
+}
+
+/*
+ * An article as a Markdown file (documentMarkdownFile(), functions/markdown.php) - as it was
+ * written when it is in Markdown, its rich text made Markdown otherwise - with its title on top.
+ */
+if (isset($_GET['export_kb_article_markdown'])) {
+
+    validateCSRFToken();
+    $kb_closed = kbClosedText(1);
+    if ($kb_closed !== '') {
+        flashAlert(escapeHtml($kb_closed), 'error');
+        redirect();
+    }
+    $row = kbArticleForHandler($_GET['export_kb_article_markdown'], false);
+
+    logAudit("Knowledge Base", "Export", "$session_name downloaded article " . escapeSql($row['kb_article_title']) . " as Markdown", 0, intval($row['kb_article_id']));
+
+    $file_name = trim(preg_replace('/[^A-Za-z0-9 ._-]/', '', $row['kb_article_title'])) ?: 'Article';
+    header('Content-Type: text/markdown; charset=UTF-8');
+    header('Content-Disposition: attachment; filename="' . $file_name . '.md"; filename*=UTF-8\'\'' . rawurlencode(trim($row['kb_article_title']) . '.md'));
+    header('X-Content-Type-Options: nosniff');
+    echo documentMarkdownFile($row['kb_article_title'], $row['kb_article_content'], $row['kb_article_markdown'] ?? null);
+    exit;
+}
+
+/*
+ * Markdown files made into articles (agent/modals/kb/kb_import_markdown.php) - one each, written
+ * in Markdown, as drafts for agents only, in the category picked. Each is named by the title in
+ * its front matter or the heading it starts with, else its file name (markdownImportSplit()).
+ */
+if (isset($_POST['import_markdown_kb_articles'])) {
+
+    if (!kbMarkdownReady()) {
+        flashAlert('Markdown files can\'t be imported here yet - run the database update from Maintenance &gt; Update first.', 'error');
+        redirect();
+    }
+    $category_id = kbCategoryId($_POST['category_id'] ?? 0);
+
+    $files = $_FILES['files'] ?? null;
+    $count = is_array($files['name'] ?? null) ? count($files['name']) : 0;
+    $imported = [];
+    $skipped = [];
+    for ($i = 0; $i < $count && count($imported) < 50; $i++) {
+        $original = basename((string) $files['name'][$i]);
+        if ($files['error'][$i] === UPLOAD_ERR_NO_FILE) {
+            continue;
+        }
+        if ($files['error'][$i] !== UPLOAD_ERR_OK || !is_uploaded_file($files['tmp_name'][$i])) {
+            $skipped[] = "$original (it didn't upload)";
+            continue;
+        }
+        if (!preg_match('/\.(md|markdown|mdown|mkd)$/i', $original)) {
+            $skipped[] = "$original (not a .md file)";
+            continue;
+        }
+        if ($files['size'][$i] > 5 * 1024 * 1024) {
+            $skipped[] = "$original (over 5 MB)";
+            continue;
+        }
+        $text = (string) file_get_contents($files['tmp_name'][$i]);
+        if (!mb_check_encoding($text, 'UTF-8')) {
+            $skipped[] = "$original (not UTF-8 text)";
+            continue;
+        }
+
+        [$title, $markdown] = markdownImportSplit($text, preg_replace('/\.(md|markdown|mdown|mkd)$/i', '', $original));
+        $kb_article_id = kbArticleSave([
+            'title' => $title,
+            'summary' => '',
+            'category_id' => $category_id,
+            'review_months' => 12,
+            'published' => false,
+            'content' => '',
+            'markdown' => $markdown,
+            'visibility' => 'agents',
+            'all_clients' => false,
+            'client_tag_ids' => [],
+            'client_ids' => [],
+        ]);
+
+        logAudit("Knowledge Base", "Create", "$session_name imported a draft of article " . escapeSql($title) . " from " . escapeSql($original), 0, $kb_article_id);
+        $imported[] = [$kb_article_id, $title];
+    }
+
+    if (!$imported) {
+        flashAlert('Nothing was imported' . ($skipped ? ': ' . escapeHtml(implode(', ', $skipped)) : ' - pick the .md files to import.'), 'error');
+        redirect();
+    }
+
+    $what = count($imported) === 1 ? 'Article <strong>' . escapeHtml($imported[0][1]) . '</strong> imported as a draft' : count($imported) . ' articles imported as drafts';
+    flashAlert($what . ($skipped ? ' - left out ' . escapeHtml(implode(', ', $skipped)) : ''), $skipped ? 'warning' : 'success');
+
+    // One goes straight to it; several, to the drafts
+    redirect(count($imported) === 1 ? "kb_article.php?kb_article_id={$imported[0][0]}" : 'kb.php?show=drafts');
 }

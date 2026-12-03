@@ -60,6 +60,24 @@ if (isset($_POST['vault_unlock'])) {
 }
 
 /*
+ * Or with a passkey of theirs that opens the vault (vaultUnlockPasskey(), js/passkey.js):
+ * vault_unlock_passkey_options is what to ask the browser for, vault_unlock_passkey checks its answer.
+ */
+if (isset($_POST['vault_unlock_passkey_options']) || isset($_POST['vault_unlock_passkey'])) {
+    validateCSRFToken();
+    header('Content-Type: application/json');
+    if (!passkeyVaultCount($session_user_id)) {
+        exit(json_encode(['error' => 'None of your passkeys opens your credentials here - type your password.']));
+    }
+    if (isset($_POST['vault_unlock_passkey_options'])) {
+        exit(json_encode(passkeyUnlockOptions($session_user_id)));
+    }
+    [$unlocked, $unlock_message] = vaultUnlockPasskey($session_user_id, $_POST);
+    echo json_encode($unlocked ? ['unlocked' => true] : ['error' => $unlock_message]);
+    exit;
+}
+
+/*
  * Markdown for a document's editors (js/document_markdown.js, functions/markdown.php): Markdown as
  * the HTML it shows as - its Preview, switching it to the rich text editor, and Markdown pasted
  * into that editor - and the rich text editor's HTML as Markdown, switching the other way.

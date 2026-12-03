@@ -9,7 +9,8 @@
  * people and its systems left out - an article is for every client. Without
  * it, the window starts with the ticket's subject and what was asked, and the
  * steps are written here. add_kb_article (agent/post/kb.php) creates it, and
- * the ticket's history says it was written up.
+ * the ticket's history says it was written up. Written in Markdown - the
+ * agent's way of writing last time - the AI's draft goes in as Markdown.
  */
 
 require_once '../../../includes/modal_header.php';
@@ -107,15 +108,22 @@ ob_start();
             }
             form.querySelector('[name="title"]').value = answer.title;
             form.querySelector('[name="summary"]').value = answer.description;
+            var done = function () {
+                say('success', 'fa-check-circle', 'Written by AI from the ticket' + (answer.removed ? ' - ' + answer.removed + ' password' + (answer.removed === 1 ? '' : 's') + ' or key' + (answer.removed === 1 ? '' : 's') + ' left out as [removed]' : '') + '. Read it through for anything about the client, then create it.');
+                status.setAttribute('data-kb-from-ticket-ready', '');
+                save.disabled = false;
+            };
+            // The form in Markdown (includes/document_editors.php) - the draft made Markdown
+            if (window.itflowDocumentFormat && itflowDocumentFormat.isMarkdown(form)) {
+                return itflowDocumentFormat.putHtml(form, answer.html).then(done);
+            }
             editor(function (ed) {
                 if (ed) {
                     ed.setContent(answer.html);
                 } else {
                     textarea.value = answer.html;
                 }
-                say('success', 'fa-check-circle', 'Written by AI from the ticket' + (answer.removed ? ' - ' + answer.removed + ' password' + (answer.removed === 1 ? '' : 's') + ' or key' + (answer.removed === 1 ? '' : 's') + ' left out as [removed]' : '') + '. Read it through for anything about the client, then create it.');
-                status.setAttribute('data-kb-from-ticket-ready', '');
-                save.disabled = false;
+                done();
             });
         })
         .catch(function (error) {
