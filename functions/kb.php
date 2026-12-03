@@ -228,6 +228,14 @@ function kbPickerRowsHtml(array $rows, $client_id) {
 function kbArticleReplyHtml(array $row) {
     global $config_base_url;
     $html = documentHtmlPurify((string) $row['kb_article_content']);
+    // A table written in Markdown is bordered by the app's styles (table-bordered, markdownToHtml()),
+    // which an email doesn't have - it gets a plain border of its own, as a rich text table has
+    $html = preg_replace_callback('#<table\b([^>]*\bclass="[^"]*\btable-bordered\b[^"]*"[^>]*)>#i', function ($m) {
+        if (preg_match('/\sborder\s*=/i', $m[1])) {
+            return $m[0];
+        }
+        return '<table' . $m[1] . ' border="1" cellpadding="6"' . (preg_match('/\sstyle\s*=/i', $m[1]) ? '' : ' style="border-collapse: collapse;"') . '>';
+    }, $html);
     return preg_replace('#\b(src|href)="/?(uploads/kb/\d+/[^"]+)"#', '$1="https://' . $config_base_url . '/$2"', $html);
 }
 
@@ -301,7 +309,12 @@ function kbClosedText($level = 1) {
 function kbArticleRow($kb_article_id) {
     global $mysqli;
     $kb_article_id = intval($kb_article_id);
-    return mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT kb_article_id, kb_article_title, kb_article_summary, kb_article_content, " . kbMarkdownSql() . ", kb_article_category_id,
+    return mysqli_fetch_assoc(mysqli_query($mysqli, kbArticleSelectSql() . " WHERE kb_article_id = $kb_article_id")) ?: null;
+}
+
+/** How kbArticleRow() reads an article - for a WHERE of its own (the API's list, api/v1/kb_articles/read.php). */
+function kbArticleSelectSql() {
+    return "SELECT kb_article_id, kb_article_title, kb_article_summary, kb_article_content, " . kbMarkdownSql() . ", kb_article_category_id,
             kb_article_published_at, kb_article_visibility, kb_article_all_clients, kb_article_review_months, kb_article_reviewed_at, kb_article_reviewed_by,
             " . (kbFeedbackReady() ? 'kb_article_views' : '0 AS kb_article_views') . ", kb_article_created_at, kb_article_created_by,
             kb_article_updated_at, kb_article_updated_by, kb_article_archived_at,
@@ -311,8 +324,7 @@ function kbArticleRow($kb_article_id) {
         LEFT JOIN categories ON category_id = kb_article_category_id AND kb_article_category_id > 0
         LEFT JOIN users creator ON creator.user_id = kb_article_created_by AND kb_article_created_by > 0
         LEFT JOIN users updater ON updater.user_id = kb_article_updated_by AND kb_article_updated_by > 0
-        LEFT JOIN users reviewer ON reviewer.user_id = kb_article_reviewed_by AND kb_article_reviewed_by > 0
-        WHERE kb_article_id = $kb_article_id")) ?: null;
+        LEFT JOIN users reviewer ON reviewer.user_id = kb_article_reviewed_by AND kb_article_reviewed_by > 0";
 }
 
 /*

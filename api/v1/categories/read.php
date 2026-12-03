@@ -11,7 +11,7 @@
  *   api_key        required - Your API key
  *   kind           optional - Expense, Income, Referral, Ticket, network_interface,
  *                             asset_status, software_type, rack_type,
- *                             contact_note_type or asset_note_type (or what
+ *                             contact_note_type, kb or asset_note_type (or what
  *                             Admin > Categories calls it - "Asset Status"),
  *                             in any case
  *   category_id    optional - One category, archived or not
@@ -31,7 +31,7 @@
  *
  * Only the kinds whose records the key's user can read - expense categories
  * need Financial, income categories Sales or Financial, referrals and contact
- * note types Clients, the rest Support.
+ * note types Clients, the rest - Knowledge Base categories (kb) among them - Support.
  */
 
 require_once '../validate_api_key.php';
