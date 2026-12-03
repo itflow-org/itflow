@@ -10,6 +10,9 @@ Update from Maintenance > Update as usual. This release has two database changes
 
 - If ITFlow was installed with the install script before 26.08, `/etc/cron.d/itflow` may still have a line for each job besides the `cron.php` one - the 26.08 upgrade asked for them to come out. Maintenance > Cron now lists any it finds, with the file and line. Take them out: `cron.php` runs every job. Until then they step aside while `cron.php` is running, so nothing runs twice.
 - Cron started as root - a crontab line for root, or `php cron/cron.php` typed in a root shell - now runs as the user that owns ITFlow's files, so what it makes is that user's.
+- Jobs with nothing to do on your ITFlow - AI Triage with no AI model, Text Messages with no provider, an RMM job with no RMM, and the others under New Features - show **Not in use** on Maintenance > Cron instead of **Completed** every minute, and start by themselves once they have something to do.
+- API / service accounts stop counting against your agent seats, so a hosted instance with one shows a seat more free.
+- A passkey that doesn't open your credentials yet: the first sign-in with it after the update says, when you unlock, that it will open them once you type your password. Type it, and from your next sign-in that passkey opens them by itself. Passkeys kept in Bitwarden and some other password managers never do - your password manager fills the Unlock window instead.
 
 ### New Features & Updates
 
