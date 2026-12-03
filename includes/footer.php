@@ -96,11 +96,20 @@ try {
 <script src="<?= staticFileUrl('/js/app.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/picture_field.js') ?>"></script>
 <?php
-// Signed in without the password that opens the credential vault - a passkey that can't, an identity provider or a mail password; their password unlocks it (vaultUnlock(), js/credentials.js)
+// Signed in without the password that opens the credential vault - a passkey sign-in that didn't, an identity provider or a mail password; their password
+// unlocks it (vaultUnlock(), js/credentials.js), and so does a passkey of theirs that opens it (vaultUnlockPasskey(), js/passkey.js)
 try {
     $itflow_vault_locked = function_exists('vaultLocked') && vaultLocked();
 } catch (Throwable $e) {
     $itflow_vault_locked = false;
+}
+// And a passkey whose secret is kept from this sign-in, sealed to once the vault opens (passkeySealKept())
+try {
+    $itflow_vault_passkeys = $itflow_vault_locked ? passkeyVaultCount($session_user_id) : 0;
+    $itflow_vault_seal = $itflow_vault_locked ? passkeySealPending($session_user_id) : '';
+} catch (Throwable $e) {
+    $itflow_vault_passkeys = 0;
+    $itflow_vault_seal = '';
 }
 if ($itflow_vault_locked) { ?>
     <div class="modal" id="vaultUnlockModal" tabindex="-1" data-csrf="<?= $_SESSION['csrf_token'] ?>">
@@ -112,8 +121,17 @@ if ($itflow_vault_locked) { ?>
                 </div>
                 <form data-vault-unlock-form autocomplete="off">
                     <div class="modal-body">
-                        <p><?= escapeHtml(ucfirst(vaultLockedReason())) ?>, so your usernames, passwords and 2FA codes are locked. Type your ITFlow password to unlock them until you sign out.</p>
+                        <p><?= escapeHtml(ucfirst(vaultLockedReason())) ?>, so your usernames, passwords and 2FA codes are locked. <?= $itflow_vault_passkeys ? 'Unlock them with a passkey or your ITFlow password' : 'Type your ITFlow password to unlock them' ?> until you sign out.</p>
+                        <?php if ($itflow_vault_seal !== '') { ?>
+                            <p class="small text-body-secondary"><i class="fas fa-fingerprint me-1"></i>Once you do, your passkey <strong><?= escapeHtml($itflow_vault_seal) ?></strong> opens them by itself from your next sign-in.</p>
+                        <?php } ?>
                         <div data-vault-unlock-message></div>
+                        <?php if ($itflow_vault_passkeys) { ?>
+                            <div data-vault-unlock-passkey-box hidden>
+                                <button type="button" class="btn btn-outline-primary w-100" data-vault-unlock-passkey><i class="fas fa-fingerprint me-2"></i>Unlock with a Passkey</button>
+                                <div class="text-center small text-body-secondary my-3">or type your password</div>
+                            </div>
+                        <?php } ?>
                         <label class="form-label">Your password <strong class="text-danger">*</strong></label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-lock"></i></span>
@@ -128,6 +146,9 @@ if ($itflow_vault_locked) { ?>
             </div>
         </div>
     </div>
+    <?php if ($itflow_vault_passkeys) { ?>
+        <script src="<?= staticFileUrl('/js/passkey.js') ?>"></script>
+    <?php } ?>
 <?php } ?>
 <script src="<?= staticFileUrl('/js/credentials.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/tag_picker.js') ?>"></script>

@@ -20,6 +20,10 @@ if (isset($_GET['logout'])) {
     setcookie("user_extension_key", '', time() - 3600, "/");
     unset($_COOKIE['user_extension_key']);
 
+    // A passkey's secret kept to seal the vault to (passkeySealKeep())
+    setcookie("passkey_seal_key", '', time() - 3600, "/");
+    unset($_COOKIE['passkey_seal_key']);
+
     session_unset();
     session_destroy();
 

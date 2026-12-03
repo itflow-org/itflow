@@ -11,9 +11,19 @@
  * passkey can open their credentials) gets what to ask the browser for, makes the passkey, and
  * sends it with the form - its name and their password - as an ordinary post. A passkey that does
  * PRF but didn't give its secret on being made is asked once more for it, to seal the vault key.
+ *
+ * Unlock: the Unlock window (includes/footer.php) of an agent whose credentials are locked, with a
+ * passkey that opens them, shows [data-vault-unlock-passkey] - it asks for one of those and its secret
+ * (agent/ajax.php, vaultUnlockPasskey()), and says itflow:vault-unlocked to js/credentials.js once open.
  */
 (function () {
     'use strict';
+
+    // Loaded once - the Security page has it, and so does the Unlock window
+    if (window.itflowPasskeys) {
+        return;
+    }
+    window.itflowPasskeys = true;
 
     function toBytes(text) {
         text = String(text || '').replace(/-/g, '+').replace(/_/g, '/');
@@ -296,4 +306,63 @@
             });
         });
     });
+
+    /* ---------------------------------------------------------------- Unlock the credentials */
+
+    var unlockModal = document.getElementById('vaultUnlockModal');
+    var unlockButton = unlockModal && unlockModal.querySelector('[data-vault-unlock-passkey]');
+    if (unlockButton && supported()) {
+        var unlockMessage = unlockModal.querySelector('[data-vault-unlock-message]');
+        unlockModal.querySelector('[data-vault-unlock-passkey-box]').hidden = false;
+
+        unlockButton.addEventListener('click', function () {
+            var address = '';
+            showMessage(unlockMessage, '');
+            unlockButton.disabled = true;
+            post('/agent/ajax.php', { vault_unlock_passkey_options: 1, csrf_token: unlockModal.dataset.csrf }).then(function (options) {
+                if (options.error) {
+                    throw { message: options.error };
+                }
+                address = options.address;
+                return navigator.credentials.get({
+                    publicKey: {
+                        challenge: toBytes(options.challenge),
+                        rpId: options.rpId,
+                        timeout: options.timeout,
+                        userVerification: options.userVerification,
+                        allowCredentials: options.allowCredentials.map(function (item) {
+                            return { type: item.type, id: toBytes(item.id), transports: item.transports };
+                        }),
+                        extensions: prfExtension(options)
+                    }
+                });
+            }).then(function (credential) {
+                var response = credential.response;
+                return post('/agent/ajax.php', {
+                    vault_unlock_passkey: 1,
+                    csrf_token: unlockModal.dataset.csrf,
+                    id: toText(credential.rawId),
+                    client_data: toText(response.clientDataJSON),
+                    authenticator_data: toText(response.authenticatorData),
+                    signature: toText(response.signature),
+                    user_handle: toText(response.userHandle),
+                    prf: prfOf(credential)
+                });
+            }).then(function (result) {
+                unlockButton.disabled = false;
+                if (!result.unlocked) {
+                    throw { message: result.error || 'That passkey didn\'t unlock them - type your password instead.' };
+                }
+                unlockModal.dispatchEvent(new CustomEvent('itflow:vault-unlocked'));
+            }).catch(function (error) {
+                unlockButton.disabled = false;
+                var text = error && error.name ? whyNot(error, address) : ((error && error.message) || 'That passkey didn\'t unlock them - type your password instead.');
+                showMessage(unlockMessage, text, 'warning');
+                var password = unlockModal.querySelector('[name=password]');
+                if (password && text) {
+                    password.focus();
+                }
+            });
+        });
+    }
 })();
