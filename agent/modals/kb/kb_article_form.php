@@ -4,12 +4,15 @@
  * The body of New Article and Edit Article (kb_article_add.php,
  * kb_article_edit.php): title and summary across the top, its category, tags,
  * how often it's reviewed and whether it's published under them, the editor
- * below. Posts what kbArticleFields() reads (functions/kb.php).
+ * below - in rich text or Markdown, switched either way as it is written
+ * (includes/document_editors.php, as for documents). Posts what
+ * kbArticleFields() reads (functions/kb.php).
  *
  * Expects $kb_form (kbArticleRow(), or the new article's starting values:
- * kb_article_title, kb_article_summary, kb_article_content,
+ * kb_article_title, kb_article_summary, kb_article_content, kb_article_markdown,
  * kb_article_category_id, kb_article_review_months, kb_article_published_at)
- * and $kb_form_mode ('add' or 'edit').
+ * and $kb_form_mode ('add' or 'edit'). A new article starts in the way the
+ * agent wrote last.
  *
  * Who can read it - agents only, clients (all, by client tag, by name) or
  * anyone - shows its choices as it is set (js/kb_article_form.js).
@@ -142,7 +145,14 @@ $kb_form_audience = $kb_form_mode === 'edit' ? kbAudienceFields($kb_form) : ['vi
     </div>
 </div>
 
-<textarea class="form-control tinymce" name="content" aria-label="Content"><?= escapeHtml($kb_form['kb_article_content'] ?? '') ?></textarea>
+<?php
+$document_content = escapeHtml($kb_form['kb_article_content'] ?? '');
+$document_markdown = $kb_form['kb_article_markdown'] ?? null;
+$document_format_remember = $kb_form_mode === 'add';
+$document_editor_rich_class = 'tinymce';
+$document_editor_markdown_ready = kbMarkdownReady();
+require dirname(__DIR__, 3) . '/includes/document_editors.php';
+?>
 
 <?php if ($kb_form_mode === 'edit') { ?>
     <div class="form-text"><i class="fas fa-history me-1"></i>Saving keeps what it says now in the article's versions, so it can be put back.</div>

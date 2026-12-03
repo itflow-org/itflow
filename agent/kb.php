@@ -136,15 +136,26 @@ $csrf = $_SESSION['csrf_token'];
                         <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Article</span>
                     </button>
                 <?php } ?>
-                <?php if ($session_is_admin) { ?>
+                <?php $kb_import = $can_edit && kbMarkdownReady(); ?>
+                <?php if ($session_is_admin || $kb_import) { ?>
                     <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
                     <div class="dropdown-menu dropdown-menu-end">
-                        <a class="dropdown-item" href="/admin/categories.php?category=kb">
-                            <i class="fas fa-fw fa-list-ul text-secondary me-2"></i>Categories
-                        </a>
-                        <a class="dropdown-item" href="/admin/tags.php?type=<?= tagEntity('kb_article')['type'] ?>">
-                            <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
-                        </a>
+                        <?php if ($kb_import) { ?>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= escapeHtml('modals/kb/kb_import_markdown.php' . (intval($category_filter) > 0 ? '?category=' . intval($category_filter) : '')) ?>">
+                                <i class="fab fa-fw fa-markdown me-2"></i>Import Markdown Files
+                            </a>
+                        <?php } ?>
+                        <?php if ($session_is_admin) { ?>
+                            <?php if ($kb_import) { ?>
+                                <div class="dropdown-divider"></div>
+                            <?php } ?>
+                            <a class="dropdown-item" href="/admin/categories.php?category=kb">
+                                <i class="fas fa-fw fa-list-ul text-secondary me-2"></i>Categories
+                            </a>
+                            <a class="dropdown-item" href="/admin/tags.php?type=<?= tagEntity('kb_article')['type'] ?>">
+                                <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
+                            </a>
+                        <?php } ?>
                     </div>
                 <?php } ?>
             </div>
