@@ -17,6 +17,8 @@
  *                                 language, currency and timezone write them
  *   [data-settings-next]          the number the next ticket, invoice... gets
  *   [data-settings-depends-on=name]  faded while that switch is off
+ *   [data-settings-untracked]     a field sent with a button, not saved -
+ *                                 changing it isn't a change to save
  *
  * Loaded on every admin page (includes/footer.php); it does nothing where
  * none of these are.
@@ -28,7 +30,7 @@
     function serialize(form) {
         var parts = [];
         Array.prototype.forEach.call(form.elements, function (el) {
-            if (!el.name || el.disabled || el.name === 'csrf_token' || ['submit', 'button', 'reset'].indexOf(el.type) !== -1) {
+            if (!el.name || el.disabled || el.name === 'csrf_token' || ['submit', 'button', 'reset'].indexOf(el.type) !== -1 || el.hasAttribute('data-settings-untracked')) {
                 return;
             }
             if (el.type === 'file') {
