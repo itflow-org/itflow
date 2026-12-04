@@ -266,7 +266,10 @@ if (isset($_POST['import_network_ips_csv'])) {
         redirect();
     }
 
-    $file = fopen($_FILES['file']['tmp_name'], 'r');
+    // As UTF-8 whatever the spreadsheet saved it as
+    $file = fopen('php://temp', 'r+');
+    fwrite($file, csvTextToUtf8((string) @file_get_contents($_FILES['file']['tmp_name'])));
+    rewind($file);
     $header = fgetcsv($file, 1000, ',');
     if (!is_array($header) || !in_array(count($header), [3, 5], true)) {
         fclose($file);

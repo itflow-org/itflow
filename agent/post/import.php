@@ -17,7 +17,7 @@ if (isset($_POST['import_check']) || isset($_POST['import_run'])) {
 
     $answer = function (array $answer) {
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($answer);
+        echo json_encode($answer, JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     };
 
