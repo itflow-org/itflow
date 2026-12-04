@@ -947,7 +947,8 @@ function rmmUnifiControllerDevice(array $device): array
     $state = intval($device['state'] ?? -1);
     $status = in_array($state, [1, 4, 5], true) ? 'online' : (in_array($state, [0, 6, 10, 11], true) ? 'offline' : '');
     $uptime = intval($device['uptime'] ?? 0);
-    $gateway = in_array($type, ['ugw', 'udm', 'uxg'], true);
+    // A gateway by its type, its model - newer gateways have types older controllers don't know - or a WAN of its own
+    $gateway = in_array($type, ['ugw', 'udm', 'uxg'], true) || rmmUnifiGatewayModel($model) || trim((string) ($device['wan1']['ifname'] ?? $device['wan1']['ip'] ?? '')) !== '';
     $name = rmmText($device['name'] ?? '', 200);
     $ip = rmmText($device['ip'] ?? '', 100);
     return [
@@ -1001,7 +1002,7 @@ function rmmUnifiNetworkDevice(array $device): array
         'patches_pending' => !empty($device['firmwareUpdatable']),
         'agent_version' => '',
         'asset' => [
-            'type' => in_array('gateway', $features, true) ? 'Firewall/Router' : (in_array('switching', $features, true) ? 'Switch' : (in_array('accessPoint', $features, true) ? 'Access Point' : 'Other')),
+            'type' => rmmUnifiNetworkDeviceType($features, $model),
             'make' => 'Ubiquiti',
             'model' => $model,
             'serial' => '',
@@ -1010,6 +1011,34 @@ function rmmUnifiNetworkDevice(array $device): array
             'mac' => $mac,
         ],
     ];
+}
+
+/**
+ * What the official Network API's device is. Its features say "gateway" for some gateways only - not
+ * a Cloud Gateway Fiber or an Enterprise Fortress Gateway, which come as "switching" or nothing - so
+ * its model says it too. An access point with ports of its own, an in-wall one, is an access point.
+ */
+function rmmUnifiNetworkDeviceType(array $features, string $model): string
+{
+    if (in_array('gateway', $features, true) || rmmUnifiGatewayModel($model)) {
+        return 'Firewall/Router';
+    }
+    if (in_array('accessPoint', $features, true)) {
+        return 'Access Point';
+    }
+    return in_array('switching', $features, true) ? 'Switch' : 'Other';
+}
+
+/**
+ * Whether a model is a gateway, by its code (UDMPRO, UXGPRO) or its name (UCG Fiber, UniFi Dream
+ * Router) - the Dream Machines, Dream Routers and Dream Wall, Cloud Gateways, Gateways (UXG),
+ * Enterprise Fortress Gateway and Security Gateways. Not the Express (UX, UX7): it's a site's gateway
+ * or an access point in someone else's network, and its model can't say which.
+ */
+function rmmUnifiGatewayModel(string $model): bool
+{
+    $model = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $model));
+    return (bool) preg_match('/^(?:UNIFI)?(?:UDM|UDR|UDW|UCG|UXG|EFG|USG|UGW|DREAM|CLOUDGATEWAY|GATEWAY|ENTERPRISEFORTRESS|SECURITYGATEWAY)/', $model);
 }
 
 /**
