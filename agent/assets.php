@@ -437,6 +437,14 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                     data-bulk="true">
                                     <i class="fas fa-fw fa-info-circle me-2"></i>Set Status
                                 </a>
+                                <?php if (warrantyAnyReady()) { // Their empty warranty and purchase dates from Dell, HP and Lenovo (functions/warranty.php) ?>
+                                <a class="dropdown-item ajax-modal" href="#"
+                                    data-modal-url="modals/asset/asset_bulk_warranty.php"
+                                    data-modal-size="lg"
+                                    data-bulk="true">
+                                    <i class="fas fa-fw fa-shield-alt me-2"></i>Look Up Warranty
+                                </a>
+                                <?php } ?>
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="asset" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
                                     <i class="fas fa-fw fa-tags me-2"></i>Tags
                                 </a>

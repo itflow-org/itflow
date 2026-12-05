@@ -2384,6 +2384,51 @@ if (isset($_GET['asset_duplicate_check'])) {
     exit;
 }
 
+/*
+ * Warranty lookup (functions/warranty.php, js/warranty_lookup.js). warranty_lookup: asset_ids[] -
+ * up to 25 assets, looked up and their empty dates filled, for Assets' bulk window; or make, model
+ * and serial - what the asset form has typed, looked up for the form to fill in. warranty_hp_check:
+ * an HP job asked after, with the same asset_ids[] or serial. Answers {results} or {answer}, an HP
+ * job not finished {done: false}, and anything refused {error}.
+ */
+if (isset($_POST['warranty_lookup']) || isset($_POST['warranty_hp_check'])) {
+    validateCSRFToken();
+    header('Content-Type: application/json');
+    if (!moduleOn('itdoc')) {
+        exit(json_encode(['error' => moduleOffText('itdoc')]));
+    }
+    if (lookupUserPermission('module_support') < 2) {
+        exit(json_encode(['error' => 'Looking up warranties takes Support at Modify in your role.']));
+    }
+    if (!warrantyAnyReady()) {
+        exit(json_encode(['error' => 'Warranty lookup isn\'t set up - Admin > Warranty Lookup.']));
+    }
+    session_write_close(); // a lookup can take a while - other pages needn't wait on it
+    $asset_ids = array_slice(array_map('intval', (array) ($_POST['asset_ids'] ?? [])), 0, 25);
+
+    if (isset($_POST['warranty_hp_check'])) {
+        $job = (string) $_POST['warranty_hp_check'];
+        if ($asset_ids) {
+            $check = warrantyAssetsHpCheck($job, $asset_ids);
+            exit(json_encode($check['done'] ? ['done' => true, 'results' => $check['results']] : ['done' => false]));
+        }
+        $serial = strtoupper(trim((string) ($_POST['serial'] ?? '')));
+        $check = warrantyHpCheck($job, [$serial]);
+        if (!$check['done']) {
+            exit(json_encode(['done' => false]));
+        }
+        $result = $check['error'] !== '' ? warrantyNotFound($check['error'], 'error') : ($check['results'][$serial] ?? warrantyNotFound("doesn't know serial number $serial"));
+        exit(json_encode(['done' => true, 'answer' => warrantyFormAnswer('hp', $result)]));
+    }
+
+    if ($asset_ids) {
+        exit(json_encode(['results' => warrantyAssetsLookup($asset_ids)]));
+    }
+    $maker = warrantyMaker($_POST['make'] ?? '', $_POST['model'] ?? '');
+    $result = warrantyLookup(['form' => ['maker' => $maker, 'serial' => mb_substr((string) ($_POST['serial'] ?? ''), 0, 60)]])['form'];
+    exit(json_encode(['answer' => warrantyFormAnswer($maker, $result)]));
+}
+
 if (isset($_GET['client_duplicate_check'])) {
     header('Content-Type: application/json');
 

@@ -69,6 +69,8 @@ function settingsPages() {
             'about' => 'The parts of ITFlow in use - IT documentation, ticketing, invoicing, the calendar, the Knowledge Base and the client portal, and the parts that come with them - and white-labelling.'],
         'logs' => ['group' => 'system', 'title' => 'Log Settings', 'icon' => 'fa-scroll', 'url' => 'settings_logs.php', 'under' => 'logs',
             'about' => 'How long the audit log and app logs are kept, and sending them on to a syslog server or SIEM.'],
+        'warranty' => ['group' => 'system', 'title' => 'Warranty Lookup', 'icon' => 'fa-shield-alt', 'url' => 'settings_warranty.php', 'under' => 'warranty', 'module' => 'itdoc',
+            'about' => 'An asset\'s warranty and purchase dates filled in from its serial number - asked of Dell, HP and Lenovo.'],
         'telemetry' => ['group' => 'system', 'title' => 'Telemetry', 'icon' => 'fa-satellite-dish', 'url' => 'settings_telemetry.php',
             'about' => 'Whether ITFlow tells the ITFlow project, each night, how it is being used.'],
     ];
@@ -152,7 +154,7 @@ function modulePaths() {
             'agent/modals/asset/', 'agent/modals/credential/', 'agent/modals/network/', 'agent/modals/rack/', 'agent/modals/certificate/', 'agent/modals/domain/',
             'agent/modals/software/', 'agent/modals/service/', 'agent/modals/document/', 'agent/modals/file/', 'agent/modals/folder/',
             'admin/asset_types.php', 'admin/document_templates.php', 'admin/document_template.php', 'admin/software_templates.php', 'admin/software_template.php',
-            'admin/vendor_templates.php', 'admin/vendor_template.php', 'admin/network_platforms.php',
+            'admin/vendor_templates.php', 'admin/vendor_template.php', 'admin/network_platforms.php', 'admin/settings_warranty.php',
             'admin/modals/asset_type/', 'admin/modals/document_template/', 'admin/modals/software_template/', 'admin/modals/vendor_template/',
             'client/assets.php', 'client/asset.php', 'client/licenses.php', 'client/domains.php', 'client/certificates.php', 'client/documents.php',
             'client/document.php', 'client/document_add.php', 'client/file.php',
@@ -346,6 +348,9 @@ function adminNavGroups() {
             $itdoc ? ['file' => 'software_templates.php', 'icon' => 'fa-box-open', 'label' => 'Licenses', 'also' => ['software_template.php']] : null,
             $itdoc ? ['file' => 'document_templates.php', 'icon' => 'fa-file-alt', 'label' => 'Documents', 'also' => ['document_template.php']] : null,
         ]))],
+        'warranty' => ['label' => 'Warranty Lookup', 'icon' => 'fa-shield-alt', 'pages' => $itdoc ? [
+            ['file' => 'settings_warranty.php', 'icon' => 'fa-shield-alt', 'label' => 'Warranty Lookup'],
+        ] : []],
         'text' => ['label' => 'Text Messaging', 'icon' => 'fa-sms', 'pages' => array_values(array_filter([
             ['file' => 'text_messaging.php', 'icon' => 'fa-sms', 'label' => 'Setup'],
             smsProvider() ? ['file' => 'text_messages.php', 'icon' => 'fa-comment-dots', 'label' => 'Messages', 'count' => smsFailedRecently(), 'title' => 'Failed to send in the last week', 'tone' => 'text-bg-danger'] : null,
@@ -641,6 +646,12 @@ function settingsFields() {
         'config_module_enable_kb' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Knowledge Base', 'words' => 'module knowledge base kb articles how-to help'] + $on_off,
         'config_client_portal_enable' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Client portal', 'words' => 'module portal clients'] + $on_off,
         'config_whitelabel_key' => ['page' => 'module', 'section' => 'White-label', 'label' => 'White-label key', 'kind' => 'secret', 'words' => 'whitelabel white label powered by banner'],
+        // Warranty lookup
+        'config_warranty_dell_client_id' => ['page' => 'warranty', 'section' => 'Dell', 'label' => 'Dell client ID', 'words' => 'dell techdirect warranty api key service tag'],
+        'config_warranty_dell_client_secret' => ['page' => 'warranty', 'section' => 'Dell', 'label' => 'Dell client secret', 'kind' => 'secret', 'words' => 'dell techdirect warranty api secret'],
+        'config_warranty_hp_client_id' => ['page' => 'warranty', 'section' => 'HP', 'label' => 'HP client ID', 'words' => 'hp hewlett packard warranty api key'],
+        'config_warranty_hp_client_secret' => ['page' => 'warranty', 'section' => 'HP', 'label' => 'HP client secret', 'kind' => 'secret', 'words' => 'hp hewlett packard warranty api secret'],
+        'config_warranty_lenovo' => ['page' => 'warranty', 'section' => 'Lenovo', 'label' => 'Lenovo lookups', 'kind' => 'switch', 'words' => 'lenovo thinkpad warranty lookup support site'],
         'config_whitelabel_enabled' => ['page' => 'module', 'section' => 'White-label', 'label' => 'White-label', 'search' => false] + $on_off,
 
         // Logs

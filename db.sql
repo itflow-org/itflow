@@ -4345,6 +4345,11 @@ CREATE TABLE `settings` (
   `config_log_forward_tls_verify` tinyint(1) NOT NULL DEFAULT 1,
   `config_ticket_pictures_ticket_id` int(11) NOT NULL DEFAULT 0,
   `config_ticket_pictures_reply_id` int(11) NOT NULL DEFAULT 0,
+  `config_warranty_dell_client_id` varchar(200) DEFAULT NULL,
+  `config_warranty_dell_client_secret` text DEFAULT NULL,
+  `config_warranty_hp_client_id` varchar(200) DEFAULT NULL,
+  `config_warranty_hp_client_secret` text DEFAULT NULL,
+  `config_warranty_lenovo` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`company_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;

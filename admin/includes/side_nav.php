@@ -173,6 +173,8 @@
                         <p>Phone Systems</p>
                     </a>
                 </li>
+                <?php // Asset warranties from Dell, HP and Lenovo (functions/warranty.php) - with IT documentation ?>
+                <?= adminNavGroupItemHtml('warranty') ?>
                 <li class="nav-item">
                     <a href="/admin/identity_providers.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'identity_providers.php' ? 'active' : '') ?>">
                         <i class="nav-icon fas fa-id-badge"></i>
