@@ -47,7 +47,8 @@ if (isset($_POST['edit_cron_job'])) {
 
     $cron_job_name = escapeSql($row['cron_job_name']);
     $enabled = isset($_POST['enabled']) ? 1 : 0;
-    $schedule = $_POST['schedule'] === 'Daily' ? 'Daily' : 'Interval';
+    // (job_schedule - a web application firewall takes a field named sched... for the Unix command; schedule is from before)
+    $schedule = ($_POST['job_schedule'] ?? $_POST['schedule'] ?? '') === 'Daily' ? 'Daily' : 'Interval';
 
     // A job the registry marks interval-unsafe only accepts the daily schedule. The form
     // does not offer anything else, so anything else arriving here is a crafted request

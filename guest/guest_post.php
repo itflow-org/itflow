@@ -1,5 +1,15 @@
 <?php
 
+/** Stripe's checkout session on its return - checkout, or session_id from before (a web application firewall takes session_id with no Referer for session fixation) */
+function guestCheckoutSessionId() {
+    foreach (['checkout', 'session_id'] as $name) {
+        if (isset($_GET[$name]) && is_string($_GET[$name])) {
+            return $_GET[$name];
+        }
+    }
+    return '';
+}
+
 require_once "../config.php";
 require_once "../functions.php";
 require_once "../includes/load_global_settings.php";
@@ -302,7 +312,7 @@ if (isset($_GET['guest_autopay_done'])) {
         redirect($back);
     }
 
-    $result = autopayCheckoutFinish($invoice, is_string($_GET['session_id'] ?? null) ? $_GET['session_id'] : '');
+    $result = autopayCheckoutFinish($invoice, guestCheckoutSessionId());
     if (!$result['ok']) {
         flashAlert(escapeHtml($result['error']), 'error');
     } elseif (!$result['again']) {
@@ -320,10 +330,10 @@ if (isset($_GET['guest_card_update_done'])) {
 
     // Done already - the key went with it, so it is the session that says so - or a link that isn't right
     if (!$card) {
-        redirect($back . (cardUpdateDone(is_string($_GET['session_id'] ?? null) ? $_GET['session_id'] : '') !== null ? '&done=1' : ''));
+        redirect($back . (cardUpdateDone(guestCheckoutSessionId()) !== null ? '&done=1' : ''));
     }
 
-    $result = cardUpdateFinish($card, is_string($_GET['session_id'] ?? null) ? $_GET['session_id'] : '');
+    $result = cardUpdateFinish($card, guestCheckoutSessionId());
     if (!$result['ok']) {
         flashAlert(escapeHtml($result['error']), 'error');
     } elseif (!$result['again']) {

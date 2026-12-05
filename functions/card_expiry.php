@@ -305,7 +305,7 @@ function cardUpdateCheckoutStart(array $card, $name, $email, &$error = ''): stri
             'currency' => strtolower($entry['recurring'][0]['currency'] ?: ($card['client_currency_code'] ?: 'usd')),
             'customer' => $customer,
             'payment_method_types' => ['card'],
-            'return_url' => "https://$config_base_url/guest/guest_post.php?guest_card_update_done=1&card=$card_id&key=" . rawurlencode((string) $card['saved_payment_update_key']) . '&session_id={CHECKOUT_SESSION_ID}',
+            'return_url' => "https://$config_base_url/guest/guest_post.php?guest_card_update_done=1&card=$card_id&key=" . rawurlencode((string) $card['saved_payment_update_key']) . '&checkout={CHECKOUT_SESSION_ID}',   // not session_id - see client/post.php
             'metadata' => $ids + [
                 'itflow_consent_name' => $name,
                 'itflow_consent_email' => $email,

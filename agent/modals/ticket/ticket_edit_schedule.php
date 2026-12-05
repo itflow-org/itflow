@@ -40,7 +40,7 @@ ob_start();
             <label class="form-label">Date and time</label>
             <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
-                <input type="datetime-local" class="form-control" name="scheduled_date_time" id="scheduleDateTime" placeholder="Scheduled Date & Time" min="<?= substr(timezoneNow(), 0, 16) ?>" <?php if ($ticket_scheduled_for) { echo "value='$ticket_scheduled_for'"; } ?>>
+                <input type="datetime-local" class="form-control" name="book_at" id="scheduleDateTime" placeholder="Scheduled Date & Time" min="<?= substr(timezoneNow(), 0, 16) ?>" <?php if ($ticket_scheduled_for) { echo "value='$ticket_scheduled_for'"; } ?>>
             </div>
             <?= timezoneFormHint() ?>
         </div>
@@ -50,7 +50,7 @@ ob_start();
                 <label class="form-label">Agent</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-user-check"></i></span>
-                    <select class="form-select select2" name="schedule_tech" id="scheduleTech">
+                    <select class="form-select select2" name="book_agent" id="scheduleTech">
                         <?php if (!$schedule_tech || !isset($schedule_agents[$schedule_tech])) { ?>
                             <option value="<?= $schedule_tech ?>"><?= $schedule_tech ? escapeHtml($row['user_name']) : '- Unassigned -' ?></option>
                         <?php } ?>
@@ -64,7 +64,7 @@ ob_start();
                 <label class="form-label">How long</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-hourglass-half"></i></span>
-                    <select class="form-select select2" name="schedule_minutes" id="scheduleMinutes">
+                    <select class="form-select select2" name="book_minutes" id="scheduleMinutes">
                         <?php foreach (ticketScheduleLengths($schedule_minutes) as $minutes => $label) { ?>
                             <option value="<?= intval($minutes) ?>" <?= intval($minutes) === $schedule_minutes ? 'selected' : '' ?>><?= escapeHtml($label) ?></option>
                         <?php } ?>

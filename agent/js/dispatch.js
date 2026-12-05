@@ -660,8 +660,9 @@
                     cal.unselect();
                     const params = new URLSearchParams({
                         assigned_to: String(agentId),
-                        schedule: ymd(info.start) + 'T' + hm(info.start),
-                        schedule_minutes: String(Math.round((info.end - info.start) / 60000)),
+                        // Not schedule... - a web application firewall takes a name starting sched for the Unix command
+                        book_at: ymd(info.start) + 'T' + hm(info.start),
+                        book_minutes: String(Math.round((info.end - info.start) / 60000)),
                         return_to: 'dispatch'
                     });
                     openModal('modals/ticket/ticket_add.php?' + params.toString());

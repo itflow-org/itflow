@@ -22,8 +22,8 @@ if (isset($_POST['save_ticket_helper'])) {
     $start = $end = '';
     if ($mode === 'own') {
         // Typed on the agent's own clock - kept in the company's (functions/user_timezone.php)
-        $start = ticketScheduleValue(timezoneFromView(str_replace('T', ' ', trim((string) ($_POST['scheduled_date_time'] ?? '')))));
-        $end = $start !== '' ? date('Y-m-d H:i:s', strtotime($start) + ticketScheduleMinutesValue($_POST['schedule_minutes'] ?? 0) * 60) : '';
+        $start = ticketScheduleValue(timezoneFromView(str_replace('T', ' ', trim((string) ($_POST['book_at'] ?? $_POST['scheduled_date_time'] ?? '')))));
+        $end = $start !== '' ? date('Y-m-d H:i:s', strtotime($start) + ticketScheduleMinutesValue($_POST['book_minutes'] ?? $_POST['schedule_minutes'] ?? 0) * 60) : '';
     }
 
     [$ok, $message, $conflicts] = ticketHelperSave($row, intval($_POST['user_id'] ?? 0), $mode, $start, $end);

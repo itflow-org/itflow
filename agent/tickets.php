@@ -211,7 +211,8 @@ $shows = [
         'title' => 'We replied last and it is with the client - or it is parked in a status that pauses the clock, like On Hold'],
     'overdue' => ['label' => 'Overdue', 'icon' => 'fa-stopwatch', 'where' => ticketOverdueSql(), 'alarm' => 'danger',
         'title' => 'Past its due date, or its SLA is breached'],
-    'scheduled' => ['label' => 'Scheduled', 'icon' => 'fa-calendar-check', 'where' => "$open_sql AND ticket_schedule IS NOT NULL",
+    // booked, not scheduled - a web application firewall takes a value starting sched for the Unix command
+    'booked' => ['label' => 'Scheduled', 'icon' => 'fa-calendar-check', 'where' => "$open_sql AND ticket_schedule IS NOT NULL",
         'title' => 'A visit or call is booked'],
 ];
 // Mentioned me - open tickets with an internal note that @mentions you (functions/ticket_mention.php), after Mine
@@ -231,6 +232,9 @@ $shows = projectTicketsShows($shows, $base_sql, $project_filter);
 
 // A status or billing filter asked for on its own looks at every ticket - unbilled work is nearly all done already
 $show = $_GET['show'] ?? '';
+if ($show === 'scheduled') {
+    $show = 'booked';   // its name from before
+}
 if (!isset($shows[$show])) {
     $show = ($view === 'list' && !isset($_GET['show']) && ($status_filter || $billing_filter)) ? 'all' : 'open';
 }

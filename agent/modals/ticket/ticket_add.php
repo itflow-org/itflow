@@ -25,8 +25,10 @@ $contact_id = intval($_GET['contact_id'] ?? 0);
 // From a drag over empty time on Dispatch: that agent, booked for that time on the viewer's own
 // clock, for that long - and back to Dispatch once it is saved
 $prefill_assigned_to = isset($_GET['assigned_to']) && preg_match('/^\d+$/', (string) $_GET['assigned_to']) ? intval($_GET['assigned_to']) : intval($session_user_id);
-$prefill_schedule = preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', (string) ($_GET['schedule'] ?? '')) ? (string) $_GET['schedule'] : '';
-$prefill_schedule_minutes = $prefill_schedule !== '' ? ticketScheduleMinutesValue($_GET['schedule_minutes'] ?? 0) : CALENDAR_TICKET_MINUTES;
+// (book_at and book_minutes - a web application firewall takes a name starting sched... for the Unix command)
+$prefill_book_at = (string) ($_GET['book_at'] ?? $_GET['schedule'] ?? '');
+$prefill_schedule = preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $prefill_book_at) ? $prefill_book_at : '';
+$prefill_schedule_minutes = $prefill_schedule !== '' ? ticketScheduleMinutesValue($_GET['book_minutes'] ?? $_GET['schedule_minutes'] ?? 0) : CALENDAR_TICKET_MINUTES;
 $return_to = ($_GET['return_to'] ?? '') === 'dispatch' ? 'dispatch' : '';
 $project_id = intval($_GET['project_id'] ?? 0);
 $asset_id = intval($_GET['asset_id'] ?? 0);
@@ -322,8 +324,8 @@ ob_start();
                     <label class="form-label">Schedule</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
-                        <input type="datetime-local" class="form-control" name="schedule" min="<?= date('Y-m-d\TH:i') ?>" value="<?= escapeHtml($prefill_schedule) ?>" aria-label="Date and time of the work">
-                        <select class="form-select select2 flex-grow-0 w-auto" name="schedule_minutes" aria-label="How long">
+                        <input type="datetime-local" class="form-control" name="book_at" min="<?= date('Y-m-d\TH:i') ?>" value="<?= escapeHtml($prefill_schedule) ?>" aria-label="Date and time of the work">
+                        <select class="form-select select2 flex-grow-0 w-auto" name="book_minutes" aria-label="How long">
                             <?php foreach (ticketScheduleLengths($prefill_schedule_minutes) as $minutes => $label) { ?>
                                 <option value="<?= intval($minutes) ?>" <?= intval($minutes) === $prefill_schedule_minutes ? 'selected' : '' ?>><?= escapeHtml($label) ?></option>
                             <?php } ?>

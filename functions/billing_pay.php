@@ -821,7 +821,7 @@ function autopayCheckoutStart(array $invoice, $name, $email, &$error = '') {
                 'currency' => strtolower($offer['currency']),
                 'customer' => $customer,
                 'payment_method_types' => ['card'],
-                'return_url' => "https://$config_base_url/guest/guest_post.php?guest_autopay_done=1&invoice_id=$invoice_id&url_key=" . rawurlencode((string) $invoice['invoice_url_key']) . '&session_id={CHECKOUT_SESSION_ID}',
+                'return_url' => "https://$config_base_url/guest/guest_post.php?guest_autopay_done=1&invoice_id=$invoice_id&url_key=" . rawurlencode((string) $invoice['invoice_url_key']) . '&checkout={CHECKOUT_SESSION_ID}',   // not session_id - see client/post.php
                 'metadata' => $ids + [
                     'itflow_consent_name' => $name,
                     'itflow_consent_email' => $email,

@@ -67,7 +67,8 @@ if (isset($_POST['add_ticket'])) {
     $billable = intval($_POST['billable'] ?? 0) ? 1 : 0;
     $due = ticketDueSql($_POST['due'] ?? '');
     // The work booked as it is made - checked before anything is saved
-    $schedule_input = trim((string) ($_POST['schedule'] ?? ''));
+    // (book_* - a web application firewall takes a field named sched... for the Unix command; schedule is from before)
+    $schedule_input = trim((string) ($_POST['book_at'] ?? $_POST['schedule'] ?? ''));
     // Typed on the agent's own clock - kept in the company's (functions/user_timezone.php)
     $schedule = ticketScheduleValue(timezoneFromView(str_replace('T', ' ', $schedule_input)));
     if ($schedule_input !== '' && $schedule === '') {
@@ -195,7 +196,7 @@ if (isset($_POST['add_ticket'])) {
     $created_alert = "Ticket <strong>" . escapeHtml($config_ticket_prefix . $ticket_number) . "</strong> created";
     if ($schedule !== '') {
         $booked = ticketSetSchedule(ticketRow($ticket_id), $schedule, intval($_POST['onsite'] ?? 0) ? 1 : 0,
-            date('Y-m-d H:i:s', strtotime($schedule) + ticketScheduleMinutesValue($_POST['schedule_minutes'] ?? 0) * 60));
+            date('Y-m-d H:i:s', strtotime($schedule) + ticketScheduleMinutesValue($_POST['book_minutes'] ?? $_POST['schedule_minutes'] ?? 0) * 60));
         $created_alert .= " and scheduled for " . escapeHtml($booked['when_text']);
         if ($booked['conflicts']) {
             $created_alert .= ".<br>The same agent already has work at that time: <br>" . implode(", <br>", array_map('escapeHtml', $booked['conflicts']));
@@ -2263,7 +2264,7 @@ if (isset($_POST['edit_ticket_schedule'])) {
 
     $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
     // Typed on the agent's own clock - kept in the company's (functions/user_timezone.php)
-    $schedule = ticketScheduleValue(timezoneFromView(str_replace('T', ' ', trim((string) ($_POST['scheduled_date_time'] ?? '')))));
+    $schedule = ticketScheduleValue(timezoneFromView(str_replace('T', ' ', trim((string) ($_POST['book_at'] ?? $_POST['scheduled_date_time'] ?? '')))));
 
     if ($schedule === '') {
         flashAlert('Pick the date and time for the work.', 'error');
@@ -2275,7 +2276,7 @@ if (isset($_POST['edit_ticket_schedule'])) {
     }
 
     // Who does it - given to them first when it's someone new, one who can open the client's tickets - and for how long
-    $schedule_tech = intval($_POST['schedule_tech'] ?? $row['ticket_assigned_to']);
+    $schedule_tech = intval($_POST['book_agent'] ?? $_POST['schedule_tech'] ?? $row['ticket_assigned_to']);
     if ($schedule_tech && $schedule_tech !== intval($row['ticket_assigned_to'])) {
         if (!isset(ticketMentionAgents($row['ticket_client_id'])[$schedule_tech])) {
             flashAlert('That agent can\'t open this client\'s tickets.', 'error');
@@ -2290,7 +2291,7 @@ if (isset($_POST['edit_ticket_schedule'])) {
         ticketMailScheduleAgentCancelled($row);
         $row = ticketForRequest($row['ticket_id'], 2);
     }
-    $schedule_end = date('Y-m-d H:i:s', strtotime($schedule) + ticketScheduleMinutesValue($_POST['schedule_minutes'] ?? 0) * 60);
+    $schedule_end = date('Y-m-d H:i:s', strtotime($schedule) + ticketScheduleMinutesValue($_POST['book_minutes'] ?? $_POST['schedule_minutes'] ?? 0) * 60);
 
     $result = ticketSetSchedule($row, $schedule, intval($_POST['onsite'] ?? 0) ? 1 : 0, $schedule_end);
 

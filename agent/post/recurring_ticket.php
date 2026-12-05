@@ -55,11 +55,13 @@ function recurringTicketFromPost($client_id, $current = null) {
     // Booked at a time, and made ahead (functions/ticket.php) - before the 1st of the month for month-based repeats only
     $ahead = '';
     if (recurringAheadReady() && isset($_POST['lead_days'])) {
-        $time = trim((string) ($_POST['schedule_time'] ?? ''));
+        // (book_* - a web application firewall takes a field named sched... for the Unix command; schedule_* is from before)
+        $time = trim((string) ($_POST['book_time'] ?? $_POST['schedule_time'] ?? ''));
+        $book_minutes = $_POST['book_minutes'] ?? $_POST['schedule_minutes'] ?? null;
         $mode = ($_POST['lead_mode'] ?? '') === 'month' && recurringTicketMonthBased($frequency) ? 'month' : 'days';
         $ahead = ", recurring_ticket_schedule_time = " . (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time) ? "'$time:00'" : 'NULL')
-            . ", recurring_ticket_schedule_onsite = " . (intval($_POST['schedule_onsite'] ?? 0) ? 1 : 0)
-            . (ticketScheduleEndReady() && isset($_POST['schedule_minutes']) ? ", recurring_ticket_schedule_minutes = " . ticketScheduleMinutesValue($_POST['schedule_minutes']) : '')
+            . ", recurring_ticket_schedule_onsite = " . (intval($_POST['book_onsite'] ?? $_POST['schedule_onsite'] ?? 0) ? 1 : 0)
+            . (ticketScheduleEndReady() && $book_minutes !== null ? ", recurring_ticket_schedule_minutes = " . ticketScheduleMinutesValue($book_minutes) : '')
             . ", recurring_ticket_lead_days = " . recurringTicketLeadDays($_POST['lead_days'], $frequency, $mode)
             . ", recurring_ticket_lead_mode = '$mode'";
     }
