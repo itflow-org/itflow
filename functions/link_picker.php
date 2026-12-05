@@ -15,7 +15,9 @@
  *     person or device each belongs to (asset_contact_id, credential_contact_id,
  *     credential_asset_id). One that is someone else's moves;
  *   - a project's tickets, a service's tickets, a ticket's services, and a
- *     ticket's related tickets.
+ *     ticket's related tickets;
+ *   - an asset's linked assets - a printer and the knife unit on it - linked
+ *     both ways (functions/asset_link.php).
  * Each goes through the same code as the windows it replaces did.
  */
 
@@ -28,6 +30,7 @@ const LINK_PICKER_OWN = [
     'service|ticket' => ['module_support' => 2],
     'ticket|service' => ['module_support' => 2],
     'ticket|ticket' => ['module_support' => 2],
+    'asset|asset' => ['module_support' => 2],
 ];
 
 /*
@@ -101,6 +104,9 @@ function linkPickerSource($from, $id, $to) {
     }
     if ($from === 'ticket' && $to === 'ticket' && !ticketLinksReady()) {
         return [null, 'Related tickets need the database update.'];
+    }
+    if ($from === 'asset' && $to === 'asset' && !assetLinksReady()) {
+        return [null, 'Linking assets needs the database update.'];
     }
     return [$row, ''];
 }
@@ -185,6 +191,20 @@ function linkPickerOptions($from, $id, $to) {
                 $add($row['asset_id'], $row['asset_name'], intval($row['asset_contact_id']) === intval($source['id']), selectOptionAsset($row['asset_type'], trim($row['asset_make'] . ' ' . $row['asset_model'])));
             }
             return ['title' => 'Assets of ' . $source['name'], 'options' => $options, 'count' => $count, 'linked' => $linked];
+
+        case 'asset|asset':
+            // The client's other assets, linked ones first - each with what it is and where it is
+            $source_id = intval($source['id']);
+            $sql = mysqli_query($mysqli, "SELECT a.asset_id, a.asset_name, a.asset_type, a.asset_make, a.asset_model, location_name, l.linked_asset_id IS NOT NULL AS linked
+                FROM assets a
+                LEFT JOIN locations ON location_id = a.asset_location_id AND a.asset_location_id > 0
+                LEFT JOIN asset_links l ON l.asset_id = $source_id AND l.linked_asset_id = a.asset_id
+                WHERE a.asset_client_id = $client_id AND a.asset_archived_at IS NULL AND a.asset_id != $source_id
+                ORDER BY linked DESC, a.asset_name ASC");
+            while ($row = mysqli_fetch_assoc($sql)) {
+                $add($row['asset_id'], $row['asset_name'], (bool) $row['linked'], selectOptionAsset($row['asset_type'], implode(' · ', array_filter([trim($row['asset_make'] . ' ' . $row['asset_model']), (string) $row['location_name']]))));
+            }
+            return ['title' => 'Assets linked to ' . $source['name'], 'options' => $options, 'count' => $count, 'linked' => $linked];
 
         case 'contact|credential':
         case 'asset|credential':
@@ -420,6 +440,17 @@ function linkPickerSave($from, $id, $to, array $add, array $remove) {
                     $reference = $ticket ? $ticket['ticket_prefix'] . $ticket['ticket_number'] : "#$ticket_id";
                     logAudit("Service", "Unlink", "$session_name unlinked ticket " . escapeSql($reference) . " from service " . escapeSql($service_name), $client_id, $service_id);
                     $unlinked[] = $from === 'service' ? $reference : $service_name;
+                }
+            }
+            break;
+
+        case 'asset|asset':
+            // Both ways, each in both assets' History (functions/asset_link.php)
+            $linked = assetLinkAdd($source_id, $ids($add));
+            foreach ($ids($remove) as $other_id) {
+                $name = assetLinkRemove($source_id, $other_id);
+                if ($name !== '') {
+                    $unlinked[] = $name;
                 }
             }
             break;

@@ -167,7 +167,9 @@ $asset_spec_rows = assetSpecRows($asset_row['asset_type'], assetSpecs($asset_id)
 $asset_has_contact = assetTypeHasField($asset_row['asset_type'], 'contact') || $asset_row['contact_name'];
 
 $has_left = $asset_ip || $asset_mac || $asset_serial || $asset_warranty || $asset_spec_rows;
-$has_right = $can_edit || $asset_row['location_name'] || $asset_row['contact_name'] || $asset_rack;
+// The assets it's linked to - a part on it, or what it's fitted to (functions/asset_link.php)
+$asset_linked = assetLinked($asset_id);
+$has_right = $can_edit || $asset_row['location_name'] || $asset_row['contact_name'] || $asset_rack || $asset_linked;
 
 ob_start();
 
@@ -300,6 +302,17 @@ ob_start();
                         <div class="itflow-glance-item" title="Rack">
                             <i class="fas fa-fw fa-server"></i>
                             <span><a href="rack.php?client_id=<?= $client_id ?>&rack_id=<?= intval($asset_rack['rack_id']) ?>"><?= escapeHtml($asset_rack['rack_name']) ?></a> <span class="text-body-secondary">&middot; <?= rackPositionLabel($asset_rack['unit_start_number'], $asset_rack['unit_end_number']) ?>, <?= $asset_rack['unit_face'] === 'rear' ? 'rear' : 'front' ?><?= rackSlotHtml($asset_rack, $client_id) ?><?= intval($asset_rack['unit_slots']) && !$asset_rack['holder_id'] ? ' &middot; holds ' . rackDeviceCount(rackChildCount($asset_rack['unit_id'])) : '' ?></span></span>
+                        </div>
+                    <?php } ?>
+                    <?php if ($asset_linked || ($can_edit && assetLinksReady() && empty($asset_row['asset_archived_at']))) { ?>
+                        <div class="itflow-glance-item" title="Linked assets">
+                            <i class="fas fa-fw fa-link"></i>
+                            <div class="flex-grow-1 min-w-0">
+                                <?php foreach ($asset_linked as $n => $linked_asset) { ?><?= $n ? ', ' : '' ?><a href="asset.php?client_id=<?= $client_id ?>&asset_id=<?= intval($linked_asset['asset_id']) ?>"><?= escapeHtml($linked_asset['asset_name']) ?></a><?php } ?>
+                                <?php if ($can_edit && empty($asset_row['asset_archived_at'])) { ?>
+                                    <?= linkPickerButton('asset', $asset_id, 'asset', $asset_linked ? 'Change' : 'Link an asset', 'small' . ($asset_linked ? ' ms-1' : ''), '', 'Link it to another of this client\'s assets') ?>
+                                <?php } ?>
+                            </div>
                         </div>
                     <?php } ?>
                 </div>

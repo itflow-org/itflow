@@ -120,6 +120,8 @@ if (mysqli_num_rows($sql) == 0) {
 
     $can_edit = lookupUserPermission('module_support') >= 2;
     $can_delete = lookupUserPermission('module_support') >= 3;
+    // The assets it's linked to - a part on it, or what it sits on (functions/asset_link.php)
+    $asset_linked = assetLinked($asset_id);
     $can_credentials = lookupUserPermission('module_credential') >= 1;
     $can_credentials_edit = lookupUserPermission('module_credential') >= 2;
 
@@ -800,6 +802,23 @@ if (mysqli_num_rows($sql) == 0) {
                         <div class="card-body small text-body-secondary">
                             Nothing in it yet - add devices to its slots on <a href="rack.php?client_id=<?= $client_id ?>&rack_id=<?= $asset_rack_id ?>"><?= $asset_rack_name ?></a>.
                         </div>
+                    <?php } ?>
+                </div>
+            <?php } ?>
+
+            <?php if (assetLinksReady() && ($asset_linked || ($can_edit && !$asset_archived_at))) { ?>
+                <!-- Linked assets - a printer and the knife unit on it; each shows the other -->
+                <div class="card mb-3">
+                    <div class="card-header d-flex align-items-center gap-2">
+                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-link text-secondary me-2"></i>Linked assets<?php if ($asset_linked) { ?> <span class="text-body-secondary fw-normal">(<?= count($asset_linked) ?>)</span><?php } ?></h3>
+                        <?php if ($can_edit && !$asset_archived_at) { ?>
+                            <?= linkPickerButton('asset', $asset_id, 'asset', 'Link', 'btn btn-sm btn-outline-secondary', 'fas fa-link me-2', 'Link it to another of this client\'s assets') ?>
+                        <?php } ?>
+                    </div>
+                    <?php if ($asset_linked) { ?>
+                        <?= assetLinkedListHtml($asset_row, $asset_linked, $can_edit && !$asset_archived_at) ?>
+                    <?php } else { ?>
+                        <div class="card-body small text-body-secondary">An asset that goes with this one - a part on it, or what it's fitted to. Each shows the other, and swaps go in both histories.</div>
                     <?php } ?>
                 </div>
             <?php } ?>
