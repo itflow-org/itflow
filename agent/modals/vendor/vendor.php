@@ -17,7 +17,9 @@ if (!$vendor) {
     exit;
 }
 $client_id = intval($vendor['vendor_client_id']);
-if ($client_id) {
+if (!$client_id) {
+    vendorEnforce(0, 1);
+} else {
     enforceUserPermission('module_client');
     enforceClientAccess();
 }

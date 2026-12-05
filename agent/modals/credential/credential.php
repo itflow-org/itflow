@@ -133,7 +133,7 @@ ob_start();
                 <li class="itflow-link-row">
                     <?php if ($type === 'vendor') { ?>
                         <?= vendorTile($name, 'sm') ?>
-                        <div class="min-w-0 flex-grow-1"><div class="d-flex"><a class="ajax-modal text-truncate" href="#" data-modal-size="lg" data-modal-url="modals/vendor/vendor.php?id=<?= $id ?>"><?= escapeHtml($name) ?></a></div><div class="small text-body-secondary">Vendor</div></div>
+                        <div class="min-w-0 flex-grow-1"><div class="d-flex"><?= vendorCanOpen($id) ? '<a class="ajax-modal text-truncate" href="#" data-modal-size="lg" data-modal-url="modals/vendor/vendor.php?id=' . intval($id) . '">' . escapeHtml($name) . '</a>' : '<span class="text-truncate">' . escapeHtml($name) . '</span>' ?></div><div class="small text-body-secondary">Vendor</div></div>
                     <?php } elseif ($type === 'software') { ?>
                         <span class="itflow-link-icon" aria-hidden="true"><i class="fas fa-fw fa-cube"></i></span>
                         <div class="min-w-0 flex-grow-1"><div class="d-flex"><a class="ajax-modal text-truncate" href="#" data-modal-size="lg" data-modal-url="modals/software/software.php?id=<?= $id ?>"><?= escapeHtml($name) ?></a></div><div class="small text-body-secondary">License</div></div>

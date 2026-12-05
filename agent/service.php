@@ -91,7 +91,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
     $certificates = serviceLinked($service_id, 'certificate');
     $documents = serviceLinked($service_id, 'document');
     $contacts = serviceLinked($service_id, 'contact');
-    $vendors = serviceLinked($service_id, 'vendor');
+    $vendors = array_map(function ($vendor) { return vendorRedact($vendor, $vendor['id']); }, serviceLinked($service_id, 'vendor'));
     $archived_credentials = $can_credentials ? array_values(array_filter(serviceLinked($service_id, 'credential'), function ($row) { return $row['archived_at']; })) : [];
 
     // Who to call - the vendors' and people's details for the call
@@ -100,7 +100,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
         $sql = mysqli_query($mysqli, "SELECT vendor_id, vendor_account_number, vendor_code, vendor_email, vendor_website, vendor_hours, vendor_sla FROM vendors
             WHERE vendor_id IN (" . implode(',', array_map('intval', array_column($vendors, 'id'))) . ")");
         while ($row = mysqli_fetch_assoc($sql)) {
-            $vendor_details[intval($row['vendor_id'])] = $row;
+            $vendor_details[intval($row['vendor_id'])] = vendorRedact($row, $row['vendor_id']);
         }
     }
     $contact_details = [];

@@ -635,14 +635,14 @@ function globalSearchGroups($terms, $deep) {
         'key' => 'vendors', 'label' => 'Vendors', 'icon' => 'building', 'module' => 'module_client',
         'select' => 'vendor_id, vendor_name, vendor_description, vendor_phone, vendor_phone_country_code, vendor_client_id, client_name',
         'from' => 'vendors LEFT JOIN clients ON vendor_client_id = client_id',
-        'where' => "vendor_archived_at IS NULL
+        'where' => "vendor_archived_at IS NULL" . (vendorCan(0, 1) ? '' : ' AND vendor_client_id > 0') . "
             AND (vendor_name LIKE '%$like%' OR vendor_description LIKE '%$like%' OR vendor_account_number LIKE '%$like%'
                 OR vendor_contact_name LIKE '%$like%' OR vendor_email LIKE '%$like%' OR vendor_contact_email LIKE '%$like%' $vendor_phone_match
                 " . tagSearchSql('vendor', $like, 'vendors.vendor_id') . ")",
         'scope' => 'vendor_client_id',
         'tags' => ['vendor', 'vendors.vendor_id'],
         'order' => "(vendor_name = '$eq') DESC, (vendor_name LIKE '$like%') DESC, vendor_favorite DESC, vendor_name",
-        'list_url' => '/agent/vendors.php?' . http_build_query(['q' => $q]),
+        'list_url' => '/agent/vendors.php?' . http_build_query((vendorCan(0, 1) ? [] : ['view' => 'clients']) + ['q' => $q]),
         'item' => function ($row) {
             return [
                 'title' => $row['vendor_name'],

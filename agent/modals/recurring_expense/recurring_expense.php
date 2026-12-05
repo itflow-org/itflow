@@ -108,7 +108,7 @@ ob_start();
             <?php if (intval($row['recurring_expense_vendor_id'])) { ?>
                 <div class="itflow-glance-item" title="Vendor">
                     <i class="fas fa-fw fa-building"></i>
-                    <a class="text-truncate" href="vendor.php?vendor_id=<?= intval($row['recurring_expense_vendor_id']) ?>"><?= escapeHtml($row['vendor_name']) ?></a>
+                    <?= vendorNameHtml($row['recurring_expense_vendor_id'], $row['vendor_name'], 'text-truncate') ?>
                 </div>
             <?php } ?>
             <div class="itflow-glance-item" title="Paid from">

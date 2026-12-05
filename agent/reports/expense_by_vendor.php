@@ -92,7 +92,7 @@ unset($vendor);
 $columns = [
     'vendor' => ['label' => 'Vendor', 'html' => function ($row) {
         $name = escapeHtml($row['vendor']);
-        return $row['exists'] ? '<a class="fw-semibold text-body" href="/agent/vendor.php?vendor_id=' . $row['vendor_id'] . '">' . $name . '</a>' : '<span class="text-body-secondary fst-italic">' . $name . '</span>';
+        return $row['exists'] ? vendorNameHtml($row['vendor_id'], $row['vendor'], 'fw-semibold text-body', '/agent/') : '<span class="text-body-secondary fst-italic">' . $name . '</span>';
     }],
     'category' => ['label' => 'Mostly', 'class' => 'small text-body-secondary'],
     'count' => ['label' => 'Expenses', 'type' => 'count'],

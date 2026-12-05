@@ -12,7 +12,9 @@
  *
  * A vendor with no client is one of ours - a distributor, the colo, the
  * accountant - what expenses and recurring expenses are booked against. Ours
- * are the financial module's to change; a client's are the client module's.
+ * take the Vendors permission (module_vendor, database 4.4.6) to see, change
+ * and delete - a role can keep technicians out of our suppliers' numbers,
+ * accounts and contacts. A client's are the client module's.
  */
 
 /**
@@ -29,19 +31,39 @@ const VENDOR_USES = [
 /** What each domain column makes the vendor - shown beside the domain. */
 const VENDOR_DOMAIN_ROLES = ['domain_registrar' => 'Registrar', 'domain_webhost' => 'Web host', 'domain_dnshost' => 'DNS', 'domain_mailhost' => 'Mail'];
 
-/** The module a vendor belongs to - a client's are the client module's, ours the financial module's. */
+/**
+ * Whether the database has the Vendors permission yet (4.4.6). Before it, our
+ * vendors are anyone's to see and the financial module's to change, as they
+ * were - an install between the new code and its database update keeps working.
+ */
+function vendorPermissionReady() {
+    global $mysqli;
+    static $ready = null;
+    if ($ready === null) {
+        if (defined('CURRENT_DATABASE_VERSION')) {
+            $version = CURRENT_DATABASE_VERSION;
+        } else {
+            $result = mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1");
+            $version = $result && ($row = mysqli_fetch_row($result)) ? (string) $row[0] : '0';
+        }
+        $ready = version_compare($version, '4.4.6', '>=');
+    }
+    return $ready;
+}
+
+/** The module a vendor belongs to - a client's are the client module's, ours the Vendors permission's. */
 function vendorModule($client_id) {
-    return intval($client_id) ? 'module_client' : 'module_financial';
+    return intval($client_id) ? 'module_client' : (vendorPermissionReady() ? 'module_vendor' : 'module_financial');
 }
 
 /**
  * May this agent do this to a vendor of this client? 1 is to see it, 2 to
- * change it, 3 to delete it. Anyone may look up one of our own vendors -
- * their number is no secret - as it has always been.
+ * change it, 3 to delete it. Ours take the Vendors permission; before the
+ * database has it, anyone may look one up, as they always could.
  */
 function vendorCan($client_id, $level) {
     $client_id = intval($client_id);
-    if (!$client_id && $level <= 1) {
+    if (!$client_id && $level <= 1 && !vendorPermissionReady()) {
         return true;
     }
     return lookupUserPermission(vendorModule($client_id)) >= $level && (!$client_id || hasClientAccess($client_id));
@@ -53,9 +75,30 @@ function vendorEnforce($client_id, $level) {
     if ($client_id) {
         enforceUserPermission('module_client', $level);
         enforceClientAccess($client_id);
+    } elseif (vendorPermissionReady()) {
+        enforceUserPermission('module_vendor', $level);
     } elseif ($level >= 2) {
         enforceUserPermission('module_financial', $level);
     }
+}
+
+/**
+ * May this agent open this vendor - its page or quick look - from wherever it's
+ * mentioned? A client's, on that client's records, yes; one of ours only with
+ * the Vendors permission. Where it can't, the vendor's name shows without a link.
+ */
+function vendorCanOpen($vendor_id) {
+    return vendorCan(0, 1) || !vendorIsOurs($vendor_id);
+}
+
+/** Is this one of our own vendors - one with no client? Looked up once a page. */
+function vendorIsOurs($vendor_id) {
+    global $mysqli;
+    static $ours = null;
+    if ($ours === null) {
+        $ours = array_flip(array_map('intval', array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE vendor_client_id = 0")), 0)));
+    }
+    return isset($ours[intval($vendor_id)]);
 }
 
 /** Up to two letters for a vendor's tile - "Keystone Business Fiber" is KB, "Netgate" is NE. */
@@ -93,6 +136,37 @@ function selectOptionVendor($name, $description = '') {
 }
 
 /**
+ * A row with a vendor in it - a client's network, license, ticket or service -
+ * with that vendor's call details taken out when it is one of ours and the
+ * Vendors permission keeps this agent out (vendorCanOpen()): its number,
+ * account, PIN, email, website, hours and contacts. Its name stays.
+ */
+function vendorRedact(array $row, $vendor_id) {
+    if (!intval($vendor_id) || vendorCanOpen($vendor_id)) {
+        return $row;
+    }
+    foreach (['vendor_phone', 'vendor_phone_country_code', 'vendor_extension', 'vendor_account_number', 'vendor_code', 'vendor_email', 'vendor_website',
+        'vendor_hours', 'vendor_sla', 'vendor_contact_name', 'vendor_contact_email', 'vendor_contact_phone', 'vendor_contact_phone_country_code',
+        'vendor_contact_extension', 'vendor_contact_mobile', 'vendor_contact_mobile_country_code'] as $key) {
+        if (array_key_exists($key, $row)) {
+            $row[$key] = '';
+        }
+    }
+    return $row;
+}
+
+/**
+ * A vendor's name linking to its page - or just its name for an agent who
+ * can't open it (vendorCanOpen()). Name raw; $base goes before vendor.php.
+ */
+function vendorNameHtml($vendor_id, $name, $class = '', $base = '') {
+    $vendor_id = intval($vendor_id);
+    $label = escapeHtml(html_entity_decode((string) $name, ENT_QUOTES, 'UTF-8'));
+    $class = $class !== '' ? ' class="' . $class . '"' : '';
+    return vendorCanOpen($vendor_id) ? "<a$class href=\"{$base}vendor.php?vendor_id=$vendor_id\">$label</a>" : "<span$class>$label</span>";
+}
+
+/**
  * A vendor wherever a page mentions one: its tile, then its name, opening
  * its quick look - or its page with 'page' => true (then 'client_id' too).
  * 'archived' strikes the name through; 'class' goes on the link.
@@ -105,8 +179,13 @@ function vendorLink($vendor_id, $name, $options = []) {
     $archived = !empty($options['archived']);
     $class = trim('text-truncate ' . ($options['class'] ?? '') . ($archived ? ' text-decoration-line-through text-body-secondary' : ''));
     $title = $archived ? ' title="Archived vendor"' : '';
+    if (!vendorCanOpen($vendor_id)) {
+        // One of ours, to an agent the Vendors permission keeps out - its name, nothing to open
+        return '<span class="itflow-contact-ref">' . vendorTile($name, 'xs') . "<span class=\"$class\"$title>$label</span></span>";
+    }
     if (!empty($options['page'])) {
-        $client_id = intval($options['client_id'] ?? 0);
+        // One of ours opens as ours - its page with a client's id turned it away
+        $client_id = vendorIsOurs($vendor_id) ? 0 : intval($options['client_id'] ?? 0);
         $href = 'vendor.php?' . ($client_id ? "client_id=$client_id&amp;" : '') . "vendor_id=$vendor_id";
         $link = "<a class=\"$class\" href=\"$href\"$title>$label</a>";
     } else {

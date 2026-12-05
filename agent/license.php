@@ -26,6 +26,7 @@ enforceUserPermission('module_support');
 
 $software_id = intval($_GET['software_id'] ?? 0);
 $license = softwareRow($software_id);
+$license = $license ? vendorRedact($license, $license['vendor_id']) : $license;
 
 if (!$license || ($client_url && intval($license['software_client_id']) !== intval($client_id))) {
 

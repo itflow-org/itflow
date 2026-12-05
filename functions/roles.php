@@ -30,7 +30,7 @@ const ROLE_LEVEL_TONES = [0 => 'secondary', 1 => 'primary', 2 => 'warning', 3 =>
 function roleModuleInfo() {
     return [
         'module_client' => [
-            'label' => 'Clients', 'icon' => 'fa-users', 'about' => 'Clients, contacts, locations and vendors',
+            'label' => 'Clients', 'icon' => 'fa-users', 'about' => 'Clients, contacts, locations and their vendors',
             'levels' => [1 => 'See them', 2 => 'Add, edit, import and archive them', 3 => 'Delete them, and anonymize a contact'],
         ],
         'module_support' => [
@@ -49,26 +49,30 @@ function roleModuleInfo() {
             'label' => 'Financial', 'icon' => 'fa-piggy-bank', 'about' => 'Payments, income, expenses, accounts, budgets and trips',
             'levels' => [1 => 'See them', 2 => 'Add, edit and archive them, and reconcile accounts', 3 => 'Delete them, and undo a reconciliation'],
         ],
+        'module_vendor' => [
+            'label' => 'Vendors', 'icon' => 'fa-building', 'about' => 'Your own vendors - suppliers, distributors, the colo - with their numbers, accounts and contacts. A client\'s vendors go with Clients',
+            'levels' => [1 => 'See them', 2 => 'Add, edit, import and archive them', 3 => 'Delete them'],
+        ],
         'module_reporting' => [
             'label' => 'Reports', 'icon' => 'fa-chart-line', 'about' => 'The reports - each needs read access to what it reports on too',
             'levels' => [1 => 'Open the reports'], 'max' => 1,
+        ],
+        'module_ai' => [
+            'label' => 'AI', 'icon' => 'fa-robot', 'about' => 'Rewording, summaries and drafts, by the AI providers in Admin - each needs access to what it works on too',
+            'levels' => [1 => 'Use AI'], 'max' => 1,
         ],
         'module_procurement' => [
             'label' => 'Purchasing', 'icon' => 'fa-truck-loading', 'about' => 'Items to order, purchase orders to vendors and receiving - with invoicing on',
             'levels' => [1 => 'See them', 2 => 'Add items, make and send purchase orders, add tracking and receive', 3 => 'Approve and cancel purchase orders, and undo a receipt'],
             'full' => 'approve or cancel purchase orders, or undo a receipt',
         ],
-        'module_ai' => [
-            'label' => 'AI', 'icon' => 'fa-robot', 'about' => 'Rewording, summaries and drafts, by the AI providers in Admin - each needs access to what it works on too',
-            'levels' => [1 => 'Use AI'], 'max' => 1,
-        ],
     ];
 }
 
 /*
  * The modules, in their order - module_id => module_name, label, icon,
- * about, levels and max. One the list above doesn't know is named from its
- * module_name and its description.
+ * about, levels and max - the list above's order, then any it doesn't know,
+ * named from its module_name and its description.
  */
 function roleModules() {
     global $mysqli;
@@ -86,6 +90,10 @@ function roleModules() {
             'levels' => [1 => 'See it', 2 => 'Add, edit and archive', 3 => 'Delete'],
         ]) + ['module_name' => $name, 'max' => 3];
     }
+    $order = array_flip(array_keys($info));
+    uksort($modules, function ($a, $b) use ($modules, $order) {
+        return [$order[$modules[$a]['module_name']] ?? PHP_INT_MAX, $a] <=> [$order[$modules[$b]['module_name']] ?? PHP_INT_MAX, $b];
+    });
     return $modules;
 }
 

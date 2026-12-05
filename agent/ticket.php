@@ -56,6 +56,8 @@ if (isset($_GET['ticket_id'])) {
     } else {
 
         $ticket = mysqli_fetch_assoc($sql);
+        // A case with one of our vendors, to an agent the Vendors permission keeps out - its name only
+        $ticket = $ticket ? vendorRedact($ticket, $ticket['ticket_vendor_id']) : $ticket;
 
         // Seen - no longer in bold on this agent's tickets list (functions/ticket_read.php)
         ticketMarkRead($ticket_id, $session_user_id);

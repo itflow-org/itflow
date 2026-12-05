@@ -16,6 +16,7 @@ enforceUserPermission('module_support');
 
 $software_id = intval($_GET['id'] ?? 0);
 $license = softwareRow($software_id);
+$license = $license ? vendorRedact($license, $license['vendor_id']) : $license;
 if (!$license) {
     echo json_encode(['error' => 'That license no longer exists.']);
     exit;

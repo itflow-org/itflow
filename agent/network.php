@@ -29,6 +29,7 @@ enforceUserPermission('module_support');
 
 $network_id = intval($_GET['network_id'] ?? 0);
 $network = networkRow($network_id);
+$network = $network ? vendorRedact($network, $network['network_vendor_id']) : $network;
 
 if (!$network || ($client_url && intval($network['network_client_id']) !== intval($client_id))) {
 

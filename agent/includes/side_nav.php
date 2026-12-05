@@ -66,12 +66,16 @@
                     </li>
                 <?php } ?>
 
-                <li class="nav-item">
-                    <a href="/agent/vendors.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "vendors.php" || basename($_SERVER["PHP_SELF"]) == "vendor.php") { echo "active"; } ?>">
-                        <i class="nav-icon fas fa-building"></i>
-                        <p>Vendors</p>
-                    </a>
-                </li>
+                <?php // Our vendors with the Vendors permission; without it, every client's when the agent sees clients ?>
+                <?php $nav_vendors = vendorCan(0, 1) ? '/agent/vendors.php' : (lookupUserPermission('module_client') >= 1 ? '/agent/vendors.php?view=clients' : ''); ?>
+                <?php if ($nav_vendors !== '') { ?>
+                    <li class="nav-item">
+                        <a href="<?= $nav_vendors ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "vendors.php" || basename($_SERVER["PHP_SELF"]) == "vendor.php") { echo "active"; } ?>">
+                            <i class="nav-icon fas fa-building"></i>
+                            <p>Vendors</p>
+                        </a>
+                    </li>
+                <?php } ?>
 
                 <?php if (moduleOn('calendar')) { ?>
                     <li class="nav-item">
