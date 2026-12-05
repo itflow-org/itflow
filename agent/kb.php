@@ -327,11 +327,17 @@ $csrf = $_SESSION['csrf_token'];
                             </td>
                         <?php } ?>
                         <td class="text-end">
-                            <?php if ($can_edit) { ?>
+                            <?php $copy_links = kbCopyLinks($row); ?>
+                            <?php if ($can_edit || $copy_links) { ?>
                                 <div class="dropdown dropstart">
                                     <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                     <div class="dropdown-menu">
-                                        <?php if (!$row['kb_article_archived_at']) { ?>
+                                        <?php // Its links, for whoever reads it - to send, or to link to it from another article ?>
+                                        <?= kbCopyLinksMenuHtml($copy_links, 'text-secondary') ?>
+                                        <?php if ($copy_links && $can_edit) { ?>
+                                            <div class="dropdown-divider"></div>
+                                        <?php } ?>
+                                        <?php if ($can_edit && !$row['kb_article_archived_at']) { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="xl" data-modal-url="modals/kb/kb_article_edit.php?id=<?= $kb_article_id ?>">
                                                 <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                             </a>
@@ -354,7 +360,7 @@ $csrf = $_SESSION['csrf_token'];
                                             <a class="dropdown-item text-danger" href="post.php?archive_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>">
                                                 <i class="fas fa-fw fa-archive me-2"></i>Archive
                                             </a>
-                                        <?php } else { ?>
+                                        <?php } elseif ($can_edit) { ?>
                                             <a class="dropdown-item" href="post.php?restore_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>">
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </a>

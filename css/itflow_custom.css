@@ -5339,6 +5339,14 @@ tr:hover .itflow-files-rename,
     padding: .2rem .25rem;
     border-bottom: 1px solid var(--bs-border-color-translucent);
 }
+/* A menu item that can't be used yet, and why - under its label, lined up with it */
+.dropdown-item .itflow-dropdown-why {
+    display: block;
+    padding-left: calc(1.25em + .5rem);
+    font-size: .8125rem;
+    white-space: normal;
+}
+
 /* What becomes a document - .md files, and zips of Markdown pages */
 .itflow-upload-markdown {
     padding: .65rem .8rem;
