@@ -122,6 +122,50 @@ function kbPortalArticleUrl($kb_article_id) {
     return "https://$config_base_url/client/kb_article.php?id=" . intval($kb_article_id);
 }
 
+/** An article's page for agents - for your team, and to link to it from an article only agents read. */
+function kbAgentArticleUrl($kb_article_id) {
+    global $config_base_url;
+    return "https://$config_base_url/agent/kb_article.php?kb_article_id=" . intval($kb_article_id);
+}
+
+/**
+ * An article's links to copy, for whoever reads it - [[label, icon, url, why not, what it is]]:
+ * the public help center's and the portal's for one for anyone, the portal's for clients, its
+ * agent page for agents only. One that won't open for its readers yet has why (a draft, the public
+ * help center or the client portal switched off); an archived article has none.
+ */
+function kbCopyLinks(array $row) {
+    if (!empty($row['kb_article_archived_at'])) {
+        return [];
+    }
+    $id = intval($row['kb_article_id']);
+    $visibility = $row['kb_article_visibility'] ?? 'agents';
+    $draft = empty($row['kb_article_published_at']) ? 'Publish it first' : '';
+    $links = [];
+    if ($visibility === 'public') {
+        $links[] = ['Copy Public Link', 'fa-globe', kbPublicUrl($id, $row['kb_article_title']), $draft ?: (kbPublicOn() ? '' : 'The public help center is off'), 'Anyone can open it, signed in or not'];
+    }
+    if ($visibility === 'public' || $visibility === 'clients') {
+        $links[] = ['Copy Portal Link', 'fa-users', kbPortalArticleUrl($id), moduleOn('portal') ? $draft : 'The client portal is off', 'In the client portal - a contact signs in to read it'];
+    }
+    if ($visibility === 'agents') {
+        $links[] = ['Copy Link', 'fa-link', kbAgentArticleUrl($id), '', 'This page, for your team'];
+    }
+    return $links;
+}
+
+/** kbCopyLinks() as items for an article's menu - a link copies when clicked, one that won't open yet shows why. $icon_class tints the icons as the rest of the menu's are. */
+function kbCopyLinksMenuHtml(array $links, $icon_class = '') {
+    $html = '';
+    foreach ($links as [$label, $icon, $url, $why, $what]) {
+        $icon_html = '<i class="fas fa-fw ' . $icon . ($icon_class !== '' ? " $icon_class" : '') . ' me-2"></i>';
+        $html .= $why === ''
+            ? '<a class="dropdown-item clipboardjs" href="#" data-clipboard-text="' . escapeHtml($url) . '" title="' . escapeHtml($what) . '">' . $icon_html . $label . '</a>'
+            : '<span class="dropdown-item disabled" aria-disabled="true">' . $icon_html . $label . ' <span class="itflow-dropdown-why">' . escapeHtml($why) . '</span></span>';
+    }
+    return $html;
+}
+
 /** Has a client's portal anything under Help - an article it may read? */
 function kbClientHas($client_id) {
     global $mysqli;

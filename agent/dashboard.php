@@ -24,7 +24,7 @@ if (!isset($period_options[$period_key])) {
 }
 $period = dashboardPeriod($period_key);
 
-$attention = ($access['tickets'] || $access['sales'] || $access['support']) ? dashboardAttention($access) : null;
+$attention = ($access['tickets'] || $access['sales'] || $access['itdoc']) ? dashboardAttention($access) : null;
 $my_tickets = $access['tickets'] ? dashboardMyTickets(8) : null;
 $money_cards = $show_money ? dashboardMoneyCards($access, $period) : [];
 $schedule = $access['tickets'] ? dashboardSchedule() : null;

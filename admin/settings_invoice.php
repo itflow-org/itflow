@@ -165,6 +165,7 @@ echo settingsPageStart('invoice');
                 </script>
             <?= settingsSectionEnd() ?>
 
+            <?php if ($config_module_enable_ticketing) { ?>
             <?= settingsSectionStart('time', 'Billing time', 'How the time logged on a billable ticket becomes hours on an invoice - in Unbilled Time, a ticket\'s Invoice window and Add Tickets. Each ticket\'s time is rounded once, as a whole, and billed at the client\'s hourly rate, or the one in <a href="settings_default.php#setting=config_default_hourly_rate">Defaults</a> when the client has none.', 'billing-time') ?>
                 <div class="row g-3">
                     <div class="col-md-6"><?= settingsSelect('config_time_increment', $time_rules['increment'], billingTimeIncrements(), ['icon' => 'fa-stopwatch', 'label' => 'Round to']) ?></div>
@@ -176,6 +177,7 @@ echo settingsPageStart('invoice');
                         'placeholder' => 'Support [Hourly]', 'help' => 'The ticket number, subject and date go in its description.']) ?></div>
                 </div>
             <?= settingsSectionEnd() ?>
+            <?php } ?>
 
             <?= settingsSectionStart('expenses', 'Billable expenses', 'An expense for a client can be billed on to them - it waits in Unbilled Time and goes on their invoice at what it cost, less any refund, plus a markup. A recurring expense can be billed on each time it records one.', 'billable-expenses') ?>
                 <div class="row g-3">
@@ -184,6 +186,7 @@ echo settingsPageStart('invoice');
                 </div>
             <?= settingsSectionEnd() ?>
 
+            <?php if (moduleOn('trips')) { ?>
             <?= settingsSectionStart('mileage', 'Trips and mileage', 'An agent driving their own vehicle is paid back for the distance: Pay Mileage on the Trips page makes their trips a mileage expense they paid personally, to pay back with Reimburse. A trip for a client can be billed to them from Unbilled Time, beside their tickets and expenses.', 'mileage') ?>
                 <div class="row g-3">
                     <div class="col-md-6"><?= settingsSelect('config_mileage_unit', $trip_rules['unit'], ['mi' => 'Miles', 'km' => 'Kilometers'], ['icon' => 'fa-ruler',
@@ -209,6 +212,7 @@ echo settingsPageStart('invoice');
                 </div>
                 <div class="itflow-settings-note mt-3" data-trip-rule><?= tripBillingOn() ? 'A trip bills ' . escapeHtml(tripBillRuleText()) . '.' : 'With no charge and no rate, trips aren\'t billed.' ?> The price can be changed in Unbilled Time before it goes on.</div>
             <?= settingsSectionEnd() ?>
+            <?php } ?>
 
             <?= settingsSaveBar('edit_invoice_settings') ?>
         </div>

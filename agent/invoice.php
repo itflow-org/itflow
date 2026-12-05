@@ -78,7 +78,7 @@ $guest_url = billingGuestUrl('invoice', $invoice);
 // Done long enough ago, its link no longer opens it - emailing it again does (functions/guest_link.php)
 $guest_expired = guestLinkExpired('invoice', $invoice['invoice_id']);
 // Hardware sold on it, and how much of it is on the client's assets (functions/products.php)
-$can_see_assets = lookupUserPermission('module_support') >= 1;
+$can_see_assets = lookupUserPermission('module_support') >= 1 && moduleOn('itdoc');
 $hardware = $can_see_assets ? productInvoiceHardware($invoice_id) : [];
 $hardware_units = array_sum(array_column($hardware, 'units'));
 $hardware_to_add = $status === 'Cancelled' ? 0 : array_sum(array_column($hardware, 'to_add'));
@@ -467,7 +467,7 @@ echo agentBannersHtml($client_id);
             </div>
         <?php } ?>
 
-        <?php if ($tickets || $unbilled_tickets) { ?>
+        <?php if (($tickets || $unbilled_tickets) && moduleOn('ticketing')) { ?>
             <div class="card mb-3">
                 <div class="card-header d-flex align-items-center">
                     <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Tickets <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($tickets) ?></span></h3>

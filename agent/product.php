@@ -124,7 +124,7 @@ if (!$product) {
                     <?php if ($product['product_code']) { ?><span title="Your code"><i class="fas fa-fw fa-barcode me-1"></i><span class="font-monospace"><?= escapeHtml($product['product_code']) ?></span></span><?php } ?>
                     <?php if ($product['category_name']) { ?><span title="Income category"><i class="fas fa-fw fa-list me-1"></i><?= escapeHtml($product['category_name']) ?></span><?php } ?>
                     <span><i class="fas fa-fw fa-redo-alt me-1"></i><?= escapeHtml($billed) ?></span>
-                    <?php if ($product['vendor_name']) { ?><span><i class="fas fa-fw fa-building me-1"></i><a class="text-reset" href="vendor.php?vendor_id=<?= intval($product['product_vendor_id']) ?>"><?= escapeHtml($product['vendor_name']) ?></a></span><?php } ?>
+                    <?php if ($product['vendor_name']) { ?><span><i class="fas fa-fw fa-building me-1"></i><?= vendorNameHtml($product['product_vendor_id'], $product['vendor_name'], 'text-reset') ?></span><?php } ?>
                 </div>
             </div>
 
@@ -282,7 +282,7 @@ if (!$product) {
                 <div class="card-body">
                     <dl class="itflow-asset-dl mb-0">
                         <dt>Vendor</dt>
-                        <dd><?= $product['vendor_name'] ? '<a href="vendor.php?vendor_id=' . intval($product['product_vendor_id']) . '">' . escapeHtml($product['vendor_name']) . '</a>' : '<span class="text-body-secondary">Not set</span>' ?></dd>
+                        <dd><?= $product['vendor_name'] ? vendorNameHtml($product['product_vendor_id'], $product['vendor_name']) : '<span class="text-body-secondary">Not set</span>' ?></dd>
                         <dt>Part #</dt>
                         <dd>
                             <?php if ($product['product_vendor_part']) { ?>

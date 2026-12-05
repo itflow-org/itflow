@@ -388,7 +388,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
                         </td>
                         <td class="d-none d-xl-table-cell">
                             <?php if ($row['vendor_name']) { ?>
-                                <a class="text-reset" href="vendor.php?vendor_id=<?= intval($row['product_vendor_id']) ?>"><?= escapeHtml($row['vendor_name']) ?></a>
+                                <?= vendorNameHtml($row['product_vendor_id'], $row['vendor_name'], 'text-reset') ?>
                                 <?php if ($row['product_vendor_part']) { ?><div class="small text-body-secondary font-monospace"><?= escapeHtml($row['product_vendor_part']) ?></div><?php } ?>
                             <?php } else { ?>
                                 <span class="text-body-secondary">-</span>

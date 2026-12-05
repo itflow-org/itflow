@@ -9,6 +9,16 @@ function escapeHtml($unsanitizedInput) {
     return htmlspecialchars($unsanitizedInput ?? '', ENT_QUOTES, 'UTF-8');
 }
 
+/**
+ * The kinds of address HTMLPurifier lets through in links and pictures, wherever it is set up -
+ * documents, the Knowledge Base, tickets: web links, email (mailto:) and phone (tel:) links, and
+ * pictures in the HTML itself (data:). HTMLPurifier checks each - a mailto: must be an address, a
+ * tel: a number, a data: a picture - and anything else, javascript: among them, is taken out.
+ */
+function purifierUriSchemes() {
+    return ['data' => true, 'src' => true, 'http' => true, 'https' => true, 'mailto' => true, 'tel' => true];
+}
+
 function escapeSql($input) {
     global $mysqli;
 

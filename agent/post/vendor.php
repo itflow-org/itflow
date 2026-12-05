@@ -456,6 +456,7 @@ if (isExportRequest('export_vendors')) {
         $archive_query = $archived ? "(client_archived_at IS NOT NULL OR vendor_archived_at IS NOT NULL)" : "(client_archived_at IS NULL AND vendor_archived_at IS NULL)";
     } else {
         // Ours, same as the vendors page
+        vendorEnforce(0, 1);
         $client_id = 0; // for Logging
         $client_query = "AND vendor_client_id = 0";
         $file_name_prepend = "$session_company_name-";

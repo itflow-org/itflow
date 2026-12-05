@@ -115,13 +115,14 @@ $hours_text = function ($hours) {
             <div class="itflow-billing-stat-value <?= $total['value'] + $total['extra_value'] > 0 ? 'text-info-emphasis' : '' ?>"><?= $money($total['value'] + $total['extra_value']) ?></div>
             <div class="itflow-billing-stat-note">
                 <?php if ($total['extras']) { ?>
-                    <?= $money($total['value']) ?> of time<?= $total['expenses'] ? ' &middot; ' . $money($total['expense_value']) . ' of expenses' : '' ?><?= $total['trips'] ? ' &middot; ' . $money($total['trip_value']) . ' of travel' : '' ?>
+                    <?= implode(' &middot; ', array_filter([$with_time ? $money($total['value']) . ' of time' : '', $total['expenses'] ? $money($total['expense_value']) . ' of expenses' : '', $total['trips'] ? $money($total['trip_value']) . ' of travel' : ''])) ?>
                 <?php } else { ?>
                     <?= $client_view ? (!$one_rate ? "At each ticket's rate" : 'At ' . ($this_client && ($this_client['rate'] > 0 || !$this_client['default_rate']) ? $money($this_client['rate']) . ' an hour' . (in_array($this_client['rate_source'] ?? '', ['contract', 'after_hours'], true) ? ', ' . escapeHtml($this_client['rate_note']) : '') : 'no rate set')) : 'At each client\'s hourly rate' ?>
                 <?php } ?>
             </div>
         </div>
     </div>
+    <?php if ($with_time) { // Ticketing switched off (Admin > Settings > Modules) - no time to bill ?>
     <div class="col-sm-6 col-xl-3">
         <div class="itflow-billing-stat">
             <div class="itflow-billing-stat-label"><i class="fas fa-stopwatch me-1"></i>Hours</div>
@@ -129,21 +130,28 @@ $hours_text = function ($hours) {
             <div class="itflow-billing-stat-note"><?= billingDuration($total['seconds']) ?> logged, rounded <?= escapeHtml(billingTimeRulesText($rules)) ?><?= $total['prepaid'] > 0 ? ' &middot; less ' . escapeHtml(contractHoursText($total['prepaid'])) . ' prepaid' : '' ?></div>
         </div>
     </div>
+    <?php } ?>
     <div class="col-sm-6 col-xl-3">
         <div class="itflow-billing-stat">
+            <?php if (!$with_time) { ?>
+            <div class="itflow-billing-stat-label"><i class="fas fa-receipt me-1"></i><?= $total['expenses'] && $total['trips'] ? 'Expenses &amp; trips' : ($total['trips'] ? 'Trips' : 'Expenses') ?></div>
+            <div class="itflow-billing-stat-value"><?= $total['extras'] ?></div>
+            <div class="itflow-billing-stat-note"><?= count($clients) . ' client' . (count($clients) === 1 ? '' : 's') ?></div>
+            <?php } else { ?>
             <div class="itflow-billing-stat-label"><i class="fas fa-life-ring me-1"></i>Tickets<?= $total['extras'] ? ' &amp; ' . ($total['expenses'] && $total['trips'] ? 'more' : ($total['expenses'] ? 'expenses' : 'trips')) : '' ?></div>
             <div class="itflow-billing-stat-value"><?= $total['tickets'] ?><?= $total['extras'] ? ' <span class="text-body-secondary fw-normal">+</span> ' . $total['extras'] : '' ?></div>
             <div class="itflow-billing-stat-note">
                 <?= $client_view ? ($total['extras'] ? $total['tickets'] . ' ticket' . ($total['tickets'] === 1 ? '' : 's') . ', ' . $extras_text($total['expenses'], $total['trips']) : 'Resolved or closed, not invoiced') : count($clients) . ' client' . (count($clients) === 1 ? '' : 's') ?>
                 <?= $total['no_time'] ? ' &middot; <span class="text-warning-emphasis">' . $total['no_time'] . ' with no time logged</span>' : '' ?>
             </div>
+            <?php } ?>
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
         <div class="itflow-billing-stat">
             <div class="itflow-billing-stat-label"><i class="fas fa-hourglass-half me-1"></i>Waiting longest</div>
             <div class="itflow-billing-stat-value <?= $total['oldest'] > 30 ? 'text-danger-emphasis' : '' ?>"><?= $total['tickets'] || $total['extras'] ? $total['oldest'] . ' day' . ($total['oldest'] === 1 ? '' : 's') : '-' ?></div>
-            <div class="itflow-billing-stat-note"><?= $total['extras'] ? 'Since the ticket was done' . ($total['expenses'] ? ', the expense paid' : '') . ($total['trips'] ? ', the trip driven' : '') : 'Since the ticket was done' ?></div>
+            <div class="itflow-billing-stat-note"><?= $with_time ? ($total['extras'] ? 'Since the ticket was done' . ($total['expenses'] ? ', the expense paid' : '') . ($total['trips'] ? ', the trip driven' : '') : 'Since the ticket was done') : 'Since ' . implode(', or ', array_filter([$total['expenses'] || !$total['trips'] ? 'the expense was paid' : '', $total['trips'] ? 'the trip was driven' : ''])) ?></div>
         </div>
     </div>
 </div>

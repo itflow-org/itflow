@@ -10,6 +10,7 @@
 require_once '../../../includes/modal_header.php';
 
 $network = networkForModal($_GET['id'] ?? 0, 1);
+$network = vendorRedact($network, $network['network_vendor_id']);
 $network_id = intval($network['network_id']);
 $client_id = intval($network['network_client_id']);
 $type = networkType($network);

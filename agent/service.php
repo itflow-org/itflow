@@ -91,7 +91,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
     $certificates = serviceLinked($service_id, 'certificate');
     $documents = serviceLinked($service_id, 'document');
     $contacts = serviceLinked($service_id, 'contact');
-    $vendors = serviceLinked($service_id, 'vendor');
+    $vendors = array_map(function ($vendor) { return vendorRedact($vendor, $vendor['id']); }, serviceLinked($service_id, 'vendor'));
     $archived_credentials = $can_credentials ? array_values(array_filter(serviceLinked($service_id, 'credential'), function ($row) { return $row['archived_at']; })) : [];
 
     // Who to call - the vendors' and people's details for the call
@@ -100,7 +100,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
         $sql = mysqli_query($mysqli, "SELECT vendor_id, vendor_account_number, vendor_code, vendor_email, vendor_website, vendor_hours, vendor_sla FROM vendors
             WHERE vendor_id IN (" . implode(',', array_map('intval', array_column($vendors, 'id'))) . ")");
         while ($row = mysqli_fetch_assoc($sql)) {
-            $vendor_details[intval($row['vendor_id'])] = $row;
+            $vendor_details[intval($row['vendor_id'])] = vendorRedact($row, $row['vendor_id']);
         }
     }
     $contact_details = [];
@@ -131,6 +131,10 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
     ];
     if (!$can_credentials) {
         unset($service_tabs['logins']);
+    }
+    // Ticketing switched off (Admin > Settings > Modules) - no tickets about it
+    if (!moduleOn('ticketing')) {
+        unset($service_tabs['tickets']);
     }
     $unlink_url = function ($to, $other_id) use ($service_id) {
         return "post.php?unlink_item&from=service&id=$service_id&to=$to&other=" . intval($other_id) . "&csrf_token=" . $_SESSION['csrf_token'];
@@ -184,9 +188,11 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
 
             <div class="d-flex flex-wrap gap-2 d-print-none">
                 <?php if ($can_edit) { ?>
+                    <?php if (isset($service_tabs['tickets'])) { ?>
                     <button type="button" class="btn btn-outline-danger ajax-modal" data-modal-size="lg" data-modal-url="<?= escapeHtml($report_url) ?>">
                         <i class="fas fa-life-ring me-2"></i>Report a Problem
                     </button>
+                    <?php } ?>
                     <div class="dropdown">
                         <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-link me-2"></i>Link</button>
                         <div class="dropdown-menu dropdown-menu-end">
@@ -592,6 +598,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                         <?php } ?>
                     </div>
 
+                    <?php if (isset($service_tabs['tickets'])) { ?>
                     <!-- Tickets about it, or about what it runs on -->
                     <div class="tab-pane fade" id="service-pane-tickets" role="tabpanel">
                         <div class="itflow-asset-pane-bar">
@@ -623,6 +630,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                             <div class="itflow-asset-empty">No tickets about it or what it runs on.</div>
                         <?php } ?>
                     </div>
+                    <?php } ?>
 
                     <!-- History, from the audit log -->
                     <div class="tab-pane fade" id="service-pane-history" role="tabpanel">

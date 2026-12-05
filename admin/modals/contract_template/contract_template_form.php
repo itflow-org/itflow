@@ -146,6 +146,12 @@ $tab = 'templateTab' . bin2hex(random_bytes(3));
             </div>
         </div>
         <small class="text-secondary d-block mb-3">While the contract is in force, time bills at these rates - the after-hours one for tickets opened outside business hours - and new invoices are due on these terms. Leave one empty and the default in Admin > Settings > Defaults applies - a rate of 0 bills that time at nothing.</small>
+        <?php if (!moduleOn('ticketing')) {
+            // SLAs are ticketing's - kept as they are while it is switched off (Admin > Settings > Modules)
+            foreach (CONTRACT_SLA_PRIORITIES as $priority => $part) { ?>
+                <input type="hidden" name="sla_<?= $part ?>" value="<?= intval($t_value("sla_{$part}_id", 0)) ?>">
+            <?php }
+        } else { ?>
         <label class="form-label">SLA by ticket priority</label>
         <?php foreach (CONTRACT_SLA_PRIORITIES as $priority => $part) { ?>
             <div class="input-group mb-2">
@@ -159,6 +165,7 @@ $tab = 'templateTab' . bin2hex(random_bytes(3));
             </div>
         <?php } ?>
         <div class="form-text">From Admin > SLAs. While the contract is in force, the client's new tickets get them, and the default for a priority left on the default.</div>
+        <?php } ?>
     </div>
 
     <div class="tab-pane fade" id="<?= $tab ?>Terms" role="tabpanel">

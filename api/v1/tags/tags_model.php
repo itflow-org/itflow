@@ -20,6 +20,10 @@ function tagApiKind($value, $level) {
     if (!$entity) {
         apiDeny("Unknown kind - one of " . implode(', ', tagKinds()) . ", or its tag type number.");
     }
+    // A kind of a part of ITFlow switched off (Admin > Settings > Modules)
+    if (tagKindModule($entity) !== null && !moduleOn(tagKindModule($entity))) {
+        apiDeny(moduleOffText(tagKindModule($entity)));
+    }
     if (lookupUserPermission(tagEntity($entity)['module']) < $level) {
         apiDeny("The user linked to this API key does not have permission for " . tagEntity($entity)['plural'] . ".");
     }
@@ -29,7 +33,7 @@ function tagApiKind($value, $level) {
 /* The tag types the key's user can read. */
 function tagApiReadableTypes() {
     $types = [];
-    foreach (tagKinds() as $type => $entity) {
+    foreach (tagKindsOn() as $type => $entity) {
         if (lookupUserPermission(tagEntity($entity)['module']) >= 1) {
             $types[] = $type;
         }

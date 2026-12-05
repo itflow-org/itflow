@@ -115,6 +115,14 @@ while ($row = mysqli_fetch_assoc($sql_note_type_icons)) {
     $note_type_icons[$row['category_name']] = escapeHtml($row['category_icon']);
 }
 
+// The parts of ITFlow switched off (Admin > Settings > Modules) - none of their tabs
+if (!moduleOn('itdoc')) {
+    $asset_count = $credential_count = $software_count = $document_count = $file_count = 0;
+}
+if (!moduleOn('ticketing')) {
+    $ticket_count = $ticket_open_count = $recurring_ticket_count = 0;
+}
+
 // Only the tabs with something in them - same order as the contact page
 $quick_tabs = array_filter([
     'assets' => ['label' => 'Assets', 'count' => $asset_count],

@@ -348,7 +348,7 @@ $add_url = 'modals/trip/trip_add.php' . ($client_page ? "?client_id=$client_id" 
                         </div>
                         <div class="small text-body-secondary text-truncate" title="<?= escapeHtml($row['trip_purpose']) ?>">
                             <?php if (intval($row['trip_ticket_id']) && $row['ticket_number'] !== null) { ?>
-                                <a class="font-monospace" href="<?= escapeHtml(ticketUrl($row['trip_ticket_id'], $row['trip_client_id'])) ?>" title="<?= escapeHtml($row['ticket_subject']) ?>"><?= escapeHtml(ticketReference($row)) ?></a> &middot;
+                                <?= moduleLink('ticketing', escapeHtml(ticketUrl($row['trip_ticket_id'], $row['trip_client_id'])), escapeHtml(ticketReference($row)), 'class="font-monospace" title="' . escapeHtml($row['ticket_subject']) . '"') ?> &middot;
                             <?php } ?>
                             <?= escapeHtml($row['trip_purpose']) ?>
                         </div>

@@ -9,6 +9,9 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/session_init.php';
 // Set Timezone
 require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/inc_set_timezone.php';
 
+// A link to a part of ITFlow that is switched off - an invoice with invoicing off, a ticket with ticketing off (functions/settings.php)
+moduleRequestGuard();
+
 $ip = escapeSql(getIP());
 $user_agent = escapeSql(mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 250));  // log_user_agent is varchar(250)
 $os = escapeSql(getOS($user_agent));

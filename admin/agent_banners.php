@@ -90,7 +90,7 @@ $csrf = $_SESSION['csrf_token'];
         <?php if (!$ready) { ?>
             <div class="alert alert-warning py-2 small"><i class="fas fa-exclamation-triangle me-2"></i>Banners come with the 3.7.2 database update - run it in <a href="update.php">Update</a>.</div>
         <?php } ?>
-        <p class="text-secondary small mb-3">Along the top of agents' pages - for every client on every page, or for one client on its pages and its tickets, invoices, quotes and projects. Agents who can edit a client add its banners from its <strong>⋮</strong> menu. Clients don't see them; for a note on the client portal, use <a href="settings_client_portal.php">announcements</a>.</p>
+        <p class="text-secondary small mb-3">Along the top of agents' pages - for every client on every page, or for one client on its pages and its tickets, invoices, quotes and projects. Agents who can edit a client add its banners from its <strong>⋮</strong> menu. Clients don't see them<?= moduleOn('portal') ? '; for a note on the client portal, use <a href="settings_client_portal.php">announcements</a>' : '' ?>.</p>
         <form autocomplete="off">
             <?php if ($show !== '') { ?><input type="hidden" name="show" value="<?= escapeHtml($show) ?>"><?php } ?>
             <div class="row g-2 align-items-center">

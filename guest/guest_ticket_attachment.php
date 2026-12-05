@@ -17,6 +17,9 @@ require_once "../functions.php";
 require_once "../includes/load_global_settings.php";
 require_once "../includes/inc_set_timezone.php";
 
+// Ticketing switched off (functions/settings.php)
+moduleRequestGuard();
+
 // logAudit() reads these
 $session_ip = escapeSql(getIP());
 $session_user_agent = escapeSql($_SERVER['HTTP_USER_AGENT'] ?? '');

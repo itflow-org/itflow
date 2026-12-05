@@ -53,6 +53,13 @@ if ($can_support) {
     }
     $open_tickets = ticketRows("tickets.ticket_location_id = $location_id AND " . TICKET_OPEN_SQL);
 }
+// The parts of ITFlow switched off (Admin > Settings > Modules) - none of their tabs
+if (!moduleOn('itdoc')) {
+    $assets = $networks = [];
+}
+if (!moduleOn('ticketing')) {
+    $open_tickets = [];
+}
 
 $quick_tabs = array_filter([
     'people' => ['label' => 'People', 'count' => count($people)],

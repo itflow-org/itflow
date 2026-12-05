@@ -154,7 +154,7 @@ $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
                 <th class="d-none d-xl-table-cell"><?= sortLink('phone_call_extension', 'Taken by') ?></th>
                 <th><?= sortLink('phone_call_started_at', 'When') ?></th>
                 <th class="d-none d-sm-table-cell text-end"><?= sortLink('phone_call_talk_seconds', 'Talked') ?></th>
-                <th class="d-none d-lg-table-cell">Ticket</th>
+                <?php if (moduleOn('ticketing')) { ?><th class="d-none d-lg-table-cell">Ticket</th><?php } ?>
                 <th></th>
             </tr>
             </thead>
@@ -211,6 +211,7 @@ $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
                         <div class="text-body-secondary"><?= escapeHtml(date('M j, g:i a', strtotime($row['phone_call_started_at']))) ?></div>
                     </td>
                     <td class="d-none d-sm-table-cell small text-end text-nowrap"><?= $answered ? escapeHtml(phoneSecondsText($row['phone_call_talk_seconds'])) : '<span class="text-body-secondary">-</span>' ?></td>
+                    <?php if (moduleOn('ticketing')) { ?>
                     <td class="d-none d-lg-table-cell small text-nowrap">
                         <?php if ($ticket_id && $row['ticket_number'] !== null) { ?>
                             <a href="ticket.php?client_id=<?= $call_client_id ?>&amp;ticket_id=<?= $ticket_id ?>" title="<?= escapeHtml((string) $row['ticket_subject']) ?>"><?= escapeHtml($row['ticket_prefix'] . $row['ticket_number']) ?></a>
@@ -218,12 +219,13 @@ $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
                             <span class="text-body-secondary">-</span>
                         <?php } ?>
                     </td>
+                    <?php } ?>
                     <td class="text-end pe-3">
-                        <?php if (($can_edit && $row['phone_call_direction'] !== 'local') || $call_web !== '') { ?>
+                        <?php if (($can_edit && $row['phone_call_direction'] !== 'local' && moduleOn('ticketing')) || $call_web !== '') { ?>
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
-                                    <?php if ($can_edit && $row['phone_call_direction'] !== 'local') { ?>
+                                    <?php if ($can_edit && $row['phone_call_direction'] !== 'local' && moduleOn('ticketing')) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/phone/phone_call_ticket.php?id=<?= $phone_call_id ?>"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Add to Ticket</a>
                                     <?php } ?>
                                     <?php if ($call_web !== '') { ?>

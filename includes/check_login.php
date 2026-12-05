@@ -16,6 +16,9 @@ managedRequestGuard('agent');
 // The demo - what visitors can't change there (functions/demo.php)
 demoModeGuard();
 
+// A page or window of a part of ITFlow that is switched off (functions/settings.php)
+moduleRequestGuard();
+
 // 2FA keys saved before they were kept encrypted - encrypted with this agent's vault, once a
 // session until none are left (functions/credential.php)
 credentialOtpVaultStored();

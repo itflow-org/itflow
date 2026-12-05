@@ -1445,7 +1445,8 @@ if (isset($_GET['create_stripe_checkout'])) {
     $stripe_customer_id = $client_provider ? escapeSql($client_provider['payment_provider_client']) : null;
 
     // Return URL when checkout finishes
-    $return_url = "https://$config_base_url/client/post.php?stripe_save_card&session_id={CHECKOUT_SESSION_ID}";
+    // checkout, not session_id: a web application firewall takes session_id with no Referer for session fixation
+    $return_url = "https://$config_base_url/client/post.php?stripe_save_card&checkout={CHECKOUT_SESSION_ID}";
 
     try {
         require_once '../includes/stripe_init.php';
@@ -1531,7 +1532,7 @@ if (isset($_GET['stripe_save_card'])) {
     }
 
     // The checkout session from the address must be the one this sign-in started
-    $checkout_session_id = (string) ($_GET['session_id'] ?? '');
+    $checkout_session_id = (string) ($_GET['checkout'] ?? $_GET['session_id'] ?? '');
     $expected_session_id = (string) ($_SESSION['stripe_checkout_session_id'] ?? '');
     unset($_SESSION['stripe_checkout_session_id']);
     if ($checkout_session_id === '' || $expected_session_id === '' || !hash_equals($expected_session_id, $checkout_session_id)) {
@@ -1566,16 +1567,8 @@ if (isset($_GET['stripe_save_card'])) {
 
         $saved_payment_description = "$card_brand - $last4 | Exp $exp_month/$exp_year";
 
-        // Insert into client_saved_payment_methods
-        mysqli_query($mysqli, "
-            INSERT INTO client_saved_payment_methods
-            SET
-                saved_payment_provider_method = '$payment_method_id',
-                saved_payment_description = '$saved_payment_description',
-                saved_payment_client_id = $session_client_id,
-                saved_payment_provider_id = $stripe_provider_id,
-                saved_payment_created_at = NOW()
-        ");
+        // Saved once - a card saved already, entered again, stays the one saved card (functions/billing_pay.php)
+        billingStripeCardSave($stripe, $session_client_id, stripslashes($stripe_customer_id), $payment_method_details);
 
     } catch (Exception $e) {
         // Its customer went from Stripe while the card was being entered

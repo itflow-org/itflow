@@ -136,6 +136,14 @@ function ticketUrl($ticket_id, $client_id = 0) {
 function ticketLink($row, $options = []) {
     $url = escapeHtml(ticketUrl($row['ticket_id'], $row['ticket_client_id'] ?? 0));
     $reference = escapeHtml(ticketReference($row));
+    // Ticketing switched off (Admin > Settings > Modules) - named, with nothing to open
+    if (!moduleOn('ticketing')) {
+        $html = '<span class="font-monospace text-nowrap">' . $reference . '</span>';
+        if (($options['subject'] ?? true) && isset($row['ticket_subject'])) {
+            $html .= ' <span class="text-body-secondary">' . escapeHtml($row['ticket_subject']) . '</span>';
+        }
+        return $html;
+    }
     $html = '<a class="font-monospace text-nowrap" href="' . $url . '">' . $reference . '</a>';
     if (($options['subject'] ?? true) && isset($row['ticket_subject'])) {
         $html .= ' <a class="' . (ticketIsOpen($row) ? 'text-body' : 'text-body-secondary') . '" href="' . $url . '">' . escapeHtml($row['ticket_subject']) . '</a>';
@@ -190,6 +198,109 @@ function ticketSetOtherAssets($ticket_id, array $asset_ids) {
     foreach ($asset_ids as $asset_id) {
         mysqli_query($mysqli, "INSERT IGNORE INTO ticket_assets SET ticket_id = $ticket_id, asset_id = " . intval($asset_id));
     }
+}
+
+/**
+ * A ticket's (or recurring ticket's) assets from a form's one Assets field - pick one or many:
+ * assets[], with an assets_form marker, as an empty multi-select posts nothing. Only the client's
+ * own, in the order posted. The ticket keeps one as its main asset - listed first, and what fills
+ * in the person and site: asset_main (the one it had, or the window was opened for) while it is
+ * still picked, else the first. A form from before posts $main_field and additional_assets[].
+ * Returns [main asset id or 0, [the others]], or null when the form has no assets.
+ */
+function ticketAssetsPosted($client_id, $main_field = 'asset_id') {
+    if (isset($_POST['assets_form'])) {
+        $posted = array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['assets'] ?? [])))));
+        $owned = ticketClientOwnedAssetIds($posted, $client_id);
+        $ids = array_values(array_filter($posted, function ($id) use ($owned) { return in_array($id, $owned, true); }));
+        $keep = intval($_POST['asset_main'] ?? 0);
+        $main = in_array($keep, $ids, true) ? $keep : ($ids[0] ?? 0);
+        return [$main, array_values(array_diff($ids, [$main]))];
+    }
+    if (!isset($_POST[$main_field])) {
+        return null;
+    }
+    $main = ticketClientOwnedId('asset', $_POST[$main_field], $client_id);
+    return [$main, ticketClientOwnedAssetIds($_POST['additional_assets'] ?? [], $client_id, $main)];
+}
+
+/**
+ * The one Assets field of a window that edits a ticket's or recurring ticket's assets: the
+ * client's assets - its archived ones only where picked - by name, with what it has ticked. It
+ * posts assets[], the assets_form marker and its main one as asset_main, for ticketAssetsPosted().
+ */
+function ticketAssetsFieldHtml($client_id, $main_asset_id, array $other_ids) {
+    global $mysqli;
+    $client_id = intval($client_id);
+    $main_asset_id = intval($main_asset_id);
+    $picked = array_values(array_filter(array_merge([$main_asset_id], array_map('intval', $other_ids))));
+    $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_archived_at, contact_name FROM assets
+        LEFT JOIN contacts ON contact_id = asset_contact_id
+        WHERE asset_client_id = $client_id AND (asset_archived_at IS NULL OR asset_id IN (" . implode(',', array_merge([0], $picked)) . "))
+        ORDER BY asset_name ASC");
+    $options = '';
+    while ($row = mysqli_fetch_assoc($sql)) {
+        $id = intval($row['asset_id']);
+        $description = implode(' - ', array_filter([trim($row['asset_make'] . ' ' . $row['asset_model']), (string) $row['contact_name']]));
+        $options .= '<option value="' . $id . '"' . (in_array($id, $picked, true) ? ' selected' : '') . selectOptionAsset($row['asset_type'] ?? '', $description) . '>'
+            . escapeHtml($row['asset_name']) . ($row['asset_archived_at'] ? ' (archived)' : '') . '</option>';
+    }
+    return '<label class="form-label">Assets</label>'
+        . '<div class="input-group">'
+        . '<span class="input-group-text"><i class="fas fa-fw fa-desktop"></i></span>'
+        . '<select class="form-select select2" name="assets[]" data-placeholder="- Select assets -" multiple>' . $options . '</select>'
+        . '</div>'
+        . '<input type="hidden" name="assets_form" value="1">'
+        . '<input type="hidden" name="asset_main" value="' . $main_asset_id . '">';
+}
+
+/** A ticket's assets besides its main one, by name. */
+function ticketOtherAssetIds($ticket_id, $main_asset_id = 0) {
+    global $mysqli;
+    $ids = [];
+    $sql = mysqli_query($mysqli, "SELECT ticket_assets.asset_id FROM ticket_assets JOIN assets ON assets.asset_id = ticket_assets.asset_id
+        WHERE ticket_id = " . intval($ticket_id) . " AND ticket_assets.asset_id != " . intval($main_asset_id) . " ORDER BY asset_name ASC");
+    while ($row = mysqli_fetch_row($sql)) {
+        $ids[] = intval($row[0]);
+    }
+    return $ids;
+}
+
+/**
+ * Save a ticket's assets - its main one and the others - and, given what it had ([main, [others]]),
+ * note in its history which were added and taken off. Swapping which one is main notes nothing.
+ * Returns the names [added, removed].
+ */
+function ticketAssetsSave($ticket_id, $main_asset_id, array $other_ids, array $before = null) {
+    global $mysqli, $session_name;
+    $ticket_id = intval($ticket_id);
+    $main_asset_id = intval($main_asset_id);
+    mysqli_query($mysqli, "UPDATE tickets SET ticket_asset_id = $main_asset_id WHERE ticket_id = $ticket_id");
+    ticketSetOtherAssets($ticket_id, array_diff(array_map('intval', $other_ids), [$main_asset_id]));
+    if ($before === null) {
+        return [[], []];
+    }
+    $was = array_filter(array_merge([intval($before[0])], array_map('intval', $before[1])));
+    $now = array_filter(array_merge([$main_asset_id], array_map('intval', $other_ids)));
+    $names = function (array $ids) use ($mysqli) {
+        if (!$ids) {
+            return [];
+        }
+        return array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT asset_name FROM assets WHERE asset_id IN (" . implode(',', array_map('intval', $ids)) . ") ORDER BY asset_name ASC")), 0);
+    };
+    $added = $names(array_values(array_diff($now, $was)));
+    $removed = $names(array_values(array_diff($was, $now)));
+    $said = [];
+    if ($added) {
+        $said[] = 'added ' . (count($added) === 1 ? 'asset ' : 'assets ') . implode(', ', $added);
+    }
+    if ($removed) {
+        $said[] = 'removed ' . (count($removed) === 1 ? 'asset ' : 'assets ') . implode(', ', $removed);
+    }
+    if ($said) {
+        logTicketHistory($ticket_id, escapeSql(stripslashes((string) $session_name) . ' ' . implode(' and ', $said)));
+    }
+    return [$added, $removed];
 }
 
 /** An active agent's id, else 0 (unassigned). */

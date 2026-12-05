@@ -375,6 +375,25 @@ CREATE TABLE `asset_interfaces` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `asset_links`
+--
+
+DROP TABLE IF EXISTS `asset_links`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `asset_links` (
+  `asset_id` int(11) NOT NULL,
+  `linked_asset_id` int(11) NOT NULL,
+  `asset_link_created_by` int(11) NOT NULL DEFAULT 0,
+  `asset_link_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`asset_id`,`linked_asset_id`),
+  KEY `asset_links_linked` (`linked_asset_id`),
+  CONSTRAINT `asset_links_asset` FOREIGN KEY (`asset_id`) REFERENCES `assets` (`asset_id`) ON DELETE CASCADE,
+  CONSTRAINT `asset_links_linked_asset` FOREIGN KEY (`linked_asset_id`) REFERENCES `assets` (`asset_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `asset_notes`
 --
 
@@ -4345,6 +4364,11 @@ CREATE TABLE `settings` (
   `config_log_forward_tls_verify` tinyint(1) NOT NULL DEFAULT 1,
   `config_ticket_pictures_ticket_id` int(11) NOT NULL DEFAULT 0,
   `config_ticket_pictures_reply_id` int(11) NOT NULL DEFAULT 0,
+  `config_warranty_dell_client_id` varchar(200) DEFAULT NULL,
+  `config_warranty_dell_client_secret` text DEFAULT NULL,
+  `config_warranty_hp_client_id` varchar(200) DEFAULT NULL,
+  `config_warranty_hp_client_secret` text DEFAULT NULL,
+  `config_warranty_lenovo` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`company_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;

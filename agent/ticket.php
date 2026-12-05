@@ -21,10 +21,17 @@ require_once "../libs/htmlpurifier/HTMLPurifier.standalone.php";
 
 $purifier_config = HTMLPurifier_Config::createDefault();
 $purifier_config->set('Cache.DefinitionImpl', null); // Disable cache by setting a non-existent directory or an invalid one
-$purifier_config->set('URI.AllowedSchemes', ['data' => true, 'src' => true, 'http' => true, 'https' => true]);
+$purifier_config->set('URI.AllowedSchemes', purifierUriSchemes());
 // Classes our scripts act on (ajax-modal fetches a page and runs it) never come from stored HTML
 $purifier_config->set('Attr.ForbiddenClasses', ['ajax-modal']);
 $purifier = new HTMLPurifier($purifier_config);
+
+// No ticket asked for: as for one that isn't there - the page's scripts below need a ticket
+if (!isset($_GET['ticket_id'])) {
+    echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='tickets.php'><i class='fas fa-fw fa-arrow-left'></i> Go Back</a></center>";
+    require_once "../includes/footer.php";
+    exit;
+}
 
 if (isset($_GET['ticket_id'])) {
     $ticket_id = intval($_GET['ticket_id']);
@@ -56,6 +63,8 @@ if (isset($_GET['ticket_id'])) {
     } else {
 
         $ticket = mysqli_fetch_assoc($sql);
+        // A case with one of our vendors, to an agent the Vendors permission keeps out - its name only
+        $ticket = $ticket ? vendorRedact($ticket, $ticket['ticket_vendor_id']) : $ticket;
 
         // Seen - no longer in bold on this agent's tickets list (functions/ticket_read.php)
         ticketMarkRead($ticket_id, $session_user_id);
@@ -316,11 +325,12 @@ if (isset($_GET['ticket_id'])) {
         $sql_ticket_ccs = mysqli_query($mysqli, "SELECT ticket_cc_email, ticket_cc_id FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id ORDER BY ticket_cc_email DESC");
         $cc_count = mysqli_num_rows($sql_ticket_ccs);
 
-        // Get Additional Assets
+        // Its assets besides its main one, by name
         $sql_additional_assets = mysqli_query($mysqli, "SELECT assets.asset_id, asset_name, asset_type FROM assets, ticket_assets
             WHERE assets.asset_id = ticket_assets.asset_id
             AND ticket_id = $ticket_id
-            AND assets.asset_id != $asset_id"
+            AND assets.asset_id != $asset_id
+            ORDER BY asset_name ASC"
         );
 
         // Get Tasks
@@ -1883,9 +1893,13 @@ if (isset($_GET['ticket_id'])) {
                 -->
                 <?php
                 $can_link = $can_edit_ticket && !$ticket_is_closed;
+                // Its assets and services are IT documentation - not shown while that is switched off (Admin > Settings > Modules)
+                $ticket_itdoc = moduleOn('itdoc');
+                // Its main asset first, then the others - all one list, each can be taken off
+                $ticket_asset_shown = $ticket_itdoc && ($asset_id || mysqli_num_rows($sql_additional_assets));
                 // The services it is about - raised for them, or through its assets
-                $ticket_services = $client_id ? ticketServices($ticket_id) : [];
-                $has_links = $asset_id || $vendor_id || $project_id || $cc_count || $ticket_services;
+                $ticket_services = $client_id && $ticket_itdoc ? ticketServices($ticket_id) : [];
+                $has_links = $ticket_asset_shown || $vendor_id || $project_id || $cc_count || $ticket_services;
                 if ($has_links || $can_link) { ?>
                     <div class="card mb-3">
                         <div class="card-header px-3 py-2">
@@ -1898,16 +1912,18 @@ if (isset($_GET['ticket_id'])) {
                                         </button>
                                         <div class="dropdown-menu">
                                             <?php if ($client_id) { ?>
+                                                <?php if ($ticket_itdoc) { ?>
                                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_edit_asset.php?id=<?= $ticket_id ?>">
-                                                    <i class="fas fa-fw fa-desktop me-2"></i><?= $asset_id ? 'Change assets' : 'Add asset' ?>
+                                                    <i class="fas fa-fw fa-desktop me-2"></i><?= $ticket_asset_shown ? 'Change assets' : 'Add assets' ?>
                                                 </a>
+                                                <?php } ?>
                                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_edit_vendor.php?ticket_id=<?= $ticket_id ?>">
                                                     <i class="fas fa-fw fa-building me-2"></i><?= $vendor_id ? 'Change vendor' : 'Add vendor' ?>
                                                 </a>
                                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_edit_project.php?id=<?= $ticket_id ?>">
                                                     <i class="fas fa-fw fa-project-diagram me-2"></i><?= $project_id ? 'Change project' : 'Add to a project' ?>
                                                 </a>
-                                                <?= linkPickerButton('ticket', $ticket_id, 'service', 'Link a service', 'dropdown-item', 'fas fa-fw fa-stream me-2') ?>
+                                                <?php if ($ticket_itdoc) { ?><?= linkPickerButton('ticket', $ticket_id, 'service', 'Link a service', 'dropdown-item', 'fas fa-fw fa-stream me-2') ?><?php } ?>
                                                 <div class="dropdown-divider"></div>
                                             <?php } ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add_cc.php?ticket_id=<?= $ticket_id ?>">
@@ -1924,16 +1940,23 @@ if (isset($_GET['ticket_id'])) {
                         <div class="card-body p-3">
 
                             <?php if (!$has_links) { ?>
-                                <div class="text-body-secondary small">Nothing linked yet. Use <i class="fas fa-fw fa-plus"></i> to add an asset, vendor, project, service or CC.</div>
+                                <div class="text-body-secondary small">Nothing linked yet. Use <i class="fas fa-fw fa-plus"></i> to add <?= $ticket_itdoc ? 'an asset, vendor, project, service or CC' : 'a vendor, project or CC' ?>.</div>
                             <?php } ?>
 
-                            <?php if ($asset_id) { ?>
+                            <?php if ($ticket_asset_shown) { ?>
                                 <div class="ticket-link-heading">Assets</div>
-                                <div class="mt-1 text-truncate">
-                                    <a class="ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/asset/asset.php?<?= $client_url ?>&id=<?= $asset_id ?>" title="<?= $asset_name ?>">
-                                        <i class="fas fa-fw fa-<?= $asset_icon ?> text-secondary me-2"></i><?= $asset_name ?>
-                                    </a>
-                                </div>
+                                <?php if ($asset_id) { ?>
+                                    <div class="mt-1 d-flex align-items-center">
+                                        <a class="ajax-modal text-truncate flex-grow-1" href="#" data-modal-size="lg" data-modal-url="modals/asset/asset.php?<?= $client_url ?>&id=<?= $asset_id ?>" title="<?= $asset_name ?>">
+                                            <i class="fas fa-fw fa-<?= $asset_icon ?> text-secondary me-2"></i><?= $asset_name ?>
+                                        </a>
+                                        <?php if ($can_link) { ?>
+                                            <a class="confirm-link ms-2" href="post.php?remove_ticket_asset=<?= $asset_id ?>&ticket_id=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Remove from this ticket">
+                                                <i class="fas fa-fw fa-times text-secondary"></i>
+                                            </a>
+                                        <?php } ?>
+                                    </div>
+                                <?php } ?>
                                 <?php while ($additional_asset_row = mysqli_fetch_assoc($sql_additional_assets)) {
                                     $additional_asset_id = intval($additional_asset_row['asset_id']);
                                     $additional_asset_name = escapeHtml($additional_asset_row['asset_name']);
@@ -1944,7 +1967,7 @@ if (isset($_GET['ticket_id'])) {
                                             <i class="fas fa-fw fa-<?= $additional_asset_icon ?> text-secondary me-2"></i><?= $additional_asset_name ?>
                                         </a>
                                         <?php if ($can_link) { ?>
-                                            <a class="confirm-link ms-2" href="post.php?delete_ticket_additional_asset=<?= $additional_asset_id ?>&ticket_id=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Remove from this ticket">
+                                            <a class="confirm-link ms-2" href="post.php?remove_ticket_asset=<?= $additional_asset_id ?>&ticket_id=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Remove from this ticket">
                                                 <i class="fas fa-fw fa-times text-secondary"></i>
                                             </a>
                                         <?php } ?>
@@ -1960,7 +1983,7 @@ if (isset($_GET['ticket_id'])) {
                                 $vendor_website_url = vendorWebsiteUrl($ticket['vendor_website']);
                                 $vendor_when = escapeHtml(implode(' · ', array_filter([$ticket['vendor_hours'], $ticket['vendor_sla']])));
                                 ?>
-                                <div class="ticket-link-heading <?= $asset_id ? 'mt-3 pt-2 border-top' : '' ?>">Vendor</div>
+                                <div class="ticket-link-heading <?= $ticket_asset_shown ? 'mt-3 pt-2 border-top' : '' ?>">Vendor</div>
                                 <div class="mt-1 d-flex min-w-0">
                                     <?= vendorLink($vendor_id, $ticket['vendor_name'], ['archived' => !empty($ticket['vendor_archived_at'])]) ?>
                                 </div>
@@ -1994,7 +2017,7 @@ if (isset($_GET['ticket_id'])) {
                             <?php } ?>
 
                             <?php if ($project_id) { ?>
-                                <div class="ticket-link-heading <?= ($asset_id || $vendor_id) ? 'mt-3 pt-2 border-top' : '' ?>">Project</div>
+                                <div class="ticket-link-heading <?= ($ticket_asset_shown || $vendor_id) ? 'mt-3 pt-2 border-top' : '' ?>">Project</div>
                                 <div class="mt-1 d-flex align-items-center gap-1 min-w-0">
                                     <a class="text-truncate" href="<?= $project_url ?>" title="<?= $project_name ?>"><i class="fas fa-fw fa-project-diagram text-secondary me-2"></i><?= $project_name ?></a>
                                     <a class="ajax-modal ms-auto text-body-secondary" href="#" data-modal-size="lg" data-modal-url="modals/project/project.php?id=<?= $project_id ?>" title="Quick look"><i class="fas fa-fw fa-eye"></i></a>
@@ -2008,7 +2031,7 @@ if (isset($_GET['ticket_id'])) {
                             <?php } ?>
 
                             <?php if ($ticket_services) { ?>
-                                <div class="ticket-link-heading <?= ($asset_id || $vendor_id || $project_id) ? 'mt-3 pt-2 border-top' : '' ?>">Services</div>
+                                <div class="ticket-link-heading <?= ($ticket_asset_shown || $vendor_id || $project_id) ? 'mt-3 pt-2 border-top' : '' ?>">Services</div>
                                 <?php foreach ($ticket_services as $ticket_service) {
                                     $ticket_service_id = intval($ticket_service['service_id']); ?>
                                     <div class="mt-1 d-flex align-items-center gap-1 min-w-0">
@@ -2026,7 +2049,7 @@ if (isset($_GET['ticket_id'])) {
                             <?php } ?>
 
                             <?php if ($cc_count) { ?>
-                                <div class="ticket-link-heading <?= ($asset_id || $vendor_id || $project_id || $ticket_services) ? 'mt-3 pt-2 border-top' : '' ?>">
+                                <div class="ticket-link-heading <?= ($ticket_asset_shown || $vendor_id || $project_id || $ticket_services) ? 'mt-3 pt-2 border-top' : '' ?>">
                                     CC <span class="text-body-secondary text-lowercase fw-normal">&middot; copied in on its emails</span>
                                 </div>
                                 <?php while ($cc_row = mysqli_fetch_assoc($sql_ticket_ccs)) {

@@ -29,8 +29,9 @@ if (isset($_GET['client_id'])) {
     $client_query = "AND vendor_client_id > 0";
     $client_url = "view=clients&";
 } else {
-    // Ours
+    // Ours - the Vendors permission's
     require_once "includes/inc_all.php";
+    vendorEnforce(0, 1);
     $view = 'ours';
     $client_query = "AND vendor_client_id = 0";
     $client_url = '';
@@ -120,7 +121,7 @@ $missing_templates = $view === 'client' && !$archived ? vendorTemplatesMissingFo
     <div class="card-header bg-dark py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-building me-2"></i><?= $view === 'clients' ? 'Client Vendors' : 'Vendors' ?></h3>
         <div class="card-tools d-flex align-items-center gap-2">
-            <?php if ($view !== 'client' && lookupUserPermission('module_client') >= 1) { ?>
+            <?php if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCan(0, 1)) { ?>
                 <!-- Ours, or every client's -->
                 <nav class="nav nav-pills itflow-vendor-scope d-none d-md-flex">
                     <a class="nav-link py-1 <?= $view === 'ours' ? 'active' : 'text-light' ?>" href="vendors.php">Ours</a>
@@ -220,7 +221,7 @@ $missing_templates = $view === 'client' && !$archived ? vendorTemplatesMissingFo
                 </div>
                 <div class="<?= $view === 'clients' ? 'col-lg-2' : 'col-lg-5' ?> col-md-6">
                     <div class="d-flex justify-content-end gap-2">
-                        <?php if ($view !== 'client' && lookupUserPermission('module_client') >= 1) { ?>
+                        <?php if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCan(0, 1)) { ?>
                             <nav class="nav nav-pills d-md-none me-auto">
                                 <a class="nav-link py-1 <?= $view === 'ours' ? 'active' : '' ?>" href="vendors.php">Ours</a>
                                 <a class="nav-link py-1 <?= $view === 'clients' ? 'active' : '' ?>" href="vendors.php?view=clients">Clients'</a>

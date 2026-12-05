@@ -17,12 +17,16 @@ $order = "ASC";
 
 require_once "includes/inc_all_admin.php";
 
+// The kinds of the parts of ITFlow switched on (Admin > Settings > Modules)
 $kinds = [];
-foreach (tagKinds() as $kind_type => $kind_entity) {
+foreach (tagKindsOn() as $kind_type => $kind_entity) {
     $kinds[$kind_type] = tagEntity($kind_entity);
 }
 $type = intval($_GET['type'] ?? 1);
 $type = isset($kinds[$type]) ? $type : 1;
+// The sort and page links keep the kind shown, not one asked for that isn't there (includes/filter_header.php built the sort ones)
+$_GET['type'] = $type;
+$url_query_strings_sort = http_build_query(['type' => $type] + array_diff_key($_GET, ['sort' => 1, 'order' => 1]));
 $kind = $kinds[$type];
 // ?archived=1 is how older links asked for the archived ones
 $show_archived = ($_GET['show'] ?? '') === 'archived' || !empty($_GET['archived']);

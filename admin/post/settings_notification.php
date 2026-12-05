@@ -21,7 +21,10 @@ if (isset($_POST['edit_notification_settings'])) {
     $weekly_columns = weeklySummaryReady() ? ['config_weekly_summary', 'config_weekly_summary_day', 'config_weekly_summary_to'] : [];
     $before = settingsCurrent(array_merge(['config_enable_alert_domain_expire', 'config_ticket_client_general_notifications', 'config_recurring_auto_send_invoice'], $team_columns, $sms_columns, $weekly_columns));
 
-    $after = ['config_enable_alert_domain_expire' => empty($_POST['config_enable_alert_domain_expire']) ? 0 : 1];
+    $after = [];
+    if ($config_module_enable_itdoc) {
+        $after['config_enable_alert_domain_expire'] = empty($_POST['config_enable_alert_domain_expire']) ? 0 : 1;
+    }
     if ($config_module_enable_ticketing) {
         $after['config_ticket_client_general_notifications'] = empty($_POST['config_ticket_client_general_notifications']) ? 0 : 1;
     }

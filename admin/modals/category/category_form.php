@@ -49,7 +49,7 @@ $c_max = $c_config['max'] ?? 200;
                 <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
                 <select class="form-select select2" name="type" required>
                     <option value="">- Select a type -</option>
-                    <?php foreach (categoryKinds() as $kind_key => $kind_config) { ?>
+                    <?php foreach (categoryKindsOn() as $kind_key => $kind_config) { ?>
                         <option value="<?= escapeHtml($kind_key) ?>"><?= escapeHtml(ucfirst($kind_config['many'])) ?></option>
                     <?php } ?>
                 </select>

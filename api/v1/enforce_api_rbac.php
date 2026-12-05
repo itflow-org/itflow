@@ -257,6 +257,26 @@ $resource_operation_level = [
     'ticket_ccs' => ['delete.php' => 2],
 ];
 
+// The part of ITFlow a resource belongs to - switched off in Admin > Settings > Modules, its calls are refused
+// as its pages are. Trips, calendar events and Knowledge Base articles check their own (moduleOn()) in their files.
+$resource_feature = [
+    'assets' => 'itdoc', 'asset_interfaces' => 'itdoc', 'asset_notes' => 'itdoc', 'certificates' => 'itdoc', 'credentials' => 'itdoc',
+    'documents' => 'itdoc', 'domains' => 'itdoc', 'files' => 'itdoc', 'folders' => 'itdoc', 'networks' => 'itdoc', 'network_ips' => 'itdoc',
+    'racks' => 'itdoc', 'rack_units' => 'itdoc', 'services' => 'itdoc', 'software' => 'itdoc', 'software_keys' => 'itdoc',
+    'tickets' => 'ticketing', 'ticket_replies' => 'ticketing', 'ticket_ccs' => 'ticketing', 'projects' => 'ticketing', 'tasks' => 'ticketing',
+    'task_approvals' => 'ticketing', 'recurring_tickets' => 'ticketing',
+    'invoices' => 'accounting', 'invoice_items' => 'accounting', 'recurring_invoices' => 'accounting', 'recurring_invoice_items' => 'accounting',
+    'quotes' => 'accounting', 'quote_items' => 'accounting', 'products' => 'accounting', 'contracts' => 'accounting', 'contract_hours' => 'accounting',
+    'taxes' => 'accounting', 'expenses' => 'accounting', 'recurring_expenses' => 'accounting', 'payments' => 'accounting', 'revenues' => 'accounting',
+    'accounts' => 'bookkeeping', 'transfers' => 'bookkeeping',
+    'portal_invites' => 'portal',
+];
+// The switches themselves - an endpoint loads the settings, if at all, after this runs
+moduleSwitchesLoad();
+if (isset($resource_feature[$resource]) && !moduleOn($resource_feature[$resource])) {
+    apiDeny(moduleOffText($resource_feature[$resource]));
+}
+
 $required_level = $resource_operation_level[$resource][$operation_file] ?? $operation_level[$operation_file] ?? 2;
 if ($resource_module[$resource] !== '' && lookupUserPermission($resource_module[$resource]) < $required_level) {
     apiDeny(apiPermissionText($resource_module[$resource], $required_level));

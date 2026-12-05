@@ -215,11 +215,24 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
             unset($vendor_tabs['logins']);
         }
     }
+    // The parts of ITFlow switched off (Admin > Settings > Modules) - their tabs and New items go
+    $vendor_itdoc = moduleOn('itdoc');
+    $vendor_ticketing = moduleOn('ticketing');
+    $vendor_accounting = moduleOn('accounting');
+    if (!$vendor_itdoc) {
+        unset($vendor_tabs['licenses'], $vendor_tabs['assets'], $vendor_tabs['domains'], $vendor_tabs['services'], $vendor_tabs['logins'], $vendor_tabs['documents'], $vendor_tabs['files']);
+    }
+    if (!$vendor_ticketing) {
+        unset($vendor_tabs['cases']);
+    }
+    if (!$vendor_accounting) {
+        unset($vendor_tabs['expenses'], $vendor_tabs['recurring'], $vendor_tabs['products']);
+    }
     $unlink_url = function ($to, $other_id) use ($vendor_id) {
         return "post.php?unlink_item&from=vendor&id=$vendor_id&to=$to&other=" . intval($other_id) . "&csrf_token=" . $_SESSION['csrf_token'];
     };
     $new_case_url = "modals/ticket/ticket_add.php?client_id=$client_id&vendor_id=$vendor_id";
-    $can_new = !$vendor_archived_at && (($is_ours && $can_financial_edit) || (!$is_ours && ($can_support_edit || $can_credentials_edit)));
+    $can_new = !$vendor_archived_at && (($is_ours && $can_financial_edit && $vendor_accounting) || (!$is_ours && ($vendor_itdoc || $vendor_ticketing) && ($can_support_edit || ($can_credentials_edit && $vendor_itdoc))));
 
     ?>
 
@@ -292,10 +305,12 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                                     <i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Recurring Expense
                                 </a>
                             <?php } else { ?>
-                                <?php if ($can_support_edit) { ?>
+                                <?php if ($can_support_edit && $vendor_ticketing) { ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $new_case_url ?>">
                                         <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Case with Them
                                     </a>
+                                <?php } ?>
+                                <?php if ($can_support_edit && $vendor_itdoc) { ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/software/software_add.php?client_id=<?= $client_id ?>&vendor_id=<?= $vendor_id ?>">
                                         <i class="fas fa-fw fa-cube text-secondary me-2"></i>License from Them
                                     </a>
@@ -303,12 +318,12 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                                         <i class="fas fa-fw fa-desktop text-secondary me-2"></i>Asset Bought from Them
                                     </a>
                                 <?php } ?>
-                                <?php if ($can_credentials_edit) { ?>
+                                <?php if ($can_credentials_edit && $vendor_itdoc) { ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/credential/credential_add.php?client_id=<?= $client_id ?>&vendor_id=<?= $vendor_id ?>">
                                         <i class="fas fa-fw fa-key text-secondary me-2"></i>Portal Login
                                     </a>
                                 <?php } ?>
-                                <?php if ($can_support_edit) { ?>
+                                <?php if ($can_support_edit && $vendor_itdoc) { ?>
                                     <div class="dropdown-divider"></div>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="xl" data-modal-url="modals/document/document_add.php?client_id=<?= $client_id ?>&vendor_id=<?= $vendor_id ?>">
                                         <i class="fas fa-fw fa-file-alt text-secondary me-2"></i>Document

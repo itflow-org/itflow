@@ -7,13 +7,14 @@ require_once '../../../includes/modal_header.php';
  * due, the status it starts in, the work booked, its tags and billing
  * (Planning), what it is related to, and its tasks. Opened from a client,
  * contact, asset, site, vendor, project or service, it starts with that
- * filled in; picking an asset fills in the person it is assigned to and its
- * site. When the person or the asset already has open tickets, they show
+ * filled in. Assets is one field for one or many; the first asset picked fills
+ * in the person it is assigned to and its site. When the person or the asset
+ * already has open tickets, they show
  * under the contact - so a second ticket for the same problem gets noticed
  * before it is raised.
  *
  * Copy of a ticket (copy_ticket_id - its More actions > Copy as a new ticket): it starts with
- * that ticket's subject, details, priority, category, billing, contact, asset, site, vendor and
+ * that ticket's subject, details, priority, category, billing, contact, assets, site, vendor and
  * tasks, for the same client - which can be changed, and its lists follow.
  */
 
@@ -24,8 +25,10 @@ $contact_id = intval($_GET['contact_id'] ?? 0);
 // From a drag over empty time on Dispatch: that agent, booked for that time on the viewer's own
 // clock, for that long - and back to Dispatch once it is saved
 $prefill_assigned_to = isset($_GET['assigned_to']) && preg_match('/^\d+$/', (string) $_GET['assigned_to']) ? intval($_GET['assigned_to']) : intval($session_user_id);
-$prefill_schedule = preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', (string) ($_GET['schedule'] ?? '')) ? (string) $_GET['schedule'] : '';
-$prefill_schedule_minutes = $prefill_schedule !== '' ? ticketScheduleMinutesValue($_GET['schedule_minutes'] ?? 0) : CALENDAR_TICKET_MINUTES;
+// (book_at and book_minutes - a web application firewall takes a name starting sched... for the Unix command)
+$prefill_book_at = (string) ($_GET['book_at'] ?? $_GET['schedule'] ?? '');
+$prefill_schedule = preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $prefill_book_at) ? $prefill_book_at : '';
+$prefill_schedule_minutes = $prefill_schedule !== '' ? ticketScheduleMinutesValue($_GET['book_minutes'] ?? $_GET['schedule_minutes'] ?? 0) : CALENDAR_TICKET_MINUTES;
 $return_to = ($_GET['return_to'] ?? '') === 'dispatch' ? 'dispatch' : '';
 $project_id = intval($_GET['project_id'] ?? 0);
 $asset_id = intval($_GET['asset_id'] ?? 0);
@@ -63,6 +66,7 @@ $prefill_priority = 'Medium';
 $prefill_category_id = 0;
 $prefill_billable = intval($config_ticket_default_billable) === 1;
 $existing_tasks = [];
+$copy_other_asset_ids = [];
 if ($copy) {
     $prefill_subject = (string) $copy['ticket_subject'];
     $prefill_details_html = (string) $copy['ticket_details'];
@@ -75,6 +79,7 @@ if ($copy) {
     if ($client_id === intval($copy['ticket_client_id']) || $copy_client_id) {
         $contact_id = $contact_id ?: intval($copy['ticket_contact_id']);
         $asset_id = $asset_id ?: intval($copy['ticket_asset_id']);
+        $copy_other_asset_ids = ticketOtherAssetIds($copy['ticket_id'], $asset_id);
         $location_id = $location_id ?: intval($copy['ticket_location_id']);
         $vendor_id = $vendor_id ?: intval($copy['ticket_vendor_id']);
     }
@@ -319,8 +324,8 @@ ob_start();
                     <label class="form-label">Schedule</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
-                        <input type="datetime-local" class="form-control" name="schedule" min="<?= date('Y-m-d\TH:i') ?>" value="<?= escapeHtml($prefill_schedule) ?>" aria-label="Date and time of the work">
-                        <select class="form-select select2 flex-grow-0 w-auto" name="schedule_minutes" aria-label="How long">
+                        <input type="datetime-local" class="form-control" name="book_at" min="<?= date('Y-m-d\TH:i') ?>" value="<?= escapeHtml($prefill_schedule) ?>" aria-label="Date and time of the work">
+                        <select class="form-select select2 flex-grow-0 w-auto" name="book_minutes" aria-label="How long">
                             <?php foreach (ticketScheduleLengths($prefill_schedule_minutes) as $minutes => $label) { ?>
                                 <option value="<?= intval($minutes) ?>" <?= intval($minutes) === $prefill_schedule_minutes ? 'selected' : '' ?>><?= escapeHtml($label) ?></option>
                             <?php } ?>
@@ -366,21 +371,14 @@ ob_start();
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">Asset</label>
+                    <label class="form-label">Assets</label>
                     <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-desktop"></i></span>
-                        <select class="form-select select2" name="asset_id" id="assetSelect" data-selected="<?= $asset_id ?>">
+                        <select class="form-select select2" name="assets[]" id="assetSelect" data-selected="<?= implode(',', array_merge(array_filter([$asset_id]), $copy_other_asset_ids)) ?>" data-placeholder="- Select assets -" multiple>
                         </select>
                     </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Other assets</label>
-                    <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-desktop"></i></span>
-                        <select class="form-select select2" name="additional_assets[]" id="additionalAssetsSelect" data-placeholder="- Select additional assets -" multiple>
-                        </select>
-                    </div>
+                    <input type="hidden" name="assets_form" value="1">
+                    <input type="hidden" name="asset_main" id="assetMain" value="<?= $asset_id ?>">
                 </div>
 
                 <div class="mb-3">

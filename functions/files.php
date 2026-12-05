@@ -493,7 +493,8 @@ function fileTypeInfo($extension) {
         ['media', ['mp4', 'mov', 'av1', 'avi', 'mkv', 'webm', 'wmv'], 'file-video', 'Video'],
         ['media', ['mp3', 'wav', 'ogg', 'flac', 'm4a'], 'file-audio', 'Audio'],
         ['archive', ['zip', 'tar', 'gz', 'tgz', '7z', 'rar'], 'file-archive', 'Archive'],
-        ['text', ['txt', 'md', 'log'], 'file-alt', 'Text'],
+        ['text', ['md', 'markdown'], 'file-alt', 'Markdown'],
+        ['text', ['txt', 'log'], 'file-alt', 'Text'],
         ['text', ['msg', 'eml'], 'envelope', 'Email'],
         ['code', ['json', 'cfg', 'conf', 'ini', 'xml', 'yaml', 'yml', 'ovpn', 'ps1', 'bat', 'sh', 'unf', 'unifi', 'stk', 'swb'], 'file-code', 'Config / script'],
         ['drawing', ['vsdx', 'drawio'], 'project-diagram', 'Diagram'],
@@ -602,7 +603,7 @@ function folderOptionsHtml($client_id, $selected = 0, $exclude = 0) {
 /** The kinds of file a client's Files take - by extension. Upload Files and the API's files/create both check against it. */
 function fileUploadExtensions() {
     return [
-        'jpg', 'jpeg', 'gif', 'png', 'webp', 'pdf', 'txt', 'md', 'doc', 'docx',
+        'jpg', 'jpeg', 'gif', 'png', 'webp', 'pdf', 'txt', 'md', 'markdown', 'doc', 'docx',
         'odt', 'csv', 'xls', 'xlsx', 'ods', 'pptx', 'odp', 'zip', 'tar', 'gz',
         'msg', 'json', 'wav', 'mp3', 'ogg', 'mov', 'mp4', 'av1', 'ovpn',
         'cfg', 'ps1', 'vsdx', 'drawio', 'pfx', 'pages', 'numbers', 'unf', 'unifi',
@@ -630,11 +631,12 @@ function folderDisplayName($folder_id) {
 /**
  * For an uploaded folder (Upload > Choose a folder): the folder a file goes in, given the path it
  * had on the computer under the folder it was uploaded into - "Network/Configs/router.cfg" puts
- * it in Network, then Configs, made as needed. $made counts the folders made, and $cache keeps
- * what was found for the rest of the upload. Names are tidied; "." and ".." and empty ones are
- * left out, and only the first ten levels are kept.
+ * it in Network, then Configs, made as needed. $made counts the folders made, $made_ids gets their
+ * IDs, and $cache keeps what was found for the rest of the upload. Names are tidied - the ID a
+ * Notion export adds to a folder's name is taken off; "." and ".." and empty ones are left out,
+ * and only the first ten levels are kept.
  */
-function folderForUploadPath($client_id, $parent_id, $relative_path, array &$cache, &$made) {
+function folderForUploadPath($client_id, $parent_id, $relative_path, array &$cache, &$made, &$made_ids = null) {
     global $mysqli, $session_name;
     $client_id = intval($client_id);
     $folder_id = intval($parent_id);
@@ -642,7 +644,7 @@ function folderForUploadPath($client_id, $parent_id, $relative_path, array &$cac
     array_pop($parts); // the file's own name
     $depth = 0;
     foreach ($parts as $part) {
-        $name = trim(preg_replace('/[\x00-\x1F\x7F]/u', '', $part) ?? '');
+        $name = markdownNotionName(preg_replace('/[\x00-\x1F\x7F]/u', '', $part) ?? '');
         if ($name === '' || $name === '.' || $name === '..' || ++$depth > 10) {
             continue;
         }
@@ -657,6 +659,9 @@ function folderForUploadPath($client_id, $parent_id, $relative_path, array &$cac
                 mysqli_query($mysqli, "INSERT INTO folders SET folder_name = '$name_sql', parent_folder = $folder_id, folder_location = 0, folder_client_id = $client_id");
                 $cache[$key] = mysqli_insert_id($mysqli);
                 $made++;
+                if (is_array($made_ids)) {
+                    $made_ids[] = $cache[$key];
+                }
                 logAudit("Folder", "Create", "$session_name created folder $name_sql uploading a folder", $client_id, $cache[$key]);
             }
         }
@@ -895,7 +900,7 @@ function documentHtmlPurify($html) {
         require_once __DIR__ . '/../libs/htmlpurifier/HTMLPurifier.standalone.php';
         $config = HTMLPurifier_Config::createDefault();
         $config->set('Cache.DefinitionImpl', null);
-        $config->set('URI.AllowedSchemes', ['data' => true, 'src' => true, 'http' => true, 'https' => true]);
+        $config->set('URI.AllowedSchemes', purifierUriSchemes());
         // Classes our scripts act on (ajax-modal fetches a page and runs it) never come from stored HTML
         $config->set('Attr.ForbiddenClasses', ['ajax-modal']);
         $purifier = new HTMLPurifier($config);

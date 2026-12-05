@@ -120,6 +120,8 @@ if (mysqli_num_rows($sql) == 0) {
 
     $can_edit = lookupUserPermission('module_support') >= 2;
     $can_delete = lookupUserPermission('module_support') >= 3;
+    // The assets it's linked to - a part on it, or what it sits on (functions/asset_link.php)
+    $asset_linked = assetLinked($asset_id);
     $can_credentials = lookupUserPermission('module_credential') >= 1;
     $can_credentials_edit = lookupUserPermission('module_credential') >= 2;
 
@@ -251,6 +253,11 @@ if (mysqli_num_rows($sql) == 0) {
     if (!$can_credentials) {
         unset($asset_tabs['credentials']);
     }
+    // Ticketing switched off (Admin > Settings > Modules) - its tabs and New items go
+    $asset_ticketing = moduleOn('ticketing');
+    if (!$asset_ticketing) {
+        unset($asset_tabs['tickets'], $asset_tabs['recurring']);
+    }
 
     ?>
 
@@ -339,12 +346,14 @@ if (mysqli_num_rows($sql) == 0) {
                     <div class="dropdown">
                         <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-plus me-2"></i>New</button>
                         <div class="dropdown-menu dropdown-menu-end">
+                            <?php if ($asset_ticketing) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add.php?<?= $client_url ?>&asset_id=<?= $asset_id ?>" data-modal-size="lg">
                                 <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Ticket
                             </a>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/recurring_ticket/recurring_ticket_add.php?<?= $client_url ?>&asset_id=<?= $asset_id ?>" data-modal-size="lg">
                                 <i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Recurring Ticket
                             </a>
+                            <?php } ?>
                             <?php if ($can_credentials_edit) { ?>
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/credential/credential_add.php?<?= $client_url ?>asset_id=<?= $asset_id ?>">
                                     <i class="fas fa-fw fa-key text-secondary me-2"></i>Credential
@@ -493,7 +502,7 @@ if (mysqli_num_rows($sql) == 0) {
                                 <ul class="list-unstyled small mt-3 mb-0" data-rmm-alerts="<?= count($rmm_alerts) ?>">
                                     <?php foreach ($rmm_alerts as $rmm_alert) { ?>
                                         <li class="text-<?= ['error' => 'danger', 'warning' => 'warning'][$rmm_alert['rmm_alert_severity']] ?? 'secondary' ?>-emphasis">
-                                            <i class="fas fa-fw fa-bell me-1"></i><a class="fw-semibold" href="<?= escapeHtml(ticketUrl($rmm_alert['ticket_id'], $rmm_alert['ticket_client_id'])) ?>"><?= escapeHtml($rmm_alert['ticket_prefix'] . $rmm_alert['ticket_number']) ?></a>
+                                            <i class="fas fa-fw fa-bell me-1"></i><?php if ($asset_ticketing) { ?><a class="fw-semibold" href="<?= escapeHtml(ticketUrl($rmm_alert['ticket_id'], $rmm_alert['ticket_client_id'])) ?>"><?= escapeHtml($rmm_alert['ticket_prefix'] . $rmm_alert['ticket_number']) ?></a><?php } else { ?><span class="fw-semibold"><?= escapeHtml($rmm_alert['ticket_prefix'] . $rmm_alert['ticket_number']) ?></span><?php } ?>
                                             <?= escapeHtml(mb_strimwidth((string) $rmm_alert['rmm_alert_message'], 0, 120, '...')) ?>
                                         </li>
                                     <?php } ?>
@@ -797,6 +806,23 @@ if (mysqli_num_rows($sql) == 0) {
                 </div>
             <?php } ?>
 
+            <?php if (assetLinksReady() && ($asset_linked || ($can_edit && !$asset_archived_at))) { ?>
+                <!-- Linked assets - a printer and the knife unit on it; each shows the other -->
+                <div class="card mb-3">
+                    <div class="card-header d-flex align-items-center gap-2">
+                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-link text-secondary me-2"></i>Linked assets<?php if ($asset_linked) { ?> <span class="text-body-secondary fw-normal">(<?= count($asset_linked) ?>)</span><?php } ?></h3>
+                        <?php if ($can_edit && !$asset_archived_at) { ?>
+                            <?= linkPickerButton('asset', $asset_id, 'asset', 'Link', 'btn btn-sm btn-outline-secondary', 'fas fa-link me-2', 'Link it to another of this client\'s assets') ?>
+                        <?php } ?>
+                    </div>
+                    <?php if ($asset_linked) { ?>
+                        <?= assetLinkedListHtml($asset_row, $asset_linked, $can_edit && !$asset_archived_at) ?>
+                    <?php } else { ?>
+                        <div class="card-body small text-body-secondary">An asset that goes with this one - a part on it, or what it's fitted to. Each shows the other, and swaps go in both histories.</div>
+                    <?php } ?>
+                </div>
+            <?php } ?>
+
             <div class="card mb-3">
                 <div class="card-header">
                     <h3 class="card-title mb-0"><i class="fas fa-fw fa-pen text-secondary me-2"></i>Quick notes</h3>
@@ -1079,6 +1105,7 @@ if (mysqli_num_rows($sql) == 0) {
                     </div>
                     <?php } ?>
 
+                    <?php if (isset($asset_tabs['tickets'])) { ?>
                     <!-- Tickets -->
                     <div class="tab-pane fade" id="asset-pane-tickets" role="tabpanel">
                         <div class="itflow-asset-pane-bar">
@@ -1095,7 +1122,9 @@ if (mysqli_num_rows($sql) == 0) {
                             <div class="itflow-asset-empty">No tickets have mentioned this asset.</div>
                         <?php } ?>
                     </div>
+                    <?php } ?>
 
+                    <?php if (isset($asset_tabs['recurring'])) { ?>
                     <!-- Recurring tickets -->
                     <div class="tab-pane fade" id="asset-pane-recurring" role="tabpanel">
                         <div class="itflow-asset-pane-bar">
@@ -1170,6 +1199,7 @@ if (mysqli_num_rows($sql) == 0) {
                             <div class="itflow-asset-empty">Nothing scheduled for this asset.</div>
                         <?php } ?>
                     </div>
+                    <?php } ?>
 
                     <!-- Licenses -->
                     <div class="tab-pane fade" id="asset-pane-licenses" role="tabpanel">

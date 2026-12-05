@@ -140,7 +140,7 @@ $groups = settingsGroups();
                         continue;
                     }
                     $available = settingsPageAvailable($page); ?>
-                    <a href="<?= escapeHtml($page['url']) ?>" class="itflow-settings-tile<?= $available ? '' : ' is-off' ?>" data-settings-tile="<?= $page_key ?>">
+                    <a href="<?= escapeHtml($available ? $page['url'] : 'settings_module.php') ?>" class="itflow-settings-tile<?= $available ? '' : ' is-off' ?>" data-settings-tile="<?= $page_key ?>"<?= $available ? '' : ' title="Switch it on in Modules"' ?>>
                         <span class="itflow-settings-tile-icon"><i class="fas fa-fw <?= escapeHtml($page['icon']) ?>"></i></span>
                         <span class="min-w-0">
                             <span class="itflow-settings-tile-title"><?= escapeHtml($page['title']) ?></span>

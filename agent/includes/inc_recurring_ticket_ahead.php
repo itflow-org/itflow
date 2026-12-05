@@ -25,15 +25,15 @@ if (recurringAheadReady()) {
                 <label class="form-label">Book the work for</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-clock"></i></span>
-                    <input type="time" class="form-control" name="schedule_time" step="900" value="<?= escapeHtml($ahead_time) ?>">
+                    <input type="time" class="form-control" name="book_time" step="900" value="<?= escapeHtml($ahead_time) ?>">
                     <?php if (ticketScheduleEndReady()) { ?>
-                        <select class="form-select select2" name="schedule_minutes" aria-label="How long">
+                        <select class="form-select select2" name="book_minutes" aria-label="How long">
                             <?php foreach (ticketScheduleLengths($ahead_minutes) as $minutes => $label) { ?>
                                 <option value="<?= intval($minutes) ?>" <?= intval($minutes) === $ahead_minutes ? 'selected' : '' ?>><?= escapeHtml($label) ?></option>
                             <?php } ?>
                         </select>
                     <?php } ?>
-                    <select class="form-select select2" name="schedule_onsite" aria-label="Visit">
+                    <select class="form-select select2" name="book_onsite" aria-label="Visit">
                         <option value="0" <?= $ahead_onsite ? '' : 'selected' ?>>Remote</option>
                         <option value="1" <?= $ahead_onsite ? 'selected' : '' ?>>Onsite</option>
                     </select>

@@ -912,6 +912,16 @@ function clientExportLinks($client_id, $options) {
             $rows[] = ['type' => $labels[$ft] ?? ucfirst($ft), 'name' => $fn, 'linked_type' => $labels[$tt] ?? ucfirst($tt), 'linked_name' => $tn];
         }
     }
+    // Assets linked to each other (functions/asset_link.php) - once a pair, though it is kept from both sides
+    if (clientExportHas($options, 'assets') && assetLinksReady()) {
+        $archived = $options['archived'] ? '' : ' AND ta.asset_archived_at IS NULL AND tb.asset_archived_at IS NULL';
+        $sql = mysqli_query($mysqli, "SELECT ta.asset_name AS a_name, tb.asset_name AS b_name FROM asset_links l
+            JOIN assets ta ON ta.asset_id = l.asset_id JOIN assets tb ON tb.asset_id = l.linked_asset_id
+            WHERE l.asset_id < l.linked_asset_id AND ta.asset_client_id = $client_id AND tb.asset_client_id = $client_id $archived");
+        while ($sql && ($row = mysqli_fetch_assoc($sql))) {
+            $rows[] = ['type' => 'Asset', 'name' => $row['a_name'], 'linked_type' => 'Asset', 'linked_name' => $row['b_name']];
+        }
+    }
     usort($rows, function ($x, $y) {
         return strcmp($x['type'], $y['type']) ?: strcasecmp($x['name'], $y['name']) ?: strcmp($x['linked_type'], $y['linked_type']) ?: strcasecmp($x['linked_name'], $y['linked_name']);
     });

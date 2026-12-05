@@ -38,9 +38,9 @@ function expenseImportDateFormats() {
 
 /**
  * Read a statement CSV - [header (a name for each column), rows (lists of
- * cells)], or null with $error. Handles a byte order mark, Windows text,
- * commas, semicolons, tabs or pipes, lines before the header, and a file
- * with no header at all.
+ * cells)], or null with $error. Handles any text the bank or spreadsheet
+ * saved it as (csvTextToUtf8), commas, semicolons, tabs or pipes, lines
+ * before the header, and a file with no header at all.
  */
 function expenseImportRead($path, &$error = '') {
     $error = '';
@@ -53,10 +53,7 @@ function expenseImportRead($path, &$error = '') {
         $error = 'That file is too big - export a month or two at a time';
         return null;
     }
-    $text = preg_replace('/^\xEF\xBB\xBF/', '', $text);
-    if (!mb_check_encoding($text, 'UTF-8')) {
-        $text = mb_convert_encoding($text, 'UTF-8', 'Windows-1252');
-    }
+    $text = csvTextToUtf8($text);
     $text = str_replace(["\r\n", "\r"], "\n", $text);
     if (strpos($text, "\0") !== false) {
         $error = "That doesn't look like a CSV file - export the statement as CSV";

@@ -212,14 +212,23 @@ $used_text = function (array $u) {
                     </div>
 
                     <label class="form-label">Also tax</label>
+                    <?php // Ticket time and trips switched off (Admin > Settings > Modules) keep what they are
+                    if (moduleOn('ticketing')) { ?>
                     <div class="form-check form-switch">
                         <input type="checkbox" class="form-check-input" name="tax_time" value="1" id="taxTime"<?= $tax_settings['time'] ? ' checked' : '' ?>>
                         <label class="form-check-label" for="taxTime">Billed time</label>
                     </div>
+                    <?php } elseif ($tax_settings['time']) { ?>
+                        <input type="hidden" name="tax_time" value="1">
+                    <?php } ?>
+                    <?php if (moduleOn('trips')) { ?>
                     <div class="form-check form-switch">
                         <input type="checkbox" class="form-check-input" name="tax_trips" value="1" id="taxTrips"<?= $tax_settings['trip'] ? ' checked' : '' ?>>
                         <label class="form-check-label" for="taxTrips">Trips</label>
                     </div>
+                    <?php } elseif ($tax_settings['trip']) { ?>
+                        <input type="hidden" name="tax_trips" value="1">
+                    <?php } ?>
                     <div class="form-check form-switch">
                         <input type="checkbox" class="form-check-input" name="tax_expenses" value="1" id="taxExpenses"<?= $tax_settings['expense'] ? ' checked' : '' ?>>
                         <label class="form-check-label" for="taxExpenses">Expenses billed to clients</label>

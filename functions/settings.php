@@ -69,6 +69,8 @@ function settingsPages() {
             'about' => 'The parts of ITFlow in use - IT documentation, ticketing, invoicing, the calendar, the Knowledge Base and the client portal, and the parts that come with them - and white-labelling.'],
         'logs' => ['group' => 'system', 'title' => 'Log Settings', 'icon' => 'fa-scroll', 'url' => 'settings_logs.php', 'under' => 'logs',
             'about' => 'How long the audit log and app logs are kept, and sending them on to a syslog server or SIEM.'],
+        'warranty' => ['group' => 'system', 'title' => 'Warranty Lookup', 'icon' => 'fa-shield-alt', 'url' => 'settings_warranty.php', 'under' => 'warranty', 'module' => 'itdoc',
+            'about' => 'An asset\'s warranty and purchase dates filled in from its serial number - asked of Dell, HP and Lenovo.'],
         'telemetry' => ['group' => 'system', 'title' => 'Telemetry', 'icon' => 'fa-satellite-dish', 'url' => 'settings_telemetry.php',
             'about' => 'Whether ITFlow tells the ITFlow project, each night, how it is being used.'],
     ];
@@ -108,14 +110,211 @@ function moduleOn($module) {
  * that comes with another, when that one is off.
  */
 function moduleOffText($module) {
-    $names = ['dispatch' => 'Dispatch is', 'bookkeeping' => 'Bookkeeping is', 'trips' => 'Trips are', 'calendar' => 'The calendar is', 'purchasing' => 'Purchasing is', 'kb' => 'The Knowledge Base is'];
+    $names = ['dispatch' => 'Dispatch is', 'bookkeeping' => 'Bookkeeping is', 'trips' => 'Trips are', 'calendar' => 'The calendar is', 'purchasing' => 'Purchasing is', 'kb' => 'The Knowledge Base is',
+        'itdoc' => 'IT documentation is', 'ticketing' => 'Ticketing is', 'accounting' => 'Invoicing and accounting are', 'portal' => 'The client portal is'];
     $comes_with = ['dispatch' => 'ticketing', 'bookkeeping' => 'accounting', 'trips' => 'accounting', 'purchasing' => 'accounting'];
     $parent = $comes_with[$module] ?? '';
     if ($parent && !moduleOn($parent)) {
         return preg_replace('/ (is|are)$/', '', $names[$module]) . ' come' . ($module === 'trips' ? '' : 's') . ' with ' . ($parent === 'ticketing' ? 'ticketing' : 'invoicing')
             . ', which is switched off - an admin switches it on in Admin > Settings > Modules.';
     }
-    return ($names[$module] ?? 'That is') . ' switched off - an admin switches ' . ($module === 'trips' ? 'them' : 'it') . ' on in Admin > Settings > Modules.';
+    return ($names[$module] ?? 'That is') . ' switched off - an admin switches ' . (in_array($module, ['trips', 'accounting'], true) ? 'them' : 'it') . ' on in Admin > Settings > Modules.';
+}
+
+/*
+ * The pages, windows, portal pages and guest pages of each part of ITFlow that can be
+ * switched off, from the app's folder - one ending in / is a whole folder. Asked for
+ * while its part is off, any of them is turned away (moduleRequestGuard()), whatever
+ * led there: a bookmark, an old email, a link left on another page. A report's parts
+ * are its 'feature's in reportCatalog().
+ */
+function modulePaths() {
+    return [
+        'ticketing' => [
+            'agent/tickets.php', 'agent/ticket.php', 'agent/ticket_attachment.php',
+            'agent/recurring_tickets.php', 'agent/projects.php', 'agent/project.php', 'agent/email_unprocessed.php', 'agent/canned_response_file.php',
+            'agent/modals/ticket/', 'agent/modals/recurring_ticket/', 'agent/modals/project/', 'agent/modals/email_unprocessed/', 'agent/modals/phone/phone_call_ticket.php',
+            'agent/modals/asset/asset_bulk_add_ticket.php', 'agent/modals/client/client_bulk_add_ticket.php', 'agent/modals/sms/sms_ticket_open.php',
+            'agent/modals/invoice/invoice_add_ticket.php', 'agent/modals/kb/kb_article_from_ticket.php',
+            'agent/modals/top_nav_tickets_modal.php',
+            'admin/ticket_statuses.php', 'admin/ticket_templates.php', 'admin/ticket_template.php', 'admin/project_templates.php', 'admin/project_template.php',
+            'admin/settings_ticket.php', 'admin/settings_project.php', 'admin/sla.php', 'admin/canned_responses.php', 'admin/email_routing_rules.php',
+            'admin/email_ignored_senders.php',
+            'admin/modals/ticket_status/', 'admin/modals/ticket_template/', 'admin/modals/project_template/', 'admin/modals/sla/', 'admin/modals/canned_response/',
+            'admin/modals/email_routing_rule/', 'admin/modals/email_ignored_sender/', 'admin/modals/ticket_mail/',
+            'client/tickets.php', 'client/ticket.php', 'client/ticket_add.php', 'client/ticket_view_all.php', 'client/ticket_attachment.php',
+            'guest/guest_view_ticket.php', 'guest/guest_ticket_attachment.php', 'guest/guest_approve_ticket_task.php',
+        ],
+        'dispatch' => ['agent/dispatch.php'],
+        'itdoc' => [
+            'agent/assets.php', 'agent/asset.php', 'agent/credentials.php', 'agent/networks.php', 'agent/network.php', 'agent/racks.php', 'agent/rack.php',
+            'agent/certificates.php', 'agent/domains.php', 'agent/software.php', 'agent/license.php', 'agent/services.php', 'agent/service.php',
+            'agent/files.php', 'agent/document.php', 'agent/document_edit.php', 'agent/shares.php', 'agent/modals/share/',
+            'agent/modals/invoice/invoice_assets.php',
+            'agent/modals/asset/', 'agent/modals/credential/', 'agent/modals/network/', 'agent/modals/rack/', 'agent/modals/certificate/', 'agent/modals/domain/',
+            'agent/modals/software/', 'agent/modals/service/', 'agent/modals/document/', 'agent/modals/file/', 'agent/modals/folder/',
+            'admin/asset_types.php', 'admin/document_templates.php', 'admin/document_template.php', 'admin/software_templates.php', 'admin/software_template.php',
+            'admin/vendor_templates.php', 'admin/vendor_template.php', 'admin/network_platforms.php', 'admin/settings_warranty.php',
+            'admin/modals/asset_type/', 'admin/modals/document_template/', 'admin/modals/software_template/', 'admin/modals/vendor_template/',
+            'client/assets.php', 'client/asset.php', 'client/licenses.php', 'client/domains.php', 'client/certificates.php', 'client/documents.php',
+            'client/document.php', 'client/document_add.php', 'client/file.php',
+            'guest/share.php', 'guest/guest_view_item.php',
+        ],
+        'accounting' => [
+            'agent/quotes.php', 'agent/quote.php', 'agent/invoices.php', 'agent/invoice.php', 'agent/recurring_invoices.php', 'agent/recurring_invoice.php',
+            'agent/income.php', 'agent/income_import.php', 'agent/expenses.php', 'agent/expense_import.php', 'agent/expense_receipt.php', 'agent/recurring_expenses.php',
+            'agent/products.php', 'agent/product.php', 'agent/products_count.php', 'agent/products_reprice.php', 'agent/unbilled_time.php',
+            'agent/contracts.php', 'agent/contract.php', 'agent/contract_document.php',
+            'agent/modals/quote/', 'agent/modals/invoice/', 'agent/modals/recurring_invoice/', 'agent/modals/payment/', 'agent/modals/revenue/', 'agent/modals/income/',
+            'agent/modals/expense/', 'agent/modals/recurring_expense/', 'agent/modals/product/', 'agent/modals/billing/', 'agent/modals/contract/',
+            'agent/modals/client/client_bulk_add_contract.php', 'agent/modals/client/client_contract_pick.php', 'agent/modals/client/client_credit_add.php',
+            'agent/modals/client/client_statement.php',
+            'admin/payment_methods.php', 'admin/payment_providers.php', 'admin/tax_rates.php', 'admin/labor_costs.php', 'admin/settings_invoice.php',
+            'admin/settings_quote.php', 'admin/saved_payment_methods.php', 'admin/contract_templates.php',
+            'admin/modals/payment_method/', 'admin/modals/payment_provider/', 'admin/modals/tax/', 'admin/modals/labor_cost/', 'admin/modals/contract_template/',
+            'client/invoices.php', 'client/invoice.php', 'client/unpaid_invoices.php', 'client/pay.php', 'client/quotes.php', 'client/quote.php',
+            'client/recurring_invoices.php', 'client/recurring_invoice.php', 'client/contracts.php', 'client/contract.php', 'client/payments.php',
+            'client/receipt.php', 'client/statement.php', 'client/saved_payment_methods.php', 'client/pdf.php',
+            'guest/guest_view_invoice.php', 'guest/guest_view_quote.php', 'guest/guest_view_contract.php', 'guest/guest_pay_invoice_stripe.php',
+            'guest/guest_pay_setup_stripe_customer.php', 'guest/guest_autopay.php', 'guest/guest_card_update.php',
+        ],
+        'purchasing' => ['agent/to_order.php', 'agent/purchase_orders.php', 'agent/purchase_order.php', 'agent/receiving.php', 'agent/modals/purchasing/',
+            'admin/settings_purchase_order.php'],
+        'bookkeeping' => ['agent/accounts.php', 'agent/reconcile.php', 'agent/transactions.php', 'agent/transfers.php',
+            'agent/modals/account/', 'agent/modals/transfer/', 'agent/modals/transaction/'],
+        'trips' => ['agent/trips.php', 'agent/modals/trip/'],
+        'calendar' => ['agent/calendar.php', 'agent/modals/calendar/'],
+        'kb' => ['agent/kb.php', 'agent/kb_article.php', 'agent/kb_file.php', 'agent/modals/kb/', 'admin/settings_kb.php',
+            'client/kb.php', 'client/kb_article.php', 'client/kb_file.php'],
+        'portal' => ['admin/settings_client_portal.php', 'admin/modals/portal_announcement/', 'admin/modals/portal_user/'],
+    ];
+}
+
+/*
+ * The parts of ITFlow a file (its path from the app's folder) belongs to - none, one,
+ * or several (the Mileage report is accounting's and trips'). A report's are its
+ * 'feature's in reportCatalog().
+ */
+function moduleForPath($path) {
+    $path = ltrim(str_replace('\\', '/', (string) $path), '/');
+    $found = [];
+    foreach (modulePaths() as $module => $paths) {
+        foreach ($paths as $own) {
+            if ($path === $own || (str_ends_with($own, '/') && str_starts_with($path, $own))) {
+                $found[] = $module;
+                break;
+            }
+        }
+    }
+    if (preg_match('#^agent/reports/([a-z0-9_]+)\.php$#', $path, $m) && function_exists('reportFind') && ($report = reportFind($m[1]))) {
+        $found = array_merge($found, $report['feature'] ?? []);
+    }
+    return array_values(array_unique($found));
+}
+
+/*
+ * A link to a record of a part of ITFlow - an <a> while it is on, the same words in a <span> while it is
+ * switched off, so a page that mentions a ticket or an invoice still names it but has nothing to open.
+ * $href and $attrs (class, title) are HTML already; $inner_html is the link's content.
+ */
+function moduleLink($module, $href, $inner_html, $attrs = '') {
+    $attrs = trim((string) $attrs);
+    if (!moduleOn($module)) {
+        return '<span' . ($attrs !== '' ? " $attrs" : '') . '>' . $inner_html . '</span>';
+    }
+    return '<a href="' . $href . '"' . ($attrs !== '' ? " $attrs" : '') . '>' . $inner_html . '</a>';
+}
+
+/*
+ * The module switches, for what runs without includes/load_global_settings.php - the API, the sign-in page.
+ * Read from the settings row once; a page that loaded the settings has them already.
+ */
+function moduleSwitchesLoad() {
+    global $mysqli;
+    if (isset($GLOBALS['config_module_enable_itdoc'])) {
+        return;
+    }
+    foreach (mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM settings WHERE company_id = 1")) ?: [] as $column => $value) {
+        if (str_starts_with($column, 'config_module_enable_') || $column === 'config_client_portal_enable') {
+            $GLOBALS[$column] = intval($value);
+        }
+    }
+}
+
+/** Is that file in a part of ITFlow that is switched off? */
+function modulePathOff($path) {
+    foreach (moduleForPath($path) as $module) {
+        if (!moduleOn($module)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/*
+ * Turn away a request for a page or window of a part of ITFlow that is switched off
+ * (modulePaths()). Every agent, admin and report page and window passes through it in
+ * includes/check_login.php, the portal's in client/includes/check_login.php, and the
+ * guest pages in guest/includes/inc_all_guest.php.
+ */
+function moduleRequestGuard($path = null) {
+    $path = ltrim(str_replace('\\', '/', (string) ($path ?? ($_SERVER['SCRIPT_NAME'] ?? ''))), '/');
+    foreach (moduleForPath($path) as $module) {
+        if (!moduleOn($module)) {
+            moduleRefuse($module, $path);
+        }
+    }
+}
+
+/*
+ * Say a part of ITFlow is switched off in the shape that was asked for, and stop - in
+ * the window for a window, on the page the agent came from (or the dashboard, or for an
+ * admin page the Modules settings) for a page, on the portal's home for a contact, and
+ * a plain page for someone with a link. As permissionRefuse() (functions/auth.php) does
+ * for a role.
+ */
+function moduleRefuse($module, $path = '') {
+    $message = moduleOffText($module);
+    $path = ltrim((string) $path, '/');
+
+    // A window (agent/modals/, admin/modals/) - its own window says so
+    if (str_contains($path, '/modals/')) {
+        while (ob_get_level()) {
+            ob_end_clean();
+        }
+        if (!headers_sent()) {
+            header('Content-Type: application/json');
+        }
+        echo json_encode(['content' => '<div class="modal-header bg-dark"><h5 class="modal-title"><i class="fas fa-fw fa-power-off me-2"></i>Switched off</h5>'
+            . '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>'
+            . '<div class="modal-body"><p class="mb-0">' . escapeHtml($message) . '</p></div>'
+            . '<div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button></div>']);
+        exit;
+    }
+
+    // Someone with a link - an invoice, quote or ticket sent to a client - no settings talk
+    if (str_starts_with($path, 'guest/')) {
+        http_response_code(404);
+        echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not available</title></head>'
+            . '<body style="font-family: system-ui, sans-serif; max-width: 34rem; margin: 15vh auto; padding: 0 1rem; text-align: center; color: #333">'
+            . '<h1 style="font-size: 1.4rem">This link isn\'t available</h1><p>Get in touch with us if you need what it was for.</p></body></html>';
+        exit;
+    }
+
+    // A client's contact in the portal - its home
+    if (str_starts_with($path, 'client/')) {
+        flashAlert('That part of the portal isn\'t available.', 'error');
+        redirect('/client/index.php');
+    }
+
+    // An agent - back where they came from when that is still on, else the dashboard (an admin page: Modules)
+    flashAlert($message, 'error');
+    $back = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+    $back_path = (string) parse_url($back, PHP_URL_PATH);
+    $here = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    $back_ok = $back !== '' && parse_url($back, PHP_URL_HOST) === parse_url('//' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST)
+        && $back_path !== $here && !modulePathOff(ltrim($back_path, '/'));
+    redirect($back_ok ? $back : (str_starts_with($path, 'admin/') ? '/admin/settings_module.php' : '/agent/dashboard.php'));
 }
 
 /*
@@ -149,6 +348,9 @@ function adminNavGroups() {
             $itdoc ? ['file' => 'software_templates.php', 'icon' => 'fa-box-open', 'label' => 'Licenses', 'also' => ['software_template.php']] : null,
             $itdoc ? ['file' => 'document_templates.php', 'icon' => 'fa-file-alt', 'label' => 'Documents', 'also' => ['document_template.php']] : null,
         ]))],
+        'warranty' => ['label' => 'Warranty Lookup', 'icon' => 'fa-shield-alt', 'pages' => $itdoc ? [
+            ['file' => 'settings_warranty.php', 'icon' => 'fa-shield-alt', 'label' => 'Warranty Lookup'],
+        ] : []],
         'text' => ['label' => 'Text Messaging', 'icon' => 'fa-sms', 'pages' => array_values(array_filter([
             ['file' => 'text_messaging.php', 'icon' => 'fa-sms', 'label' => 'Setup'],
             smsProvider() ? ['file' => 'text_messages.php', 'icon' => 'fa-comment-dots', 'label' => 'Messages', 'count' => smsFailedRecently(), 'title' => 'Failed to send in the last week', 'tone' => 'text-bg-danger'] : null,
@@ -444,6 +646,12 @@ function settingsFields() {
         'config_module_enable_kb' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Knowledge Base', 'words' => 'module knowledge base kb articles how-to help'] + $on_off,
         'config_client_portal_enable' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Client portal', 'words' => 'module portal clients'] + $on_off,
         'config_whitelabel_key' => ['page' => 'module', 'section' => 'White-label', 'label' => 'White-label key', 'kind' => 'secret', 'words' => 'whitelabel white label powered by banner'],
+        // Warranty lookup
+        'config_warranty_dell_client_id' => ['page' => 'warranty', 'section' => 'Dell', 'label' => 'Dell client ID', 'words' => 'dell techdirect warranty api key service tag'],
+        'config_warranty_dell_client_secret' => ['page' => 'warranty', 'section' => 'Dell', 'label' => 'Dell client secret', 'kind' => 'secret', 'words' => 'dell techdirect warranty api secret'],
+        'config_warranty_hp_client_id' => ['page' => 'warranty', 'section' => 'HP', 'label' => 'HP client ID', 'words' => 'hp hewlett packard warranty api key'],
+        'config_warranty_hp_client_secret' => ['page' => 'warranty', 'section' => 'HP', 'label' => 'HP client secret', 'kind' => 'secret', 'words' => 'hp hewlett packard warranty api secret'],
+        'config_warranty_lenovo' => ['page' => 'warranty', 'section' => 'Lenovo', 'label' => 'Lenovo lookups', 'kind' => 'switch', 'words' => 'lenovo thinkpad warranty lookup support site'],
         'config_whitelabel_enabled' => ['page' => 'module', 'section' => 'White-label', 'label' => 'White-label', 'search' => false] + $on_off,
 
         // Logs
@@ -1139,10 +1347,10 @@ function settingsNumberingFields($kind, $prefix, $number) {
 function settingsStartPages() {
     $pages = ['dashboard.php' => 'Dashboard', 'clients.php' => 'Clients', 'tickets.php' => 'Tickets', 'calendar.php' => 'Calendar', 'projects.php' => 'Projects',
         'invoices.php' => 'Invoices', 'quotes.php' => 'Quotes', 'assets.php' => 'Assets'];
-    if (!moduleOn('calendar')) {
-        unset($pages['calendar.php']);
-    }
-    return $pages;
+    // Not a page of a part of ITFlow switched off (Admin > Settings > Modules)
+    return array_filter($pages, function ($page) {
+        return !modulePathOff("agent/$page");
+    }, ARRAY_FILTER_USE_KEY);
 }
 
 /*

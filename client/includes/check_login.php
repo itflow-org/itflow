@@ -173,5 +173,8 @@ $session_client_name = $client['client_name'];
 // A managed instance its manager has made read-only or suspended (functions/managed.php)
 managedRequestGuard('portal');
 
+// A part of the portal whose module is switched off - tickets, billing, IT documentation, help (functions/settings.php)
+moduleRequestGuard();
+
 // The demo - what visitors can't change there (functions/demo.php)
 demoModeGuard();

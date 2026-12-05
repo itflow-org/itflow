@@ -100,14 +100,14 @@ ob_start();
                         <label class="form-label">Date and time</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
-                            <input type="datetime-local" class="form-control" name="scheduled_date_time" id="scheduleDateTime" value="<?= $own_start ? date('Y-m-d\TH:i', strtotime(timezoneToView($own_start))) : '' ?>">
+                            <input type="datetime-local" class="form-control" name="book_at" id="scheduleDateTime" value="<?= $own_start ? date('Y-m-d\TH:i', strtotime(timezoneToView($own_start))) : '' ?>">
                         </div>
                     </div>
                     <div class="col-sm-5">
                         <label class="form-label">How long</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-hourglass-half"></i></span>
-                            <select class="form-select select2" name="schedule_minutes">
+                            <select class="form-select select2" name="book_minutes">
                                 <?php foreach (ticketScheduleLengths($own_minutes) as $minutes => $label) { ?>
                                     <option value="<?= intval($minutes) ?>" <?= intval($minutes) === $own_minutes ? 'selected' : '' ?>><?= escapeHtml($label) ?></option>
                                 <?php } ?>

@@ -655,6 +655,7 @@ if (isset($_POST['bulk_transfer_client_asset'])) {
 
         // Get Count
         $asset_count = count($_POST['asset_ids']);
+        $transferred = []; // old asset ID => new
 
         foreach($_POST['asset_ids'] as $current_asset_id) {
             $current_asset_id = intval($current_asset_id);
@@ -683,6 +684,7 @@ if (isset($_POST['bulk_transfer_client_asset'])) {
                 WHERE asset_id = $current_asset_id
             ");
             $new_asset_id = mysqli_insert_id($mysqli);
+            $transferred[$current_asset_id] = $new_asset_id;
 
             // Transfer all Interfaces over too - with their type, so a port stays a port and an SFP cage a cage
             $sql_interfaces = mysqli_query($mysqli, "SELECT interface_mac, interface_name, interface_type, interface_primary FROM asset_interfaces WHERE interface_asset_id = $current_asset_id");
@@ -729,6 +731,17 @@ if (isset($_POST['bulk_transfer_client_asset'])) {
             mysqli_query($mysqli, "UPDATE assets SET asset_notes = '$notes' WHERE asset_id = $new_asset_id");
 
         } // End Transfer to Client Loop
+
+        // Assets moved together stay linked to each other (functions/asset_link.php) - a link to one
+        // left behind stays with the old, archived asset
+        if (count($transferred) > 1 && assetLinksReady()) {
+            $old_ids = implode(',', array_keys($transferred));
+            $sql_links = mysqli_query($mysqli, "SELECT asset_id, linked_asset_id FROM asset_links WHERE asset_id IN ($old_ids) AND linked_asset_id IN ($old_ids)");
+            while ($row = mysqli_fetch_row($sql_links)) {
+                mysqli_query($mysqli, "INSERT IGNORE INTO asset_links (asset_id, linked_asset_id, asset_link_created_by)
+                    VALUES (" . $transferred[intval($row[0])] . ", " . $transferred[intval($row[1])] . ", " . intval($session_user_id) . ")");
+            }
+        }
 
         logAudit("Asset", "Bulk Transfer", "$session_name transferred $asset_count assets to $new_client_name", $new_client_id);
 
@@ -1041,6 +1054,60 @@ if (isset($_POST['bulk_delete_assets'])) {
 // BEGIN LINKING
 
 // Licenses are linked in post/link.php (link_software_to_asset)
+
+/*
+ * Linked assets (functions/asset_link.php) - unlinking one from the asset's page, and moving one
+ * of two linked assets to the other's site: what the Move menu beside it offers, never done on
+ * its own.
+ */
+if (isset($_GET['unlink_asset_link'])) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_support', 2);
+
+    $asset_id = intval($_GET['asset_id'] ?? 0);
+    $other_id = intval($_GET['other'] ?? 0);
+    $row = linkRecord('asset', $asset_id);
+    if (!$row) {
+        flashAlert('That asset no longer exists.', 'error');
+        redirect();
+    }
+    $client_id = intval($row['client_id']);
+    enforceClientAccess();
+
+    $name = assetLinkRemove($asset_id, $other_id);
+    flashAlert($name !== '' ? 'Unlinked <strong>' . escapeHtml($name) . '</strong> from <strong>' . escapeHtml($row['name']) . '</strong>' : 'They weren\'t linked.', $name !== '' ? 'error' : 'info');
+    redirect();
+
+}
+
+if (isset($_GET['move_linked_asset'])) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_support', 2);
+
+    $move_id = intval($_GET['move'] ?? 0);
+    $with_id = intval($_GET['with'] ?? 0);
+    $move = assetQuickRow($move_id);
+    $with = assetQuickRow($with_id);
+    if (!$move || !$with) {
+        flashAlert('That asset no longer exists.', 'error');
+        redirect();
+    }
+    $client_id = intval($move['asset_client_id']);
+    enforceClientAccess();
+    if (intval($with['asset_client_id']) !== $client_id || !assetLinkedTo($move_id, $with_id)) {
+        flashAlert('Those two aren\'t linked.', 'error');
+        redirect();
+    }
+
+    [$ok, $message] = assetQuickSet($move_id, 'asset_location', intval($with['asset_location_id']));
+    flashAlert($ok ? '<strong>' . escapeHtml($move['asset_name']) . '</strong>: ' . escapeHtml($message ?: 'already there') : escapeHtml($message), $ok ? 'success' : 'error');
+    redirect();
+
+}
 
 if (isset($_GET['unlink_credential_from_asset'])) {
 

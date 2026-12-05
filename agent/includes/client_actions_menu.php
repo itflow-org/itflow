@@ -7,15 +7,15 @@
  */
 ?>
 <div class="dropdown-menu">
-    <?php if (lookupUserPermission("module_support") >= 2) { ?>
+    <?php if (lookupUserPermission("module_support") >= 2 && moduleOn('ticketing')) { ?>
         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add.php?client_id=<?= $client_id ?>" data-modal-size="lg">
             <i class="fas fa-fw fa-life-ring me-2"></i>New Ticket
         </a>
         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/project/project_add.php?client_id=<?= $client_id ?>" data-modal-size="lg">
             <i class="fas fa-fw fa-project-diagram me-2"></i>New Project
         </a>
+        <div class="dropdown-divider"></div>
     <?php } ?>
-    <div class="dropdown-divider"></div>
     <a class="dropdown-item ajax-modal" href="#"
         data-modal-url="modals/client/client_edit.php?id=<?= $client_id ?>">
         <i class="fas fa-fw fa-edit me-2"></i>Edit Client
@@ -39,7 +39,7 @@
             </a>
         <?php } ?>
     <?php } ?>
-    <?php if (lookupUserPermission("module_sales") >= 2) { ?>
+    <?php if (lookupUserPermission("module_sales") >= 2 && moduleOn('accounting')) { ?>
         <?php if ($show_add_credit) { ?>
         <div class="dropdown-divider"></div>
         <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#addCreditModal">

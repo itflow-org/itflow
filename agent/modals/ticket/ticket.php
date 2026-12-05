@@ -46,7 +46,7 @@ ticketMarkRead($ticket_id, $session_user_id);
 
 $purifier_config = HTMLPurifier_Config::createDefault();
 $purifier_config->set('Cache.DefinitionImpl', null);
-$purifier_config->set('URI.AllowedSchemes', ['data' => true, 'src' => true, 'http' => true, 'https' => true]);
+$purifier_config->set('URI.AllowedSchemes', purifierUriSchemes());
 // Classes our scripts act on (ajax-modal fetches a page and runs it) never come from stored HTML
 $purifier_config->set('Attr.ForbiddenClasses', ['ajax-modal']);
 $purifier = new HTMLPurifier($purifier_config);
@@ -163,9 +163,26 @@ ob_start();
         <dt>Assigned</dt>
         <dd><?= formatAssignee($ticket['ticket_assigned_to'], $ticket['user_name'], $ticket['user_avatar'], $is_open) ?></dd>
 
-        <?php if (intval($ticket['ticket_asset_id']) && $ticket['asset_name'] !== null) { ?>
-            <dt>Asset</dt>
-            <dd><a class="ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/asset/asset.php?id=<?= intval($ticket['ticket_asset_id']) ?>"><i class="fas fa-desktop text-body-secondary me-1"></i><?= escapeHtml($ticket['asset_name']) ?></a></dd>
+        <?php
+        // Its assets - the main one first, then the others by name
+        $quick_assets = [];
+        if (moduleOn('itdoc')) {
+            if (intval($ticket['ticket_asset_id']) && $ticket['asset_name'] !== null) {
+                $quick_assets[] = [intval($ticket['ticket_asset_id']), $ticket['asset_name']];
+            }
+            $sql_quick_assets = mysqli_query($mysqli, "SELECT assets.asset_id, asset_name FROM ticket_assets JOIN assets ON assets.asset_id = ticket_assets.asset_id
+                WHERE ticket_id = $ticket_id AND ticket_assets.asset_id != " . intval($ticket['ticket_asset_id']) . " ORDER BY asset_name ASC");
+            while ($quick_asset = mysqli_fetch_row($sql_quick_assets)) {
+                $quick_assets[] = [intval($quick_asset[0]), $quick_asset[1]];
+            }
+        }
+        if ($quick_assets) { ?>
+            <dt><?= count($quick_assets) === 1 ? 'Asset' : 'Assets' ?></dt>
+            <dd>
+                <?php foreach ($quick_assets as [$quick_asset_id, $quick_asset_name]) { ?>
+                    <div class="text-truncate"><a class="ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/asset/asset.php?id=<?= $quick_asset_id ?>"><i class="fas fa-desktop text-body-secondary me-1"></i><?= escapeHtml($quick_asset_name) ?></a></div>
+                <?php } ?>
+            </dd>
         <?php } ?>
 
         <?php if (intval($ticket['ticket_location_id']) && $ticket['location_name'] !== null) { ?>

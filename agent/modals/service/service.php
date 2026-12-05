@@ -25,7 +25,7 @@ $active = function ($row) {
 };
 $assets = array_values(array_filter(serviceLinked($service_id, 'asset'), $active));
 $contacts = array_values(array_filter(serviceLinked($service_id, 'contact'), $active));
-$vendors = array_values(array_filter(serviceLinked($service_id, 'vendor'), $active));
+$vendors = array_map(function ($vendor) { return vendorRedact($vendor, $vendor['id']); }, array_values(array_filter(serviceLinked($service_id, 'vendor'), $active)));
 $urls = serviceUrls($service_id, $can_credentials);
 $page_url = escapeHtml(serviceUrl($service_id, $client_id));
 

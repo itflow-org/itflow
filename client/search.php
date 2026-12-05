@@ -19,27 +19,32 @@ $q = trim(mb_substr((string) ($_GET['q'] ?? ''), 0, 200));
 $limit = 8;
 $can_documents = $config_module_enable_itdoc && contactCan('itdoc');
 $can_help = kbOn() && kbClientHas($session_client_id);
+// What there is to look through, for the words at the top - tickets only while ticketing is on
+$search_kinds = array_values(array_filter([moduleOn('ticketing') ? 'tickets' : '', $can_documents ? 'documents' : '', $can_help ? 'Help' : '']));
+$search_list = count($search_kinds) > 1 ? implode(', ', array_slice($search_kinds, 0, -1)) . ' and ' . end($search_kinds) : (string) ($search_kinds[0] ?? 'nothing');
 $sections = [];
 
 if ($q !== '') {
     $q_sql = escapeSql($q);
     $q_number = intval(preg_replace('/\D/', '', $q));
 
-    // Tickets - the subject, the number, or something said on it they can see
-    $where = portalTicketScopeSql() . " AND tickets.ticket_archived_at IS NULL
-        AND (tickets.ticket_subject LIKE '%$q_sql%' OR CONCAT(tickets.ticket_prefix, tickets.ticket_number) LIKE '%$q_sql%'" . ($q_number ? " OR tickets.ticket_number = $q_number" : '') . "
-            OR EXISTS (SELECT 1 FROM ticket_replies WHERE ticket_reply_ticket_id = tickets.ticket_id AND ticket_reply_type != 'Internal'
-                AND ticket_reply_archived_at IS NULL AND ticket_reply LIKE '%$q_sql%'))";
-    $total = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM tickets WHERE $where"))[0]);
-    $rows = [];
-    if ($total) {
-        $sql = mysqli_query($mysqli, "SELECT " . portalTicketColumnsSql() . " FROM tickets LEFT JOIN ticket_statuses ON ticket_status = ticket_status_id
-            WHERE $where ORDER BY " . TICKET_OPEN_SQL . " DESC, COALESCE(tickets.ticket_updated_at, tickets.ticket_created_at) DESC LIMIT $limit");
-        while ($row = mysqli_fetch_assoc($sql)) {
-            $rows[] = $row;
+    // Tickets - the subject, the number, or something said on it they can see; none while ticketing is switched off (Admin > Settings > Modules)
+    if (moduleOn('ticketing')) {
+        $where = portalTicketScopeSql() . " AND tickets.ticket_archived_at IS NULL
+            AND (tickets.ticket_subject LIKE '%$q_sql%' OR CONCAT(tickets.ticket_prefix, tickets.ticket_number) LIKE '%$q_sql%'" . ($q_number ? " OR tickets.ticket_number = $q_number" : '') . "
+                OR EXISTS (SELECT 1 FROM ticket_replies WHERE ticket_reply_ticket_id = tickets.ticket_id AND ticket_reply_type != 'Internal'
+                    AND ticket_reply_archived_at IS NULL AND ticket_reply LIKE '%$q_sql%'))";
+        $total = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM tickets WHERE $where"))[0]);
+        $rows = [];
+        if ($total) {
+            $sql = mysqli_query($mysqli, "SELECT " . portalTicketColumnsSql() . " FROM tickets LEFT JOIN ticket_statuses ON ticket_status = ticket_status_id
+                WHERE $where ORDER BY " . TICKET_OPEN_SQL . " DESC, COALESCE(tickets.ticket_updated_at, tickets.ticket_created_at) DESC LIMIT $limit");
+            while ($row = mysqli_fetch_assoc($sql)) {
+                $rows[] = $row;
+            }
         }
+        $sections['tickets'] = ['label' => 'Tickets', 'icon' => 'fa-life-ring', 'total' => $total, 'rows' => $rows, 'all' => 'tickets.php?' . http_build_query(['tab' => 'all', 'q' => $q])];
     }
-    $sections['tickets'] = ['label' => 'Tickets', 'icon' => 'fa-life-ring', 'total' => $total, 'rows' => $rows, 'all' => 'tickets.php?' . http_build_query(['tab' => 'all', 'q' => $q])];
 
     // Documents shared with them - for those who see the company's IT
     if ($can_documents) {
@@ -85,7 +90,7 @@ $found = array_sum(array_column($sections, 'total'));
 <div class="itflow-portal-page-head">
     <div>
         <h1>Search</h1>
-        <p><?= $q === '' ? 'Your tickets' . ($can_documents ? ', documents' : '') . ($can_help ? ' and Help' : '') . ', all at once' : ($found ? $found . ' found for &ldquo;' . escapeHtml($q) . '&rdquo;' : 'Nothing found for &ldquo;' . escapeHtml($q) . '&rdquo;') ?></p>
+        <p><?= $q === '' ? escapeHtml(ucfirst(moduleOn('ticketing') ? 'Your ' . $search_list : $search_list)) . (count($search_kinds) > 1 ? ', all at once' : '') : ($found ? $found . ' found for &ldquo;' . escapeHtml($q) . '&rdquo;' : 'Nothing found for &ldquo;' . escapeHtml($q) . '&rdquo;') ?></p>
     </div>
     <form method="get" class="d-flex" role="search">
         <div class="input-group">
@@ -97,7 +102,7 @@ $found = array_sum(array_column($sections, 'total'));
 
 <?php if ($q === '') { ?>
     <section class="itflow-portal-panel">
-        <?= emptyStateHtml(['title' => 'What are you looking for?', 'text' => 'Type a word or a ticket number - it looks through your tickets and what was said on them' . ($can_documents ? ', your documents' : '') . ($can_help ? ' and our Help articles' : '') . '.', 'icon' => 'fa-search', 'filtered' => false]) ?>
+        <?= emptyStateHtml(['title' => 'What are you looking for?', 'text' => moduleOn('ticketing') ? 'Type a word or a ticket number - it looks through your tickets and what was said on them' . ($can_documents ? ', your documents' : '') . ($can_help ? ' and our Help articles' : '') . '.' : 'Type a word - it looks through ' . ($can_documents ? 'your documents' . ($can_help ? ' and our Help articles' : '') : 'our Help articles') . '.', 'icon' => 'fa-search', 'filtered' => false]) ?>
     </section>
 <?php } elseif (!$found) { ?>
     <section class="itflow-portal-panel">

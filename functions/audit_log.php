@@ -365,7 +365,12 @@ function auditLogRecords(array $rows) {
             $fill = function ($template) use ($id, $client_id) {
                 return str_replace(['{id}', '{client}', '{client_q}'], [$id, $client_id, $client_id ? "client_id=$client_id&" : ''], $template);
             };
-            $records["$type|$id"] = ['name' => (string) $row['record_name'], 'url' => $fill($kind['url'])];
+            $url = $fill($kind['url']);
+            // A record of a part of ITFlow that is switched off (Admin > Settings > Modules) is named, not linked
+            if (modulePathOff((string) parse_url($url, PHP_URL_PATH))) {
+                $url = '';
+            }
+            $records["$type|$id"] = ['name' => (string) $row['record_name'], 'url' => $url];
         }
     }
     return $records;
@@ -378,6 +383,9 @@ function auditLogRecordLink(array $row, array $records, $label = null) {
         return '';
     }
     $text = $label === null ? escapeHtml($record['name']) : $label;
+    if ($record['url'] === '') {
+        return '<span>' . $text . '</span>';
+    }
     return '<a href="' . escapeHtml($record['url']) . '" title="Open ' . escapeHtml($record['name']) . '">' . $text . '</a>';
 }
 

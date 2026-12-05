@@ -209,6 +209,7 @@ $asset_list_specs = assetSpecsFor(array_keys($assets));
 
 // Tags, rack positions and what its RMM says of each for the whole page in three queries, not three per row
 $assets_tags = tagsForRecords('asset', array_keys($assets));
+$assets_linked = assetLinkedNames(array_keys($assets)); // what each is linked to - a printer's knife unit
 $assets_rmm = $rmm_set_up ? rmmDevicesForAssets(array_keys($assets)) : [];
 $assets_racked = [];
 if ($assets) {
@@ -437,16 +438,26 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                     data-bulk="true">
                                     <i class="fas fa-fw fa-info-circle me-2"></i>Set Status
                                 </a>
+                                <?php if (warrantyAnyReady()) { // Their empty warranty and purchase dates from Dell, HP and Lenovo (functions/warranty.php) ?>
+                                <a class="dropdown-item ajax-modal" href="#"
+                                    data-modal-url="modals/asset/asset_bulk_warranty.php"
+                                    data-modal-size="lg"
+                                    data-bulk="true">
+                                    <i class="fas fa-fw fa-shield-alt me-2"></i>Look Up Warranty
+                                </a>
+                                <?php } ?>
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="asset" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
                                     <i class="fas fa-fw fa-tags me-2"></i>Tags
                                 </a>
                                 <div class="dropdown-divider"></div>
+                                <?php if (moduleOn('ticketing')) { ?>
                                 <a class="dropdown-item ajax-modal" href="#"
                                     data-modal-url="modals/asset/asset_bulk_add_ticket.php"
                                     data-modal-size="lg"
                                     data-bulk="true">
                                     <i class="fas fa-fw fa-life-ring me-2"></i>Create Tickets
                                 </a>
+                                <?php } ?>
                                 <a class="dropdown-item ajax-modal" href="#"
                                     data-modal-url="modals/asset/asset_bulk_transfer_client.php?<?= $client_url ?>"
                                     data-bulk="true">
@@ -612,6 +623,9 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                     <?php if ($asset_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal ms-1">Archived</span><?php } ?>
                                     <?php if ($asset_description) { ?>
                                         <div class="small text-body-secondary text-truncate itflow-asset-desc" title="<?= $asset_description ?>"><?= $asset_description ?></div>
+                                    <?php } ?>
+                                    <?php if (!empty($assets_linked[$asset_id])) { $linked_names = $assets_linked[$asset_id]; ?>
+                                        <div class="small text-body-secondary text-truncate" title="Linked to <?= escapeHtml(implode(', ', $linked_names)) ?>"><i class="fas fa-fw fa-link me-1"></i><?= escapeHtml(implode(', ', array_slice($linked_names, 0, 2))) ?><?= count($linked_names) > 2 ? ' +' . (count($linked_names) - 2) : '' ?></div>
                                     <?php } ?>
                                     <?php if ($asset_tags || lookupUserPermission('module_client') >= 2) { ?>
                                         <div class="itflow-tags-row mt-1 itflow-above-stretch"><?= tagPills('asset', $asset_id, $asset_tags, "assets.php?$client_url") ?></div>

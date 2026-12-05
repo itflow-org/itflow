@@ -245,7 +245,7 @@ $provider = smsProvider();
                         <div class="text-body-secondary"><?= escapeHtml(date('M j, g:i A', strtotime($row['sms_message_created_at']))) ?></div>
                     </td>
                     <td class="text-end pe-3 text-nowrap">
-                        <?php if ($show === 'unmatched' && $can_work) { ?>
+                        <?php if ($show === 'unmatched' && $can_work && moduleOn('ticketing')) { ?>
                             <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-url="modals/sms/sms_ticket_open.php?id=<?= $message_id ?>"><i class="fas fa-fw fa-life-ring me-1"></i><span class="d-none d-sm-inline">Open Ticket</span></button>
                         <?php } ?>
                         <?php if (($show !== 'codes' && $can_work) || ($codes && $can_codes)) { ?>

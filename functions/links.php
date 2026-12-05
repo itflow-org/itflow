@@ -384,8 +384,9 @@ function linkRowHtml($to, $row, $client_id) {
             break;
         case 'vendor':
             $lead = vendorTile($row['name'], 'sm');
-            $link = "<a class=\"ajax-modal text-truncate\" href=\"#\" data-modal-size=\"lg\" data-modal-url=\"modals/vendor/vendor.php?id=$id\">$name</a>";
-            $detail = implode(' · ', array_filter([$row['vendor_description'], $row['vendor_phone'] ? formatPhoneNumber($row['vendor_phone'], $row['vendor_phone_country_code']) : '']));
+            $link = vendorCanOpen($id) ? "<a class=\"ajax-modal text-truncate\" href=\"#\" data-modal-size=\"lg\" data-modal-url=\"modals/vendor/vendor.php?id=$id\">$name</a>" : "<span class=\"text-truncate\">$name</span>";
+            // One of ours to an agent the Vendors permission keeps out - its name, not its number
+            $detail = vendorCanOpen($id) ? implode(' · ', array_filter([$row['vendor_description'], $row['vendor_phone'] ? formatPhoneNumber($row['vendor_phone'], $row['vendor_phone_country_code']) : ''])) : '';
             break;
         case 'service':
             $lead = serviceTile($row['service_category'] ?? '', 'sm');

@@ -51,7 +51,7 @@ ob_start();
             <label class="form-label">Schedule</label>
             <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-calendar"></i></span>
-                <select class="form-select select2" name="schedule" id="cronJobSchedule">
+                <select class="form-select select2" name="job_schedule" id="cronJobSchedule">
                     <?php if ($cron_job_interval_safe) { ?>
                         <option value="Interval" <?= $cron_job_schedule === 'Interval' ? 'selected' : '' ?>>Every so many minutes</option>
                     <?php } ?>
