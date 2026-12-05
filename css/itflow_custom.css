@@ -5339,6 +5339,20 @@ tr:hover .itflow-files-rename,
     padding: .2rem .25rem;
     border-bottom: 1px solid var(--bs-border-color-translucent);
 }
+/* What becomes a document - .md files, and zips of Markdown pages */
+.itflow-upload-markdown {
+    padding: .65rem .8rem;
+    border: 1px solid var(--bs-info-border-subtle);
+    border-radius: var(--bs-border-radius-lg);
+    background-color: var(--bs-info-bg-subtle);
+    color: var(--bs-info-text-emphasis);
+}
+.itflow-upload-markdown[hidden] {
+    display: none;
+}
+.itflow-upload-markdown .text-body-secondary {
+    color: color-mix(in srgb, var(--bs-info-text-emphasis) 75%, transparent) !important;
+}
 
 /* File quick look preview */
 .itflow-file-preview {
@@ -5372,6 +5386,26 @@ tr:hover .itflow-files-rename,
 }
 .itflow-file-preview .itflow-asset-empty {
     border: 0;
+}
+/* An uploaded .md, as it reads */
+.itflow-file-preview-markdown {
+    max-height: 26rem;
+    padding: 1rem 1.25rem;
+    overflow: auto;
+    text-align: left;
+    background-color: var(--bs-body-bg);
+}
+.itflow-file-preview-markdown > :last-child {
+    margin-bottom: 0;
+}
+.itflow-file-preview-markdown h1 {
+    font-size: 1.5rem;
+}
+.itflow-file-preview-markdown h2 {
+    font-size: 1.25rem;
+}
+.itflow-file-preview-markdown h3 {
+    font-size: 1.1rem;
 }
 
 /* Linked records - linkGroupsHtml() in functions/links.php */

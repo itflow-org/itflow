@@ -1688,6 +1688,21 @@ if (isset($_GET['get_document_content'])) {
 }
 
 /*
+ * An uploaded .md file as its Markdown reads, for the files grid's previewer and the file's quick
+ * look - made safe by markdownToHtml(). The pictures it points to that are in the client's Files
+ * show from there (functions/markdown_upload.php).
+ */
+if (isset($_GET['get_file_markdown'])) {
+    header('Content-Type: application/json');
+
+    // Whoever can open the files list can preview its files
+    enforceUserPermission('module_client');
+
+    echo json_encode(['content' => fileMarkdownPreviewHtml(intval($_GET['get_file_markdown']))]);
+    exit;
+}
+
+/*
  * Returns ordered list of active contacts for a specified client
  */
 if (isset($_GET['get_client_contacts'])) {

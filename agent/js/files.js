@@ -140,7 +140,8 @@
         });
         doc.innerHTML = '';
 
-        if (item.kind === 'document') {
+        if (item.kind === 'document' || item.kind === 'markdown') {
+            // A document, or an uploaded .md shown as the Markdown reads
             var requested = current;
             doc.innerHTML = '<p class="text-secondary mb-0">Loading...</p>';
             doc.classList.remove('d-none');
@@ -151,14 +152,14 @@
                         return;
                     }
                     // HTMLPurifier output - the same the document page renders
-                    doc.innerHTML = data.content || '<p class="text-secondary mb-0">This document is empty.</p>';
+                    doc.innerHTML = data.content || '<p class="text-secondary mb-0">' + (item.kind === 'markdown' ? 'There is nothing in this file.' : 'This document is empty.') + '</p>';
                     if (typeof prettyContent === 'function') {
                         prettyContent();
                     }
                 })
                 .catch(function () {
                     if (requested === current) {
-                        doc.innerHTML = '<p class="text-danger mb-0">Could not load this document.</p>';
+                        doc.innerHTML = '<p class="text-danger mb-0">Could not load this ' + (item.kind === 'markdown' ? 'file' : 'document') + '.</p>';
                     }
                 });
         } else if (item.kind === 'image') {

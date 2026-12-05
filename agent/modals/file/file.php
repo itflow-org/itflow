@@ -34,8 +34,12 @@ $file_archived = !empty($row['file_archived_at']);
 $file_info = fileTypeInfo($row['file_ext']);
 $file_mime = $row['file_mime_type'];
 
-// What the preview can show - the same rule agent/file.php serves inline by
-if (!in_array($file_mime, getInlineViewableMimeTypes(), true)) {
+$file_is_markdown = in_array(strtolower((string) $row['file_ext']), markdownUploadExtensions(), true);
+
+// What the preview can show - the same rule agent/file.php serves inline by; a .md as it reads
+if ($file_is_markdown && strpos((string) $file_mime, 'text/') === 0) {
+    $preview_kind = 'markdown';
+} elseif (!in_array($file_mime, getInlineViewableMimeTypes(), true)) {
     $preview_kind = '';
 } elseif ($file_mime === 'application/pdf') {
     $preview_kind = 'pdf';
@@ -79,6 +83,9 @@ ob_start();
             <a href="file.php?file_id=<?= $file_id ?>&action=view" target="_blank" rel="noopener" title="Open full size"><img src="file.php?file_id=<?= $file_id ?>&thumb=1" alt="<?= $file_name ?>"></a>
         <?php } elseif ($preview_kind === 'pdf') { ?>
             <iframe src="file.php?file_id=<?= $file_id ?>&action=view#view=FitH" title="<?= $file_name ?>"></iframe>
+        <?php } elseif ($preview_kind === 'markdown') { ?>
+            <?php /* markdownToHtml() output - purified, as the document page renders */ ?>
+            <div class="itflow-file-preview-markdown prettyContent"><?= fileMarkdownPreviewHtml($file_id) ?: '<p class="text-body-secondary mb-0">There is nothing in this file.</p>' ?></div>
         <?php } elseif ($preview_kind === 'text') { ?>
             <pre><?= escapeHtml(getFileTextExcerpt($client_id, $row['file_reference_name'], 2000)) ?></pre>
         <?php } else { ?>
@@ -136,6 +143,9 @@ ob_start();
     <?php if ($can_edit && !$file_archived) { ?>
         <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/file/file_rename.php?id=<?= $file_id ?>"><i class="fas fa-pen me-2"></i>Rename</button>
         <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/file/file_move.php?id=<?= $file_id ?>"><i class="fas fa-folder-open me-2"></i>Move</button>
+        <?php if ($file_is_markdown && documentMarkdownReady()) { ?>
+            <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/file/file_make_document.php?id=<?= $file_id ?>"><i class="fab fa-markdown me-2"></i>Make it a document</button>
+        <?php } ?>
     <?php } ?>
     <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button>
 </div>

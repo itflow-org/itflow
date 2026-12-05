@@ -179,6 +179,7 @@ if ($itflow_pulse) { ?>
 <script src="<?= staticFileUrl('/js/client_card.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/quick_add.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/warranty_lookup.js') ?>"></script>
+<script src="<?= staticFileUrl('/js/zip_reader.js') ?>"></script>
 <?php } ?>
 <script src="<?= staticFileUrl('/js/ticket_timers.js') ?>"></script>
 <?php

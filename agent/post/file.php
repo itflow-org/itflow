@@ -52,6 +52,11 @@ if (isset($_POST['upload_files'])) {
     $upload_paths = (array) ($_POST['file_paths'] ?? []);
     $upload_folders = [];
     $folders_made = 0;
+    $folders_made_ids = [];
+
+    // .md files become documents, with the pictures uploaded with them (functions/markdown_upload.php) - unless kept as files
+    $markdown_on = empty($_POST['markdown_keep']) && documentMarkdownReady();
+    $markdown_ids = []; // the .md files and pictures of this upload
 
     foreach ((array) $names as $index => $original_name) {
 
@@ -82,7 +87,7 @@ if (isset($_POST['upload_files'])) {
         $file_mime_type = escapeSql($detected_mime !== '' && $detected_mime !== 'application/octet-stream' ? $detected_mime : $single_file['type']);
         $file_size = intval($single_file['size']);
 
-        $file_folder_id = isset($upload_paths[$index]) ? folderForUploadPath($client_id, $folder_id, $upload_paths[$index], $upload_folders, $folders_made) : $folder_id;
+        $file_folder_id = isset($upload_paths[$index]) ? folderForUploadPath($client_id, $folder_id, $upload_paths[$index], $upload_folders, $folders_made, $folders_made_ids) : $folder_id;
 
         mysqli_query($mysqli, "INSERT INTO files SET
             file_reference_name = '$file_reference_name',
@@ -115,19 +120,45 @@ if (isset($_POST['upload_files'])) {
         logAudit("File", "Upload", "$session_name uploaded file $file_name", $client_id, $file_id);
 
         $uploaded[] = basename($original_name);
+        if ($markdown_on && in_array(strtolower(pathinfo($original_name, PATHINFO_EXTENSION)), array_merge(markdownUploadExtensions(), markdownPictureExtensions()), true)) {
+            $markdown_ids[] = $file_id;
+        }
     }
 
-    // A folder goes up in parts from the upload window, which adds up what each part says
+    // A folder goes up in parts from the upload window, which adds up what each part says - its
+    // Markdown waits for the last part, as a picture may come after the .md that uses it
     if (!empty($_POST['upload_json'])) {
+        $batch = preg_replace('/[^A-Za-z0-9]/', '', (string) ($_POST['upload_batch'] ?? ''));
+        if ($markdown_on && strlen($batch) >= 16 && ($markdown_ids || $folders_made_ids)) {
+            $batches = array_slice((array) ($_SESSION['upload_batches'] ?? []), -4, null, true);
+            $batches[$batch] = $batches[$batch] ?? ['client_id' => $client_id, 'file_ids' => [], 'folder_ids' => []];
+            if (intval($batches[$batch]['client_id']) === $client_id) {
+                $batches[$batch]['file_ids'] = array_slice(array_merge($batches[$batch]['file_ids'], $markdown_ids), 0, 5000);
+                $batches[$batch]['folder_ids'] = array_slice(array_merge($batches[$batch]['folder_ids'], $folders_made_ids), 0, 5000);
+            }
+            $_SESSION['upload_batches'] = $batches;
+        }
         header('Content-Type: application/json');
         echo json_encode(['uploaded' => count($uploaded), 'skipped' => array_values(array_map('strval', $skipped)), 'folders' => $folders_made]);
         exit;
     }
 
-    if ($uploaded && !$skipped) {
-        flashAlert(count($uploaded) === 1 ? "Uploaded <strong>{$uploaded[0]}</strong>" : "Uploaded <strong>" . count($uploaded) . "</strong> files");
+    $markdown = markdownUploadConvert($client_id, $markdown_ids, $folders_made_ids);
+    $files_left = count($uploaded) - count($markdown['documents']) - $markdown['pictures'];
+    [$markdown_said, $markdown_notes, $markdown_tone] = markdownUploadSays($markdown);
+
+    if ($uploaded && $markdown['documents']) {
+        $said = ucfirst(trim(($files_left ? "uploaded <strong>$files_left</strong> file" . ($files_left === 1 ? '' : 's') . ' and ' : '') . $markdown_said));
+        $notes = array_filter([$skipped ? 'skipped <strong>' . count($skipped) . '</strong> (not an allowed type, empty or too big): ' . implode(', ', $skipped) : '', $markdown_notes]);
+        flashAlert($said . ($notes ? ' - ' . implode('. ', $notes) : ''), $skipped ? 'warning' : $markdown_tone);
+        // One document and nothing else - straight to it
+        if (count($markdown['documents']) === 1 && !$files_left && !$notes) {
+            redirect("document.php?client_id=$client_id&document_id={$markdown['documents'][0][0]}");
+        }
+    } elseif ($uploaded && !$skipped) {
+        flashAlert((count($uploaded) === 1 ? "Uploaded <strong>{$uploaded[0]}</strong>" : "Uploaded <strong>" . count($uploaded) . "</strong> files") . ($markdown_notes ? " - $markdown_notes" : ''), $markdown_notes ? 'warning' : 'success');
     } elseif ($uploaded) {
-        flashAlert("Uploaded <strong>" . count($uploaded) . "</strong>, skipped <strong>" . count($skipped) . "</strong> (not an allowed type, empty or too big): " . implode(', ', $skipped), 'warning');
+        flashAlert("Uploaded <strong>" . count($uploaded) . "</strong>, skipped <strong>" . count($skipped) . "</strong> (not an allowed type, empty or too big): " . implode(', ', $skipped) . ($markdown_notes ? ". $markdown_notes" : ''), 'warning');
     } else {
         flashAlert($skipped ? "Nothing uploaded - not an allowed type, empty or too big: " . implode(', ', $skipped) : 'Choose a file to upload.', 'error');
     }
@@ -149,18 +180,41 @@ if (isset($_POST['upload_folder_done'])) {
     $uploaded = intval($_POST['uploaded'] ?? 0);
     $folders = intval($_POST['folders'] ?? 0);
     $skipped = array_slice(array_map(function ($name) { return escapeHtml(mb_substr((string) $name, 0, 200)); }, (array) ($_POST['skipped'] ?? [])), 0, 50);
-    $made = $folders ? " and made <strong>$folders</strong> folder" . ($folders === 1 ? '' : 's') : '';
 
-    if ($uploaded && !$skipped) {
-        flashAlert("Uploaded <strong>$uploaded</strong> file" . ($uploaded === 1 ? '' : 's') . $made);
-    } elseif ($uploaded) {
-        flashAlert("Uploaded <strong>$uploaded</strong>$made, skipped <strong>" . count($skipped) . "</strong> (not an allowed type, empty or too big): " . implode(', ', $skipped), 'warning');
+    // Its .md files made documents, now every picture is in
+    $batch = preg_replace('/[^A-Za-z0-9]/', '', (string) ($_POST['upload_batch'] ?? ''));
+    $batches = (array) ($_SESSION['upload_batches'] ?? []);
+    $markdown = ['documents' => [], 'missing' => [], 'kept' => [], 'pictures' => 0, 'folders_removed' => 0];
+    $client_id = 0;
+    if ($batch !== '' && isset($batches[$batch])) {
+        $upload = $batches[$batch];
+        unset($batches[$batch]);
+        $_SESSION['upload_batches'] = $batches;
+        $client_id = intval($upload['client_id']);
+        enforceClientAccess();
+        if (empty($_POST['markdown_keep'])) {
+            $markdown = markdownUploadConvert($client_id, (array) $upload['file_ids'], (array) $upload['folder_ids']);
+        }
+    }
+
+    $uploaded -= count($markdown['documents']) + $markdown['pictures'];
+    $folders -= $markdown['folders_removed'];
+    [$markdown_said, $markdown_notes, $markdown_tone] = markdownUploadSays($markdown);
+    $what = implode(' and ', array_filter([$uploaded > 0 ? "uploaded <strong>$uploaded</strong> file" . ($uploaded === 1 ? '' : 's') : '', $markdown_said]));
+    if ($what !== '' && $folders > 0) {
+        $what .= $markdown_said !== '' ? ", in <strong>$folders</strong> new folder" . ($folders === 1 ? '' : 's') : " and made <strong>$folders</strong> folder" . ($folders === 1 ? '' : 's');
+    }
+    $what = ucfirst($what);
+    $notes = array_filter([$skipped ? 'skipped <strong>' . count($skipped) . '</strong> (not an allowed type, empty or too big): ' . implode(', ', $skipped) : '', $markdown_notes]);
+
+    if ($what !== '') {
+        flashAlert($what . ($notes ? ' - ' . implode('. ', $notes) : ''), $skipped ? 'warning' : $markdown_tone);
     } else {
         flashAlert('Nothing uploaded - not an allowed type, empty or too big' . ($skipped ? ': ' . implode(', ', $skipped) : ''), 'error');
     }
 
     header('Content-Type: application/json');
-    echo json_encode(['ok' => true]);
+    echo json_encode(['ok' => true, 'go' => count($markdown['documents']) === 1 && $uploaded <= 0 && !$notes ? "document.php?client_id=$client_id&document_id={$markdown['documents'][0][0]}" : '']);
     exit;
 
 }
@@ -204,6 +258,38 @@ if (isset($_GET['download_folder_zip']) || isset($_POST['bulk_download_files']))
 
     logAudit("File", "Download", "$session_name downloaded $what as a zip - $sent files and documents", $client_id);
     exit;
+
+}
+
+/*
+ * Make it a document (agent/modals/file/file_make_document.php) - an uploaded .md file becomes a
+ * Markdown document in its folder, with the pictures it uses that are in the client's Files
+ * (functions/markdown_upload.php). The file goes; the document opens.
+ */
+if (isset($_POST['make_file_document'])) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_support', 2);
+
+    $file_id = intval($_POST['file_id'] ?? 0);
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT file_name, file_client_id FROM files WHERE file_id = $file_id"));
+    if (!$row) {
+        flashAlert('That file no longer exists.', 'error');
+        redirect();
+    }
+    $client_id = intval($row['file_client_id']);
+    enforceClientAccess();
+
+    $made = markdownFileMakeDocument($file_id);
+    if (!$made['document_id']) {
+        flashAlert('<strong>' . escapeHtml($row['file_name']) . '</strong> couldn\'t be made a document - ' . escapeHtml($made['why']) . '.', 'error');
+        redirect();
+    }
+
+    [$said, $notes, $tone] = markdownUploadSays(['documents' => [[$made['document_id'], $made['name']]], 'missing' => $made['missing'] ? [$made['name'] => $made['missing']] : [], 'kept' => [], 'pictures' => 0, 'folders_removed' => 0]);
+    flashAlert(ucfirst($said) . ($notes ? " - $notes" : ''), $tone);
+    redirect("document.php?client_id=$client_id&document_id={$made['document_id']}");
 
 }
 
