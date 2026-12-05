@@ -26,6 +26,13 @@ $purifier_config->set('URI.AllowedSchemes', purifierUriSchemes());
 $purifier_config->set('Attr.ForbiddenClasses', ['ajax-modal']);
 $purifier = new HTMLPurifier($purifier_config);
 
+// No ticket asked for: as for one that isn't there - the page's scripts below need a ticket
+if (!isset($_GET['ticket_id'])) {
+    echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='tickets.php'><i class='fas fa-fw fa-arrow-left'></i> Go Back</a></center>";
+    require_once "../includes/footer.php";
+    exit;
+}
+
 if (isset($_GET['ticket_id'])) {
     $ticket_id = intval($_GET['ticket_id']);
 
