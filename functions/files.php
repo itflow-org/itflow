@@ -900,7 +900,7 @@ function documentHtmlPurify($html) {
         require_once __DIR__ . '/../libs/htmlpurifier/HTMLPurifier.standalone.php';
         $config = HTMLPurifier_Config::createDefault();
         $config->set('Cache.DefinitionImpl', null);
-        $config->set('URI.AllowedSchemes', ['data' => true, 'src' => true, 'http' => true, 'https' => true]);
+        $config->set('URI.AllowedSchemes', purifierUriSchemes());
         // Classes our scripts act on (ajax-modal fetches a page and runs it) never come from stored HTML
         $config->set('Attr.ForbiddenClasses', ['ajax-modal']);
         $purifier = new HTMLPurifier($config);

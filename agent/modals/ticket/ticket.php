@@ -46,7 +46,7 @@ ticketMarkRead($ticket_id, $session_user_id);
 
 $purifier_config = HTMLPurifier_Config::createDefault();
 $purifier_config->set('Cache.DefinitionImpl', null);
-$purifier_config->set('URI.AllowedSchemes', ['data' => true, 'src' => true, 'http' => true, 'https' => true]);
+$purifier_config->set('URI.AllowedSchemes', purifierUriSchemes());
 // Classes our scripts act on (ajax-modal fetches a page and runs it) never come from stored HTML
 $purifier_config->set('Attr.ForbiddenClasses', ['ajax-modal']);
 $purifier = new HTMLPurifier($purifier_config);
