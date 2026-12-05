@@ -38,9 +38,43 @@
         }
     }
 
+    // The ticket's main asset, out of the ones picked in Assets (one field for one or many): the one
+    // it was opened for, or else the first one picked, while it is still picked - kept in assetMain,
+    // which the server goes by (ticketAssetsPosted() in functions/ticket.php)
+    let pickedBefore = [];
+
+    function pickedAssets() {
+        const assets = field("assetSelect");
+        if (!assets) {
+            return [];
+        }
+        return Array.prototype.map.call(assets.selectedOptions, function (option) { return option.value; })
+            .filter(function (value) { return value && value !== '0'; });
+    }
+
+    function mainAsset() {
+        const picked = pickedAssets();
+        const main = field("assetMain");
+        if (main && picked.indexOf(main.value) !== -1) {
+            return main.value;
+        }
+        return picked.length ? picked[0] : '';
+    }
+
+    // After a pick: the main one stays while it is picked; else it is the first of those just
+    // picked - not one that happens to come first in the list
+    function keepMainAsset() {
+        const picked = pickedAssets();
+        const main = field("assetMain");
+        if (main && picked.indexOf(main.value) === -1) {
+            const added = picked.filter(function (value) { return pickedBefore.indexOf(value) === -1; });
+            main.value = added.length ? added[0] : (picked.length ? picked[0] : '');
+        }
+        pickedBefore = picked;
+    }
+
     function fillFromAsset() {
-        const asset = field("assetSelect");
-        const links = asset ? assetLinks[asset.value] : null;
+        const links = assetLinks[mainAsset()] || null;
         if (!links) {
             return;
         }
@@ -71,9 +105,9 @@
             return;
         }
         const contact = field("contactSelect");
-        const asset = field("assetSelect");
+        const asset = mainAsset();
         const client_id = currentClientId();
-        if (!client_id || ((!contact || contact.value === '0') && (!asset || !asset.value || asset.value === '0'))) {
+        if (!client_id || ((!contact || contact.value === '0') && !asset)) {
             box.innerHTML = '';
             return;
         }
@@ -81,7 +115,7 @@
             ticket_also_open: 1,
             client_id: client_id,
             contact_id: contact ? contact.value : 0,
-            asset_id: asset ? asset.value : 0
+            asset_id: asset || 0
         }, function (data) {
             try {
                 box.innerHTML = JSON.parse(data).html || '';
@@ -100,6 +134,7 @@
         dropdown.addEventListener('change', function () {
             touched[id] = true;
             if (id === "assetSelect") {
+                keepMainAsset();
                 fillFromAsset();
             } else if (id === "contactSelect") {
                 fillFromContact();
@@ -204,7 +239,15 @@
             return;
         }
 
-        dropdown.value = dropdown.dataset.selected;
+        // A multi-select (Assets) takes a list - "12,15"
+        if (dropdown.multiple) {
+            const wanted = dropdown.dataset.selected.split(',');
+            Array.prototype.forEach.call(dropdown.options, function (option) {
+                option.selected = wanted.indexOf(option.value) !== -1;
+            });
+        } else {
+            dropdown.value = dropdown.dataset.selected;
+        }
 
         // What the modal was opened for counts as picked
         touched[dropdown.id] = true;
@@ -343,11 +386,10 @@
         );
     }
 
-    // Populate client assets - feeds both the single asset picker and the additional assets
-    // multi-select from one request, as both need the same list
+    // Populate client assets - Assets, one field for one or many
     function populateAssetsDropdowns(client_id) {
 
-        if (!document.getElementById("assetSelect") && !document.getElementById("additionalAssetsSelect")) {
+        if (!document.getElementById("assetSelect")) {
             return;
         }
 
@@ -364,13 +406,11 @@
                 // Access the data for assets (multiple)
                 const assets = response.assets || [];
 
-                const assetSelectDropdown = resetDropdown("assetSelect", '- None -', '0');
-                const additionalAssetsDropdown = resetDropdown("additionalAssetsSelect", null, null);
+                const assetSelectDropdown = resetDropdown("assetSelect", null, null);
 
                 // Assets arrive ordered by type, so a change of type starts a new group
                 let currentType = null;
                 let assetGroup = null;
-                let additionalAssetGroup = null;
 
                 assets.forEach(asset => {
                     const assetType = asset.asset_type || 'Uncategorized';
@@ -378,7 +418,6 @@
                     if (assetType !== currentType) {
                         currentType = assetType;
                         assetGroup = appendOptionGroup(assetSelectDropdown, assetType);
-                        additionalAssetGroup = appendOptionGroup(additionalAssetsDropdown, assetType);
                     }
 
                     assetLinks[asset.asset_id] = {contact: asset.asset_contact_id, location: asset.asset_location_id};
@@ -386,10 +425,10 @@
                     const assetLabel = buildAssetLabel(asset);
 
                     appendGroupedOption(assetGroup, assetLabel, asset.asset_id, asset.asset_icon);
-                    appendGroupedOption(additionalAssetGroup, assetLabel, asset.asset_id, asset.asset_icon);
                 });
 
                 applyPreselection(assetSelectDropdown);
+                pickedBefore = pickedAssets();
 
                 loaded();
 

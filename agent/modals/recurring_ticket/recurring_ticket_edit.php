@@ -230,39 +230,7 @@ ob_start();
             <div class="tab-pane fade" id="pills-recurring-related">
 
                 <div class="mb-3">
-                    <label class="form-label">Asset</label>
-                    <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-desktop"></i></span>
-                        <select class="form-select select2" name="asset_id">
-                            <option value="0">- None -</option>
-                            <?php
-                            $assets = [];
-                            $sql_assets = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_archived_at, contact_name FROM assets
-                                LEFT JOIN contacts ON contact_id = asset_contact_id
-                                WHERE asset_client_id = $client_id AND (asset_archived_at IS NULL OR asset_id IN (" . implode(',', array_merge([0, $asset_id], $other_asset_ids)) . "))
-                                ORDER BY asset_name ASC");
-                            while ($row = mysqli_fetch_assoc($sql_assets)) {
-                                $assets[] = $row;
-                            }
-                            foreach ($assets as $row) {
-                                $asset_id_select = intval($row['asset_id']); ?>
-                                <option <?= $asset_id === $asset_id_select ? 'selected' : '' ?> value="<?= $asset_id_select ?>"<?= selectOptionAsset($row['asset_type'] ?? '', trim(($row['asset_make'] ?? '') . ' ' . ($row['asset_model'] ?? '') . ($row['contact_name'] ? ' - ' . $row['contact_name'] : ''))) ?>><?= escapeHtml($row['asset_name']) ?><?= $row['asset_archived_at'] ? ' (archived)' : '' ?></option>
-                            <?php } ?>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Other assets</label>
-                    <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-desktop"></i></span>
-                        <select class="form-select select2" name="additional_assets[]" data-placeholder="- Any other assets involved -" multiple>
-                            <?php foreach ($assets as $row) {
-                                $asset_id_select = intval($row['asset_id']); ?>
-                                <option value="<?= $asset_id_select ?>" <?= in_array($asset_id_select, $other_asset_ids, true) ? 'selected' : '' ?><?= selectOptionAsset($row['asset_type'] ?? '', trim(($row['asset_make'] ?? '') . ' ' . ($row['asset_model'] ?? ''))) ?>><?= escapeHtml($row['asset_name']) ?><?= $row['asset_archived_at'] ? ' (archived)' : '' ?></option>
-                            <?php } ?>
-                        </select>
-                    </div>
+                    <?= ticketAssetsFieldHtml($client_id, $asset_id, $other_asset_ids) ?>
                 </div>
 
             </div>

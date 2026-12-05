@@ -6,8 +6,8 @@ require_once '../../../includes/modal_header.php';
  * New Recurring Ticket - what the tickets it raises will say (Details), how
  * often and from when, with their priority, category and billing (Planning),
  * what they are about and their tasks. Opened from a client, contact or
- * asset, it starts with that filled in; picking an asset fills in the person
- * it is assigned to.
+ * asset, it starts with that filled in. Assets is one field for one or many;
+ * the first asset picked fills in the person it is assigned to.
  */
 
 enforceUserPermission('module_support', 2);
@@ -226,21 +226,14 @@ ob_start();
             <div class="tab-pane fade" id="pills-add-assets">
 
                 <div class="mb-3">
-                    <label class="form-label">Asset</label>
+                    <label class="form-label">Assets</label>
                     <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-desktop"></i></span>
-                        <select class="form-select select2" name="asset_id" id="assetSelect" data-selected="<?= $asset_id ?>">
+                        <select class="form-select select2" name="assets[]" id="assetSelect" data-selected="<?= $asset_id ?: '' ?>" data-placeholder="- Select assets -" multiple>
                         </select>
                     </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Other assets</label>
-                    <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-desktop"></i></span>
-                        <select class="form-select select2" name="additional_assets[]" id="additionalAssetsSelect" data-placeholder="- Any other assets involved -" multiple>
-                        </select>
-                    </div>
+                    <input type="hidden" name="assets_form" value="1">
+                    <input type="hidden" name="asset_main" id="assetMain" value="<?= $asset_id ?>">
                 </div>
 
                 <?php if (!$client_id) { ?>

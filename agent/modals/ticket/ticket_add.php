@@ -7,13 +7,14 @@ require_once '../../../includes/modal_header.php';
  * due, the status it starts in, the work booked, its tags and billing
  * (Planning), what it is related to, and its tasks. Opened from a client,
  * contact, asset, site, vendor, project or service, it starts with that
- * filled in; picking an asset fills in the person it is assigned to and its
- * site. When the person or the asset already has open tickets, they show
+ * filled in. Assets is one field for one or many; the first asset picked fills
+ * in the person it is assigned to and its site. When the person or the asset
+ * already has open tickets, they show
  * under the contact - so a second ticket for the same problem gets noticed
  * before it is raised.
  *
  * Copy of a ticket (copy_ticket_id - its More actions > Copy as a new ticket): it starts with
- * that ticket's subject, details, priority, category, billing, contact, asset, site, vendor and
+ * that ticket's subject, details, priority, category, billing, contact, assets, site, vendor and
  * tasks, for the same client - which can be changed, and its lists follow.
  */
 
@@ -63,6 +64,7 @@ $prefill_priority = 'Medium';
 $prefill_category_id = 0;
 $prefill_billable = intval($config_ticket_default_billable) === 1;
 $existing_tasks = [];
+$copy_other_asset_ids = [];
 if ($copy) {
     $prefill_subject = (string) $copy['ticket_subject'];
     $prefill_details_html = (string) $copy['ticket_details'];
@@ -75,6 +77,7 @@ if ($copy) {
     if ($client_id === intval($copy['ticket_client_id']) || $copy_client_id) {
         $contact_id = $contact_id ?: intval($copy['ticket_contact_id']);
         $asset_id = $asset_id ?: intval($copy['ticket_asset_id']);
+        $copy_other_asset_ids = ticketOtherAssetIds($copy['ticket_id'], $asset_id);
         $location_id = $location_id ?: intval($copy['ticket_location_id']);
         $vendor_id = $vendor_id ?: intval($copy['ticket_vendor_id']);
     }
@@ -366,21 +369,14 @@ ob_start();
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">Asset</label>
+                    <label class="form-label">Assets</label>
                     <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-desktop"></i></span>
-                        <select class="form-select select2" name="asset_id" id="assetSelect" data-selected="<?= $asset_id ?>">
+                        <select class="form-select select2" name="assets[]" id="assetSelect" data-selected="<?= implode(',', array_merge(array_filter([$asset_id]), $copy_other_asset_ids)) ?>" data-placeholder="- Select assets -" multiple>
                         </select>
                     </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Other assets</label>
-                    <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-desktop"></i></span>
-                        <select class="form-select select2" name="additional_assets[]" id="additionalAssetsSelect" data-placeholder="- Select additional assets -" multiple>
-                        </select>
-                    </div>
+                    <input type="hidden" name="assets_form" value="1">
+                    <input type="hidden" name="asset_main" id="assetMain" value="<?= $asset_id ?>">
                 </div>
 
                 <div class="mb-3">

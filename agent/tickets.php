@@ -188,6 +188,7 @@ if ($q !== '') {
     $filter_sql[] = "AND (CONCAT(ticket_prefix, ticket_number) LIKE '%$q%' OR ticket_subject LIKE '%$q%' OR client_name LIKE '%$q%'
         OR contact_name LIKE '%$q%' OR contact_email LIKE '%$q%'" . contactEmailAltLikeSql($q) . " OR ticket_status_name LIKE '%$q%' OR ticket_priority LIKE '%$q%'
         OR user_name LIKE '%$q%' OR asset_name LIKE '%$q%' OR vendor_name LIKE '%$q%' OR ticket_vendor_ticket_number LIKE '%$q%' OR category_name LIKE '%$q%'
+        OR tickets.ticket_id IN (SELECT ticket_assets.ticket_id FROM ticket_assets JOIN assets AS searched_assets ON searched_assets.asset_id = ticket_assets.asset_id WHERE searched_assets.asset_name LIKE '%$q%')
         " . tagSearchSql('ticket', $q, 'tickets.ticket_id') . ")";
 }
 

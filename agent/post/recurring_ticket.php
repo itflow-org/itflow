@@ -64,6 +64,10 @@ function recurringTicketFromPost($client_id, $current = null) {
             . ", recurring_ticket_lead_mode = '$mode'";
     }
 
+    // Its assets, one field for one or many - the main one on the schedule, the others beside it.
+    // A form without the field keeps what it has.
+    $assets = ticketAssetsPosted($client_id);
+
     return [
         'subject' => escapeSql(mb_substr($subject, 0, 500)),
         'details' => mysqli_real_escape_string($mysqli, (string) ($_POST['details'] ?? '')),
@@ -72,7 +76,8 @@ function recurringTicketFromPost($client_id, $current = null) {
         'billable' => $billable,
         'assigned_to' => ticketAgentId($_POST['assigned_to'] ?? 0),
         'contact_id' => ticketClientOwnedId('contact', $_POST['contact_id'] ?? 0, $client_id),
-        'asset_id' => ticketClientOwnedId('asset', $_POST['asset_id'] ?? 0, $client_id),
+        'asset_id' => $assets ? $assets[0] : intval($current['recurring_ticket_asset_id'] ?? 0),
+        'other_asset_ids' => $assets ? $assets[1] : null,
         'category_id' => ticketCategoryId($_POST['category_id'] ?? 0),
         'template_id' => $template_id,
         'fill_ins' => $fill_ins,
@@ -146,7 +151,7 @@ if (isset($_POST['add_recurring_ticket'])) {
 
     $recurring_ticket_id = mysqli_insert_id($mysqli);
 
-    recurringTicketSetOtherAssets($recurring_ticket_id, ticketClientOwnedAssetIds($_POST['additional_assets'] ?? [], $client_id, $f['asset_id']));
+    recurringTicketSetOtherAssets($recurring_ticket_id, $f['other_asset_ids'] ?? []);
     recurringTicketSetTasks($recurring_ticket_id);
     if ($f['fill_ins'] !== null) {
         ticketFillInsStore('recurring_ticket', $recurring_ticket_id, $f['fill_ins']);
@@ -193,9 +198,8 @@ if (isset($_POST['edit_recurring_ticket'])) {
         recurring_ticket_contact_id = {$f['contact_id']}, recurring_ticket_category = {$f['category_id']}, recurring_ticket_ticket_template_id = {$f['template_id']} {$f['ahead']} $by_day_sql
         WHERE recurring_ticket_id = $recurring_ticket_id");
 
-    // The other assets go with the asset field - an empty multi-select posts nothing
-    if (isset($_POST['asset_id'])) {
-        recurringTicketSetOtherAssets($recurring_ticket_id, ticketClientOwnedAssetIds($_POST['additional_assets'] ?? [], $client_id, $f['asset_id']));
+    if ($f['other_asset_ids'] !== null) {
+        recurringTicketSetOtherAssets($recurring_ticket_id, $f['other_asset_ids']);
     }
     if (isset($_POST['tasks_submitted'])) {
         recurringTicketSetTasks($recurring_ticket_id);
