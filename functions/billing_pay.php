@@ -389,6 +389,182 @@ function billingSavedCards($client_id) {
     return $rows;
 }
 
+/**
+ * Save a card the client just added with Stripe ($pm, its payment method, on
+ * their $customer) - its saved_payment_id. Stripe makes a new payment method
+ * each time a card is entered, the same card or not, so the same card is
+ * known by its fingerprint: one saved already stays the one saved card,
+ * taking the new payment method and its expiry, and every recurring invoice
+ * it pays carries on with it. The payment methods it replaces are detached
+ * at Stripe, and any other copies of it merged in (billingStripeCardMerge()).
+ * Every way a client adds a card comes here - autopay from an invoice's link,
+ * a new card from the expiry reminder's link and the client portal.
+ */
+function billingStripeCardSave($stripe, $client_id, $customer, $pm) {
+    global $mysqli;
+    $provider = billingStripeProvider();
+    $client_id = intval($client_id);
+    $provider_id = intval($provider['payment_provider_id'] ?? 0);
+    $pm_id = (string) $pm->id;
+    $pm_sql = escapeSql($pm_id);
+    $description = cardDescription($pm->card ?? null);
+    $checked = cardExpiryReady() ? ', saved_payment_checked_at = NOW()' : '';
+
+    // Two cards added at once take turns here
+    $lock = "itflow_stripe_cards_$client_id";
+    mysqli_query($mysqli, "SELECT GET_LOCK('$lock', 15)");
+    try {
+        $saved_id = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT saved_payment_id FROM client_saved_payment_methods
+            WHERE saved_payment_client_id = $client_id AND saved_payment_provider_id = $provider_id AND saved_payment_provider_method = '$pm_sql' LIMIT 1"))[0] ?? 0);
+        if ($saved_id) {
+            return $saved_id;
+        }
+
+        // The same card saved before, by its fingerprint - oldest first
+        $twins = [];
+        $fingerprint = (string) ($pm->card->fingerprint ?? '');
+        if ($fingerprint !== '' && $customer !== '') {
+            $twins = billingStripeCardTwins($stripe, $client_id, $customer)[$fingerprint] ?? [];
+        }
+        if (!$twins) {
+            mysqli_query($mysqli, "INSERT INTO client_saved_payment_methods SET saved_payment_provider_method = '$pm_sql', saved_payment_description = '" . escapeSql($description) . "',
+                saved_payment_client_id = $client_id, saved_payment_provider_id = $provider_id, saved_payment_created_at = NOW()$checked");
+            return intval(mysqli_insert_id($mysqli));
+        }
+
+        $keep = array_shift($twins);
+        $keep_id = intval($keep['saved_payment_id']);
+        // A new expiry is a fresh start for the expiry reminders, as cardRefresh() has it
+        $restart = cardExpiryReady() && billingCardParts($description)['expires'] !== billingCardParts($keep['saved_payment_description'])['expires'] ? ', saved_payment_update_key = NULL' : '';
+        mysqli_query($mysqli, "UPDATE client_saved_payment_methods SET saved_payment_provider_method = '$pm_sql', saved_payment_description = '" . escapeSql($description) . "'$checked$restart
+            WHERE saved_payment_id = $keep_id");
+        billingStripeCardDetach($stripe, (string) $keep['saved_payment_provider_method']);
+        if ($twins) {
+            billingStripeCardMerge($stripe, $client_id, $keep_id, $twins);
+        }
+        $label = billingCardParts($description)['label'];
+        logAudit("Client", "Edit", "$label was added again with Stripe - it stays one saved card, with the details just entered", $client_id);
+        return $keep_id;
+    } finally {
+        mysqli_query($mysqli, "SELECT RELEASE_LOCK('$lock')");
+    }
+}
+
+/**
+ * The client's saved cards by the fingerprint of the card each is - from the
+ * cards on their Stripe customer, one call. fingerprint => saved rows
+ * (saved_payment_id, saved_payment_provider_method,
+ * saved_payment_description), oldest first. Empty when Stripe can't say.
+ */
+function billingStripeCardTwins($stripe, $client_id, $customer) {
+    global $mysqli;
+    $provider = billingStripeProvider();
+    try {
+        $fingerprints = [];
+        foreach ($stripe->customers->allPaymentMethods($customer, ['type' => 'card', 'limit' => 100])->data as $method) {
+            if (!empty($method->card->fingerprint)) {
+                $fingerprints[(string) $method->id] = (string) $method->card->fingerprint;
+            }
+        }
+    } catch (\Throwable $e) {
+        logApp("Stripe", "warning", "The cards on Stripe customer $customer couldn't be read: " . $e->getMessage());
+        return [];
+    }
+    $by = [];
+    $sql = mysqli_query($mysqli, "SELECT saved_payment_id, saved_payment_provider_method, saved_payment_description FROM client_saved_payment_methods
+        WHERE saved_payment_client_id = " . intval($client_id) . " AND saved_payment_provider_id = " . intval($provider['payment_provider_id'] ?? 0) . "
+        ORDER BY saved_payment_id ASC");
+    while ($row = mysqli_fetch_assoc($sql)) {
+        $fingerprint = $fingerprints[(string) $row['saved_payment_provider_method']] ?? '';
+        if ($fingerprint !== '') {
+            $by[$fingerprint][] = $row;
+        }
+    }
+    return $by;
+}
+
+/**
+ * Merge copies of one saved card into the one kept ($keep_id): the recurring
+ * invoices they pay move to it, their payment methods are detached at Stripe
+ * and the copies go. Logged.
+ */
+function billingStripeCardMerge($stripe, $client_id, $keep_id, array $twins) {
+    global $mysqli;
+    $client_id = intval($client_id);
+    $keep_id = intval($keep_id);
+    foreach ($twins as $twin) {
+        $twin_id = intval($twin['saved_payment_id']);
+        if ($twin_id === $keep_id) {
+            continue;
+        }
+        mysqli_query($mysqli, "UPDATE recurring_payments SET recurring_payment_saved_payment_id = $keep_id WHERE recurring_payment_saved_payment_id = $twin_id");
+        billingStripeCardDetach($stripe, (string) $twin['saved_payment_provider_method']);
+        mysqli_query($mysqli, "DELETE FROM client_saved_payment_methods WHERE saved_payment_id = $twin_id AND saved_payment_client_id = $client_id");
+    }
+    $label = billingCardParts((string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT saved_payment_description FROM client_saved_payment_methods WHERE saved_payment_id = $keep_id"))[0] ?? ''))['label'];
+    $copies = count($twins);
+    logAudit("Client", "Edit", "$label was saved " . ($copies + 1) . " times - merged into one saved card, and the autopay on the " . ($copies === 1 ? 'copy' : 'copies') . " moved to it", $client_id);
+}
+
+/** Detach a payment method from its Stripe customer - one Stripe no longer has, or that is detached already, is fine. */
+function billingStripeCardDetach($stripe, $pm_id) {
+    if ($pm_id === '') {
+        return;
+    }
+    try {
+        $stripe->paymentMethods->detach($pm_id, []);
+    } catch (\Stripe\Exception\InvalidRequestException $e) {
+        if (!in_array($e->getStripeCode(), ['resource_missing', 'payment_method_unexpected_state'], true) && stripos($e->getMessage(), 'not attached') === false) {
+            logApp("Stripe", "warning", "Couldn't detach payment method $pm_id: " . $e->getMessage());
+        }
+    } catch (\Throwable $e) {
+        logApp("Stripe", "warning", "Couldn't detach payment method $pm_id: " . $e->getMessage());
+    }
+}
+
+/**
+ * The night's tidy (cron/nightly_tasks.php): a card saved more than once by
+ * the same client - each time it was entered, before billingStripeCardSave()
+ * knew it - kept once. Only clients with two saved cards of the same brand
+ * and last four digits are asked about, their cards' fingerprints read from
+ * Stripe; the copy that runs out last is kept (the oldest of those), the
+ * others merged into it. The number of copies merged.
+ */
+function billingStripeCardTwinsNightly() {
+    global $mysqli;
+    $provider = billingStripeProvider();
+    if (!$provider || devModeOn()) {
+        return 0;
+    }
+    $stripe = billingStripeClient();
+    $provider_id = intval($provider['payment_provider_id']);
+    $merged = 0;
+    $sql = mysqli_query($mysqli, "SELECT DISTINCT saved_payment_client_id FROM client_saved_payment_methods
+        WHERE saved_payment_provider_id = $provider_id
+        GROUP BY saved_payment_client_id, SUBSTRING_INDEX(saved_payment_description, ' | ', 1) HAVING COUNT(*) > 1 LIMIT 200");
+    while ($row = mysqli_fetch_row($sql)) {
+        $client_id = intval($row[0]);
+        $customer = billingStripeCustomer($client_id);
+        if ($customer === '') {
+            continue;
+        }
+        foreach (billingStripeCardTwins($stripe, $client_id, $customer) as $twins) {
+            if (count($twins) < 2) {
+                continue;
+            }
+            // The one that runs out last, then the oldest
+            usort($twins, function ($a, $b) {
+                return [billingCardParts($b['saved_payment_description'])['expires'], intval($a['saved_payment_id'])]
+                    <=> [billingCardParts($a['saved_payment_description'])['expires'], intval($b['saved_payment_id'])];
+            });
+            $keep = array_shift($twins);
+            billingStripeCardMerge($stripe, $client_id, $keep['saved_payment_id'], $twins);
+            $merged += count($twins);
+        }
+    }
+    return $merged;
+}
+
 /*
  * The autopay on an invoice - the recurring invoice's it came from, which
  * cron/nightly_tasks.php charges on its due date while it is sent and still
@@ -731,19 +907,9 @@ function autopayCheckoutFinish(array $invoice, $session_id) {
             return $fail("We couldn't confirm your card with Stripe just now - reload this page in a minute, or get in touch.");
         }
 
-        $provider_id = intval($provider['payment_provider_id']);
-        $pm_sql = escapeSql($pm_id);
-        $description = !empty($pm->card)
-            ? "{$pm->card->brand} - {$pm->card->last4} | Exp " . intval($pm->card->exp_month) . '/' . intval($pm->card->exp_year)
-            : 'Card';
-        // The card - saved once, however often it comes back
-        $saved_id = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT saved_payment_id FROM client_saved_payment_methods
-            WHERE saved_payment_client_id = $client_id AND saved_payment_provider_id = $provider_id AND saved_payment_provider_method = '$pm_sql' LIMIT 1"))[0] ?? 0);
-        if (!$saved_id) {
-            mysqli_query($mysqli, "INSERT INTO client_saved_payment_methods SET saved_payment_provider_method = '$pm_sql', saved_payment_description = '" . escapeSql($description) . "',
-                saved_payment_client_id = $client_id, saved_payment_provider_id = $provider_id, saved_payment_created_at = NOW()");
-            $saved_id = intval(mysqli_insert_id($mysqli));
-        }
+        // The card - saved once, however often it comes back, and however often it's entered
+        $description = cardDescription($pm->card ?? null);
+        $saved_id = billingStripeCardSave($stripe, $client_id, $customer, $pm);
         $currency = escapeSql($recurring['recurring_invoice_currency_code']);
         mysqli_query($mysqli, "DELETE FROM recurring_payments WHERE recurring_payment_recurring_invoice_id = $recurring_id");
         mysqli_query($mysqli, "INSERT INTO recurring_payments SET recurring_payment_currency_code = '$currency', recurring_payment_account_id = " . intval($provider['payment_provider_account']) . ",

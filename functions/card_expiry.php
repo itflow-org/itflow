@@ -399,17 +399,9 @@ function cardUpdateFinish(array $card, $session_id): array
             return $fail("We couldn't confirm your card with Stripe just now - reload this page in a minute, or get in touch.");
         }
 
-        // The new card - saved once, however often it comes back
-        $provider_id = intval($provider['payment_provider_id']);
-        $pm_sql = escapeSql($pm_id);
+        // The new card - saved once, however often it comes back; the same card with a new expiry is the old one, kept up to date
         $description = cardDescription($pm->card ?? null);
-        $new_id = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT saved_payment_id FROM client_saved_payment_methods
-            WHERE saved_payment_client_id = $client_id AND saved_payment_provider_id = $provider_id AND saved_payment_provider_method = '$pm_sql' LIMIT 1"))[0] ?? 0);
-        if (!$new_id) {
-            mysqli_query($mysqli, "INSERT INTO client_saved_payment_methods SET saved_payment_provider_method = '$pm_sql', saved_payment_description = '" . escapeSql($description) . "',
-                saved_payment_client_id = $client_id, saved_payment_provider_id = $provider_id, saved_payment_created_at = NOW(), saved_payment_checked_at = NOW()");
-            $new_id = intval(mysqli_insert_id($mysqli));
-        }
+        $new_id = billingStripeCardSave($stripe, $client_id, $customer, $pm);
 
         // Every recurring invoice of the client's the old card paid - paused ones too, which would fail on it
         mysqli_query($mysqli, "UPDATE recurring_payments JOIN recurring_invoices ON recurring_invoice_id = recurring_payment_recurring_invoice_id

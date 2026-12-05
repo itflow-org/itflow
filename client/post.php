@@ -1566,16 +1566,8 @@ if (isset($_GET['stripe_save_card'])) {
 
         $saved_payment_description = "$card_brand - $last4 | Exp $exp_month/$exp_year";
 
-        // Insert into client_saved_payment_methods
-        mysqli_query($mysqli, "
-            INSERT INTO client_saved_payment_methods
-            SET
-                saved_payment_provider_method = '$payment_method_id',
-                saved_payment_description = '$saved_payment_description',
-                saved_payment_client_id = $session_client_id,
-                saved_payment_provider_id = $stripe_provider_id,
-                saved_payment_created_at = NOW()
-        ");
+        // Saved once - a card saved already, entered again, stays the one saved card (functions/billing_pay.php)
+        billingStripeCardSave($stripe, $session_client_id, stripslashes($stripe_customer_id), $payment_method_details);
 
     } catch (Exception $e) {
         // Its customer went from Stripe while the card was being entered

@@ -746,6 +746,12 @@ while ($config_module_enable_accounting && $row = mysqli_fetch_assoc($sql_quotes
 
 
 
+// A card a client saved more than once kept once - before the expiry reminders, so a card saved twice isn't reminded about twice (functions/billing_pay.php)
+$card_twins = $config_module_enable_accounting ? billingStripeCardTwinsNightly() : 0;
+if ($card_twins) {
+    echo "Saved cards: $card_twins saved more than once merged\n";
+}
+
 // Saved cards running out - read back from Stripe, and the client and the team told about the ones on autopay (functions/card_expiry.php)
 $card_expiry = $config_module_enable_accounting ? cardExpiryNightly() : ['checked' => 0, 'notified' => 0];
 if ($card_expiry['checked'] || $card_expiry['notified']) {
