@@ -29,12 +29,22 @@
 // Where the Site Manager API is
 defined('UNIFI_SITE_MANAGER_URL') || define('UNIFI_SITE_MANAGER_URL', 'https://api.ui.com');
 
+// Ubiquiti's public list of every device it makes - its codes, SKU and name - as UniFi's own pages read it
+defined('UNIFI_DEVICE_LIST_URL') || define('UNIFI_DEVICE_LIST_URL', 'https://static.ui.com/fingerprint/ui/public.json');
+
 /**
  * A console asked directly (unifi_os) has its sites' device counts asked of it, a request each, only
  * when it has at most this many - a console with hundreds of sites would spend its requests a minute
  * on counts. Its linked sites are counted as their devices come in.
  */
 const UNIFI_COUNT_SITES_MAX = 50;
+
+// A controller's device types that are gateways - Security Gateways, Dream Machines and the like, and UXGs
+const UNIFI_GATEWAY_TYPES = ['ugw', 'udm', 'uxg'];
+
+// How long Ubiquiti's device list is kept before it is fetched again, and how long after one that couldn't be had
+const UNIFI_DEVICE_LIST_KEEP = 604800;
+const UNIFI_DEVICE_LIST_RETRY = 86400;
 
 /** The UniFi kinds - one for each way in. */
 function rmmUnifiKinds(): array
@@ -941,14 +951,17 @@ function rmmUnifiControllerDevice(array $device): array
 {
     $mac = rmmMac($device['mac'] ?? '');
     $type = strtolower((string) ($device['type'] ?? ''));
-    $model = rmmUnifiModelName((string) ($device['model'] ?? ''));
+    // A newer device's model is its type and system id (UDMA6A8 is a Cloud Gateway Fiber) - its shortname says which it is
+    $known = rmmUnifiModel((string) ($device['model'] ?? ''), (string) ($device['shortname'] ?? ''));
+    $model = $known['name'];
     $firmware = rmmText($device['version'] ?? '', 100);
     // 1 connected, 4 upgrading and 5 provisioning are up; 0 disconnected, 6 heartbeat missed, 10 and 11 isolated are down
     $state = intval($device['state'] ?? -1);
     $status = in_array($state, [1, 4, 5], true) ? 'online' : (in_array($state, [0, 6, 10, 11], true) ? 'offline' : '');
     $uptime = intval($device['uptime'] ?? 0);
     // A gateway by its type, its model - newer gateways have types older controllers don't know - or a WAN of its own
-    $gateway = in_array($type, ['ugw', 'udm', 'uxg'], true) || rmmUnifiGatewayModel($model) || trim((string) ($device['wan1']['ifname'] ?? $device['wan1']['ip'] ?? '')) !== '';
+    $gateway = in_array($type, UNIFI_GATEWAY_TYPES, true) || rmmUnifiGatewayModel($model) || in_array($known['type'], UNIFI_GATEWAY_TYPES, true)
+        || trim((string) ($device['wan1']['ifname'] ?? $device['wan1']['ip'] ?? '')) !== '';
     $name = rmmText($device['name'] ?? '', 200);
     $ip = rmmText($device['ip'] ?? '', 100);
     return [
@@ -985,7 +998,9 @@ function rmmUnifiNetworkDevice(array $device): array
     $features = array_map('strval', (array) ($device['features'] ?? []));
     $state = strtoupper((string) ($device['state'] ?? ''));
     $status = $state === 'ONLINE' || $state === 'UPDATING' ? 'online' : (in_array($state, ['OFFLINE', 'CONNECTION_INTERRUPTED', 'ISOLATED'], true) ? 'offline' : '');
-    $model = rmmUnifiModelName((string) ($device['model'] ?? ''));
+    // Its model, as a code (UXGPRO) or a name (UDM Pro) - as Ubiquiti sells it (UXG-Pro, UDM-Pro)
+    $known = rmmUnifiModel((string) ($device['model'] ?? ''));
+    $model = $known['name'];
     $firmware = rmmText($device['firmwareVersion'] ?? '', 100);
     $name = rmmText($device['name'] ?? '', 200);
     $ip = rmmText($device['ipAddress'] ?? '', 100);
@@ -1002,7 +1017,7 @@ function rmmUnifiNetworkDevice(array $device): array
         'patches_pending' => !empty($device['firmwareUpdatable']),
         'agent_version' => '',
         'asset' => [
-            'type' => rmmUnifiNetworkDeviceType($features, $model),
+            'type' => rmmUnifiNetworkDeviceType($features, $model, $known['type']),
             'make' => 'Ubiquiti',
             'model' => $model,
             'serial' => '',
@@ -1016,11 +1031,12 @@ function rmmUnifiNetworkDevice(array $device): array
 /**
  * What the official Network API's device is. Its features say "gateway" for some gateways only - not
  * a Cloud Gateway Fiber or an Enterprise Fortress Gateway, which come as "switching" or nothing - so
- * its model says it too. An access point with ports of its own, an in-wall one, is an access point.
+ * its model says it too, and so does the type Ubiquiti's device list gives it ($list_type). An access
+ * point with ports of its own, an in-wall one, is an access point.
  */
-function rmmUnifiNetworkDeviceType(array $features, string $model): string
+function rmmUnifiNetworkDeviceType(array $features, string $model, string $list_type = ''): string
 {
-    if (in_array('gateway', $features, true) || rmmUnifiGatewayModel($model)) {
+    if (in_array('gateway', $features, true) || rmmUnifiGatewayModel($model) || in_array($list_type, UNIFI_GATEWAY_TYPES, true)) {
         return 'Firewall/Router';
     }
     if (in_array('accessPoint', $features, true)) {
@@ -1042,22 +1058,187 @@ function rmmUnifiGatewayModel(string $model): bool
 }
 
 /**
- * A model code as people know it - U7PG2 is the UAP-AC-Pro. The code as it is for one not here,
- * and a name - the official Network API often says the name itself - as it is.
+ * A device's model as Ubiquiti sells it - its SKU: U7PG2 is the UAP-AC-Pro, UDMA6A8 the UCG-Fiber, and the
+ * official Network API's UDM Pro the UDM-Pro. ['name', 'type'] - type is the UniFi type Ubiquiti's device
+ * list gives it (udm, usw, uap...), '' when the list doesn't know it. $code is the model UniFi gives, and
+ * $shortname a controller's shortname, which a newer device has beside a model made of its type and
+ * system id. Looked up in Ubiquiti's device list, then in the few ITFlow knows itself for when the list
+ * can't be had; one neither knows keeps its shortname, or its code.
  */
-function rmmUnifiModelName(string $code): string
+function rmmUnifiModel(string $code, string $shortname = ''): array
 {
+    $list = rmmUnifiDeviceList();
+    foreach ([$shortname, $code] as $try) {
+        $key = rmmUnifiModelKey($try);
+        if ($key !== '' && isset($list[$key])) {
+            return ['name' => rmmText($list[$key][0], 100), 'type' => (string) $list[$key][1]];
+        }
+    }
     $names = [
+        // Access points
         'U7PG2' => 'UAP-AC-Pro', 'U7LT' => 'UAP-AC-Lite', 'U7LR' => 'UAP-AC-LR', 'U7MSH' => 'UAP-AC-Mesh', 'U7NHD' => 'UAP-nanoHD',
-        'U7HD' => 'UAP-AC-HD', 'U7SHD' => 'UAP-AC-SHD', 'UFLHD' => 'UAP-FlexHD', 'U7IW' => 'UAP-AC-IW',
-        'UAL6' => 'U6-Lite', 'UALR6' => 'U6-LR', 'UAP6MP' => 'U6-Pro', 'UAE6' => 'U6-Enterprise',
-        'UGW3' => 'USG', 'UGW4' => 'USG-Pro-4', 'UGWXG' => 'USG-XG-8', 'UDM' => 'UDM', 'UDMPRO' => 'UDM-Pro', 'UDMPROSE' => 'UDM-SE', 'UDR' => 'UDR',
+        'U7HD' => 'UAP-AC-HD', 'U7SHD' => 'UAP-AC-SHD', 'UFLHD' => 'UAP-FlexHD', 'U7IW' => 'UAP-AC-IW', 'UDMB' => 'UAP-BeaconHD',
+        'UAL6' => 'U6-Lite', 'UALR6' => 'U6-LR', 'UALR6V2' => 'U6-LR', 'UALR6V3' => 'U6-LR', 'UAP6MP' => 'U6-Pro', 'U6ENT' => 'U6-Enterprise',
+        'UAE6' => 'U6-Extender', 'UAM6' => 'U6-Mesh', 'U6M' => 'U6-Mesh', 'UAIW6' => 'U6-IW', 'U6IW' => 'U6-IW', 'UAPL6' => 'U6+',
+        'U7PRO' => 'U7-Pro', 'U7PROMAX' => 'U7-Pro-Max', 'U7PROXG' => 'U7-Pro-XG', 'U7PROXGS' => 'U7-Pro-XGS', 'U7PIW' => 'U7-Pro-Wall',
+        'U7PO' => 'U7-Pro-Outdoor', 'UKPW' => 'U7-Outdoor', 'G7LT' => 'U7-Lite', 'G7LRV2' => 'U7-LR', 'E7' => 'E7',
+        // Gateways
+        'UGW3' => 'USG', 'UGW4' => 'USG-Pro-4', 'UGWXG' => 'USG-XG-8', 'UDM' => 'UDM', 'UDMPRO' => 'UDM-Pro', 'UDMPROSE' => 'UDM-SE',
+        'UDMPROMAX' => 'UDM-Pro-Max', 'UDR' => 'UDR', 'UDR7' => 'UDR7', 'UDRULT' => 'UCG-Ultra', 'UCGMAX' => 'UCG-Max', 'UCGF' => 'UCG-Fiber',
+        'UCGFIBER' => 'UCG-Fiber', 'UXG' => 'UXG-Lite', 'UXGB' => 'UXG-Max', 'UXGPRO' => 'UXG-Pro', 'UDMENT' => 'EFG', 'EFG' => 'EFG',
+        'UX' => 'UX', 'UX7' => 'UX7',
+        // Switches
         'US8' => 'US-8', 'US8P60' => 'US-8-60W', 'US8P150' => 'US-8-150W', 'US16P150' => 'US-16-150W', 'US24' => 'US-24', 'US24P250' => 'US-24-250W',
-        'US24P500' => 'US-24-500W', 'US48' => 'US-48', 'US48P500' => 'US-48-500W', 'US48P750' => 'US-48-750W',
-        'USMINI' => 'USW-Flex-Mini', 'USL8LP' => 'USW-Lite-8-PoE', 'USL16LP' => 'USW-Lite-16-PoE',
+        'US24P500' => 'US-24-500W', 'US48' => 'US-48', 'US48P500' => 'US-48-500W', 'US48P750' => 'US-48-750W', 'USXG' => 'US-16-XG',
+        'USMINI' => 'USW-Flex-Mini', 'USF5P' => 'USW-Flex', 'USM8P' => 'USW-Ultra', 'USL8LP' => 'USW-Lite-8-PoE', 'USL16LP' => 'USW-Lite-16-PoE',
+        'USL16P' => 'USW-16-PoE', 'USL24P' => 'USW-24-PoE', 'USL48P' => 'USW-48-PoE', 'USL24' => 'USW-24', 'USL48' => 'USW-48',
+        'US24PRO' => 'USW-Pro-24-PoE', 'US24PRO2' => 'USW-Pro-24', 'US48PRO' => 'USW-Pro-48-PoE', 'US48PRO2' => 'USW-Pro-48',
+        'USPM16' => 'USW-Pro-Max-16', 'USPM16P' => 'USW-Pro-Max-16-PoE', 'USPM24' => 'USW-Pro-Max-24', 'USPM24P' => 'USW-Pro-Max-24-PoE',
+        'USPM48' => 'USW-Pro-Max-48', 'USPM48P' => 'USW-Pro-Max-48-PoE', 'USPH24' => 'USW-Pro-HD-24', 'USPH24P' => 'USW-Pro-HD-24-PoE',
+        'USL8A' => 'USW-Aggregation', 'USAGGPRO' => 'USW-Pro-Aggregation', 'US68P' => 'USW-Enterprise-8-PoE', 'US624P' => 'USW-Enterprise-24-PoE',
+        'US648P' => 'USW-Enterprise-48-PoE',
+        // Bridges and Cloud Keys
+        'UBB' => 'UBB', 'UBBXG' => 'UBB-XG', 'UCKG2' => 'UCK-G2', 'UCKP' => 'UCK-G2-Plus',
     ];
-    $code = rmmText($code, 100);
-    return $names[strtoupper($code)] ?? $code;
+    foreach ([$shortname, $code] as $try) {
+        $key = rmmUnifiModelKey($try);
+        if ($key !== '' && isset($names[$key])) {
+            return ['name' => $names[$key], 'type' => ''];
+        }
+    }
+    $shortname = rmmText($shortname, 100);
+    return ['name' => $shortname !== '' ? $shortname : rmmText($code, 100), 'type' => ''];
+}
+
+/** A device's model as Ubiquiti sells it - see rmmUnifiModel(). */
+function rmmUnifiModelName(string $code, string $shortname = ''): string
+{
+    return rmmUnifiModel($code, $shortname)['name'];
+}
+
+/** A model code or name as the device list and the table above are keyed - UDM Pro, UDM-Pro and udmpro are UDMPRO, U6+ keeps its plus. */
+function rmmUnifiModelKey(string $text): string
+{
+    return strtoupper((string) preg_replace('/[^A-Za-z0-9+]/', '', $text));
+}
+
+/**
+ * Ubiquiti's device list, by every code and name UniFi gives a device - key (rmmUnifiModelKey) => [SKU,
+ * UniFi type]. Kept a week in the server's temp folder, beside the other things ITFlow keeps there, and
+ * fetched again after that - at most once a day while it can't be had, keeping the list it had
+ * meanwhile. Empty when it never could be had, as on a server that can't reach static.ui.com.
+ */
+function rmmUnifiDeviceList(): array
+{
+    static $list = null;
+    if ($list !== null) {
+        return $list;
+    }
+    $file = sys_get_temp_dir() . '/itflow_unifi_devices.json';
+    $kept = is_readable($file) ? json_decode((string) @file_get_contents($file), true) : null;
+    if (!is_array($kept) || ($kept['v'] ?? 0) !== 1 || !is_array($kept['devices'] ?? null)) {
+        $kept = ['v' => 1, 'at' => 0, 'tried' => 0, 'devices' => []];
+    }
+    $list = $kept['devices'];
+    $fresh = $list && time() - intval($kept['at']) < UNIFI_DEVICE_LIST_KEEP;
+    if ($fresh || time() - intval($kept['tried']) < UNIFI_DEVICE_LIST_RETRY) {
+        return $list;
+    }
+    $fetched = rmmUnifiDeviceListFetch();
+    $kept['tried'] = time();
+    if ($fetched) {
+        $list = $fetched;
+        $kept['devices'] = $fetched;
+        $kept['at'] = time();
+    }
+    @file_put_contents($file, json_encode($kept), LOCK_EX);
+    return $list;
+}
+
+/** Fetch Ubiquiti's device list - as rmmUnifiDeviceList() keeps it, or [] when it couldn't be had. */
+function rmmUnifiDeviceListFetch(string $url = UNIFI_DEVICE_LIST_URL): array
+{
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 20,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_USERAGENT => 'ITFlow',
+        CURLOPT_HTTPHEADER => ['Accept: application/json'],
+        CURLOPT_ENCODING => '',
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 3,
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_MAXFILESIZE => 33554432,
+    ]);
+    $raw = curl_exec($ch);
+    $code = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
+    curl_close($ch);
+    if (!is_string($raw) || $code !== 200) {
+        return [];
+    }
+    $feed = json_decode($raw, true);
+    return is_array($feed) ? rmmUnifiDeviceListFrom($feed) : [];
+}
+
+/**
+ * The device list from Ubiquiti's (public.json) - key => [SKU, UniFi type]. Each device is known by what
+ * UniFi may give for it: its shortnames, the model a controller gives (its own, or its type and system
+ * id for a newer one - USWED72), and its SKU and short name (USW-Pro-HD-24-PoE, USW Pro HD 24 PoE), as
+ * the official Network API gives either. A code shared by two devices is the UniFi Network one's, and
+ * a shortname or model wins over another device's SKU or name.
+ */
+function rmmUnifiDeviceListFrom(array $feed): array
+{
+    $devices = is_array($feed['devices'] ?? null) ? $feed['devices'] : [];
+    $text = function ($value): string {
+        return is_scalar($value) ? trim((string) $value) : '';
+    };
+    $found = [[], [], []]; // codes, SKUs, short names - each key => [SKU, type], UniFi Network's first
+    foreach ([true, false] as $network_line) {
+        foreach ($devices as $device) {
+            if (!is_array($device)) {
+                continue;
+            }
+            $line = $text($device['line']['id'] ?? '');
+            if ($line === '' || $line === 'unknown' || ($line === 'unifi-network') !== $network_line) {
+                continue;
+            }
+            $sku = $text($device['sku'] ?? '');
+            $abbrev = $text($device['product']['abbrev'] ?? '');
+            $name = $sku !== '' && strtoupper($sku) !== 'UNKNOWN' ? $sku : $abbrev;
+            if ($name === '' || mb_strlen($name) > 100) {
+                continue;
+            }
+            $network = is_array($device['unifi']['network'] ?? null) ? $device['unifi']['network'] : [];
+            $type = strtolower($text($network['type'] ?? ''));
+            $type = preg_match('/^[a-z0-9]{1,20}$/', $type) ? $type : '';
+
+            $codes = array_map($text, is_array($device['shortnames'] ?? null) ? $device['shortnames'] : []);
+            $codes[] = $text($network['model'] ?? '');
+            foreach (is_array($device['triplets'] ?? null) ? $device['triplets'] : [] as $triplet) {
+                foreach (is_array($triplet) ? $triplet : [] as $value) {
+                    $codes[] = $text($value);
+                }
+            }
+            if ($type !== '') {
+                foreach (is_array($device['sysids'] ?? null) ? $device['sysids'] : [] as $sysid) {
+                    $codes[] = $type . $text($sysid);
+                }
+            }
+            foreach ([$codes, [$sku], [$abbrev]] as $rank => $keys) {
+                foreach ($keys as $value) {
+                    $key = rmmUnifiModelKey($value);
+                    if ($key !== '' && strlen($key) <= 60 && !isset($found[$rank][$key])) {
+                        $found[$rank][$key] = [$name, $type];
+                    }
+                }
+            }
+        }
+    }
+    // A code first, then a SKU, then a short name
+    return $found[0] + $found[1] + $found[2];
 }
 
 /** Where Open in UniFi goes - the controller or console, or unifi.ui.com through Site Manager. */
