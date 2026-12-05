@@ -711,12 +711,77 @@ function mailUnprocessedLeave($message, $why, $folder) {
         return;
     }
     if (mailUnprocessedKeep($raw, $meta, $why)) {
-        $message->markSeen();
-        $message->move($folder);
+        emailParserTake($message, $folder);
         return;
     }
-    $message->markFlagged();
-    $message->unmarkSeen();
+    emailParserImap('flagging an email to leave it in the inbox', function () use ($message) {
+        $message->markFlagged();
+        $message->unmarkSeen();
+    });
+}
+
+/*
+ * The mail server dropped the connection and it couldn't be had again - saying at which step. The run stops taking
+ * email from the mailbox: what is left in the inbox is for the next run, as nothing was done with it.
+ */
+class EmailParserConnectionLost extends \Exception {}
+
+/** Whether an error is the connection to the mail server gone - closed (EOF), timed out, or no longer written to. */
+function emailParserConnectionError(\Throwable $e): bool {
+    return $e instanceof \DirectoryTree\ImapEngine\Exceptions\ImapConnectionException
+        || $e instanceof \DirectoryTree\ImapEngine\Exceptions\ImapStreamException;
+}
+
+/**
+ * A step on the mailbox, tried once more on a new connection when the mail server dropped this one. Some servers
+ * close a connection now and then - DreamHost's, say - and unguarded the run ended with "Server closed the
+ * connection (EOF)" and nothing about where, or, between two emails, put every email after it in Unprocessed Email.
+ * $step says what it was doing, for the log. What $do gives; EmailParserConnectionLost when it can't connect again
+ * or the new connection drops too. Microsoft 365 read through Graph has no connection to lose, and isn't tried again.
+ */
+function emailParserImap(string $step, callable $do) {
+    global $mailbox, $inbox;
+    try {
+        return $do();
+    } catch (\Throwable $e) {
+        if (!emailParserConnectionError($e) || !($mailbox instanceof \DirectoryTree\ImapEngine\Mailbox)) {
+            throw $e;
+        }
+        $first = $e->getMessage();
+    }
+    try {
+        $mailbox->reconnect();
+        if (isset($inbox)) {
+            $mailbox->select($inbox, true);
+        }
+    } catch (\Throwable $e) {
+        throw new EmailParserConnectionLost("The mail server closed the connection while $step ($first), and ITFlow couldn't connect again: " . $e->getMessage());
+    }
+    try {
+        $done = $do();
+    } catch (\Throwable $e) {
+        if (emailParserConnectionError($e)) {
+            throw new EmailParserConnectionLost("The mail server closed the connection while $step ($first), and again once ITFlow had connected again (" . $e->getMessage() . ")");
+        }
+        throw $e;
+    }
+    logApp("Cron-Email-Parser", "info", "The mail server closed the connection while $step ($first) - ITFlow connected again and carried on");
+    return $done;
+}
+
+/** An email taken: marked read and moved to $folder, the ITFlow folder. */
+function emailParserTake($message, $folder) {
+    emailParserImap("moving an email to the $folder folder", function () use ($message, $folder) {
+        $message->markSeen();
+        $message->move($folder);
+    });
+}
+
+/** An email left in the inbox, flagged so it isn't looked at again. */
+function emailParserFlag($message) {
+    emailParserImap('flagging an email to leave it in the inbox', function () use ($message) {
+        $message->markFlagged();
+    });
 }
 
 /** ------------------------------------------------------------------
@@ -929,10 +994,26 @@ $mailbox = $graph_token !== null ? mailGraphMailbox($graph_token, (string) $user
 try {
     $mailbox->connect();
 } catch (\Throwable $e) {
-    cronJobStop("Error connecting to the mail server: " . $e->getMessage() . "\n", 1);
+    // A connection dropped as it was made is tried once more, a moment later - a password turned away isn't
+    if (!emailParserConnectionError($e)) {
+        cronJobStop("Error connecting to the mail server: " . $e->getMessage() . "\n", 1);
+    }
+    sleep(2);
+    try {
+        $mailbox->disconnect();
+        $mailbox->connect();
+    } catch (\Throwable $e) {
+        cronJobStop("Error connecting to the mail server: " . $e->getMessage() . "\n", 1);
+    }
 }
 
-$inbox = $mailbox->inbox();
+try {
+    $inbox = emailParserImap('finding the inbox', function () use ($mailbox) {
+        return $mailbox->inbox();
+    });
+} catch (EmailParserConnectionLost $e) {
+    cronJobStop($e->getMessage(), 1);
+}
 
 // Resolve the processed-mail folder in a namespace-aware way.
 // Most servers (Gmail, M365, Dovecot with an empty namespace prefix) allow
@@ -945,7 +1026,9 @@ $targetFolderName = 'ITFlow';
 try {
     // INBOX always exists (RFC 3501) - use it to learn the hierarchy delimiter
     // (ImapEngine returns the literal string "NIL" for servers with a flat namespace)
-    $delimiter = $mailbox->folders()->findOrFail('INBOX')->delimiter();
+    $delimiter = emailParserImap('finding the inbox', function () use ($mailbox) {
+        return $mailbox->folders()->findOrFail('INBOX')->delimiter();
+    });
     if ($delimiter === '' || strcasecmp($delimiter, 'NIL') === 0) {
         $delimiter = '.';
     }
@@ -959,7 +1042,9 @@ try {
     // Re-use the folder if it already exists at either location
     $targetFolder = null;
     foreach ($candidates as $candidate) {
-        if ($targetFolder = $mailbox->folders()->find($candidate)) {
+        if ($targetFolder = emailParserImap("looking for the $candidate folder", function () use ($mailbox, $candidate) {
+            return $mailbox->folders()->find($candidate);
+        })) {
             $targetFolderPath = $candidate;
             break;
         }
@@ -993,6 +1078,8 @@ try {
             logApp("Cron-Email-Parser", "warning", "Created folder [$targetFolderPath] but could not subscribe to it: " . $e->getMessage());
         }
     }
+} catch (EmailParserConnectionLost $e) {
+    cronJobStop($e->getMessage(), 1);
 } catch (\Throwable $e) {
     logApp("Cron-Email-Parser", "error", "Unable to find/create target folder [$targetFolderName]: " . $e->getMessage());
     cronJobStop('', 1);
@@ -1001,16 +1088,24 @@ try {
 // Fetch unseen messages (headers, body & flags; BODY.PEEK so they stay unread)
 // unflagged() skips messages a previous run flagged for manual attention,
 // so they aren't pointlessly re-processed every run forever
-$messages = $inbox->messages()
-    ->withHeaders()
-    ->withBody()
-    ->withFlags()
-    ->leaveUnread()
-    ->unseen()
-    ->unflagged()
-    ->limit($max_emails_per_run)
-    ->get();
-$messages = is_array($messages) ? $messages : iterator_to_array($messages, false);
+// A connection the mail server drops here is tried again once (emailParserImap()) - if it can't be had, the run stops,
+// leaving the inbox as it is for the next one
+try {
+    $messages = emailParserImap('reading new email in the inbox', function () use ($inbox, $max_emails_per_run) {
+        $found = $inbox->messages()
+            ->withHeaders()
+            ->withBody()
+            ->withFlags()
+            ->leaveUnread()
+            ->unseen()
+            ->unflagged()
+            ->limit($max_emails_per_run)
+            ->get();
+        return is_array($found) ? $found : iterator_to_array($found, false);
+    });
+} catch (EmailParserConnectionLost $e) {
+    cronJobStop($e->getMessage(), 1);
+}
 
 // And mail someone opened before ITFlow got to it - Outlook marks an email read as it shows it, so one opened in
 // the minute before this ran was never taken. Only what came in the last $read_mail_minutes: mail read before
@@ -1019,18 +1114,25 @@ $messages = is_array($messages) ? $messages : iterator_to_array($messages, false
 // server's time zone - a day besides is asked for, and by its time what is older is left
 if (count($messages) < $max_emails_per_run) {
     $read_after = time() - $read_mail_minutes * 60;
-    $read_messages = $inbox->messages()
-        ->withHeaders()
-        ->withBody()
-        ->withFlags()
-        ->leaveUnread()
-        ->seen()
-        ->unflagged()
-        ->since(date('Y-m-d', $read_after - 86400))
-        ->newest()
-        ->limit($max_emails_per_run - count($messages))
-        ->get();
-    foreach (is_array($read_messages) ? $read_messages : iterator_to_array($read_messages, false) as $read_message) {
+    try {
+        $read_messages = emailParserImap('reading email opened in the inbox', function () use ($inbox, $read_after, $max_emails_per_run, $messages) {
+            $found = $inbox->messages()
+                ->withHeaders()
+                ->withBody()
+                ->withFlags()
+                ->leaveUnread()
+                ->seen()
+                ->unflagged()
+                ->since(date('Y-m-d', $read_after - 86400))
+                ->newest()
+                ->limit($max_emails_per_run - count($messages))
+                ->get();
+            return is_array($found) ? $found : iterator_to_array($found, false);
+        });
+    } catch (EmailParserConnectionLost $e) {
+        cronJobStop($e->getMessage(), 1);
+    }
+    foreach ($read_messages as $read_message) {
         $read_date = $read_message->date();
         if ($read_date && $read_date->getTimestamp() >= $read_after) {
             $messages[] = $read_message;
@@ -1057,8 +1159,13 @@ $own_addresses = emailOwnAddresses();
 $processed_count = 0;
 $unprocessed_count = 0;
 
-// Process messages
+// Process messages - once the connection to the mail server is lost for good, only the copies agents asked about,
+// which need no mail server; the rest stay in the inbox for the next run
+$connection_lost = null;
 foreach ($messages as $message) {
+    if ($connection_lost && !($message instanceof MailUnprocessedMessage)) {
+        continue;
+    }
     try {
         $email_processed = false;
 
@@ -1087,11 +1194,10 @@ foreach ($messages as $message) {
                 || ticketMailHeaderTicket((string) ($message->header('In-Reply-To')?->getRawValue() ?? ''), (string) ($message->header('References')?->getRawValue() ?? ''))) {
                 logApp("Cron-Email-Parser", "info", "Email parser skipped an email from ITFlow's own address $from_email ($subject) - mail it sent came back to this mailbox");
                 $processed_count++;
-                $message->markSeen();
-                $message->move($targetFolderPath);
+                emailParserTake($message, $targetFolderPath);
             } else {
                 $unprocessed_count++;
-                $message->markFlagged();
+                emailParserFlag($message);
             }
             continue;
         }
@@ -1105,11 +1211,10 @@ foreach ($messages as $message) {
             // With unknown senders not let in, one that isn't about ITFlow's email stays in the inbox, flagged (addBounce())
             if (addBounce($message, $headers, $from_email, $subject, $config_ticket_email_parse_unknown_senders || $message instanceof MailUnprocessedMessage)) {
                 $processed_count++;
-                $message->markSeen();
-                $message->move($targetFolderPath);
+                emailParserTake($message, $targetFolderPath);
             } else {
                 $unprocessed_count++;
-                $message->markFlagged();
+                emailParserFlag($message);
             }
             continue;
         }
@@ -1121,8 +1226,7 @@ foreach ($messages as $message) {
             mailIgnoreHit($ignored['ignored_sender_id']);
             logApp("Cron-Email-Parser", "info", "Email parser set aside an email from $from_email ($subject) - " . escapeSql($ignored['ignored_sender_match']) . " is an ignored sender");
             $processed_count++;
-            $message->markSeen();
-            $message->move($targetFolderPath);
+            emailParserTake($message, $targetFolderPath);
             continue;
         }
 
@@ -1163,8 +1267,7 @@ foreach ($messages as $message) {
             if ($message instanceof MailUnprocessedMessage) {
                 $message->ticket_id = intval($seen_ticket_id);
             }
-            $message->markSeen();
-            $message->move($targetFolderPath);
+            emailParserTake($message, $targetFolderPath);
             continue;
         }
 
@@ -1411,10 +1514,11 @@ foreach ($messages as $message) {
                 $message->ticket_id = intval(($email_message_id !== '' ? ticketMailIdTicket($email_message_id) : 0) ?: (is_int($email_processed) ? $email_processed : $message->ticket_id));
             }
             try {
-                $message->markSeen();
-                // Move to the top-level "ITFlow" folder
-                $message->move($targetFolderPath);
-                // optional: logApp("Cron-Email-Parser", "info", "Moved message to ITFlow");
+                // Read, and moved to the top-level "ITFlow" folder
+                emailParserTake($message, $targetFolderPath);
+            } catch (EmailParserConnectionLost $e) {
+                // Its ticket is made - left in the inbox, the next run finds it on its ticket by its Message-ID and moves it
+                throw $e;
             } catch (\Throwable $e) {
                 $subj = (string)$message->subject();
                 $uid  = $message->uid();
@@ -1443,12 +1547,15 @@ foreach ($messages as $message) {
                 $why = 'It couldn\'t be made a ticket';
             }
             if ($not_ours && !($message instanceof MailUnprocessedMessage)) {
-                $message->markFlagged();
+                emailParserFlag($message);
             } else {
                 mailUnprocessedLeave($message, $why, $targetFolderPath);
             }
         }
 
+    } catch (EmailParserConnectionLost $e) {
+        // Not the email's doing - it stays as it is in the inbox, not kept as one that couldn't be taken
+        $connection_lost = $e;
     } catch (\Throwable $e) {
         // One bad message must not kill the whole run - kept for agents to sort, saying why, and on with the next
         $unprocessed_count++;
@@ -1475,6 +1582,11 @@ try {
     // ignore
 }
 $mailbox->disconnect();
+
+// Lost for good part way - what was done is done, and the run shows as failed, saying where
+if ($connection_lost) {
+    cronJobStop($connection_lost->getMessage() . ($processed_count ? " - $processed_count email" . ($processed_count === 1 ? '' : 's') . " taken before it, the rest" : ' - the email') . " left in the inbox for the next run", 1);
+}
 
 // Execution timing (optional)
 $script_end_time = microtime(true);
