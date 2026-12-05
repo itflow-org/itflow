@@ -1,21 +1,23 @@
 <?php
 
 /*
- * ITFlow - what was written in an editor, sent as a file
+ * ITFlow - what was written, sent as a file
  *
  * A web application firewall in front of ITFlow - ModSecurity, Cloudflare's, CrowdSec's with
- * the OWASP Core Rule Set - reads every posted field for script being slipped in, and to the
- * Core Rule Set a rich-text editor's HTML is just that: an <img> at all, a pasted picture's
- * data: address, a colour or an alignment (style=) each block the post, and a few in a short
- * while ban whoever sent them. A reply's draft, saved a moment after typing stops, sent it
- * again and again.
+ * the OWASP Core Rule Set - reads every posted field for an attack, and takes what people write
+ * for one: to the Core Rule Set a rich-text editor's HTML is script being slipped in (an <img>
+ * at all, a pasted picture's data: address, a colour or an alignment), a subject or task that
+ * starts with "schedule" is a Linux command, and SQL pasted into a ticket is SQL injection. Each
+ * blocks the post, and a few in a short while ban whoever sent them.
  *
- * So the browser (js/http.js) sends what an editor holds - each rich-text editor's and Markdown
- * box's field, and anything itflowPost() sends that looks like HTML - as one JSON file beside
- * the form, itflow_fields[0], [1]... (split to fit upload_max_filesize), which a firewall
- * doesn't read as fields. requestFieldsRestore() puts the fields back into $_POST before
- * anything reads them, so every page and handler gets what was written as it always has, and
- * ITFlow cleans it as it always has (HTMLPurifier). The file:
+ * So the browser (js/http.js) sends what a post to ITFlow carries - every field of a form
+ * posted here, and of what scripts post here with fetch(), navigator.sendBeacon() and
+ * itflowPost() - as one JSON file beside the form, itflow_fields[0], [1]... (split to fit
+ * upload_max_filesize), which a firewall doesn't read as fields. requestFieldsRestore() puts the
+ * fields back into $_POST before anything reads them, so every page and handler gets what was
+ * written as it always has, and ITFlow checks and cleans it as it always has (HTMLPurifier). A
+ * post too large for PHP's upload limits, and one from an older page, comes as fields, as
+ * before. The file:
  *
  *   {"v": 1, "fields": [["ticket_reply", "<p>...</p>"], ["items[3][description]", "..."], ...]}
  *
