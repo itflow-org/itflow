@@ -100,7 +100,10 @@ if (isset($_POST['edit_your_user_password'])) {
     }
 
     $me = userRow($session_user_id);
-    userSetPassword($session_user_id, $new_password);
+    if (!userSetPassword($session_user_id, $new_password, (string) ($_POST['current_password'] ?? ''))) {
+        flashAlert('Your password was not changed - your copy of the vault key does not open with your current password, so a new one would lose you your credentials. Ask an administrator to set it.', 'error');
+        redirect('user_security.php');
+    }
     userNotifyChange($me['user_name'], $me['user_email'], 'its password was changed');
 
     logAudit("User Account", "Edit", "$session_name changed their password");

@@ -301,16 +301,24 @@ function userPasswordProblem($password) {
 /**
  * Set an agent's password - the hash they sign in with, and their copy of
  * the vault key under it. Exactly what was typed, as the sign in page checks
- * exactly what is typed.
+ * exactly what is typed. The key comes from their own copy opened with
+ * $current_password (changing their own), else from this session's vault.
+ * False, with nothing changed, when neither opens and they have a copy - a
+ * copy of nothing in its place would lose them the vault for good.
  */
-function userSetPassword($user_id, $password) {
+function userSetPassword($user_id, $password, $current_password = null) {
     global $mysqli;
+    $user_id = intval($user_id);
+    $copy = trim((string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_specific_encryption_ciphertext FROM users WHERE user_id = $user_id"))[0] ?? ''));
+    $master = $copy !== '' && $current_password !== null ? decryptUserSpecificKey($copy, (string) $current_password) : false;
+    $ciphertext = is_string($master) && $master !== '' ? setupFirstUserSpecificKey((string) $password, $master) : encryptUserSpecificKey((string) $password);
+    if ($ciphertext === false && $copy !== '') {
+        return false;
+    }
     $hash = password_hash((string) $password, PASSWORD_DEFAULT);
-    // No copy when this session's vault doesn't open (a reset from the sign-in page) - an admin resetting it later gives them one
-    $ciphertext = encryptUserSpecificKey((string) $password);
-    $ciphertext = escapeSql($ciphertext === false ? '' : $ciphertext);
-    mysqli_query($mysqli, "UPDATE users SET user_password = '" . escapeSql($hash) . "', user_specific_encryption_ciphertext = '$ciphertext' WHERE user_id = " . intval($user_id));
+    mysqli_query($mysqli, "UPDATE users SET user_password = '" . escapeSql($hash) . "', user_specific_encryption_ciphertext = '" . escapeSql((string) $ciphertext) . "' WHERE user_id = $user_id");
     userSessionRestamp($user_id, $hash);
+    return true;
 }
 
 /**
