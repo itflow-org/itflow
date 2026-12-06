@@ -7,11 +7,14 @@
  * (functions/ticket_mail_thread.php) - the first was in Notifications until
  * 26.12.6 - made
  * from texts (functions/sms.php, once texting is set up in Text Messaging),
- * billed, who hears about new ones, when resolved ones close, whether AI triages new tickets (functions/ai_ticket.php), and
- * how projects are numbered and whether their tickets are kept apart
+ * who hears about new ones, whether AI triages new tickets (functions/ai_ticket.php),
+ * how a ticket is worked - who gets it, whether it bills, when a resolved one
+ * closes (Assigning, Billing and Closing until 26.12.6) - and how projects
+ * are numbered and whether their tickets are kept apart
  * (functions/project_tickets.php). The wording of the emails about a ticket
  * is in Mail > Previews. Saved by edit_ticket_settings
- * (admin/post/settings_ticket.php).
+ * (admin/post/settings_ticket.php). Its tabs - Statuses, SLAs and Email Rules
+ * - were Admin > Ticket Workflow until 26.12.6 (adminNavGroups()).
  */
 
 require_once "includes/inc_all_admin.php";
@@ -91,19 +94,20 @@ echo settingsPageStart('ticket');
                 <?php } ?>
             <?= settingsSectionEnd() ?>
 
-            <?php if (version_compare((string) CURRENT_DATABASE_VERSION, '4.0.9', '>=')) { ?>
-                <?= settingsSectionStart('assigning', 'Assigning', 'Who a ticket goes to when nobody has picked it up.') ?>
+            <?php // Who gets a ticket nobody has picked up, whether it bills, and when it closes - one section since 26.12.6, three before
+            $working_assigns = version_compare((string) CURRENT_DATABASE_VERSION, '4.0.9', '>=');
+            $working_bills = !empty($config_module_enable_accounting); ?>
+            <?= settingsSectionStart('working', 'Working a ticket', implode(' ', array_filter([
+                $working_assigns ? 'Who a ticket goes to when nobody has picked it up.' : '',
+                $working_bills ? 'Whether its time bills - whether its timer runs from opening it is each agent\'s own, in their Preferences.' : '',
+                'A resolved ticket waits for the client to say it isn\'t, then closes by itself, each night.',
+            ]))) ?>
+                <?php if ($working_assigns) { ?>
                     <?= settingsSwitch('config_ticket_reply_assigns', ticketReplyAssigns() ? 1 : 0, ['help' => 'The agent who replies to a ticket nobody is assigned to - by email, by text or as a public note - is assigned it, as Assign to me would. An internal note doesn\'t assign it, so a ticket can be looked at, or someone @mentioned on it, without taking it. A ticket already assigned keeps its agent.']) ?>
-                <?= settingsSectionEnd() ?>
-            <?php } ?>
-
-            <?php if ($config_module_enable_accounting) { ?>
-                <?= settingsSectionStart('time', 'Billing', 'Whether time on a ticket bills. Whether a ticket\'s timer runs from opening it is each agent\'s own, in their Preferences.') ?>
+                <?php } ?>
+                <?php if ($working_bills) { ?>
                     <?= settingsSwitch('config_ticket_default_billable', $config_ticket_default_billable, ['help' => 'A new ticket starts billable - each can be changed. How the time is billed is in <a href="settings_invoice.php#billing-time">Invoices and billing</a>.']) ?>
-                <?= settingsSectionEnd() ?>
-            <?php } ?>
-
-            <?= settingsSectionStart('closing', 'Closing', 'A resolved ticket waits for the client to say it isn\'t, then closes by itself, each night.') ?>
+                <?php } ?>
                 <?= settingsInput('config_ticket_autoclose_hours', intval($config_ticket_autoclose_hours), ['icon' => 'fa-clock', 'type' => 'number', 'min' => 24, 'max' => 8760, 'required' => true,
                     'suffix' => 'hours', 'help' => 'From when it was last changed. 72 is three days.']) ?>
             <?= settingsSectionEnd() ?>

@@ -29,10 +29,8 @@
                 <li class="nav-header">SETUP</li>
                 <?php // Users, roles and API keys, as tabs (adminNavGroups()) ?>
                 <?= adminNavGroupItemHtml('users') ?>
-                <?php // Tags, categories, asset types, taxes, payment methods and custom links, as tabs (adminNavGroups()) ?>
+                <?php // Tags, categories, asset types and custom links, as tabs (adminNavGroups()) - ticket statuses, SLAs, email rules, taxes and payment methods are tabs of Settings' Tickets and Billing ?>
                 <?= adminNavGroupItemHtml('lists') ?>
-                <?php // Ticket statuses, SLAs and email rules, as tabs (adminNavGroups()) ?>
-                <?= adminNavGroupItemHtml('tickets') ?>
                 <li class="nav-item">
                     <a href="/admin/announcements.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'announcements.php' ? 'active' : '') ?>">
                         <i class="nav-icon fas fa-bullhorn"></i>
@@ -116,7 +114,12 @@
                     return empty($settings_nav_page['under']);
                 });
                 $settings_nav_current = basename($_SERVER['PHP_SELF']);
-                $settings_nav_open = $settings_nav_current === 'settings.php' || in_array($settings_nav_current, array_column($settings_nav_pages, 'url'), true);
+                // Open on any of them, a tab of Tickets or Billing too - SLAs, Taxes
+                $settings_nav_files = array_column($settings_nav_pages, 'url');
+                foreach (array_unique(array_filter(array_column($settings_nav_pages, 'tabs'))) as $settings_nav_tabs) {
+                    $settings_nav_files = array_merge($settings_nav_files, array_column(adminNavGroups()[$settings_nav_tabs]['pages'] ?? [], 'file'));
+                }
+                $settings_nav_open = $settings_nav_current === 'settings.php' || in_array($settings_nav_current, $settings_nav_files, true);
                 ?>
                 <li class="nav-item mt-2 <?= $settings_nav_open ? 'menu-open' : '' ?>">
                     <a href="#" class="nav-link">

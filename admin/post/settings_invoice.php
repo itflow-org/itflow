@@ -10,7 +10,7 @@
  * billed, the markup billable expenses start with, trips and mileage, and
  * the accounts payments and expenses start with. Until 26.12.6 the rates,
  * terms and accounts were the Defaults page's, with the payment methods,
- * which are made the default in Admin > Lists > Payment Methods alone now.
+ * which are made the default in Admin > Settings > Billing > Payment Methods alone now.
  *
  * A next number already in use, an email address that isn't one, an account
  * that isn't there (an archived account only if it is the one saved), or an

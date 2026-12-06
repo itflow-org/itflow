@@ -246,7 +246,7 @@ $hours_text = function ($hours) {
                         </table>
                     </div>
                     <div class="card-footer small text-body-secondary">
-                        At what it cost (less any refund) with its markup<?= $session_is_admin ? ' - <a href="/admin/settings_invoice.php#billable-expenses">the default markup</a>' : '' ?>. Change a price before billing; each goes on as a line of its own.
+                        At what it cost (less any refund) with its markup<?= $session_is_admin ? ' - <a href="/admin/settings_invoice.php#setting=config_expense_markup">the default markup</a>' : '' ?>. Change a price before billing; each goes on as a line of its own.
                     </div>
                 </div>
             <?php } ?>

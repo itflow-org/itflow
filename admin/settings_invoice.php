@@ -3,17 +3,17 @@
 /*
  * Admin > Settings > Billing - how invoices and recurring
  * invoices are numbered, the rates and terms a client is billed on without a
- * contract, what each invoice shows, late fees, invoices paid
- * online, who hears of one paid or a quote answered, payment reminders and
- * statements (cron/nightly_tasks.php),
- * how ticket time, billable expenses and trips are billed, what agents
- * are paid back for driving, and the accounts payments and expenses start
- * with - Rates and terms and Accounts were the Defaults page until 26.12.6. The
- * payment methods they start with are made the default in Admin > Payment
- * Methods. Saved by edit_invoice_settings
- * (admin/post/settings_invoice.php). The sections the rest of ITFlow links
- * to keep their anchors - #rates, #accounts, #reminders, #billing-time,
- * #billable-expenses and #mileage.
+ * contract, what each invoice shows, invoices paid online and who hears of one
+ * paid or a quote answered, payment reminders, late fees and statements
+ * (cron/nightly_tasks.php), how ticket time and billable expenses are billed,
+ * trips and what agents are paid back for driving, and the accounts payments
+ * and expenses start with - Rates and terms and Accounts were the Defaults
+ * page until 26.12.6. The payment methods they start with are made the
+ * default in Admin > Settings > Billing > Payment Methods. Saved by
+ * edit_invoice_settings (admin/post/settings_invoice.php). The sections the
+ * rest of ITFlow links to keep their anchors - #rates, #accounts, #reminders,
+ * #billing-time and #mileage. Late fees, Paid online and Billing notices, and
+ * Billing time and Billable expenses, became one section each in 26.12.6.
  */
 
 require_once "includes/inc_all_admin.php";
@@ -82,15 +82,7 @@ echo settingsPageStart('invoice');
                     : 'Your tax ID goes under your address once there is one in <a href="settings_company.php#setting=company_tax_id">Company details</a>.' ?></div>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('late-fees', 'Late fees', 'A percent of what is still owed, added as a line of its own every 30 days late - by the nightly job, while there are payment reminders.') ?>
-                <?php if (floatval($config_invoice_late_fee_percent) > 0 && !$reminder_rules['enabled']) { ?>
-                    <div class="alert alert-warning py-2 small" data-late-fee-no-reminders><i class="fas fa-exclamation-triangle me-2"></i>There are no payment reminders, so no late fee is added.</div>
-                <?php } ?>
-                <?= settingsInput('config_invoice_late_fee_percent', $decimal(floatval($config_invoice_late_fee_percent), 2) ?: '0', ['icon' => 'fa-percent', 'type' => 'number', 'min' => 0, 'max' => 100, 'step' => '0.01',
-                    'label' => 'Each late fee', 'suffix' => '% of what is owed', 'help' => '0 for none. Say so in the footer above, so a client knows before it comes.']) ?>
-            <?= settingsSectionEnd() ?>
-
-            <?= settingsSectionStart('paid', 'Paid online', 'When a client pays an invoice by card - in the client portal or from the link in its email - through a provider in <a href="payment_providers.php">Payment providers</a>. A lead that pays an invoice in full, however it is paid, becomes a client, and a ticket linked to it that is On Hold opens again. A month before a card on autopay runs out, and again in the month it does, the client is emailed a link to add their new card.') ?>
+            <?= settingsSectionStart('paid', 'Payments and answers', 'When a client pays an invoice by card - in the client portal or from the link in its email - through a provider in <a href="payment_providers.php">Payment providers</a>. A lead that pays an invoice in full, however it is paid, becomes a client, and a ticket linked to it that is On Hold opens again. A month before a card on autopay runs out, and again in the month it does, the client is emailed a link to add their new card. Your team is emailed when a client pays an invoice online, or accepts or declines a quote - in the client portal, or from the link in its email.') ?>
                 <div class="itflow-settings-field">
                     <div class="itflow-settings-note" data-card-payments><?= paymentProviderSummaryHtml() ?></div>
                 </div>
@@ -98,14 +90,11 @@ echo settingsPageStart('invoice');
                     <?= settingsSwitch('config_invoice_offer_autopay', settingsCurrent(['config_invoice_offer_autopay'])['config_invoice_offer_autopay'],
                         ['help' => 'An invoice from a recurring invoice without autopay gets a Set up autopay button, in its email and on its page. The client agrees, adds a card through Stripe with no sign-in, and each invoice after that is charged on its due date. Turn it off for one recurring invoice on its page.']) ?>
                 <?php } ?>
-            <?= settingsSectionEnd() ?>
-
-            <?= settingsSectionStart('notices', 'Billing notices', 'Your team is emailed when a client pays an invoice online, or accepts or declines a quote - in the client portal, or from the link in its email.') ?>
                 <?= settingsInput('config_billing_notification_email', billingNoticeEmail('paid') ?: billingNoticeEmail('quote'), ['icon' => 'fa-bell', 'type' => 'email', 'maxlength' => 200,
                     'placeholder' => 'billing@company.com', 'help' => 'A shared mailbox or list works best. Empty, nobody is emailed - the payment is still recorded, and the quote still shows the answer.']) ?>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('reminders', 'Reminders and statements', 'Reminders go to each client\'s primary and billing contacts while an invoice is still owed, with a button to view and pay it, and its PDF. After the last day below they go every ' . BILLING_REMINDER_REPEAT . ' days until it is paid. No days, no reminders. A client can be left out of reminders and statements on the Billing tab of its Edit window.', 'reminders') ?>
+            <?= settingsSectionStart('reminders', 'Reminders, late fees and statements', 'Reminders go to each client\'s primary and billing contacts while an invoice is still owed, with a button to view and pay it, and its PDF. After the last day below they go every ' . BILLING_REMINDER_REPEAT . ' days until it is paid. No days, no reminders. A late fee - a percent of what is still owed - is added as a line of its own every 30 days late, by the nightly job, while there are reminders. A client can be left out of reminders and statements on the Billing tab of its Edit window.', 'reminders') ?>
                 <div class="itflow-settings-field" data-reminder-fields>
                     <div class="row g-3">
                         <div class="col-md-6"><?= settingsInput('reminder_before', $reminder_before, ['icon' => 'fa-hourglass-start', 'maxlength' => 60, 'label' => 'Before it is due', 'suffix' => 'days',
@@ -122,6 +111,14 @@ echo settingsPageStart('invoice');
                         </div>
                     </div>
                     <div class="itflow-settings-note mt-3"><i class="fas fa-fw fa-bell me-1 text-body-secondary"></i>Reminders go <strong data-reminder-summary><?= escapeHtml(billingReminderScheduleText($reminder_rules)) ?></strong>. An invoice a recurring autopay charges on its due date isn't reminded before then. A client with more than one invoice late gets one reminder listing all they owe, on the days of the oldest.</div>
+                </div>
+
+                <div class="mt-3">
+                    <?php if (floatval($config_invoice_late_fee_percent) > 0 && !$reminder_rules['enabled']) { ?>
+                        <div class="alert alert-warning py-2 small" data-late-fee-no-reminders><i class="fas fa-exclamation-triangle me-2"></i>There are no payment reminders, so no late fee is added.</div>
+                    <?php } ?>
+                    <?= settingsInput('config_invoice_late_fee_percent', $decimal(floatval($config_invoice_late_fee_percent), 2) ?: '0', ['icon' => 'fa-percent', 'type' => 'number', 'min' => 0, 'max' => 100, 'step' => '0.01',
+                        'label' => 'Each late fee', 'suffix' => '% of what is owed', 'help' => '0 for none. Say so in the footer above, so a client knows before it comes.']) ?>
                 </div>
 
                 <?= settingsSwitch('config_statement_monthly', $reminder_rules['statement_monthly'], ['id' => 'settingsStatements',
@@ -171,22 +168,19 @@ echo settingsPageStart('invoice');
                 </script>
             <?= settingsSectionEnd() ?>
 
-            <?php if ($config_module_enable_ticketing) { ?>
-            <?= settingsSectionStart('time', 'Billing time', 'How the time logged on a billable ticket becomes hours on an invoice - in Unbilled Time, a ticket\'s Invoice window and Add Tickets. Each ticket\'s time is rounded once, as a whole, and billed at the client\'s hourly rate, or the one in <a href="#setting=config_default_hourly_rate">Rates and terms</a> when the client has none.', 'billing-time') ?>
+            <?php // Billing time and Billable expenses - one section since 26.12.6; with ticketing off, just the expenses
+            $time_on = !empty($config_module_enable_ticketing); ?>
+            <?= settingsSectionStart('time', $time_on ? 'Time and expenses' : 'Billable expenses', ($time_on ? 'How the time logged on a billable ticket becomes hours on an invoice - in Unbilled Time, a ticket\'s Invoice window and Add Tickets. Each ticket\'s time is rounded once, as a whole, and billed at the client\'s hourly rate, or the one in <a href="#setting=config_default_hourly_rate">Rates and terms</a> when the client has none. ' : '') . 'An expense for a client can be billed on to them - it waits in Unbilled Time and goes on their invoice at what it cost, less any refund, plus a markup. A recurring expense can be billed on each time it records one.', 'billing-time') ?>
                 <div class="row g-3">
-                    <div class="col-md-6"><?= settingsSelect('config_time_increment', $time_rules['increment'] . '|' . $time_rules['rounding'], billingTimeRoundingChoices(), ['icon' => 'fa-stopwatch', 'label' => 'Round time',
-                        'help' => 'To the nearest, under half a step rounds down; up, any part of a step bills the whole step.']) ?></div>
-                    <div class="col-md-6"><?= settingsSelect('config_time_minimum', $time_rules['minimum'], [0 => 'No minimum', 15 => '15 minutes', 30 => '30 minutes', 60 => '1 hour', 120 => '2 hours'],
-                        ['icon' => 'fa-arrow-down', 'help' => 'Once it has any time logged. A ticket with none bills nothing unless the hours are typed.']) ?></div>
-                    <div class="col-md-6"><?= settingsInput('config_time_item_name', $time_rules['item_name'], ['icon' => 'fa-cube', 'maxlength' => 200, 'required' => true, 'label' => 'Invoice line',
-                        'placeholder' => 'Support [Hourly]', 'help' => 'The ticket number, subject and date go in its description.']) ?></div>
-                </div>
-            <?= settingsSectionEnd() ?>
-            <?php } ?>
-
-            <?= settingsSectionStart('expenses', 'Billable expenses', 'An expense for a client can be billed on to them - it waits in Unbilled Time and goes on their invoice at what it cost, less any refund, plus a markup. A recurring expense can be billed on each time it records one.', 'billable-expenses') ?>
-                <div class="row g-3">
-                    <div class="col-md-6"><?= settingsInput('config_expense_markup', rtrim(rtrim(number_format(expenseMarkupDefault(), 2, '.', ''), '0'), '.'), ['icon' => 'fa-percent', 'inputmode' => 'decimal', 'label' => 'Markup to start with',
+                    <?php if ($time_on) { ?>
+                        <div class="col-12"><?= settingsSelect('config_time_increment', $time_rules['increment'] . '|' . $time_rules['rounding'], billingTimeRoundingChoices(), ['icon' => 'fa-stopwatch', 'label' => 'Round time',
+                            'help' => 'To the nearest, under half a step rounds down; up, any part of a step bills the whole step.']) ?></div>
+                        <div class="col-md-6"><?= settingsSelect('config_time_minimum', $time_rules['minimum'], [0 => 'No minimum', 15 => '15 minutes', 30 => '30 minutes', 60 => '1 hour', 120 => '2 hours'],
+                            ['icon' => 'fa-arrow-down', 'help' => 'Once it has any time logged. A ticket with none bills nothing unless the hours are typed.']) ?></div>
+                        <div class="col-md-6"><?= settingsInput('config_time_item_name', $time_rules['item_name'], ['icon' => 'fa-cube', 'maxlength' => 200, 'required' => true, 'label' => 'Invoice line',
+                            'placeholder' => 'Support [Hourly]', 'help' => 'The ticket number, subject and date go in its description.']) ?></div>
+                    <?php } ?>
+                    <div class="col-md-6"><?= settingsInput('config_expense_markup', rtrim(rtrim(number_format(expenseMarkupDefault(), 2, '.', ''), '0'), '.'), ['icon' => 'fa-percent', 'inputmode' => 'decimal', 'label' => 'Expense markup to start with',
                         'placeholder' => '0', 'suffix' => '%', 'help' => '0 bills it at cost. Each expense can have its own.']) ?></div>
                 </div>
             <?= settingsSectionEnd() ?>

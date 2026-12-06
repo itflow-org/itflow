@@ -3,7 +3,7 @@
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 
 /*
- * Admin > Ticket Workflow > SLAs. An SLA's window (modals/sla/sla_form.php) sends each target as
+ * Admin > Settings > Tickets > SLAs. An SLA's window (modals/sla/sla_form.php) sends each target as
  * hours and minutes - response_hours and response_minutes, resolution_hours and
  * resolution_minutes - and slaTargetMinutes() makes minutes of the two. A
  * resolution target left empty is an SLA that only times the first reply.

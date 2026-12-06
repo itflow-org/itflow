@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Ticket Workflow > SLAs - the response and resolution targets tickets are held to, and
+ * Admin > Settings > Tickets > SLAs - the response and resolution targets tickets are held to, and
  * when their clocks run.
  *
  * One list with four views: the SLAs in use and the archived ones, and the
@@ -530,15 +530,18 @@ $pill_url = function ($view) use ($on_days) {
             <form action="post.php" method="post" autocomplete="off">
                 <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
                 <div class="card-body">
-                    <label class="form-label">Business days</label>
-                    <div class="btn-group btn-group-sm w-100 mb-3" role="group" aria-label="Business days">
-                        <?php foreach ($weekdays as $day_number => $day_name) { ?>
-                            <input type="checkbox" class="btn-check" name="business_days[]" value="<?= $day_number ?>" id="slaBusinessDay<?= $day_number ?>" autocomplete="off"<?= in_array($day_number, $business_days, true) ? ' checked' : '' ?>>
-                            <label class="btn btn-outline-primary" for="slaBusinessDay<?= $day_number ?>"><?= $day_name ?></label>
-                        <?php } ?>
+                    <?php // data-setting: where Find a setting goes (settingsFields()) ?>
+                    <div class="mb-3" data-setting="config_business_days" id="setting-config_business_days">
+                        <label class="form-label">Business days</label>
+                        <div class="btn-group btn-group-sm w-100" role="group" aria-label="Business days">
+                            <?php foreach ($weekdays as $day_number => $day_name) { ?>
+                                <input type="checkbox" class="btn-check" name="business_days[]" value="<?= $day_number ?>" id="slaBusinessDay<?= $day_number ?>" autocomplete="off"<?= in_array($day_number, $business_days, true) ? ' checked' : '' ?>>
+                                <label class="btn btn-outline-primary" for="slaBusinessDay<?= $day_number ?>"><?= $day_name ?></label>
+                            <?php } ?>
+                        </div>
                     </div>
 
-                    <div class="mb-3">
+                    <div class="mb-3" data-setting="config_business_hours_start" id="setting-config_business_hours_start">
                         <label class="form-label">Business hours</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-clock"></i></span>
@@ -556,8 +559,8 @@ $pill_url = function ($view) use ($on_days) {
                         </small>
                     </div>
 
-                    <div class="mb-1">
-                        <label class="form-label">Also email</label>
+                    <div class="mb-1" data-setting="config_sla_notification_email" id="setting-config_sla_notification_email">
+                        <label class="form-label">Also email warnings to</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-envelope"></i></span>
                             <input type="email" class="form-control" name="notification_email" maxlength="200" placeholder="dispatch@example.com" value="<?= escapeHtml($notification_email) ?>">

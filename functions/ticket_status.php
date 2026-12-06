@@ -10,7 +10,7 @@
  * first response, and a place in the order the pickers and the board show
  * them in. A status can be switched off - it leaves the pickers and the
  * board - and one of your own deleted; either way the tickets in it can be
- * moved first. Admin > Ticket Workflow > Statuses (admin/ticket_statuses.php) and its
+ * moved first. Admin > Settings > Tickets > Statuses (admin/ticket_statuses.php) and its
  * handlers (admin/post/ticket_status.php) are built on these.
  *
  * The built-in five keep their names, stay switched on, and have fixed SLA

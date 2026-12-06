@@ -33,29 +33,45 @@ function settingsGroups() {
  * Every settings page - its group, title, icon, address, what it is for, and
  * the module it belongs to (hidden from the menu while that is off). One with
  * 'under' is a tab of that admin menu entry (adminNavGroups()) instead - or,
- * for 'update', a card on Maintenance > Update - not in the Settings menu or
+ * for 'update', a card on Maintenance > Update, and for 'maintenance' or
+ * 'management' a page under that menu heading - not in the Settings menu or
  * overview, but still found by Find a setting. Pages with the same 'tabs' are
- * one Settings menu entry and one overview tile, a tab each - Billing's
- * Invoices and Billing, Quotes and Purchase Orders (adminNavGroups()).
+ * one Settings menu entry and one overview tile, a tab each - Tickets' Ticket
+ * Statuses, SLAs and Email Rules, and Billing's Invoices and Billing, Quotes,
+ * Purchase Orders, Taxes and Payment Methods (adminNavGroups()). 'when' is
+ * the name of a function that says whether the page is there at all (Managed
+ * Instances, only where config.php turns it on). Pages that are not settings
+ * pages of their own (Ticket Statuses, SLAs, Cron and the rest) are here for
+ * the settings on them that Find a setting finds (settingsFields()).
  */
 function settingsPages() {
     return [
         'company' => ['group' => 'company', 'title' => 'Company Details', 'icon' => 'fa-briefcase', 'url' => 'settings_company.php',
             'about' => 'Your company as it shows on invoices, quotes and emails - its name, address, contact details and logo - its color and tab icon, and its language, currency and timezone.'],
-        'ticket' => ['group' => 'work', 'title' => 'Tickets', 'icon' => 'fa-life-ring', 'url' => 'settings_ticket.php', 'module' => 'ticketing',
-            'about' => 'How tickets and projects are numbered, and how tickets are made from email, billed and closed.'],
+        'ticket' => ['group' => 'work', 'title' => 'Tickets', 'icon' => 'fa-life-ring', 'url' => 'settings_ticket.php', 'module' => 'ticketing', 'tabs' => 'tickets',
+            'about' => 'How tickets and projects are numbered, and how tickets are made from email, worked, billed and closed.'],
+        'ticket_status' => ['group' => 'work', 'title' => 'Ticket Statuses', 'icon' => 'fa-info-circle', 'url' => 'ticket_statuses.php', 'module' => 'ticketing', 'tabs' => 'tickets',
+            'about' => 'The statuses a ticket moves through - your own beside the five built in - and whether each stops the SLA clock.'],
+        'sla' => ['group' => 'work', 'title' => 'SLAs', 'icon' => 'fa-stopwatch', 'url' => 'sla.php', 'module' => 'ticketing', 'tabs' => 'tickets',
+            'about' => 'Response and resolution targets by priority, the business hours and closure days their clocks run in, and who is warned.'],
+        'email_rule' => ['group' => 'work', 'title' => 'Email Rules', 'icon' => 'fa-route', 'url' => 'email_rules.php', 'module' => 'ticketing', 'tabs' => 'tickets',
+            'about' => 'Where an address\'s or a domain\'s email goes - a client, a category, a priority or a template - or set aside, with no ticket.'],
         'invoice' => ['group' => 'work', 'title' => 'Invoices and Billing', 'icon' => 'fa-file-invoice-dollar', 'url' => 'settings_invoice.php', 'module' => 'accounting', 'tabs' => 'billing',
             'about' => 'Invoice numbering, the rates and terms a client is billed on without a contract, late fees, who hears of a payment or a quote answered, reminders and statements, how time, expenses and trips are billed, and the accounts payments and expenses start in.'],
         'quote' => ['group' => 'work', 'title' => 'Quotes', 'icon' => 'fa-comment-dollar', 'url' => 'settings_quote.php', 'module' => 'accounting', 'tabs' => 'billing',
             'about' => 'How quotes are numbered, what goes at the foot of them, and how a line is priced from its cost.'],
         'purchase_order' => ['group' => 'work', 'title' => 'Purchase Orders', 'icon' => 'fa-file-signature', 'url' => 'settings_purchase_order.php', 'module' => 'purchasing', 'tabs' => 'billing',
             'about' => 'How purchase orders are numbered, and whether one needs approving before it is ordered.'],
+        'tax' => ['group' => 'work', 'title' => 'Taxes', 'icon' => 'fa-balance-scale', 'url' => 'tax_rates.php', 'module' => 'accounting', 'tabs' => 'billing',
+            'about' => 'Sales tax, VAT or GST rates, the one new lines get, and whether time, trips and expenses are taxed and discounts come off first.'],
+        'payment_method' => ['group' => 'work', 'title' => 'Payment Methods', 'icon' => 'fa-hand-holding-usd', 'url' => 'payment_methods.php', 'module' => 'accounting', 'tabs' => 'billing',
+            'about' => 'The ways you are paid and pay, and the one a payment and an expense start with.'],
         'mail' => ['group' => 'email', 'title' => 'Mail', 'icon' => 'fa-envelope', 'url' => 'settings_mail.php',
             'about' => 'The mailboxes ITFlow sends from and reads tickets from, the names emails come from, and tests.'],
         'security' => ['group' => 'access', 'title' => 'Security', 'icon' => 'fa-shield-alt', 'url' => 'settings_security.php',
             'about' => 'The sign-in page, two-step sign-in for agents and client contacts, passkeys, failed sign-ins and shared links.'],
         'module' => ['group' => 'system', 'title' => 'Modules', 'icon' => 'fa-cube', 'url' => 'settings_module.php',
-            'about' => 'The parts of ITFlow in use - IT documentation, ticketing, invoicing, the calendar, the Knowledge Base and its public help center, and the client portal and signing up to it - and white-labelling.'],
+            'about' => 'The parts of ITFlow in use - IT documentation, ticketing, invoicing, the calendar, the Knowledge Base and its public help center, and the client portal and signing up to it.'],
         'text' => ['group' => 'system', 'title' => 'Text Messaging', 'icon' => 'fa-sms', 'url' => 'text_messaging.php', 'under' => 'integrations',
             'about' => 'The texting service ITFlow texts through, and what it texts clients by itself.'],
         'logs' => ['group' => 'system', 'title' => 'Log Settings', 'icon' => 'fa-scroll', 'url' => 'settings_logs.php', 'under' => 'logs',
@@ -64,12 +80,54 @@ function settingsPages() {
             'about' => 'An asset\'s warranty and purchase dates filled in from its serial number - asked of Dell, HP and Lenovo.'],
         'telemetry' => ['group' => 'system', 'title' => 'Nightly Report', 'icon' => 'fa-satellite-dish', 'url' => 'update.php', 'under' => 'update',
             'about' => 'Whether ITFlow tells the ITFlow project, each night, how it is being used.'],
+        'users' => ['group' => 'access', 'title' => 'Users', 'icon' => 'fa-users', 'url' => 'users.php', 'under' => 'users',
+            'about' => 'Who signs in to ITFlow, their roles, and what an hour of their time costs.'],
+        'cron' => ['group' => 'system', 'title' => 'Cron', 'icon' => 'fa-clock', 'url' => 'cron.php', 'under' => 'maintenance',
+            'about' => 'The jobs ITFlow runs by itself, when, whether they are running, and who is emailed when one fails.'],
+        'backup' => ['group' => 'system', 'title' => 'Backup', 'icon' => 'fa-cloud-upload-alt', 'url' => 'backup.php', 'under' => 'maintenance',
+            'about' => 'Backups made each night or by hand, what they hold and how many are kept.'],
+        'managed' => ['group' => 'system', 'title' => 'Managed Instances', 'icon' => 'fa-network-wired', 'url' => 'managed_instances.php', 'under' => 'management', 'when' => 'managerEnabled',
+            'about' => 'The ITFlow installs this one looks after, and which of their problems open tickets here.'],
     ];
 }
 
 /* Whether a page's module is in use - a page for one that is off is hidden from the menu, and shown faded on the overview. */
 function settingsPageAvailable(array $page) {
-    return empty($page['module']) || moduleOn($page['module']);
+    return (empty($page['module']) || moduleOn($page['module'])) && settingsPageThere($page);
+}
+
+/* Whether a page is there at all - one with 'when' only while that says so (Managed Instances, where config.php turns it on). */
+function settingsPageThere(array $page) {
+    return empty($page['when']) || (function_exists($page['when']) && call_user_func($page['when']));
+}
+
+/*
+ * Where a page is, from the admin menu, as Find a setting says it - Tickets,
+ * Billing › Quotes, Integrations › Text Messaging, Maintenance › Cron, Update.
+ * A Settings page leaves Settings out; its tab is named when it isn't the
+ * entry's own name. A list of names.
+ */
+function settingsPagePlace(array $page) {
+    $key = $page['under'] ?? $page['tabs'] ?? '';
+    if ($key === '') {
+        return [$page['title']];
+    }
+    $group = adminNavGroups()[$key] ?? null;
+    if ($group === null) {
+        $headings = ['maintenance' => 'Maintenance', 'management' => 'Management'];
+        return [$headings[$key] ?? ucfirst($key), $page['title']];
+    }
+    $tab = '';
+    foreach ($group['pages'] as $group_page) {
+        if ($group_page['file'] === $page['url']) {
+            $tab = $group_page['label'];
+        }
+    }
+    // A card on a page rather than a tab - the nightly report, on Update
+    if ($tab === '' && !empty($page['tabs'])) {
+        $tab = $page['title'];
+    }
+    return $tab !== '' && $tab !== $group['label'] ? [$group['label'], $tab] : [$group['label']];
 }
 
 /*
@@ -315,7 +373,10 @@ function moduleRefuse($module, $path = '') {
  * that is off is left out, and a group with none left has no entry. Users,
  * Lists, Ticket Workflow and Update became groups in 26.12.6 - each page kept
  * its own address; Integrations, with an overview of its own (admin/integrations.php,
- * integrationsOverview()), and API Keys under Users, in 26.12.6 too.
+ * integrationsOverview()), and API Keys under Users, in 26.12.6 too. Ticket
+ * Workflow's pages became tabs of Settings > Tickets, and Taxes and Payment
+ * Methods of Settings > Billing, in 26.12.6 as well - those two groups are
+ * Settings menu entries (settingsPages()' 'tabs'), with no entry of their own.
  */
 function adminNavGroups() {
     global $config_module_enable_ticketing, $config_module_enable_accounting, $config_module_enable_itdoc;
@@ -339,20 +400,22 @@ function adminNavGroups() {
             ['file' => 'tags.php', 'icon' => 'fa-tags', 'label' => 'Tags'],
             ['file' => 'categories.php', 'icon' => 'fa-list-ul', 'label' => 'Categories'],
             $itdoc ? ['file' => 'asset_types.php', 'icon' => 'fa-layer-group', 'label' => 'Asset Types'] : null,
-            $accounting ? ['file' => 'tax_rates.php', 'icon' => 'fa-balance-scale', 'label' => 'Taxes'] : null,
-            $accounting ? ['file' => 'payment_methods.php', 'icon' => 'fa-hand-holding-usd', 'label' => 'Payment Methods'] : null,
             ['file' => 'custom_links.php', 'icon' => 'fa-external-link-alt', 'label' => 'Custom Links'],
         ]))],
-        'tickets' => ['label' => 'Ticket Workflow', 'icon' => 'fa-random', 'pages' => array_values(array_filter([
-            $ticketing ? ['file' => 'ticket_statuses.php', 'icon' => 'fa-info-circle', 'label' => 'Statuses'] : null,
-            $ticketing ? ['file' => 'sla.php', 'icon' => 'fa-stopwatch', 'label' => 'SLAs'] : null,
-            $ticketing && (mailRouteReady() || mailIgnoreReady()) ? ['file' => 'email_rules.php', 'icon' => 'fa-route', 'label' => 'Email Rules'] : null,
-        ]))],
-        'billing' => ['label' => 'Billing', 'icon' => 'fa-file-invoice-dollar', 'about' => 'Invoices, quotes and purchase orders - their numbering, the rates and terms a client is billed on, late fees, reminders, how time, expenses and trips are billed, and how quote lines are priced.',
+        'tickets' => ['label' => 'Tickets', 'icon' => 'fa-life-ring', 'about' => 'How tickets and projects are numbered and made from email, how a ticket is worked, billed and closed - and its statuses, SLAs and business hours, and the rules for where email goes.',
+            'pages' => array_values(array_filter([
+                $ticketing ? ['file' => 'settings_ticket.php', 'icon' => 'fa-life-ring', 'label' => 'Tickets'] : null,
+                $ticketing ? ['file' => 'ticket_statuses.php', 'icon' => 'fa-info-circle', 'label' => 'Statuses'] : null,
+                $ticketing ? ['file' => 'sla.php', 'icon' => 'fa-stopwatch', 'label' => 'SLAs'] : null,
+                $ticketing && (mailRouteReady() || mailIgnoreReady()) ? ['file' => 'email_rules.php', 'icon' => 'fa-route', 'label' => 'Email Rules'] : null,
+            ]))],
+        'billing' => ['label' => 'Billing', 'icon' => 'fa-file-invoice-dollar', 'about' => 'Invoices, quotes and purchase orders - their numbering, the rates and terms a client is billed on, reminders and late fees, how time, expenses and trips are billed and quote lines priced - and taxes and payment methods.',
             'pages' => array_values(array_filter([
                 $accounting ? ['file' => 'settings_invoice.php', 'icon' => 'fa-file-invoice-dollar', 'label' => 'Invoices and Billing'] : null,
                 $accounting ? ['file' => 'settings_quote.php', 'icon' => 'fa-comment-dollar', 'label' => 'Quotes'] : null,
                 $accounting && moduleOn('purchasing') ? ['file' => 'settings_purchase_order.php', 'icon' => 'fa-file-signature', 'label' => 'Purchase Orders'] : null,
+                $accounting ? ['file' => 'tax_rates.php', 'icon' => 'fa-balance-scale', 'label' => 'Taxes'] : null,
+                $accounting ? ['file' => 'payment_methods.php', 'icon' => 'fa-hand-holding-usd', 'label' => 'Payment Methods'] : null,
             ]))],
         'update' => ['label' => 'Update', 'icon' => 'fa-download', 'pages' => [
             ['file' => 'update.php', 'icon' => 'fa-download', 'label' => 'Update'],
@@ -563,10 +626,10 @@ function settingsFields() {
         'config_ticket_client_general_notifications' => ['page' => 'ticket', 'section' => 'Emails about a ticket', 'label' => 'Email clients about their tickets', 'words' => 'ticket notification client email opened closed'] + $on_off,
         'config_ticket_sms_parse' => ['page' => 'ticket', 'section' => 'Text to ticket', 'label' => 'Turn texts into tickets', 'words' => 'text sms message mobile phone skyetel to ticket'] + $on_off,
         'config_ticket_sms_unknown_senders' => ['page' => 'ticket', 'section' => 'Text to ticket', 'label' => 'From unknown numbers too', 'words' => 'text sms unknown numbers anyone'] + $on_off,
-        'config_ticket_reply_assigns' => ['page' => 'ticket', 'section' => 'Assigning', 'label' => 'Assign an unassigned ticket to the first agent to reply',
+        'config_ticket_reply_assigns' => ['page' => 'ticket', 'section' => 'Working a ticket', 'label' => 'Assign an unassigned ticket to the first agent to reply',
             'words' => 'assign assigned first reply respond responder take own technician unassigned automatic'] + $on_off,
-        'config_ticket_default_billable' => ['page' => 'ticket', 'section' => 'Billing', 'label' => 'New tickets are billable', 'words' => 'billable default bill'] + $on_off,
-        'config_ticket_autoclose_hours' => ['page' => 'ticket', 'section' => 'Closing', 'label' => 'Close resolved tickets after', 'words' => 'auto close autoclose resolved hours'],
+        'config_ticket_default_billable' => ['page' => 'ticket', 'section' => 'Working a ticket', 'label' => 'New tickets are billable', 'words' => 'billable default bill'] + $on_off,
+        'config_ticket_autoclose_hours' => ['page' => 'ticket', 'section' => 'Working a ticket', 'label' => 'Close resolved tickets after', 'words' => 'auto close autoclose resolved hours'],
         'config_ticket_new_ticket_notification_email' => ['page' => 'ticket', 'section' => 'New tickets', 'label' => 'Email new tickets to', 'words' => 'new ticket notification email distribution list alert'],
         'config_ticket_ai_triage' => ['page' => 'ticket', 'section' => 'New tickets', 'label' => 'Triage new tickets with AI', 'kind' => 'select', 'options' => 'ai_triage',
             'words' => 'ai artificial intelligence triage category priority automatic sort'],
@@ -596,23 +659,23 @@ function settingsFields() {
         'config_default_hourly_rate' => ['page' => 'invoice', 'section' => 'Rates and terms', 'label' => 'Hourly rate', 'words' => 'rate per hour labour labor billing client contract default defaults'],
         'config_default_after_hours_rate' => ['page' => 'invoice', 'section' => 'Rates and terms', 'label' => 'After-hours rate', 'words' => 'after hours rate evening weekend overtime out of hours billing contract default'],
         'config_invoice_footer' => ['page' => 'invoice', 'section' => 'On the invoice', 'label' => 'Invoice footer', 'kind' => 'long', 'words' => 'invoice footer terms bank details text'],
-        'config_invoice_late_fee_percent' => ['page' => 'invoice', 'section' => 'Late fees', 'label' => 'Each late fee', 'words' => 'late fees percent overdue charge penalty'],
-        'config_billing_notification_email' => ['page' => 'invoice', 'section' => 'Billing notices', 'label' => 'Email billing notices to',
+        'config_invoice_offer_autopay' => ['page' => 'invoice', 'section' => 'Payments and answers', 'label' => 'Offer autopay on recurring invoices', 'words' => 'autopay automatic payment recurring card offer set up'] + $on_off,
+        'config_billing_notification_email' => ['page' => 'invoice', 'section' => 'Payments and answers', 'label' => 'Email billing notices to',
             'words' => 'paid notification email stripe payment quote accepted declined answers notify'],
-        'config_invoice_offer_autopay' => ['page' => 'invoice', 'section' => 'Paid online', 'label' => 'Offer autopay on recurring invoices', 'words' => 'autopay automatic payment recurring card offer set up'] + $on_off,
-        'reminder_before' => ['page' => 'invoice', 'section' => 'Reminders and statements', 'label' => 'Remind before it is due', 'words' => 'payment reminders days before due dunning'],
-        'reminder_after' => ['page' => 'invoice', 'section' => 'Reminders and statements', 'label' => 'Remind after it is due', 'words' => 'payment reminders days late overdue dunning'],
-        'config_invoice_reminder_days' => ['page' => 'invoice', 'section' => 'Reminders and statements', 'label' => 'Reminder days', 'search' => false],
-        'config_statement_monthly' => ['page' => 'invoice', 'section' => 'Reminders and statements', 'label' => 'Monthly statements', 'words' => 'statement balance monthly'] + $on_off,
-        'config_time_increment' => ['page' => 'invoice', 'section' => 'Billing time', 'label' => 'Round time', 'kind' => 'select',
+        'reminder_before' => ['page' => 'invoice', 'section' => 'Reminders, late fees and statements', 'label' => 'Remind before it is due', 'words' => 'payment reminders days before due dunning'],
+        'reminder_after' => ['page' => 'invoice', 'section' => 'Reminders, late fees and statements', 'label' => 'Remind after it is due', 'words' => 'payment reminders days late overdue dunning'],
+        'config_invoice_reminder_days' => ['page' => 'invoice', 'section' => 'Reminders, late fees and statements', 'label' => 'Reminder days', 'search' => false],
+        'config_invoice_late_fee_percent' => ['page' => 'invoice', 'section' => 'Reminders, late fees and statements', 'label' => 'Each late fee', 'words' => 'late fees percent overdue charge penalty'],
+        'config_statement_monthly' => ['page' => 'invoice', 'section' => 'Reminders, late fees and statements', 'label' => 'Monthly statements', 'words' => 'statement balance monthly'] + $on_off,
+        'config_time_increment' => ['page' => 'invoice', 'section' => 'Time and expenses', 'label' => 'Round time', 'kind' => 'select',
             'options' => [6 => '6 minutes', 12 => '12 minutes', 15 => '15 minutes', 30 => '30 minutes', 60 => 'an hour'], 'words' => 'round time rounding round up nearest increment minutes billable time'],
         // One Round time list with the increment, from 26.12.6 - named here for the audit log's words
-        'config_time_rounding' => ['page' => 'invoice', 'section' => 'Billing time', 'label' => 'Rounding', 'kind' => 'select', 'options' => ['nearest' => 'to the nearest', 'up' => 'always up'],
+        'config_time_rounding' => ['page' => 'invoice', 'section' => 'Time and expenses', 'label' => 'Rounding', 'kind' => 'select', 'options' => ['nearest' => 'to the nearest', 'up' => 'always up'],
             'search' => false],
-        'config_time_minimum' => ['page' => 'invoice', 'section' => 'Billing time', 'label' => 'Least a ticket bills', 'kind' => 'select',
+        'config_time_minimum' => ['page' => 'invoice', 'section' => 'Time and expenses', 'label' => 'Least a ticket bills', 'kind' => 'select',
             'options' => [0 => 'no minimum', 15 => '15 minutes', 30 => '30 minutes', 60 => '1 hour', 120 => '2 hours'], 'words' => 'minimum time billable'],
-        'config_time_item_name' => ['page' => 'invoice', 'section' => 'Billing time', 'label' => 'Invoice line for time', 'words' => 'support hourly line item name'],
-        'config_expense_markup' => ['page' => 'invoice', 'section' => 'Billable expenses', 'label' => 'Expense markup', 'words' => 'markup billable expenses percent'],
+        'config_time_item_name' => ['page' => 'invoice', 'section' => 'Time and expenses', 'label' => 'Invoice line for time', 'words' => 'support hourly line item name'],
+        'config_expense_markup' => ['page' => 'invoice', 'section' => 'Time and expenses', 'label' => 'Expense markup', 'words' => 'markup billable expenses percent'],
         'config_mileage_unit' => ['page' => 'invoice', 'section' => 'Trips and mileage', 'label' => 'Distance in', 'kind' => 'select', 'options' => ['mi' => 'miles', 'km' => 'kilometers'],
             'words' => 'miles kilometres km mileage unit'],
         'config_mileage_rate' => ['page' => 'invoice', 'section' => 'Trips and mileage', 'label' => 'Paid back a mile', 'words' => 'mileage reimbursement rate irs'],
@@ -682,17 +745,39 @@ function settingsFields() {
         'config_kb_public_enable' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Public help center', 'words' => 'knowledge base kb public help center articles guest anyone'] + $on_off,
         'config_client_portal_enable' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Client portal', 'words' => 'module portal clients'] + $on_off,
         'config_client_portal_signup' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Let people sign up', 'words' => 'client portal sign up register registration self create account domain'] + $on_off,
-        'config_whitelabel_key' => ['page' => 'module', 'section' => 'White-label', 'label' => 'White-label key', 'kind' => 'secret', 'words' => 'whitelabel white label powered by banner'],
+        'config_whitelabel_key' => ['page' => 'company', 'section' => 'Branding', 'label' => 'White-label key', 'kind' => 'secret', 'words' => 'whitelabel white label powered by banner'],
         // Warranty lookup
         'config_warranty_dell_client_id' => ['page' => 'warranty', 'section' => 'Dell', 'label' => 'Dell client ID', 'words' => 'dell techdirect warranty api key service tag'],
         'config_warranty_dell_client_secret' => ['page' => 'warranty', 'section' => 'Dell', 'label' => 'Dell client secret', 'kind' => 'secret', 'words' => 'dell techdirect warranty api secret'],
         'config_warranty_hp_client_id' => ['page' => 'warranty', 'section' => 'HP', 'label' => 'HP client ID', 'words' => 'hp hewlett packard warranty api key'],
         'config_warranty_hp_client_secret' => ['page' => 'warranty', 'section' => 'HP', 'label' => 'HP client secret', 'kind' => 'secret', 'words' => 'hp hewlett packard warranty api secret'],
-        'config_whitelabel_enabled' => ['page' => 'module', 'section' => 'White-label', 'label' => 'White-label', 'search' => false] + $on_off,
+        'config_whitelabel_enabled' => ['page' => 'company', 'section' => 'Branding', 'label' => 'White-label', 'search' => false] + $on_off,
+
+        // Kept on admin pages of their own - the tabs of Tickets and Billing, Users, Cron, Backup, Managed Instances - and found here
+        'config_business_days' => ['page' => 'sla', 'section' => 'Business hours and alerts', 'label' => 'Business days', 'words' => 'business days week working weekend open sla clock'],
+        'config_business_hours_start' => ['page' => 'sla', 'section' => 'Business hours and alerts', 'label' => 'Business hours', 'words' => 'business hours open close start end working day sla clock after hours'],
+        'config_sla_notification_email' => ['page' => 'sla', 'section' => 'Business hours and alerts', 'label' => 'Also email SLA warnings to', 'words' => 'sla warning missed breach target email notify dispatch shared'],
+        'config_tax_default_id' => ['page' => 'tax', 'section' => 'How lines are taxed', 'label' => 'Default tax rate', 'words' => 'default tax rate vat gst sales tax new lines'],
+        'config_tax_time' => ['page' => 'tax', 'section' => 'How lines are taxed', 'label' => 'Tax billed time', 'words' => 'tax labor labour time hours tickets taxable'] + $on_off,
+        'config_tax_trips' => ['page' => 'tax', 'section' => 'How lines are taxed', 'label' => 'Tax trips', 'words' => 'tax trips mileage travel taxable'] + $on_off,
+        'config_tax_expenses' => ['page' => 'tax', 'section' => 'How lines are taxed', 'label' => 'Tax expenses billed to clients', 'words' => 'tax billable expenses taxable'] + $on_off,
+        'config_tax_discount_before' => ['page' => 'tax', 'section' => 'How lines are taxed', 'label' => 'Take discounts off before tax', 'words' => 'discount before after tax'] + $on_off,
+        'config_default_payment_method' => ['page' => 'payment_method', 'section' => 'Defaults', 'label' => 'Default payment method for payments', 'words' => 'default payment method check cash card how paid'],
+        'config_default_expense_payment_method' => ['page' => 'payment_method', 'section' => 'Defaults', 'label' => 'Default payment method for expenses', 'words' => 'default expense payment method credit card how pay'],
+        'config_labor_cost_default' => ['page' => 'users', 'section' => 'Labor cost', 'label' => 'Default labor cost an hour', 'words' => 'labor labour cost hourly wage profit margin technician'],
+        'config_enable_cron' => ['page' => 'cron', 'section' => 'Turning cron off', 'label' => 'Turn cron on or off', 'words' => 'cron off on stop all jobs pause restore test copy scheduler'] + $on_off,
+        'config_cron_alert_to' => ['page' => 'cron', 'section' => 'Alerts', 'label' => 'Send cron alerts to', 'words' => 'cron alerts failed stuck job email watch monitor'],
+        'config_backup_cron_type' => ['page' => 'backup', 'section' => 'Schedule and retention', 'label' => 'The scheduled backup is a', 'words' => 'backup nightly scheduled full database files type'],
+        'config_backup_retention_count' => ['page' => 'backup', 'section' => 'Schedule and retention', 'label' => 'Keep at most', 'words' => 'backup retention keep how many old delete'],
+        'config_manager_ticket_level' => ['page' => 'managed', 'section' => 'Problem tickets', 'label' => 'Problems that open tickets', 'words' => 'managed instance problem alert ticket category offline'],
 
         // Logs
         'config_log_retention' => ['page' => 'logs', 'section' => 'Keeping logs', 'label' => 'Keep the audit log for', 'words' => 'audit log retention days keep'],
         'config_log_forward_host' => ['page' => 'logs', 'section' => 'Sending logs on', 'label' => 'Syslog server', 'words' => 'syslog host siem graylog splunk wazuh sentinel forward send logs'],
+        'config_log_forward_port' => ['page' => 'logs', 'section' => 'Sending logs on', 'label' => 'Syslog port', 'words' => 'syslog port 514 6514'],
+        'config_log_forward_protocol' => ['page' => 'logs', 'section' => 'Sending logs on', 'label' => 'Syslog over UDP, TCP or TLS', 'words' => 'syslog protocol udp tcp tls encrypted'],
+        'config_log_forward_tls_verify' => ['page' => 'logs', 'section' => 'Sending logs on', 'label' => 'Check the syslog server\'s certificate', 'words' => 'syslog tls certificate verify self-signed'] + $on_off,
+        'config_log_forward_format' => ['page' => 'logs', 'section' => 'Sending logs on', 'label' => 'Syslog format', 'words' => 'syslog format rfc 5424 3164 cef json'],
 
         // The nightly report - on Maintenance > Update (Settings > Telemetry until 26.12)
         'config_telemetry' => ['page' => 'telemetry', 'section' => 'Nightly report', 'label' => 'Send the ITFlow project a nightly report', 'words' => 'telemetry statistics usage data privacy'] + $on_off,
@@ -702,15 +787,18 @@ function settingsFields() {
 
 /* What Find a setting searches - every page and setting, with where it is. */
 function settingsSearchIndex() {
-    $pages = settingsPages();
+    $pages = array_filter(settingsPages(), 'settingsPageThere');
     $index = [];
-    // A tab of another menu entry is where it is - "Logs", "Logs › Settings" - rather than under Settings
-    $under = function ($page) {
-        return empty($page['under']) ? '' : (adminNavGroups()[$page['under']]['label'] ?? ($page['under'] === 'update' ? 'Maintenance › Update' : ucfirst($page['under'])));
-    };
+    // Where each is, from the menu - "Billing › Quotes", "Integrations › Text Messaging", "Maintenance › Cron" (settingsPagePlace())
     foreach ($pages as $key => $page) {
-        $index[] = ['label' => $page['title'], 'where' => $under($page) ?: 'Settings', 'url' => $page['url'], 'icon' => $page['icon'], 'words' => strtolower($page['about']), 'page' => true]
-            + ($under($page) ? ['under' => true] : []);
+        $place = settingsPagePlace($page);
+        $under = !empty($page['under']);
+        // The page is the last of where it is, unless that is the entry it is a card of - the nightly report, on Update
+        if (count($place) > 1 || end($place) === $page['title']) {
+            array_pop($place);
+        }
+        $index[] = ['label' => $page['title'], 'where' => $place ? implode(' › ', $place) : ($under ? 'Admin' : 'Settings'), 'url' => $page['url'], 'icon' => $page['icon'],
+            'words' => strtolower($page['about']), 'page' => true] + ($under ? ['under' => true] : []);
     }
     foreach (settingsFields() as $name => $field) {
         if (($field['search'] ?? true) === false || !isset($pages[$field['page']])) {
@@ -718,10 +806,8 @@ function settingsSearchIndex() {
         }
         $page = $pages[$field['page']];
         $url = $page['url'] . (isset($field['tab']) ? '?tab=' . $field['tab'] : '') . '#setting=' . $name;
-        // A tab of another entry is its Settings tab; a card on Maintenance > Update is just there
-        $where = $under($page) ? $under($page) . (isset(adminNavGroups()[$page['under']]) ? ' › Settings' : '') : $page['title'];
-        $index[] = ['label' => $field['label'], 'where' => $where . ' › ' . $field['section'], 'url' => $url, 'icon' => $page['icon'], 'words' => strtolower($field['words'] ?? '')]
-            + ($under($page) ? ['under' => true] : []);
+        $index[] = ['label' => $field['label'], 'where' => implode(' › ', settingsPagePlace($page)) . ' › ' . $field['section'], 'url' => $url, 'icon' => $page['icon'],
+            'words' => strtolower($field['words'] ?? '')] + (!empty($page['under']) ? ['under' => true] : []);
     }
     return $index;
 }

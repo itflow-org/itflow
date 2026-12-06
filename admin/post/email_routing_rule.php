@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Ticket Workflow > Email Rules, the routing rules (admin/email_rules.php, functions/mail_route.php): add_routing_rule and edit_routing_rule
+ * Admin > Settings > Tickets > Email Rules, the routing rules (admin/email_rules.php, functions/mail_route.php): add_routing_rule and edit_routing_rule
  * keep an address or a domain, with words its subject has, and where its new tickets by email go - a client and a
  * contact, a category, a priority, an agent and a ticket template - and why. An address or domain that isn't one, a rule
  * there already for it and those words, or one that sets nothing, comes back saying so. Each thing it names is checked

@@ -3,7 +3,7 @@
 /*
  * Client contracts - the agreement with each client: what kind it is, when
  * it starts and ends, whether it renews itself and how much notice ending it
- * takes, the SLA for each ticket priority (from Admin > Ticket Workflow > SLAs), the hourly
+ * takes, the SLA for each ticket priority (from Admin > Settings > Tickets > SLAs), the hourly
  * rates, net terms and support hours, and who looks after it. A contract is
  * a Draft until it is made Active; the nightly job (contractsNightly())
  * renews an auto-renewing one when its term ends, ends one that doesn't, and
@@ -323,7 +323,7 @@ function contractSlaChoices(array $keep = []) {
 
 /*
  * What a contract's or template's field falls back to when left empty - the
- * defaults (Admin > Settings > Billing and Admin > Ticket Workflow > SLAs) - for its
+ * defaults (Admin > Settings > Billing and Admin > Settings > Tickets > SLAs) - for its
  * placeholder: rate, after_hours and net_terms, and slas by priority.
  */
 function contractDefaultHints() {

@@ -477,7 +477,7 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                         <label class="form-label small text-body-secondary mb-1">Status</label>
                         <select onchange="this.form.submit()" class="form-select select2" name="status[]" data-placeholder="- Any status -" multiple>
                             <?php
-                            // The ones in use - and a switched-off one when it is asked for (from Admin > Ticket Workflow > Statuses), so it stays picked
+                            // The ones in use - and a switched-off one when it is asked for (from Admin > Settings > Tickets > Statuses), so it stays picked
                             foreach (ticketStatusOptions($status_filter) as $filter_status_id => $row) { ?>
                                 <option value="<?= $filter_status_id ?>" <?= in_array($filter_status_id, $status_filter, true) ? 'selected' : '' ?><?= selectOptionColor($row['ticket_status_color'] ?? '') ?> title="<?= escapeHtml(ticketStatusAbout($row)) ?>"><?= escapeHtml($row['ticket_status_name']) ?><?= intval($row['ticket_status_active']) === 1 ? '' : ' (switched off)' ?></option>
                             <?php } ?>

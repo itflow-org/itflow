@@ -1607,7 +1607,7 @@ function ticketMailClosedReply($ticket_id, $from_email, $answering = '') {
 
 /*
  * An SLA alert on a ticket - in the app, and by email to the SLA alert address
- * (Admin > Ticket Workflow > SLAs, $address) and the agent it is assigned to. $track response or
+ * (Admin > Settings > Tickets > SLAs, $address) and the agent it is assigned to. $track response or
  * resolution; $breached true once it was missed; $due when it is or was due.
  */
 function ticketSlaAlert($ticket_id, $track, $breached, $due, $address) {
@@ -1624,7 +1624,7 @@ function ticketSlaAlert($ticket_id, $track, $breached, $due, $address) {
 
     $recipients = [];
     if (filter_var($address, FILTER_VALIDATE_EMAIL)) {
-        $recipients[] = ['email' => $address, 'greet' => '', 'footnote' => 'You get this at the SLA alert address in Admin > Ticket Workflow > SLAs.'];
+        $recipients[] = ['email' => $address, 'greet' => '', 'footnote' => 'You get this at the SLA alert address in Admin > Settings > Tickets > SLAs.'];
     }
     // The assigned agent - once, if they are also the alert address
     if ($agent = ticketMailAgent($row['ticket_assigned_to'])) {

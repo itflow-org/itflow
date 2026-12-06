@@ -12,7 +12,8 @@
  * logo is taken off by remove_company_logo, and reset_favicon puts ITFlow's own
  * tab icon back (admin/post/settings_company.php). Its Offices section lists the
  * other places you work from (functions/offices.php), each changed in its own
- * window. Theme and Localization were pages of their own until 26.12.
+ * window. Theme and Localization were pages of their own until 26.12. Branding
+ * has the white-label key (validateWhitelabelKey()), on Modules until 26.12.6.
  */
 
 require_once "includes/inc_all_admin.php";
@@ -47,6 +48,14 @@ $sql_internal_clients = mysqli_query($mysqli, "SELECT client_id, client_name, cl
 while ($row = mysqli_fetch_assoc($sql_internal_clients)) {
     $internal_clients[intval($row['client_id'])] = [$row['client_name'], selectOptionClient($row['client_id'], $row['client_name'], $row['client_abbreviation'] ?? '')];
 }
+
+// The white-label key as it stands - good, in its week's grace after it ran out, or not a key
+$whitelabel_key = trim((string) $config_whitelabel_key);
+$whitelabel = $whitelabel_key !== '' ? validateWhitelabelKey($whitelabel_key) : false;
+$whitelabel_expires = $whitelabel ? strtotime((string) $whitelabel['expires']) : 0;
+
+// A managed instance whose manager sets the key - shown, not changed here (functions/managed.php)
+$whitelabel_managed = managedLocks()['white_label'];
 
 $logo = (string) ($company['company_logo'] ?? '');
 $logo_url = $logo !== '' && basename($logo) === $logo && is_file(dirname(__DIR__) . "/uploads/settings/$logo") ? "/uploads/settings/" . rawurlencode($logo) : '';
@@ -112,7 +121,7 @@ echo settingsPageStart('company');
                 <?php } ?>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('branding', 'Branding', 'The color of the top bar, links, buttons and highlights, for everyone - pick one to see it here, Save keeps it - and the little icon on ITFlow\'s browser tabs and bookmarks.') ?>
+            <?= settingsSectionStart('branding', 'Branding', 'The color of the top bar, links, buttons and highlights, for everyone - pick one to see it here, Save keeps it - the little icon on ITFlow\'s browser tabs and bookmarks, and white-labelling: "Powered by ITFlow" taken off with a key.') ?>
                 <?php ob_start(); ?>
                 <div class="row row-cols-2 row-cols-sm-3 row-cols-xl-4 g-2" role="radiogroup" aria-label="Theme color">
                     <?php foreach ($themes as $theme => $theme_name) { ?>
@@ -162,6 +171,33 @@ echo settingsPageStart('company');
                             <a href="post.php?reset_favicon&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-outline-secondary mt-2 confirm-link" data-settings-reset-favicon><i class="fas fa-redo-alt me-2"></i>Back to ITFlow's Icon</a>
                         <?php } ?>
                     </div>
+                </div>
+
+                <div class="mt-4" id="whitelabel">
+                    <?php if ($whitelabel && $whitelabel_expires >= time()) { ?>
+                        <div class="alert alert-success d-flex gap-2 py-2" data-whitelabel-state="active">
+                            <i class="fas fa-check-circle mt-1"></i>
+                            <div>
+                                <strong>White-labeled - thank you for supporting ITFlow.</strong>
+                                <div class="small"><?= escapeHtml((string) ($whitelabel['description'] ?? '')) ?> · <?= escapeHtml((string) ($whitelabel['organisation'] ?? '')) ?> · until <?= escapeHtml(date('M j, Y', $whitelabel_expires)) ?></div>
+                            </div>
+                        </div>
+                    <?php } elseif ($whitelabel) { ?>
+                        <div class="alert alert-warning d-flex gap-2 py-2" data-whitelabel-state="grace">
+                            <i class="fas fa-exclamation-triangle mt-1"></i>
+                            <div><strong>The key ran out on <?= escapeHtml(date('M j, Y', $whitelabel_expires)) ?>.</strong> White-labelling stops a week after - put a new key in to keep it.</div>
+                        </div>
+                    <?php } elseif ($whitelabel_key !== '') { ?>
+                        <div class="alert alert-secondary d-flex gap-2 py-2" data-whitelabel-state="expired">
+                            <i class="fas fa-info-circle mt-1"></i>
+                            <div>The key below has run out, so "Powered by ITFlow" is back.</div>
+                        </div>
+                    <?php } ?>
+                    <?php if ($whitelabel_managed) { ?>
+                        <p class="small text-body-secondary mb-0" data-whitelabel-state="managed"><i class="fas fa-fw fa-lock me-1"></i>The white-label key is set by <strong><?= escapeHtml(managedManagerName()) ?></strong>, who manages this ITFlow - it can't be changed here.</p>
+                    <?php } else { ?>
+                        <?= settingsTextarea('config_whitelabel_key', $whitelabel_key, ['rows' => 3, 'placeholder' => 'Paste the key here', 'label' => 'White-label key', 'help' => 'A key from the ITFlow project takes "Powered by ITFlow" off the sign-in page, the client portal, shared links and client exports. Left empty, it shows.']) ?>
+                    <?php } ?>
                 </div>
             <?= settingsSectionEnd() ?>
 

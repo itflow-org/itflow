@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Admin > Lists > Taxes - the rates charged on invoice and quote lines, and how new
- * lines get one.
+ * Admin > Settings > Billing > Taxes - the rates charged on invoice and quote
+ * lines, and how new lines get one. A tab of Lists until 26.12.6.
  *
  * A rate is a single percent, or parts (state and county, GST and PST) each
  * charged on the line or on top of the parts before it. Changing the rate of
@@ -66,7 +66,7 @@ $used_text = function (array $u) {
 
 ?>
 
-<?= adminNavGroupTabsHtml('lists') ?>
+<?= adminNavGroupTabsHtml('billing') ?>
 
 <div class="row">
     <div class="col-xl-8">
@@ -199,7 +199,8 @@ $used_text = function (array $u) {
             <form action="post.php" method="post" autocomplete="off">
                 <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                 <div class="card-body">
-                    <div class="mb-3">
+                    <?php // data-setting: where Find a setting goes (settingsFields()) ?>
+                    <div class="mb-3" data-setting="config_tax_default_id" id="setting-config_tax_default_id">
                         <label class="form-label">Default rate</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-star"></i></span>
@@ -216,7 +217,7 @@ $used_text = function (array $u) {
                     <label class="form-label">Also tax</label>
                     <?php // Ticket time and trips switched off (Admin > Settings > Modules) keep what they are
                     if (moduleOn('ticketing')) { ?>
-                    <div class="form-check form-switch">
+                    <div class="form-check form-switch" data-setting="config_tax_time">
                         <input type="checkbox" class="form-check-input" name="tax_time" value="1" id="taxTime"<?= $tax_settings['time'] ? ' checked' : '' ?>>
                         <label class="form-check-label" for="taxTime">Billed time</label>
                     </div>
@@ -224,20 +225,20 @@ $used_text = function (array $u) {
                         <input type="hidden" name="tax_time" value="1">
                     <?php } ?>
                     <?php if (moduleOn('trips')) { ?>
-                    <div class="form-check form-switch">
+                    <div class="form-check form-switch" data-setting="config_tax_trips">
                         <input type="checkbox" class="form-check-input" name="tax_trips" value="1" id="taxTrips"<?= $tax_settings['trip'] ? ' checked' : '' ?>>
                         <label class="form-check-label" for="taxTrips">Trips</label>
                     </div>
                     <?php } elseif ($tax_settings['trip']) { ?>
                         <input type="hidden" name="tax_trips" value="1">
                     <?php } ?>
-                    <div class="form-check form-switch">
+                    <div class="form-check form-switch" data-setting="config_tax_expenses">
                         <input type="checkbox" class="form-check-input" name="tax_expenses" value="1" id="taxExpenses"<?= $tax_settings['expense'] ? ' checked' : '' ?>>
                         <label class="form-check-label" for="taxExpenses">Expenses billed to clients</label>
                     </div>
                     <small class="text-secondary d-block mb-3">Lines added from tickets, Unbilled Time, trips and expenses get the client's rate when these are on, and no tax when off. Any line can still be changed.</small>
 
-                    <div class="form-check form-switch">
+                    <div class="form-check form-switch" data-setting="config_tax_discount_before">
                         <input type="checkbox" class="form-check-input" name="tax_discount_before" value="1" id="taxDiscountBefore"<?= $tax_settings['discount_before'] ? ' checked' : '' ?>>
                         <label class="form-check-label" for="taxDiscountBefore">Take discounts off before tax</label>
                     </div>

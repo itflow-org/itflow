@@ -5,9 +5,12 @@
  * saves the company - checked first, and sent back with what is wrong beside
  * each field when anything is - with a new logo; the color, one of
  * settingsThemes(), and a new browser tab icon, a real .ico; the language,
- * currency and timezone, each one ITFlow offers; and the client record that
- * stands for it. remove_company_logo takes the logo off, and reset_favicon
- * puts ITFlow's own tab icon back.
+ * currency and timezone, each one ITFlow offers; the client record that
+ * stands for it; and the white-label key - one that isn't a key is refused,
+ * the one in use is kept once it has run out (not in force), and on a managed
+ * instance whose manager sets it, it is left as they set it.
+ * remove_company_logo takes the logo off, and reset_favicon puts ITFlow's own
+ * tab icon back.
  */
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
@@ -19,7 +22,7 @@ if (isset($_POST['edit_company'])) {
     $columns = ['company_name', 'company_tax_id', 'company_address', 'company_city', 'company_state', 'company_zip', 'company_country',
         'company_phone_country_code', 'company_phone', 'company_email', 'company_website', 'company_logo', 'company_locale', 'company_currency'];
     $before = settingsCurrent($columns, 'companies');
-    $before_settings = settingsCurrent(['config_internal_client_id', 'config_theme', 'config_timezone']);
+    $before_settings = settingsCurrent(['config_internal_client_id', 'config_theme', 'config_timezone', 'config_whitelabel_enabled', 'config_whitelabel_key']);
     $localization = settingsLocalizationArrays();
     // What was sent, and what is saved for anything that wasn't
     $in = $_POST + array_map(function ($value) { return (string) $value; }, $before + $before_settings);
@@ -78,6 +81,22 @@ if (isset($_POST['edit_company'])) {
         $errors['config_internal_client_id'] = 'That client isn\'t there any more - pick another.';
     }
 
+    // The white-label key (Branding) - a managed instance's is its manager's (functions/managed.php)
+    $whitelabel_after = [];
+    $whitelabel_key = trim((string) ($_POST['config_whitelabel_key'] ?? ''));
+    if (managedLocks()['white_label'] || !array_key_exists('config_whitelabel_key', $_POST)) {
+        // Not this page's to change, or not sent
+    } elseif ($whitelabel_key === '') {
+        $whitelabel_after = ['config_whitelabel_key' => '', 'config_whitelabel_enabled' => 0];
+    } elseif (validateWhitelabelKey($whitelabel_key)) {
+        $whitelabel_after = ['config_whitelabel_key' => $whitelabel_key, 'config_whitelabel_enabled' => 1];
+    } elseif ($whitelabel_key === (string) $before_settings['config_whitelabel_key']) {
+        // The one already in use, run out - kept, not in force
+        $whitelabel_after = ['config_whitelabel_enabled' => 0];
+    } else {
+        $errors['config_whitelabel_key'] = 'That isn\'t a white-label key, or it has run out.';
+    }
+
     if ($errors) {
         settingsRefuse('company', $errors);
     }
@@ -103,7 +122,7 @@ if (isset($_POST['edit_company'])) {
     }
 
     $changed = settingsWrite('companies', $before, $after)
-        + settingsWrite('settings', $before_settings, ['config_internal_client_id' => $internal_client_id, 'config_theme' => $theme, 'config_timezone' => $timezone]);
+        + settingsWrite('settings', $before_settings, ['config_internal_client_id' => $internal_client_id, 'config_theme' => $theme, 'config_timezone' => $timezone] + $whitelabel_after);
     settingsSaid('company', array_merge(settingsChangeLines($before + $before_settings, $changed), $also));
 
     redirect();

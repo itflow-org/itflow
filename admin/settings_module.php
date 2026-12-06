@@ -6,20 +6,13 @@
  * the calendar, the Knowledge Base with its public help center, and the client
  * portal with whether people can sign up themselves (functions/portal_invite.php)
  * - each switched off hiding it (nothing is deleted; moduleOn() in
- * functions/settings.php); and white-labelling the client portal with a key.
- * Saved by edit_module_settings (admin/post/settings_module.php). The help
- * center and signing up had pages of their own until 26.12.
+ * functions/settings.php). Saved by edit_module_settings
+ * (admin/post/settings_module.php). The help center and signing up had pages
+ * of their own until 26.12; the white-label key is in Company Details,
+ * under Branding, since 26.12.6.
  */
 
 require_once "includes/inc_all_admin.php";
-
-// The white-label key as it stands - good, in its week's grace after it ran out, or not a key
-$whitelabel_key = trim((string) $config_whitelabel_key);
-$whitelabel = $whitelabel_key !== '' ? validateWhitelabelKey($whitelabel_key) : false;
-$whitelabel_expires = $whitelabel ? strtotime((string) $whitelabel['expires']) : 0;
-
-// A managed instance whose manager sets the key - shown, not changed here (functions/managed.php)
-$whitelabel_managed = managedLocks()['white_label'];
 
 // Each: whether it's on, its icon, what it holds, and the switch of the module it comes with - shown under that one, faded while it's off
 $modules = [
@@ -109,33 +102,6 @@ echo settingsPageStart('module');
                             <?= $module_extras[$name] ?? '' ?>
                         </div>
                     </div>
-                <?php } ?>
-            <?= settingsSectionEnd() ?>
-
-            <?= settingsSectionStart('whitelabel', 'White-label', 'A key from the ITFlow project takes "Powered by ITFlow" off the sign-in page, the client portal, shared links and client exports.') ?>
-                <?php if ($whitelabel && $whitelabel_expires >= time()) { ?>
-                    <div class="alert alert-success d-flex gap-2 py-2" data-whitelabel-state="active">
-                        <i class="fas fa-check-circle mt-1"></i>
-                        <div>
-                            <strong>White-labeled - thank you for supporting ITFlow.</strong>
-                            <div class="small"><?= escapeHtml((string) ($whitelabel['description'] ?? '')) ?> · <?= escapeHtml((string) ($whitelabel['organisation'] ?? '')) ?> · until <?= escapeHtml(date('M j, Y', $whitelabel_expires)) ?></div>
-                        </div>
-                    </div>
-                <?php } elseif ($whitelabel) { ?>
-                    <div class="alert alert-warning d-flex gap-2 py-2" data-whitelabel-state="grace">
-                        <i class="fas fa-exclamation-triangle mt-1"></i>
-                        <div><strong>The key ran out on <?= escapeHtml(date('M j, Y', $whitelabel_expires)) ?>.</strong> White-labelling stops a week after - put a new key in to keep it.</div>
-                    </div>
-                <?php } elseif ($whitelabel_key !== '') { ?>
-                    <div class="alert alert-secondary d-flex gap-2 py-2" data-whitelabel-state="expired">
-                        <i class="fas fa-info-circle mt-1"></i>
-                        <div>The key below has run out, so "Powered by ITFlow" is back.</div>
-                    </div>
-                <?php } ?>
-                <?php if ($whitelabel_managed) { ?>
-                    <p class="small text-body-secondary mb-0" data-whitelabel-state="managed"><i class="fas fa-fw fa-lock me-1"></i>The key is set by <strong><?= escapeHtml(managedManagerName()) ?></strong>, who manages this ITFlow - it can't be changed here.</p>
-                <?php } else { ?>
-                    <?= settingsTextarea('config_whitelabel_key', $whitelabel_key, ['rows' => 3, 'placeholder' => 'Paste the key here', 'help' => 'Left empty, "Powered by ITFlow" shows.']) ?>
                 <?php } ?>
             <?= settingsSectionEnd() ?>
 

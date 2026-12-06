@@ -211,7 +211,7 @@ function emailPreviewCatalog() {
                 ticketMailRelayClientReply($s['ticket'], $reply_id, $s['alex_name'], $s['alex_email']);
             }],
         'ticket_assigned' => ['group' => 'Tickets - to clients', 'label' => 'Ticket assigned', 'to' => 'The contact, with the CCs copied in',
-            'when' => 'An agent moves a ticket nobody has answered into a status that sends it (Admin > Ticket Workflow > Statuses)',
+            'when' => 'An agent moves a ticket nobody has answered into a status that sends it (Admin > Settings > Tickets > Statuses)',
             'run' => function ($s) {
                 $html = cannedResponsePlaceholders(nl2br(escapeHtml(trim(ticketAssignedMessage()))), $s['ticket'], $s['agent_name']);
                 ticketMailSend($s['ticket'], ticketEmailContent(ticketRow($s['ticket']), 'assigned', ['message' => $html, 'agent' => $s['agent_name']]));

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * ITFlow - Admin > Lists > Payment Methods: add and change a method (a rename renames
+ * ITFlow - Admin > Settings > Billing > Payment Methods: add and change a method (a rename renames
  * it on every record that used it), make it the default for payments or
  * expenses, archive it and bring it back, delete it - merging its records
  * into another when it was used - and add the methods records use that

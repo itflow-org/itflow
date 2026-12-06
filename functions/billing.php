@@ -222,7 +222,7 @@ function billingDiscountShares(array $items, $discount) {
 
 /**
  * Work out each line's tax again - on what the line comes to, less its share
- * of the discount when discounts come off before tax (Admin > Lists > Taxes). A quote's
+ * of the discount when discounts come off before tax (Admin > Settings > Billing > Taxes). A quote's
  * discount is on its one-time lines, or the first recurring group when it has
  * none. A line whose rate no longer exists keeps the tax it has.
  */

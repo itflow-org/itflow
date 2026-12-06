@@ -328,7 +328,7 @@ $tab = 'contractTab' . bin2hex(random_bytes(3));
                     </select>
                 </div>
             <?php } ?>
-            <div class="form-text">From Admin > Ticket Workflow > SLAs. While the contract is in force, the client's new tickets get them, and the default for a priority left on the default.</div>
+            <div class="form-text">From Admin > Settings > Tickets > SLAs. While the contract is in force, the client's new tickets get them, and the default for a priority left on the default.</div>
             <?php } ?>
         </div>
 

@@ -385,7 +385,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                     echo '<span class="text-body-secondary">No rate</span>';
                                 }
                             ?></div>
-                            <div class="small text-body-secondary" title="For tickets opened outside the business days and hours in Admin > Ticket Workflow > SLAs" data-contract-after-hours><?php
+                            <div class="small text-body-secondary" title="For tickets opened outside the business days and hours in Admin > Settings > Tickets > SLAs" data-contract-after-hours><?php
                                 if ($contract['contract_rate_after_hours'] !== null) {
                                     echo $money($contract['contract_rate_after_hours']) . '/hr after hours';
                                 } elseif ($usual['after_hours'][0] !== null) {

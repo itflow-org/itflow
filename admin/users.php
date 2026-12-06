@@ -283,7 +283,7 @@ $csrf = $_SESSION['csrf_token'];
                         <i class="fas fa-fw fa-shield-alt text-secondary me-2"></i>Security Settings
                     </a>
                     <?php if ($labor_on) { ?>
-                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/labor_cost/labor_cost_default.php" data-labor-default-button>
+                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/labor_cost/labor_cost_default.php" data-labor-default-button data-setting="config_labor_cost_default">
                             <i class="fas fa-fw fa-user-tag text-secondary me-2"></i>Default Labor Cost <span class="text-body-secondary small ms-1"><?= $labor_default === null ? 'none' : $labor_money($labor_default) . ' / h' ?></span>
                         </a>
                     <?php } ?>

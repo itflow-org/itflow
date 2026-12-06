@@ -14,7 +14,7 @@
  * with tickets from unknown senders off.
  *
  * When more than one rule takes an email, the most exact one routes it: an address before a domain, a subdomain before
- * its domain, a rule with subject words before one without, and the longer words first. Kept in Admin > Ticket Workflow > Email Rules
+ * its domain, a rule with subject words before one without, and the longer words first. Kept in Admin > Settings > Tickets > Email Rules
  * (admin/email_rules.php). Checked by cron/ticket_email_parser.php (mailRouteFor()) and by Try an Email
  * (functions/ticket_mail_try.php).
  */

@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Admin > Lists > Payment Methods - how money comes in and goes out: Cash, Check,
+ * Admin > Settings > Billing > Payment Methods (a tab of Lists until 26.12.6) -
+ * how money comes in and goes out: Cash, Check,
  * ACH, the company card. Each row says what it is for (money in, money out
  * or both - the pickers offer only the ones that fit), what it has been used
  * on and when last, and whether it is the default for payments or expenses.
@@ -72,7 +73,7 @@ $csrf = $_SESSION['csrf_token'];
 
 ?>
 
-<?= adminNavGroupTabsHtml('lists') ?>
+<?= adminNavGroupTabsHtml('billing') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">
@@ -157,8 +158,8 @@ $csrf = $_SESSION['csrf_token'];
                             <div class="min-w-0">
                                 <div class="d-flex flex-wrap align-items-center gap-2">
                                     <a class="ajax-modal fw-semibold text-body" href="#" data-modal-url="<?= $edit_url ?>" title="Edit <?= $name ?>"><?= $name ?></a>
-                                    <?php foreach ($is_default as $way) { ?>
-                                        <span class="badge rounded-pill text-bg-light border fw-normal" title="Picked to start with on a new <?= $way === 'in' ? 'payment' : 'expense' ?>"><i class="fas fa-fw fa-star text-warning me-1"></i>Default for <?= $way === 'in' ? 'payments' : 'expenses' ?></span>
+                                    <?php foreach ($is_default as $way) { // data-setting: where Find a setting goes (settingsFields()) ?>
+                                        <span class="badge rounded-pill text-bg-light border fw-normal" data-setting="<?= $way === 'in' ? 'config_default_payment_method' : 'config_default_expense_payment_method' ?>" title="Picked to start with on a new <?= $way === 'in' ? 'payment' : 'expense' ?>"><i class="fas fa-fw fa-star text-warning me-1"></i>Default for <?= $way === 'in' ? 'payments' : 'expenses' ?></span>
                                     <?php } ?>
                                     <?php if ($online) { ?>
                                         <span class="badge rounded-pill text-bg-light border fw-normal" title="Card payments clients make online are recorded as <?= escapeHtml(PAYMENT_METHOD_ONLINE) ?>"><i class="fas fa-fw fa-globe text-secondary me-1"></i>Online payments</span>

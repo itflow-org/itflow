@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Ticket Workflow > Email Rules, the rules that set email aside (admin/email_rules.php, functions/mail_ignore.php): add_ignored_sender and
+ * Admin > Settings > Tickets > Email Rules, the rules that set email aside (admin/email_rules.php, functions/mail_ignore.php): add_ignored_sender and
  * edit_ignored_sender keep an address or a domain whose email the ticket mailbox sets aside, and why - an address or
  * domain that isn't one, or one there already, comes back saying so; delete_ignored_sender stops ignoring it. One
  * that takes contacts' or a client's email is saved, saying so.
