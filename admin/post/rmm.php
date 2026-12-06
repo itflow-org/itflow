@@ -1,12 +1,12 @@
 <?php
 
 /*
- * Admin > RMM Providers - Add and Edit (asked first by check_rmm_provider, which answers in
+ * Admin > Integrations > RMM Providers - Add and Edit (asked first by check_rmm_provider, which answers in
  * JSON, so what is wrong shows beside each field), Test the connection, Sync now, turning a
  * provider off and on, Delete, and on a provider's Clients page linking its clients to
  * ITFlow's - one at a time, the suggested ones, unlinking, and bringing back devices whose
  * assets were deleted (functions/rmm.php). What changed is in the audit log - keys and
- * secrets only as changed. Network platforms (Admin > Network Platforms) are the same, in
+ * secrets only as changed. Network platforms (Admin > Integrations > Network Platforms) are the same, in
  * their family's words (rmmFamilyWords()).
  */
 

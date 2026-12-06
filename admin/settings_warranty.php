@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Warranty Lookup - the manufacturers an asset's warranty can be looked up with
+ * Admin > Integrations > Warranty Lookup - the manufacturers an asset's warranty can be looked up with
  * (functions/warranty.php): Dell's and HP's keys. Lenovo's support site needs none.
  * Each has Save and test, with a serial number to try. Saved by edit_warranty_settings, tested by
  * test_warranty_lookup (admin/post/settings_warranty.php).

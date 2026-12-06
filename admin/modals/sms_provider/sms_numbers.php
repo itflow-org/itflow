@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Text Messaging - Opted out and blocked: the numbers that replied STOP (nothing is
+ * Admin > Integrations > Text Messaging - Opted out and blocked: the numbers that replied STOP (nothing is
  * texted to them until they reply START) and the ones blocked as spam (their texts go
  * straight to Spam). Each can be put back - opting someone back in is for when they ask, by
  * any other way than texting START (admin/post/sms_provider.php).

@@ -83,7 +83,7 @@ function accountBalance($account_id, $to_date = null) {
 /*
  * The account money goes into ('payment') or comes out of ('expense') while
  * Bookkeeping is switched off (Admin > Settings > Modules) and nobody picks
- * one - the default for it in Admin > Settings > Invoices and Billing, else the first open
+ * one - the default for it in Admin > Settings > Billing, else the first open
  * account. 0 when there is none.
  */
 function bookkeepingAccount($kind) {
@@ -149,7 +149,7 @@ function accountRow($account_id) {
     return $accounts[$account_id] ?? null;
 }
 
-/** What each account is set as - id => list of what: payments, expenses (Admin > Settings > Invoices and Billing), and online payments (a payment provider's). */
+/** What each account is set as - id => list of what: payments, expenses (Admin > Settings > Billing), and online payments (a payment provider's). */
 function accountDefaults() {
     global $mysqli, $config_default_payment_account, $config_default_expense_account;
     $defaults = [];
@@ -300,7 +300,7 @@ function accountArchive($account_id, &$error = '') {
         return null;
     }
     if (mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM payment_providers WHERE payment_provider_active = 1 AND payment_provider_account = " . intval($row['account_id'])))) {
-        $error = 'Online payments go into ' . $row['account_name'] . ' - pick another account for them in Admin > Payment Providers first';
+        $error = 'Online payments go into ' . $row['account_name'] . ' - pick another account for them in Admin > Integrations > Payment Providers first';
         return null;
     }
     mysqli_query($mysqli, "UPDATE accounts SET account_archived_at = NOW() WHERE account_id = " . intval($row['account_id']));

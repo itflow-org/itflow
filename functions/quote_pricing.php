@@ -11,7 +11,7 @@
  * the quote: invoices are made from the price, as before.
  *
  * A line added from a product takes the product's cost (products.product_cost)
- * and keeps the product's price - a set price. Admin > Settings > Quotes has what
+ * and keeps the product's price - a set price. Admin > Settings > Billing > Quotes has what
  * a line is priced by when a cost is typed and its %. The Edit Line window offers
  * QUOTE_PRICE_PRESETS as % buttons.
  *
@@ -53,7 +53,7 @@ function quotePricePercentText($percent) {
     return rtrim(rtrim(number_format(floatval($percent), 2, '.', ''), '0'), '.');
 }
 
-/** Admin > Settings > Quotes' pricing: method (markup or margin), percent - and the presets. Read once a request. */
+/** Admin > Settings > Billing > Quotes' pricing: method (markup or margin), percent - and the presets. Read once a request. */
 function quotePricingSettings() {
     global $mysqli;
     static $settings = null;

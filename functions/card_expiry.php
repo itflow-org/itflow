@@ -10,7 +10,7 @@
  *   - Tells the client and the team about each card on autopay for an active recurring invoice
  *     that is running out: a month before its month, again in it - or once, just after, when it ran
  *     out without a word. The client's primary and billing contacts get an email with a link to add
- *     the new card with no sign-in (guest/guest_card_update.php), when Settings > Invoices says so
+ *     the new card with no sign-in (guest/guest_card_update.php), when Settings > Billing says so
  *     and the client isn't left out of reminders; the team gets a notification each time.
  *
  * The link adds the new card through Stripe's form and puts it in place of the old one on every

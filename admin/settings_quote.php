@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Settings > Quotes - how quotes are numbered, the footer under each
+ * Admin > Settings > Billing > Quotes - how quotes are numbered, the footer under each
  * one, and how a line's price comes from its cost (functions/quote_pricing.php).
  * Who hears when a client accepts or declines one online is Invoices and
  * Billing's billing notices address. Saved by

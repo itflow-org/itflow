@@ -107,7 +107,7 @@ if (isset($api_key)) {
         $api_key_decrypt_hash = $row['api_key_decrypt_hash']; // No sanitization
         $api_key_user_id = intval($row['api_key_user_id']);
 
-        // A key in the address is in the web server's access log: Admin > API Keys flags it, and the
+        // A key in the address is in the web server's access log: Admin > Users > API Keys flags it, and the
         // call is turned away (apiKeyInAddressAccepted() - until the 4.5.0 update, as its setting said)
         if (apiKeyInAddress()) {
             apiKeyNoteAddress($row['api_key_id']);
@@ -127,7 +127,7 @@ if (isset($api_key)) {
             }
         }
 
-        // When it was last used, for Admin > API Keys - at most once a minute, not every call
+        // When it was last used, for Admin > Users > API Keys - at most once a minute, not every call
         mysqli_query($mysqli, "UPDATE api_keys SET api_key_last_used_at = NOW() WHERE api_key_id = " . intval($row['api_key_id']) . "
             AND (api_key_last_used_at IS NULL OR api_key_last_used_at < NOW() - INTERVAL 1 MINUTE)");
 

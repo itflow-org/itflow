@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > RMM Providers > a provider's clients (functions/rmm.php). Each of the RMM's clients
+ * Admin > Integrations > RMM Providers > a provider's clients (functions/rmm.php). Each of the RMM's clients
  * is linked to the ITFlow client its devices go to, or not linked yet - with the client of the
  * same name suggested. Linking brings that client's devices in straight away; after that,
  * every 15 minutes (cron/rmm_sync.php) or with Sync now. The handlers are admin/post/rmm.php.

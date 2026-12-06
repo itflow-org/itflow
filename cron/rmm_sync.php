@@ -3,7 +3,7 @@
 /*
  * ITFlow - RMM Sync job
  *
- * Brings in the devices of the clients linked in Admin > RMM Providers - each one an asset,
+ * Brings in the devices of the clients linked in Admin > Integrations > RMM Providers - each one an asset,
  * matched to the one already there or made - and keeps up what each RMM says about them:
  * online or not, last seen, who is signed in, what needs attention (rmmSyncAll() in
  * functions/rmm.php). Up to two minutes a run across every provider that is on; each picks up

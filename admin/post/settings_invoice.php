@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Settings > Invoices and billing (admin/settings_invoice.php):
+ * Admin > Settings > Billing (admin/settings_invoice.php):
  * edit_invoice_settings saves the numbering, the default net terms, hourly
  * rate and after-hours rate - what a client is billed on when no contract in
  * force sets it - the footer, late fees, whether
@@ -115,10 +115,12 @@ if (isset($_POST['edit_invoice_settings'])) {
         $after['config_invoice_reminder_days'] = implode(',', billingReminderDaysParse(implode(',', $reminder_days)));
     }
 
-    // Billing time - see billingTimeRules()
-    $increment = intval($in['config_time_increment']);
+    // Billing time - see billingTimeRules(). Round time is one list, 'increment|rounding' (billingTimeRoundingChoices());
+    // a bare increment, as the two lists sent before 26.12.6, takes its rounding from config_time_rounding
+    [$increment, $rounding] = array_pad(explode('|', (string) $in['config_time_increment'], 2), 2, (string) $in['config_time_rounding']);
+    $increment = intval($increment);
     $after['config_time_increment'] = isset(billingTimeIncrements()[$increment]) ? $increment : 15;
-    $after['config_time_rounding'] = $in['config_time_rounding'] === 'up' ? 'up' : 'nearest';
+    $after['config_time_rounding'] = $rounding === 'up' ? 'up' : 'nearest';
     $after['config_time_minimum'] = max(0, min(1440, intval($in['config_time_minimum'])));
     $time_item = trim((string) $in['config_time_item_name']);
     $after['config_time_item_name'] = mb_substr($time_item !== '' ? $time_item : 'Support [Hourly]', 0, 200);

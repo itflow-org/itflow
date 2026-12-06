@@ -439,7 +439,7 @@ function emailPreviewCatalog() {
             }],
 
         // ---- Other
-        'weekly_summary' => ['group' => 'Other', 'label' => 'Weekly summary', 'to' => 'Every admin, or the addresses in Admin > Settings > Notifications', 'when' => 'Early on the day picked there, when the weekly summary is on',
+        'weekly_summary' => ['group' => 'Other', 'label' => 'Weekly summary', 'to' => 'Each admin who has it on in Account > Preferences', 'when' => 'Early each Monday',
             'run' => function ($s) {
                 weeklySummarySend([['email' => $s['agent_email'], 'name' => $s['agent_name']]], date('Y-m-d'));
             }],

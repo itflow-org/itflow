@@ -1000,6 +1000,21 @@ function billingTimeRules($fresh = false) {
     return $rules;
 }
 
+/*
+ * The ways time can be rounded, for the one Round time list (Admin > Settings >
+ * Invoices and Billing) - 'increment|rounding' => words, each step to the nearest
+ * and then up: '15|nearest' => 'To the nearest 15 minutes (a quarter hour)'.
+ */
+function billingTimeRoundingChoices() {
+    $choices = [];
+    foreach (billingTimeIncrements() as $increment => $label) {
+        $step = $increment === 60 ? 'hour' : lcfirst($label);
+        $choices["$increment|nearest"] = "To the nearest $step";
+        $choices["$increment|up"] = "Up to the next $step";
+    }
+    return $choices;
+}
+
 /** The rules in words - "to the nearest 15 minutes", "up to the next 6 minutes, at least 1 hour". */
 function billingTimeRulesText(?array $rules = null) {
     $rules = $rules ?? billingTimeRules();
@@ -1044,7 +1059,7 @@ function billingAfterHoursReady() {
 
 /**
  * What a client is billed on when no contract in force sets it - the
- * defaults in Admin > Settings > Invoices and Billing: ['rate' => the hourly rate,
+ * defaults in Admin > Settings > Billing: ['rate' => the hourly rate,
  * 'after_hours' => the after-hours rate (0: none, the hourly rate applies),
  * 'net_terms' => days]. Read once a request.
  */

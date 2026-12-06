@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Phone Systems - how to set a phone system up to send ITFlow what happens on it: the
+ * Admin > Integrations > Phone Systems - how to set a phone system up to send ITFlow what happens on it: the
  * lines to put in its configuration, with this system's addresses and key in them, each with Copy.
  * Nothing in ITFlow connects to it - it sends, to api/phone/ (functions/phone.php).
  */

@@ -1,12 +1,14 @@
 <?php
 
 /*
- * Admin > Text Messaging - the texting service ITFlow texts through (functions/sms.php), one
+ * Admin > Integrations > Text Messaging - the texting service ITFlow texts through (functions/sms.php), one
  * number for every client. Each row says whether it is on, whether it is Receive only, the number, the address its texts
  * come back to (pasted into the service's portal), and its texts in the last 30 days. Send a
  * test text tries it; Opted out and blocked lists the numbers that replied STOP or were
  * marked spam. Add and Edit are one window (modals/sms_provider/sms_provider_edit.php); the
- * rest are admin/post/sms_provider.php.
+ * rest are admin/post/sms_provider.php. Under the list, Texts to clients - what ITFlow texts
+ * clients by itself (smsClientSettings()), in Settings > Notifications until 26.12.6 - saved
+ * by edit_text_client_settings.
  */
 
 // Default Column Sortby Filter
@@ -55,7 +57,7 @@ $csrf = $_SESSION['csrf_token'];
 
 ?>
 
-<?= adminNavGroupTabsHtml('text') ?>
+<?= adminNavGroupTabsHtml('integrations') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">
@@ -191,6 +193,32 @@ $csrf = $_SESSION['csrf_token'];
     ?>
     <?php require_once "../includes/filter_footer.php"; ?>
 </div>
+
+<?php if (smsColumnExists('settings', 'config_sms_client_tickets') && ($config_module_enable_ticketing || $config_module_enable_accounting)) {
+    $sms_client = smsClientSettings(); ?>
+    <form action="post.php" method="post" autocomplete="off" data-settings-form data-sms-client-settings>
+        <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
+        <div class="card itflow-settings-card mt-3">
+            <div class="card-body">
+                <?= settingsSectionStart('texts', 'Texts to clients', 'What ITFlow texts your clients by itself - only to contacts who agreed to texts, on their contact or in the client portal. Texts that would land between ' . date('g A', mktime(SMS_QUIET_FROM, 0)) . ' and ' . date('g A', mktime(SMS_QUIET_UNTIL, 0)) . ' wait for the morning. A reply to one about a ticket goes on the ticket.') ?>
+                    <?php if (smsReceiveOnly()) { ?>
+                        <div class="alert alert-light border py-2 small" data-sms-client-off="receive-only"><i class="fas fa-info-circle me-2"></i>Texting is set to Receive only, so none of these go.</div>
+                    <?php } elseif (!smsReady()) { ?>
+                        <div class="alert alert-light border py-2 small" data-sms-client-off><i class="fas fa-info-circle me-2"></i>Texting isn't set up yet, so none of these go - add a provider above first.</div>
+                    <?php } ?>
+                    <?php if ($config_module_enable_ticketing) { ?>
+                        <?= settingsSelect('config_sms_client_tickets', $sms_client['config_sms_client_tickets'], settingsFields()['config_sms_client_tickets']['options'], ['icon' => 'fa-life-ring']) ?>
+                        <?= settingsSwitch('config_sms_client_visits', $sms_client['config_sms_client_visits'], ['help' => 'When a visit or remote work is booked on their ticket, when it is cancelled, and a reminder the day before.']) ?>
+                    <?php } ?>
+                    <?php if ($config_module_enable_accounting) { ?>
+                        <?= settingsSwitch('config_sms_client_invoices', $sms_client['config_sms_client_invoices'], ['help' => 'Texted with the email, to the people it is emailed to who agreed to texts.']) ?>
+                    <?php } ?>
+                <?= settingsSectionEnd() ?>
+                <?= settingsSaveBar('edit_text_client_settings') ?>
+            </div>
+        </div>
+    </form>
+<?php } ?>
 
 <?php
 require_once "../includes/footer.php";

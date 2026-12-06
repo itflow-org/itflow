@@ -2,8 +2,10 @@
 
 /*
  * Admin > Settings > Tickets - how tickets are numbered, made from email
- * (cron/ticket_email_parser.php, reading the mailbox in Mail > Receiving), who
- * the emails about one go to (functions/ticket_mail_thread.php), made
+ * (cron/ticket_email_parser.php, reading the mailbox in Mail > Receiving),
+ * whether clients are emailed about theirs and who the emails about one go to
+ * (functions/ticket_mail_thread.php) - the first was in Notifications until
+ * 26.12.6 - made
  * from texts (functions/sms.php, once texting is set up in Text Messaging),
  * billed, who hears about new ones, when resolved ones close, whether AI triages new tickets (functions/ai_ticket.php), and
  * how projects are numbered and whether their tickets are kept apart
@@ -50,13 +52,17 @@ echo settingsPageStart('ticket');
                 </div>
             <?= settingsSectionEnd() ?>
 
-            <?php if (ticketMailThreadReady()) {
-                $ticket_mail = ticketMailSettings(); ?>
-                <?= settingsSectionStart('emails', 'Emails about a ticket', 'Each has the subject <code>[' . escapeHtml($config_ticket_prefix) . '123] Subject</code>, the same from the first to the last, and carries the headers a mail program keeps a conversation together by - so they stay together in the client\'s inbox, and a reply finds its ticket even when its subject was changed. What each says is in <a href="settings_mail.php?tab=previews">Mail &gt; Previews</a>.') ?>
+            <?php $ticket_mail = ticketMailThreadReady() ? ticketMailSettings() : null; ?>
+            <?= settingsSectionStart('emails', 'Emails about a ticket', 'Each has the subject <code>[' . escapeHtml($config_ticket_prefix) . '123] Subject</code>, the same from the first to the last, and carries the headers a mail program keeps a conversation together by - so they stay together in the client\'s inbox, and a reply finds its ticket even when its subject was changed. What each says is in <a href="settings_mail.php?tab=previews">Mail &gt; Previews</a>.') ?>
+                <?php if (empty($config_smtp_provider)) { ?>
+                    <div class="alert alert-warning py-2 small" data-ticket-no-mail><i class="fas fa-exclamation-triangle me-2"></i>Mail sending is off, so none of these go. <a href="settings_mail.php?tab=sending">Set up sending</a></div>
+                <?php } ?>
+                <?= settingsSwitch('config_ticket_client_general_notifications', $config_ticket_client_general_notifications, ['help' => 'The contact and CCs on a ticket hear when it is raised, scheduled, resolved and closed, and colleagues when one is raised at their company. Off, they still get the replies an agent sends.']) ?>
+                <?php if ($ticket_mail) { ?>
                     <?= settingsSwitch('config_ticket_email_copy', $ticket_mail['copy'] ? 1 : 0, ['help' => 'An email about a ticket goes to its contact with the CCs, and the colleagues who asked for every update, copied in - everyone sees who else has it, and a reply to all reaches them. Off, each gets an email of their own.']) ?>
                     <?= settingsSwitch('config_ticket_email_relay', $ticket_mail['relay'] ? 1 : 0, ['help' => 'When the client replies - by email, text or in the portal - the people an agent\'s reply would go to get it too, with its files, unless it was already to them. By email, only a reply to one of the ticket\'s emails: anyone can put a ticket number in a subject.']) ?>
-                <?= settingsSectionEnd() ?>
-            <?php } ?>
+                <?php } ?>
+            <?= settingsSectionEnd() ?>
 
             <?php if (settingsColumnExists($mysqli, 'config_ticket_sms_parse')) {
                 $sms_settings = smsTicketSettings(); ?>

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Payment Providers - the services clients pay invoices by card
+ * Admin > Integrations > Payment Providers - the services clients pay invoices by card
  * through (functions/payment_provider.php). Each row says whether it is on,
  * live or test (as its keys say), the account its payments go into, its card
  * limit, whether its fees are recorded as expenses (and what they came to,
@@ -62,6 +62,8 @@ $add_url = 'modals/payment_provider/payment_provider_add.php';
 $csrf = $_SESSION['csrf_token'];
 
 ?>
+
+<?= adminNavGroupTabsHtml('integrations') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">

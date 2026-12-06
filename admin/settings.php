@@ -39,8 +39,8 @@ $summaries = [
         . '<br><span class="itflow-settings-dot theme-' . escapeHtml($config_theme) . '"></span>' . escapeHtml($themes[$config_theme] ?? $config_theme)
         . ' · ' . escapeHtml(implode(' · ', array_filter([$localization['locales'][$company['company_locale'] ?? ''] ?? '', $company['company_currency'] ?? '', $config_timezone]))),
     'ticket' => 'Next ' . escapeHtml($config_ticket_prefix . $config_ticket_next_number) . ' and ' . escapeHtml($config_project_prefix . $config_project_next_number) . ' · email to ticket ' . $on_off($config_ticket_email_parse),
-    'quote' => 'Next ' . escapeHtml($config_quote_prefix . $config_quote_next_number),
-    'purchase_order' => poReady() ? 'Next ' . escapeHtml(poSettings()['prefix'] . poSettings()['next']) . ' · approval ' . $on_off(poSettings()['approval']) : 'Needs the database update',
+    'quote' => 'Quotes: next ' . escapeHtml($config_quote_prefix . $config_quote_next_number),
+    'purchase_order' => 'Purchase orders: ' . (poReady() ? 'next ' . escapeHtml(poSettings()['prefix'] . poSettings()['next']) . ' · approval ' . $on_off(poSettings()['approval']) : 'needs the database update'),
     'invoice' => 'Next ' . escapeHtml($config_invoice_prefix . $config_invoice_next_number) . ' · ' . ($config_default_net_terms ? 'net ' . intval($config_default_net_terms) : 'due on receipt')
         . ($config_default_hourly_rate > 0 ? ' · ' . escapeHtml(billingMoney($config_default_hourly_rate, $session_company_currency)) . ' an hour' : '')
         . (billingDefaults()['after_hours'] > 0 ? ', ' . escapeHtml(billingMoney(billingDefaults()['after_hours'], $session_company_currency)) . ' after hours' : '')
@@ -48,7 +48,6 @@ $summaries = [
         . ' · cards ' . $on_off(billingStripeProvider()),
     'mail' => 'Sending ' . ($config_smtp_provider ? 'on' : '<span class="text-danger-emphasis">off</span>') . ' · receiving ' . $on_off($config_imap_provider)
         . (mailQueueSummary()['failed_week'] ? ' · <span class="text-danger-emphasis">' . mailQueueSummary()['failed_week'] . ' failed this week</span>' : ''),
-    'notification' => 'Ticket emails to clients ' . $on_off($config_ticket_client_general_notifications),
     'security' => 'Devices remembered ' . $days($config_login_remember_me_expire) . (moduleOn('portal') ? ' · two-step for contacts ' . ($config_client_portal_require_mfa ? 'required' : 'optional') : ''),
     'module' => $modules_on ? escapeHtml(implode(', ', $modules_on)) : 'None in use',
 ];
@@ -126,10 +125,28 @@ $groups = settingsGroups();
         <section class="mb-4" data-settings-group="<?= $group_key ?>">
             <h2 class="h6 text-uppercase text-body-secondary fw-semibold mb-2"><?= escapeHtml($group_title) ?></h2>
             <div class="itflow-settings-tiles">
-                <?php foreach ($pages as $page_key => $page) {
+                <?php
+                $tiles_tabs_shown = [];
+                foreach ($pages as $page_key => $page) {
                     // A tab of another menu entry (Log Settings, under Logs) is found by Find a setting, not here
                     if ($page['group'] !== $group_key || !empty($page['under'])) {
                         continue;
+                    }
+                    // Pages that are tabs of one entry (Billing) - one tile, to the first, with what each has
+                    if (!empty($page['tabs'])) {
+                        if (isset($tiles_tabs_shown[$page['tabs']])) {
+                            continue;
+                        }
+                        $tiles_tabs_shown[$page['tabs']] = true;
+                        $tiles_group = adminNavGroups()[$page['tabs']];
+                        $tiles_keys = array_keys(array_filter($pages, function ($other) use ($page) {
+                            return ($other['tabs'] ?? '') === $page['tabs'];
+                        }));
+                        $summaries[$page_key] = implode('<br>', array_filter(array_map(function ($key) use ($summaries, $pages) {
+                            return settingsPageAvailable($pages[$key]) ? $summaries[$key] ?? '' : '';
+                        }, $tiles_keys)));
+                        $page = ['title' => $tiles_group['label'], 'icon' => $tiles_group['icon'], 'about' => $tiles_group['about'] ?? $page['about']]
+                            + ($tiles_group['pages'] ? ['url' => $tiles_group['pages'][0]['file']] : []) + $page;
                     }
                     $available = settingsPageAvailable($page); ?>
                     <a href="<?= escapeHtml($available ? $page['url'] : 'settings_module.php') ?>" class="itflow-settings-tile<?= $available ? '' : ' is-off' ?>" data-settings-tile="<?= $page_key ?>"<?= $available ? '' : ' title="Switch it on in Modules"' ?>>

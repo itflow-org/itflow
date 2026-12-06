@@ -7,7 +7,8 @@
  * ITFlow on and whether a ticket's timer runs from opening it (functions/user.php,
  * once the 4.5.0 update has made them yours), whether you are emailed tickets
  * assigned to you and client replies on tickets you help on (once the 4.5.1
- * update has), your reminders before work
+ * update has), the weekly summary for an admin (once the 4.5.2 update has made it theirs,
+ * functions/weekly_summary.php), your reminders before work
  * booked for you (functions/calendar_reminders.php), and your desk phone,
  * whose calls pop up in ITFlow (functions/phone.php).
  */
@@ -138,6 +139,24 @@ if (!isset($start_pages[$my_moved['start_page']])) {
                     <?php } ?>
                 <?php } ?>
 
+                <?php if (!empty($session_is_admin) && weeklySummaryPersonalReady()) { ?>
+                    <div class="col-12" data-weekly-summary>
+                        <div class="form-check form-switch">
+                            <input type="hidden" name="weekly_summary" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch" name="weekly_summary" id="weeklySummary" value="1" <?= weeklySummaryFor($session_user_id) ? 'checked' : '' ?>>
+                            <label class="form-check-label" for="weeklySummary">Email me the weekly summary</label>
+                        </div>
+                        <div class="form-text">
+                            Early each Monday: how the last week went beside the week before - tickets opened and resolved, SLAs missed, ratings, time logged, new clients, what was invoiced and paid - and what needs a look.
+                            <?php if (empty($config_smtp_provider)) { ?>
+                                <span class="text-warning-emphasis">Mail sending is off, so it can't go yet.</span>
+                            <?php } else { ?>
+                                <button type="submit" form="weeklySummaryNow" class="btn btn-link btn-sm p-0 align-baseline" data-weekly-now>Send me one now</button> to see what it looks like.
+                            <?php } ?>
+                        </div>
+                    </div>
+                <?php } ?>
+
                 <?= timezoneField($session_user_id, 'col-12') ?>
 
                 <?= calendarAgentColorField($session_user_id, 'col-12', true) ?>
@@ -188,6 +207,14 @@ if (!isset($start_pages[$my_moved['start_page']])) {
         </div>
     </form>
 </div>
+
+<?php if (!empty($session_is_admin) && weeklySummaryPersonalReady()) { ?>
+    <!-- The weekly summary for the last seven days, now, to you -->
+    <form id="weeklySummaryNow" action="post.php" method="post" hidden>
+        <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+        <input type="hidden" name="send_weekly_summary_now" value="1">
+    </form>
+<?php } ?>
 
 <?php
 require_once "../../includes/footer.php";

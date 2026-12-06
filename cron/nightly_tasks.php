@@ -672,7 +672,7 @@ if ($reminder_rules['enabled'] && $config_module_enable_accounting) {
 // Reminders already sent are only kept so each goes once - forget the old ones
 calendarRemindersCleanup();
 
-// The weekly summary to the owners, on the day picked in Admin > Settings > Notifications (functions/weekly_summary.php)
+// The weekly summary to the admins who have it on in Account > Preferences, each Monday (functions/weekly_summary.php)
 $weekly_summary_sent = weeklySummaryRun();
 if ($weekly_summary_sent) {
     logApp("Cron", "info", "Cron emailed the weekly summary to $weekly_summary_sent " . ($weekly_summary_sent === 1 ? 'person' : 'people'));

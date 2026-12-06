@@ -127,7 +127,7 @@ function smsReceiveOnly(): bool
 /* Why no text can go - for what an agent or admin is told */
 function smsNotSendingWhy(): string
 {
-    return smsReceiveOnly() ? "Texts don't go out - Text Messaging is set to Receive only" : "Texting isn't set up - Admin > Text Messaging";
+    return smsReceiveOnly() ? "Texts don't go out - Text Messaging is set to Receive only" : "Texting isn't set up - Admin > Integrations > Text Messaging";
 }
 
 /* The address the provider posts texts to - what to paste into its portal */
@@ -1535,7 +1535,7 @@ function smsCompanyName(): string
     return $name;
 }
 
-/* Settings > Notifications > Texts to clients - read where they're used */
+/* Admin > Integrations > Text Messaging, Texts to clients - read where they're used */
 function smsClientSettings(): array
 {
     global $mysqli;
@@ -1621,7 +1621,7 @@ function smsWhenText(string $datetime): string
 /*
  * A ticket's contact told by text, from triggerCustomAction(): ticket_create (opened for them -
  * not one that came in by text, which was answered already), ticket_resolve, ticket_schedule and
- * ticket_unschedule. Each as Settings > Notifications > Texts to clients has it, and only to a
+ * ticket_unschedule. Each as Admin > Integrations > Text Messaging > Texts to clients has it, and only to a
  * contact who agreed. Their reply goes on the ticket.
  */
 function smsClientNotify(string $trigger, $ticket_id): void

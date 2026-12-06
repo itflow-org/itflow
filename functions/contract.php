@@ -323,7 +323,7 @@ function contractSlaChoices(array $keep = []) {
 
 /*
  * What a contract's or template's field falls back to when left empty - the
- * defaults (Admin > Settings > Invoices and Billing and Admin > Ticket Workflow > SLAs) - for its
+ * defaults (Admin > Settings > Billing and Admin > Ticket Workflow > SLAs) - for its
  * placeholder: rate, after_hours and net_terms, and slas by priority.
  */
 function contractDefaultHints() {
@@ -381,7 +381,7 @@ function slaMinutesText($minutes, $old_wording = false) {
 /*
  * The fields of a contract or a template, from a form - [$fields, $error].
  * $kind 'contract' or 'template'. Money and days that are left empty are
- * null: the default rate and terms apply (Admin > Settings > Invoices and Billing).
+ * null: the default rate and terms apply (Admin > Settings > Billing).
  */
 function contractFromInput(array $in, $kind = 'contract') {
     global $mysqli;

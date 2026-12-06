@@ -28,7 +28,7 @@ ob_start();
     <?php if (!$can) { ?>
         <div class="alert alert-warning mb-0"><i class="fas fa-fw fa-lock me-2"></i>Looking up warranties takes Support at Modify in your role.</div>
     <?php } elseif (!warrantyAnyReady()) { ?>
-        <div class="alert alert-warning mb-0"><i class="fas fa-fw fa-exclamation-triangle me-2"></i>Warranty lookup isn't set up - an admin sets it up in Admin &gt; Warranty Lookup.</div>
+        <div class="alert alert-warning mb-0"><i class="fas fa-fw fa-exclamation-triangle me-2"></i>Warranty lookup isn't set up - an admin sets it up in Admin &gt; Integrations &gt; Warranty Lookup.</div>
     <?php } elseif (!$count) { ?>
         <div class="alert alert-secondary mb-0">None of these assets can be looked up.</div>
     <?php } else { ?>

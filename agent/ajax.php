@@ -2416,7 +2416,7 @@ if (isset($_POST['warranty_lookup']) || isset($_POST['warranty_hp_check'])) {
         exit(json_encode(['error' => 'Looking up warranties takes Support at Modify in your role.']));
     }
     if (!warrantyAnyReady()) {
-        exit(json_encode(['error' => 'Warranty lookup isn\'t set up - Admin > Warranty Lookup.']));
+        exit(json_encode(['error' => 'Warranty lookup isn\'t set up - Admin > Integrations > Warranty Lookup.']));
     }
     session_write_close(); // a lookup can take a while - other pages needn't wait on it
     $asset_ids = array_slice(array_map('intval', (array) ($_POST['asset_ids'] ?? [])), 0, 25);

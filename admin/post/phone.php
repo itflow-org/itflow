@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Phone Systems (functions/phone.php) - Add and Edit, turning one off and on, a new key
+ * Admin > Integrations > Phone Systems (functions/phone.php) - Add and Edit, turning one off and on, a new key
  * for its addresses, Delete, and on its Domains page linking its domains to clients - one at a
  * time, the suggested ones, and unlinking. What changed is in the audit log - never the key.
  */

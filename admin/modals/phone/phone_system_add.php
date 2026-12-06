@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Phone Systems - Add. The same window as Edit
+ * Admin > Integrations > Phone Systems - Add. The same window as Edit
  * (phone_system_edit.php), with no phone system yet.
  */
 

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Warranty Lookup (admin/settings_warranty.php). edit_warranty_settings saves the keys: a
+ * Admin > Integrations > Warranty Lookup (admin/settings_warranty.php). edit_warranty_settings saves the keys: a
  * secret typed in is sealed (secretSeal(), 'warranty'), one left empty is kept, and an empty client
  * ID forgets its secret. test_warranty_lookup saves the same way, then looks the serial number typed
  * beside it up with that manufacturer (functions/warranty.php) and says what came back - HP is

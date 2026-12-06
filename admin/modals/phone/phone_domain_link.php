@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Phone Systems > a system's domains - link one to a client, or to another one. The
+ * Admin > Integrations > Phone Systems > a system's domains - link one to a client, or to another one. The
  * client it looks like is picked to start with. Saved by link_phone_domain (admin/post/phone.php),
  * which matches its calls again.
  */

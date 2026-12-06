@@ -638,7 +638,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                         <?php if ($overview_from !== '') { ?>
                             <span class="small text-body-tertiary text-truncate" data-overview-terms-contract title="While it is in force, the contract's rates and net terms apply - the defaults for what it leaves empty"><i class="fas fa-file-contract me-1" aria-hidden="true"></i>From <?= escapeHtml($overview_from) ?></span>
                         <?php } else { ?>
-                            <span class="small text-body-tertiary text-truncate" data-overview-terms-default title="No contract in force sets them - the defaults in Admin > Settings > Invoices and Billing apply"><i class="fas fa-sliders-h me-1" aria-hidden="true"></i>The defaults</span>
+                            <span class="small text-body-tertiary text-truncate" data-overview-terms-default title="No contract in force sets them - the defaults in Admin > Settings > Billing apply"><i class="fas fa-sliders-h me-1" aria-hidden="true"></i>The defaults</span>
                         <?php } ?>
                         <?php
                         $overview_tax = taxClient($client_id);

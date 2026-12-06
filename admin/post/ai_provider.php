@@ -1,7 +1,7 @@
 <?php
 
 /*
- * ITFlow - Admin > AI Providers (admin/ai_providers.php): adding one,
+ * ITFlow - Admin > Integrations > AI Providers (admin/ai_providers.php): adding one,
  * changing it, testing it and deleting it.
  *
  * Saving checks what was sent (aiProviderCheck(), functions/ai.php) and, when

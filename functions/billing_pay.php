@@ -19,7 +19,7 @@
 const BILLING_PAY_MAX_INVOICES = 25;
 
 /**
- * Stripe as set up under Admin > Payment Providers, when it is turned on and
+ * Stripe as set up under Admin > Integrations > Payment Providers, when it is turned on and
  * has its keys - id, keys, threshold, the account payments go to and the card
  * fee. Null when clients can't pay by card.
  */
@@ -655,11 +655,11 @@ function invoiceAutopayStatus(array $invoice, array $state, $autopay) {
  * autopay button in its email and on its page that opens
  * guest/guest_autopay.php from the invoice's own link, so no sign-in is
  * needed: the client agrees, adds a card through Stripe's form, and autopay
- * is on for that recurring invoice. Settings > Invoices turns the offer off
+ * is on for that recurring invoice. Settings > Billing turns the offer off
  * for everyone, and a recurring invoice's page for one.
  */
 
-/** Whether invoices offer autopay - Settings > Invoices > Paid online (DB 4.3.7). */
+/** Whether invoices offer autopay - Settings > Billing > Paid online (DB 4.3.7). */
 function autopayOfferOn() {
     global $mysqli;
     static $on = null;
@@ -673,7 +673,7 @@ function autopayOfferOn() {
 /**
  * Why a recurring invoice's client isn't offered autopay - '' when they are,
  * or would be once an invoice from it is sent. Its autopay is already on,
- * cards are off, the offer is off here or in Settings > Invoices, it is
+ * cards are off, the offer is off here or in Settings > Billing, it is
  * paused or archived, or it bills more than a card can take. $recurring is
  * billingRow('recurring').
  */
@@ -685,7 +685,7 @@ function autopayOfferBlocked(array $recurring) {
         return "Card payments are off - Stripe isn't set up in Payment Providers";
     }
     if (!autopayOfferOn()) {
-        return 'Offering autopay is off in Settings > Invoices';
+        return 'Offering autopay is off in Settings > Billing';
     }
     if (intval($recurring['recurring_invoice_offer_autopay'] ?? 1) !== 1) {
         return 'Turned off for this recurring invoice';

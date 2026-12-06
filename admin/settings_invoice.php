@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Settings > Invoices and billing - how invoices and recurring
+ * Admin > Settings > Billing - how invoices and recurring
  * invoices are numbered, the rates and terms a client is billed on without a
  * contract, what each invoice shows, late fees, invoices paid
  * online, who hears of one paid or a quote answered, payment reminders and
@@ -174,9 +174,8 @@ echo settingsPageStart('invoice');
             <?php if ($config_module_enable_ticketing) { ?>
             <?= settingsSectionStart('time', 'Billing time', 'How the time logged on a billable ticket becomes hours on an invoice - in Unbilled Time, a ticket\'s Invoice window and Add Tickets. Each ticket\'s time is rounded once, as a whole, and billed at the client\'s hourly rate, or the one in <a href="#setting=config_default_hourly_rate">Rates and terms</a> when the client has none.', 'billing-time') ?>
                 <div class="row g-3">
-                    <div class="col-md-6"><?= settingsSelect('config_time_increment', $time_rules['increment'], billingTimeIncrements(), ['icon' => 'fa-stopwatch', 'label' => 'Round to']) ?></div>
-                    <div class="col-md-6"><?= settingsSelect('config_time_rounding', $time_rules['rounding'], ['nearest' => 'To the nearest - under half a step rounds down', 'up' => 'Always up - any part of a step bills the whole step'],
-                        ['icon' => 'fa-sort-amount-up']) ?></div>
+                    <div class="col-md-6"><?= settingsSelect('config_time_increment', $time_rules['increment'] . '|' . $time_rules['rounding'], billingTimeRoundingChoices(), ['icon' => 'fa-stopwatch', 'label' => 'Round time',
+                        'help' => 'To the nearest, under half a step rounds down; up, any part of a step bills the whole step.']) ?></div>
                     <div class="col-md-6"><?= settingsSelect('config_time_minimum', $time_rules['minimum'], [0 => 'No minimum', 15 => '15 minutes', 30 => '30 minutes', 60 => '1 hour', 120 => '2 hours'],
                         ['icon' => 'fa-arrow-down', 'help' => 'Once it has any time logged. A ticket with none bills nothing unless the hours are typed.']) ?></div>
                     <div class="col-md-6"><?= settingsInput('config_time_item_name', $time_rules['item_name'], ['icon' => 'fa-cube', 'maxlength' => 200, 'required' => true, 'label' => 'Invoice line',

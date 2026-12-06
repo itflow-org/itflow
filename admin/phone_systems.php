@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Phone Systems - the PBXs that send ITFlow their calls (functions/phone.php), FusionPBX
+ * Admin > Integrations > Phone Systems - the PBXs that send ITFlow their calls (functions/phone.php), FusionPBX
  * the first kind. Each row says which it is, how many of its domains are linked to clients, how
  * many calls came in the last 30 days, and when it was last heard from. Its domains, and how to
  * set it up, are on its Domains page (phone_domains.php). Add and Edit are one window
@@ -51,6 +51,8 @@ $add_url = 'modals/phone/phone_system_add.php';
 $csrf = $_SESSION['csrf_token'];
 
 ?>
+
+<?= adminNavGroupTabsHtml('integrations') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">

@@ -17,7 +17,7 @@
  *    done (contractTicketRate(), used by billingUnbilledTickets());
  *  - a new invoice is due on the contract's net terms (contractNetTerms()).
  * Whatever no contract in force sets, the instance's default applies - the
- * rates and net terms in Admin > Settings > Invoices and Billing (billingDefaults()),
+ * rates and net terms in Admin > Settings > Billing (billingDefaults()),
  * the SLAs in Admin > Ticket Workflow > SLAs. When two are in force, the one that started
  * last is asked first.
  *

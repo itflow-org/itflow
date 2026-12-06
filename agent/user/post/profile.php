@@ -168,6 +168,13 @@ if (isset($_POST['edit_your_user_preferences'])) {
         }
     }
 
+    // The weekly summary - an admin's own from the 4.5.2 update (functions/weekly_summary.php)
+    if (!empty($session_is_admin) && weeklySummaryPersonalReady() && array_key_exists('weekly_summary', $_POST)) {
+        $weekly_summary = intval($_POST['weekly_summary']) === 1 ? 1 : 0;
+        mysqli_query($mysqli, "INSERT INTO user_settings (user_id, user_config_weekly_summary) VALUES ($session_user_id, $weekly_summary)
+            ON DUPLICATE KEY UPDATE user_config_weekly_summary = $weekly_summary");
+    }
+
     // Your desk phone - its calls pop up (functions/phone.php)
     if (phoneTablesReady() && array_key_exists('phone_line', $_POST)) {
         $phone_line = phoneLineValue($_POST['phone_line']);
@@ -178,6 +185,25 @@ if (isset($_POST['edit_your_user_preferences'])) {
 
     flashAlert($start_page_problem !== '' ? "Your preferences are saved, but not the start page: " . escapeHtml($start_page_problem) : "Your preferences are saved", $start_page_problem !== '' ? 'error' : 'success');
 
+    redirect();
+
+}
+
+if (isset($_POST['send_weekly_summary_now'])) {
+
+    // The weekly summary for the seven days to yesterday, to the admin asking - to see what it looks like
+    validateCSRFToken();
+
+    if (empty($session_is_admin)) {
+        flashAlert('The weekly summary is for admins.', 'error');
+        redirect();
+    }
+    if (!weeklySummaryReady() || !filter_var($session_email ?? '', FILTER_VALIDATE_EMAIL)) {
+        flashAlert('There is nowhere to send it - your account has no email address.', 'error');
+        redirect();
+    }
+    $sent = weeklySummarySend([['email' => $session_email, 'name' => $session_name]], date('Y-m-d'));
+    flashAlert($sent ? 'The weekly summary is on its way to <strong>' . escapeHtml($session_email) . '</strong>.' : 'It could not be queued - check Admin &gt; Mail Queue.', $sent ? 'success' : 'error');
     redirect();
 
 }

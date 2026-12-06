@@ -3,7 +3,7 @@
 /*
  * ITFlow - identity providers (database 4.2.5, identity_providers): agents and client contacts
  * signing in with their Microsoft 365, Google Workspace or Nextcloud account, or with their mail
- * password through an IMAP server (Admin > Identity Providers, admin/identity_providers.php).
+ * password through an IMAP server (Admin > Integrations > Identity Providers, admin/identity_providers.php).
  *
  * Who a provider signs in goes by email domain: each provider is for agents, client contacts or
  * both, and lists the email domains it signs in - any account on them can use it. Microsoft 365
@@ -421,7 +421,7 @@ function identityProviderAuthorizeUrl(array $row, array $endpoints, $state, $cha
 function identityProviderIdentity(array $row, array $endpoints, $code, $verifier) {
     $secret = identityProviderSecret($row);
     if ($secret === '') {
-        return ['error' => "its client secret can't be read - this install's key in config.php was changed, so type the secret again in Admin > Identity Providers"];
+        return ['error' => "its client secret can't be read - this install's key in config.php was changed, so type the secret again in Admin > Integrations > Identity Providers"];
     }
     $fields = [
         'grant_type' => 'authorization_code',
@@ -589,7 +589,7 @@ function identityProviderUsed($identity_provider_id) {
 }
 
 /*
- * ---------- Admin > Identity Providers ----------
+ * ---------- Admin > Integrations > Identity Providers ----------
  *
  * Add and Edit are one window (admin/modals/identity_provider/identity_provider_edit.php), saved by
  * save_identity_provider (admin/post/identity_provider.php). Which kind it is stays once added.

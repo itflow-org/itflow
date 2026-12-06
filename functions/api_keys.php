@@ -1,7 +1,7 @@
 <?php
 
 /*
- * ITFlow - API keys (Admin > API Keys): each acts as an agent, with that
+ * ITFlow - API keys (Admin > Users > API Keys): each acts as an agent, with that
  * agent's role and client access, until the day it expires. A key is only
  * as good as its agent - a disabled, archived or role-less one turns every
  * call away (api/v1/enforce_api_rbac.php).
@@ -9,7 +9,7 @@
  * Shared by admin/api_keys.php, admin/modals/api/* and admin/post/api_keys.php.
  */
 
-/* One key - the row with its agent's name, picture, type, status, archived and role - or null. Admin > API Keys lists them the same way. */
+/* One key - the row with its agent's name, picture, type, status, archived and role - or null. Admin > Users > API Keys lists them the same way. */
 function apiKeyRow($api_key_id) {
     global $mysqli;
     $api_key_id = intval($api_key_id);
@@ -59,7 +59,7 @@ function apiKeyInAddressAccepted() {
     return $accepted;
 }
 
-/* Note that a key came in the address, for Admin > API Keys to flag - at most once a minute, not every call. */
+/* Note that a key came in the address, for Admin > Users > API Keys to flag - at most once a minute, not every call. */
 function apiKeyNoteAddress($api_key_id) {
     global $mysqli;
     try {

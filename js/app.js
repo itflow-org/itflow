@@ -1217,7 +1217,7 @@ if (!window.itflowWindowGuard) {
  */
 if (!window.itflowInvalidTab) {
     window.itflowInvalidTab = true;
-    // Also for a window that checks with the server first and marks what is wrong itself (Admin > Payment Providers, RMM Providers)
+    // Also for a window that checks with the server first and marks what is wrong itself (Admin > Integrations > Payment Providers, RMM Providers)
     window.itflowRevealTab = function (field) {
         const pane = field && field.closest ? field.closest('.tab-pane') : null;
         if (!pane || pane.classList.contains('active') || !pane.id || !window.bootstrap) {

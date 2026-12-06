@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Identity Providers - the ways agents and client contacts sign in besides their ITFlow
+ * Admin > Integrations > Identity Providers - the ways agents and client contacts sign in besides their ITFlow
  * password (functions/identity_provider.php): Microsoft 365, Google Workspace and Nextcloud, each
  * a button on the sign-in page, and IMAP, which checks the password typed there with a mail
  * server. Each row says what it is, who it signs in and on which email domains, whether it is
@@ -47,6 +47,8 @@ $csrf = $_SESSION['csrf_token'];
 $add_url = 'modals/identity_provider/identity_provider_edit.php?kind=';
 
 ?>
+
+<?= adminNavGroupTabsHtml('integrations') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">

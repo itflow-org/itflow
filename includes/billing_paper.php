@@ -76,7 +76,7 @@ $paper_seat_sources = recurringSeatSources();
 // what is billed once - the lines under a heading each, and a total each
 $paper_groups = $paper_type === 'quote' && !empty($paper_totals['recurring']) ? $paper_totals['groups'] : null;
 
-// A quote's lines show their pictures, unless Admin > Settings > Quotes says not to (functions/quote_images.php)
+// A quote's lines show their pictures, unless Admin > Settings > Billing > Quotes says not to (functions/quote_images.php)
 $paper_images = $paper_type === 'quote' && quoteImagesShown();
 $paper_line_groups = $paper_groups ?: ['' => ['frequency' => '', 'label' => '', 'items' => $paper_items]];
 

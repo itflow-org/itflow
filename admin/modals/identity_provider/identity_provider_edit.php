@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Identity Providers - one identity provider's window: Add (?kind=, no id) or Edit (?id=).
+ * Admin > Integrations > Identity Providers - one identity provider's window: Add (?kind=, no id) or Edit (?id=).
  * Which kind it is is picked from the New menu and stays. How to set it up on the provider's side
  * is on its first tab, with the redirect address to register there; then Who it signs in, and the
  * app (or the mail server). The secret is never put back into

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * UniFi - the first network platform (Admin > Network Platforms), kinds of the RMM providers'
+ * UniFi - the first network platform (Admin > Integrations > Network Platforms), kinds of the RMM providers'
  * engine (functions/rmm.php) in the network family: a platform's sites are linked to clients,
  * and its gateways, switches and access points become assets kept up to date, each known by
  * its MAC address - so a device keeps its asset when its controller moves.

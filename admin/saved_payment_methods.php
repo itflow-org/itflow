@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Payment Providers > Saved Cards - every card a client has saved to
+ * Admin > Integrations > Payment Providers > Saved Cards - every card a client has saved to
  * pay by (in the client portal, or added for them), with its provider: whose
  * it is, the card and when it runs out, the recurring invoices that autopay
  * with it and when each next does, and when it was saved. The tabs pick out

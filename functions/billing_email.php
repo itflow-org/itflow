@@ -222,7 +222,7 @@ function billingEmailFrom($which = 'invoice') {
 
 /*
  * Where billing notices go - an invoice paid online ('paid'), a quote answered ('quote') - one address, Admin >
- * Settings > Invoices and Billing (config_billing_notification_email), or '' for nobody. Until the 4.5.0 update made
+ * Settings > Billing (config_billing_notification_email), or '' for nobody. Until the 4.5.0 update made
  * them one, invoices paid and quotes answered had an address each - kept to until then.
  */
 function billingNoticeEmail($which = 'paid') {

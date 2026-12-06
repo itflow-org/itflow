@@ -68,7 +68,7 @@ if (isset($_GET['stripe_create_pi'])) {
     if (!$stripe_provider) {
         exit(json_encode(['error' => 'Paying online is not available just now']));
     }
-    // Under Stripe's limit (Admin > Payment Providers), as the invoice's Pay button
+    // Under Stripe's limit (Admin > Integrations > Payment Providers), as the invoice's Pay button
     if (!billingOnlinePayAllowed($invoice_amount)) {
         exit(json_encode(['error' => 'This invoice is over the limit for paying online - please get in touch to pay it another way']));
     }

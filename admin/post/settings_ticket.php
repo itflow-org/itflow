@@ -2,7 +2,7 @@
 
 /*
  * Admin > Settings > Tickets (admin/settings_ticket.php):
- * edit_ticket_settings saves the numbering, email to ticket, the emails about a ticket, text to ticket, who hears of a
+ * edit_ticket_settings saves the numbering, email to ticket, the emails about a ticket - whether clients get them, and to whom - text to ticket, who hears of a
  * new ticket and whether AI triages it, whether the first agent to reply to an
  * unassigned ticket is assigned it, billing, closing, and
  * projects - their numbering, and whether their tickets are kept apart, which
@@ -21,7 +21,7 @@ if (isset($_POST['edit_ticket_settings'])) {
     validateCSRFToken();
 
     $before = settingsCurrent(array_merge(['config_ticket_prefix', 'config_ticket_next_number', 'config_ticket_email_parse', 'config_ticket_email_parse_unknown_senders',
-        'config_ticket_new_ticket_notification_email', 'config_ticket_default_billable', 'config_ticket_autoclose_hours',
+        'config_ticket_new_ticket_notification_email', 'config_ticket_default_billable', 'config_ticket_autoclose_hours', 'config_ticket_client_general_notifications',
         'config_project_prefix', 'config_project_next_number'], aiTriageReady() ? ['config_ticket_ai_triage'] : [],
         version_compare((string) CURRENT_DATABASE_VERSION, '4.0.9', '>=') ? ['config_ticket_reply_assigns'] : [],
         ticketMailThreadReady() ? ['config_ticket_email_copy', 'config_ticket_email_relay'] : [],
@@ -43,7 +43,7 @@ if (isset($_POST['edit_ticket_settings'])) {
         'config_ticket_new_ticket_notification_email' => trim((string) $in['config_ticket_new_ticket_notification_email']),
         'config_ticket_autoclose_hours' => intval($in['config_ticket_autoclose_hours']),
     ];
-    foreach (['config_ticket_email_parse', 'config_ticket_email_parse_unknown_senders'] as $switch) {
+    foreach (['config_ticket_email_parse', 'config_ticket_email_parse_unknown_senders', 'config_ticket_client_general_notifications'] as $switch) {
         $after[$switch] = empty($_POST[$switch]) ? 0 : 1;
     }
     // Assigning a ticket to the first agent to reply - once the database has it

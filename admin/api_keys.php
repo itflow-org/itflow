@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > API Keys - the keys other systems use the API with. Each acts as
+ * Admin > Users > API Keys - the keys other systems use the API with. Each acts as
  * an agent, so each shows who, what their role opens and which clients
  * they see, whether the key works (it expires, and an agent who is
  * disabled, archived or has no role turns every call away), when it was
@@ -66,6 +66,8 @@ $counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COALESCE(SUM(api_key_ex
 $csrf = $_SESSION['csrf_token'];
 
 ?>
+
+<?= adminNavGroupTabsHtml('users') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">

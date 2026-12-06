@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Payment Providers - one provider's window: Add (no id, or from
+ * Admin > Integrations > Payment Providers - one provider's window: Add (no id, or from
  * payment_provider_add.php) or Edit. Its keys - the secret one never put back
  * into the page, so left empty it stays - whether it is on, the account its
  * payments go into, the card limit, whether its fees are recorded as

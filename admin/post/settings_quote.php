@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Settings > Quotes (admin/settings_quote.php):
+ * Admin > Settings > Billing > Quotes (admin/settings_quote.php):
  * edit_quote_settings saves the numbering, the footer and the pricing a line
  * starts with. A next number already in use, or a % that can't be used, comes
  * back to the page saying so - nothing is saved. Who is emailed a client's

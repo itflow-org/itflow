@@ -23,7 +23,7 @@ function settingsGroups() {
     return [
         'company' => 'Your company',
         'work' => 'Work',
-        'email' => 'Email and notifications',
+        'email' => 'Email',
         'access' => 'Sign-in and access',
         'system' => 'System',
     ];
@@ -34,7 +34,9 @@ function settingsGroups() {
  * the module it belongs to (hidden from the menu while that is off). One with
  * 'under' is a tab of that admin menu entry (adminNavGroups()) instead - or,
  * for 'update', a card on Maintenance > Update - not in the Settings menu or
- * overview, but still found by Find a setting.
+ * overview, but still found by Find a setting. Pages with the same 'tabs' are
+ * one Settings menu entry and one overview tile, a tab each - Billing's
+ * Invoices and Billing, Quotes and Purchase Orders (adminNavGroups()).
  */
 function settingsPages() {
     return [
@@ -42,23 +44,23 @@ function settingsPages() {
             'about' => 'Your company as it shows on invoices, quotes and emails - its name, address, contact details and logo - its color and tab icon, and its language, currency and timezone.'],
         'ticket' => ['group' => 'work', 'title' => 'Tickets', 'icon' => 'fa-life-ring', 'url' => 'settings_ticket.php', 'module' => 'ticketing',
             'about' => 'How tickets and projects are numbered, and how tickets are made from email, billed and closed.'],
-        'quote' => ['group' => 'work', 'title' => 'Quotes', 'icon' => 'fa-comment-dollar', 'url' => 'settings_quote.php', 'module' => 'accounting',
-            'about' => 'How quotes are numbered, what goes at the foot of them, and how a line is priced from its cost.'],
-        'invoice' => ['group' => 'work', 'title' => 'Invoices and Billing', 'icon' => 'fa-file-invoice-dollar', 'url' => 'settings_invoice.php', 'module' => 'accounting',
+        'invoice' => ['group' => 'work', 'title' => 'Invoices and Billing', 'icon' => 'fa-file-invoice-dollar', 'url' => 'settings_invoice.php', 'module' => 'accounting', 'tabs' => 'billing',
             'about' => 'Invoice numbering, the rates and terms a client is billed on without a contract, late fees, who hears of a payment or a quote answered, reminders and statements, how time, expenses and trips are billed, and the accounts payments and expenses start in.'],
-        'purchase_order' => ['group' => 'work', 'title' => 'Purchase Orders', 'icon' => 'fa-file-signature', 'url' => 'settings_purchase_order.php', 'module' => 'purchasing',
+        'quote' => ['group' => 'work', 'title' => 'Quotes', 'icon' => 'fa-comment-dollar', 'url' => 'settings_quote.php', 'module' => 'accounting', 'tabs' => 'billing',
+            'about' => 'How quotes are numbered, what goes at the foot of them, and how a line is priced from its cost.'],
+        'purchase_order' => ['group' => 'work', 'title' => 'Purchase Orders', 'icon' => 'fa-file-signature', 'url' => 'settings_purchase_order.php', 'module' => 'purchasing', 'tabs' => 'billing',
             'about' => 'How purchase orders are numbered, and whether one needs approving before it is ordered.'],
         'mail' => ['group' => 'email', 'title' => 'Mail', 'icon' => 'fa-envelope', 'url' => 'settings_mail.php',
             'about' => 'The mailboxes ITFlow sends from and reads tickets from, the names emails come from, and tests.'],
-        'notification' => ['group' => 'email', 'title' => 'Notifications', 'icon' => 'fa-bell', 'url' => 'settings_notification.php',
-            'about' => 'The weekly summary, and which emails and texts clients get. What an agent is emailed about their own tickets is theirs, in Account > Preferences.'],
         'security' => ['group' => 'access', 'title' => 'Security', 'icon' => 'fa-shield-alt', 'url' => 'settings_security.php',
             'about' => 'The sign-in page, two-step sign-in for agents and client contacts, passkeys, failed sign-ins and shared links.'],
         'module' => ['group' => 'system', 'title' => 'Modules', 'icon' => 'fa-cube', 'url' => 'settings_module.php',
             'about' => 'The parts of ITFlow in use - IT documentation, ticketing, invoicing, the calendar, the Knowledge Base and its public help center, and the client portal and signing up to it - and white-labelling.'],
+        'text' => ['group' => 'system', 'title' => 'Text Messaging', 'icon' => 'fa-sms', 'url' => 'text_messaging.php', 'under' => 'integrations',
+            'about' => 'The texting service ITFlow texts through, and what it texts clients by itself.'],
         'logs' => ['group' => 'system', 'title' => 'Log Settings', 'icon' => 'fa-scroll', 'url' => 'settings_logs.php', 'under' => 'logs',
             'about' => 'How long the audit log is kept, and sending log entries on to a syslog server or SIEM.'],
-        'warranty' => ['group' => 'system', 'title' => 'Warranty Lookup', 'icon' => 'fa-shield-alt', 'url' => 'settings_warranty.php', 'under' => 'warranty', 'module' => 'itdoc',
+        'warranty' => ['group' => 'system', 'title' => 'Warranty Lookup', 'icon' => 'fa-shield-alt', 'url' => 'settings_warranty.php', 'under' => 'integrations', 'module' => 'itdoc',
             'about' => 'An asset\'s warranty and purchase dates filled in from its serial number - asked of Dell, HP and Lenovo.'],
         'telemetry' => ['group' => 'system', 'title' => 'Nightly Report', 'icon' => 'fa-satellite-dish', 'url' => 'update.php', 'under' => 'update',
             'about' => 'Whether ITFlow tells the ITFlow project, each night, how it is being used.'],
@@ -312,7 +314,8 @@ function moduleRefuse($module, $path = '') {
  * lit) and a count for its badge (count, title, tone). A page for a module
  * that is off is left out, and a group with none left has no entry. Users,
  * Lists, Ticket Workflow and Update became groups in 26.12.6 - each page kept
- * its own address.
+ * its own address; Integrations, with an overview of its own (admin/integrations.php,
+ * integrationsOverview()), and API Keys under Users, in 26.12.6 too.
  */
 function adminNavGroups() {
     global $config_module_enable_ticketing, $config_module_enable_accounting, $config_module_enable_itdoc;
@@ -323,10 +326,14 @@ function adminNavGroups() {
     $ticketing = !empty($config_module_enable_ticketing);
     $accounting = !empty($config_module_enable_accounting);
     $itdoc = !empty($config_module_enable_itdoc);
+    // A provider's clients page is its family's tab - an RMM's clients, or a network platform's sites
+    $rmm_clients = basename($_SERVER['PHP_SELF'] ?? '') === 'rmm_clients.php' && function_exists('rmmFamily') && function_exists('rmmProviderRow')
+        ? rmmFamily(rmmProviderRow($_GET['provider_id'] ?? 0) ?? '') : '';
     return $groups = [
         'users' => ['label' => 'Users', 'icon' => 'fa-users', 'pages' => [
             ['file' => 'users.php', 'icon' => 'fa-users', 'label' => 'Users'],
             ['file' => 'roles.php', 'icon' => 'fa-user-shield', 'label' => 'Roles'],
+            ['file' => 'api_keys.php', 'icon' => 'fa-key', 'label' => 'API Keys'],
         ]],
         'lists' => ['label' => 'Lists', 'icon' => 'fa-list', 'pages' => array_values(array_filter([
             ['file' => 'tags.php', 'icon' => 'fa-tags', 'label' => 'Tags'],
@@ -341,6 +348,12 @@ function adminNavGroups() {
             $ticketing ? ['file' => 'sla.php', 'icon' => 'fa-stopwatch', 'label' => 'SLAs'] : null,
             $ticketing && (mailRouteReady() || mailIgnoreReady()) ? ['file' => 'email_rules.php', 'icon' => 'fa-route', 'label' => 'Email Rules'] : null,
         ]))],
+        'billing' => ['label' => 'Billing', 'icon' => 'fa-file-invoice-dollar', 'about' => 'Invoices, quotes and purchase orders - their numbering, the rates and terms a client is billed on, late fees, reminders, how time, expenses and trips are billed, and how quote lines are priced.',
+            'pages' => array_values(array_filter([
+                $accounting ? ['file' => 'settings_invoice.php', 'icon' => 'fa-file-invoice-dollar', 'label' => 'Invoices and Billing'] : null,
+                $accounting ? ['file' => 'settings_quote.php', 'icon' => 'fa-comment-dollar', 'label' => 'Quotes'] : null,
+                $accounting && moduleOn('purchasing') ? ['file' => 'settings_purchase_order.php', 'icon' => 'fa-file-signature', 'label' => 'Purchase Orders'] : null,
+            ]))],
         'update' => ['label' => 'Update', 'icon' => 'fa-download', 'pages' => [
             ['file' => 'update.php', 'icon' => 'fa-download', 'label' => 'Update'],
             ['file' => 'debug.php', 'icon' => 'fa-bug', 'label' => 'Debug'],
@@ -360,12 +373,17 @@ function adminNavGroups() {
             $itdoc ? ['file' => 'software_templates.php', 'icon' => 'fa-box-open', 'label' => 'Licenses', 'also' => ['software_template.php']] : null,
             $itdoc ? ['file' => 'document_templates.php', 'icon' => 'fa-file-alt', 'label' => 'Documents', 'also' => ['document_template.php']] : null,
         ]))],
-        'warranty' => ['label' => 'Warranty Lookup', 'icon' => 'fa-shield-alt', 'pages' => $itdoc ? [
-            ['file' => 'settings_warranty.php', 'icon' => 'fa-shield-alt', 'label' => 'Warranty Lookup'],
-        ] : []],
-        'text' => ['label' => 'Text Messaging', 'icon' => 'fa-sms', 'pages' => array_values(array_filter([
-            ['file' => 'text_messaging.php', 'icon' => 'fa-sms', 'label' => 'Setup'],
-            smsProvider() ? ['file' => 'text_messages.php', 'icon' => 'fa-comment-dots', 'label' => 'Messages', 'count' => smsFailedRecently(), 'title' => 'Failed to send in the last week', 'tone' => 'text-bg-danger'] : null,
+        'integrations' => ['label' => 'Integrations', 'icon' => 'fa-plug', 'pages' => array_values(array_filter([
+            ['file' => 'integrations.php', 'icon' => 'fa-th-large', 'label' => 'Overview'],
+            $accounting ? ['file' => 'payment_providers.php', 'icon' => 'fa-credit-card', 'label' => 'Payment Providers', 'also' => ['saved_payment_methods.php']] : null,
+            ['file' => 'ai_providers.php', 'icon' => 'fa-robot', 'label' => 'AI Providers', 'also' => ['ai_models.php', 'ai_usage.php']],
+            ['file' => 'text_messaging.php', 'icon' => 'fa-sms', 'label' => 'Text Messaging', 'also' => ['text_messages.php'],
+                'count' => smsProvider() ? smsFailedRecently() : 0, 'title' => 'Texts that failed to send in the last week', 'tone' => 'text-bg-danger'],
+            ['file' => 'rmm_providers.php', 'icon' => 'fa-laptop-medical', 'label' => 'RMM Providers', 'also' => $rmm_clients === 'rmm' ? ['rmm_clients.php'] : []],
+            $itdoc ? ['file' => 'network_platforms.php', 'icon' => 'fa-network-wired', 'label' => 'Network Platforms', 'also' => $rmm_clients === 'network' ? ['rmm_clients.php'] : []] : null,
+            ['file' => 'phone_systems.php', 'icon' => 'fa-phone-volume', 'label' => 'Phone Systems', 'also' => ['phone_domains.php']],
+            $itdoc ? ['file' => 'settings_warranty.php', 'icon' => 'fa-shield-alt', 'label' => 'Warranty Lookup'] : null,
+            ['file' => 'identity_providers.php', 'icon' => 'fa-id-badge', 'label' => 'Identity Providers'],
         ]))],
     ];
 }
@@ -395,6 +413,83 @@ function adminNavGroupItemHtml($key) {
         . '</p></a></li>';
 }
 
+/*
+ * Admin > Integrations' cards - each other page of the group (adminNavGroups()), with what it connects to
+ * and whether it is set up: ['file', 'icon', 'label', 'about', 'state' ('on', 'off' - set up but turned off -
+ * or 'none'), 'now' (what with, '' for none)]. A table that isn't there yet - its database update still to run - reads as none.
+ */
+function integrationsOverview() {
+    global $mysqli;
+    $names = function ($sql) use ($mysqli) {
+        try {
+            return array_column(mysqli_fetch_all(mysqli_query($mysqli, $sql)), 0);
+        } catch (Throwable $e) {
+            return [];
+        }
+    };
+    $list = function (array $names) {
+        $names = array_values(array_unique(array_filter(array_map('trim', $names))));
+        return count($names) > 2 ? $names[0] . ', ' . $names[1] . ' and ' . (count($names) - 2) . ' more' : implode(' and ', $names);
+    };
+    $state = function (array $on, array $all) use ($list) {
+        return $on ? ['on', $list($on)] : ($all ? ['off', $list($all) . ' - turned off'] : ['none', '']);
+    };
+    $rmm_kinds = function ($family) {
+        $kinds = function_exists('rmmProviderKinds') ? array_keys(rmmProviderKinds($family)) : [];
+        return $kinds ? "rmm_provider_kind IN ('" . implode("','", array_map('escapeSql', $kinds)) . "')" : '0';
+    };
+    $about = [
+        'payment_providers.php' => 'Clients pay invoices by card, save a card and pay by autopay - Stripe.',
+        'ai_providers.php' => 'AI for ticket summaries, triage, rewording and more - OpenAI, Anthropic, Ollama or any compatible service.',
+        'text_messaging.php' => 'Texts from clients open tickets, agents reply by text, and clients are texted about their tickets and invoices.',
+        'rmm_providers.php' => 'Devices come in as assets, and alerts can open tickets - Tactical RMM.',
+        'network_platforms.php' => 'Gateways, switches and access points come in as assets - UniFi.',
+        'phone_systems.php' => 'Calls pop up with who is calling, and calls are logged on clients - FusionPBX.',
+        'settings_warranty.php' => 'An asset\'s warranty and purchase dates from its serial number - Dell, HP and Lenovo.',
+        'identity_providers.php' => 'Agents and client contacts sign in with Microsoft 365, Google Workspace, Nextcloud or their mail password.',
+    ];
+    $cards = [];
+    foreach (adminNavGroups()['integrations']['pages'] as $page) {
+        $file = $page['file'];
+        if (!isset($about[$file])) {
+            continue;
+        }
+        switch ($file) {
+            case 'payment_providers.php':
+                [$st, $now] = $state($names("SELECT payment_provider_name FROM payment_providers WHERE payment_provider_active = 1"), $names("SELECT payment_provider_name FROM payment_providers"));
+                break;
+            case 'ai_providers.php':
+                $all = $names("SELECT ai_provider_name FROM ai_providers");
+                [$st, $now] = $all ? ['on', $list($all)] : ['none', ''];
+                break;
+            case 'text_messaging.php':
+                $provider = smsProvider();
+                [$st, $now] = $provider ? ['on', $provider['sms_provider_name'] . (smsReady() ? '' : ', receive only')] : $state([], $names("SELECT sms_provider_name FROM sms_providers"));
+                break;
+            case 'rmm_providers.php':
+            case 'network_platforms.php':
+                $kind_sql = $rmm_kinds($file === 'rmm_providers.php' ? 'rmm' : 'network');
+                [$st, $now] = $state($names("SELECT rmm_provider_name FROM rmm_providers WHERE rmm_provider_active = 1 AND $kind_sql"), $names("SELECT rmm_provider_name FROM rmm_providers WHERE $kind_sql"));
+                break;
+            case 'phone_systems.php':
+                [$st, $now] = $state($names("SELECT phone_system_name FROM phone_systems WHERE phone_system_active = 1"), $names("SELECT phone_system_name FROM phone_systems"));
+                break;
+            case 'settings_warranty.php':
+                $ready = array_keys(array_filter(warrantySettings()['ready']));
+                $makers = array_map(function ($maker) {
+                    return $maker === 'hp' ? 'HP' : ucfirst($maker);
+                }, $ready);
+                [$st, $now] = $ready ? ['on', $list($makers) . (count($ready) < 3 ? ' - ' . (count($ready) === 1 ? 'add keys for the others' : 'add a key for the other') : '')] : ['none', ''];
+                break;
+            case 'identity_providers.php':
+                [$st, $now] = $state(array_column(identityProvidersOn(), 'identity_provider_name'), $names("SELECT identity_provider_name FROM identity_providers"));
+                break;
+        }
+        $cards[] = $page + ['about' => $about[$file], 'state' => $st, 'now' => $now];
+    }
+    return $cards;
+}
+
 /* The tabs atop a group's pages, the one open lit - nothing when the group has just one page. HTML. */
 function adminNavGroupTabsHtml($key) {
     $group = adminNavGroups()[$key] ?? null;
@@ -403,7 +498,7 @@ function adminNavGroupTabsHtml($key) {
     }
     $here = basename($_SERVER['PHP_SELF'] ?? '');
     return pageTabsHtml(array_map(function ($page) use ($here) {
-        return ['url' => $page['file'], 'icon' => $page['icon'], 'label' => $page['label'], 'active' => $here === $page['file'],
+        return ['url' => $page['file'], 'icon' => $page['icon'], 'label' => $page['label'], 'active' => $here === $page['file'] || in_array($here, $page['also'] ?? [], true),
             'count' => $page['count'] ?? 0, 'title' => $page['title'] ?? '', 'tone' => $page['tone'] ?? ''];
     }, $group['pages']));
 }
@@ -465,6 +560,7 @@ function settingsFields() {
             'words' => 'cc ccs copy copied watchers one email each separate recipients reply all'] + $on_off,
         'config_ticket_email_relay' => ['page' => 'ticket', 'section' => 'Emails about a ticket', 'label' => 'Pass a client\'s reply on to the CCs',
             'words' => 'relay forward client reply cc ccs watchers copied notify pass on'] + $on_off,
+        'config_ticket_client_general_notifications' => ['page' => 'ticket', 'section' => 'Emails about a ticket', 'label' => 'Email clients about their tickets', 'words' => 'ticket notification client email opened closed'] + $on_off,
         'config_ticket_sms_parse' => ['page' => 'ticket', 'section' => 'Text to ticket', 'label' => 'Turn texts into tickets', 'words' => 'text sms message mobile phone skyetel to ticket'] + $on_off,
         'config_ticket_sms_unknown_senders' => ['page' => 'ticket', 'section' => 'Text to ticket', 'label' => 'From unknown numbers too', 'words' => 'text sms unknown numbers anyone'] + $on_off,
         'config_ticket_reply_assigns' => ['page' => 'ticket', 'section' => 'Assigning', 'label' => 'Assign an unassigned ticket to the first agent to reply',
@@ -508,10 +604,11 @@ function settingsFields() {
         'reminder_after' => ['page' => 'invoice', 'section' => 'Reminders and statements', 'label' => 'Remind after it is due', 'words' => 'payment reminders days late overdue dunning'],
         'config_invoice_reminder_days' => ['page' => 'invoice', 'section' => 'Reminders and statements', 'label' => 'Reminder days', 'search' => false],
         'config_statement_monthly' => ['page' => 'invoice', 'section' => 'Reminders and statements', 'label' => 'Monthly statements', 'words' => 'statement balance monthly'] + $on_off,
-        'config_time_increment' => ['page' => 'invoice', 'section' => 'Billing time', 'label' => 'Round time to', 'kind' => 'select',
-            'options' => [6 => '6 minutes', 12 => '12 minutes', 15 => '15 minutes', 30 => '30 minutes', 60 => 'an hour'], 'words' => 'time rounding increment minutes billable time'],
+        'config_time_increment' => ['page' => 'invoice', 'section' => 'Billing time', 'label' => 'Round time', 'kind' => 'select',
+            'options' => [6 => '6 minutes', 12 => '12 minutes', 15 => '15 minutes', 30 => '30 minutes', 60 => 'an hour'], 'words' => 'round time rounding round up nearest increment minutes billable time'],
+        // One Round time list with the increment, from 26.12.6 - named here for the audit log's words
         'config_time_rounding' => ['page' => 'invoice', 'section' => 'Billing time', 'label' => 'Rounding', 'kind' => 'select', 'options' => ['nearest' => 'to the nearest', 'up' => 'always up'],
-            'words' => 'round up nearest'],
+            'search' => false],
         'config_time_minimum' => ['page' => 'invoice', 'section' => 'Billing time', 'label' => 'Least a ticket bills', 'kind' => 'select',
             'options' => [0 => 'no minimum', 15 => '15 minutes', 30 => '30 minutes', 60 => '1 hour', 120 => '2 hours'], 'words' => 'minimum time billable'],
         'config_time_item_name' => ['page' => 'invoice', 'section' => 'Billing time', 'label' => 'Invoice line for time', 'words' => 'support hourly line item name'],
@@ -556,14 +653,11 @@ function settingsFields() {
         'config_ticket_from_name' => ['page' => 'mail', 'tab' => 'from', 'section' => 'From addresses', 'label' => 'Ticket emails\' sender name', 'words' => 'support from name sender'],
         'test_email' => ['page' => 'mail', 'tab' => 'tests', 'section' => 'Tests', 'label' => 'Send a test email', 'words' => 'test email check smtp working'],
 
-        // Notifications
-        'config_weekly_summary' => ['page' => 'notification', 'section' => 'Weekly summary', 'label' => 'Email a summary of the week', 'words' => 'weekly summary report digest owner email week stats'] + $on_off,
-        'config_weekly_summary_to' => ['page' => 'notification', 'section' => 'Weekly summary', 'label' => 'Send it to', 'words' => 'weekly summary recipients owner email'],
-        'config_ticket_client_general_notifications' => ['page' => 'notification', 'section' => 'Emails to clients', 'label' => 'Email clients about their tickets', 'words' => 'ticket notification client email opened closed'] + $on_off,
-        'config_sms_client_tickets' => ['page' => 'notification', 'section' => 'Texts to clients', 'label' => 'Text them about their tickets', 'kind' => 'select',
+        // Text Messaging - Texts to clients
+        'config_sms_client_tickets' => ['page' => 'text', 'section' => 'Texts to clients', 'label' => 'Text them about their tickets', 'kind' => 'select',
             'options' => [0 => 'No', 1 => 'When one is opened and resolved', 2 => 'When one is opened and resolved, and each emailed reply'], 'words' => 'text sms ticket opened resolved reply notification'],
-        'config_sms_client_visits' => ['page' => 'notification', 'section' => 'Texts to clients', 'label' => 'Text them when a visit or call is booked', 'words' => 'text sms schedule scheduled visit onsite remote booked appointment'] + $on_off,
-        'config_sms_client_invoices' => ['page' => 'notification', 'section' => 'Texts to clients', 'label' => 'Text invoices and payment reminders, with a link to pay', 'words' => 'text sms invoice pay link reminder overdue'] + $on_off,
+        'config_sms_client_visits' => ['page' => 'text', 'section' => 'Texts to clients', 'label' => 'Text them when a visit or call is booked', 'words' => 'text sms schedule scheduled visit onsite remote booked appointment'] + $on_off,
+        'config_sms_client_invoices' => ['page' => 'text', 'section' => 'Texts to clients', 'label' => 'Text invoices and payment reminders, with a link to pay', 'words' => 'text sms invoice pay link reminder overdue'] + $on_off,
 
         // Security
         'config_login_message' => ['page' => 'security', 'section' => 'The sign-in page', 'label' => 'Sign-in page message', 'kind' => 'long', 'words' => 'login message banner notice'],
@@ -709,9 +803,9 @@ function settingsPageStart($page_key, $actions_html = '') {
     }
     unset($_SESSION['settings_kept']);
     ob_start();
-    // A tab of another menu entry - its tabs above it, as its other pages have them
-    if (!empty($page['under'])) {
-        echo adminNavGroupTabsHtml($page['under']);
+    // A tab of another menu entry - its tabs above it, as its other pages have them - or one of a page's tabs, as Billing's
+    if (!empty($page['under']) || !empty($page['tabs'])) {
+        echo adminNavGroupTabsHtml($page['under'] ?? $page['tabs']);
     } ?>
     <div class="itflow-settings-head" data-settings-page="<?= escapeHtml($page_key) ?>">
         <div class="itflow-settings-head-icon"><i class="fas fa-fw <?= escapeHtml($page['icon']) ?>"></i></div>

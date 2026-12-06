@@ -3,7 +3,7 @@
 /*
  * ITFlow - RMM Alerts job
  *
- * Every minute, for each RMM provider whose alerts open tickets (Admin > RMM Providers): a new
+ * Every minute, for each RMM provider whose alerts open tickets (Admin > Integrations > RMM Providers): a new
  * alert on a device of a linked client opens a ticket on it - or goes on the ticket the same
  * thing already has - and an alert that has cleared resolves its ticket, unless someone has
  * worked on it (rmmAlertsPoll() in functions/rmm.php).

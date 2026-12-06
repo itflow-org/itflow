@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > RMM Providers > a provider's clients - link one of them to an ITFlow client, or to
+ * Admin > Integrations > RMM Providers > a provider's clients - link one of them to an ITFlow client, or to
  * another one. The client of the same name is picked to start with. Saved by link_rmm_client
  * (admin/post/rmm.php), which brings its devices in straight away.
  */

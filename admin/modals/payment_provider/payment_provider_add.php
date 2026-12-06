@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Payment Providers - Add. The same window as Edit
+ * Admin > Integrations > Payment Providers - Add. The same window as Edit
  * (payment_provider_edit.php), with no provider yet.
  */
 

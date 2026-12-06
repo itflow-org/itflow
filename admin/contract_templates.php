@@ -52,7 +52,7 @@ if (contractsReady()) {
     $view_counts = array_combine(array_keys($views), array_map('intval', $counts));
 }
 $slas = contractSlaChoices();
-// What a template leaves empty, a contract made from it gets from the defaults (Admin > Settings > Invoices and Billing, Admin > Ticket Workflow > SLAs) - shown as such
+// What a template leaves empty, a contract made from it gets from the defaults (Admin > Settings > Billing, Admin > Ticket Workflow > SLAs) - shown as such
 $template_defaults = billingDefaults();
 $template_default_slas = [];
 foreach (CONTRACT_SLA_PRIORITIES as $priority => $part) {

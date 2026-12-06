@@ -5,7 +5,7 @@
  * client_edit.php, while Stripe takes card payments. They set
  * $client_card_fee_exempt (bool) and $client_card_fee_key (keeps ids apart).
  * Saved by agent/post/client.php as client_card_fee_exempt; the fee itself is
- * set on Stripe in Admin > Payment Providers (functions/billing_pay.php).
+ * set on Stripe in Admin > Integrations > Payment Providers (functions/billing_pay.php).
  */
 
 isset($mysqli) || die("Direct file access is not allowed");
@@ -23,7 +23,7 @@ if (billingStripeProvider()) {
         <div class="form-text">
             <?= $ccf_rates
                 ? 'Clients pay a ' . escapeHtml(billingCardFeeText($ccf_rates)) . ' card fee when they pay by card - this one doesn\'t.'
-                : 'Clients don\'t pay a card fee now - if they are set to in Admin > Payment Providers, this one won\'t.' ?>
+                : 'Clients don\'t pay a card fee now - if they are set to in Admin > Integrations > Payment Providers, this one won\'t.' ?>
         </div>
     </div>
     <?php

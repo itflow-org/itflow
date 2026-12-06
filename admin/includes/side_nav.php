@@ -26,17 +26,9 @@
                         </a>
                     </li>
                 <?php } ?>
-                <li class="nav-header">ACCESS</li>
-                <?php // Users and roles, as tabs (adminNavGroups()) ?>
+                <li class="nav-header">SETUP</li>
+                <?php // Users, roles and API keys, as tabs (adminNavGroups()) ?>
                 <?= adminNavGroupItemHtml('users') ?>
-                <li class="nav-item">
-                    <a href="/admin/api_keys.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "api_keys.php") {echo "active";} ?>">
-                        <i class="nav-icon fas fa-key"></i>
-                        <p>API Keys</p>
-                    </a>
-                </li>
-
-                <li class="nav-header">LISTS & TEMPLATES</li>
                 <?php // Tags, categories, asset types, taxes, payment methods and custom links, as tabs (adminNavGroups()) ?>
                 <?= adminNavGroupItemHtml('lists') ?>
                 <?php // Ticket statuses, SLAs and email rules, as tabs (adminNavGroups()) ?>
@@ -49,60 +41,8 @@
                 </li>
                 <?php // Every kind of template, and canned responses, as tabs (adminNavGroups()) ?>
                 <?= adminNavGroupItemHtml('templates') ?>
-
-                <li class="nav-header">INTEGRATIONS</li>
-                <?php if ($config_module_enable_accounting) { ?>
-                    <li class="nav-item">
-                        <a href="/admin/payment_providers.php"
-                           class="nav-link <?= (in_array(basename($_SERVER['PHP_SELF']), ['payment_providers.php', 'saved_payment_methods.php']) ? 'active' : '') ?>">
-                            <i class="nav-icon far fa-credit-card"></i>
-                            <p>Payment Providers</p>
-                        </a>
-                    </li>
-                <?php } ?>
-                <li class="nav-item">
-                    <a href="/admin/ai_providers.php"
-                    class="nav-link <?= (in_array(basename($_SERVER['PHP_SELF']), ['ai_providers.php', 'ai_models.php', 'ai_usage.php']) ? 'active' : '') ?>">
-                        <i class="nav-icon fas fa-robot"></i>
-                        <p>AI Providers</p>
-                    </a>
-                </li>
-                <?php // Its setup, and the texts sent and received once it's set up (adminNavGroups()) ?>
-                <?= adminNavGroupItemHtml('text') ?>
-                <?php // A provider's clients page is its family's - a network platform's sites are under Network Platforms
-                $nav_rmm_page = basename($_SERVER['PHP_SELF']);
-                $nav_rmm_family = $nav_rmm_page === 'rmm_clients.php' && function_exists('rmmFamily') ? rmmFamily(rmmProviderRow($_GET['provider_id'] ?? 0) ?? '') : ''; ?>
-                <li class="nav-item">
-                    <a href="/admin/rmm_providers.php"
-                    class="nav-link <?= ($nav_rmm_page === 'rmm_providers.php' || ($nav_rmm_page === 'rmm_clients.php' && $nav_rmm_family !== 'network') ? 'active' : '') ?>">
-                        <i class="nav-icon fas fa-laptop-medical"></i>
-                        <p>RMM Providers</p>
-                    </a>
-                </li>
-                <?php if ($config_module_enable_itdoc) { // What a platform brings in are assets ?>
-                <li class="nav-item">
-                    <a href="/admin/network_platforms.php"
-                    class="nav-link <?= ($nav_rmm_page === 'network_platforms.php' || ($nav_rmm_page === 'rmm_clients.php' && $nav_rmm_family === 'network') ? 'active' : '') ?>">
-                        <i class="nav-icon fas fa-network-wired"></i>
-                        <p>Network Platforms</p>
-                    </a>
-                </li>
-                <?php } ?>
-                <li class="nav-item">
-                    <a href="/admin/phone_systems.php"
-                    class="nav-link <?= (in_array(basename($_SERVER['PHP_SELF']), ['phone_systems.php', 'phone_domains.php']) ? 'active' : '') ?>">
-                        <i class="nav-icon fas fa-phone-volume"></i>
-                        <p>Phone Systems</p>
-                    </a>
-                </li>
-                <?php // Asset warranties from Dell, HP and Lenovo (functions/warranty.php) - with IT documentation ?>
-                <?= adminNavGroupItemHtml('warranty') ?>
-                <li class="nav-item">
-                    <a href="/admin/identity_providers.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'identity_providers.php' ? 'active' : '') ?>">
-                        <i class="nav-icon fas fa-id-badge"></i>
-                        <p>Identity Providers</p>
-                    </a>
-                </li>
+                <?php // Payment, AI, texting, RMM, network, phone, warranty and sign-in services, as tabs after an overview (adminNavGroups()) ?>
+                <?= adminNavGroupItemHtml('integrations') ?>
 
                 <!-- One ITFlow managing others (functions/managed.php) - each side only when config.php turns it on -->
                 <?php if (managerEnabled() || managedEnabled()) { ?>
@@ -192,14 +132,32 @@
                                 <p>Overview</p>
                             </a>
                         </li>
-                        <?php foreach ($settings_nav_pages as $settings_nav_page) {
+                        <?php
+                        $settings_nav_tabs_shown = [];
+                        foreach ($settings_nav_pages as $settings_nav_page) {
                             if (!settingsPageAvailable($settings_nav_page)) {
                                 continue;
+                            }
+                            // Pages that are tabs of one entry (Billing) - the entry once, lit on any of them
+                            $settings_nav_url = $settings_nav_page['url'];
+                            $settings_nav_title = $settings_nav_page['title'];
+                            $settings_nav_icon = $settings_nav_page['icon'];
+                            $settings_nav_active = $settings_nav_current === $settings_nav_url;
+                            if (!empty($settings_nav_page['tabs'])) {
+                                $settings_nav_group = adminNavGroups()[$settings_nav_page['tabs']] ?? null;
+                                if (!$settings_nav_group || !$settings_nav_group['pages'] || isset($settings_nav_tabs_shown[$settings_nav_page['tabs']])) {
+                                    continue;
+                                }
+                                $settings_nav_tabs_shown[$settings_nav_page['tabs']] = true;
+                                $settings_nav_url = $settings_nav_group['pages'][0]['file'];
+                                $settings_nav_title = $settings_nav_group['label'];
+                                $settings_nav_icon = $settings_nav_group['icon'];
+                                $settings_nav_active = in_array($settings_nav_current, array_column($settings_nav_group['pages'], 'file'), true);
                             } ?>
                             <li class="nav-item">
-                                <a href="/admin/<?= escapeHtml($settings_nav_page['url']) ?>" class="nav-link <?= $settings_nav_current === $settings_nav_page['url'] ? 'active' : '' ?>">
-                                    <i class="nav-icon fas <?= escapeHtml($settings_nav_page['icon']) ?>"></i>
-                                    <p><?= escapeHtml($settings_nav_page['title']) ?></p>
+                                <a href="/admin/<?= escapeHtml($settings_nav_url) ?>" class="nav-link <?= $settings_nav_active ? 'active' : '' ?>">
+                                    <i class="nav-icon fas <?= escapeHtml($settings_nav_icon) ?>"></i>
+                                    <p><?= escapeHtml($settings_nav_title) ?></p>
                                 </a>
                             </li>
                         <?php } ?>

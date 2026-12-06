@@ -62,7 +62,7 @@ $gs_stripe_on = settingsChecked('stripe_on', false);
 
     <h2 class="h6 fw-semibold">Card payments</h2>
     <?php if ($gs_stripe) { ?>
-        <p class="mb-4" data-gs-stripe="<?= intval($gs_stripe['payment_provider_id']) ?>"><i class="fas <?= intval($gs_stripe['payment_provider_active']) ? 'fa-check-circle text-success' : 'fa-pause-circle text-body-secondary' ?> me-2"></i>Stripe is set up<?= intval($gs_stripe['payment_provider_active']) ? '' : ', and turned off' ?><?= paymentProviderMode($gs_stripe['payment_provider_private_key']) === 'test' ? ' with test keys' : '' ?> - in Admin &gt; Payment Providers.</p>
+        <p class="mb-4" data-gs-stripe="<?= intval($gs_stripe['payment_provider_id']) ?>"><i class="fas <?= intval($gs_stripe['payment_provider_active']) ? 'fa-check-circle text-success' : 'fa-pause-circle text-body-secondary' ?> me-2"></i>Stripe is set up<?= intval($gs_stripe['payment_provider_active']) ? '' : ', and turned off' ?><?= paymentProviderMode($gs_stripe['payment_provider_private_key']) === 'test' ? ' with test keys' : '' ?> - in Admin &gt; Integrations &gt; Payment Providers.</p>
     <?php } else { ?>
         <div class="itflow-gs-optional mb-4" data-gs-stripe-new>
             <?= settingsSwitch('stripe_on', $gs_stripe_on, ['id' => 'gsStripeOn', 'label' => 'Let clients pay invoices by card, with Stripe', 'data' => ['gs-reveal' => 'gsStripe'],
@@ -77,7 +77,7 @@ $gs_stripe_on = settingsChecked('stripe_on', false);
                 </div>
                 <div class="col-12">
                     <?= settingsSelect('stripe_account', (string) (array_key_first($gs_accounts) ?? ''), $gs_accounts ?: ['' => 'No accounts yet - add one in Finance > Accounts'], ['icon' => 'fa-piggy-bank', 'label' => 'Payments go into',
-                        'help' => 'Fees, and a card limit, are set in Admin &gt; Payment Providers.']) ?>
+                        'help' => 'Fees, and a card limit, are set in Admin &gt; Integrations &gt; Payment Providers.']) ?>
                 </div>
             </div>
         </div>

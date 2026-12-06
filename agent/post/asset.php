@@ -284,7 +284,7 @@ if (isset($_GET['delete_asset'])) {
 
     logAudit("Asset", "Delete", "$session_name deleted asset $asset_name", $client_id);
 
-    flashAlert("Asset <strong>" . stripslashes($asset_name) . "</strong> deleted" . ($in_rmm ? ' - the next sync won\'t bring it in again. Bring back on its client\'s row in Admin > RMM Providers does.' : ''), 'error');
+    flashAlert("Asset <strong>" . stripslashes($asset_name) . "</strong> deleted" . ($in_rmm ? ' - the next sync won\'t bring it in again. Bring back on its client\'s row in Admin > Integrations > RMM Providers does.' : ''), 'error');
 
     redirect();
 

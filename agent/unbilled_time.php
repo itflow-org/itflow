@@ -466,9 +466,9 @@ $hours_text = function ($hours) {
                                             <?php } elseif (count($c['rates'] ?? []) > 1) { ?>
                                                 <span class="small" title="An after-hours rate, or a change of contract - each ticket bills at its own">Varies</span>
                                             <?php } elseif ($c['rate'] > 0 || !$c['default_rate']) { ?>
-                                                <?= $money($c['rate']) ?><?= $c['default_rate'] ? '<div class="small text-body-tertiary" title="No contract in force sets a rate - the default in Admin > Settings > Invoices and Billing">default</div>' : (in_array($c['rate_source'] ?? '', ['contract', 'after_hours'], true) ? '<div class="small text-body-tertiary" title="' . escapeHtml(ucfirst($c['rate_note'])) . '">contract</div>' : '') ?>
+                                                <?= $money($c['rate']) ?><?= $c['default_rate'] ? '<div class="small text-body-tertiary" title="No contract in force sets a rate - the default in Admin > Settings > Billing">default</div>' : (in_array($c['rate_source'] ?? '', ['contract', 'after_hours'], true) ? '<div class="small text-body-tertiary" title="' . escapeHtml(ucfirst($c['rate_note'])) . '">contract</div>' : '') ?>
                                             <?php } else { ?>
-                                                <span class="small text-warning-emphasis" title="Give the client's contract an hourly rate, or set a default in Admin > Settings > Invoices and Billing">No rate</span>
+                                                <span class="small text-warning-emphasis" title="Give the client's contract an hourly rate, or set a default in Admin > Settings > Billing">No rate</span>
                                             <?php } ?>
                                         </td>
                                     <?php } ?>

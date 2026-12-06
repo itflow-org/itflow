@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > AI Providers - the AI services ITFlow asks (functions/ai.php): a
+ * Admin > Integrations > AI Providers - the AI services ITFlow asks (functions/ai.php): a
  * ready-made kind each (OpenAI, Claude, Gemini, Azure, a model on your own
  * network...), its address, whether its key is saved (never shown), whether
  * passwords and keys are taken out of what is sent to it, the models on it and
@@ -63,6 +63,8 @@ $add_url = 'modals/ai/ai_provider_edit.php';
 $csrf = $_SESSION['csrf_token'];
 
 ?>
+
+<?= adminNavGroupTabsHtml('integrations') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">

@@ -4246,8 +4246,6 @@ CREATE TABLE `settings` (
   `config_ticket_ai_triage` tinyint(1) NOT NULL DEFAULT 0,
   `config_ticket_default_billable` tinyint(1) NOT NULL DEFAULT 0,
   `config_enable_cron` tinyint(1) NOT NULL DEFAULT 1,
-  `config_weekly_summary` tinyint(1) NOT NULL DEFAULT 0,
-  `config_weekly_summary_to` varchar(500) DEFAULT NULL,
   `config_weekly_summary_sent_at` date DEFAULT NULL,
   `config_invoice_reminder_days` varchar(200) NOT NULL DEFAULT '1,30',
   `config_statement_monthly` tinyint(1) NOT NULL DEFAULT 0,
@@ -5565,6 +5563,7 @@ CREATE TABLE `user_settings` (
   `user_config_notify_assigned_email` tinyint(1) NOT NULL DEFAULT 1,
   `user_config_notify_helper_replies` tinyint(1) NOT NULL DEFAULT 1,
   `user_config_board_by_hand` tinyint(1) NOT NULL DEFAULT 0,
+  `user_config_weekly_summary` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;

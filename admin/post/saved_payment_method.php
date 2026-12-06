@@ -1,7 +1,7 @@
 <?php
 
 /*
- * ITFlow - Admin > Payment Providers > Saved Cards (admin/saved_payment_methods.php):
+ * ITFlow - Admin > Integrations > Payment Providers > Saved Cards (admin/saved_payment_methods.php):
  * removing a client's saved card - at the provider and in ITFlow, the
  * autopay on it with it (paymentCardRemove(), functions/payment_provider.php).
  * A provider that can't be told is said, so the card can be taken off there

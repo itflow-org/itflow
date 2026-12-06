@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Phone Systems - one phone system's window: Add (no id) or Edit. Which kind it is is
+ * Admin > Integrations > Phone Systems - one phone system's window: Add (no id) or Edit. Which kind it is is
  * picked when it is added and stays. Its address is only for links into it - ITFlow never
  * connects to it; it sends ITFlow what happens, to the addresses its Setup window shows. Saved by
  * save_phone_system (admin/post/phone.php).
