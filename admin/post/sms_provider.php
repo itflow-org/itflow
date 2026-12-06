@@ -195,7 +195,7 @@ if (isset($_GET['sms_number_opt_in']) || isset($_GET['sms_number_unblock'])) {
 
 if (isset($_POST['edit_text_client_settings'])) {
 
-    // Texts to clients (Admin > Integrations > Text Messaging) - in Settings > Notifications until 26.12.6. A choice for a module that is off isn't on the page, so is kept
+    // Texts to clients (Admin > Integrations > Text Messaging) - in Settings > Notifications until 26.12.7. A choice for a module that is off isn't on the page, so is kept
     validateCSRFToken();
 
     if (!smsColumnExists('settings', 'config_sms_client_tickets')) {

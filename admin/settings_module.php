@@ -9,7 +9,7 @@
  * functions/settings.php). Saved by edit_module_settings
  * (admin/post/settings_module.php). The help center and signing up had pages
  * of their own until 26.12; the white-label key is in Company Details,
- * under Branding, since 26.12.6.
+ * under Branding, since 26.12.7.
  */
 
 require_once "includes/inc_all_admin.php";

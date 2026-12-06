@@ -8,7 +8,7 @@
  * invoices offer autopay, who is emailed billing notices - an invoice paid
  * online, a quote answered - payment reminders and statements, how time is
  * billed, the markup billable expenses start with, trips and mileage, and
- * the accounts payments and expenses start with. Until 26.12.6 the rates,
+ * the accounts payments and expenses start with. Until 26.12.7 the rates,
  * terms and accounts were the Defaults page's, with the payment methods,
  * which are made the default in Admin > Settings > Billing > Payment Methods alone now.
  *
@@ -116,7 +116,7 @@ if (isset($_POST['edit_invoice_settings'])) {
     }
 
     // Billing time - see billingTimeRules(). Round time is one list, 'increment|rounding' (billingTimeRoundingChoices());
-    // a bare increment, as the two lists sent before 26.12.6, takes its rounding from config_time_rounding
+    // a bare increment, as the two lists sent before 26.12.7, takes its rounding from config_time_rounding
     [$increment, $rounding] = array_pad(explode('|', (string) $in['config_time_increment'], 2), 2, (string) $in['config_time_rounding']);
     $increment = intval($increment);
     $after['config_time_increment'] = isset(billingTimeIncrements()[$increment]) ? $increment : 15;

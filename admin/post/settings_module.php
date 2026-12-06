@@ -5,7 +5,7 @@
  * edit_module_settings saves which modules are in use, whether the Knowledge
  * Base's public help center is open and whether people can sign up to the
  * client portal themselves. The white-label key is saved with the company
- * (admin/post/settings_company.php) since 26.12.6.
+ * (admin/post/settings_company.php) since 26.12.7.
  */
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");

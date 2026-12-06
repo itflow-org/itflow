@@ -4,7 +4,7 @@
  * ITFlow - Database update to version 4.5.0 (from 4.4.9)
  * Included by admin/database_updates.php - do not access directly
  *
- * Fewer settings, and fewer settings pages (CHANGELOG, 26.12.6, Upgrading). What each was set to goes where it now is,
+ * Fewer settings, and fewer settings pages (CHANGELOG, 26.12.7, Upgrading). What each was set to goes where it now is,
  * before its column goes:
  *
  *   config_start_page, config_ticket_timer_autostart

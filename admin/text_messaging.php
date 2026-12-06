@@ -7,7 +7,7 @@
  * test text tries it; Opted out and blocked lists the numbers that replied STOP or were
  * marked spam. Add and Edit are one window (modals/sms_provider/sms_provider_edit.php); the
  * rest are admin/post/sms_provider.php. Under the list, Texts to clients - what ITFlow texts
- * clients by itself (smsClientSettings()), in Settings > Notifications until 26.12.6 - saved
+ * clients by itself (smsClientSettings()), in Settings > Notifications until 26.12.7 - saved
  * by edit_text_client_settings.
  */
 

@@ -3,7 +3,7 @@
 /*
  * Admin > Settings > Security - the sign-in page's message, how long two-step
  * sign-in remembers a device, whether client contacts must use it, shared
- * links and the links in emails (one Links section since 26.12.6). Saved by edit_security_settings
+ * links and the links in emails (one Links section since 26.12.7). Saved by edit_security_settings
  * (admin/post/settings_security.php). Two-step sign-in for the portal was on
  * a Client Portal page of its own until 26.12.
  */
@@ -39,7 +39,7 @@ echo settingsPageStart('security');
                 <div class="itflow-settings-note mt-2" data-failed-sign-ins><i class="fas fa-fw fa-bell me-1 text-body-secondary"></i>After <?= SIGN_IN_ALERT_FAILURES ?> failed sign-ins in <?= SIGN_IN_WINDOW_MINUTES ?> minutes, from one address or against one account, each admin gets a notification and an email. An address is turned away after <?= SIGN_IN_LOCKOUT ?>.</div>
             <?= settingsSectionEnd() ?>
 
-            <?php // Shared links and Links in emails - one section since 26.12.6
+            <?php // Shared links and Links in emails - one section since 26.12.7
             $guest_links = guestLinkReady(); ?>
             <?= settingsSectionStart('shares', 'Links', 'How long a link outside ITFlow keeps working. When an agent shares a login, note, document or file with someone outside ITFlow, they pick how long its link lasts, up to the longest below.'
                 . ($guest_links ? ' The link in an email about a ticket, an invoice or a quote opens it without signing in - for anyone the email reaches, forwarded or kept for years. Once it is done, the link can stop working.' : '')) ?>

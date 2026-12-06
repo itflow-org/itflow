@@ -22,7 +22,7 @@
  * Every settings page, in the order the menu and the overview show them - its
  * title, icon, address, what it is for, and the module it belongs to (hidden
  * from the menu while that is off). The pages had groups, each a heading on
- * the overview (settingsGroups()), until 26.12.6. One with
+ * the overview (settingsGroups()), until 26.12.7. One with
  * 'under' is a tab of that admin menu entry (adminNavGroups()) instead - or,
  * for 'update', a card on Maintenance > Update, and for 'maintenance' or
  * 'management' a page under that menu heading - not in the Settings menu or
@@ -362,11 +362,11 @@ function moduleRefuse($module, $path = '') {
  * is - its file, icon, label, the files of its records (they keep the entry
  * lit) and a count for its badge (count, title, tone). A page for a module
  * that is off is left out, and a group with none left has no entry. Users,
- * Lists, Ticket Workflow and Update became groups in 26.12.6 - each page kept
+ * Lists, Ticket Workflow and Update became groups in 26.12.7 - each page kept
  * its own address; Integrations, with an overview of its own (admin/integrations.php,
- * integrationsOverview()), and API Keys under Users, in 26.12.6 too. Ticket
+ * integrationsOverview()), and API Keys under Users, in 26.12.7 too. Ticket
  * Workflow's pages became tabs of Settings > Tickets, and Taxes and Payment
- * Methods of Settings > Billing, in 26.12.6 as well - those two groups are
+ * Methods of Settings > Billing, in 26.12.7 as well - those two groups are
  * Settings menu entries (settingsPages()' 'tabs'), with no entry of their own.
  */
 function adminNavGroups() {
@@ -660,7 +660,7 @@ function settingsFields() {
         'config_statement_monthly' => ['page' => 'invoice', 'section' => 'Reminders, late fees and statements', 'label' => 'Monthly statements', 'words' => 'statement balance monthly'] + $on_off,
         'config_time_increment' => ['page' => 'invoice', 'section' => 'Time and expenses', 'label' => 'Round time', 'kind' => 'select',
             'options' => [6 => '6 minutes', 12 => '12 minutes', 15 => '15 minutes', 30 => '30 minutes', 60 => 'an hour'], 'words' => 'round time rounding round up nearest increment minutes billable time'],
-        // One Round time list with the increment, from 26.12.6 - named here for the audit log's words
+        // One Round time list with the increment, from 26.12.7 - named here for the audit log's words
         'config_time_rounding' => ['page' => 'invoice', 'section' => 'Time and expenses', 'label' => 'Rounding', 'kind' => 'select', 'options' => ['nearest' => 'to the nearest', 'up' => 'always up'],
             'search' => false],
         'config_time_minimum' => ['page' => 'invoice', 'section' => 'Time and expenses', 'label' => 'Least a ticket bills', 'kind' => 'select',

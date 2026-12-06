@@ -3,7 +3,7 @@
 /*
  * Admin > Settings > Mail (admin/settings_mail.php). Each tab's form saves on
  * its own and comes back to its tab - Sending with the addresses and names
- * emails come from, which were a tab of their own until 26.12.6, as the tests
+ * emails come from, which were a tab of their own until 26.12.7, as the tests
  * were; what changed is in the audit log, from
  * what to what - passwords, the OAuth secret and the refresh token only as
  * changed. Those are never sent to the page: left empty, they stay as saved.
@@ -16,7 +16,7 @@
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 
 // Saves and tests return to the tab they were submitted from (see settings_mail.php) - a page
-// open from before 26.12.6, on From Addresses or Tests, to Sending
+// open from before 26.12.7, on From Addresses or Tests, to Sending
 $mail_tabs = ['sending', 'receiving', 'oauth', 'previews'];
 $mail_tab_redirect = 'settings_mail.php';
 $mail_tab_posted = in_array($_POST['tab'] ?? '', ['from', 'tests'], true) ? 'sending' : ($_POST['tab'] ?? '');
@@ -228,7 +228,7 @@ if (isset($_POST['edit_mail_oauth_settings']) || isset($_POST['oauth_connect_mic
     redirect($authorize_url);
 }
 
-// From Addresses' own Save, on a page open from before 26.12.6 - saved as Sending saves them
+// From Addresses' own Save, on a page open from before 26.12.7 - saved as Sending saves them
 if (isset($_POST['edit_mail_from_settings'])) {
 
     validateCSRFToken();

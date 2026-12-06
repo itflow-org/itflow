@@ -4,7 +4,7 @@
  * ITFlow - Database update to version 4.5.1 (from 4.5.0)
  * Included by admin/database_updates.php - do not access directly
  *
- * Fewer settings (CHANGELOG, 26.12.6, Upgrading). What each was set to goes where it now is, before its column goes:
+ * Fewer settings (CHANGELOG, 26.12.7, Upgrading). What each was set to goes where it now is, before its column goes:
  *
  *   config_notify_assigned_email, config_notify_helper_replies
  *       -> each agent's own, user_settings.user_config_notify_assigned_email and user_config_notify_helper_replies

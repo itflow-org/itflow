@@ -13,7 +13,7 @@
  * tab icon back (admin/post/settings_company.php). Its Offices section lists the
  * other places you work from (functions/offices.php), each changed in its own
  * window. Theme and Localization were pages of their own until 26.12. Branding
- * has the white-label key (validateWhitelabelKey()), on Modules until 26.12.6.
+ * has the white-label key (validateWhitelabelKey()), on Modules until 26.12.7.
  */
 
 require_once "includes/inc_all_admin.php";

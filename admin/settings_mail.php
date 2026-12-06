@@ -10,7 +10,7 @@
  * (admin/post/settings_mail.php), with the frame's save bar. Passwords, the
  * OAuth secret and its refresh token are never put back into the page: left
  * empty, they stay as saved. From Addresses and Tests were tabs of their own
- * until 26.12.6 - ?tab=from and ?tab=tests open Sending.
+ * until 26.12.7 - ?tab=from and ?tab=tests open Sending.
  */
 
 require_once "includes/inc_all_admin.php";
@@ -240,7 +240,7 @@ if (!$config_module_enable_ticketing) {
                     <?= settingsSaveBar('edit_mail_smtp_settings') ?>
                 </form>
 
-                <?php // A test of what is saved - Tests was a tab of its own until 26.12.6 ?>
+                <?php // A test of what is saved - Tests was a tab of its own until 26.12.7 ?>
                 <?= settingsSectionStart('send-test', 'Send a test', 'An email from one of the addresses above, through what is saved - save first.') ?>
                     <?php if ($send_ready) { ?>
                     <div class="itflow-settings-field" data-setting="test_email" id="setting-test_email">

@@ -4,7 +4,7 @@
  * ITFlow - Database update to version 4.4.8 (from 4.4.7)
  * Included by admin/database_updates.php - do not access directly
  *
- * Fewer settings: 37 go, each for the value nearly everyone had (CHANGELOG, 26.12.6, Upgrading). Five
+ * Fewer settings: 37 go, each for the value nearly everyone had (CHANGELOG, 26.12.7, Upgrading). Five
  * switches fold into the setting they switched - that setting being filled in is what turns it on - and
  * quotes' From address into billing's:
  *

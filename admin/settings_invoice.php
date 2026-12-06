@@ -8,12 +8,12 @@
  * (cron/nightly_tasks.php), how ticket time and billable expenses are billed,
  * trips and what agents are paid back for driving, and the accounts payments
  * and expenses start with - Rates and terms and Accounts were the Defaults
- * page until 26.12.6. The payment methods they start with are made the
+ * page until 26.12.7. The payment methods they start with are made the
  * default in Admin > Settings > Billing > Payment Methods. Saved by
  * edit_invoice_settings (admin/post/settings_invoice.php). The sections the
  * rest of ITFlow links to keep their anchors - #rates, #accounts, #reminders,
  * #billing-time and #mileage. Late fees, Paid online and Billing notices, and
- * Billing time and Billable expenses, became one section each in 26.12.6.
+ * Billing time and Billable expenses, became one section each in 26.12.7.
  */
 
 require_once "includes/inc_all_admin.php";
@@ -168,7 +168,7 @@ echo settingsPageStart('invoice');
                 </script>
             <?= settingsSectionEnd() ?>
 
-            <?php // Billing time and Billable expenses - one section since 26.12.6; with ticketing off, just the expenses
+            <?php // Billing time and Billable expenses - one section since 26.12.7; with ticketing off, just the expenses
             $time_on = !empty($config_module_enable_ticketing); ?>
             <?= settingsSectionStart('time', $time_on ? 'Time and expenses' : 'Billable expenses', ($time_on ? 'How the time logged on a billable ticket becomes hours on an invoice - in Unbilled Time, a ticket\'s Invoice window and Add Tickets. Each ticket\'s time is rounded once, as a whole, and billed at the client\'s hourly rate, or the one in <a href="#setting=config_default_hourly_rate">Rates and terms</a> when the client has none. ' : '') . 'An expense for a client can be billed on to them - it waits in Unbilled Time and goes on their invoice at what it cost, less any refund, plus a markup. A recurring expense can be billed on each time it records one.', 'billing-time') ?>
                 <div class="row g-3">

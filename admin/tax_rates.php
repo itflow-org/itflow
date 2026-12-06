@@ -2,7 +2,7 @@
 
 /*
  * Admin > Settings > Billing > Taxes - the rates charged on invoice and quote
- * lines, and how new lines get one. A tab of Lists until 26.12.6.
+ * lines, and how new lines get one. A tab of Lists until 26.12.7.
  *
  * A rate is a single percent, or parts (state and county, GST and PST) each
  * charged on the line or on top of the parts before it. Changing the rate of

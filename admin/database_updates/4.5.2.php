@@ -4,7 +4,7 @@
  * ITFlow - Database update to version 4.5.2 (from 4.5.1)
  * Included by admin/database_updates.php - do not access directly
  *
- * The weekly summary is each admin's own (CHANGELOG, 26.12.6, Upgrading) - Account > Preferences, Email me the weekly
+ * The weekly summary is each admin's own (CHANGELOG, 26.12.7, Upgrading) - Account > Preferences, Email me the weekly
  * summary. What the company had goes to the admins it went to, before its columns go:
  *
  *   config_weekly_summary on, config_weekly_summary_to empty

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Settings > Billing > Payment Methods (a tab of Lists until 26.12.6) -
+ * Admin > Settings > Billing > Payment Methods (a tab of Lists until 26.12.7) -
  * how money comes in and goes out: Cash, Check,
  * ACH, the company card. Each row says what it is for (money in, money out
  * or both - the pickers offer only the ones that fit), what it has been used

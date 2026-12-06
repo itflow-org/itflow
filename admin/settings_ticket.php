@@ -5,16 +5,16 @@
  * (cron/ticket_email_parser.php, reading the mailbox in Mail > Receiving),
  * whether clients are emailed about theirs and who the emails about one go to
  * (functions/ticket_mail_thread.php) - the first was in Notifications until
- * 26.12.6 - made
+ * 26.12.7 - made
  * from texts (functions/sms.php, once texting is set up in Text Messaging),
  * who hears about new ones, whether AI triages new tickets (functions/ai_ticket.php),
  * how a ticket is worked - who gets it, whether it bills, when a resolved one
- * closes (Assigning, Billing and Closing until 26.12.6) - and how projects
+ * closes (Assigning, Billing and Closing until 26.12.7) - and how projects
  * are numbered and whether their tickets are kept apart
  * (functions/project_tickets.php). The wording of the emails about a ticket
  * is in Mail > Previews. Saved by edit_ticket_settings
  * (admin/post/settings_ticket.php). Its tabs - Statuses, SLAs and Email Rules
- * - were Admin > Ticket Workflow until 26.12.6 (adminNavGroups()).
+ * - were Admin > Ticket Workflow until 26.12.7 (adminNavGroups()).
  */
 
 require_once "includes/inc_all_admin.php";
@@ -94,7 +94,7 @@ echo settingsPageStart('ticket');
                 <?php } ?>
             <?= settingsSectionEnd() ?>
 
-            <?php // Who gets a ticket nobody has picked up, whether it bills, and when it closes - one section since 26.12.6, three before
+            <?php // Who gets a ticket nobody has picked up, whether it bills, and when it closes - one section since 26.12.7, three before
             $working_assigns = version_compare((string) CURRENT_DATABASE_VERSION, '4.0.9', '>=');
             $working_bills = !empty($config_module_enable_accounting); ?>
             <?= settingsSectionStart('working', 'Working a ticket', implode(' ', array_filter([

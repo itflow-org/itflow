@@ -135,7 +135,7 @@ $pages = settingsPages();
         </div>
     <?php } ?>
 
-    <!-- Every settings page, in the menu's order - one grid (five group headings over six tiles until 26.12.6) -->
+    <!-- Every settings page, in the menu's order - one grid (five group headings over six tiles until 26.12.7) -->
     <div class="itflow-settings-tiles" data-settings-tiles>
             <?php
             $tiles_tabs_shown = [];
