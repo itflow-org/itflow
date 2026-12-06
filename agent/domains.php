@@ -134,6 +134,8 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
 
 ?>
 
+<?= agentNavGroupTabsHtml('domains') ?>
+
 <div class="card">
     <div class="card-header bg-dark py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-globe me-2"></i>Domains</h3>

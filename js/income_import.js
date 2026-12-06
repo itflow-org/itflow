@@ -1,5 +1,5 @@
 /*
- * Import Deposits' review (agent/income_import.php?step=review).
+ * Import Statement's Money in review (agent/statement_import.php?step=review&side=in).
  *
  * Each deposit starts as it was matched: a payment on a client's invoices,
  * other income, or a transfer from another account - the details for what

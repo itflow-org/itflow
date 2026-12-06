@@ -115,9 +115,8 @@ if ($ticket_ids) {
     }
 }
 
-// Its booked tickets in time - weeks starting on the agent's calendar's first day
-$first_day = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_config_calendar_first_day FROM user_settings WHERE user_id = " . intval($session_user_id)))[0] ?? 0) === 1 ? 1 : 0;
-$timeline = projectTimeline($project, $tickets, $first_day);
+// Its booked tickets in time - weeks starting on the company language's first day (calendarFirstDay())
+$timeline = projectTimeline($project, $tickets, calendarFirstDay());
 
 $activity = projectActivity($project_id, 25);
 $team = projectTeam($project_id);

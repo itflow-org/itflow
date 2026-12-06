@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The merchants Import Statement remembers - what a line starting with
+ * The merchants Import Statement remembers for money out - what a line starting with
  * these words was matched to last time: the vendor, category and client,
  * and how often. Forgetting one has the next statement match it afresh.
  */

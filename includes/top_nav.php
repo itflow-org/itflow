@@ -14,8 +14,7 @@
             $across_groups = [
                 '' => [['Contacts', 'contacts.php', 'fa-address-book', true], ['Locations', 'locations.php', 'fa-map-marker-alt', true]],
                 'Infrastructure' => [['Assets', 'assets.php', 'fa-desktop', $across_docs], ['Networks', 'networks.php', 'fa-network-wired', $across_docs], ['Racks', 'racks.php', 'fa-server', $across_docs]],
-                'Web & Security' => [['Credentials', 'credentials.php', 'fa-key', $across_docs && lookupUserPermission('module_credential') >= 1], ['Certificates', 'certificates.php', 'fa-lock', $across_docs],
-                    ['Domains', 'domains.php', 'fa-globe', $across_docs], ['Shared Links', 'shares.php', 'fa-share-alt', $across_docs]],
+                'Web & Security' => [['Credentials', 'credentials.php', 'fa-key', $across_docs && lookupUserPermission('module_credential') >= 1], ['Domains', 'domains.php', 'fa-globe', $across_docs], ['Shared Links', 'shares.php', 'fa-share-alt', $across_docs]],
                 'Documentation' => [['Licenses', 'software.php', 'fa-cube', $across_docs], ['Vendors', 'vendors.php?view=clients', 'fa-building', true], ['Services', 'services.php', 'fa-stream', $across_docs]],
             ];
             $across_here = !empty($nav_across_clients) ? basename($_SERVER['PHP_SELF']) : ''; ?>
@@ -37,7 +36,8 @@
                         <?php }
                         foreach ($across_pages as [$across_label, $across_url, $across_icon]) {
                             $across_file = strtok($across_url, '?'); // its list, or one of its records (assets.php, asset.php)
-                            $across_active = in_array($across_here, [$across_file, preg_replace('/s\.php$/', '.php', $across_file)], true); ?>
+                            $across_active = in_array($across_here, [$across_file, preg_replace('/s\.php$/', '.php', $across_file)], true)
+                                || ($across_file === 'domains.php' && $across_here === 'certificates.php'); // Certificates is a tab of Domains ?>
                             <a class="dropdown-item<?= $across_active ? ' active' : '' ?>" href="/agent/<?= $across_url ?>"<?= $across_active ? ' aria-current="page"' : '' ?>>
                                 <i class="fas fa-fw <?= $across_icon ?> me-2" aria-hidden="true"></i><?= escapeHtml($across_label) ?>
                             </a>

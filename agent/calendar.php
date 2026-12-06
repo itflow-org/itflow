@@ -38,8 +38,7 @@ $can_schedule = calendarCanScheduleTickets();
 $can_add_event = calendarEventCan(['event_client_id' => $page_client_id], 'edit');
 $csrf = $_SESSION['csrf_token'];
 
-$row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_config_calendar_first_day FROM user_settings WHERE user_id = $session_user_id"));
-$first_day = intval($row['user_config_calendar_first_day'] ?? 0);
+$first_day = calendarFirstDay();
 
 $agents = [];
 $sql = mysqli_query($mysqli, "SELECT user_id, user_name, user_avatar FROM users WHERE user_type = 1" . serviceAccountsOutSql() . " AND user_status = 1 AND user_archived_at IS NULL ORDER BY user_name");

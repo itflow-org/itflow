@@ -140,25 +140,14 @@ $num_vendors = $row['num'];
                     <?php } ?>
                     
                     <li class="nav-item">
-                        <a href="certificates.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "certificates.php") { echo "active"; } ?>">
-                            <i class="nav-icon fas fa-lock"></i>
-                            <p>
-                                Certificates
-                                <?php
-                                if ($num_certificates > 0) { ?>
-                                    <span class="right badge rounded-pill text-light"><?= number_format(intval($num_certificates)) ?></span>
-                                <?php } ?>
-                            </p>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="domains.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "domains.php") { echo "active"; } ?>">
+                        <?php // Certificates is a tab of Domains (agentNavGroups()) ?>
+                        <a href="domains.php" class="nav-link <?= agentNavGroupActive('domains') ? 'active' : '' ?>">
                             <i class="nav-icon fas fa-globe"></i>
                             <p>
                                 Domains
                                 <?php
-                                if ($num_domains > 0) { ?>
-                                    <span class="right badge rounded-pill text-light"><?= number_format(intval($num_domains)) ?></span>
+                                if ($num_domains + $num_certificates > 0) { ?>
+                                    <span class="right badge rounded-pill text-light" title="Domains and certificates"><?= number_format(intval($num_domains) + intval($num_certificates)) ?></span>
                                 <?php } ?>
                             </p>
                         </a>

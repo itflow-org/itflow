@@ -201,7 +201,7 @@ function modulePaths() {
         ],
         'accounting' => [
             'agent/quotes.php', 'agent/quote.php', 'agent/invoices.php', 'agent/invoice.php', 'agent/recurring_invoices.php', 'agent/recurring_invoice.php',
-            'agent/income.php', 'agent/income_import.php', 'agent/expenses.php', 'agent/expense_import.php', 'agent/expense_receipt.php', 'agent/recurring_expenses.php',
+            'agent/income.php', 'agent/statement_import.php', 'agent/expenses.php', 'agent/expense_receipt.php', 'agent/recurring_expenses.php',
             'agent/products.php', 'agent/product.php', 'agent/products_count.php', 'agent/products_reprice.php', 'agent/unbilled_time.php',
             'agent/contracts.php', 'agent/contract.php', 'agent/contract_document.php',
             'agent/modals/quote/', 'agent/modals/invoice/', 'agent/modals/recurring_invoice/', 'agent/modals/payment/', 'agent/modals/revenue/', 'agent/modals/income/',
@@ -600,7 +600,7 @@ function settingsFields() {
             'words' => 'theme color colour accent top bar branding'],
         'favicon' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Browser tab icon', 'kind' => 'file', 'words' => 'favicon ico icon tab'],
         'company_locale' => ['page' => 'company', 'section' => 'Language, currency and timezone', 'label' => 'Language', 'kind' => 'select', 'options' => 'locales',
-            'words' => 'locale localization language number date format'],
+            'words' => 'locale localization language number date format week start first day calendar sunday monday'],
         'company_currency' => ['page' => 'company', 'section' => 'Language, currency and timezone', 'label' => 'Currency', 'kind' => 'select', 'options' => 'currencies',
             'words' => 'currency localization money usd eur gbp'],
         'config_timezone' => ['page' => 'company', 'section' => 'Language, currency and timezone', 'label' => 'Timezone', 'words' => 'time zone localization clock utc'],

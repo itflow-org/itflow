@@ -123,7 +123,7 @@ $form_currency = $form_account ? ($form_accounts[$form_account]['account_currenc
                 <?php } ?>
             </select>
         </div>
-        <div class="form-text">Money of theirs that isn't for an invoice - it counts for them in Income by Client and Client Profitability.</div>
+        <div class="form-text">Money of theirs that isn't for an invoice - it counts for them in the Income report's By Client tab and in Client Profitability.</div>
     </div>
 
     <div class="col-md-5">

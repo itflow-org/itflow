@@ -662,7 +662,7 @@ function projectNotifyManager($row, $manager_id) {
  * ticket a bar from its booking's start to its end, on a scale from the
  * project's start (or its first booking) to its due date (or its last one) -
  * by the day up to three weeks, by the week (starting on $first_day, 0 Sunday
- * or 1 Monday) up to twenty, else by the month. An open booking that overlaps
+ * to 6 Saturday - calendarFirstDay()) up to twenty, else by the month. An open booking that overlaps
  * another open one of the same agent's on this project lists it in 'clashes'.
  * Times are on the viewer's clock (functions/user_timezone.php). Open tickets
  * with no booking come back in 'unbooked'. Positions are percentages of the scale.

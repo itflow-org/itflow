@@ -161,7 +161,7 @@ $invoices_url = 'invoices.php?' . ($client_page ? "client_id=$client_id&" : '') 
                 <button type="button" class="btn <?= $can_edit ? 'btn-primary dropdown-toggle-split' : 'btn-light' ?> dropdown-toggle" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if ($can_edit) { ?>
-                        <?php if (moduleOn('bookkeeping')) { ?><a class="dropdown-item" href="income_import.php"><i class="fas fa-fw fa-file-import text-secondary me-2"></i>Import Deposits</a><?php } ?>
+                        <?php if (moduleOn('bookkeeping')) { ?><a class="dropdown-item" href="statement_import.php"><i class="fas fa-fw fa-file-import text-secondary me-2"></i>Import Statement</a><?php } ?>
                     <?php } ?>
                     <a class="dropdown-item ajax-modal" href="#"
                         data-modal-url="<?= buildExportModalUrl('modals/income/income_export.php', ['client_id', 'client', 'category', 'account', 'method', 'show', 'type', 'q'], ['dtf' => $dtf, 'dtt' => $dtt]) ?>">
@@ -169,8 +169,7 @@ $invoices_url = 'invoices.php?' . ($client_page ? "client_id=$client_id&" : '') 
                     </a>
                     <?php if (reportCanOpen('income_summary')) { ?>
                         <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="reports/income_summary.php"><i class="fas fa-fw fa-chart-bar text-secondary me-2"></i>Income Summary</a>
-                        <a class="dropdown-item" href="reports/income_by_client.php<?= $client_page ? "?client_id=$client_id" : '' ?>"><i class="fas fa-fw fa-users text-secondary me-2"></i>Income by Client</a>
+                        <a class="dropdown-item" href="<?= $client_page ? "reports/income_by_client.php?client_id=$client_id" : 'reports/income_summary.php' ?>"><i class="fas fa-fw fa-chart-bar text-secondary me-2"></i>Income Report</a>
                     <?php } ?>
                 </div>
             </div>
@@ -429,7 +428,7 @@ $invoices_url = 'invoices.php?' . ($client_page ? "client_id=$client_id&" : '') 
         'text' => "A payment is added on its invoice. Money in that isn't for an invoice is New Income here.",
         'actions' => $can_edit ? array_values(array_filter([
             ['label' => 'New Income', 'modal' => $add_url, 'size' => 'lg'],
-            moduleOn('bookkeeping') ? ['label' => 'Import Deposits', 'href' => 'income_import.php', 'icon' => 'fa-file-import'] : null,
+            moduleOn('bookkeeping') ? ['label' => 'Import Statement', 'href' => 'statement_import.php', 'icon' => 'fa-file-import'] : null,
         ])) : [],
     ];
     require_once "../includes/filter_footer.php";

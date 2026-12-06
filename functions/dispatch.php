@@ -469,7 +469,7 @@ function dispatchEventMove($event_id, $start, $end, $all_day, $from, $to) {
  * ---------- Workload ----------
  */
 
-/** The week $date is in, from the agent's first day - [from, to] as Y-m-d. */
+/** The week $date is in, from $first_day (0 Sunday to 6 Saturday - calendarFirstDay()) - [from, to] as Y-m-d. */
 function dispatchWeek($first_day, $date = null) {
     $ts = $date ? strtotime($date) : time();
     $offset = (intval(date('w', $ts)) - intval($first_day) + 7) % 7;
@@ -482,7 +482,7 @@ function dispatchWeek($first_day, $date = null) {
  * for each, due dates passed, tickets not booked and gone quiet, and the hours
  * booked today and this week against the working hours in Admin > SLA - with
  * flags (dispatchWorkloadFlags()). $first_day 0 is a week from Sunday, 1 from
- * Monday. [agents => [...], team => averages, week => [from, to]].
+ * Monday, 6 from Saturday. [agents => [...], team => averages, week => [from, to]].
  */
 function dispatchWorkload(array $agent_ids, $first_day = 0) {
     global $mysqli;

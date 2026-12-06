@@ -103,7 +103,8 @@
                     <?php if ($config_module_enable_ticketing == 1) { ?>
                         <li class="nav-header mt-3">SUPPORT</li>
                         <li class="nav-item">
-                            <a href="/agent/tickets.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "tickets.php" || basename($_SERVER["PHP_SELF"]) == "ticket.php") { echo "active"; } ?>">
+                            <?php // Recurring Tickets is a tab of Tickets (agentNavGroups()) ?>
+                            <a href="/agent/tickets.php" class="nav-link <?= agentNavGroupActive('tickets') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-life-ring"></i>
                                 <p>
                                     Tickets
@@ -150,17 +151,6 @@
                             </li>
                         <?php } ?>
                         <li class="nav-item">
-                            <a href="/agent/recurring_tickets.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "recurring_tickets.php") { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-redo-alt"></i>
-                                <p>
-                                    Recurring Tickets
-                                    <?php if ($num_recurring_tickets) { ?>
-                                        <span class="right badge rounded-pill text-light" title="Active Recurring Tickets"><?= number_format(intval($num_recurring_tickets)) ?></span>
-                                    <?php } ?>
-                                </p>
-                            </a>
-                        </li>
-                        <li class="nav-item">
                             <a href="/agent/projects.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "projects.php" || basename($_SERVER["PHP_SELF"]) == "project.php") { echo "active"; } ?>">
                                 <i class="nav-icon fas fa-project-diagram"></i>
                                 <p>
@@ -190,44 +180,13 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="/agent/invoices.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "invoices.php" || basename($_SERVER["PHP_SELF"]) == "invoice.php") { echo "active"; } ?>">
+                        <?php // Recurring Invoices and Unbilled Time are tabs of Invoices (agentNavGroups()) ?>
+                        <a href="/agent/invoices.php" class="nav-link <?= agentNavGroupActive('invoices') ? 'active' : '' ?>">
                             <i class="nav-icon fas fa-file-invoice-dollar"></i>
                             <p>
                                 Invoices
                                 <?php if ($num_open_invoices) { ?>
                                     <span class="right badge rounded-pill text-light" title="Open Invoices"><?= number_format(intval($num_open_invoices)) ?></span>
-                                <?php } ?>
-                            </p>
-                        </a>
-                    </li>
-                    <?php if ($config_module_enable_ticketing == 1 || lookupUserPermission('module_financial') >= 1) { ?>
-                        <li class="nav-item">
-                            <a href="/agent/unbilled_time.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "unbilled_time.php") { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-user-clock"></i>
-                                <p>
-                                    Unbilled Time
-                                    <?php if ($num_unbilled_tickets || $num_unbilled_expenses || $num_unbilled_trips) {
-                                        // "4 billable tickets done, 2 expenses and 1 trip to bill, not invoiced"
-                                        $unbilled_parts = array_values(array_filter([
-                                            "$num_unbilled_tickets billable ticket" . ($num_unbilled_tickets == 1 ? '' : 's') . ' done',
-                                            $num_unbilled_expenses ? "$num_unbilled_expenses expense" . ($num_unbilled_expenses == 1 ? '' : 's') : '',
-                                            $num_unbilled_trips ? "$num_unbilled_trips trip" . ($num_unbilled_trips == 1 ? '' : 's') : '',
-                                        ]));
-                                        $unbilled_last = count($unbilled_parts) > 1 ? array_pop($unbilled_parts) : '';
-                                        $unbilled_title = $unbilled_last === '' ? 'Billable tickets done, not invoiced' : implode(', ', $unbilled_parts) . " and $unbilled_last to bill, not invoiced"; ?>
-                                        <span class="right badge rounded-pill text-light" title="<?= escapeHtml($unbilled_title) ?>"><?= $num_unbilled_tickets + $num_unbilled_expenses + $num_unbilled_trips ?></span>
-                                    <?php } ?>
-                                </p>
-                            </a>
-                        </li>
-                    <?php } ?>
-                    <li class="nav-item">
-                        <a href="/agent/recurring_invoices.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "recurring_invoices.php" || basename($_SERVER["PHP_SELF"]) == "recurring_invoice.php") { echo "active"; } ?>">
-                            <i class="nav-icon fas fa-redo-alt"></i>
-                            <p>
-                                Recurring Invoices
-                                <?php if ($num_recurring_invoices) { ?>
-                                    <span class="right badge rounded-pill text-light" title="Active Recurring Invoices"><?= number_format(intval($num_recurring_invoices)) ?></span>
                                 <?php } ?>
                             </p>
                         </a>
@@ -284,7 +243,7 @@
                         </li>
                         <?php // Recurring expenses are a tab of Expenses ?>
                         <li class="nav-item">
-                            <a href="/agent/expenses.php" class="nav-link <?php if (in_array(basename($_SERVER["PHP_SELF"]), ["expenses.php", "recurring_expenses.php", "expense_import.php"], true)) { echo "active"; } ?>">
+                            <a href="/agent/expenses.php" class="nav-link <?php if (in_array(basename($_SERVER["PHP_SELF"]), ["expenses.php", "recurring_expenses.php"], true)) { echo "active"; } ?>">
                                 <i class="nav-icon fas fa-shopping-cart"></i>
                                 <p>Expenses</p>
                             </a>
@@ -299,19 +258,12 @@
                             </a>
                         </li>
                     <?php } ?>
-                    <?php // Accounts and Transactions - with Bookkeeping on (Admin > Settings > Modules)
+                    <?php // Accounts, with Transactions as its tab (agentNavGroups()) - with Bookkeeping on (Admin > Settings > Modules)
                     if (lookupUserPermission("module_financial") >= 1 && moduleOn('bookkeeping')) { ?>
                         <li class="nav-item">
-                            <a href="/agent/accounts.php" class="nav-link <?php if (in_array(basename($_SERVER["PHP_SELF"]), ["accounts.php", "reconcile.php"], true)) { echo "active"; } ?>">
+                            <a href="/agent/accounts.php" class="nav-link <?= agentNavGroupActive('accounts') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-piggy-bank"></i>
                                 <p>Accounts</p>
-                            </a>
-                        </li>
-                        <?php // Transfers are a tab of Transactions ?>
-                        <li class="nav-item">
-                            <a href="/agent/transactions.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "transactions.php") { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-list-alt"></i>
-                                <p>Transactions</p>
                             </a>
                         </li>
                     <?php } ?>

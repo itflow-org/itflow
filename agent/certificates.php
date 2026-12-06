@@ -129,6 +129,8 @@ $export_extra = [
 
 ?>
 
+<?= agentNavGroupTabsHtml('domains') ?>
+
 <div class="card">
     <div class="card-header bg-dark py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-lock me-2"></i>Certificates</h3>

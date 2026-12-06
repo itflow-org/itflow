@@ -43,8 +43,13 @@ $group_tones = ['finance' => 'success', 'billing' => 'primary', 'service' => 'in
         <section class="mb-4" data-report-group>
             <h2 class="itflow-report-group-title mb-2"><?= escapeHtml($group['label']) ?></h2>
             <div class="row g-3">
-                <?php foreach ($group['reports'] as $key => $report) { ?>
-                    <div class="col-md-6 col-xl-4" data-report-card data-report-text="<?= escapeHtml(strtolower($report['title'] . ' ' . $report['description'] . ' ' . $group['label'])) ?>">
+                <?php foreach ($group['reports'] as $key => $report) {
+                    // Found by its tabs' names too - "aging" finds Ticket Overview
+                    $find_text = $report['title'] . ' ' . $report['description'] . ' ' . $group['label'];
+                    foreach (reportTabsFor($report) as $tab) {
+                        $find_text .= ' ' . $tab['title'] . ' ' . $tab['description'];
+                    } ?>
+                    <div class="col-md-6 col-xl-4" data-report-card data-report-text="<?= escapeHtml(strtolower($find_text)) ?>">
                         <a class="card h-100 mb-0 itflow-report-card text-decoration-none" href="<?= $key ?>.php">
                             <div class="card-body d-flex gap-3">
                                 <span class="itflow-report-card-icon bg-<?= $tone ?>-subtle text-<?= $tone ?>-emphasis"><i class="fas fa-fw <?= escapeHtml($report['icon']) ?>"></i></span>

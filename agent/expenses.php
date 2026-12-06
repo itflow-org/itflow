@@ -159,7 +159,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if ($can_edit) { ?>
-                        <?php if (moduleOn('bookkeeping')) { ?><a class="dropdown-item" href="expense_import.php"><i class="fas fa-fw fa-file-import text-secondary me-2"></i>Import Statement</a><?php } ?>
+                        <?php if (moduleOn('bookkeeping')) { ?><a class="dropdown-item" href="statement_import.php"><i class="fas fa-fw fa-file-import text-secondary me-2"></i>Import Statement</a><?php } ?>
                         <div class="dropdown-divider"></div>
                     <?php } ?>
                     <a class="dropdown-item ajax-modal" href="#"
@@ -460,8 +460,8 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
         'text' => 'What the business spends - enter them as they come, or bring in a bank or card statement.',
         'actions' => $can_edit ? array_values(array_filter([
             ['label' => 'New Expense', 'modal' => 'modals/expense/expense_add.php' . ($vendor_filter ? "?vendor_id=$vendor_filter" : ''), 'size' => 'lg'],
-            ['label' => 'Import Statement', 'href' => 'expense_import.php', 'icon' => 'fa-file-import'],
-        ], function ($action) { return moduleOn('bookkeeping') || ($action['href'] ?? '') !== 'expense_import.php'; })) : [],
+            ['label' => 'Import Statement', 'href' => 'statement_import.php', 'icon' => 'fa-file-import'],
+        ], function ($action) { return moduleOn('bookkeeping') || ($action['href'] ?? '') !== 'statement_import.php'; })) : [],
     ];
     require_once "../includes/filter_footer.php";
     ?>

@@ -114,15 +114,11 @@ if (isset($_POST['edit_your_user_preferences'])) {
 
     validateCSRFToken();
 
-    $calendar_first_day = intval($_POST['calendar_first_day'] ?? 0) === 1 ? 1 : 0;
     $dark_mode = intval($_POST['dark_mode'] ?? 0) === 1 ? 1 : 0;
-    $per_page = intval($_POST['records_per_page'] ?? 10);
-    if (!in_array($per_page, [5, 10, 20, 50, 100, 500], true)) {
-        $per_page = 10;
-    }
 
-    mysqli_query($mysqli, "INSERT INTO user_settings SET user_id = $session_user_id, user_config_calendar_first_day = $calendar_first_day, user_config_theme_dark = $dark_mode, user_config_records_per_page = $per_page
-        ON DUPLICATE KEY UPDATE user_config_calendar_first_day = $calendar_first_day, user_config_theme_dark = $dark_mode, user_config_records_per_page = $per_page");
+    // Rows on a list is set from the bottom of any list (post/misc.php), the day weeks start on by the company's language (calendarFirstDay())
+    mysqli_query($mysqli, "INSERT INTO user_settings SET user_id = $session_user_id, user_config_theme_dark = $dark_mode
+        ON DUPLICATE KEY UPDATE user_config_theme_dark = $dark_mode");
     if (compactRowsReady()) {
         $compact_rows = intval($_POST['compact_rows'] ?? 0) === 1 ? 1 : 0;
         mysqli_query($mysqli, "UPDATE user_settings SET user_config_compact_rows = $compact_rows WHERE user_id = $session_user_id");

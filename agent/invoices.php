@@ -158,6 +158,8 @@ $stat_money = function ($amount) use ($session_company_currency) {
 
 ?>
 
+<?= agentNavGroupTabsHtml('invoices') ?>
+
 <!-- The money -->
 <div class="row g-3 mb-3">
     <div class="col-sm-6 col-xl-3">

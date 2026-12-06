@@ -1,7 +1,9 @@
 <?php
 
 /*
- * ITFlow - importing a card or bank statement as expenses.
+ * ITFlow - Import Statement (agent/statement_import.php): reading a card or
+ * bank statement, and its money out as expenses - functions/income_import.php
+ * does its money in.
  *
  * A statement exported as CSV is read (any delimiter, a header row found
  * among the first lines or none), its columns are guessed - the date, the

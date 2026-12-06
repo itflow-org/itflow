@@ -1,5 +1,5 @@
 /*
- * Import Statement's review (agent/expense_import.php?step=review).
+ * Import Statement's Money out review (agent/statement_import.php?step=review&side=out).
  *
  * Each line's vendor, category and client start as they were matched. A
  * vendor picked for a line fills in its category (the vendor's last one)

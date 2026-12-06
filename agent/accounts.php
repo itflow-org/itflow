@@ -52,6 +52,8 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
 
 ?>
 
+<?= agentNavGroupTabsHtml('accounts') ?>
+
 <!-- What the accounts hold -->
 <div class="row g-3 mb-3">
     <div class="col-sm-6 col-xl-3">
@@ -109,11 +111,9 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
                     <?php if ($can_edit) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/transfer/transfer_add.php"><i class="fas fa-fw fa-exchange-alt text-secondary me-2"></i>New Transfer</a>
                         <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="expense_import.php"><i class="fas fa-fw fa-file-import text-secondary me-2"></i>Import Statement - Expenses</a>
-                        <a class="dropdown-item" href="income_import.php"><i class="fas fa-fw fa-file-import text-secondary me-2"></i>Import Deposits - Income</a>
+                        <a class="dropdown-item" href="statement_import.php"><i class="fas fa-fw fa-file-import text-secondary me-2"></i>Import Statement</a>
                         <div class="dropdown-divider"></div>
                     <?php } ?>
-                    <a class="dropdown-item" href="transactions.php"><i class="fas fa-fw fa-list-alt text-secondary me-2"></i>Every Account's Transactions</a>
                     <a class="dropdown-item" href="transactions.php?show=transfers"><i class="fas fa-fw fa-exchange-alt text-secondary me-2"></i>Transfers</a>
                 </div>
             </div>

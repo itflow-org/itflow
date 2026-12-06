@@ -1862,7 +1862,7 @@ if (isset($_GET['ticket_timer_search'])) {
 if (isset($_GET['my_time_logged'])) {
     header('Content-Type: application/json');
 
-    $first_day = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_config_calendar_first_day FROM user_settings WHERE user_id = " . intval($session_user_id)))[0] ?? 0) === 1 ? 1 : 0;
+    $first_day = calendarFirstDay();
     $today = date('Y-m-d');
     $week_start = date('Y-m-d', strtotime($today . ' -' . ((intval(date('w')) - $first_day + 7) % 7) . ' days'));
     $day_sql = function_exists('ticketWorkTimesReady') && ticketWorkTimesReady() ? 'DATE(COALESCE(ticket_reply_work_start, ticket_reply_created_at))' : 'DATE(ticket_reply_created_at)';
@@ -3383,8 +3383,8 @@ if (isset($_POST['calendar_move'])) {
  * Dispatch (functions/dispatch.php, agent/js/dispatch.js) - JSON:
  *   GET  ?dispatch_queue=unassigned|unbooked|left_behind [&client_id &priority &q]  the queue and each tab's count
  *   GET  ?dispatch_items=1&from=Y-m-d&to=Y-m-d&agents=1,2   the board's bookings, events and holidays
- *   GET  ?dispatch_workload=1&agents=1,2&first_day=0|1      each agent's open tickets, SLAs and booked hours
- *   GET  ?dispatch_week=1&agents=1,2&first_day=0|1          this week's tickets in and closed, SLAs, each agent's share
+ *   GET  ?dispatch_workload=1&agents=1,2&first_day=0-6      each agent's open tickets, SLAs and booked hours
+ *   GET  ?dispatch_week=1&agents=1,2&first_day=0-6          this week's tickets in and closed, SLAs, each agent's share
  *   POST dispatch_book=1 ticket_id agent_id start minutes onsite tell_client   give it to the agent and book it
  *   POST dispatch_unbook=1 ticket_id                        take its booking off
  *   POST dispatch_assign=1 ticket_id agent_id               give it to the agent, not booked
@@ -3426,11 +3426,11 @@ if (isset($_GET['dispatch_queue']) || isset($_GET['dispatch_items']) || isset($_
         exit;
     }
     if (isset($_GET['dispatch_workload'])) {
-        echo json_encode(dispatchWorkload($agent_list($_GET['agents'] ?? ''), intval($_GET['first_day'] ?? 0) === 1 ? 1 : 0));
+        echo json_encode(dispatchWorkload($agent_list($_GET['agents'] ?? ''), max(0, min(6, intval($_GET['first_day'] ?? 0)))));
         exit;
     }
     if (isset($_GET['dispatch_week'])) {
-        echo json_encode(dispatchWeekStats($agent_list($_GET['agents'] ?? ''), intval($_GET['first_day'] ?? 0) === 1 ? 1 : 0));
+        echo json_encode(dispatchWeekStats($agent_list($_GET['agents'] ?? ''), max(0, min(6, intval($_GET['first_day'] ?? 0)))));
         exit;
     }
     if (isset($_GET['dispatch_contact_tickets'])) {

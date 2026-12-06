@@ -296,6 +296,8 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
 
 ?>
 
+<?= agentNavGroupTabsHtml('tickets') ?>
+
 <?php if ($unprocessed_waiting && $can_edit) { ?>
     <div class="alert alert-warning d-flex align-items-center gap-2 py-2 small" data-unprocessed-banner>
         <i class="fas fa-fw fa-envelope-open-text"></i>
@@ -316,9 +318,6 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                 <?php } ?>
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
                 <div class="dropdown-menu dropdown-menu-end">
-                    <a class="dropdown-item" href="recurring_tickets.php<?= $client_url ? '?' . rtrim($client_url, '&') : '' ?>">
-                        <i class="fas fa-fw fa-redo-alt me-2"></i>Recurring Tickets
-                    </a>
                     <?php if (!$client_url && mailUnprocessedReady()) { ?>
                         <a class="dropdown-item d-flex align-items-center" href="email_unprocessed.php" data-unprocessed-link>
                             <i class="fas fa-fw fa-envelope-open-text me-2"></i>Unprocessed Email

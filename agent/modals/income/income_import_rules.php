@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The payers Import Deposits remembers - what a deposit starting with these
+ * The payers Import Statement remembers for money in - what a deposit starting with these
  * words was last time: a payment from a client, other income in a category
  * and from a client, or a transfer from one of our accounts, and how often.
  * Forgetting one has the next statement match it afresh.
