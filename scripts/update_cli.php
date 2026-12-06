@@ -168,6 +168,22 @@ if ($app_updated && PHP_BINARY !== '' && function_exists('passthru')) {
     exit($db_return_var);
 }
 
+/*
+ * The files moved but no new process could be started - PHP_BINARY empty or passthru disabled.
+ * Running the database phase here anyway is the "Call to undefined function" above, with an
+ * update applied and its version never recorded, so stop with the one step that finishes the
+ * job: run this again. That run finds the application up to date and starts on the new code.
+ */
+if ($app_updated) {
+    fwrite(STDERR, "The application was updated, but this process could not start a new one for the database update.\n");
+    fwrite(STDERR, "Run php update_cli.php again to apply the database update - it will start on the updated code.\n");
+    exit(1);
+}
+
+// This process is running the code on disk - it updated nothing, or it is the process started
+// for the database phase. admin/database_updates.php refuses a caller that doesn't say so
+define("DATABASE_UPDATE_CODE_CURRENT", true);
+
 require_once "../includes/database_version.php";
 
 $latest_db_version = LATEST_DATABASE_VERSION;

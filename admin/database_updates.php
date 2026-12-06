@@ -24,6 +24,50 @@ if (!defined("LATEST_DATABASE_VERSION") || !defined("CURRENT_DATABASE_VERSION") 
     exit();
 }
 
+/*
+ * Only a process running the code on disk may apply these. The caller says so by defining
+ * DATABASE_UPDATE_CODE_CURRENT - scripts/update_cli.php does when it updated nothing, or is the
+ * process it started for the database phase after updating the files.
+ *
+ * The update script from before 26.08 never did. Given --update and --update_db together it ran
+ * git pull, then required this file off the new tree with its own functions.php still loaded:
+ * the first update went in, the version bump after it died with "Call to undefined function
+ * escapeSql()", and the database was left with that update applied and not recorded. On a
+ * 26.05 to 26.07.1 install that is 2.4.5, after which every run stopped at "Can't DROP COLUMN
+ * payment_provider_expense_percentage_fee". Its git pull has just replaced this file, so it is
+ * this file that has to catch it.
+ *
+ * From the command line the database phase goes to a new process of the update script on disk,
+ * which loads the new code from the start - the old script's combined run then finishes the
+ * update as it was asked to. Its output and exit status are this process's. The environment
+ * marker is what that script's own hand-over uses: it runs the database phase only, and a
+ * process that has it and still reaches here is refused rather than started again. Anything else
+ * - a web request, no way to start a process - is refused with the database untouched.
+ */
+if (!defined('DATABASE_UPDATE_CODE_CURRENT')) {
+
+    $database_updates_cli = php_sapi_name() === 'cli';
+    $database_updates_script = realpath(__DIR__ . '/../scripts/update_cli.php');
+
+    if ($database_updates_cli && getenv('ITFLOW_UPDATE_PHASE') !== 'database' && $database_updates_script !== false && PHP_BINARY !== '' && function_exists('passthru')) {
+        echo "This update was started by an update script that still has the code from before the update loaded.\n";
+        echo "Running the database update in a new process against the updated code\n";
+        putenv("ITFLOW_UPDATE_PHASE=database");
+        passthru(escapeshellarg(PHP_BINARY) . " " . escapeshellarg($database_updates_script), $database_updates_status);
+        exit($database_updates_status);
+    }
+
+    $database_updates_refused = "The database update was not started: this process has the code from before the update loaded. Nothing was changed - run php scripts/update_cli.php to apply it.";
+
+    if ($database_updates_cli) {
+        fwrite(STDERR, "Error: $database_updates_refused\n");
+        exit(1);
+    }
+
+    error_log("ITFlow database update: $database_updates_refused");
+    exit($database_updates_refused);
+}
+
 // Migration files include-guard against this constant
 define("FROM_DB_UPDATER", true);
 
@@ -103,8 +147,9 @@ foreach ($database_update_files as $version => $file) {
         break;
     }
 
-    // Migration succeeded - bump the database version
-    mysqli_query($mysqli, "UPDATE `settings` SET `config_current_database_version` = '" . escapeSql($version) . "'");
+    // Migration succeeded - bump the database version. $version is digits and dots (the file
+    // name match above), so it goes in as it is: this file leans on nothing in functions.php
+    mysqli_query($mysqli, "UPDATE `settings` SET `config_current_database_version` = '$version'");
     $database_current_version = $version;
     $database_updates_applied[] = $version;
 }
