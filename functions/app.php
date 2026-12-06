@@ -563,7 +563,7 @@ function settingsColumnExists($mysqli, string $column): bool
 /*
  * A switch the 4.4.8 update folds into the setting it switched (admin/database_updates/4.4.8.php) - its saved value
  * while that update is still to run, so newer files keep to it until then, or null once the update has run. The
- * update clears what a switch that was off left behind - a late fee percent, the reminder days, the login key - so
+ * update clears what a switch that was off left behind - a late fee percent, the reminder days, the syslog server - so
  * from then on that setting being filled in is what turns it on.
  */
 function settingsFolded(string $column)

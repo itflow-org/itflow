@@ -13,7 +13,7 @@ $sql_settings = mysqli_query($mysqli, "SELECT config_client_portal_enable, confi
     config_invoice_paid_notification_email, config_invoice_prefix, config_invoice_show_tax_id,
     config_tax_default_id, config_tax_time, config_tax_trips, config_tax_expenses, config_tax_discount_before,
     config_internal_client_id,
-    config_log_retention, config_login_key_secret,
+    config_log_retention,
     config_login_message, config_login_remember_me_expire, config_mail_from_email,
     config_mail_from_name, config_mail_oauth_access_token,
     config_mail_oauth_access_token_expires_at, config_mail_oauth_client_id,
@@ -153,9 +153,6 @@ $config_internal_client_id = intval($row['config_internal_client_id']);
 
 // Login
 $config_login_message = $row['config_login_message'];
-$config_login_key_secret = $row['config_login_key_secret'];
-// The login key is needed whenever there is one (loginKeyRequired())
-$config_login_key_required = loginKeyRequired($config_login_key_secret) ? 1 : 0;
 $config_login_remember_me_expire = intval($row['config_login_remember_me_expire']);
 $config_log_retention = intval($row['config_log_retention']);
 

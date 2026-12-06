@@ -98,18 +98,8 @@ $config_client_portal_enable     = intval($row['config_client_portal_enable']);
 $config_login_remember_me_expire = intval($row['config_login_remember_me_expire']);
 $config_whitelabel_enabled       = intval($row['config_whitelabel_enabled']);
 
-$config_login_key_secret   = $row['config_login_key_secret'];
-$config_login_key_required = loginKeyRequired($config_login_key_secret);
-
-// Signing in through an identity provider - Microsoft 365, Google, Nextcloud (functions/identity_provider.php, login_provider.php).
-// Without the login key the page is the contacts', so only theirs show - the agents' sign-in stays out of sight
+// Signing in through an identity provider - Microsoft 365, Google, Nextcloud (functions/identity_provider.php, login_provider.php)
 $login_providers = identityProviderButtons();
-$login_key_ok = !$config_login_key_required || hash_equals((string) $config_login_key_secret, is_string($_GET['key'] ?? null) ? $_GET['key'] : '');
-if (!$login_key_ok) {
-    $login_providers = array_values(array_filter($login_providers, function ($login_provider) {
-        return identityProviderFor($login_provider, 2);
-    }));
-}
 
 // Signing in with a passkey (functions/passkey.php, login_passkey.php) - once the database has them
 $config_login_passkeys = passkeysOn() ? 1 : 0;
@@ -191,11 +181,11 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
     $via_imap_types = [];
     // A provider on the address's domain that is required, so its password isn't looked at here; whether
     // its mail server has had too many wrong passwords for it to be asked again for now; and whether a
-    // password was checked at all. The kinds of account this page can sign in - without the login key, contacts
+    // password was checked at all. The kinds of account this page signs in - agents and contacts
     $required_provider = null;
     $mail_locked = false;
     $password_checked = false;
-    $login_types = $login_key_ok ? [1, 2] : [2];
+    $login_types = [1, 2];
 
     // -----------------------------------
     // STEP 2: ROLE CHOICE (no email/pass)
@@ -547,12 +537,6 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                 // AGENT FLOW
                 // =========================
                 if ($selectedType === 1) {
-
-                    if ($config_login_key_required) {
-                        if (!isset($_GET['key']) || $_GET['key'] !== $config_login_key_secret) {
-                            redirect();
-                        }
-                    }
 
                     $user_name                  = escapeSql($selectedRow['user_name']);
                     $token                      = escapeSql($selectedRow['user_token']);
@@ -1046,7 +1030,7 @@ $show_login_form = (!$show_role_choice && !$show_mfa_form);
                     <!-- STEP 1: Email + Password -->
                     <div class="input-group mb-3">
                         <input type="email" class="form-control"
-                            placeholder="<?php if ($config_login_key_required) { if (!isset($_GET['key']) || $_GET['key'] !== $config_login_key_secret) { echo "Client "; } } echo "Email"; ?>"
+                            placeholder="Email"
                             name="email"
                             value="<?= htmlspecialchars($email ?? '', ENT_QUOTES) ?>"
                             <?= $config_login_passkeys === 1 ? 'autocomplete="username webauthn"' : 'autocomplete="username"' ?>

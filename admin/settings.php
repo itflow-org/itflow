@@ -52,7 +52,7 @@ $summaries = [
     'mail' => 'Sending ' . ($config_smtp_provider ? 'on' : '<span class="text-danger-emphasis">off</span>') . ' · receiving ' . $on_off($config_imap_provider)
         . (mailQueueSummary()['failed_week'] ? ' · <span class="text-danger-emphasis">' . mailQueueSummary()['failed_week'] . ' failed this week</span>' : ''),
     'notification' => 'Ticket emails to clients ' . $on_off($config_ticket_client_general_notifications),
-    'security' => 'Login key ' . $on_off($config_login_key_required) . ' · devices remembered ' . $days($config_login_remember_me_expire),
+    'security' => 'Devices remembered ' . $days($config_login_remember_me_expire),
     'client_portal' => 'Two-step sign-in ' . ($config_client_portal_require_mfa ? 'required' : 'optional'),
     'module' => $modules_on ? escapeHtml(implode(', ', $modules_on)) : 'None in use',
     'telemetry' => $config_telemetry ? 'Nightly report on' : 'Off',

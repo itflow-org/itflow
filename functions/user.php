@@ -587,23 +587,10 @@ function userHandOverWork($user_id, $to_user_id, $why) {
 
 /* ------------------------------------------------------------ Emails to an agent about their account */
 
-/*
- * Whether agents need the login key in the sign-in page's address - whenever one is set (Admin > Settings > Security),
- * $secret as saved, or read. Until 4.4.8 a switch turned it on (config_login_key_required) - kept to until that update runs.
- */
-function loginKeyRequired($secret = null): bool {
-    global $mysqli;
-    if ($secret === null) {
-        $secret = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_login_key_secret FROM settings WHERE company_id = 1"))[0] ?? '');
-    }
-    return trim((string) $secret) !== '' && !settingsFoldedOff('config_login_key_required');
-}
-
-/** Where an agent signs in - with the login key when one is required. */
+/** Where an agent signs in. */
 function userSignInUrl() {
-    global $mysqli, $config_base_url;
-    $secret = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_login_key_secret FROM settings WHERE company_id = 1"))[0] ?? '');
-    return "https://$config_base_url/login.php" . (loginKeyRequired($secret) ? '?key=' . rawurlencode($secret) : '');
+    global $config_base_url;
+    return "https://$config_base_url/login.php";
 }
 
 /** The app's name for these emails - Admin > Settings, ITFlow by default. */

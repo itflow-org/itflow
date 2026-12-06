@@ -1,10 +1,9 @@
 <?php
 
 /*
- * Admin > Settings > Security - the sign-in page (its message, and a login
- * key agents need in its address), how long two-step sign-in remembers a
- * device, whether the API takes a key in the address, and shared links. Saved by
- * edit_security_settings (admin/post/settings_security.php).
+ * Admin > Settings > Security - the sign-in page's message, how long two-step
+ * sign-in remembers a device, whether the API takes a key in the address, and
+ * shared links. Saved by edit_security_settings (admin/post/settings_security.php).
  */
 
 require_once "includes/inc_all_admin.php";
@@ -14,9 +13,6 @@ $config_api_key_in_address = apiKeyInAddressAccepted() ? 1 : 0;
 // Passkeys, once the database has them (functions/passkey.php)
 $passkeys_ready = passkeysReady();
 $passkey_address = passkeyRp()['address'];
-
-$login_url = rtrim('https://' . preg_replace('#^https?://#', '', (string) $config_base_url), '/') . '/login.php?key=';
-$login_key_shown = (string) settingsValue('config_login_key_secret', $config_login_key_secret);
 
 echo settingsPageStart('security');
 
@@ -28,13 +24,9 @@ echo settingsPageStart('security');
     <div class="card itflow-settings-card">
         <div class="card-body">
 
-            <?= settingsSectionStart('sign-in', 'The sign-in page', 'Agents and client contacts sign in on the same page. A login key keeps the agents\' way in out of sight - without the key in its address, the page is for client contacts only.') ?>
+            <?= settingsSectionStart('sign-in', 'The sign-in page', 'Agents and client contacts sign in on the same page.') ?>
                 <?= settingsTextarea('config_login_message', $config_login_message, ['rows' => 3, 'maxlength' => 65000, 'placeholder' => 'Authorized users only',
                     'help' => 'Shown above the sign-in form - plain text, each new line kept.']) ?>
-                <?= settingsInput('config_login_key_secret', $config_login_key_secret, ['icon' => 'fa-key', 'maxlength' => 99, 'pattern' => '\w{3,99}',
-                    'title' => '3 to 99 letters, numbers and underscores', 'placeholder' => 'None', 'autocomplete' => 'off', 'label' => 'Login key',
-                    'help' => '3 to 99 letters, numbers and underscores - easy for your agents to remember. Set, agents sign in only from the address with the key in it. Empty, there is no key.']) ?>
-                <div class="itflow-settings-note mt-2 text-break" data-login-url<?= $login_key_shown === '' ? ' hidden' : '' ?>>Agents sign in at <span class="font-monospace"><?= escapeHtml($login_url) ?><span data-login-url-key><?= escapeHtml($login_key_shown) ?></span></span></div>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSectionStart('two-step', 'Two-step sign-in', 'An agent giving their code can have the browser remembered, and isn\'t asked for one in it again until this runs out.'
@@ -65,23 +57,6 @@ echo settingsPageStart('security');
         </div>
     </div>
 </form>
-
-<script>
-(function () {
-    // The address agents sign in at, as the key is typed
-    var input = document.querySelector('[name="config_login_key_secret"]');
-    var out = document.querySelector('[data-login-url-key]');
-    if (!input || !out) {
-        return;
-    }
-    function draw() {
-        out.textContent = input.value;
-        out.closest('[data-login-url]').hidden = input.value.trim() === '';
-    }
-    input.addEventListener('input', draw);
-    input.form.addEventListener('settings:reset', draw);
-})();
-</script>
 
 <?php
 require_once "../includes/footer.php";

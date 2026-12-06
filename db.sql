@@ -4270,7 +4270,6 @@ CREATE TABLE `settings` (
   `config_getting_started_skipped` varchar(255) NOT NULL DEFAULT '',
   `config_getting_started_opened_at` datetime DEFAULT NULL,
   `config_login_message` text DEFAULT NULL,
-  `config_login_key_secret` varchar(255) DEFAULT NULL,
   `config_login_remember_me_expire` int(11) NOT NULL DEFAULT 3,
   `config_log_retention` int(11) NOT NULL DEFAULT 90,
   `config_module_enable_ticketing` tinyint(1) NOT NULL DEFAULT 1,
