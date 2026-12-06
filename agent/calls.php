@@ -113,6 +113,8 @@ $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
 
 ?>
 
+<?= agentNavGroupTabsHtml('phone') ?>
+
 <div class="card">
     <div class="card-header py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-phone-volume me-2"></i>Calls

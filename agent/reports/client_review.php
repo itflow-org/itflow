@@ -269,7 +269,7 @@ if ($client) {
     }
     if ($credentials && intval($credentials['stale'])) {
         $advice[] = ['info', 'fa-key', '<strong>' . $plural(intval($credentials['stale']), 'password has', 'passwords have') . ' not changed in over a year.</strong>',
-            '/agent/reports/credential_rotation.php?client_id=' . $client_id . '&days=365'];
+            '/agent/credentials.php?client_id=' . $client_id . '&show=due&sort=credential_password_changed_at&order=ASC'];
     }
     if ($coverage && $coverage['missing']) {
         $checks = reportCoverageChecks();

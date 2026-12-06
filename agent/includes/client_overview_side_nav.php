@@ -84,7 +84,8 @@ $num_vendors = $row['num'];
                     <li class="nav-header mt-3">INFRASTRUCTURE</li>
 
                     <li class="nav-item">
-                        <a href="assets.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "assets.php") { echo "active"; } ?>">
+                        <?php // Racks is a tab of Assets (agentNavGroups()) ?>
+                        <a href="assets.php" class="nav-link <?= agentNavGroupActive('assets', false) ? 'active' : '' ?>">
                             <i class="nav-icon fas fa-desktop"></i>
                             <p>
                                 Assets
@@ -104,19 +105,6 @@ $num_vendors = $row['num'];
                                 <?php
                                 if ($num_networks > 0) { ?>
                                     <span class="right badge rounded-pill text-light"><?= number_format(intval($num_networks)) ?></span>
-                                <?php } ?>
-                            </p>
-                        </a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a href="racks.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "racks.php") { echo "active"; } ?>">
-                            <i class="nav-icon fas fa-server"></i>
-                            <p>
-                                Racks
-                                <?php
-                                if ($num_racks > 0) { ?>
-                                    <span class="right badge rounded-pill text-light"><?= number_format(intval($num_racks)) ?></span>
                                 <?php } ?>
                             </p>
                         </a>

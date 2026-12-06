@@ -32,6 +32,9 @@ $upcoming = clientOverviewUpcoming($client_id, $access);
 $asset_summary = $access['docs'] ? clientOverviewAssets($client_id) : null;
 $rmm_summary = $access['docs'] ? rmmClientSummary($client_id) : null;
 $shared_items = $access['docs'] ? clientOverviewSharedItems($client_id) : [];
+// Shared Links opens from that card (no longer the client menu) - so it shows, if empty, once the client has had any
+$shares_any = !$shared_items && $access['docs'] && mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM shared_items WHERE item_client_id = " . intval($client_id)
+    . " AND item_type IN (" . shareVisibleTypesSql() . ") LIMIT 1"));
 $activity = clientOverviewActivity($client_id);
 $money = $access['financial'] ? clientOverviewMoney($client_id, $balance, $recurring_monthly) : null;
 $open_invoices = $access['sales'] ? clientOverviewOpenInvoices($client_id) : null;
@@ -500,13 +503,16 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
             </div>
         <?php } ?>
 
-        <?php if ($shared_items) { ?>
+        <?php if ($shared_items || $shares_any) { ?>
             <div class="col-md-6 col-xl-4">
                 <div class="card h-100 mb-0">
                     <div class="card-header d-flex align-items-center">
                         <h3 class="card-title mb-0 me-auto">Shared links</h3>
                         <a class="small" href="shares.php?client_id=<?= $client_id ?>">All shared links</a>
                     </div>
+                    <?php if (!$shared_items) { ?>
+                        <div class="card-body small text-body-secondary">No links open now.</div>
+                    <?php } ?>
                     <div class="list-group list-group-flush">
                         <?php foreach ($shared_items as $item) {
                             $item_related_id = intval($item['item_related_id']);

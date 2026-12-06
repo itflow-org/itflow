@@ -110,6 +110,8 @@ $invoices_url = 'invoices.php?' . ($client_page ? "client_id=$client_id&" : '') 
 
 ?>
 
+<?= agentNavGroupTabsHtml('invoices') ?>
+
 <!-- The money in -->
 <div class="row g-3 mb-3">
     <div class="col-sm-6 col-xl-3">

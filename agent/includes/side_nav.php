@@ -122,29 +122,22 @@
                                 </a>
                             </li>
                         <?php } ?>
-                        <?php if (smsProvider()) { ?>
+                        <?php // Calls, with Texts as its tab - or Texts alone - once a phone system or texting is set up (agentNavGroups())
+                        $nav_phone = agentNavGroupEntry('phone', false);
+                        if ($nav_phone) {
+                            $nav_calls_missed = $nav_phone['file'] === 'calls.php' ? intval(phoneMissedToday()) : 0;
+                            $nav_texts_waiting = smsProvider() ? intval(smsInboxWaiting()) : 0;
+                            $nav_phone_title = implode(', ', array_filter([
+                                $nav_calls_missed ? $nav_calls_missed . ' missed today and not on a ticket' : '',
+                                $nav_texts_waiting ? $nav_texts_waiting . ' text' . ($nav_texts_waiting === 1 ? '' : 's') . ' waiting for someone' : '',
+                            ])); ?>
                             <li class="nav-item">
-                                <a href="/agent/texts.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "texts.php") { echo "active"; } ?>">
-                                    <i class="nav-icon fas fa-sms"></i>
+                                <a href="/agent/<?= $nav_phone['file'] ?>" class="nav-link <?= agentNavGroupActive('phone', false) ? 'active' : '' ?>">
+                                    <i class="nav-icon fas <?= $nav_phone['icon'] ?>"></i>
                                     <p>
-                                        Texts
-                                        <?php $nav_texts_waiting = smsInboxWaiting(); ?>
-                                        <?php if ($nav_texts_waiting) { ?>
-                                            <span class="right badge rounded-pill text-bg-warning" title="Texts waiting for someone - unmatched, and codes just in" data-nav-texts-waiting><?= number_format(intval($nav_texts_waiting)) ?></span>
-                                        <?php } ?>
-                                    </p>
-                                </a>
-                            </li>
-                        <?php } ?>
-                        <?php if (phoneSystemsExist()) { ?>
-                            <li class="nav-item">
-                                <a href="/agent/calls.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "calls.php") { echo "active"; } ?>">
-                                    <i class="nav-icon fas fa-phone-volume"></i>
-                                    <p>
-                                        Calls
-                                        <?php $nav_calls_missed = phoneMissedToday(); ?>
-                                        <?php if ($nav_calls_missed) { ?>
-                                            <span class="right badge rounded-pill text-bg-danger" title="Missed today and not on a ticket" data-nav-calls-missed><?= number_format($nav_calls_missed) ?></span>
+                                        <?= $nav_phone['label'] ?>
+                                        <?php if ($nav_calls_missed + $nav_texts_waiting) { ?>
+                                            <span class="right badge rounded-pill <?= $nav_calls_missed ? 'text-bg-danger' : 'text-bg-warning' ?>" title="<?= escapeHtml(ucfirst($nav_phone_title)) ?>" data-nav-phone-waiting><?= number_format($nav_calls_missed + $nav_texts_waiting) ?></span>
                                         <?php } ?>
                                     </p>
                                 </a>
@@ -241,20 +234,14 @@
                                 <p>Income</p>
                             </a>
                         </li>
-                        <?php // Recurring expenses are a tab of Expenses ?>
-                        <li class="nav-item">
-                            <a href="/agent/expenses.php" class="nav-link <?php if (in_array(basename($_SERVER["PHP_SELF"]), ["expenses.php", "recurring_expenses.php"], true)) { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-shopping-cart"></i>
-                                <p>Expenses</p>
-                            </a>
-                        </li>
                     <?php } ?>
-                    <?php // Everyone logs their driving - without Financial access, their own trips
-                    if (moduleOn('trips')) { ?>
+                    <?php // Expenses, with Recurring and Trips as its tabs - Trips alone without Financial access, as everyone logs their driving (agentNavGroups())
+                    $nav_expenses = agentNavGroupEntry('expenses', false);
+                    if ($nav_expenses) { ?>
                         <li class="nav-item">
-                            <a href="/agent/trips.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "trips.php") { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-route"></i>
-                                <p>Trips</p>
+                            <a href="/agent/<?= $nav_expenses['file'] ?>" class="nav-link <?= agentNavGroupActive('expenses', false) ? 'active' : '' ?>">
+                                <i class="nav-icon fas <?= $nav_expenses['icon'] ?>"></i>
+                                <p><?= $nav_expenses['label'] ?></p>
                             </a>
                         </li>
                     <?php } ?>

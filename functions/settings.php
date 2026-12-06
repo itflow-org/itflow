@@ -219,7 +219,7 @@ function modulePaths() {
         ],
         'purchasing' => ['agent/to_order.php', 'agent/purchase_orders.php', 'agent/purchase_order.php', 'agent/receiving.php', 'agent/modals/purchasing/',
             'admin/settings_purchase_order.php'],
-        'bookkeeping' => ['agent/accounts.php', 'agent/reconcile.php', 'agent/transactions.php', 'agent/transfers.php',
+        'bookkeeping' => ['agent/accounts.php', 'agent/reconcile.php', 'agent/transactions.php', 'agent/statement_import.php',
             'agent/modals/account/', 'agent/modals/transfer/', 'agent/modals/transaction/'],
         'trips' => ['agent/trips.php', 'agent/modals/trip/'],
         'calendar' => ['agent/calendar.php', 'agent/modals/calendar/'],

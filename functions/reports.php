@@ -55,8 +55,12 @@ function reportCatalog() {
             'label' => 'Finance',
             'reports' => [
                 'profit_loss' => [
-                    'title' => 'Profit & Loss', 'icon' => 'fa-balance-scale', 'module' => 'module_financial', 'feature' => ['accounting'],
+                    'tab' => 'Profit & Loss', 'tabs' => ['profit_loss', 'budget'], 'title' => 'Profit & Loss', 'icon' => 'fa-balance-scale', 'module' => 'module_financial', 'feature' => ['accounting'],
                     'description' => 'Income against spending by month or quarter, with the margin and last year beside it.',
+                ],
+                'budget' => [
+                    'in' => 'profit_loss', 'tab' => 'Budget', 'title' => 'Budget vs Actual', 'icon' => 'fa-bullseye', 'module' => 'module_financial', 'feature' => ['accounting'],
+                    'description' => 'Plan what you will spend each month by category, and see how the real spending compares.',
                 ],
                 'income_summary' => [
                     'tab' => 'By Category', 'tabs' => ['income_summary', 'income_by_client'], 'title' => 'Income', 'icon' => 'fa-hand-holding-usd', 'module' => 'module_financial', 'feature' => ['accounting'],
@@ -74,21 +78,17 @@ function reportCatalog() {
                     'in' => 'expense_summary', 'tab' => 'By Vendor', 'title' => 'Spend by Vendor', 'icon' => 'fa-building', 'module' => 'module_financial', 'feature' => ['accounting'],
                     'description' => 'Who you pay the most - and the vendors paid 600 or more, for 1099 forms.',
                 ],
-                'budget' => [
-                    'title' => 'Budget vs Actual', 'icon' => 'fa-bullseye', 'module' => 'module_financial', 'feature' => ['accounting'],
-                    'description' => 'Plan what you will spend each month by category, and see how the real spending compares.',
-                ],
                 'tax_summary' => [
-                    'title' => 'Tax Collected', 'icon' => 'fa-percent', 'module' => 'module_financial', 'feature' => ['accounting'],
+                    'tab' => 'Tax Collected', 'tabs' => ['tax_summary', 'tax_package'], 'title' => 'Tax Collected', 'icon' => 'fa-percent', 'module' => 'module_financial', 'feature' => ['accounting'],
                     'description' => 'Tax on sales by part of each rate, invoiced or paid, with taxable, exempt and non-taxable sales and the tax paid on purchases, by month or quarter.',
+                ],
+                'tax_package' => [
+                    'in' => 'tax_summary', 'tab' => 'Tax Package', 'title' => 'Tax Package', 'icon' => 'fa-archive', 'module' => 'module_financial', 'feature' => ['accounting'],
+                    'description' => 'Everything your accountant asks for at year end, for one tax year - the summary, every payment, expense, invoice and trip as spreadsheets, and the receipts - in one download.',
                 ],
                 'mileage' => [
                     'title' => 'Mileage', 'icon' => 'fa-route', 'module' => 'module_financial', 'feature' => ['accounting', 'trips'],
                     'description' => 'Distance driven by agent and client, with what it comes to at your mileage rate.',
-                ],
-                'tax_package' => [
-                    'title' => 'Tax Package', 'icon' => 'fa-archive', 'module' => 'module_financial', 'feature' => ['accounting'],
-                    'description' => 'Everything your accountant asks for at year end, for one tax year - the summary, every payment, expense, invoice and trip as spreadsheets, and the receipts - in one download.',
                 ],
             ],
         ],
@@ -198,10 +198,6 @@ function reportCatalog() {
                     'in' => 'template_usage', 'tab' => 'Vendors', 'title' => 'Vendor Templates', 'icon' => 'fa-building', 'module' => 'module_client', 'feature' => [],
                     'description' => 'How many clients have a vendor from each template, how many of the clients that should have one do, which are out of step with their template, and the licenses, assets, cases and spend on their vendors - by template and by client.',
                 ],
-                'credential_rotation' => [
-                    'title' => 'Credential Rotation', 'icon' => 'fa-key', 'module' => 'module_credential', 'feature' => ['itdoc'],
-                    'description' => 'Passwords that have not changed in a while, oldest first.',
-                ],
             ],
         ],
         'activity' => [
@@ -276,7 +272,7 @@ function reportTabsFor(array $report) {
 
 /**
  * The tab bar over a report that is one of another's tabs, or has its own - each
- * tab keeps the period, client and agent picked. '' when this user may open
+ * tab keeps the period or year, client and agent picked. '' when this user may open
  * only one of them.
  */
 function reportTabsHtml($key) {
@@ -289,7 +285,7 @@ function reportTabsHtml($key) {
     if (count($tabs) < 2) {
         return '';
     }
-    $keep = array_intersect_key($_GET, array_flip(['period', 'from', 'to', 'client_id', 'agent']));
+    $keep = array_intersect_key($_GET, array_flip(['period', 'from', 'to', 'year', 'client_id', 'agent']));
     $items = [];
     foreach ($tabs as $tab_key => $tab) {
         $items[] = ['url' => $tab_key . '.php' . ($keep ? '?' . http_build_query($keep) : ''), 'icon' => $tab['icon'], 'label' => $tab['tab'] ?? $tab['title'], 'active' => $tab_key === $key];

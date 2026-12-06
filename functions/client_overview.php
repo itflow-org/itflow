@@ -93,29 +93,21 @@ function clientOverviewAttention($client_id, $access, $renewals) {
                 'url' => "/agent/contracts.php?client_id=$client_id&show=soon",
             ];
         }
+        // To bill - what the client's Unbilled Time invoices, as the dashboard's tile (dashboardAttention())
+        $to_bill_parts = [];
         if ($access['tickets']) {
-            $items[] = [
-                'count' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE " . billingUnbilledSql() . " AND ticket_client_id = $client_id"),
-                'label' => 'Resolved, not invoiced', 'icon' => 'receipt', 'tone' => 'info',
-                'url' => "/agent/unbilled_time.php?client_id=$client_id",
-            ];
+            $to_bill_parts['ticket'] = dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE " . billingUnbilledSql() . " AND ticket_client_id = $client_id");
         }
         if ($access['financial']) {
-            $to_bill = expenseUnbilledCount($client_id);
-            $items[] = [
-                'count' => $to_bill['count'],
-                'label' => 'Expenses to bill', 'one' => 'Expense to bill', 'icon' => 'shopping-cart', 'tone' => 'info',
-                'detail' => $to_bill['count'] ? dashboardMoney($to_bill['value']) . ' to bill on' : null,
-                'url' => "/agent/unbilled_time.php?client_id=$client_id",
-            ];
-            $trips_to_bill = tripUnbilledCount($client_id);
-            $items[] = [
-                'count' => $trips_to_bill['count'],
-                'label' => 'Trips to bill', 'one' => 'Trip to bill', 'icon' => 'route', 'tone' => 'info',
-                'detail' => $trips_to_bill['count'] ? dashboardMoney($trips_to_bill['value']) . ' of travel' : null,
-                'url' => "/agent/unbilled_time.php?client_id=$client_id",
-            ];
+            $to_bill_parts['expense'] = intval(expenseUnbilledCount($client_id)['count']);
+            $to_bill_parts['trip'] = intval(tripUnbilledCount($client_id)['count']);
         }
+        $items[] = [
+            'count' => array_sum($to_bill_parts),
+            'label' => 'To bill', 'icon' => 'receipt', 'tone' => 'info',
+            'detail' => dashboardCountsText($to_bill_parts),
+            'url' => "/agent/unbilled_time.php?client_id=$client_id",
+        ];
     }
 
     if ($access['docs']) {

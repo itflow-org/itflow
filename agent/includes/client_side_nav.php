@@ -68,8 +68,6 @@
         $client_nav_docs = $config_module_enable_itdoc == 1 && lookupUserPermission("module_support") >= 1; // as the menu below shows them
         foreach (array_filter([
             'Calendar' => moduleOn('calendar') ? [$num_calendar_events + intval($num_calendar_bookings ?? 0), ['calendar.php']] : null,
-            'Racks' => $client_nav_docs ? [$num_racks, ['racks.php', 'rack.php']] : null,
-            'Shared Links' => $client_nav_docs ? [$num_shares ?? 0, ['shares.php']] : null,
             'Services' => $client_nav_docs ? [$num_services, ['services.php']] : null,
             'Trips' => moduleOn('trips') ? [$num_trips, ['trips.php']] : null,
         ]) as $client_nav_label => [$client_nav_count, $client_nav_pages]) {
@@ -91,8 +89,8 @@
             <ul class="nav nav-pills sidebar-menu flex-column" data-lte-toggle="treeview" role="menu" data-accordion="false">
 
                 <li class="nav-item">
-                    <?php // The Audit Log opens from Overview's Recent activity ?>
-                    <a href="/agent/client_overview.php?client_id=<?= $client_id ?>" class="nav-link <?= in_array(basename($_SERVER["PHP_SELF"]), ['client_overview.php', 'audit_log.php'], true) ? 'active' : '' ?>">
+                    <?php // The Audit Log opens from Overview's Recent activity, Shared Links from its Shared links ?>
+                    <a href="/agent/client_overview.php?client_id=<?= $client_id ?>" class="nav-link <?= in_array(basename($_SERVER["PHP_SELF"]), ['client_overview.php', 'audit_log.php', 'shares.php'], true) ? 'active' : '' ?>">
                         <i class="nav-icon fas fa-tachometer-alt"></i>
                         <p>Overview</p>
                     </a>
@@ -205,7 +203,8 @@
 
                     <?php if (lookupUserPermission("module_support") >= 1) { ?>
                         <li class="nav-item">
-                            <a href="/agent/assets.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "assets.php" || basename($_SERVER["PHP_SELF"]) == "asset.php") { echo "active"; } ?>">
+                            <?php // Racks is a tab of Assets (agentNavGroups()) ?>
+                            <a href="/agent/assets.php?client_id=<?= $client_id ?>" class="nav-link <?= agentNavGroupActive('assets') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-desktop"></i>
                                 <p>
                                     Assets
@@ -225,19 +224,6 @@
                                     <?php
                                     if ($num_networks > 0) { ?>
                                         <span class="right badge rounded-pill text-light"><?= number_format(intval($num_networks)) ?></span>
-                                    <?php } ?>
-                                </p>
-                            </a>
-                        </li>
-
-                        <li class="nav-item"<?= $client_nav_quiet_attr('Racks') ?>>
-                            <a href="/agent/racks.php?client_id=<?= $client_id ?>" class="nav-link <?php if (in_array(basename($_SERVER["PHP_SELF"]), ["racks.php", "rack.php"])) { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-server"></i>
-                                <p>
-                                    Racks
-                                    <?php
-                                    if ($num_racks > 0) { ?>
-                                        <span class="right badge rounded-pill text-light"><?= number_format(intval($num_racks)) ?></span>
                                     <?php } ?>
                                 </p>
                             </a>
@@ -270,18 +256,6 @@
                                     // Its domains and certificates, coloured by whichever runs out soonest
                                     if ($num_domains + $num_certificates > 0) { ?>
                                         <span class="right badge rounded-pill <?= $num_domains_urgent + $num_certificates_expired > 0 ? 'text-bg-danger' : ($num_domains_expiring_warning + $num_certificates_expiring > 0 ? 'text-bg-warning' : 'text-light') ?>"><?= $num_domains + $num_certificates ?></span>
-                                    <?php } ?>
-                                </p>
-                            </a>
-                        </li>
-
-                        <li class="nav-item"<?= $client_nav_quiet_attr('Shared Links') ?>>
-                            <a href="/agent/shares.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "shares.php") { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-share-alt"></i>
-                                <p>
-                                    Shared Links
-                                    <?php if (!empty($num_shares)) { ?>
-                                        <span class="right badge rounded-pill <?= !empty($num_shares_received) ? 'text-bg-warning' : 'text-light' ?>" <?= !empty($num_shares_received) ? 'title="A login was sent back - save it"' : '' ?>><?= $num_shares ?></span>
                                     <?php } ?>
                                 </p>
                             </a>
@@ -353,7 +327,7 @@
                         </li>
 
                         <li class="nav-item">
-                            <?php // Recurring Invoices and Unbilled Time are tabs of Invoices (agentNavGroups()) ?>
+                            <?php // Recurring Invoices, Unbilled Time and Income are tabs of Invoices (agentNavGroups()) ?>
                             <a href="/agent/invoices.php?client_id=<?= $client_id ?>" class="nav-link <?= agentNavGroupActive('invoices') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-file-invoice-dollar"></i>
                                 <p>
@@ -380,7 +354,8 @@
 
                     <?php } ?>
 
-                    <?php if (lookupUserPermission("module_financial") >= 1) { ?>
+                    <?php // Income is a tab of Invoices - an entry of its own for those who see income but not invoices
+                    if (lookupUserPermission("module_financial") >= 1 && lookupUserPermission("module_sales") < 1) { ?>
                         <li class="nav-item">
                             <a href="/agent/income.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "income.php") { echo "active"; } ?>">
                                 <i class="nav-icon fas fa-hand-holding-usd"></i>

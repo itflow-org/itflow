@@ -100,7 +100,7 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
 
 ?>
 
-<?= expenseTabsHtml('recurring') ?>
+<?= agentNavGroupTabsHtml('expenses') ?>
 
 <!-- What is committed -->
 <div class="row g-3 mb-3">

@@ -103,6 +103,8 @@ foreach ($racks as $rack_id => $row) {
 
 ?>
 
+<?= agentNavGroupTabsHtml('assets') ?>
+
 <div class="card">
     <div class="card-header bg-dark py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-server me-2"></i>Racks</h3>

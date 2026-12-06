@@ -5,13 +5,17 @@
  * (pageTabsHtml()) - as the admin menu's groups are (adminNavGroups()).
  * By group: each page there is - its file, icon, label, the files of its
  * records (they keep the entry lit) and a count for its tab (count, title,
- * tone). A page the agent can't open, or one of a module that is off, is
- * left out. The counts are the menu's own, for the client open or for every
- * client the agent sees (agent/includes/get_side_nav_counts.php,
- * agent/includes/inc_all_client.php). In 26.12.7 Recurring Tickets became a
- * tab of Tickets, Recurring Invoices and Unbilled Time tabs of Invoices,
- * Transactions a tab of Accounts and Certificates a tab of Domains - each page
- * kept its own address.
+ * tone - a count may be a Closure, worked out only when the tabs are drawn).
+ * A page with 'main' => true has no client view, one with 'client' => true
+ * only a client's; the rest are both. A page the agent can't open, or one of
+ * a module that is off, is left out. The counts are the menu's own, for the
+ * client open or for every client the agent sees
+ * (agent/includes/get_side_nav_counts.php, agent/includes/inc_all_client.php,
+ * agent/includes/client_overview_side_nav.php). In 26.12.7 Recurring Tickets
+ * became a tab of Tickets, Recurring Invoices, Unbilled Time and a client's
+ * Income tabs of Invoices, Transactions a tab of Accounts, Certificates a tab
+ * of Domains, Text Messages a tab of Calls, Recurring Expenses and Trips tabs
+ * of Expenses, and Racks a tab of Assets - each page kept its own address.
  */
 function agentNavGroups() {
     global $config_module_enable_ticketing, $config_module_enable_accounting, $config_module_enable_itdoc,
@@ -23,7 +27,8 @@ function agentNavGroups() {
     }
     $ticketing = !empty($config_module_enable_ticketing) && lookupUserPermission('module_support') >= 1;
     $sales = !empty($config_module_enable_accounting) && lookupUserPermission('module_sales') >= 1;
-    $books = !empty($config_module_enable_accounting) && lookupUserPermission('module_financial') >= 1 && moduleOn('bookkeeping');
+    $financial = !empty($config_module_enable_accounting) && lookupUserPermission('module_financial') >= 1;
+    $books = $financial && moduleOn('bookkeeping');
     $docs = !empty($config_module_enable_itdoc) && lookupUserPermission('module_support') >= 1;
     $unbilled = intval($num_unbilled_tickets ?? 0) + intval($num_unbilled_expenses ?? 0) + intval($num_unbilled_trips ?? 0);
     // "4 billable tickets done, 2 expenses and 1 trip to bill, not invoiced"
@@ -46,10 +51,33 @@ function agentNavGroups() {
                 'count' => intval($num_recurring_invoices ?? 0), 'title' => 'Recurring invoices'] : null,
             $sales && (!empty($config_module_enable_ticketing) || lookupUserPermission('module_financial') >= 1)
                 ? ['file' => 'unbilled_time.php', 'icon' => 'fa-user-clock', 'label' => 'Unbilled Time', 'count' => $unbilled, 'title' => $unbilled_title] : null,
+            // What the client paid - the main menu's Income is Finance's own
+            $financial ? ['file' => 'income.php', 'icon' => 'fa-hand-holding-usd', 'label' => 'Income', 'client' => true,
+                'count' => function () { global $num_income; return intval($num_income ?? 0); }, 'title' => 'Payments and other income'] : null,
+        ]))],
+        'expenses' => ['pages' => array_values(array_filter([
+            $financial ? ['file' => 'expenses.php', 'icon' => 'fa-shopping-cart', 'label' => 'Expenses', 'main' => true] : null,
+            $financial ? ['file' => 'recurring_expenses.php', 'icon' => 'fa-redo-alt', 'label' => 'Recurring', 'main' => true, 'title' => 'Running',
+                'count' => function () { global $mysqli; return intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM recurring_expenses WHERE " . recurringExpenseRunningSql()))[0]); }] : null,
+            // Everyone logs their driving - without Financial access, Trips is the entry
+            !empty($config_module_enable_accounting) && moduleOn('trips') ? ['file' => 'trips.php', 'icon' => 'fa-route', 'label' => 'Trips'] : null,
         ]))],
         'accounts' => ['pages' => array_values(array_filter([
             $books ? ['file' => 'accounts.php', 'icon' => 'fa-piggy-bank', 'label' => 'Accounts', 'also' => ['reconcile.php', 'statement_import.php']] : null,
             $books ? ['file' => 'transactions.php', 'icon' => 'fa-list-alt', 'label' => 'Transactions'] : null,
+        ]))],
+        'phone' => ['pages' => array_values(array_filter([
+            lookupUserPermission('module_support') >= 1 && phoneSystemsExist()
+                ? ['file' => 'calls.php', 'icon' => 'fa-phone-volume', 'label' => 'Calls', 'tone' => 'text-bg-danger', 'title' => 'Missed today and not on a ticket',
+                    'count' => function () { return intval(phoneMissedToday()); }] : null,
+            lookupUserPermission('module_support') >= 1 && smsProvider()
+                ? ['file' => 'texts.php', 'icon' => 'fa-sms', 'label' => 'Texts', 'main' => true, 'tone' => 'text-bg-warning', 'title' => 'Texts waiting for someone - unmatched, and codes just in',
+                    'count' => function () { return intval(smsInboxWaiting()); }] : null,
+        ]))],
+        'assets' => ['pages' => array_values(array_filter([
+            $docs ? ['file' => 'assets.php', 'icon' => 'fa-desktop', 'label' => 'Assets', 'also' => ['asset.php']] : null,
+            $docs ? ['file' => 'racks.php', 'icon' => 'fa-server', 'label' => 'Racks', 'also' => ['rack.php'],
+                'count' => function () { global $num_racks; return intval($num_racks ?? 0); }] : null,
         ]))],
         'domains' => ['pages' => array_values(array_filter([
             $docs ? ['file' => 'domains.php', 'icon' => 'fa-globe', 'label' => 'Domains'] : null,
@@ -60,10 +88,26 @@ function agentNavGroups() {
     ];
 }
 
+/*
+ * A group's pages there are in the menu showing - a client's ($in_client), or the
+ * main menu and Across Clients. Null: as the page open is, by its client_id.
+ */
+function agentNavGroupPages($key, $in_client = null) {
+    $in_client = $in_client ?? !empty($_GET['client_id']);
+    return array_values(array_filter(agentNavGroups()[$key]['pages'] ?? [], function ($page) use ($in_client) {
+        return $in_client ? empty($page['main']) : empty($page['client']);
+    }));
+}
+
+/* The page a group's menu entry opens, and its icon and label - its first the agent can open there - or null. */
+function agentNavGroupEntry($key, $in_client = null) {
+    return agentNavGroupPages($key, $in_client)[0] ?? null;
+}
+
 /* Is the page open one of the group's - its menu entry lit. */
-function agentNavGroupActive($key) {
+function agentNavGroupActive($key, $in_client = null) {
     $here = basename($_SERVER['PHP_SELF'] ?? '');
-    foreach (agentNavGroups()[$key]['pages'] ?? [] as $page) {
+    foreach (agentNavGroupPages($key, $in_client) as $page) {
         if ($here === $page['file'] || in_array($here, $page['also'] ?? [], true)) {
             return true;
         }
@@ -77,15 +121,18 @@ function agentNavGroupActive($key) {
  * when the group has just one page the agent can open. HTML.
  */
 function agentNavGroupTabsHtml($key, $client_id = null) {
-    $pages = agentNavGroups()[$key]['pages'] ?? [];
-    if (count($pages) < 2) {
+    $client_id = intval($client_id ?? ($_GET['client_id'] ?? 0));
+    $pages = agentNavGroupPages($key, $client_id > 0);
+    $here = basename($_SERVER['PHP_SELF'] ?? '');
+    // None on a page that isn't one of them here - Income outside a client is Finance's own
+    $is_here = array_filter($pages, function ($page) use ($here) { return $here === $page['file'] || in_array($here, $page['also'] ?? [], true); });
+    if (count($pages) < 2 || !$is_here) {
         return '';
     }
-    $here = basename($_SERVER['PHP_SELF'] ?? '');
-    $client_id = intval($client_id ?? ($_GET['client_id'] ?? 0));
     return pageTabsHtml(array_map(function ($page) use ($here, $client_id) {
+        $count = $page['count'] ?? 0;
         return ['url' => $page['file'] . ($client_id ? "?client_id=$client_id" : ''), 'icon' => $page['icon'], 'label' => $page['label'],
             'active' => $here === $page['file'] || in_array($here, $page['also'] ?? [], true),
-            'count' => $page['count'] ?? 0, 'title' => $page['title'] ?? '', 'tone' => $page['tone'] ?? ''];
+            'count' => $count instanceof Closure ? $count() : $count, 'title' => $page['title'] ?? '', 'tone' => $page['tone'] ?? ''];
     }, $pages));
 }

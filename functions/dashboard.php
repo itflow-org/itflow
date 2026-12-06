@@ -10,7 +10,7 @@
  * Two kinds of number:
  *   - point in time ("needs attention", my tickets, receivables, recurring) -
  *     what is true right now, whatever period is picked
- *   - period (income, expenses, profit, the donuts, miles, top clients) - for
+ *   - period (income, expenses, profit, the donuts, top clients) - for
  *     the picked period, compared with the same span before it
  *
  * The cash flow chart runs January to December, and looks ahead: from this
@@ -235,6 +235,22 @@ function dashboardDuration($seconds) {
  */
 
 /**
+ * What a tile counts, in words - ['ticket' => 2, 'expense' => 1] is "2 tickets, 1 expense", leaving out the
+ * kinds with none. Null when there are none at all.
+ */
+function dashboardCountsText(array $counts) {
+    $plurals = ['warranty' => 'warranties'];
+    $parts = [];
+    foreach ($counts as $noun => $n) {
+        $n = intval($n);
+        if ($n > 0) {
+            $parts[] = $n . ' ' . ($n === 1 ? $noun : ($plurals[$noun] ?? $noun . 's'));
+        }
+    }
+    return $parts ? implode(', ', $parts) : null;
+}
+
+/**
  * Things to act on now. Only ones with a count are returned, so the strip is
  * empty on a good day. Each count matches the list its link opens.
  */
@@ -304,22 +320,23 @@ function dashboardAttention($access) {
                 'url' => '/agent/invoices.php?hardware=1&dtf=' . date('Y-m-d', strtotime('-90 days')) . '&dtt=' . date('Y-m-d'),
             ];
         }
+        // To bill - what Invoices > Unbilled Time invoices: billable tickets done and on no invoice, and the
+        // expenses and trips to bill on to clients (financial access), as many of each as this agent can see
+        $to_bill_parts = [];
         if ($access['tickets']) {
-            $items[] = [
-                'count' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE " . billingUnbilledSql() . " $ticket_scope"),
-                'label' => 'Resolved, not invoiced', 'icon' => 'receipt', 'tone' => 'info',
-                'url' => '/agent/unbilled_time.php',
-            ];
+            $to_bill_parts['ticket'] = dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE " . billingUnbilledSql() . " $ticket_scope");
         }
-        // What we paid for clients to bill on to them, on no invoice yet
         if ($access['financial']) {
-            $to_bill = expenseUnbilledCount();
-            $items[] = [
-                'count' => $to_bill['count'],
-                'label' => 'Expenses to bill', 'one' => 'Expense to bill', 'icon' => 'shopping-cart', 'tone' => 'info',
-                'detail' => $to_bill['count'] ? dashboardMoney($to_bill['value']) . ' to bill on' : null,
-                'url' => '/agent/expenses.php?show=to_bill',
-            ];
+            $to_bill_parts['expense'] = intval(expenseUnbilledCount()['count']);
+            $to_bill_parts['trip'] = moduleOn('trips') ? intval(tripUnbilledCount()['count']) : 0;
+        }
+        $items[] = [
+            'count' => array_sum($to_bill_parts),
+            'label' => 'To bill', 'icon' => 'receipt', 'tone' => 'info',
+            'detail' => dashboardCountsText($to_bill_parts),
+            'url' => '/agent/unbilled_time.php',
+        ];
+        if ($access['financial']) {
             // What agents paid personally and haven't been paid back for
             $owed = expenseToReimburseCount();
             $items[] = [
@@ -328,14 +345,7 @@ function dashboardAttention($access) {
                 'detail' => $owed['count'] ? dashboardMoney($owed['total']) . ' owed to ' . ($owed['agents'] === 1 ? '1 agent' : $owed['agents'] . ' agents') : null,
                 'url' => '/agent/expenses.php?show=to_reimburse',
             ];
-            // Trips to bill to clients, and the driving in their own vehicles not paid for yet
-            $trips_to_bill = moduleOn('trips') ? tripUnbilledCount() : ['count' => 0, 'value' => 0];
-            $items[] = [
-                'count' => $trips_to_bill['count'],
-                'label' => 'Trips to bill', 'one' => 'Trip to bill', 'icon' => 'route', 'tone' => 'info',
-                'detail' => $trips_to_bill['count'] ? dashboardMoney($trips_to_bill['value']) . ' of travel' : null,
-                'url' => '/agent/unbilled_time.php',
-            ];
+            // The driving in their own vehicles not paid for yet
             if (moduleOn('trips') && tripPayBackOn()) {
                 $mileage = tripToClaimCount();
                 $items[] = [
@@ -349,26 +359,27 @@ function dashboardAttention($access) {
     }
 
     if ($access['itdoc']) {
+        // Expiring soon - the domains, certificates, licenses and warranties running out in the next 30 days, as one
+        // tile: Reports > Renewals & Expirations lists them together; without it, the page of the kind with the most
         $soon = "BETWEEN CURDATE() AND CURDATE() + INTERVAL 30 DAY";
-        $items[] = [
-            'count' => dashboardCount("SELECT COUNT(domain_id) FROM domains WHERE domain_archived_at IS NULL AND domain_expire $soon " . clientScopeSql('domain_client_id')),
-            'label' => 'Domains expiring', 'one' => 'Domain expiring', 'icon' => 'globe', 'tone' => 'warning', 'detail' => 'Next 30 days',
-            'url' => '/agent/domains.php?expire_days=30&sort=domain_expire&order=ASC',
+        $expiring = [
+            'domain' => dashboardCount("SELECT COUNT(domain_id) FROM domains WHERE domain_archived_at IS NULL AND domain_expire $soon " . clientScopeSql('domain_client_id')),
+            'certificate' => dashboardCount("SELECT COUNT(certificate_id) FROM certificates WHERE certificate_archived_at IS NULL AND " . certificateSoonSql() . ' ' . clientScopeSql('certificate_client_id')),
+            'license' => dashboardCount("SELECT COUNT(software_id) FROM software WHERE software_archived_at IS NULL AND software_expire $soon " . clientScopeSql('software_client_id')),
+            'warranty' => dashboardCount("SELECT COUNT(asset_id) FROM assets WHERE asset_archived_at IS NULL AND asset_warranty_expire $soon " . clientScopeSql('asset_client_id')),
         ];
-        $items[] = [
-            'count' => dashboardCount("SELECT COUNT(certificate_id) FROM certificates WHERE certificate_archived_at IS NULL AND " . certificateSoonSql() . ' ' . clientScopeSql('certificate_client_id')),
-            'label' => 'Certificates expiring', 'one' => 'Certificate expiring', 'icon' => 'lock', 'tone' => 'warning', 'detail' => 'Next 30 days',
-            'url' => '/agent/certificates.php?show=soon&sort=certificate_expire&order=ASC',
+        $expiring_pages = [
+            'domain' => '/agent/domains.php?expire_days=30&sort=domain_expire&order=ASC',
+            'certificate' => '/agent/certificates.php?show=soon&sort=certificate_expire&order=ASC',
+            'license' => '/agent/software.php?status=renewing&sort=software_expire&order=ASC',
+            'warranty' => '/agent/assets.php?expire_days=30&sort=asset_warranty_expire&order=ASC&show_column[]=Warranty_Expire',
         ];
+        arsort($expiring);
         $items[] = [
-            'count' => dashboardCount("SELECT COUNT(software_id) FROM software WHERE software_archived_at IS NULL AND software_expire $soon " . clientScopeSql('software_client_id')),
-            'label' => 'Licenses expiring', 'one' => 'License expiring', 'icon' => 'cube', 'tone' => 'warning', 'detail' => 'Next 30 days',
-            'url' => '/agent/software.php?status=renewing&sort=software_expire&order=ASC',
-        ];
-        $items[] = [
-            'count' => dashboardCount("SELECT COUNT(asset_id) FROM assets WHERE asset_archived_at IS NULL AND asset_warranty_expire $soon " . clientScopeSql('asset_client_id')),
-            'label' => 'Warranties expiring', 'one' => 'Warranty expiring', 'icon' => 'shield-alt', 'tone' => 'warning', 'detail' => 'Next 30 days',
-            'url' => '/agent/assets.php?expire_days=30&sort=asset_warranty_expire&order=ASC&show_column[]=Warranty_Expire',
+            'count' => array_sum($expiring),
+            'label' => 'Expiring soon', 'icon' => 'calendar-alt', 'tone' => 'warning',
+            'detail' => array_sum($expiring) ? dashboardCountsText($expiring) . ' in the next 30 days' : null,
+            'url' => reportCanOpen('renewals') ? '/agent/reports/renewals.php?window=30' : $expiring_pages[array_key_first($expiring)],
         ];
         // The same rules as services.php?show=attention and ?show=review
         $service_views = serviceViews();
@@ -972,23 +983,6 @@ function dashboardTopClients($period, $limit = 8) {
     return ['clients' => $clients, 'income' => dashboardIncome($start, $end)];
 }
 
-/** The distance driven each month over the chart's 12 months (miles or kilometres - unit), and the total for the period. */
-function dashboardTrips($period) {
-    $months = dashboardChartMonths($period);
-    $from = $months[0] . '-01';
-    $to = date('Y-m-t', strtotime(end($months) . '-01'));
-
-    return [
-        'labels' => array_map(function ($m) {
-            return date('M Y', strtotime("$m-01"));
-        }, $months),
-        'miles' => dashboardMonthly("SELECT DATE_FORMAT(trip_date, '%Y-%m') AS m, SUM(trip_miles) AS v FROM trips
-            WHERE trip_archived_at IS NULL AND trip_date BETWEEN '$from' AND '$to' GROUP BY m", $months),
-        'period_total' => dashboardSum("SELECT SUM(trip_miles) FROM trips WHERE trip_archived_at IS NULL AND trip_date BETWEEN '{$period['start']}' AND '{$period['end']}'"),
-        'unit' => ucfirst(tripUnit()),
-    ];
-}
-
 /** Top five of a "SELECT name, color, SUM() AS v ... GROUP BY ..." query, with the rest summed as Other. */
 function dashboardTopFive($sql) {
     global $mysqli;
@@ -1042,55 +1036,10 @@ function dashboardBreakdowns($period) {
             JOIN categories ON expense_category_id = category_id
             WHERE expense_vendor_id > 0 AND expense_date BETWEEN '$start' AND '$end'
             GROUP BY category_id, category_name, category_color ORDER BY v DESC"),
-        'expenses_by_vendor' => dashboardTopFive("
-            SELECT vendor_name AS name, NULL AS color, SUM(expense_amount) AS v FROM expenses
-            JOIN vendors ON expense_vendor_id = vendor_id
-            WHERE expense_date BETWEEN '$start' AND '$end'
-            GROUP BY vendor_id, vendor_name ORDER BY v DESC"),
     ];
 }
 
 /** Every open account with its balance - accountsList(), the one balance rule. */
 function dashboardAccountBalances() {
     return array_values(accountsList(false));
-}
-
-function dashboardLatestIncome($limit = 5) {
-    global $mysqli;
-
-    // In this order - payments, newest first, and stop at $limit. Left to itself the database started
-    // from the clients and sorted every payment there is to find the last few.
-
-    $sql = mysqli_query($mysqli, "
-        SELECT payment_amount, payment_date, invoice_id, invoice_prefix, invoice_number, invoice_client_id, client_name
-        FROM payments
-        STRAIGHT_JOIN invoices ON payment_invoice_id = invoice_id
-        STRAIGHT_JOIN clients ON invoice_client_id = client_id
-        WHERE 1 = 1 " . clientScopeSql('invoice_client_id') . "
-        ORDER BY payment_date DESC, payment_id DESC
-        LIMIT " . intval($limit));
-
-    $rows = [];
-    while ($row = mysqli_fetch_assoc($sql)) {
-        $rows[] = $row;
-    }
-    return $rows;
-}
-
-function dashboardLatestExpenses($limit = 5) {
-    global $mysqli;
-
-    $sql = mysqli_query($mysqli, "
-        SELECT expense_amount, expense_date, vendor_name, category_name
-        FROM expenses
-        JOIN vendors ON expense_vendor_id = vendor_id
-        LEFT JOIN categories ON expense_category_id = category_id
-        ORDER BY expense_date DESC, expense_id DESC
-        LIMIT " . intval($limit));
-
-    $rows = [];
-    while ($row = mysqli_fetch_assoc($sql)) {
-        $rows[] = $row;
-    }
-    return $rows;
 }
