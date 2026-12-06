@@ -388,7 +388,10 @@ function billingEmailFootnote($client_name) {
  *   kind  invoice (the default), or reminder
  *   note  the agent's own words
  * Paid, it is a receipt. A reminder says when it is or was due and what is
- * still owed - firmer once it is late.
+ * still owed - firmer once it is late. One its recurring invoice's autopay
+ * will pay (invoiceAutopayWillPay()) says what it charges, the card fee with
+ * it, and when - nothing for the client to do - with View invoice in place of
+ * View and pay.
  */
 function billingInvoiceEmail(array $invoice, array $opts = []) {
     $number = billingNumber('invoice', $invoice);
@@ -431,19 +434,37 @@ function billingInvoiceEmail(array $invoice, array $opts = []) {
         ]];
     }
 
+    // Autopay pays it on its due date - said, with what and when, so it isn't paid twice (functions/billing_pay.php)
+    $autopay = $owed ? invoiceAutopay($invoice) : null;
+    $autopay = $autopay && invoiceAutopayWillPay($invoice, $autopay) ? $autopay : null;
+    $autopay_text = '';
+    if ($autopay) {
+        $on = billingEmailDate($invoice['invoice_due']);
+        if ($autopay['card']) {
+            $fee = billingCardFeeCents(intval(round($state['balance'] * 100)), billingCardFeeFor($invoice['invoice_client_id'])) / 100;
+            $autopay_text = "Autopay charges it to {$autopay['method']} on $on" . ($fee > 0 ? ' - ' . billingMoney($state['balance'] + $fee, $currency) . ', with a '
+                . billingMoney($fee, $currency) . ' card fee' : '') . ". There's nothing for you to do.";
+        } else {
+            $autopay_text = "It's paid automatically by {$autopay['method']} on $on. There's nothing for you to do.";
+        }
+        $email['button']['label'] = 'View invoice';
+    }
+
     if ($kind === 'reminder') {
         $days = $state['days'] !== null ? -intval($state['days']) : 0;
         $balance = billingMoney($state['balance'], $currency);
         $summary['Balance due'] = $balance;
         if ($days < 0) {
             $subject = "Reminder: invoice $number is due " . billingEmailDate($invoice['invoice_due']);
-            $intro = ["A friendly reminder that invoice $number" . ($scope !== '' ? " for \"$scope\"" : '') . " is due on " . billingEmailDate($invoice['invoice_due']) . ", with $balance to pay."];
+            $intro = ["A friendly reminder that invoice $number" . ($scope !== '' ? " for \"$scope\"" : '') . " is due on " . billingEmailDate($invoice['invoice_due']) . ", with $balance to pay."
+                . ($autopay_text !== '' ? " $autopay_text" : '')];
             $tone = 'primary';
             $title = 'Due ' . billingEmailDate($invoice['invoice_due']);
         } elseif ($days === 0) {
             $subject = "Reminder: invoice $number is due today";
-            $intro = ["A friendly reminder that invoice $number" . ($scope !== '' ? " for \"$scope\"" : '') . " is due today, with $balance to pay."];
-            $tone = 'warning';
+            $intro = ["A friendly reminder that invoice $number" . ($scope !== '' ? " for \"$scope\"" : '') . " is due today, with $balance to pay."
+                . ($autopay_text !== '' ? " $autopay_text" : '')];
+            $tone = $autopay_text !== '' ? 'primary' : 'warning';
             $title = 'Due today';
         } else {
             $subject = "Overdue: invoice $number is $days day" . ($days === 1 ? '' : 's') . ' past due';
@@ -459,6 +480,18 @@ function billingInvoiceEmail(array $invoice, array $opts = []) {
     }
 
     $summary[$owed ? 'Balance due' : 'Balance'] = billingMoney($state['balance'], $currency);
+    if ($autopay) {
+        $summary[$autopay['card'] ? 'Autopay' : 'Paid automatically'] = $autopay['method'] . ', ' . billingEmailDate($invoice['invoice_due']);
+        return ["Invoice $number from $company_name", $email + [
+            'kind' => 'Invoice', 'tone' => 'primary', 'title' => "Invoice $number",
+            'intro' => ['Here is your invoice' . ($scope !== '' ? " for \"$scope\"" : '') . ". $autopay_text"],
+            'summary' => $summary, 'strong' => 'Balance due',
+            'after' => $autopay['card']
+                ? ["You're emailed a receipt once it's charged. To pay it yourself before then, open the invoice - autopay only charges what's still owed. You can download it as a PDF there too.",
+                    autopayChangeText() . ' ' . $contact_line]
+                : ['You can download it as a PDF from the invoice page. ' . $contact_line],
+        ]];
+    }
     return ["Invoice $number from $company_name", $email + [
         'kind' => 'Invoice', 'tone' => 'primary', 'title' => "Invoice $number",
         'intro' => ['Here is your invoice' . ($scope !== '' ? " for \"$scope\"" : '') . '.' . ($owed ? ' Payment is due by ' . billingEmailDate($invoice['invoice_due']) . '.' : '')],

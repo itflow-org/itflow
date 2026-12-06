@@ -56,7 +56,7 @@ if ($recurring && intval($recurring['client_id']) !== $session_client_id) {
     $recurring = null;
 }
 $autopay_card = null;
-if ($recurring && $owing && intval($recurring['recurring_payment_saved_payment_id']) && $invoice['invoice_due'] >= date('Y-m-d')) {
+if ($recurring && $owing && intval($recurring['recurring_payment_saved_payment_id']) && invoiceAutopayWillPay($invoice, invoiceAutopay($invoice))) {
     foreach (billingSavedCards($session_client_id) as $card) {
         if (intval($card['saved_payment_id']) === intval($recurring['recurring_payment_saved_payment_id'])) {
             $autopay_card = $card['card'];
