@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Labor Costs (admin/labor_costs.php, functions/labor_cost.php). The audit log names the
+ * Labor costs on Admin > Users (admin/users.php, functions/labor_cost.php). The audit log names the
  * agent, never the amount - it's close to their pay.
  */
 

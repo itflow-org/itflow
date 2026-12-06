@@ -86,7 +86,6 @@ $row = mysqli_fetch_assoc($sql_settings);
 
 $company_name          = $row['company_name'];
 $company_logo          = $row['company_logo'];
-$config_start_page     = escapeHtml($row['config_start_page']);
 $config_login_message  = escapeHtml($row['config_login_message']);
 
 // Whether mail is set up, for Forgot password - the sign-in page doesn't need the mail server's details or password
@@ -684,6 +683,8 @@ if (($_SERVER['REQUEST_METHOD'] === 'POST' && (isset($_POST['login']) || isset($
                         $_SESSION['signed_in_with'] = $via_provider ? 'provider' : ($is_passkey_step ? 'passkey' : ($via_imap ? 'imap' : 'password'));
                         $_SESSION['signed_in_via'] = ($via_provider ?: $via_imap)['name'] ?? '';
 
+                        // Where they open ITFlow - their own start page (functions/user.php)
+                        $config_start_page = userMovedPreferences($user_id)['start_page'];
                         $mfa_to_set_up = $force_mfa == 1 && $token == NULL && !$is_passkey_step && !$via_provider;
                         if ($mfa_to_set_up) {
                             $config_start_page = "user/mfa_enforcement.php";

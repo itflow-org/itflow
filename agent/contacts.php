@@ -298,7 +298,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                 <?php } elseif ($signup_on) { ?>
                     Anyone with an address at <strong><?= escapeHtml(implode(', ', $signup['domains'])) ?></strong> can make an account from the sign-in page, and joins as a plain contact. You're told when they do.
                 <?php } elseif ($signup['on']) { ?>
-                    On for <?= escapeHtml(implode(', ', $signup['domains'])) ?>, but signing up is off for every client in <?= !empty($session_is_admin) ? '<a href="/admin/settings_client_portal.php#section-sign-up">Admin &gt; Settings &gt; Client portal</a>' : 'Admin &gt; Settings &gt; Client portal' ?>.
+                    On for <?= escapeHtml(implode(', ', $signup['domains'])) ?>, but signing up is off for every client in <?= !empty($session_is_admin) ? '<a href="/admin/settings_module.php#setting=config_client_portal_signup">Admin &gt; Settings &gt; Modules</a>' : 'Admin &gt; Settings &gt; Modules' ?>.
                 <?php } else { ?>
                     Let anyone with an address at <?= escapeHtml(implode(', ', $signup['domains'])) ?> make their own account, instead of being invited.
                 <?php } ?>

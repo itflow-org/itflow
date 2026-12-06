@@ -80,12 +80,6 @@
                             <p>Payment Methods</p>
                         </a>
                     </li>
-                    <li class="nav-item">
-                        <a href="/admin/labor_costs.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'labor_costs.php' ? 'active' : '') ?>">
-                            <i class="nav-icon fas fa-user-tag"></i>
-                            <p>Labor Costs</p>
-                        </a>
-                    </li>
                 <?php } ?>
                 <?php if ($config_module_enable_ticketing) { ?>
                     <li class="nav-item">
@@ -103,26 +97,18 @@
                         </a>
                     </li>
                 <?php } ?>
-                <?php if ($config_module_enable_ticketing && mailRouteReady()) { ?>
+                <?php if ($config_module_enable_ticketing && (mailRouteReady() || mailIgnoreReady())) { ?>
                     <li class="nav-item">
-                        <a href="/admin/email_routing_rules.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'email_routing_rules.php' ? 'active' : '') ?>">
+                        <a href="/admin/email_rules.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'email_rules.php' ? 'active' : '') ?>">
                             <i class="nav-icon fas fa-route"></i>
-                            <p>Email Routing</p>
-                        </a>
-                    </li>
-                <?php } ?>
-                <?php if ($config_module_enable_ticketing && mailIgnoreReady()) { ?>
-                    <li class="nav-item">
-                        <a href="/admin/email_ignored_senders.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'email_ignored_senders.php' ? 'active' : '') ?>">
-                            <i class="nav-icon fas fa-eye-slash"></i>
-                            <p>Ignored Senders</p>
+                            <p>Email Rules</p>
                         </a>
                     </li>
                 <?php } ?>
                 <li class="nav-item">
-                    <a href="/admin/agent_banners.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'agent_banners.php' ? 'active' : '') ?>">
+                    <a href="/admin/announcements.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'announcements.php' ? 'active' : '') ?>">
                         <i class="nav-icon fas fa-bullhorn"></i>
-                        <p>Agent Banners</p>
+                        <p>Announcements</p>
                     </a>
                 </li>
                 <?php // Every kind of template, and canned responses, as tabs (adminNavGroups()) ?>
@@ -265,7 +251,7 @@
 
                 <!-- SETTINGS Section - the pages are listed in functions/settings.php, as the overview shows them -->
                 <?php
-                // Not the ones that are a tab of another entry - Log Settings is under Logs
+                // Not the ones that are a tab of another entry - Log Settings is under Logs, the nightly report on Update
                 $settings_nav_pages = array_filter(settingsPages(), function ($settings_nav_page) {
                     return empty($settings_nav_page['under']);
                 });

@@ -5,9 +5,11 @@
  * (cron/ticket_email_parser.php, reading the mailbox in Mail > Receiving), who
  * the emails about one go to (functions/ticket_mail_thread.php), made
  * from texts (functions/sms.php, once texting is set up in Text Messaging),
- * timed and billed, who hears about new ones, when resolved ones close, and
- * how the tickets page opens, and whether AI triages new tickets
- * (functions/ai_ticket.php). Saved by edit_ticket_settings
+ * billed, who hears about new ones, when resolved ones close, how the tickets
+ * page opens, whether AI triages new tickets (functions/ai_ticket.php), and
+ * how projects are numbered and whether their tickets are kept apart
+ * (functions/project_tickets.php). The wording of the emails about a ticket
+ * is in Mail > Previews. Saved by edit_ticket_settings
  * (admin/post/settings_ticket.php).
  */
 
@@ -39,18 +41,11 @@ echo settingsPageStart('ticket');
                         <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/ticket_mail/ticket_mail_try.php" data-ticket-mail-try><i class="fas fa-vial me-2"></i>Try an Email</button>
                         <span class="small text-body-secondary">What an email from someone would become - a reply, a ticket, or kept for your team to sort - and why. Uses the saved settings.</span>
                     </div>
-                    <?php if (mailIgnoreReady()) {
-                        $ignored_count = count(mailIgnoreRules()); ?>
-                        <div class="d-flex flex-wrap align-items-center gap-2 mt-2" data-ignored-senders-link>
-                            <a class="btn btn-sm btn-outline-secondary" href="email_ignored_senders.php"><i class="fas fa-eye-slash me-2"></i>Ignored Senders<?= $ignored_count ? " ($ignored_count)" : '' ?></a>
-                            <span class="small text-body-secondary">Addresses and domains whose email is set aside - no ticket, and no answer.</span>
-                        </div>
-                    <?php } ?>
-                    <?php if (mailRouteReady()) {
-                        $route_count = count(mailRouteRules()); ?>
-                        <div class="d-flex flex-wrap align-items-center gap-2 mt-2" data-routing-rules-link>
-                            <a class="btn btn-sm btn-outline-secondary" href="email_routing_rules.php"><i class="fas fa-route me-2"></i>Email Routing<?= $route_count ? " ($route_count)" : '' ?></a>
-                            <span class="small text-body-secondary">Send an address's or a domain's new tickets to a client, with a category, priority, agent or template - alerts from a vendor's system, say.</span>
+                    <?php if (mailIgnoreReady() || mailRouteReady()) {
+                        $rule_count = count(mailIgnoreRules()) + count(mailRouteRules()); ?>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-2" data-email-rules-link>
+                            <a class="btn btn-sm btn-outline-secondary" href="email_rules.php"><i class="fas fa-route me-2"></i>Email Rules<?= $rule_count ? " ($rule_count)" : '' ?></a>
+                            <span class="small text-body-secondary">Send an address's or a domain's new tickets to a client, with a category, priority, agent or template - alerts from a vendor's system, say - or set its email aside: no ticket, and no answer.</span>
                         </div>
                     <?php } ?>
                 </div>
@@ -58,7 +53,7 @@ echo settingsPageStart('ticket');
 
             <?php if (ticketMailThreadReady()) {
                 $ticket_mail = ticketMailSettings(); ?>
-                <?= settingsSectionStart('emails', 'Emails about a ticket', 'Each has the subject <code>[' . escapeHtml($config_ticket_prefix) . '123] Subject</code>, the same from the first to the last, and carries the headers a mail program keeps a conversation together by - so they stay together in the client\'s inbox, and a reply finds its ticket even when its subject was changed.') ?>
+                <?= settingsSectionStart('emails', 'Emails about a ticket', 'Each has the subject <code>[' . escapeHtml($config_ticket_prefix) . '123] Subject</code>, the same from the first to the last, and carries the headers a mail program keeps a conversation together by - so they stay together in the client\'s inbox, and a reply finds its ticket even when its subject was changed. What each says is in <a href="settings_mail.php?tab=previews">Mail &gt; Previews</a>.') ?>
                     <?= settingsSwitch('config_ticket_email_copy', $ticket_mail['copy'] ? 1 : 0, ['help' => 'An email about a ticket goes to its contact with the CCs, and the colleagues who asked for every update, copied in - everyone sees who else has it, and a reply to all reaches them. Off, each gets an email of their own.']) ?>
                     <?= settingsSwitch('config_ticket_email_relay', $ticket_mail['relay'] ? 1 : 0, ['help' => 'When the client replies - by email, text or in the portal - the people an agent\'s reply would go to get it too, with its files, unless it was already to them. By email, only a reply to one of the ticket\'s emails: anyone can put a ticket number in a subject.']) ?>
                 <?= settingsSectionEnd() ?>
@@ -97,33 +92,9 @@ echo settingsPageStart('ticket');
                 <?= settingsSectionEnd() ?>
             <?php } ?>
 
-            <?= settingsSectionStart('time', 'Time and billing', 'How time on a ticket starts, and whether it bills.') ?>
-                <?= settingsSwitch('config_ticket_timer_autostart', $config_ticket_timer_autostart, ['help' => 'The timer runs from opening a ticket, rather than from pressing start. A reply or note puts the time on it and stops the timer - press start to time more, and it starts again the next time the ticket is opened.']) ?>
-                <?php if ($config_module_enable_accounting) { ?>
+            <?php if ($config_module_enable_accounting) { ?>
+                <?= settingsSectionStart('time', 'Billing', 'Whether time on a ticket bills. Whether a ticket\'s timer runs from opening it is each agent\'s own, in their Preferences.') ?>
                     <?= settingsSwitch('config_ticket_default_billable', $config_ticket_default_billable, ['help' => 'A new ticket starts billable - each can be changed. How the time is billed is in <a href="settings_invoice.php#billing-time">Invoices and billing</a>.']) ?>
-                <?php } ?>
-            <?= settingsSectionEnd() ?>
-
-            <?php if (quickTicketReady()) {
-                $quick = quickTicketSettings(); ?>
-                <?= settingsSectionStart('quick', 'Quick tickets', 'The <i class="fas fa-plus-circle"></i> in the top bar - the client, the contact and the issue, for a call or a walk-up. It shows the contact\'s tickets still open first, so the same problem isn\'t raised twice. A quick ticket starts as New Ticket does - assigned to whoever makes it, Medium, the contact emailed - with its timer running from when it is made. The window can change who has it and the priority.', 'quick') ?>
-                    <?= settingsSwitch('config_quick_ticket_on', $quick['on'] ? 1 : 0, ['help' => 'For everyone who can make tickets.']) ?>
-                <?= settingsSectionEnd() ?>
-            <?php } ?>
-
-            <?php if (ticketStatusReplyReady()) {
-                // The statuses that send it now (Admin > Ticket Statuses)
-                $assigned_sent_by = array_column(array_filter(ticketStatusesAll(), function ($status) {
-                    return intval($status['ticket_status_first_response']) === 2 && intval($status['ticket_status_active']) === 1;
-                }), 'ticket_status_name'); ?>
-                <?= settingsSectionStart('messages', 'Messages to clients', 'Sent for you as a ticket moves along. Words in square brackets are filled in from the ticket - <code>[Ticket]</code>, <code>[Subject]</code>, <code>[Contact]</code>, <code>[First Name]</code>, <code>[Client]</code>, <code>[Agent]</code>, <code>[Ticket Link]</code>, <code>[Date]</code> and the others canned responses take. The email greets each person by name, so the message needn\'t.', 'messages') ?>
-                    <?= settingsTextarea('config_ticket_assigned_message', ticketAssignedMessage(), ['rows' => 5, 'maxlength' => 5000,
-                        'help' => 'Emailed to the contact and CCs when an agent moves a ticket nobody has answered yet into a status that counts as the first response by emailing the client - set in <a href="ticket_statuses.php">Ticket Statuses</a>. It is kept on the ticket as a public note. <code>[Agent]</code> is who it is assigned to. '
-                            . ($assigned_sent_by ? 'Sent on moving into <strong>' . escapeHtml(implode(', ', $assigned_sent_by)) . '</strong>.' : 'No status sends it yet.')]) ?>
-                    <?php if (ticketNoResponseReady()) { ?>
-                        <?= settingsTextarea('config_ticket_no_response_message', ticketNoResponseMessage(), ['rows' => 7, 'maxlength' => 5000,
-                            'help' => 'For a client who never answered: the arrow beside a ticket\'s Resolve button has <strong>Resolve - No Response</strong>, which sends this - changed for the ticket first, if need be - in place of the usual "resolved" words, resolves it, and closes it later without asking how we did. <code>[Agent]</code> is whoever sends it.']) ?>
-                    <?php } ?>
                 <?= settingsSectionEnd() ?>
             <?php } ?>
 
@@ -134,6 +105,17 @@ echo settingsPageStart('ticket');
 
             <?= settingsSectionStart('page', 'The tickets page', 'It opens as each agent last left it - the list or the board - and the board\'s columns can be dragged into another order by anyone who can change tickets.') ?>
                 <?= settingsSwitch('config_ticket_ordering', $config_ticket_ordering, ['help' => 'Tickets are dragged into order in a column. Off, a column is in order of priority, then number.']) ?>
+            <?= settingsSectionEnd() ?>
+
+            <?= settingsSectionStart('projects', 'Projects', 'Each project gets the next number, after its prefix - and its tickets can be kept apart from the service desk, its dates counting rather than an SLA.') ?>
+                <?= settingsNumberingFields('project', $config_project_prefix, $config_project_next_number) ?>
+                <?php if (projectTicketsReady()) {
+                    $project_tickets = projectTicketsSettings(); ?>
+                    <div class="mt-3">
+                        <?= settingsSwitch('config_project_tickets_apart', $project_tickets['apart'] ? 1 : 0, ['label' => 'Keep project tickets apart',
+                            'help' => 'A ticket in a project is left off the Tickets list\'s usual views - it has a Projects view of its own - the dashboard\'s unassigned count and the Dispatch queue, and has no SLA. Agents still see their own under Mine, in Dispatch\'s Workload and on the calendar. A ticket taken out of its project gets its SLA back, counted from then - and so do they all if this is switched off. On the calendar and Dispatch their bookings are purple, with a dot in the agent\'s own color beside their name.']) ?>
+                    </div>
+                <?php } ?>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSaveBar('edit_ticket_settings') ?>

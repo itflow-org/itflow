@@ -1,8 +1,9 @@
 <?php
 
 /*
- * Admin > Labor Costs - the company default: the cost per hour of an agent with no rate of their
- * own (admin/post/labor_cost.php, functions/labor_cost.php). Empty leaves their time uncosted.
+ * Admin > Users, Default Labor Cost - the company default: the cost per hour of an agent with no
+ * rate of their own (admin/post/labor_cost.php, functions/labor_cost.php). Empty leaves their time
+ * uncosted.
  */
 
 require_once '../../includes/modal_header.php';
@@ -13,7 +14,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-users me-2"></i>Company Default</h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-users me-2"></i>Default Labor Cost</h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">

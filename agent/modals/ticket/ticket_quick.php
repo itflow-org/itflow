@@ -14,7 +14,7 @@ require_once '../../../includes/modal_header.php';
 enforceUserPermission('module_support', 2);
 
 if (!quickTicketCan()) {
-    echo json_encode(['error' => 'Quick ticket is switched off - New Ticket is on the Tickets page.']);
+    echo json_encode(['error' => 'Making tickets takes ticketing switched on, and Support edit in your role.']);
     exit;
 }
 

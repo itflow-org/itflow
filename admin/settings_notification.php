@@ -3,10 +3,11 @@
 /*
  * Admin > Settings > Notifications - the emails and notices ITFlow sends
  * agents about their tickets, the weekly summary, and the emails
- * it sends clients by itself: about their tickets, and the
- * invoices recurring invoices make - and the texts, to those who agreed
- * (functions/sms.php). Payment reminders and statements are set
- * with their schedule in Invoices and billing - shown here, not set. Saved by
+ * it sends clients by itself: about their tickets - and the texts, to those
+ * who agreed (functions/sms.php). Payment reminders and statements are set
+ * with their schedule in Invoices and billing, and whether a recurring
+ * invoice emails what it makes on the recurring invoice - both shown here,
+ * not set. Saved by
  * edit_notification_settings (admin/post/settings_notification.php).
  */
 
@@ -55,7 +56,10 @@ echo settingsPageStart('notification');
                     <?= settingsSwitch('config_ticket_client_general_notifications', $config_ticket_client_general_notifications, ['help' => 'The contact and CCs on a ticket hear when it is raised, scheduled, resolved and closed, and colleagues when one is raised at their company. Off, they still get the replies an agent sends.']) ?>
                 <?php } ?>
                 <?php if ($config_module_enable_accounting) { ?>
-                    <?= settingsSwitch('config_recurring_auto_send_invoice', $config_recurring_auto_send_invoice, ['help' => 'Each recurring invoice set to send itself goes to the client\'s primary and billing contacts. Off, they are made as drafts to check and send.']) ?>
+                    <div class="itflow-settings-field" data-notification-recurring>
+                        <div class="d-flex align-items-center gap-2"><i class="fas fa-fw fa-redo-alt text-body-secondary"></i><span>Invoices recurring invoices make</span></div>
+                        <div class="form-text">Each recurring invoice says whether what it makes is emailed to the client's primary and billing contacts or left as a draft to check - "When it is made", in its Edit window.</div>
+                    </div>
                     <?php $reminders_on = billingReminderRules()['enabled']; ?>
                     <div class="itflow-settings-field" data-setting="config_invoice_reminder_days" data-notification-reminders>
                         <div class="d-flex align-items-center gap-2">

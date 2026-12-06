@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Ignored Senders (admin/email_ignored_senders.php, functions/mail_ignore.php): add_ignored_sender and
+ * Admin > Email Rules, the rules that set email aside (admin/email_rules.php, functions/mail_ignore.php): add_ignored_sender and
  * edit_ignored_sender keep an address or a domain whose email the ticket mailbox sets aside, and why - an address or
  * domain that isn't one, or one there already, comes back saying so; delete_ignored_sender stops ignoring it. One
  * that takes contacts' or a client's email is saved, saying so.
@@ -15,7 +15,7 @@ if (isset($_POST['add_ignored_sender']) || isset($_POST['edit_ignored_sender']))
 
     if (!mailIgnoreReady()) {
         flashAlert("Ignored senders need the database update", 'error');
-        redirect('email_ignored_senders.php');
+        redirect('email_rules.php?show=ignore');
     }
 
     $editing = isset($_POST['edit_ignored_sender']);

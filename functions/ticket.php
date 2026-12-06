@@ -1907,10 +1907,6 @@ function ticketResolve($row, $how = '') {
  * it as any reply does.
  */
 
-/** The built-in wording - Admin > Settings > Tickets can change it (config_ticket_no_response_message). */
-const TICKET_NO_RESPONSE_MESSAGE = "We have tried to reach you a few times about this ticket but have not heard back, so we are marking it resolved for now.\n\n"
-    . "If you still need help, just reply to this email and we will pick it up again.\n\nThank you,\n[Agent]";
-
 /** Whether the 3.7.4 update has run - tickets.ticket_no_response_at and config_ticket_no_response_message. */
 function ticketNoResponseReady() {
     global $mysqli;
@@ -1927,14 +1923,9 @@ function ticketNoResponseReady() {
     return $ready;
 }
 
-/** The message as Admin > Settings > Tickets has it - plain text with placeholders - or the built-in one. */
+/** Resolve - no response's message - Admin > Settings > Mail > Previews (functions/email_template.php). */
 function ticketNoResponseMessage() {
-    global $mysqli;
-    if (!ticketNoResponseReady()) {
-        return TICKET_NO_RESPONSE_MESSAGE;
-    }
-    $text = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_ticket_no_response_message FROM settings WHERE company_id = 1"))[0] ?? '');
-    return trim($text) !== '' ? $text : TICKET_NO_RESPONSE_MESSAGE;
+    return emailTemplateMessage('ticket_no_response', 'config_ticket_no_response_message', ticketNoResponseReady());
 }
 
 /** The message filled in for a ticket, as plain text for the agent to change - [Agent] is $agent_name, the one sending it. */

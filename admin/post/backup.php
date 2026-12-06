@@ -100,11 +100,9 @@ if (isset($_POST['edit_backup_settings'])) {
 
     validateCSRFToken();
 
-    $retention_days = intval($_POST['config_backup_retention_days']);
     $retention_count = intval($_POST['config_backup_retention_count']);
     $cron_type = escapeSql($_POST['config_backup_cron_type']);
 
-    if ($retention_days < 0) { $retention_days = 0; }
     if ($retention_count < 1) { $retention_count = 1; }
 
     // The scheduled job runs without a session, so it can only produce the unattended types
@@ -112,7 +110,7 @@ if (isset($_POST['edit_backup_settings'])) {
         $cron_type = BACKUP_TYPE_FULL;
     }
 
-    mysqli_query($mysqli, "UPDATE settings SET config_backup_retention_days = $retention_days, config_backup_retention_count = $retention_count, config_backup_cron_type = '$cron_type' WHERE company_id = 1");
+    mysqli_query($mysqli, "UPDATE settings SET config_backup_retention_count = $retention_count, config_backup_cron_type = '$cron_type' WHERE company_id = 1");
 
     logAudit("Backup", "Edit", ($session_name ?? 'Unknown User') . " updated the backup settings");
     flashAlert("Backup settings saved");

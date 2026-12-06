@@ -2,10 +2,10 @@
 
 /*
  * Admin > Settings > Invoices and billing (admin/settings_invoice.php):
- * edit_invoice_settings saves the numbering, the footer and tax ID, late
- * fees, who is emailed an invoice paid online, whether invoices offer
- * autopay, payment reminders and statements, how time is billed, the markup
- * billable expenses start with, and trips and mileage.
+ * edit_invoice_settings saves the numbering, the footer, late fees, whether
+ * invoices offer autopay, who is emailed billing notices - an invoice paid
+ * online, a quote answered - payment reminders and statements, how time is
+ * billed, the markup billable expenses start with, and trips and mileage.
  *
  * A next number already in use, an email address that isn't one, or an
  * amount, percent or distance that isn't one comes back to the page saying
@@ -22,8 +22,7 @@ if (isset($_POST['edit_invoice_settings'])) {
     validateCSRFToken();
 
     $before = settingsCurrent(['config_invoice_prefix', 'config_invoice_next_number', 'config_recurring_invoice_prefix', 'config_recurring_invoice_next_number',
-        'config_invoice_footer', 'config_invoice_show_tax_id', 'config_invoice_late_fee_percent', 'config_invoice_paid_notification_email',
-        'config_invoice_reminder_days', 'config_statement_monthly',
+        'config_invoice_footer', 'config_invoice_late_fee_percent', 'config_invoice_reminder_days', 'config_statement_monthly',
         'config_time_increment', 'config_time_rounding', 'config_time_minimum', 'config_time_item_name', 'config_expense_markup',
         'config_mileage_unit', 'config_mileage_rate', 'config_trip_charge', 'config_trip_bill_rate', 'config_trip_included', 'config_trip_item_name']);
 
@@ -40,9 +39,8 @@ if (isset($_POST['edit_invoice_settings'])) {
         'config_recurring_invoice_prefix' => $recurring_prefix,
         'config_recurring_invoice_next_number' => $recurring_number,
         'config_invoice_footer' => rtrim(str_replace("\r\n", "\n", (string) $in['config_invoice_footer'])),
-        'config_invoice_paid_notification_email' => trim((string) $in['config_invoice_paid_notification_email']),
     ];
-    foreach (['config_invoice_show_tax_id', 'config_statement_monthly'] as $switch) {
+    foreach (['config_statement_monthly'] as $switch) {
         $after[$switch] = empty($_POST[$switch]) ? 0 : 1;
     }
     // From 4.3.7 - invoices offer autopay (autopayOffer())
@@ -58,8 +56,15 @@ if (isset($_POST['edit_invoice_settings'])) {
     }
     $after['config_invoice_late_fee_percent'] = $late_fee;
 
-    if ($problem = settingsEmailProblem($after['config_invoice_paid_notification_email'])) {
-        $errors['config_invoice_paid_notification_email'] = $problem;
+    // Billing notices - one address (billingNoticeEmail()); until the 4.5.0 update makes them one, both it had are saved as it
+    $notices = trim((string) ($_POST['config_billing_notification_email'] ?? billingNoticeEmail('paid')));
+    if ($problem = settingsEmailProblem($notices)) {
+        $errors['config_billing_notification_email'] = $problem;
+    }
+    $notice_columns = settingsMovedReady() ? ['config_billing_notification_email'] : ['config_invoice_paid_notification_email', 'config_quote_notification_email'];
+    $before += settingsCurrent($notice_columns);
+    foreach ($notice_columns as $notice_column) {
+        $after[$notice_column] = $notices;
     }
 
     // Reminders and statements - see billingReminderRules(). Days before the due date

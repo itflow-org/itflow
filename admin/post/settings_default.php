@@ -2,10 +2,9 @@
 
 /*
  * Admin > Settings > Defaults (admin/settings_default.php):
- * edit_default_settings saves the start page, the default net terms,
- * hourly rate and after-hours rate - what a client is billed on when no
- * contract in force sets it - and the accounts and payment methods. A start page
- * that isn't a page of ITFlow, an account that isn't there (an
+ * edit_default_settings saves the default net terms, hourly rate and
+ * after-hours rate - what a client is billed on when no contract in force
+ * sets it - and the accounts and payment methods. An account that isn't there (an
  * archived account only if it is the one saved), a payment method not in
  * Admin > Payment Methods (but the one saved) or a rate that isn't one comes
  * back to the page saying so - nothing is saved. A setting not sent at all
@@ -20,17 +19,13 @@ if (isset($_POST['edit_default_settings'])) {
 
     $accounts = ['config_default_payment_account', 'config_default_expense_account'];
     $methods = ['config_default_payment_method', 'config_default_expense_payment_method'];
-    $before = settingsCurrent(array_merge(['config_start_page', 'config_default_net_terms', 'config_default_hourly_rate'], $accounts, $methods));
+    $before = settingsCurrent(array_merge(['config_default_net_terms', 'config_default_hourly_rate'], $accounts, $methods));
 
     // What was sent, and what is saved for anything that wasn't
     $in = $_POST + array_map(function ($value) { return (string) $value; }, $before);
 
     $errors = [];
-    $after = ['config_start_page' => trim((string) $in['config_start_page'])];
-    if ($after['config_start_page'] !== (string) $before['config_start_page'] && ($problem = settingsStartPageProblem($after['config_start_page']))) {
-        $errors['config_start_page'] = $problem;
-    }
-
+    $after = [];
     $after['config_default_net_terms'] = intval($in['config_default_net_terms']);
     if (!isset(settingsNetTerms()[$after['config_default_net_terms']]) && $after['config_default_net_terms'] !== intval($before['config_default_net_terms'])) {
         $errors['config_default_net_terms'] = 'Pick the terms from the list.';

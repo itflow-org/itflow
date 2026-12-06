@@ -1,9 +1,15 @@
 <?php
 
 /*
- * Your own wording for the emails about a ticket to clients - the 13 under "Tickets - to clients" in Admin > Settings >
+ * Your own wording for the emails about a ticket to clients - the 15 under "Tickets - to clients" in Admin > Settings >
  * Mail > Previews, each changed there with Edit Wording (admin/modals/email_template/email_template_edit.php,
  * admin/post/email_template.php). Database 4.3.4, table email_templates, by its preview's key.
+ *
+ * Two of them are a message only - 'message' below - kept on the ticket as a public note as well as emailed, and
+ * filled in as a canned response is (cannedResponsePlaceholders()): "ticket assigned", sent as a ticket moves into a
+ * status that counts as the first response (ticketAssignedMessage(), functions/ticket_status.php), and Resolve - no
+ * response's (ticketNoResponseMessage(), functions/ticket.php). Admin > Settings > Tickets had them until the 4.5.0
+ * update moved them here, as their opening text.
  *
  * Each can have its own subject, heading, opening text and closing text - plain text with the words in square brackets
  * filled in, as canned responses are: [Ticket], [Subject], [Contact], [First Name], [Client], [Agent], [Company],
@@ -98,6 +104,18 @@ const EMAIL_TEMPLATES = [
         'title' => 'The booked work is cancelled',
         'intro' => 'The work booked on ticket [Ticket] is cancelled - the calendar file with this email takes it out of your calendar. We will be in touch to book it again.',
     ],
+    'ticket_assigned' => [
+        'message' => true,
+        'intro' => "Thank you for getting in touch. Your ticket [Ticket] - [Subject] is with [Agent], who will be in touch with you shortly.\n\n"
+            . "If you have anything to add in the meantime, just reply to this email.",
+        'note' => 'Sent as an agent moves a ticket nobody has answered yet into a status that counts as the first response by emailing the client - Admin > Ticket Statuses. It is kept on the ticket as a public note. [Agent] is who it is assigned to.',
+    ],
+    'ticket_no_response' => [
+        'message' => true,
+        'intro' => "We have tried to reach you a few times about this ticket but have not heard back, so we are marking it resolved for now.\n\n"
+            . "If you still need help, just reply to this email and we will pick it up again.\n\nThank you,\n[Agent]",
+        'note' => 'The arrow beside a ticket\'s Resolve button has Resolve - No Response, which sends this - changed for the ticket first, if need be - in place of the usual resolved email\'s opening text, and closes the ticket later without asking how we did. [Agent] is whoever sends it.',
+    ],
     'ticket_closed_reply' => [
         'title' => 'That ticket is closed',
         'intro' => "You replied to ticket [Ticket] - \"[Subject]\" - which is closed. Your reply is kept with it, but the ticket isn't reopened, so nobody will act on it.\n\nTo raise a new ticket, send a new email to [Support Email].",
@@ -146,9 +164,32 @@ function emailTemplateEdited($key) {
     return !empty(array_filter(emailTemplatesSaved()[$key] ?? [], function ($text) { return $text !== null; }));
 }
 
-/** The placeholders a template takes - name => what it becomes. */
+/** The placeholders a template takes - name => what it becomes. A message takes a canned response's. */
 function emailTemplatePlaceholders($key) {
+    if (!empty(EMAIL_TEMPLATES[$key]['message'])) {
+        return CANNED_RESPONSE_PLACEHOLDERS;
+    }
     return EMAIL_TEMPLATE_PLACEHOLDERS + (array) (EMAIL_TEMPLATES[$key]['extra'] ?? []);
+}
+
+/*
+ * A message template's words ('message' in EMAIL_TEMPLATES) - yours, else, until the 4.5.0 update has moved it here,
+ * the one Admin > Settings > Tickets kept ($old_column, while $old_ready says the database has it), else ITFlow's own.
+ * Plain text with the placeholders, for cannedResponsePlaceholders().
+ */
+function emailTemplateMessage($key, $old_column = '', $old_ready = false) {
+    global $mysqli;
+    $saved = emailTemplatesSaved()[$key]['intro'] ?? null;
+    if ($saved !== null && trim($saved) !== '') {
+        return (string) $saved;
+    }
+    if ($old_column !== '' && $old_ready && !settingsMovedReady()) {
+        $text = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT `$old_column` FROM settings WHERE company_id = 1"))[0] ?? '');
+        if (trim($text) !== '') {
+            return $text;
+        }
+    }
+    return emailTemplateDefault($key, 'intro');
 }
 
 /*

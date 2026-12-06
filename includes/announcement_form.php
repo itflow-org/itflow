@@ -1,11 +1,12 @@
 <?php
 
 /*
- * An announcement's fields - for the client portal's (admin/modals/portal_announcement/)
- * and the banners for agents (agent/modals/agent_banner/), which set $announcement (null
- * when new) and, for a banner, $announcement_for_agents. A banner added from a client's
- * page sets $announcement_client_fixed to that client, so it can't be pointed elsewhere.
- * What it posts is read by announcementFromPost() (functions/portal.php).
+ * An announcement's fields - for the windows agent/modals/agent_banner/, which set $announcement
+ * (null when new) and $announcement_for_agents. From Admin > Announcements they set
+ * $announcement_shown_pick, for where it is shown - to agents, in the client portal, or both
+ * (ANNOUNCEMENT_SHOWN, functions/agent_banner.php). A banner added from a client's page sets
+ * $announcement_client_fixed to that client, so it can't be pointed elsewhere. What it posts is
+ * read by announcementFromPost() (functions/portal.php) and announcementShownFromPost().
  */
 
 isset($mysqli) || die("Direct file access is not allowed");
@@ -17,7 +18,27 @@ $a_client = intval($announcement_client_fixed ?? ($a['announcement_client_id'] ?
 $a_local = function ($value) {
     return $value ? date('Y-m-d\TH:i', strtotime($value)) : '';
 };
+$a_shown = isset(ANNOUNCEMENT_SHOWN[$a['announcement_audience'] ?? '']) ? $a['announcement_audience'] : 'agents';
 ?>
+
+<?php if (!empty($announcement_shown_pick)) { ?>
+    <div class="mb-3">
+        <label class="form-label">Shown</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="fas fa-fw fa-eye"></i></span>
+            <select class="form-select" name="audience">
+                <?php foreach (ANNOUNCEMENT_SHOWN as $shown_key => [$shown_label]) {
+                    // The client portal's only while it is in use - or the one it has
+                    if ($shown_key !== 'agents' && !moduleOn('portal') && $shown_key !== $a_shown) {
+                        continue;
+                    } ?>
+                    <option value="<?= $shown_key ?>"<?= $a_shown === $shown_key ? ' selected' : '' ?>><?= escapeHtml($shown_label) ?></option>
+                <?php } ?>
+            </select>
+        </div>
+        <small class="text-secondary">Agents can hide one that isn't Urgent until it is changed. In the portal, it is on the home page of every client it is for.</small>
+    </div>
+<?php } ?>
 
 <div class="mb-3">
     <label class="form-label">Title <strong class="text-danger">*</strong></label>

@@ -2,8 +2,9 @@
 
 /*
  * Edit Wording - your own subject, heading, opening and closing text for one of the emails about a ticket to clients
- * (functions/email_template.php), from Admin > Settings > Mail > Previews. Each field starts with the wording it sends
- * now - yours, or ITFlow's own - and the words in square brackets are filled in as it goes. Saved by
+ * (functions/email_template.php), from Admin > Settings > Mail > Previews - or, for a message (the "ticket assigned"
+ * and Resolve - no response ones), its words. Each field starts with the wording it sends now - yours, or ITFlow's
+ * own - and the words in square brackets are filled in as it goes. Saved by
  * save_email_template (admin/post/email_template.php); Use ITFlow's Wording puts all of it back.
  */
 
@@ -22,6 +23,13 @@ $value = function ($part) use ($key, $saved) {
 };
 $edited = emailTemplateEdited($key);
 $reference = escapeHtml(($config_ticket_prefix ?? 'TCK-') . '123');
+// A message - the "ticket assigned" and Resolve - no response ones - is its words alone, kept on the ticket too
+$is_message = !empty(EMAIL_TEMPLATES[$key]['message']);
+if ($is_message) {
+    $message_now = emailTemplateMessage($key, $key === 'ticket_assigned' ? 'config_ticket_assigned_message' : 'config_ticket_no_response_message',
+        $key === 'ticket_assigned' ? ticketStatusReplyReady() : ticketNoResponseReady());
+    $edited = $edited || $message_now !== emailTemplateDefault($key, 'intro');
+}
 
 ob_start();
 
@@ -39,6 +47,16 @@ ob_start();
             <div class="alert alert-info small py-2"><i class="fas fa-fw fa-info-circle me-1"></i><?= escapeHtml(EMAIL_TEMPLATES[$key]['note']) ?></div>
         <?php } ?>
 
+        <?php if ($is_message) { ?>
+        <div class="mb-3">
+            <label class="form-label" for="emailTemplateIntro">Message</label>
+            <div class="input-group">
+                <span class="input-group-text align-items-start pt-2"><i class="fas fa-fw fa-align-left"></i></span>
+                <textarea class="form-control" id="emailTemplateIntro" name="email_template_intro" rows="7" maxlength="5000"><?= escapeHtml($message_now) ?></textarea>
+            </div>
+            <div class="form-text">After "Hello Name,". A blank line starts a new paragraph. Empty, ITFlow's own.</div>
+        </div>
+        <?php } else { ?>
         <div class="mb-3">
             <label class="form-label" for="emailTemplateSubject">Subject</label>
             <div class="input-group">
@@ -74,6 +92,7 @@ ob_start();
             </div>
             <div class="form-text">Under the button, in smaller print.</div>
         </div>
+        <?php } ?>
 
         <div class="small" data-email-template-placeholders>
             <div class="fw-semibold mb-1">Filled in as it goes</div>
@@ -82,7 +101,7 @@ ob_start();
                     <code class="border rounded px-1" title="<?= escapeHtml($what) ?>">[<?= escapeHtml($name) ?>]</code>
                 <?php } ?>
             </div>
-            <div class="text-body-secondary mt-2">The message, the details, the button and the earlier messages are always there.</div>
+            <div class="text-body-secondary mt-2"><?= $is_message ? 'Filled in as a canned response is, from the ticket. The heading, the details and the button are always there.' : 'The message, the details, the button and the earlier messages are always there.' ?></div>
         </div>
 
     </div>

@@ -1,24 +1,15 @@
 <?php
 
 /*
- * Admin > Settings > Defaults - the page ITFlow opens on, what a new client
- * starts with, and - with accounting on - the accounts and payment methods
- * payments and expenses start with.
+ * Admin > Settings > Defaults - what a client is billed on, and - with
+ * accounting on - the accounts and payment methods payments and expenses
+ * start with. The page ITFlow opens on is each agent's own (Account >
+ * Preferences, functions/user.php).
  * Each is what a form starts with; it can be changed there. Saved by
  * edit_default_settings (admin/post/settings_default.php).
  */
 
 require_once "includes/inc_all_admin.php";
-
-// The start page - the usual ones, and the one saved should it be another
-$start_pages = settingsStartPages();
-if ((string) $config_start_page !== '' && !isset($start_pages[$config_start_page])) {
-    $start_pages[$config_start_page] = $config_start_page;
-}
-$kept_start_page = (string) settingsValue('config_start_page', $config_start_page);
-if ($kept_start_page !== '' && !isset($start_pages[$kept_start_page])) {
-    $start_pages[$kept_start_page] = $kept_start_page;
-}
 
 // Accounts in use, and any saved one since archived - so saving doesn't lose it
 $saved_accounts = array_map('intval', [$config_default_payment_account, $config_default_expense_account]);
@@ -50,11 +41,6 @@ echo settingsPageStart('default');
 
     <div class="card itflow-settings-card">
         <div class="card-body">
-
-            <?= settingsSectionStart('opening', 'Opening ITFlow', 'Where everyone lands on signing in or clicking the logo.') ?>
-                <?= settingsSelect('config_start_page', $config_start_page, $start_pages, ['icon' => 'fa-home', 'search' => true, 'required' => true, 'data' => ['tags' => 'true'],
-                    'help' => 'Or type another page, as it is after /agent/ in its address - tickets.php?status=Open.']) ?>
-            <?= settingsSectionEnd() ?>
 
             <?= settingsSectionStart('clients', 'Rates and terms', 'What a client is billed on when no contract in force sets it - a client has no rates or terms of its own; its contract\'s apply. The SLAs are in Admin > SLAs.') ?>
                 <div class="row g-3">

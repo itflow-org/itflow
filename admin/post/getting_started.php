@@ -124,7 +124,6 @@ if (isset($_POST['getting_started_backups'])) {
     $daily_at = trim((string) ($_POST['backup_daily_at'] ?? ''));
     $type = (string) ($_POST['config_backup_cron_type'] ?? '');
     $keep_count = trim((string) ($_POST['config_backup_retention_count'] ?? ''));
-    $keep_days = trim((string) ($_POST['config_backup_retention_days'] ?? ''));
 
     $errors = [];
     if ($enabled && backupEncryptionKey() === '') {
@@ -139,9 +138,6 @@ if (isset($_POST['getting_started_backups'])) {
     if (!ctype_digit($keep_count) || intval($keep_count) < 1 || intval($keep_count) > 1000) {
         $errors['config_backup_retention_count'] = 'A whole number, 1 or more.';
     }
-    if (!ctype_digit($keep_days) || intval($keep_days) > 3650) {
-        $errors['config_backup_retention_days'] = 'A whole number of days - 0 for no limit.';
-    }
     if ($enabled && !$job['enabled'] && empty($_POST['backup_key_saved'])) {
         $errors['backup_key_saved'] = 'Keep a copy of the backup key first - without it, no backup can be restored.';
     }
@@ -149,7 +145,7 @@ if (isset($_POST['getting_started_backups'])) {
         settingsRefuse('getting_started_backups', $errors, gettingStartedUrl('backups'));
     }
 
-    $lines = gettingStartedBackupSave($enabled, $daily_at, $type, intval($keep_count), intval($keep_days));
+    $lines = gettingStartedBackupSave($enabled, $daily_at, $type, intval($keep_count));
     if ($lines) {
         logAudit("Settings", "Edit", "$session_name set up backups in Get started: " . escapeSql(implode('; ', $lines)));
     }

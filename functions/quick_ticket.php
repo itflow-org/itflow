@@ -12,8 +12,8 @@
  * assignment as any other. It starts as New Ticket does: assigned to whoever
  * makes it, New, Medium, no category, billable as a new ticket starts, the
  * contact emailed - with its timer counting from when Make ticket is pressed.
- * Admin > Settings > Tickets has only the switch for the button
- * (config_quick_ticket_on, 3.7.6).
+ * It is there for everyone who can make tickets - the switch for it went with
+ * the 4.5.0 update.
  *
  * The timer is the ticket page's own (agent/js/ticket_time_tracking.js), kept
  * in the browser. The window sends when it should count from - Make ticket
@@ -21,41 +21,13 @@
  * page's first load starts it from then (quickTicketTimerScript()).
  */
 
-/** Whether the 3.7.6 update has run - the Quick tickets settings. Until it has, the button shows with the built-in ones. */
-function quickTicketReady() {
-    global $mysqli;
-    static $ready = null;
-    if ($ready === null) {
-        if (defined('CURRENT_DATABASE_VERSION')) {
-            $version = CURRENT_DATABASE_VERSION;
-        } else {
-            $result = mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1");
-            $version = $result && ($row = mysqli_fetch_row($result)) ? (string) $row[0] : '0';
-        }
-        $ready = version_compare($version, '3.7.6', '>=');
-    }
-    return $ready;
-}
-
 /*
- * What a quick ticket starts with - the button's switch as saved (on until the 3.7.6 update has run), the rest
- * as New Ticket starts: assign - 'me', the agent making it; status 0 - New, or Open once someone has it; billable
- * -1 - as "New tickets are billable" says; timer 'make' - from when Make ticket is pressed ('open' from when the
- * window opened, 'off' none, for the top bar's call timer).
+ * What a quick ticket starts with - as New Ticket starts: assign - 'me', the agent making it; status 0 - New, or Open
+ * once someone has it; billable -1 - as "New tickets are billable" says; timer 'make' - from when Make ticket is
+ * pressed ('open' from when the window opened, 'off' none, for the top bar's call timer).
  */
 function quickTicketSettings() {
-    global $mysqli;
-    static $settings = null;
-    if ($settings !== null) {
-        return $settings;
-    }
-    $on = true;
-    if (quickTicketReady()) {
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_quick_ticket_on FROM settings WHERE company_id = 1")) ?: [];
-        $on = intval($row['config_quick_ticket_on'] ?? 1) === 1;
-    }
-    $settings = [
-        'on' => $on,
+    return [
         'assign' => 'me',
         'status' => 0,
         'priority' => 'Medium',
@@ -66,13 +38,12 @@ function quickTicketSettings() {
         'open_tickets' => true,
         'email_client' => true,
     ];
-    return $settings;
 }
 
-/** Whether the signed-in agent gets the button - ticketing on, Support edit (as New Ticket), and Quick tickets on. */
+/** Whether the signed-in agent gets the button - ticketing on, and Support edit (as New Ticket). */
 function quickTicketCan() {
     global $config_module_enable_ticketing, $session_user_id;
-    return !empty($session_user_id) && !empty($config_module_enable_ticketing) && lookupUserPermission('module_support') >= 2 && quickTicketSettings()['on'];
+    return !empty($session_user_id) && !empty($config_module_enable_ticketing) && lookupUserPermission('module_support') >= 2;
 }
 
 /** Who a quick ticket goes to - the agent making it. */

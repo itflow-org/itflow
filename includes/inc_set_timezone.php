@@ -2,7 +2,7 @@
 
 /*
  * Sets both clocks - PHP's and this MySQL connection's - to ITFlow's timezone
- * (Admin > Settings > Localization), so NOW(), CURRENT_TIMESTAMP defaults and
+ * (Admin > Settings > Company details), so NOW(), CURRENT_TIMESTAMP defaults and
  * date() all agree with the pages. Every entry point requires it: the pages,
  * cron and the API (api/v1/validate_api_key.php).
  *

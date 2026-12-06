@@ -4,8 +4,9 @@
  * Admin > Settings > Tickets (admin/settings_ticket.php):
  * edit_ticket_settings saves the numbering, email to ticket, the emails about a ticket, text to ticket, who hears of a
  * new ticket and whether AI triages it, whether the first agent to reply to an
- * unassigned ticket is assigned it, whether there is a quick ticket button, the timer
- * and billing, the messages to clients, closing and the tickets page. A next
+ * unassigned ticket is assigned it, billing, closing, the tickets page, and
+ * projects - their numbering, and whether their tickets are kept apart, which
+ * when switched works out the open project tickets' SLAs again. A next
  * number already in use, an email address that isn't one or a closing time
  * out of range comes back to the page saying so - nothing is saved. Billable
  * by default is only on the page with accounting on, so is kept as it is
@@ -20,26 +21,29 @@ if (isset($_POST['edit_ticket_settings'])) {
     validateCSRFToken();
 
     $before = settingsCurrent(array_merge(['config_ticket_prefix', 'config_ticket_next_number', 'config_ticket_email_parse', 'config_ticket_email_parse_unknown_senders',
-        'config_ticket_new_ticket_notification_email', 'config_ticket_timer_autostart', 'config_ticket_default_billable', 'config_ticket_autoclose_hours',
-        'config_ticket_ordering'], aiTriageReady() ? ['config_ticket_ai_triage'] : [],
+        'config_ticket_new_ticket_notification_email', 'config_ticket_default_billable', 'config_ticket_autoclose_hours',
+        'config_ticket_ordering', 'config_project_prefix', 'config_project_next_number'], aiTriageReady() ? ['config_ticket_ai_triage'] : [],
         version_compare((string) CURRENT_DATABASE_VERSION, '4.0.9', '>=') ? ['config_ticket_reply_assigns'] : [],
         ticketMailThreadReady() ? ['config_ticket_email_copy', 'config_ticket_email_relay'] : [],
         settingsColumnExists($mysqli, 'config_ticket_sms_parse') ? ['config_ticket_sms_parse', 'config_ticket_sms_unknown_senders'] : [],
-        ticketStatusReplyReady() ? ['config_ticket_assigned_message'] : [], ticketNoResponseReady() ? ['config_ticket_no_response_message'] : [],
-        quickTicketReady() ? ['config_quick_ticket_on'] : []));
+        projectTicketsReady() ? ['config_project_tickets_apart'] : []));
 
     // What was sent, and what is saved for anything that wasn't - a switch not sent is off
     $in = $_POST + array_map(function ($value) { return (string) $value; }, $before);
 
     [$prefix, $number, $errors] = settingsNumberingCheck('ticket', $in, $before);
+    [$project_prefix, $project_number, $project_errors] = settingsNumberingCheck('project', $in, $before);
+    $errors += $project_errors;
 
     $after = [
         'config_ticket_prefix' => $prefix,
         'config_ticket_next_number' => $number,
+        'config_project_prefix' => $project_prefix,
+        'config_project_next_number' => $project_number,
         'config_ticket_new_ticket_notification_email' => trim((string) $in['config_ticket_new_ticket_notification_email']),
         'config_ticket_autoclose_hours' => intval($in['config_ticket_autoclose_hours']),
     ];
-    foreach (['config_ticket_email_parse', 'config_ticket_email_parse_unknown_senders', 'config_ticket_timer_autostart', 'config_ticket_ordering'] as $switch) {
+    foreach (['config_ticket_email_parse', 'config_ticket_email_parse_unknown_senders', 'config_ticket_ordering'] as $switch) {
         $after[$switch] = empty($_POST[$switch]) ? 0 : 1;
     }
     // Assigning a ticket to the first agent to reply - once the database has it
@@ -61,17 +65,9 @@ if (isset($_POST['edit_ticket_settings'])) {
     if ($config_module_enable_accounting) {
         $after['config_ticket_default_billable'] = empty($_POST['config_ticket_default_billable']) ? 0 : 1;
     }
-    // The messages to clients - the built-in wording sent back as it is, or nothing, is kept as none, so it follows that wording
-    foreach (['config_ticket_assigned_message' => TICKET_ASSIGNED_MESSAGE, 'config_ticket_no_response_message' => TICKET_NO_RESPONSE_MESSAGE] as $message_setting => $built_in) {
-        if (array_key_exists($message_setting, $before) && isset($_POST[$message_setting])) {
-            $message = mb_substr(trim(str_replace("\r\n", "\n", (string) $_POST[$message_setting])), 0, 5000);
-            $after[$message_setting] = $message === '' || $message === $built_in ? null : $message;
-        }
-    }
-
-    // The quick ticket button - once the database has it
-    if (array_key_exists('config_quick_ticket_on', $before)) {
-        $after['config_quick_ticket_on'] = empty($_POST['config_quick_ticket_on']) ? 0 : 1;
+    // Project tickets kept apart (functions/project_tickets.php) - once the database has it
+    if (array_key_exists('config_project_tickets_apart', $before)) {
+        $after['config_project_tickets_apart'] = empty($_POST['config_project_tickets_apart']) ? '0' : '1';
     }
 
     if ($problem = settingsEmailProblem($after['config_ticket_new_ticket_notification_email'])) {
@@ -96,6 +92,11 @@ if (isset($_POST['edit_ticket_settings'])) {
     }
 
     settingsSave('ticket', $before, $after);
+
+    // Switched on, the open project tickets lose their SLA; off, they get it back counted from now
+    if (isset($after['config_project_tickets_apart']) && $after['config_project_tickets_apart'] !== (string) intval($before['config_project_tickets_apart'])) {
+        projectTicketsSwitched($after['config_project_tickets_apart'] === '1');
+    }
 
     redirect();
 

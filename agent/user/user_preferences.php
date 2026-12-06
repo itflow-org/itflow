@@ -3,9 +3,11 @@
 /*
  * Your account > Preferences - how ITFlow looks and behaves for you: light
  * or dark, compact rows, the day calendars start on, your time zone, your
- * colour on the calendar, how many rows a list shows, your reminders
- * before work booked for you (functions/calendar_reminders.php), and your
- * desk phone, whose calls pop up in ITFlow (functions/phone.php).
+ * colour on the calendar, how many rows a list shows, the page you open
+ * ITFlow on and whether a ticket's timer runs from opening it (functions/user.php,
+ * once the 4.5.0 update has made them yours), your reminders before work
+ * booked for you (functions/calendar_reminders.php), and your desk phone,
+ * whose calls pop up in ITFlow (functions/phone.php).
  */
 
 require_once "includes/inc_all_user.php";
@@ -18,6 +20,13 @@ $booking_reminder = isset($me['user_config_booking_reminder']) && $me['user_conf
 $reminder_email = intval($me['user_config_reminder_email'] ?? 0);
 $phone_lines = phoneSystemsExist() ? phoneLineChoices() : [];
 $phone_line = phoneLineForUser(intval($session_user_id));
+// Your start page and ticket timer - yours from the 4.5.0 update (functions/user.php); any page of /agent/ can be typed
+$moved_ready = settingsMovedReady();
+$my_moved = userMovedPreferences($session_user_id);
+$start_pages = settingsStartPages();
+if (!isset($start_pages[$my_moved['start_page']])) {
+    $start_pages[$my_moved['start_page']] = $my_moved['start_page'];
+}
 
 ?>
 
@@ -78,6 +87,31 @@ $phone_line = phoneLineForUser(intval($session_user_id));
                     </div>
                     <div class="form-text">Also changed from the bottom of any list.</div>
                 </div>
+
+                <?php if ($moved_ready) { ?>
+                    <div class="col-md-6">
+                        <label class="form-label">Open ITFlow on</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-home"></i></span>
+                            <select class="form-select select2" name="start_page" data-tags="true">
+                                <?php foreach ($start_pages as $page => $page_name) { ?>
+                                    <option value="<?= escapeHtml($page) ?>" <?= $page === $my_moved['start_page'] ? 'selected' : '' ?>><?= escapeHtml($page_name) ?></option>
+                                <?php } ?>
+                            </select>
+                        </div>
+                        <div class="form-text">After signing in, and from the logo. Any page of ITFlow can be typed - tickets.php?status=Open, say.</div>
+                    </div>
+                    <?php if ($config_module_enable_ticketing) { ?>
+                        <div class="col-md-6 align-self-center">
+                            <div class="form-check form-switch">
+                                <input type="hidden" name="timer_autostart" value="0">
+                                <input class="form-check-input" type="checkbox" role="switch" name="timer_autostart" id="timerAutostart" value="1" <?= $my_moved['timer_autostart'] ? 'checked' : '' ?>>
+                                <label class="form-check-label" for="timerAutostart">Start a ticket's timer when I open it</label>
+                            </div>
+                            <div class="form-text">Rather than when you press start. A reply or note puts the time on the ticket and stops it.</div>
+                        </div>
+                    <?php } ?>
+                <?php } ?>
 
                 <?= timezoneField($session_user_id, 'col-12') ?>
 

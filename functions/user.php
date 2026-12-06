@@ -72,6 +72,42 @@ function compactRowsReady() {
     return $ready;
 }
 
+/** Where an agent opens ITFlow when they have picked nowhere - a page of /agent/. */
+const USER_START_PAGE_DEFAULT = 'clients.php';
+
+/*
+ * An agent's own preferences that were the company's until the 4.5.0 update moved them to each agent
+ * (admin/database_updates/4.5.0.php) - 'start_page', the page of /agent/ they open on, and 'timer_autostart',
+ * whether a ticket's timer runs from opening it. Set in Account > Preferences (agent/user/user_preferences.php).
+ * Before that update, the company's as Admin > Settings had them. Read once a request.
+ */
+function userMovedPreferences($user_id) {
+    global $mysqli;
+    static $preferences = [];
+    $user_id = intval($user_id);
+    if (!isset($preferences[$user_id])) {
+        if (settingsMovedReady()) {
+            $row = $user_id ? (mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_config_start_page, user_config_timer_autostart FROM user_settings WHERE user_id = $user_id")) ?: []) : [];
+            $start_page = (string) ($row['user_config_start_page'] ?? '');
+            $timer = intval($row['user_config_timer_autostart'] ?? 0);
+        } else {
+            $start_page = (string) (settingsFolded('config_start_page', '4.5.0') ?? '');
+            $timer = intval(settingsFolded('config_ticket_timer_autostart', '4.5.0') ?? 0);
+        }
+        $preferences[$user_id] = ['start_page' => $start_page !== '' ? $start_page : USER_START_PAGE_DEFAULT, 'timer_autostart' => $timer === 1];
+    }
+    return $preferences[$user_id];
+}
+
+/** The page of /agent/ an agent opens on - theirs, or the dashboard when it is in a part of ITFlow that is switched off. */
+function userStartPage($user_id) {
+    $page = userMovedPreferences($user_id)['start_page'];
+    if (function_exists('modulePathOff') && modulePathOff('agent/' . strtok($page, '?'))) {
+        return 'dashboard.php';
+    }
+    return $page;
+}
+
 /** One agent by id, with their settings and role - raw, or null. */
 function userRow($user_id) {
     global $mysqli;

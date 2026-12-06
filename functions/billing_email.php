@@ -206,18 +206,37 @@ function billingEmailFrom($which = 'invoice') {
     static $from = null;
     if ($from === null) {
         $from = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_invoice_from_email, config_invoice_from_name,
-            config_invoice_paid_notification_email, config_smtp_provider FROM settings WHERE company_id = 1")) ?: [];
+            config_smtp_provider FROM settings WHERE company_id = 1")) ?: [];
     }
     if ($which === 'quote' && trim((string) settingsFolded('config_quote_from_email')) !== '') {
         return ['email' => (string) settingsFolded('config_quote_from_email'), 'name' => (string) settingsFolded('config_quote_from_name')];
     }
     if ($which === 'notify') {
-        return ['email' => (string) ($from['config_invoice_paid_notification_email'] ?? ''), 'name' => ''];
+        return ['email' => billingNoticeEmail('paid'), 'name' => ''];
     }
     if ($which === 'ready') {
         return ['email' => (string) ($from['config_smtp_provider'] ?? ''), 'name' => ''];
     }
     return ['email' => (string) ($from['config_invoice_from_email'] ?? ''), 'name' => (string) ($from['config_invoice_from_name'] ?? '')];
+}
+
+/*
+ * Where billing notices go - an invoice paid online ('paid'), a quote answered ('quote') - one address, Admin >
+ * Settings > Invoices and Billing (config_billing_notification_email), or '' for nobody. Until the 4.5.0 update made
+ * them one, invoices paid and quotes answered had an address each - kept to until then.
+ */
+function billingNoticeEmail($which = 'paid') {
+    global $mysqli;
+    static $to = null;
+    if ($to === null) {
+        if (settingsMovedReady()) {
+            $email = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_billing_notification_email FROM settings WHERE company_id = 1"))[0] ?? '');
+            $to = ['paid' => $email, 'quote' => $email];
+        } else {
+            $to = ['paid' => (string) settingsFolded('config_invoice_paid_notification_email', '4.5.0'), 'quote' => (string) settingsFolded('config_quote_notification_email', '4.5.0')];
+        }
+    }
+    return trim($to[$which] ?? '');
 }
 
 /** Can billing emails go out at all - mail is set up? */
@@ -672,14 +691,14 @@ function billingNotifyEmail($to, $subject, array $email, $from = 'invoice') {
 }
 
 /**
- * Tell our team a client answered a quote online - to the quote notification
- * address in the quote settings. $accepted or declined; $by, who answered
+ * Tell our team a client answered a quote online - to the billing notices
+ * address (billingNoticeEmail()). $accepted or declined; $by, who answered
  * in the client portal, and the note they left with it.
  */
 function billingQuoteAnsweredNotify($quote_id, $accepted, $by = '', $note = '') {
     global $mysqli, $config_base_url;
     $quote = billingRow('quote', $quote_id, false);
-    $to = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_quote_notification_email FROM settings WHERE company_id = 1"))[0] ?? '');
+    $to = billingNoticeEmail('quote');
     if (!$quote || $to === '') {
         return [];
     }
@@ -701,7 +720,7 @@ function billingQuoteAnsweredNotify($quote_id, $accepted, $by = '', $note = '') 
 }
 
 /**
- * Tell the paid notification address (Invoice settings) that an invoice was
+ * Tell the billing notices address (billingNoticeEmail()) that an invoice was
  * paid - for online and automatic payments. Nothing when none is set.
  */
 function billingPaymentNotify(array $invoice, $amount, $how) {
@@ -723,7 +742,7 @@ function billingPaymentNotify(array $invoice, $amount, $how) {
 }
 
 /**
- * Tell the paid notification address about one payment over several
+ * Tell the billing notices address about one payment over several
  * invoices - the online payments the client portal takes.
  */
 function billingPaymentNotifyMany(array $applied, $how) {

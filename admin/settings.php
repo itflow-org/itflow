@@ -21,7 +21,6 @@ $days = function ($n) {
 };
 
 // How each page is set now - a line or two, and whether it is switched off
-$start_pages = settingsStartPages();
 $modules_on = array_keys(array_filter([
     'IT documentation' => moduleOn('itdoc'),
     'Ticketing' => moduleOn('ticketing'),
@@ -36,26 +35,22 @@ $modules_on = array_keys(array_filter([
 ]));
 $where = array_filter([$company['company_city'] ?? '', $company['company_country'] ?? '']);
 $summaries = [
-    'company' => escapeHtml($company['company_name'] ?? '') . ($where ? ' · ' . escapeHtml(implode(', ', $where)) : '') . (empty($company['company_logo']) ? ' · <span class="text-warning-emphasis">no logo yet</span>' : ''),
-    'localization' => escapeHtml(implode(' · ', array_filter([$localization['locales'][$company['company_locale'] ?? ''] ?? '', $company['company_currency'] ?? '', $config_timezone]))),
-    'theme' => '<span class="itflow-settings-dot theme-' . escapeHtml($config_theme) . '"></span>' . escapeHtml($themes[$config_theme] ?? $config_theme) . (file_exists(dirname(__DIR__) . '/uploads/favicon.ico') ? ' · its own tab icon' : ''),
-    'default' => 'Opens on ' . escapeHtml($start_pages[$config_start_page] ?? $config_start_page) . ' · ' . ($config_default_net_terms ? 'net ' . intval($config_default_net_terms) : 'due on receipt')
+    'company' => escapeHtml($company['company_name'] ?? '') . ($where ? ' · ' . escapeHtml(implode(', ', $where)) : '') . (empty($company['company_logo']) ? ' · <span class="text-warning-emphasis">no logo yet</span>' : '')
+        . '<br><span class="itflow-settings-dot theme-' . escapeHtml($config_theme) . '"></span>' . escapeHtml($themes[$config_theme] ?? $config_theme)
+        . ' · ' . escapeHtml(implode(' · ', array_filter([$localization['locales'][$company['company_locale'] ?? ''] ?? '', $company['company_currency'] ?? '', $config_timezone]))),
+    'default' => ($config_default_net_terms ? 'Net ' . intval($config_default_net_terms) : 'Due on receipt')
         . ($config_default_hourly_rate > 0 ? ' · ' . escapeHtml(billingMoney($config_default_hourly_rate, $session_company_currency)) . ' an hour' : '')
         . (billingDefaults()['after_hours'] > 0 ? ', ' . escapeHtml(billingMoney(billingDefaults()['after_hours'], $session_company_currency)) . ' after hours' : ''),
-    'ticket' => 'Next ' . escapeHtml($config_ticket_prefix . $config_ticket_next_number) . ' · email to ticket ' . $on_off($config_ticket_email_parse),
-    'project' => 'Next ' . escapeHtml($config_project_prefix . $config_project_next_number),
+    'ticket' => 'Next ' . escapeHtml($config_ticket_prefix . $config_ticket_next_number) . ' and ' . escapeHtml($config_project_prefix . $config_project_next_number) . ' · email to ticket ' . $on_off($config_ticket_email_parse),
     'quote' => 'Next ' . escapeHtml($config_quote_prefix . $config_quote_next_number),
-    'kb' => isset($config_kb_public_enable) ? 'Public help center ' . $on_off($config_kb_public_enable) : 'Needs the database update',
     'purchase_order' => poReady() ? 'Next ' . escapeHtml(poSettings()['prefix'] . poSettings()['next']) . ' · approval ' . $on_off(poSettings()['approval']) : 'Needs the database update',
     'invoice' => 'Next ' . escapeHtml($config_invoice_prefix . $config_invoice_next_number) . ' · reminders ' . $on_off(billingReminderRules()['enabled']) . ' · late fees ' . $on_off(floatval($config_invoice_late_fee_percent) > 0)
         . ' · cards ' . $on_off(billingStripeProvider()),
     'mail' => 'Sending ' . ($config_smtp_provider ? 'on' : '<span class="text-danger-emphasis">off</span>') . ' · receiving ' . $on_off($config_imap_provider)
         . (mailQueueSummary()['failed_week'] ? ' · <span class="text-danger-emphasis">' . mailQueueSummary()['failed_week'] . ' failed this week</span>' : ''),
     'notification' => 'Ticket emails to clients ' . $on_off($config_ticket_client_general_notifications),
-    'security' => 'Devices remembered ' . $days($config_login_remember_me_expire),
-    'client_portal' => 'Two-step sign-in ' . ($config_client_portal_require_mfa ? 'required' : 'optional'),
+    'security' => 'Devices remembered ' . $days($config_login_remember_me_expire) . (moduleOn('portal') ? ' · two-step for contacts ' . ($config_client_portal_require_mfa ? 'required' : 'optional') : ''),
     'module' => $modules_on ? escapeHtml(implode(', ', $modules_on)) : 'None in use',
-    'telemetry' => $config_telemetry ? 'Nightly report on' : 'Off',
 ];
 
 // What needs looking at
@@ -87,7 +82,7 @@ foreach (aiProblems() as $problem) {
     $attention[] = $problem;
 }
 if (trim((string) $config_timezone) === '') {
-    $attention[] = ['warning', 'fa-clock', 'No timezone', 'Dates and times are in the server\'s timezone until one is picked.', 'settings_localization.php#setting=config_timezone', 'Pick one'];
+    $attention[] = ['warning', 'fa-clock', 'No timezone', 'Dates and times are in the server\'s timezone until one is picked.', 'settings_company.php#setting=config_timezone', 'Pick one'];
 }
 
 $pages = settingsPages();

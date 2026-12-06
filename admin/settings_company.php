@@ -3,18 +3,39 @@
 /*
  * Admin > Settings > Company details - your company as it shows on invoices,
  * quotes and emails: its name and tax ID, address, phone (with its country
- * code, following the country picked), email, website and logo, and the
- * client record that stands for it. Saved by edit_company; the logo is taken
- * off by remove_company_logo (admin/post/settings_company.php). Its Offices
- * section lists the other places you work from (functions/offices.php), each
- * changed in its own window.
+ * code, following the country picked), email, website and logo; its color and
+ * browser tab icon (settingsThemes(), each a .theme-<name> block in
+ * css/itflow_custom.css, shown across the page as it is picked - js/settings.js);
+ * the language dates and numbers are written in, the currency you bill in and
+ * the timezone ITFlow keeps time in, with money and the time now as they will
+ * look; and the client record that stands for it. Saved by edit_company; the
+ * logo is taken off by remove_company_logo, and reset_favicon puts ITFlow's own
+ * tab icon back (admin/post/settings_company.php). Its Offices section lists the
+ * other places you work from (functions/offices.php), each changed in its own
+ * window. Theme and Localization were pages of their own until 26.12.
  */
 
 require_once "includes/inc_all_admin.php";
 
 $company = settingsCurrent(['company_name', 'company_tax_id', 'company_address', 'company_city', 'company_state', 'company_zip', 'company_country',
-    'company_phone_country_code', 'company_phone', 'company_email', 'company_website', 'company_logo'], 'companies');
+    'company_phone_country_code', 'company_phone', 'company_email', 'company_website', 'company_logo', 'company_locale', 'company_currency'], 'companies');
 $localization = settingsLocalizationArrays();
+
+// Language, currency and timezone - each one ITFlow offers
+$locales = ['' => '- Language -'] + $localization['locales'];
+$currencies = ['' => '- Currency -'];
+foreach ($localization['currencies'] as $code => $name) {
+    $currencies[$code] = "$code - $name";
+}
+$timezones = ['' => '- Timezone -'];
+foreach (DateTimeZone::listIdentifiers() as $timezone) {
+    $timezones[$timezone] = $timezone;
+}
+
+// The color, and the browser tab icon - yours, or ITFlow's paper plane
+$themes = settingsThemes();
+$picked_theme = (string) settingsValue('config_theme', $config_theme);
+$own_favicon = is_file(dirname(__DIR__) . '/uploads/favicon.ico');
 
 $countries = ['' => '- Country -'];
 foreach ($localization['countries'] as $country_name) {
@@ -38,7 +59,7 @@ echo settingsPageStart('company');
 
 ?>
 
-<form action="post.php" method="post" enctype="multipart/form-data" autocomplete="off" data-settings-form>
+<form action="post.php" method="post" enctype="multipart/form-data" autocomplete="off" data-settings-form data-settings-theme-form data-settings-sample-form>
     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
 
     <div class="card itflow-settings-card">
@@ -47,7 +68,7 @@ echo settingsPageStart('company');
             <?= settingsSectionStart('company', 'Your company', 'As it is named on invoices, quotes and the emails ITFlow sends.') ?>
                 <?= settingsInput('company_name', $company['company_name'], ['icon' => 'fa-building', 'required' => true, 'maxlength' => 200, 'placeholder' => 'Company name', 'autocomplete' => 'organization']) ?>
                 <?= settingsInput('company_tax_id', $company['company_tax_id'], ['icon' => 'fa-balance-scale', 'maxlength' => 200, 'placeholder' => 'Tax ID',
-                    'help' => 'Shown on invoices when Invoices and Billing says so.']) ?>
+                    'help' => 'Under your address on invoices, quotes and statements. Empty, there is none.']) ?>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSectionStart('address', 'Address', 'Where your company is - on invoices, and the country phone numbers start from.') ?>
@@ -89,6 +110,75 @@ echo settingsPageStart('company');
                 <?php if ($logo_url !== '') { ?>
                     <a href="post.php?remove_company_logo&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-outline-danger mt-2 confirm-link" data-settings-remove-logo><i class="fas fa-trash me-2"></i>Take the Logo Off</a>
                 <?php } ?>
+            <?= settingsSectionEnd() ?>
+
+            <?= settingsSectionStart('branding', 'Branding', 'The color of the top bar, links, buttons and highlights, for everyone - pick one to see it here, Save keeps it - and the little icon on ITFlow\'s browser tabs and bookmarks.') ?>
+                <?php ob_start(); ?>
+                <div class="row row-cols-2 row-cols-sm-3 row-cols-xl-4 g-2" role="radiogroup" aria-label="Theme color">
+                    <?php foreach ($themes as $theme => $theme_name) { ?>
+                        <div class="col">
+                            <input type="radio" class="btn-check" id="theme-<?= $theme ?>" name="config_theme" value="<?= $theme ?>" data-settings-theme <?= $picked_theme === $theme ? 'checked' : '' ?>>
+                            <label class="itflow-theme-swatch" for="theme-<?= $theme ?>">
+                                <?php /* A miniature of the app, after AdminLTE 4's theme generator. The wrapper carries
+                                         .theme-<name>, so everything inside paints from that theme's --itflow-accent and
+                                         the preview can never drift out of step with the stylesheet. Decorative - the
+                                         name below is what the label actually announces. */ ?>
+                                <span class="itflow-theme-preview theme-<?= $theme ?>" aria-hidden="true">
+                                    <span class="itflow-theme-preview-sidebar">
+                                        <span class="itflow-theme-preview-brand"></span>
+                                        <span class="itflow-theme-preview-item itflow-theme-preview-active"></span>
+                                        <span class="itflow-theme-preview-item"></span>
+                                        <span class="itflow-theme-preview-item"></span>
+                                    </span>
+                                    <span class="itflow-theme-preview-main">
+                                        <span class="itflow-theme-preview-header">
+                                            <span class="itflow-theme-preview-item"></span>
+                                            <span class="itflow-theme-preview-avatar"></span>
+                                        </span>
+                                        <span class="itflow-theme-preview-body">
+                                            <span class="itflow-theme-preview-box"></span>
+                                            <span class="itflow-theme-preview-box itflow-theme-preview-box-muted"></span>
+                                            <span class="itflow-theme-preview-card"></span>
+                                        </span>
+                                    </span>
+                                </span>
+                                <span class="itflow-theme-name"><?= escapeHtml($theme_name) ?></span>
+                            </label>
+                        </div>
+                    <?php } ?>
+                </div>
+                <?= settingsField('config_theme', 'Color', ob_get_clean()) ?>
+
+                <div class="row g-3 align-items-center mt-0">
+                    <div class="col-auto">
+                        <div class="itflow-settings-picture is-icon">
+                            <img id="settingsFaviconPreview" src="<?= $own_favicon ? '/uploads/favicon.ico?v=' . filemtime(dirname(__DIR__) . '/uploads/favicon.ico') : '/favicon.ico' ?>" alt="The tab icon">
+                        </div>
+                    </div>
+                    <div class="col">
+                        <?= settingsInput('favicon', '', ['icon' => 'fa-image', 'type' => 'file', 'label' => $own_favicon ? 'Browser tab icon - replace it' : 'Browser tab icon - use your own', 'accept' => '.ico,image/x-icon,image/vnd.microsoft.icon',
+                            'data' => ['settings-preview' => 'settingsFaviconPreview'], 'help' => 'An .ico file, up to 1 MB.']) ?>
+                        <?php if ($own_favicon) { ?>
+                            <a href="post.php?reset_favicon&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-outline-secondary mt-2 confirm-link" data-settings-reset-favicon><i class="fas fa-redo-alt me-2"></i>Back to ITFlow's Icon</a>
+                        <?php } ?>
+                    </div>
+                </div>
+            <?= settingsSectionEnd() ?>
+
+            <?= settingsSectionStart('language', 'Language, currency and timezone', 'How numbers, money and dates are written - on screen, on invoices and in emails - the currency new clients, invoices and quotes start in, and the clock ITFlow keeps: when tickets are due, when cron runs the nightly jobs, and the times on everything.') ?>
+                <div class="row g-3">
+                    <div class="col-md-6"><?= settingsSelect('company_locale', (string) $company['company_locale'], $locales, ['icon' => 'fa-language', 'required' => true, 'search' => true]) ?></div>
+                    <div class="col-md-6"><?= settingsSelect('company_currency', (string) $company['company_currency'], $currencies, ['icon' => 'fa-money-bill', 'required' => true, 'search' => true,
+                        'help' => 'What is already entered keeps the currency it was entered in - nothing is converted.']) ?></div>
+                </div>
+                <div class="mt-3">
+                    <?= settingsSelect('config_timezone', (string) $config_timezone, $timezones, ['icon' => 'fa-business-time', 'required' => true, 'search' => true]) ?>
+                </div>
+                <div class="itflow-settings-sample mt-3" data-settings-sample>
+                    <span class="text-body-secondary">Looks like</span>
+                    <span data-settings-sample-money><?= escapeHtml(numfmt_format_currency(numfmt_create((string) $company['company_locale'] ?: 'en_US', NumberFormatter::CURRENCY), 1234.56, (string) $company['company_currency'] ?: 'USD')) ?></span>
+                    <span data-settings-sample-date><?= escapeHtml(date('l, F j, Y g:i A')) ?></span>
+                </div>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSectionStart('internal', 'Your own client record', 'If you keep a client record for your own company - for internal tickets, documentation, assets and credentials - point it out here. Your company name in the sidebar then links straight to it.') ?>

@@ -2471,9 +2471,9 @@ function recurringInvoiceRefresh($recurring_invoice_id, $by = 'Cron') {
  * rather than billing the run after. Without $early a run still to come is
  * never billed.
  *
- * When the recurring invoice sends by itself and recurring invoices are
- * emailed (Admin > Settings > Invoice), it goes to the client's primary and
- * billing contacts and is marked sent; otherwise it is left as a draft.
+ * When the recurring invoice sends by itself ("When it is made", its own
+ * choice), it goes to the client's primary and billing contacts and is marked
+ * sent; otherwise it is left as a draft.
  * The new invoice's id, or 0.
  */
 function recurringInvoiceGenerate($recurring_invoice_id, $by = 'Cron', $early = false, $run = null) {
@@ -2502,7 +2502,7 @@ function recurringInvoiceGenerate($recurring_invoice_id, $by = 'Cron', $early = 
     $row = billingRow('recurring', $recurring_invoice_id, false);
     $period = recurringInvoicePeriod($row, $due);
 
-    $settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_invoice_prefix, config_recurring_auto_send_invoice,
+    $settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_invoice_prefix,
         config_invoice_from_email, config_invoice_from_name, config_smtp_provider FROM settings WHERE company_id = 1")) ?: [];
     $client_id = intval($row['client_id']);
     // 0 is "On Receipt" - the contract in force's net terms, else the client's
@@ -2547,10 +2547,12 @@ function recurringInvoiceGenerate($recurring_invoice_id, $by = 'Cron', $early = 
     billingLog('invoice', $invoice_id, 'Draft', "Made from $recurring_number by $by, for {$period['{period}']}" . ($seat_changes ? ' - seats updated' : ''));
     billingLog('recurring', $recurring_invoice_id, 'Invoiced', "$invoice_number made by $by, for {$period['{period}']} - next on " . formatDate($next));
 
-    // Send it, when it sends itself - to the primary and billing contacts, on the billing email (functions/billing_email.php)
+    // Send it, when it sends itself - to the primary and billing contacts, on the billing email (functions/billing_email.php).
+    // Until the 4.5.0 update, only while Settings > Notifications' switch for it was on too - that update sets each recurring
+    // invoice to Leave a draft where it was off
     $sent_to = [];
     if (intval($row['recurring_invoice_auto_send']) === 1 && intval($row['recurring_invoice_email_notify']) === 1
-        && intval($settings['config_recurring_auto_send_invoice'] ?? 0) === 1 && !empty($settings['config_smtp_provider'])) {
+        && !settingsFoldedOff('config_recurring_auto_send_invoice', '4.5.0') && !empty($settings['config_smtp_provider'])) {
         $recipients = billingEmailRecipients($client_id);
         if ($recipients) {
             [$subject, $email] = billingInvoiceEmail($invoice);
@@ -2962,4 +2964,13 @@ function invoicePaidFollowUp($invoice_id) {
             }
         }
     }
+}
+
+/*
+ * Whether your tax ID (Company details) is under your address on invoices, quotes and statements - whenever there is
+ * one. Until the 4.5.0 update, only while the switch Invoices and Billing had for it is on - that update takes the tax
+ * ID off where the switch was off, so nothing new appears.
+ */
+function billingShowTaxId() {
+    return intval(settingsFolded('config_invoice_show_tax_id', '4.5.0') ?? 1) === 1;
 }

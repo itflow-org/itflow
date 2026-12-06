@@ -33,7 +33,7 @@ $sql_companies = mysqli_query($mysqli, "SELECT company_city, company_country, co
     config_invoice_prefix, config_login_remember_me_expire,
     config_mail_from_email, config_mail_from_name, config_module_enable_accounting,
     config_module_enable_itdoc, config_module_enable_ticketing,
-    config_recurring_auto_send_invoice, config_smtp_encryption,
+    config_smtp_encryption,
     config_smtp_host, config_smtp_password, config_smtp_port, config_smtp_provider,
     config_smtp_username, config_telemetry, config_theme, config_ticket_autoclose_hours,
     config_ticket_client_general_notifications, config_ticket_email_parse,
@@ -71,7 +71,8 @@ $config_smtp_port = intval($row['config_smtp_port']);
 $config_smtp_encryption = $row['config_smtp_encryption'];
 $config_mail_from_email = escapeSql($row['config_mail_from_email']);
 $config_mail_from_name = escapeSql($row['config_mail_from_name']);
-$config_recurring_auto_send_invoice = intval($row['config_recurring_auto_send_invoice']);
+// Recurring invoices email what they make as each says - until the 4.5.0 update, only while its switch was on too
+$config_recurring_auto_send_invoice = intval(settingsFolded('config_recurring_auto_send_invoice', '4.5.0') ?? 1);
 
 // Tickets
 $config_ticket_prefix = escapeSql($row['config_ticket_prefix']);

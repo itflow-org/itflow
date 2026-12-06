@@ -2,8 +2,9 @@
 
 /*
  * Admin > Settings > Quotes - how quotes are numbered, the footer under each
- * one, who hears when a client accepts or declines one online, and how a
- * line's price comes from its cost (functions/quote_pricing.php). Saved by
+ * one, and how a line's price comes from its cost (functions/quote_pricing.php).
+ * Who hears when a client accepts or declines one online is Invoices and
+ * Billing's billing notices address. Saved by
  * edit_quote_settings (admin/post/settings_quote.php).
  */
 
@@ -27,10 +28,6 @@ echo settingsPageStart('quote');
                 <?= settingsTextarea('config_quote_footer', $config_quote_footer, ['rows' => 5, 'maxlength' => 65000, 'help' => 'Plain text - each new line is kept.']) ?>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('answers', 'Answers', 'A client can accept or decline a quote online - from the client portal, or the link in the email it was sent with.') ?>
-                <?= settingsInput('config_quote_notification_email', $config_quote_notification_email, ['icon' => 'fa-bell', 'type' => 'email', 'maxlength' => 200,
-                    'placeholder' => 'sales@company.com', 'help' => 'A shared mailbox or list works best. Empty, nobody is emailed - the quote still shows the answer.']) ?>
-            <?= settingsSectionEnd() ?>
 
             <?php if (quotePricingReady()) {
                 $pricing = quotePricingSettings(); ?>

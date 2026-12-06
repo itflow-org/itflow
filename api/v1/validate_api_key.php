@@ -107,8 +107,8 @@ if (isset($api_key)) {
         $api_key_decrypt_hash = $row['api_key_decrypt_hash']; // No sanitization
         $api_key_user_id = intval($row['api_key_user_id']);
 
-        // A key in the address is in the web server's access log: Admin > API Keys flags it, and
-        // once Admin > Settings > Security stops taking keys there, the call is turned away
+        // A key in the address is in the web server's access log: Admin > API Keys flags it, and the
+        // call is turned away (apiKeyInAddressAccepted() - until the 4.5.0 update, as its setting said)
         if (apiKeyInAddress()) {
             apiKeyNoteAddress($row['api_key_id']);
             if (!apiKeyInAddressAccepted()) {

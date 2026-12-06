@@ -70,3 +70,21 @@ if (isset($_GET['queue_update'])) {
     redirect();
 
 }
+
+/*
+ * The nightly report to the ITFlow project (Maintenance > Update): edit_telemetry_settings switches it on (2) or off
+ * (0). An install on Basic (1), which sent the same report, stays on it while the switch is left on.
+ */
+if (isset($_POST['edit_telemetry_settings'])) {
+
+    validateCSRFToken();
+
+    $before = settingsCurrent(['config_telemetry']);
+    $on = !empty($_POST['config_telemetry']);
+    $telemetry = $on ? (intval($before['config_telemetry']) > 0 ? intval($before['config_telemetry']) : 2) : 0;
+
+    settingsSave('telemetry', $before, ['config_telemetry' => $telemetry]);
+
+    redirect();
+
+}

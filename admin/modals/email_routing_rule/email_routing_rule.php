@@ -45,7 +45,7 @@ ob_start();
     <div class="modal-body">
 
         <?php if ($ignored) { ?>
-            <div class="alert alert-warning small py-2" data-routing-ignored><i class="fas fa-fw fa-eye-slash me-1"></i>Email from <?= escapeHtml($ignored['ignored_sender_match']) ?> is set aside by <a href="email_ignored_senders.php" class="alert-link">Ignored Senders</a> before any rule - this one never routes it.</div>
+            <div class="alert alert-warning small py-2" data-routing-ignored><i class="fas fa-fw fa-eye-slash me-1"></i>Email from <?= escapeHtml($ignored['ignored_sender_match']) ?> is set aside by a rule in <a href="email_rules.php?show=ignore" class="alert-link">Email Rules</a> first - this one never routes it.</div>
         <?php } ?>
         <?php if ($reach !== '') { ?>
             <div class="alert alert-warning small py-2" data-routing-reach><i class="fas fa-fw fa-exclamation-triangle me-1"></i><?= $reach ?></div>

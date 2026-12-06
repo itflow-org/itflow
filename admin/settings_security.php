@@ -2,14 +2,13 @@
 
 /*
  * Admin > Settings > Security - the sign-in page's message, how long two-step
- * sign-in remembers a device, whether the API takes a key in the address, and
- * shared links. Saved by edit_security_settings (admin/post/settings_security.php).
+ * sign-in remembers a device, whether client contacts must use it, shared
+ * links and the links in emails. Saved by edit_security_settings
+ * (admin/post/settings_security.php). Two-step sign-in for the portal was on
+ * a Client Portal page of its own until 26.12.
  */
 
 require_once "includes/inc_all_admin.php";
-
-// Read here rather than with every page's settings, so a page still opens before the update that adds it
-$config_api_key_in_address = apiKeyInAddressAccepted() ? 1 : 0;
 // Passkeys, once the database has them (functions/passkey.php)
 $passkeys_ready = passkeysReady();
 $passkey_address = passkeyRp()['address'];
@@ -33,11 +32,11 @@ echo settingsPageStart('security');
                 . ($passkeys_ready ? ' A passkey signs an agent or a client contact in with their fingerprint, face or PIN instead of their password, and counts as two-step sign-in. Each adds their own from their account, with their password. Passkeys are made for ' . escapeHtml($passkey_address) . ' - moving ITFlow to another address means adding them again.' : '')) ?>
                 <?= settingsInput('config_login_remember_me_expire', intval($config_login_remember_me_expire), ['icon' => 'fa-clock', 'type' => 'number', 'min' => 1, 'max' => 365, 'required' => true,
                     'suffix' => 'days', 'help' => 'Each agent can see and forget their remembered browsers in their own Security settings.']) ?>
+                <?php if (moduleOn('portal')) { ?>
+                    <?= settingsSwitch('config_client_portal_require_mfa', $config_client_portal_require_mfa, ['label' => 'Client contacts must use it',
+                        'help' => 'Contacts who sign in to the client portal with a password are asked for a code from an authenticator app too, and anyone without it set up is taken to set it up before anything else. A sign-in through an identity provider is left to it, but a mail password (IMAP) is asked for a code too.']) ?>
+                <?php } ?>
                 <div class="itflow-settings-note mt-2" data-failed-sign-ins><i class="fas fa-fw fa-bell me-1 text-body-secondary"></i>After <?= SIGN_IN_ALERT_FAILURES ?> failed sign-ins in <?= SIGN_IN_WINDOW_MINUTES ?> minutes, from one address or against one account, each admin gets a notification and an email. An address is turned away after <?= SIGN_IN_LOCKOUT ?>.</div>
-            <?= settingsSectionEnd() ?>
-
-            <?= settingsSectionStart('api', 'API keys', 'Older scripts send their key in the address - and your web server\'s access log keeps every address it\'s sent, key and all. A key in the X-API-Key header isn\'t logged.') ?>
-                <?= settingsSwitch('config_api_key_in_address', $config_api_key_in_address, ['help' => 'Off, a key in the address is turned away. <a href="api_keys.php">API Keys</a> flags each key that still comes that way - move them to the header first.']) ?>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSectionStart('shares', 'Shared links', 'When an agent shares a login, note, document or file with someone outside ITFlow.') ?>

@@ -191,7 +191,7 @@ $form_scope_placeholder = [
                 </select>
             </div>
             <?php if (empty($config_recurring_auto_send_invoice)) { ?>
-                <div class="form-text text-warning-emphasis">Emailing the invoices recurring invoices make is off in Settings &gt; Notifications - they are made as drafts.</div>
+                <div class="form-text text-warning-emphasis">Emailing the invoices recurring invoices make is switched off for them all until the database update has run - it then sets each to Leave a draft.</div>
             <?php } ?>
         </div>
         <?php if (recurringAheadReady()) {

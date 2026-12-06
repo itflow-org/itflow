@@ -38,16 +38,16 @@ class BillingPdf extends TCPDF {
     }
 }
 
-/** The footers and the tax ID setting - a page has them loaded, the nightly run reads them here. */
+/** The footers, and whether your tax ID shows (billingShowTaxId()) - a page has them loaded, the nightly run reads them here. */
 function billingPdfConfig() {
     global $mysqli, $config_invoice_footer, $config_quote_footer, $config_invoice_show_tax_id;
     if (isset($config_invoice_footer, $config_quote_footer, $config_invoice_show_tax_id)) {
         return;
     }
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_invoice_footer, config_quote_footer, config_invoice_show_tax_id FROM settings WHERE company_id = 1")) ?: [];
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_invoice_footer, config_quote_footer FROM settings WHERE company_id = 1")) ?: [];
     $config_invoice_footer = $config_invoice_footer ?? (string) ($row['config_invoice_footer'] ?? '');
     $config_quote_footer = $config_quote_footer ?? (string) ($row['config_quote_footer'] ?? '');
-    $config_invoice_show_tax_id = $config_invoice_show_tax_id ?? intval($row['config_invoice_show_tax_id'] ?? 0);
+    $config_invoice_show_tax_id = $config_invoice_show_tax_id ?? (billingShowTaxId() ? 1 : 0);
 }
 
 /**

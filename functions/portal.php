@@ -403,13 +403,14 @@ function portalMailPasswordReset($user_id) {
 /*
  * ---------- announcements ----------
  *
- * The client portal's (announcement_audience portal), and the banners along the top of agents'
- * pages (agents - functions/agent_banner.php), which share their table, tones and form.
+ * The client portal's (announcement_audience portal), the banners along the top of agents'
+ * pages (agents - functions/agent_banner.php), and those shown in both (both), which share their
+ * table, tones and form - all on Admin > Announcements.
  */
 
-/** The WHERE condition, and its AND, for the portal's announcements and not the banners - none before the 3.7.2 update. */
+/** The WHERE condition, and its AND, for what the portal shows - its own and those shown in both - none before the 3.7.2 update. */
 function portalAnnouncementsOnlySql() {
-    return agentBannersReady() ? "announcement_audience = 'portal' AND " : '';
+    return agentBannersReady() ? "announcement_audience IN ('portal', 'both') AND " : '';
 }
 
 /** The announcements a client's portal shows now - to everyone and to this client - newest first. */

@@ -2,8 +2,9 @@
 
 /*
  * Admin > Settings > Invoices and billing - how invoices and recurring
- * invoices are numbered, what each invoice shows, late fees, who hears of one
- * paid online, payment reminders and statements (cron/nightly_tasks.php),
+ * invoices are numbered, what each invoice shows, late fees, invoices paid
+ * online, who hears of one paid or a quote answered, payment reminders and
+ * statements (cron/nightly_tasks.php),
  * how ticket time, billable expenses and trips are billed, and what agents
  * are paid back for driving. Saved by edit_invoice_settings
  * (admin/post/settings_invoice.php). The sections the rest of ITFlow links
@@ -46,9 +47,9 @@ echo settingsPageStart('invoice');
 
             <?= settingsSectionStart('invoice', 'On the invoice', 'What every invoice shows - on the page, the PDF and the client portal.') ?>
                 <?= settingsTextarea('config_invoice_footer', $config_invoice_footer, ['rows' => 5, 'maxlength' => 65000, 'help' => 'Plain text - each new line is kept. Payment terms, bank details, the late fee.']) ?>
-                <?= settingsSwitch('config_invoice_show_tax_id', $config_invoice_show_tax_id, ['help' => trim((string) $company['company_tax_id']) !== ''
-                    ? 'Under your address - ' . escapeHtml($company['company_tax_id']) . ', from <a href="settings_company.php#setting=company_tax_id">Company details</a>.'
-                    : 'Under your address. There is none in <a href="settings_company.php#setting=company_tax_id">Company details</a> yet.']) ?>
+                <div class="itflow-settings-note mt-2" data-tax-id-note><i class="fas fa-fw fa-balance-scale me-1 text-body-secondary"></i><?= trim((string) $company['company_tax_id']) !== ''
+                    ? 'Your tax ID, ' . escapeHtml($company['company_tax_id']) . ', is under your address - from <a href="settings_company.php#setting=company_tax_id">Company details</a>, where it is changed or taken off.'
+                    : 'Your tax ID goes under your address once there is one in <a href="settings_company.php#setting=company_tax_id">Company details</a>.' ?></div>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSectionStart('late-fees', 'Late fees', 'A percent of what is still owed, added as a line of its own every 30 days late - by the nightly job, while there are payment reminders.') ?>
@@ -63,12 +64,15 @@ echo settingsPageStart('invoice');
                 <div class="itflow-settings-field">
                     <div class="itflow-settings-note" data-card-payments><?= paymentProviderSummaryHtml() ?></div>
                 </div>
-                <?= settingsInput('config_invoice_paid_notification_email', $config_invoice_paid_notification_email, ['icon' => 'fa-bell', 'type' => 'email', 'maxlength' => 200,
-                    'placeholder' => 'billing@company.com', 'help' => 'A shared mailbox or list works best. Empty, nobody is emailed - the payment is still recorded.']) ?>
                 <?php if (settingsColumnExists($mysqli, 'config_invoice_offer_autopay')) { ?>
                     <?= settingsSwitch('config_invoice_offer_autopay', settingsCurrent(['config_invoice_offer_autopay'])['config_invoice_offer_autopay'],
                         ['help' => 'An invoice from a recurring invoice without autopay gets a Set up autopay button, in its email and on its page. The client agrees, adds a card through Stripe with no sign-in, and each invoice after that is charged on its due date. Turn it off for one recurring invoice on its page.']) ?>
                 <?php } ?>
+            <?= settingsSectionEnd() ?>
+
+            <?= settingsSectionStart('notices', 'Billing notices', 'Your team is emailed when a client pays an invoice online, or accepts or declines a quote - in the client portal, or from the link in its email.') ?>
+                <?= settingsInput('config_billing_notification_email', billingNoticeEmail('paid') ?: billingNoticeEmail('quote'), ['icon' => 'fa-bell', 'type' => 'email', 'maxlength' => 200,
+                    'placeholder' => 'billing@company.com', 'help' => 'A shared mailbox or list works best. Empty, nobody is emailed - the payment is still recorded, and the quote still shows the answer.']) ?>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSectionStart('reminders', 'Reminders and statements', 'Reminders go to each client\'s primary and billing contacts while an invoice is still owed, with a button to view and pay it, and its PDF. After the last day below they go every ' . BILLING_REMINDER_REPEAT . ' days until it is paid. No days, no reminders. A client can be left out of reminders and statements on the Billing tab of its Edit window.', 'reminders') ?>

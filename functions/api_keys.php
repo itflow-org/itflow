@@ -40,20 +40,20 @@ function apiKeyInAddress() {
 }
 
 /*
- * Whether the API still takes a key in the address - Admin > Settings > Security. Installs
- * that had keys when the setting came (database 3.7.0) do, so nothing using them broke; others
- * don't. Read here rather than with every page's settings, so the API still answers before the
- * update that adds it - taking it, as it always did.
+ * Whether the API still takes a key in the address (?api_key=) - it doesn't: a key goes in the
+ * X-API-Key header, where web server logs don't keep it. Until the 4.5.0 update took the setting
+ * away, as Admin > Settings > Security had it - installs that had keys when it came (database
+ * 3.7.0) took them, so nothing using them broke - and before 3.7.0 added it, as it always did.
  */
 function apiKeyInAddressAccepted() {
     global $mysqli;
     static $accepted = null;
     if ($accepted === null) {
-        try {
-            $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_api_key_in_address FROM settings WHERE company_id = 1"));
-            $accepted = !empty($row[0]);
-        } catch (Throwable $e) {
-            $accepted = true;
+        if (settingsMovedReady()) {
+            $accepted = false;
+        } else {
+            $saved = settingsFolded('config_api_key_in_address', '4.5.0');
+            $accepted = $saved === null ? !settingsDatabaseAtLeast('3.7.0') : intval($saved) === 1;
         }
     }
     return $accepted;

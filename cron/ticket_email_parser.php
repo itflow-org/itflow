@@ -1219,7 +1219,7 @@ foreach ($messages as $message) {
             continue;
         }
 
-        // An ignored sender (Admin > Ignored Senders, functions/mail_ignore.php) - set aside: no ticket, no reply on one, no
+        // An ignored sender (Admin > Email Rules, functions/mail_ignore.php) - set aside: no ticket, no reply on one, no
         // answer. Not an email an agent asked to make a ticket or add to one (Tickets > Unprocessed Email)
         $ignored = !($message instanceof MailUnprocessedMessage && in_array($message->asked(), ['ticket', 'reply'], true)) ? mailIgnoreFind($from_raw) : null;
         if ($ignored) {
@@ -1440,7 +1440,7 @@ foreach ($messages as $message) {
 
         $route = $decision['route'] ?? null;
         if ($route && $route['gone']) {
-            logApp("Cron-Email-Parser", "warning", escapeSql("The email routing rule for " . $route['name'] . " names what isn't there any more - " . implode(', ', $route['gone']) . " - fix it in Admin > Email Routing"));
+            logApp("Cron-Email-Parser", "warning", escapeSql("The email routing rule for " . $route['name'] . " names what isn't there any more - " . implode(', ', $route['gone']) . " - fix it in Admin > Email Rules"));
         }
 
         // 1-3. A reply on a ticket - in its conversation, with its number in the subject, or with almost the same subject as an

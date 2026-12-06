@@ -554,7 +554,7 @@ $status_looks = [
                 <li class="list-group-item d-flex justify-content-between gap-3">
                     <span class="text-body-secondary">Times are in</span>
                     <span class="text-end">
-                        <a href="settings_localization.php" class="fw-semibold"><?= escapeHtml($session_timezone) ?></a>
+                        <a href="settings_company.php#setting=config_timezone" class="fw-semibold"><?= escapeHtml($session_timezone) ?></a>
                         <span class="d-block text-body-secondary"><?= date('g:i A') ?> now</span>
                     </span>
                 </li>

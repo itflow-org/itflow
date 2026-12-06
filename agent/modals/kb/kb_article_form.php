@@ -125,7 +125,7 @@ $kb_form_audience = $kb_form_mode === 'edit' ? kbAudienceFields($kb_form) : ['vi
             <div class="col-md-8 d-flex align-items-md-center" data-kb-for="public">
                 <div class="form-text mt-md-3">
                     <i class="fas fa-fw fa-globe me-1"></i>In every client's portal, and in the public help center for anyone with the link -
-                    <?= kbPublicOn() ? 'which is on.' : 'which is off. An admin switches it on in Admin > Settings > Knowledge Base.' ?>
+                    <?= kbPublicOn() ? 'which is on.' : 'which is off. An admin switches it on in Admin > Settings > Modules, under the Knowledge Base.' ?>
                 </div>
             </div>
             <div class="col-md-8 d-flex align-items-md-center" data-kb-for="agents">

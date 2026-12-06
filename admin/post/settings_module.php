@@ -2,8 +2,9 @@
 
 /*
  * Admin > Settings > Modules (admin/settings_module.php):
- * edit_module_settings saves which modules are in use, and the white-label
- * key. A key that isn't one is refused rather than saved; the key already in
+ * edit_module_settings saves which modules are in use, whether the Knowledge
+ * Base's public help center is open and whether people can sign up to the
+ * client portal themselves, and the white-label key. A key that isn't one is refused rather than saved; the key already in
  * use, run out, can stay while the modules are saved - it is just not in
  * force. Empty, white-labelling is off. On a managed instance whose manager
  * sets the key, the key is left as the manager set it.
@@ -24,10 +25,12 @@ if (isset($_POST['edit_module_settings'])) {
         // Database 3.9.5's Knowledge Base
         $modules[] = 'config_module_enable_kb';
     }
-    $before = settingsCurrent(array_merge($modules, ['config_whitelabel_enabled', 'config_whitelabel_key']));
+    // The public help center (database 3.9.6) and signing up to the portal (3.4.6) - each under its module
+    $more = array_merge(isset($config_kb_public_enable) ? ['config_kb_public_enable'] : [], portalInvitesReady() ? ['config_client_portal_signup'] : []);
+    $before = settingsCurrent(array_merge($modules, $more, ['config_whitelabel_enabled', 'config_whitelabel_key']));
 
     $after = [];
-    foreach ($modules as $module) {
+    foreach (array_merge($modules, $more) as $module) {
         $after[$module] = empty($_POST[$module]) ? 0 : 1;
     }
 

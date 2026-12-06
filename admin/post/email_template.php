@@ -4,7 +4,8 @@
  * Admin > Settings > Mail > Previews, Edit Wording (admin/modals/email_template/email_template_edit.php):
  * save_email_template keeps your own subject, heading, opening and closing text for one of the emails about a ticket
  * to clients (functions/email_template.php) - each part sent back as ITFlow's own words, or a subject or heading left
- * empty, is kept as none, so it follows ITFlow's own; an opening or closing text left empty leaves it out.
+ * empty, is kept as none, so it follows ITFlow's own; an opening or closing text left empty leaves it out. A message
+ * (the "ticket assigned" and Resolve - no response ones) is its opening text alone, and empty is ITFlow's own.
  * reset_email_template puts all of it back to ITFlow's own. Both go back to the email's preview.
  */
 
@@ -23,6 +24,12 @@ if (isset($_POST['save_email_template']) || isset($_POST['reset_email_template']
     $back = 'settings_mail.php?tab=previews&email=' . rawurlencode($key);
     $key_sql = escapeSql($key);
 
+    // A message's words were Admin > Settings > Tickets' until the 4.5.0 update moves them here - from now on only here
+    $old_column = ['ticket_assigned' => 'config_ticket_assigned_message', 'ticket_no_response' => 'config_ticket_no_response_message'][$key] ?? '';
+    if ($old_column !== '' && !settingsMovedReady() && settingsColumnExists($mysqli, $old_column)) {
+        mysqli_query($mysqli, "UPDATE settings SET `$old_column` = NULL WHERE company_id = 1");
+    }
+
     if (isset($_POST['reset_email_template'])) {
         mysqli_query($mysqli, "DELETE FROM email_templates WHERE email_template_key = '$key_sql'");
         logAudit("Settings", "Edit", "$session_name put the wording of the email " . escapeSql($label) . " back to ITFlow's own");
@@ -36,7 +43,8 @@ if (isset($_POST['save_email_template']) || isset($_POST['reset_email_template']
         // One line for the subject and heading; trailing spaces off every line
         $text = in_array($part, ['subject', 'title'], true) ? trim(preg_replace('/\s+/u', ' ', $text)) : trim(preg_replace('/[ \t]+$/m', '', $text));
         $text = mb_substr($text, 0, $length);
-        $own = $text === emailTemplateDefault($key, $part) || ($text === '' && in_array($part, ['subject', 'title'], true));
+        // A message (EMAIL_TEMPLATES' 'message') is never none - left empty, it is ITFlow's own
+        $own = $text === emailTemplateDefault($key, $part) || ($text === '' && (in_array($part, ['subject', 'title'], true) || ($part === 'intro' && !empty(EMAIL_TEMPLATES[$key]['message']))));
         $set[$part] = $own ? null : $text;
     }
 

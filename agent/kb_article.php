@@ -272,7 +272,7 @@ $page_title = $row['kb_article_title'];
                                 <?php } elseif (kbPublicOn()) { ?>
                                     In every client's portal, and the public help center
                                 <?php } else { ?>
-                                    In every client's portal. The public help center is off<?= $session_is_admin ? ' - <a href="/admin/settings_kb.php">switch it on</a>' : '' ?>
+                                    In every client's portal. The public help center is off<?= $session_is_admin ? ' - <a href="/admin/settings_module.php#setting=config_kb_public_enable">switch it on</a>' : '' ?>
                                 <?php } ?>
                             </span>
                             <?php if ($visibility === 'public' && kbPublicOn() && $published && !$archived) { ?>

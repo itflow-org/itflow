@@ -3,9 +3,11 @@
 /*
  * Admin > Settings > Security (admin/settings_security.php):
  * edit_security_settings saves the sign-in page's message, how long a browser
- * is remembered, whether the API takes a key in the address, shared links, and
- * how long the links in emails work once a ticket, invoice or quote is done. A
- * time out of range is refused, and nothing is saved then.
+ * is remembered, whether client contacts must use two-step sign-in - those
+ * without it set up are taken to Your account to do it
+ * (client/includes/check_login.php) - shared links, and how long the links in
+ * emails work once a ticket, invoice or quote is done. A time out of range is
+ * refused, and nothing is saved then.
  * A choice not offered settles to the usual one.
  */
 
@@ -16,7 +18,9 @@ if (isset($_POST['edit_security_settings'])) {
     validateCSRFToken();
 
     $before = settingsCurrent(array_merge(['config_login_message', 'config_login_remember_me_expire',
-        'config_api_key_in_address', 'config_share_max_hours', 'config_share_require_protection'],
+        'config_share_max_hours', 'config_share_require_protection'],
+        // Client contacts' two-step sign-in - on the page while the portal is in use
+        moduleOn('portal') ? ['config_client_portal_require_mfa'] : [],
         // How long a done ticket's, invoice's or quote's link works (functions/guest_link.php)
         guestLinkReady() ? ['config_guest_link_days'] : []));
 
@@ -26,10 +30,12 @@ if (isset($_POST['edit_security_settings'])) {
     $after = [
         'config_login_message' => rtrim(str_replace("\r\n", "\n", (string) $in['config_login_message'])),
         'config_login_remember_me_expire' => intval($in['config_login_remember_me_expire']),
-        'config_api_key_in_address' => empty($_POST['config_api_key_in_address']) ? 0 : 1,
         'config_share_max_hours' => intval($in['config_share_max_hours']),
         'config_share_require_protection' => empty($_POST['config_share_require_protection']) ? 0 : 1,
     ];
+    if (array_key_exists('config_client_portal_require_mfa', $before)) {
+        $after['config_client_portal_require_mfa'] = empty($_POST['config_client_portal_require_mfa']) ? 0 : 1;
+    }
     if (array_key_exists('config_guest_link_days', $before)) {
         $after['config_guest_link_days'] = intval($in['config_guest_link_days']);
     }

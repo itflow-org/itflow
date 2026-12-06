@@ -19,7 +19,7 @@ if (isset($_POST['edit_notification_settings'])) {
     $team_columns = $config_module_enable_ticketing && version_compare(CURRENT_DATABASE_VERSION, '3.9.1', '>=') ? ['config_notify_assigned_email', 'config_notify_helper_replies'] : [];
     // The weekly summary - from database 4.0.7 (functions/weekly_summary.php)
     $weekly_columns = weeklySummaryReady() ? ['config_weekly_summary', 'config_weekly_summary_to'] : [];
-    $before = settingsCurrent(array_merge(['config_ticket_client_general_notifications', 'config_recurring_auto_send_invoice'], $team_columns, $sms_columns, $weekly_columns));
+    $before = settingsCurrent(array_merge(['config_ticket_client_general_notifications'], $team_columns, $sms_columns, $weekly_columns));
 
     $after = [];
     if ($config_module_enable_ticketing) {
@@ -27,9 +27,6 @@ if (isset($_POST['edit_notification_settings'])) {
     }
     foreach ($team_columns as $column) {
         $after[$column] = empty($_POST[$column]) ? 0 : 1;
-    }
-    if ($config_module_enable_accounting) {
-        $after['config_recurring_auto_send_invoice'] = empty($_POST['config_recurring_auto_send_invoice']) ? 0 : 1;
     }
     // Texts to clients - once the database has them; a choice not on the list keeps what it is
     if ($sms_columns) {
