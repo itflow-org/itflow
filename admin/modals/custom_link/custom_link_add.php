@@ -1,7 +1,7 @@
 <?php
 
 /*
- * New Link - opened from Admin > Custom Links, in the menu of the tab it was
+ * New Link - opened from Admin > Lists > Custom Links, in the menu of the tab it was
  * opened from (?location=). The fields are custom_link_form.php.
  */
 

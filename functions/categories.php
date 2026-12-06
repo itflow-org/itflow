@@ -2,7 +2,7 @@
 
 /*
  * Categories - what expenses, income, tickets, clients' referrals, assets'
- * statuses and more are sorted by. Set up in Admin > Categories
+ * statuses and more are sorted by. Set up in Admin > Lists > Categories
  * (admin/categories.php); the handlers are admin/post/category.php.
  *
  * Each kind is a category_type. Expense, income and ticket categories go on
@@ -19,7 +19,7 @@
 
 /*
  * The kinds, by category_type. Each:
- *   label    what Admin > Categories calls the kind
+ *   label    what Admin > Lists > Categories calls the kind
  *   one/many the category itself, in a sentence - "an asset status"
  *   icon     the kind's icon (Font Awesome class)
  *   about    what the kind is for, under the page's heading
@@ -155,7 +155,7 @@ function categoryKindModule($kind) {
     ][(string) $kind] ?? null;
 }
 
-/* The kinds of category of the parts of ITFlow switched on - what Admin > Categories lists. */
+/* The kinds of category of the parts of ITFlow switched on - what Admin > Lists > Categories lists. */
 function categoryKindsOn() {
     return array_filter(categoryKinds(), function ($kind) {
         $module = categoryKindModule($kind);
@@ -228,7 +228,7 @@ function categoryNextColor($kind) {
 /*
  * A category as it looks on records - an asset status as its badge,
  * anything else its icon (or a dot) in its colour, then the name. With
- * nowhere to go - for Admin > Categories and the windows. $row: category_name,
+ * nowhere to go - for Admin > Lists > Categories and the windows. $row: category_name,
  * category_type, category_color, category_icon, category_description.
  */
 function categoryChip(array $row) {
@@ -780,7 +780,7 @@ function categoryOptionsHtml($kind, $selected = null, array $opts = []) {
  * The + beside a category picker in a form: it opens the category window
  * over the form, and what is made there is put in the picker and picked
  * (js/category_form.js) - nothing reloads, nothing typed is lost. Admins
- * only, as Admin > Categories is; '' for anyone else. $class matches the
+ * only, as Admin > Lists > Categories is; '' for anyone else. $class matches the
  * form's other buttons.
  */
 function categoryAddButtonHtml($kind, $class = 'btn btn-outline-secondary') {

@@ -17,7 +17,7 @@ function assetTypeTone($asset_type) {
 
 /**
  * Bootstrap colour for an asset status. A colour set on the status in
- * Admin > Categories wins; otherwise the built-in statuses get a sensible
+ * Admin > Lists > Categories wins; otherwise the built-in statuses get a sensible
  * default and anything else is grey.
  *
  * Returns ['class' => bootstrap tone or '', 'style' => inline background or '']
@@ -39,7 +39,7 @@ function assetStatusBadge($status, $category_color = '') {
     return ['class' => $defaults[(string) $status] ?? 'secondary', 'style' => ''];
 }
 
-/** Status colours from Admin > Categories, keyed by status name (raw). One query per page. */
+/** Status colours from Admin > Lists > Categories, keyed by status name (raw). One query per page. */
 function assetStatusColors() {
     global $mysqli;
     static $colors = null;

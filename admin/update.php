@@ -191,6 +191,8 @@ $hero = [
 
 ?>
 
+<?= adminNavGroupTabsHtml('update') ?>
+
 <?php if ($update_failed) { ?>
     <div class="alert alert-danger">
         <h5 class="alert-heading"><i class="fas fa-fw fa-exclamation-triangle me-2"></i>The last update did not finish</h5>

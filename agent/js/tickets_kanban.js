@@ -6,8 +6,8 @@
  * Resolved resolves it and tells the client, out of Resolved reopens it - and
  * says no when it can't be done (open tasks, a status set by the system). On
  * a no, or a failed save, the card goes back where it was. Within a column,
- * cards keep the order they are dropped in when the admin has turned ticket
- * ordering on; otherwise they spring back.
+ * cards keep the order they are dropped in when the board is sorted By hand
+ * (its Sort menu, each agent's own); by Priority they spring back.
  *
  * With "moving columns" on, dragging a column header reorders the statuses.
  * On a touch screen a card or column is held for a moment before it moves,

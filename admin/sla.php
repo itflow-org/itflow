@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > SLAs - the response and resolution targets tickets are held to, and
+ * Admin > Ticket Workflow > SLAs - the response and resolution targets tickets are held to, and
  * when their clocks run.
  *
  * One list with four views: the SLAs in use and the archived ones, and the
@@ -217,6 +217,8 @@ $pill_url = function ($view) use ($on_days) {
 };
 
 ?>
+
+<?= adminNavGroupTabsHtml('tickets') ?>
 
 <div class="row">
 

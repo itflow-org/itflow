@@ -37,7 +37,7 @@ if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
 }
 
 $can_edit = networkCan(2);
-$can_delete = networkCan(3) && !empty($config_destructive_deletes_enable);
+$can_delete = networkCan(3);
 
 // Client (all clients)
 $client_filter = 0;

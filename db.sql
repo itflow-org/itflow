@@ -4246,8 +4246,6 @@ CREATE TABLE `settings` (
   `config_ticket_ai_triage` tinyint(1) NOT NULL DEFAULT 0,
   `config_ticket_default_billable` tinyint(1) NOT NULL DEFAULT 0,
   `config_enable_cron` tinyint(1) NOT NULL DEFAULT 1,
-  `config_notify_assigned_email` tinyint(1) NOT NULL DEFAULT 1,
-  `config_notify_helper_replies` tinyint(1) NOT NULL DEFAULT 1,
   `config_weekly_summary` tinyint(1) NOT NULL DEFAULT 0,
   `config_weekly_summary_to` varchar(500) DEFAULT NULL,
   `config_weekly_summary_sent_at` date DEFAULT NULL,
@@ -4279,10 +4277,8 @@ CREATE TABLE `settings` (
   `config_business_hours_start` time NOT NULL DEFAULT '09:00:00',
   `config_business_hours_end` time NOT NULL DEFAULT '17:00:00',
   `config_sla_notification_email` varchar(200) DEFAULT NULL,
-  `config_destructive_deletes_enable` tinyint(1) NOT NULL DEFAULT 0,
   `config_whitelabel_enabled` int(11) NOT NULL DEFAULT 0,
   `config_whitelabel_key` text DEFAULT NULL,
-  `config_ticket_ordering` tinyint(1) NOT NULL DEFAULT 0,
   `config_ticket_reply_assigns` tinyint(1) NOT NULL DEFAULT 1,
   `config_cron_last_dispatch_at` datetime DEFAULT NULL,
   `config_cron_alert_to` varchar(500) DEFAULT NULL,
@@ -5566,6 +5562,9 @@ CREATE TABLE `user_settings` (
   `user_config_phone_line` varchar(255) DEFAULT NULL,
   `user_config_start_page` varchar(200) DEFAULT NULL,
   `user_config_timer_autostart` tinyint(1) NOT NULL DEFAULT 0,
+  `user_config_notify_assigned_email` tinyint(1) NOT NULL DEFAULT 1,
+  `user_config_notify_helper_replies` tinyint(1) NOT NULL DEFAULT 1,
+  `user_config_board_by_hand` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;

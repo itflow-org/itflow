@@ -20,7 +20,7 @@
  * undone - what it did is undone with it. The vendor's bill is recorded as an
  * expense against the PO.
  *
- * Permission: Procurement (module_procurement, Admin > Roles). View sees it
+ * Permission: Procurement (module_procurement, Admin > Users > Roles). View sees it
  * all; Edit adds items, makes and sends POs, adds tracking and receives;
  * Full approves, sends back, cancels a PO past its draft and undoes a
  * receipt. Admins always have Full. Mountaineer IT's build names the

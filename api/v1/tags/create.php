@@ -4,7 +4,7 @@
  * API - Tags - Create
  * POST /api/v1/tags/create.php
  *
- * Make a tag - an admin's job, as in Admin > Tags.
+ * Make a tag - an admin's job, as in Admin > Lists > Tags.
  *
  * Parameters (POST, JSON):
  *   api_key      required - Your API key, of an admin user

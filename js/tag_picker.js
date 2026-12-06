@@ -7,7 +7,7 @@
  * unticking saves straight away through agent/ajax.php and the pills on the
  * page redraw from what the server sends back, so the list never reloads and
  * you can tick several in a row. Admins can type a new tag name and make it
- * on the spot; "Manage tags" goes to Admin > Tags.
+ * on the spot; "Manage tags" goes to Admin > Lists > Tags.
  *
  * In bulk, a tag some of the selected records have shows a dash: ticking it
  * gives it to all of them, unticking takes it off all of them.

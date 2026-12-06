@@ -78,7 +78,7 @@
             </li>
         <?php } ?>
 
-        <?php // Your own links (Admin > Custom Links) - an icon each, the name and what it is for on hover ?>
+        <?php // Your own links (Admin > Lists > Custom Links) - an icon each, the name and what it is for on hover ?>
         <?php foreach (customLinksFor(2) as $custom_link) {
             $custom_link_title = $custom_link['custom_link_name'] . (trim((string) $custom_link['custom_link_description']) !== '' ? ' - ' . trim($custom_link['custom_link_description']) : ''); ?>
             <li class="nav-item">

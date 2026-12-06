@@ -280,7 +280,7 @@ if (isset($_POST['tag_picker_set']) || isset($_POST['tag_picker_create'])) {
 
     if (isset($_POST['tag_picker_create'])) {
 
-        // Making tags is an admin job everywhere else (Admin > Tags), so it is here too
+        // Making tags is an admin job everywhere else (Admin > Lists > Tags), so it is here too
         $name = trim((string) ($_POST['name'] ?? ''));
         if (!$session_is_admin || $name === '' || mb_strlen($name) > 200) {
             http_response_code(403);
@@ -2150,9 +2150,9 @@ if (isset($_POST['update_kanban_ticket'])) {
         }
     }
 
-    // The column's order, when the admin keeps one. Setting ticket_updated_at to
+    // The column's order, when the agent sorts the board by hand. Setting ticket_updated_at to
     // itself stops ON UPDATE moving it - reordering a board is not activity.
-    if (intval($config_ticket_ordering) === 1) {
+    if (userTicketPreferences($session_user_id)['board_by_hand']) {
         $scope = clientScopeSql('ticket_client_id');
         foreach (array_values((array) ($_POST['order'] ?? [])) as $position => $order_ticket_id) {
             $order_ticket_id = intval($order_ticket_id);

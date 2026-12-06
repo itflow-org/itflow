@@ -81,7 +81,7 @@ function softwareTemplateUsage(array $software_template_ids) {
 /*
  * The template window's fields, checked - or null with $error saying why.
  * $post: name, version, description (a line on what it is), type (a software
- * type from Admin > Categories), license_type, notes, seats (blank for no
+ * type from Admin > Lists > Categories), license_type, notes, seats (blank for no
  * limit), term (one of SOFTWARE_RENEWAL_TERMS, or blank), vendor_template_id
  * (a vendor template, or none) and product_id (a product, or none) - an
  * archived one stays, the window only offering it to the template that has it.

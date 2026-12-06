@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Payment Methods - how money comes in and goes out: Cash, Check,
+ * Admin > Lists > Payment Methods - how money comes in and goes out: Cash, Check,
  * ACH, the company card. Each row says what it is for (money in, money out
  * or both - the pickers offer only the ones that fit), what it has been used
  * on and when last, and whether it is the default for payments or expenses.
@@ -71,6 +71,8 @@ $pill_url = function ($view) {
 $csrf = $_SESSION['csrf_token'];
 
 ?>
+
+<?= adminNavGroupTabsHtml('lists') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">
@@ -156,7 +158,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <div class="d-flex flex-wrap align-items-center gap-2">
                                     <a class="ajax-modal fw-semibold text-body" href="#" data-modal-url="<?= $edit_url ?>" title="Edit <?= $name ?>"><?= $name ?></a>
                                     <?php foreach ($is_default as $way) { ?>
-                                        <span class="badge rounded-pill text-bg-light border fw-normal" title="Picked to start with on a new <?= $way === 'in' ? 'payment' : 'expense' ?> - Admin > Settings > Defaults"><i class="fas fa-fw fa-star text-warning me-1"></i>Default for <?= $way === 'in' ? 'payments' : 'expenses' ?></span>
+                                        <span class="badge rounded-pill text-bg-light border fw-normal" title="Picked to start with on a new <?= $way === 'in' ? 'payment' : 'expense' ?>"><i class="fas fa-fw fa-star text-warning me-1"></i>Default for <?= $way === 'in' ? 'payments' : 'expenses' ?></span>
                                     <?php } ?>
                                     <?php if ($online) { ?>
                                         <span class="badge rounded-pill text-bg-light border fw-normal" title="Card payments clients make online are recorded as <?= escapeHtml(PAYMENT_METHOD_ONLINE) ?>"><i class="fas fa-fw fa-globe text-secondary me-1"></i>Online payments</span>
@@ -196,6 +198,10 @@ $csrf = $_SESSION['csrf_token'];
                                         if (!in_array($way, $is_default, true) && !($way === 'in' && $use === 2) && !($way === 'out' && $use === 1)) { ?>
                                             <a class="dropdown-item" href="post.php?default_payment_method=<?= $payment_method_id ?>&way=<?= $way ?>&csrf_token=<?= $csrf ?>" title="Picked to start with on a new <?= $way === 'in' ? 'payment' : 'expense' ?>">
                                                 <i class="fas fa-fw fa-star text-secondary me-2"></i>Make the default for <?= $label ?>
+                                            </a>
+                                        <?php } elseif (in_array($way, $is_default, true)) { ?>
+                                            <a class="dropdown-item" href="post.php?default_payment_method=<?= $payment_method_id ?>&way=<?= $way ?>&clear=1&csrf_token=<?= $csrf ?>" title="A new <?= $way === 'in' ? 'payment' : 'expense' ?> starts with no method picked">
+                                                <i class="far fa-fw fa-star text-secondary me-2"></i>No longer the default for <?= $label ?>
                                             </a>
                                         <?php }
                                     }

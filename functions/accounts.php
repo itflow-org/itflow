@@ -83,7 +83,7 @@ function accountBalance($account_id, $to_date = null) {
 /*
  * The account money goes into ('payment') or comes out of ('expense') while
  * Bookkeeping is switched off (Admin > Settings > Modules) and nobody picks
- * one - the default for it in Admin > Settings > Defaults, else the first open
+ * one - the default for it in Admin > Settings > Invoices and Billing, else the first open
  * account. 0 when there is none.
  */
 function bookkeepingAccount($kind) {
@@ -149,7 +149,7 @@ function accountRow($account_id) {
     return $accounts[$account_id] ?? null;
 }
 
-/** What each account is set as - id => list of what: payments, expenses (Admin > Settings > Defaults), and online payments (a payment provider's). */
+/** What each account is set as - id => list of what: payments, expenses (Admin > Settings > Invoices and Billing), and online payments (a payment provider's). */
 function accountDefaults() {
     global $mysqli, $config_default_payment_account, $config_default_expense_account;
     $defaults = [];

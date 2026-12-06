@@ -74,7 +74,7 @@ $gs_limit = agentUserLimitReached();
             </div>
             <div class="col-12">
                 <?= settingsSelect('team_role', $gs_role_default, [], ['icon' => 'fa-id-badge', 'label' => 'Role', 'required' => true, 'options_html' => $gs_role_options,
-                    'help' => 'What they can see and change - roles are in Admin &gt; Roles. A role that isn\'t an admin one sees every client, until you limit them in Admin &gt; Users.']) ?>
+                    'help' => 'What they can see and change - roles are in Admin &gt; Users &gt; Roles. A role that isn\'t an admin one sees every client, until you limit them in Admin &gt; Users.']) ?>
             </div>
         </div>
         <?php if ($gs_invite_ready) { ?>

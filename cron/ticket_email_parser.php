@@ -289,7 +289,7 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
     if ($assigned_to) {
         $row = ticketRow($id);
         $by = 'The email routing rule for ' . $route['name'];
-        ticketTeamNotifyOn('assigned_app') && mysqli_query($mysqli, "INSERT INTO notifications SET notification_type = 'Ticket', notification = '"
+        mysqli_query($mysqli, "INSERT INTO notifications SET notification_type = 'Ticket', notification = '"
             . escapeSql('Ticket ' . ticketReference($row) . ' - ' . $row['ticket_subject'] . ' has been assigned to you by the email routing rule for ' . $route['name']) . "',
             notification_action = '" . escapeSql('/agent/' . ticketUrl($id, $client_id)) . "', notification_client_id = $client_id, notification_user_id = $assigned_to");
         ticketMailAssigned($assigned_to, [$id], $by);
@@ -1219,7 +1219,7 @@ foreach ($messages as $message) {
             continue;
         }
 
-        // An ignored sender (Admin > Email Rules, functions/mail_ignore.php) - set aside: no ticket, no reply on one, no
+        // An ignored sender (Admin > Ticket Workflow > Email Rules, functions/mail_ignore.php) - set aside: no ticket, no reply on one, no
         // answer. Not an email an agent asked to make a ticket or add to one (Tickets > Unprocessed Email)
         $ignored = !($message instanceof MailUnprocessedMessage && in_array($message->asked(), ['ticket', 'reply'], true)) ? mailIgnoreFind($from_raw) : null;
         if ($ignored) {
@@ -1440,7 +1440,7 @@ foreach ($messages as $message) {
 
         $route = $decision['route'] ?? null;
         if ($route && $route['gone']) {
-            logApp("Cron-Email-Parser", "warning", escapeSql("The email routing rule for " . $route['name'] . " names what isn't there any more - " . implode(', ', $route['gone']) . " - fix it in Admin > Email Rules"));
+            logApp("Cron-Email-Parser", "warning", escapeSql("The email routing rule for " . $route['name'] . " names what isn't there any more - " . implode(', ', $route['gone']) . " - fix it in Admin > Ticket Workflow > Email Rules"));
         }
 
         // 1-3. A reply on a ticket - in its conversation, with its number in the subject, or with almost the same subject as an

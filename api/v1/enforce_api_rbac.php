@@ -42,7 +42,7 @@ function apiPermissionText($module, $level) {
     $has = intval(lookupUserPermission($module));
     $role = permissionRoleName();
     return "This needs " . ROLE_LEVELS[$level] . " on $label - the key's user, " . ($api_user['user_name'] ?? 'its user')
-        . ($role !== '' ? " ($role)" : '') . ", has " . ($has ? ROLE_LEVELS[min(3, $has)] : 'no access') . ". An admin can change their role in Admin > Roles.";
+        . ($role !== '' ? " ($role)" : '') . ", has " . ($has ? ROLE_LEVELS[min(3, $has)] : 'no access') . ". An admin can change their role in Admin > Users > Roles.";
 }
 
 // Can the signed-in (key's) user access this single client? Mirrors enforceClientAccess:

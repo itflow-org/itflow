@@ -1470,36 +1470,14 @@ function ticketMailUnassignedReplied(array $row, $how, $reply, $by) {
     return ticketNotifyOwner($row, escapeSql("$by replied to $reference - " . $row['ticket_subject'] . " - which nobody is assigned"));
 }
 
-/**
- * Is this email or notice to your team switched on (Admin > Settings >
- * Notifications, Emails to your team - database 3.9.1)? $key assigned_app
- * (the bell notice to the agent a ticket or recurring ticket is assigned to -
- * always, a switch until 4.4.8), assigned_email (the email to them) or
- * helper_replies (the copy of a
- * client's reply to the agents helping on a ticket). On before the update.
- */
-function ticketTeamNotifyOn($key) {
-    global $mysqli;
-    static $settings = null;
-    if ($settings === null) {
-        $settings = [];
-        $version = defined('CURRENT_DATABASE_VERSION') ? CURRENT_DATABASE_VERSION
-            : (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1"))[0] ?? '0');
-        if (version_compare($version, '3.9.1', '>=')) {
-            $settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_notify_assigned_email, config_notify_helper_replies FROM settings WHERE company_id = 1")) ?: [];
-        }
-    }
-    return intval($settings["config_notify_$key"] ?? 1) === 1;
-}
-
 /*
  * Tell an agent tickets are theirs now - one email for any number. Not when
  * they assigned them themselves. $ticket_ids, $by raw. How many went.
  */
 function ticketMailAssigned($user_id, array $ticket_ids, $by) {
     global $session_user_id, $config_app_name, $config_base_url;
-    // Switched off in Admin > Settings > Notifications - the email preview still shows it
-    if (!ticketTeamNotifyOn('assigned_email') && !emailCapturing()) {
+    // Switched off in their Account > Preferences - the email preview still shows it
+    if (!userTicketPreferences($user_id)['assigned_email'] && !emailCapturing()) {
         return 0;
     }
     $agent = intval($user_id) !== intval($session_user_id ?? 0) ? ticketMailAgent($user_id) : null;
@@ -1508,7 +1486,8 @@ function ticketMailAssigned($user_id, array $ticket_ids, $by) {
         return 0;
     }
     $app = $config_app_name ?: 'ITFlow';
-    $agent['footnote'] = 'You get this because ' . (count($rows) === 1 ? 'the ticket was' : 'they were') . ' assigned to you in ITFlow.';
+    $agent['footnote'] = 'You get this because ' . (count($rows) === 1 ? 'the ticket was' : 'they were') . ' assigned to you in ITFlow.'
+        . (userTicketPreferencesReady() ? ' Turn these emails off in Account > Preferences.' : '');
     if (count($rows) === 1) {
         $row = $rows[0];
         return ticketMailAgents([$agent], "$app - Ticket " . ticketReference($row) . " assigned to you - " . $row['ticket_subject'], ticketAgentEmailContent($row, 'assigned', ['by' => $by]));
@@ -1628,7 +1607,7 @@ function ticketMailClosedReply($ticket_id, $from_email, $answering = '') {
 
 /*
  * An SLA alert on a ticket - in the app, and by email to the SLA alert address
- * (Admin > SLAs, $address) and the agent it is assigned to. $track response or
+ * (Admin > Ticket Workflow > SLAs, $address) and the agent it is assigned to. $track response or
  * resolution; $breached true once it was missed; $due when it is or was due.
  */
 function ticketSlaAlert($ticket_id, $track, $breached, $due, $address) {
@@ -1645,7 +1624,7 @@ function ticketSlaAlert($ticket_id, $track, $breached, $due, $address) {
 
     $recipients = [];
     if (filter_var($address, FILTER_VALIDATE_EMAIL)) {
-        $recipients[] = ['email' => $address, 'greet' => '', 'footnote' => 'You get this at the SLA alert address in Admin > SLAs.'];
+        $recipients[] = ['email' => $address, 'greet' => '', 'footnote' => 'You get this at the SLA alert address in Admin > Ticket Workflow > SLAs.'];
     }
     // The assigned agent - once, if they are also the alert address
     if ($agent = ticketMailAgent($row['ticket_assigned_to'])) {

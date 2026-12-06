@@ -31,7 +31,7 @@ $po_settings = poSettings();
                 <?= settingsNumberingFields('purchase_order', $po_settings['prefix'], $po_settings['next']) ?>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('approval', 'Approval', 'A purchase order can need approving by someone with full Purchasing access, or an admin, before it is ordered. Give roles Purchasing in Admin > Roles.') ?>
+            <?= settingsSectionStart('approval', 'Approval', 'A purchase order can need approving by someone with full Purchasing access, or an admin, before it is ordered. Give roles Purchasing in Admin > Users > Roles.') ?>
                 <?= settingsInput('config_po_approval_over', $po_settings['approval'] ? number_format($po_settings['approval_over'], 2, '.', '') : '', ['icon' => 'fa-dollar-sign', 'inputmode' => 'decimal',
                     'label' => 'Approve purchase orders over', 'placeholder' => 'None need approving',
                     'help' => 'Its total, shipping included - one over it, or with a line that has no cost, goes to the approvers first. 0 - every purchase order does. Empty - none does: a purchase order is marked ordered or emailed to the vendor straight from its draft. Whoever made it can\'t approve it, unless they are an admin or nobody else can.']) ?>

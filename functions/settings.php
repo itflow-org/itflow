@@ -40,20 +40,18 @@ function settingsPages() {
     return [
         'company' => ['group' => 'company', 'title' => 'Company Details', 'icon' => 'fa-briefcase', 'url' => 'settings_company.php',
             'about' => 'Your company as it shows on invoices, quotes and emails - its name, address, contact details and logo - its color and tab icon, and its language, currency and timezone.'],
-        'default' => ['group' => 'work', 'title' => 'Defaults', 'icon' => 'fa-cogs', 'url' => 'settings_default.php',
-            'about' => 'What a client is billed on without a contract, and what new payments, expenses and transfers start with.'],
         'ticket' => ['group' => 'work', 'title' => 'Tickets', 'icon' => 'fa-life-ring', 'url' => 'settings_ticket.php', 'module' => 'ticketing',
             'about' => 'How tickets and projects are numbered, and how tickets are made from email, billed and closed.'],
         'quote' => ['group' => 'work', 'title' => 'Quotes', 'icon' => 'fa-comment-dollar', 'url' => 'settings_quote.php', 'module' => 'accounting',
             'about' => 'How quotes are numbered, what goes at the foot of them, and how a line is priced from its cost.'],
         'invoice' => ['group' => 'work', 'title' => 'Invoices and Billing', 'icon' => 'fa-file-invoice-dollar', 'url' => 'settings_invoice.php', 'module' => 'accounting',
-            'about' => 'Invoice numbering, late fees, who hears of a payment or a quote answered, reminders and statements, and how time, expenses and trips are billed.'],
+            'about' => 'Invoice numbering, the rates and terms a client is billed on without a contract, late fees, who hears of a payment or a quote answered, reminders and statements, how time, expenses and trips are billed, and the accounts payments and expenses start in.'],
         'purchase_order' => ['group' => 'work', 'title' => 'Purchase Orders', 'icon' => 'fa-file-signature', 'url' => 'settings_purchase_order.php', 'module' => 'purchasing',
             'about' => 'How purchase orders are numbered, and whether one needs approving before it is ordered.'],
         'mail' => ['group' => 'email', 'title' => 'Mail', 'icon' => 'fa-envelope', 'url' => 'settings_mail.php',
             'about' => 'The mailboxes ITFlow sends from and reads tickets from, the names emails come from, and tests.'],
         'notification' => ['group' => 'email', 'title' => 'Notifications', 'icon' => 'fa-bell', 'url' => 'settings_notification.php',
-            'about' => 'What ITFlow tells your agents about their tickets, the weekly summary, and which emails and texts clients get.'],
+            'about' => 'The weekly summary, and which emails and texts clients get. What an agent is emailed about their own tickets is theirs, in Account > Preferences.'],
         'security' => ['group' => 'access', 'title' => 'Security', 'icon' => 'fa-shield-alt', 'url' => 'settings_security.php',
             'about' => 'The sign-in page, two-step sign-in for agents and client contacts, passkeys, failed sign-ins and shared links.'],
         'module' => ['group' => 'system', 'title' => 'Modules', 'icon' => 'fa-cube', 'url' => 'settings_module.php',
@@ -311,7 +309,10 @@ function moduleRefuse($module, $path = '') {
  * Admin pages that share one side menu entry, with tabs across their tops
  * (pageTabsHtml()), by group: the entry's label and icon, and each page there
  * is - its file, icon, label, the files of its records (they keep the entry
- * lit) and a count for its badge (count, title, tone).
+ * lit) and a count for its badge (count, title, tone). A page for a module
+ * that is off is left out, and a group with none left has no entry. Users,
+ * Lists, Ticket Workflow and Update became groups in 26.12.6 - each page kept
+ * its own address.
  */
 function adminNavGroups() {
     global $config_module_enable_ticketing, $config_module_enable_accounting, $config_module_enable_itdoc;
@@ -323,6 +324,27 @@ function adminNavGroups() {
     $accounting = !empty($config_module_enable_accounting);
     $itdoc = !empty($config_module_enable_itdoc);
     return $groups = [
+        'users' => ['label' => 'Users', 'icon' => 'fa-users', 'pages' => [
+            ['file' => 'users.php', 'icon' => 'fa-users', 'label' => 'Users'],
+            ['file' => 'roles.php', 'icon' => 'fa-user-shield', 'label' => 'Roles'],
+        ]],
+        'lists' => ['label' => 'Lists', 'icon' => 'fa-list', 'pages' => array_values(array_filter([
+            ['file' => 'tags.php', 'icon' => 'fa-tags', 'label' => 'Tags'],
+            ['file' => 'categories.php', 'icon' => 'fa-list-ul', 'label' => 'Categories'],
+            $itdoc ? ['file' => 'asset_types.php', 'icon' => 'fa-layer-group', 'label' => 'Asset Types'] : null,
+            $accounting ? ['file' => 'tax_rates.php', 'icon' => 'fa-balance-scale', 'label' => 'Taxes'] : null,
+            $accounting ? ['file' => 'payment_methods.php', 'icon' => 'fa-hand-holding-usd', 'label' => 'Payment Methods'] : null,
+            ['file' => 'custom_links.php', 'icon' => 'fa-external-link-alt', 'label' => 'Custom Links'],
+        ]))],
+        'tickets' => ['label' => 'Ticket Workflow', 'icon' => 'fa-random', 'pages' => array_values(array_filter([
+            $ticketing ? ['file' => 'ticket_statuses.php', 'icon' => 'fa-info-circle', 'label' => 'Statuses'] : null,
+            $ticketing ? ['file' => 'sla.php', 'icon' => 'fa-stopwatch', 'label' => 'SLAs'] : null,
+            $ticketing && (mailRouteReady() || mailIgnoreReady()) ? ['file' => 'email_rules.php', 'icon' => 'fa-route', 'label' => 'Email Rules'] : null,
+        ]))],
+        'update' => ['label' => 'Update', 'icon' => 'fa-download', 'pages' => [
+            ['file' => 'update.php', 'icon' => 'fa-download', 'label' => 'Update'],
+            ['file' => 'debug.php', 'icon' => 'fa-bug', 'label' => 'Debug'],
+        ]],
         'logs' => ['label' => 'Logs', 'icon' => 'fa-history', 'pages' => [
             ['file' => 'audit_logs.php', 'icon' => 'fa-history', 'label' => 'Audit Logs'],
             ['file' => 'sign_ins.php', 'icon' => 'fa-sign-in-alt', 'label' => 'Sign-ins'],
@@ -434,16 +456,6 @@ function settingsFields() {
             'words' => 'currency localization money usd eur gbp'],
         'config_timezone' => ['page' => 'company', 'section' => 'Language, currency and timezone', 'label' => 'Timezone', 'words' => 'time zone localization clock utc'],
 
-        // Defaults
-        'config_default_net_terms' => ['page' => 'default', 'section' => 'Rates and terms', 'label' => 'Net terms', 'kind' => 'select', 'options' => 'net_terms',
-            'words' => 'payment terms due days net 30 client contract'],
-        'config_default_hourly_rate' => ['page' => 'default', 'section' => 'Rates and terms', 'label' => 'Hourly rate', 'words' => 'rate per hour labour labor billing client contract'],
-        'config_default_after_hours_rate' => ['page' => 'default', 'section' => 'Rates and terms', 'label' => 'After-hours rate', 'words' => 'after hours rate evening weekend overtime out of hours billing contract'],
-        'config_default_payment_account' => ['page' => 'default', 'section' => 'Accounts', 'label' => 'Payments go into', 'kind' => 'account', 'words' => 'payment account bank deposit'],
-        'config_default_payment_method' => ['page' => 'default', 'section' => 'Accounts', 'label' => 'Payment method', 'words' => 'payment method check card cash'],
-        'config_default_expense_account' => ['page' => 'default', 'section' => 'Accounts', 'label' => 'Expenses come out of', 'kind' => 'account', 'words' => 'expense account'],
-        'config_default_expense_payment_method' => ['page' => 'default', 'section' => 'Accounts', 'label' => 'Expense payment method', 'words' => 'expense payment method'],
-
         // Tickets
         'config_ticket_prefix' => ['page' => 'ticket', 'section' => 'Numbering', 'label' => 'Ticket prefix', 'words' => 'ticket number tck prefix'],
         'config_ticket_next_number' => ['page' => 'ticket', 'section' => 'Numbering', 'label' => 'Next ticket number', 'words' => 'ticket number counter'],
@@ -462,7 +474,6 @@ function settingsFields() {
         'config_ticket_new_ticket_notification_email' => ['page' => 'ticket', 'section' => 'New tickets', 'label' => 'Email new tickets to', 'words' => 'new ticket notification email distribution list alert'],
         'config_ticket_ai_triage' => ['page' => 'ticket', 'section' => 'New tickets', 'label' => 'Triage new tickets with AI', 'kind' => 'select', 'options' => 'ai_triage',
             'words' => 'ai artificial intelligence triage category priority automatic sort'],
-        'config_ticket_ordering' => ['page' => 'ticket', 'section' => 'The tickets page', 'label' => 'Order tickets by hand on the board', 'words' => 'kanban ordering drag order'] + $on_off,
         'config_project_prefix' => ['page' => 'ticket', 'section' => 'Projects', 'label' => 'Project prefix', 'words' => 'project number prj prefix'],
         'config_project_next_number' => ['page' => 'ticket', 'section' => 'Projects', 'label' => 'Next project number', 'words' => 'project number counter'],
         'config_project_tickets_apart' => ['page' => 'ticket', 'section' => 'Projects', 'label' => 'Keep project tickets apart', 'kind' => 'switch', 'words' => 'project tickets sla service desk queue separate apart'],
@@ -484,6 +495,10 @@ function settingsFields() {
         'config_invoice_next_number' => ['page' => 'invoice', 'section' => 'Numbering', 'label' => 'Next invoice number', 'words' => 'invoice number counter'],
         'config_recurring_invoice_prefix' => ['page' => 'invoice', 'section' => 'Numbering', 'label' => 'Recurring invoice prefix', 'words' => 'recurring invoice number rec prefix'],
         'config_recurring_invoice_next_number' => ['page' => 'invoice', 'section' => 'Numbering', 'label' => 'Next recurring invoice number', 'words' => 'recurring invoice number'],
+        'config_default_net_terms' => ['page' => 'invoice', 'section' => 'Rates and terms', 'label' => 'Net terms', 'kind' => 'select', 'options' => 'net_terms',
+            'words' => 'payment terms due days net 30 client contract default defaults'],
+        'config_default_hourly_rate' => ['page' => 'invoice', 'section' => 'Rates and terms', 'label' => 'Hourly rate', 'words' => 'rate per hour labour labor billing client contract default defaults'],
+        'config_default_after_hours_rate' => ['page' => 'invoice', 'section' => 'Rates and terms', 'label' => 'After-hours rate', 'words' => 'after hours rate evening weekend overtime out of hours billing contract default'],
         'config_invoice_footer' => ['page' => 'invoice', 'section' => 'On the invoice', 'label' => 'Invoice footer', 'kind' => 'long', 'words' => 'invoice footer terms bank details text'],
         'config_invoice_late_fee_percent' => ['page' => 'invoice', 'section' => 'Late fees', 'label' => 'Each late fee', 'words' => 'late fees percent overdue charge penalty'],
         'config_billing_notification_email' => ['page' => 'invoice', 'section' => 'Billing notices', 'label' => 'Email billing notices to',
@@ -508,6 +523,8 @@ function settingsFields() {
         'config_trip_bill_rate' => ['page' => 'invoice', 'section' => 'Trips and mileage', 'label' => 'Trips billed a mile', 'words' => 'trip billing rate mile'],
         'config_trip_included' => ['page' => 'invoice', 'section' => 'Trips and mileage', 'label' => 'The trip charge covers the first', 'words' => 'trip included distance'],
         'config_trip_item_name' => ['page' => 'invoice', 'section' => 'Trips and mileage', 'label' => 'Invoice line for trips', 'words' => 'trip travel line item name'],
+        'config_default_payment_account' => ['page' => 'invoice', 'section' => 'Accounts', 'label' => 'Payments go into', 'kind' => 'account', 'words' => 'payment account bank deposit default defaults'],
+        'config_default_expense_account' => ['page' => 'invoice', 'section' => 'Accounts', 'label' => 'Expenses come out of', 'kind' => 'account', 'words' => 'expense account default defaults'],
 
         // Mail - the section is the tab it is on
         'config_smtp_provider' => ['page' => 'mail', 'tab' => 'sending', 'section' => 'Sending', 'label' => 'Sending provider', 'kind' => 'select', 'options' => 'mail_providers',
@@ -540,8 +557,6 @@ function settingsFields() {
         'test_email' => ['page' => 'mail', 'tab' => 'tests', 'section' => 'Tests', 'label' => 'Send a test email', 'words' => 'test email check smtp working'],
 
         // Notifications
-        'config_notify_assigned_email' => ['page' => 'notification', 'section' => 'Emails and notices to your team', 'label' => 'Ticket assigned - by email', 'words' => 'assigned email agent tech notification'] + $on_off,
-        'config_notify_helper_replies' => ['page' => 'notification', 'section' => 'Emails and notices to your team', 'label' => 'Client replies to agents helping', 'words' => 'helper additional agents client reply copy email'] + $on_off,
         'config_weekly_summary' => ['page' => 'notification', 'section' => 'Weekly summary', 'label' => 'Email a summary of the week', 'words' => 'weekly summary report digest owner email week stats'] + $on_off,
         'config_weekly_summary_to' => ['page' => 'notification', 'section' => 'Weekly summary', 'label' => 'Send it to', 'words' => 'weekly summary recipients owner email'],
         'config_ticket_client_general_notifications' => ['page' => 'notification', 'section' => 'Emails to clients', 'label' => 'Email clients about their tickets', 'words' => 'ticket notification client email opened closed'] + $on_off,

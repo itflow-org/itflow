@@ -108,7 +108,7 @@ const EMAIL_TEMPLATES = [
         'message' => true,
         'intro' => "Thank you for getting in touch. Your ticket [Ticket] - [Subject] is with [Agent], who will be in touch with you shortly.\n\n"
             . "If you have anything to add in the meantime, just reply to this email.",
-        'note' => 'Sent as an agent moves a ticket nobody has answered yet into a status that counts as the first response by emailing the client - Admin > Ticket Statuses. It is kept on the ticket as a public note. [Agent] is who it is assigned to.',
+        'note' => 'Sent as an agent moves a ticket nobody has answered yet into a status that counts as the first response by emailing the client - Admin > Ticket Workflow > Statuses. It is kept on the ticket as a public note. [Agent] is who it is assigned to.',
     ],
     'ticket_no_response' => [
         'message' => true,

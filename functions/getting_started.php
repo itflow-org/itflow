@@ -46,7 +46,7 @@ const GETTING_STARTED_STEPS = [
 /**
  * The standard response times the Support step offers - business minutes to
  * answer, by priority. No time to resolve: one can be added to an SLA in
- * Admin > SLAs.
+ * Admin > Ticket Workflow > SLAs.
  */
 const GETTING_STARTED_SLAS = [
     'Urgent' => 60,

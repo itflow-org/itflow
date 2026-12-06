@@ -23,7 +23,7 @@
 
 isset($mysqli) || die("Direct file access is not allowed");
 
-// Status - from Admin > Categories, keeping one the asset has that is archived or isn't a status any more
+// Status - from Admin > Lists > Categories, keeping one the asset has that is archived or isn't a status any more
 $status_colors = [];
 foreach (categoryPicker('asset_status', [html_entity_decode($asset_status)]) as $status_name => $status_row) {
     $status_colors[$status_name] = assetStatusColor($status_name, $status_row['category_color'] ?? '');

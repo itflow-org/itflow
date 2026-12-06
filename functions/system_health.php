@@ -1,7 +1,7 @@
 <?php
 
 /*
- * How this ITFlow and the server under it are doing - for Admin > Debug
+ * How this ITFlow and the server under it are doing - for Admin > Update > Debug
  * (admin/debug.php). Checks in sections - ITFlow itself, background jobs,
  * mail, backups, PHP, web and security, files and disk, the server, and
  * errors logged - each a label, a level (ok, info, warning, danger), what

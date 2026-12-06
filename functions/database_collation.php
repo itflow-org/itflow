@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The collation of ITFlow's tables against db.sql - for Admin > Debug, which
+ * The collation of ITFlow's tables against db.sql - for Admin > Update > Debug, which
  * reports where they differ (healthStructureDifferences()) and offers to put
  * them right (admin/post/debug.php).
  *

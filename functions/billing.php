@@ -222,7 +222,7 @@ function billingDiscountShares(array $items, $discount) {
 
 /**
  * Work out each line's tax again - on what the line comes to, less its share
- * of the discount when discounts come off before tax (Admin > Taxes). A quote's
+ * of the discount when discounts come off before tax (Admin > Lists > Taxes). A quote's
  * discount is on its one-time lines, or the first recurring group when it has
  * none. A line whose rate no longer exists keeps the tax it has.
  */
@@ -1044,7 +1044,7 @@ function billingAfterHoursReady() {
 
 /**
  * What a client is billed on when no contract in force sets it - the
- * defaults in Admin > Settings > Defaults: ['rate' => the hourly rate,
+ * defaults in Admin > Settings > Invoices and Billing: ['rate' => the hourly rate,
  * 'after_hours' => the after-hours rate (0: none, the hourly rate applies),
  * 'net_terms' => days]. Read once a request.
  */

@@ -70,7 +70,7 @@ if ($client_url && !empty($_GET['location'])) {
     $location_filter = 0;
 }
 
-// Status Filter - the asset statuses (Admin > Categories), held by name
+// Status Filter - the asset statuses (Admin > Lists > Categories), held by name
 $status_filter = trim(strip_tags((string) ($_GET['status'] ?? '')));
 $status_query = $status_filter !== '' ? "AND asset_status = '" . escapeSql($status_filter) . "'" : '';
 

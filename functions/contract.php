@@ -3,7 +3,7 @@
 /*
  * Client contracts - the agreement with each client: what kind it is, when
  * it starts and ends, whether it renews itself and how much notice ending it
- * takes, the SLA for each ticket priority (from Admin > SLAs), the hourly
+ * takes, the SLA for each ticket priority (from Admin > Ticket Workflow > SLAs), the hourly
  * rates, net terms and support hours, and who looks after it. A contract is
  * a Draft until it is made Active; the nightly job (contractsNightly())
  * renews an auto-renewing one when its term ends, ends one that doesn't, and
@@ -323,7 +323,7 @@ function contractSlaChoices(array $keep = []) {
 
 /*
  * What a contract's or template's field falls back to when left empty - the
- * defaults (Admin > Settings > Defaults and Admin > SLAs) - for its
+ * defaults (Admin > Settings > Invoices and Billing and Admin > Ticket Workflow > SLAs) - for its
  * placeholder: rate, after_hours and net_terms, and slas by priority.
  */
 function contractDefaultHints() {
@@ -381,7 +381,7 @@ function slaMinutesText($minutes, $old_wording = false) {
 /*
  * The fields of a contract or a template, from a form - [$fields, $error].
  * $kind 'contract' or 'template'. Money and days that are left empty are
- * null: the default rate and terms apply (Admin > Settings > Defaults).
+ * null: the default rate and terms apply (Admin > Settings > Invoices and Billing).
  */
 function contractFromInput(array $in, $kind = 'contract') {
     global $mysqli;

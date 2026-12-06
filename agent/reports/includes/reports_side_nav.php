@@ -45,7 +45,7 @@ $reports_current = basename($_SERVER['PHP_SELF'], '.php');
                 <?php } ?>
 
                 <?php
-                // Your own links (Admin > Custom Links)
+                // Your own links (Admin > Lists > Custom Links)
                 $custom_links = customLinksFor(5);
                 if ($custom_links) { ?>
                     <li class="nav-header">MORE</li>

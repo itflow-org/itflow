@@ -3,9 +3,9 @@
  * API - Tags - Delete
  * POST /api/v1/tags/delete.php
  *
- * Delete a tag - an admin's job, as in Admin > Tags. It comes off every record
+ * Delete a tag - an admin's job, as in Admin > Lists > Tags. It comes off every record
  * that has it. A tag that recurring invoice lines count users or devices by
- * stays: archive it, or merge it into another tag, in Admin > Tags.
+ * stays: archive it, or merge it into another tag, in Admin > Lists > Tags.
  *
  * Parameters (POST, JSON):
  *   api_key  required - Your API key, of an admin user

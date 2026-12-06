@@ -155,6 +155,19 @@ if (isset($_POST['edit_your_user_preferences'])) {
         }
     }
 
+    // The emails about your tickets - yours from the 4.5.1 update (functions/user.php)
+    if (userTicketPreferencesReady()) {
+        $sets = [];
+        foreach (['notify_assigned_email' => 'user_config_notify_assigned_email', 'notify_helper_replies' => 'user_config_notify_helper_replies'] as $field => $column) {
+            if (array_key_exists($field, $_POST)) {
+                $sets[] = "$column = " . (intval($_POST[$field]) === 1 ? 1 : 0);
+            }
+        }
+        if ($sets) {
+            mysqli_query($mysqli, "UPDATE user_settings SET " . implode(', ', $sets) . " WHERE user_id = $session_user_id");
+        }
+    }
+
     // Your desk phone - its calls pop up (functions/phone.php)
     if (phoneTablesReady() && array_key_exists('phone_line', $_POST)) {
         $phone_line = phoneLineValue($_POST['phone_line']);

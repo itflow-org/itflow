@@ -99,6 +99,55 @@ function userMovedPreferences($user_id) {
     return $preferences[$user_id];
 }
 
+/** Whether the 4.5.1 update has run - the emails about an agent's tickets and the board's order are each agent's own. */
+function userTicketPreferencesReady(): bool
+{
+    return settingsDatabaseAtLeast('4.5.1');
+}
+
+/*
+ * An agent's own say over their tickets, the company's until the 4.5.1 update moved it to each agent
+ * (admin/database_updates/4.5.1.php): 'assigned_email', an email when a ticket is assigned to them, 'helper_replies',
+ * a copy of a client's reply on a ticket they help on - both in Account > Preferences - and 'board_by_hand', whether
+ * the tickets board is in the order tickets were dragged into (the board's Sort menu) rather than by priority.
+ * Before that update, the company's as Admin > Settings had them. Read once a request.
+ */
+function userTicketPreferences($user_id) {
+    global $mysqli;
+    static $preferences = [];
+    $user_id = intval($user_id);
+    if (!isset($preferences[$user_id])) {
+        if (userTicketPreferencesReady()) {
+            $row = $user_id ? (mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_config_notify_assigned_email, user_config_notify_helper_replies, user_config_board_by_hand
+                FROM user_settings WHERE user_id = $user_id")) ?: []) : [];
+        } else {
+            $row = [
+                'user_config_notify_assigned_email' => settingsFolded('config_notify_assigned_email', '4.5.1'),
+                'user_config_notify_helper_replies' => settingsFolded('config_notify_helper_replies', '4.5.1'),
+                'user_config_board_by_hand' => settingsFolded('config_ticket_ordering', '4.5.1'),
+            ];
+        }
+        $preferences[$user_id] = [
+            'assigned_email' => intval($row['user_config_notify_assigned_email'] ?? 1) === 1,
+            'helper_replies' => intval($row['user_config_notify_helper_replies'] ?? 1) === 1,
+            'board_by_hand' => intval($row['user_config_board_by_hand'] ?? 0) === 1,
+        ];
+    }
+    return $preferences[$user_id];
+}
+
+/* Put the tickets board in an agent's order by hand, or by priority. False before the 4.5.1 update, with nowhere to keep it. */
+function userSetBoardByHand($user_id, bool $by_hand): bool {
+    global $mysqli;
+    $user_id = intval($user_id);
+    if (!$user_id || !userTicketPreferencesReady()) {
+        return false;
+    }
+    mysqli_query($mysqli, "INSERT INTO user_settings (user_id, user_config_board_by_hand) VALUES ($user_id, " . ($by_hand ? 1 : 0) . ")
+        ON DUPLICATE KEY UPDATE user_config_board_by_hand = VALUES(user_config_board_by_hand)");
+    return true;
+}
+
 /** The page of /agent/ an agent opens on - theirs, or the dashboard when it is in a part of ITFlow that is switched off. */
 function userStartPage($user_id) {
     $page = userMovedPreferences($user_id)['start_page'];

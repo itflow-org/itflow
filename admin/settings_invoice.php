@@ -2,14 +2,18 @@
 
 /*
  * Admin > Settings > Invoices and billing - how invoices and recurring
- * invoices are numbered, what each invoice shows, late fees, invoices paid
+ * invoices are numbered, the rates and terms a client is billed on without a
+ * contract, what each invoice shows, late fees, invoices paid
  * online, who hears of one paid or a quote answered, payment reminders and
  * statements (cron/nightly_tasks.php),
- * how ticket time, billable expenses and trips are billed, and what agents
- * are paid back for driving. Saved by edit_invoice_settings
+ * how ticket time, billable expenses and trips are billed, what agents
+ * are paid back for driving, and the accounts payments and expenses start
+ * with - Rates and terms and Accounts were the Defaults page until 26.12.6. The
+ * payment methods they start with are made the default in Admin > Payment
+ * Methods. Saved by edit_invoice_settings
  * (admin/post/settings_invoice.php). The sections the rest of ITFlow links
- * to keep their anchors - #reminders, #billing-time, #billable-expenses and
- * #mileage.
+ * to keep their anchors - #rates, #accounts, #reminders, #billing-time,
+ * #billable-expenses and #mileage.
  */
 
 require_once "includes/inc_all_admin.php";
@@ -23,6 +27,16 @@ $reminder_on_due = settingsChecked('reminder_on_due', in_array(0, $reminder_rule
 
 $time_rules = billingTimeRules();
 $trip_rules = tripRules();
+
+// Accounts in use, and any saved one since archived - so saving doesn't lose it
+$saved_accounts = array_map('intval', [$config_default_payment_account, $config_default_expense_account]);
+$accounts = [0 => '- None -'];
+$sql = mysqli_query($mysqli, "SELECT account_id, account_name, account_archived_at FROM accounts
+    WHERE account_archived_at IS NULL OR account_id IN (" . implode(',', $saved_accounts) . ") ORDER BY account_name ASC");
+while ($row = mysqli_fetch_assoc($sql)) {
+    $accounts[intval($row['account_id'])] = $row['account_name'] . ($row['account_archived_at'] ? ' (archived)' : '');
+}
+$method_defaults = paymentMethodDefaults();
 
 $decimal = function ($value, $places) {
     return $value > 0 ? rtrim(rtrim(number_format($value, $places, '.', ''), '0'), '.') : '';
@@ -43,6 +57,22 @@ echo settingsPageStart('invoice');
                 <?= settingsNumberingFields('invoice', $config_invoice_prefix, $config_invoice_next_number) ?>
                 <div class="fw-semibold small mt-4 mb-2">Recurring invoices</div>
                 <?= settingsNumberingFields('recurring_invoice', $config_recurring_invoice_prefix, $config_recurring_invoice_next_number) ?>
+            <?= settingsSectionEnd() ?>
+
+            <?= settingsSectionStart('rates', 'Rates and terms', 'What a client is billed on when no contract in force sets it - a client has no rates or terms of its own; its contract\'s apply.'
+                . ($config_module_enable_ticketing ? ' The SLAs are in <a href="sla.php">SLAs</a>.' : '')) ?>
+                <div class="row g-3">
+                    <div class="col-md-6"><?= settingsSelect('config_default_net_terms', intval($config_default_net_terms), settingsNetTerms(), ['icon' => 'fa-calendar-check',
+                        'help' => 'When an invoice is due.']) ?></div>
+                    <div class="col-md-6"><?= settingsInput('config_default_hourly_rate', number_format(floatval($config_default_hourly_rate), 2, '.', ''), ['icon' => 'fa-clock', 'inputmode' => 'decimal',
+                        'placeholder' => '0.00', 'suffix' => escapeHtml($session_company_currency) . ' an hour', 'help' => 'What time bills at.']) ?></div>
+                    <?php if (billingAfterHoursReady()) {
+                        $after_hours_saved = billingDefaults()['after_hours']; ?>
+                        <div class="col-md-6"><?= settingsInput('config_default_after_hours_rate', $after_hours_saved > 0 ? number_format($after_hours_saved, 2, '.', '') : '', ['icon' => 'fa-moon', 'inputmode' => 'decimal',
+                            'placeholder' => 'The hourly rate', 'suffix' => escapeHtml($session_company_currency) . ' an hour',
+                            'help' => 'What time bills at on a ticket opened outside the business days and hours in SLAs. Empty, the hourly rate.']) ?></div>
+                    <?php } ?>
+                </div>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSectionStart('invoice', 'On the invoice', 'What every invoice shows - on the page, the PDF and the client portal.') ?>
@@ -142,7 +172,7 @@ echo settingsPageStart('invoice');
             <?= settingsSectionEnd() ?>
 
             <?php if ($config_module_enable_ticketing) { ?>
-            <?= settingsSectionStart('time', 'Billing time', 'How the time logged on a billable ticket becomes hours on an invoice - in Unbilled Time, a ticket\'s Invoice window and Add Tickets. Each ticket\'s time is rounded once, as a whole, and billed at the client\'s hourly rate, or the one in <a href="settings_default.php#setting=config_default_hourly_rate">Defaults</a> when the client has none.', 'billing-time') ?>
+            <?= settingsSectionStart('time', 'Billing time', 'How the time logged on a billable ticket becomes hours on an invoice - in Unbilled Time, a ticket\'s Invoice window and Add Tickets. Each ticket\'s time is rounded once, as a whole, and billed at the client\'s hourly rate, or the one in <a href="#setting=config_default_hourly_rate">Rates and terms</a> when the client has none.', 'billing-time') ?>
                 <div class="row g-3">
                     <div class="col-md-6"><?= settingsSelect('config_time_increment', $time_rules['increment'], billingTimeIncrements(), ['icon' => 'fa-stopwatch', 'label' => 'Round to']) ?></div>
                     <div class="col-md-6"><?= settingsSelect('config_time_rounding', $time_rules['rounding'], ['nearest' => 'To the nearest - under half a step rounds down', 'up' => 'Always up - any part of a step bills the whole step'],
@@ -185,6 +215,19 @@ echo settingsPageStart('invoice');
                 <div class="itflow-settings-note mt-3" data-trip-rule><?= tripBillingOn() ? 'A trip bills ' . escapeHtml(tripBillRuleText()) . '.' : 'With no charge and no rate, trips aren\'t billed.' ?> The price can be changed in Unbilled Time before it goes on.</div>
             <?= settingsSectionEnd() ?>
             <?php } ?>
+
+            <?= settingsSectionStart('accounts', 'Accounts', 'The account a payment goes into and an expense comes out of, to start with - each can be changed as it is entered. A transfer starts with the accounts of the last one.') ?>
+                <div class="row g-3">
+                    <div class="col-md-6"><?= settingsSelect('config_default_payment_account', intval($config_default_payment_account), $accounts, ['icon' => 'fa-piggy-bank', 'search' => true]) ?></div>
+                    <div class="col-md-6"><?= settingsSelect('config_default_expense_account', intval($config_default_expense_account), $accounts, ['icon' => 'fa-shopping-cart', 'search' => true]) ?></div>
+                </div>
+                <div class="form-text mt-2" data-default-methods>
+                    <?php if (!moduleOn('bookkeeping')) { ?>With Bookkeeping off, payments go into the payment account and expenses come out of the expense account. <?php } ?>
+                    <?= $method_defaults['in'] !== '' ? 'Payments start as <strong>' . escapeHtml($method_defaults['in']) . '</strong>' : 'No payment method is picked for payments to start with' ?>,
+                    <?= $method_defaults['out'] !== '' ? 'expenses as <strong>' . escapeHtml($method_defaults['out']) . '</strong>' : 'none for expenses' ?> -
+                    make one the default for either in <a href="payment_methods.php">Payment Methods</a>.
+                </div>
+            <?= settingsSectionEnd() ?>
 
             <?= settingsSaveBar('edit_invoice_settings') ?>
         </div>

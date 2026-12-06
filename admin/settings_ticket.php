@@ -5,8 +5,7 @@
  * (cron/ticket_email_parser.php, reading the mailbox in Mail > Receiving), who
  * the emails about one go to (functions/ticket_mail_thread.php), made
  * from texts (functions/sms.php, once texting is set up in Text Messaging),
- * billed, who hears about new ones, when resolved ones close, how the tickets
- * page opens, whether AI triages new tickets (functions/ai_ticket.php), and
+ * billed, who hears about new ones, when resolved ones close, whether AI triages new tickets (functions/ai_ticket.php), and
  * how projects are numbered and whether their tickets are kept apart
  * (functions/project_tickets.php). The wording of the emails about a ticket
  * is in Mail > Previews. Saved by edit_ticket_settings
@@ -101,10 +100,6 @@ echo settingsPageStart('ticket');
             <?= settingsSectionStart('closing', 'Closing', 'A resolved ticket waits for the client to say it isn\'t, then closes by itself, each night.') ?>
                 <?= settingsInput('config_ticket_autoclose_hours', intval($config_ticket_autoclose_hours), ['icon' => 'fa-clock', 'type' => 'number', 'min' => 24, 'max' => 8760, 'required' => true,
                     'suffix' => 'hours', 'help' => 'From when it was last changed. 72 is three days.']) ?>
-            <?= settingsSectionEnd() ?>
-
-            <?= settingsSectionStart('page', 'The tickets page', 'It opens as each agent last left it - the list or the board - and the board\'s columns can be dragged into another order by anyone who can change tickets.') ?>
-                <?= settingsSwitch('config_ticket_ordering', $config_ticket_ordering, ['help' => 'Tickets are dragged into order in a column. Off, a column is in order of priority, then number.']) ?>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSectionStart('projects', 'Projects', 'Each project gets the next number, after its prefix - and its tickets can be kept apart from the service desk, its dates counting rather than an SLA.') ?>

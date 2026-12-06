@@ -5,7 +5,7 @@ $sql_settings = mysqli_query($mysqli, "SELECT config_client_portal_enable, confi
     config_current_database_version, config_default_expense_account,
     config_default_expense_payment_method, config_default_hourly_rate,
     config_default_net_terms, config_default_payment_account, config_default_payment_method,
-    config_destructive_deletes_enable, config_enable_cron,
+    config_enable_cron,
     config_imap_encryption, config_imap_host, config_imap_password, config_imap_port,
     config_imap_provider, config_imap_username, config_invoice_footer,
     config_invoice_from_email, config_invoice_from_name,
@@ -31,7 +31,7 @@ $sql_settings = mysqli_query($mysqli, "SELECT config_client_portal_enable, confi
     config_ticket_email_parse_unknown_senders, config_ticket_from_email,
     config_ticket_from_name,
     config_ticket_new_ticket_notification_email, config_ticket_next_number,
-    config_ticket_ordering, config_ticket_prefix,
+    config_ticket_prefix,
     config_share_max_hours, config_share_require_protection, config_timezone, config_whitelabel_enabled, config_whitelabel_key FROM settings WHERE company_id = 1");
 $row = mysqli_fetch_assoc($sql_settings);
 
@@ -119,7 +119,6 @@ $config_ticket_client_general_notifications = intval($row['config_ticket_client_
 $config_ticket_autoclose_hours = intval($row['config_ticket_autoclose_hours']);
 $config_ticket_new_ticket_notification_email = $row['config_ticket_new_ticket_notification_email'];
 $config_ticket_default_billable = intval($row['config_ticket_default_billable']);
-$config_ticket_ordering = intval($row['config_ticket_ordering']);
 // Whether a ticket's timer runs from opening it - the signed-in agent's own (functions/user.php)
 $config_ticket_timer_autostart = function_exists('userMovedPreferences') ? (userMovedPreferences($session_user_id ?? 0)['timer_autostart'] ? 1 : 0)
     : intval($settings_before_move['config_ticket_timer_autostart'] ?? 0);
@@ -181,7 +180,6 @@ $config_theme = $row['config_theme'];
 $config_telemetry = intval($row['config_telemetry']);
 
 // Destructive Deletes
-$config_destructive_deletes_enable = intval($row['config_destructive_deletes_enable']);
 
 // White label
 $config_whitelabel_enabled = intval($row['config_whitelabel_enabled']);

@@ -11,7 +11,7 @@
  * returns, so the page never reloads and nothing goes through a modal. The
  * record forms save their Tags field through tagSetForRecord().
  *
- * Admin > Tags (admin/tags.php) makes, changes, merges, archives and deletes
+ * Admin > Lists > Tags (admin/tags.php) makes, changes, merges, archives and deletes
  * them. An archived tag stays on the records that have it, but isn't offered
  * for new tagging or in the list filters. The lists filter and search by tag
  * with tagFilterIds(), tagFilterSql(), tagFilterOptionsHtml() and
@@ -232,7 +232,7 @@ function tagFilterBase($entity, $filter) {
 }
 
 /*
- * Where Admin > Tags and global search send someone to see the records with a
+ * Where Admin > Lists > Tags and global search send someone to see the records with a
  * tag - the kind's list filtered by it, or for documents, which are only
  * listed one client at a time, the search for its name.
  */
@@ -512,7 +512,7 @@ function tagIcon($icon) {
     return $icon !== '' ? mb_substr($icon, 0, 50) : 'tag';
 }
 
-/* One tag as a pill, with nowhere to go - for Admin > Tags and the windows. */
+/* One tag as a pill, with nowhere to go - for Admin > Lists > Tags and the windows. */
 function tagPill(array $tag) {
     $color = tagColor($tag['tag_color'] ?? '');
     $about = trim((string) ($tag['tag_description'] ?? ''));
@@ -538,7 +538,7 @@ function tagKindModule($entity) {
         'document' => 'itdoc', 'ticket' => 'ticketing', 'kb_article' => 'kb'][(string) $entity] ?? null;
 }
 
-/* tagKinds() of the parts of ITFlow switched on - what Admin > Tags lists and the API and search offer. */
+/* tagKinds() of the parts of ITFlow switched on - what Admin > Lists > Tags lists and the API and search offer. */
 function tagKindsOn() {
     return array_filter(tagKinds(), function ($entity) {
         $module = tagKindModule($entity);

@@ -344,8 +344,7 @@ function ticketHelperLeadInvite($ticket_id) {
  */
 function ticketHelpersMailReplied(array $row, array $lead, $how, $reply, $by) {
     global $config_app_name;
-    // Switched off in Admin > Settings > Notifications - the email preview still shows it
-    if (!ticketHelpersReady() || (!ticketTeamNotifyOn('helper_replies') && !emailCapturing())) {
+    if (!ticketHelpersReady()) {
         return 0;
     }
     $agents = ticketMentionAgents($row['ticket_client_id']);
@@ -354,7 +353,12 @@ function ticketHelpersMailReplied(array $row, array $lead, $how, $reply, $by) {
         if (!isset($agents[$user_id]) || !filter_var($helper['user_email'], FILTER_VALIDATE_EMAIL) || strcasecmp($helper['user_email'], $lead['email']) === 0) {
             continue;
         }
-        $recipients[] = ['email' => $helper['user_email'], 'name' => $helper['user_name'], 'footnote' => 'You get this as an agent helping on ' . ticketReference($row) . '.'];
+        // Switched off in their Account > Preferences - the email preview still shows it
+        if (!userTicketPreferences($user_id)['helper_replies'] && !emailCapturing()) {
+            continue;
+        }
+        $recipients[] = ['email' => $helper['user_email'], 'name' => $helper['user_name'], 'footnote' => 'You get this as an agent helping on ' . ticketReference($row) . '.'
+            . (userTicketPreferencesReady() ? ' Turn these emails off in Account > Preferences.' : '')];
     }
     if (!$recipients) {
         return 0;

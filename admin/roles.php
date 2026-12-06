@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Roles - what each role lets its agents open: an admin role opens
+ * Admin > Users > Roles - what each role lets its agents open: an admin role opens
  * everything, any other a level of each module. Each shows its access at a
  * glance and its agents (opening Users filtered to them). A role can be
  * changed, copied as the start of another, archived - kept for the agents
@@ -58,6 +58,8 @@ $counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COALESCE(SUM(role_archi
 $csrf = $_SESSION['csrf_token'];
 
 ?>
+
+<?= adminNavGroupTabsHtml('users') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">

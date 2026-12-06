@@ -4,7 +4,7 @@
  * API - asset and contact notes - one body for both, included by asset_notes/ and
  * contact_notes/ with $note_kind ('asset' or 'contact') and $note_op (read, create,
  * archive, unarchive, delete). The notes on an asset's or a contact's page: a type
- * (Admin > Categories) and what was noted, by the agent who wrote it. Archived ones
+ * (Admin > Lists > Categories) and what was noted, by the agent who wrote it. Archived ones
  * stay until deleted, and only an archived one can be deleted.
  */
 

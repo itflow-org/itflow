@@ -1,7 +1,7 @@
 <?php
 
 /*
- * ITFlow - Admin > Custom Links: add and change a link, copy it, move it in
+ * ITFlow - Admin > Lists > Custom Links: add and change a link, copy it, move it in
  * its menu (dragged, or up and down), archive it, bring it back and delete
  * it. The work is in functions/custom_link.php.
  */
@@ -126,7 +126,7 @@ if (isset($_GET['move_custom_link'])) {
 
 if (isset($_POST['reorder_custom_links'])) {
 
-    // Dragged into order on Admin > Custom Links - answers with JSON, as the page saves it in the background
+    // Dragged into order on Admin > Lists > Custom Links - answers with JSON, as the page saves it in the background
     header('Content-Type: application/json');
     if (!hash_equals((string) ($_SESSION['csrf_token'] ?? ''), (string) ($_POST['csrf_token'] ?? ''))) {
         echo json_encode(['ok' => false, 'error' => 'The page is out of date - reload it']);

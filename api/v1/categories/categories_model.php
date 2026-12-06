@@ -21,14 +21,14 @@ function categoryApiCanRead($kind) {
     return false;
 }
 
-/* The kinds the key's user can read - category_type values, in Admin > Categories' order. */
+/* The kinds the key's user can read - category_type values, in Admin > Lists > Categories' order. */
 function categoryApiReadableKinds() {
     return array_values(array_filter(array_keys(categoryKindsOn()), 'categoryApiCanRead'));
 }
 
 /*
  * The kind asked for - its category_type ("Expense", "asset_status") or what
- * Admin > Categories calls it ("Asset Status"), in any case - when the key's
+ * Admin > Lists > Categories calls it ("Asset Status"), in any case - when the key's
  * user can read it. Refuses the call otherwise.
  */
 function categoryApiKind($value) {

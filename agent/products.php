@@ -22,7 +22,7 @@ require_once "includes/inc_all.php";
 // Perms
 enforceUserPermission('module_sales');
 $can_edit = lookupUserPermission('module_sales') >= 2;
-$can_delete = lookupUserPermission('module_sales') >= 3 && !empty($config_destructive_deletes_enable);
+$can_delete = lookupUserPermission('module_sales') >= 3;
 
 // Tabs
 $views = [

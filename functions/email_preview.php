@@ -211,7 +211,7 @@ function emailPreviewCatalog() {
                 ticketMailRelayClientReply($s['ticket'], $reply_id, $s['alex_name'], $s['alex_email']);
             }],
         'ticket_assigned' => ['group' => 'Tickets - to clients', 'label' => 'Ticket assigned', 'to' => 'The contact, with the CCs copied in',
-            'when' => 'An agent moves a ticket nobody has answered into a status that sends it (Admin > Ticket Statuses)',
+            'when' => 'An agent moves a ticket nobody has answered into a status that sends it (Admin > Ticket Workflow > Statuses)',
             'run' => function ($s) {
                 $html = cannedResponsePlaceholders(nl2br(escapeHtml(trim(ticketAssignedMessage()))), $s['ticket'], $s['agent_name']);
                 ticketMailSend($s['ticket'], ticketEmailContent(ticketRow($s['ticket']), 'assigned', ['message' => $html, 'agent' => $s['agent_name']]));
@@ -242,11 +242,11 @@ function emailPreviewCatalog() {
             }],
 
         // ---- Tickets, to the team
-        'agent_assigned' => ['group' => 'Tickets - to your team', 'label' => 'Assigned to you', 'to' => 'The agent', 'when' => 'Someone else assigns them a ticket',
+        'agent_assigned' => ['group' => 'Tickets - to your team', 'label' => 'Assigned to you', 'to' => 'The agent, unless they turned it off in Account > Preferences', 'when' => 'Someone else assigns them a ticket',
             'run' => function ($s) {
                 ticketMailAssigned($s['agent'], [$s['ticket']], $s['by']);
             }],
-        'agent_assigned_many' => ['group' => 'Tickets - to your team', 'label' => 'Several assigned to you', 'to' => 'The agent', 'when' => 'Someone assigns them several at once, with Bulk Action',
+        'agent_assigned_many' => ['group' => 'Tickets - to your team', 'label' => 'Several assigned to you', 'to' => 'The agent, unless they turned it off in Account > Preferences', 'when' => 'Someone assigns them several at once, with Bulk Action',
             'run' => function ($s) {
                 ticketMailAssigned($s['agent'], [$s['ticket'], $s['ticket2']], $s['by']);
             }],
@@ -263,7 +263,7 @@ function emailPreviewCatalog() {
             'run' => function ($s) {
                 ticketMailNewTicketAddress($s['ticket'], 'portal');
             }],
-        'agent_client_replied' => ['group' => 'Tickets - to your team', 'label' => 'Client replied', 'to' => 'The agent it is assigned to', 'when' => 'The client replies in the portal or by email',
+        'agent_client_replied' => ['group' => 'Tickets - to your team', 'label' => 'Client replied', 'to' => 'The agent it is assigned to, and the agents helping on it who keep it on in Account > Preferences', 'when' => 'The client replies in the portal or by email',
             'run' => function ($s) {
                 ticketMailAssigneeReplied($s['ticket'], 'portal', $s['client_reply'], $s['alex_name']);
             }],

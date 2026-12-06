@@ -2,12 +2,18 @@
 
 /*
  * Admin > Settings > Invoices and billing (admin/settings_invoice.php):
- * edit_invoice_settings saves the numbering, the footer, late fees, whether
+ * edit_invoice_settings saves the numbering, the default net terms, hourly
+ * rate and after-hours rate - what a client is billed on when no contract in
+ * force sets it - the footer, late fees, whether
  * invoices offer autopay, who is emailed billing notices - an invoice paid
  * online, a quote answered - payment reminders and statements, how time is
- * billed, the markup billable expenses start with, and trips and mileage.
+ * billed, the markup billable expenses start with, trips and mileage, and
+ * the accounts payments and expenses start with. Until 26.12.6 the rates,
+ * terms and accounts were the Defaults page's, with the payment methods,
+ * which are made the default in Admin > Lists > Payment Methods alone now.
  *
- * A next number already in use, an email address that isn't one, or an
+ * A next number already in use, an email address that isn't one, an account
+ * that isn't there (an archived account only if it is the one saved), or an
  * amount, percent or distance that isn't one comes back to the page saying
  * so beside it - nothing is saved. Choices from a list settle to one of
  * them, and reminder days to the ones that can be (billingReminderDaysParse()),
@@ -24,7 +30,8 @@ if (isset($_POST['edit_invoice_settings'])) {
     $before = settingsCurrent(['config_invoice_prefix', 'config_invoice_next_number', 'config_recurring_invoice_prefix', 'config_recurring_invoice_next_number',
         'config_invoice_footer', 'config_invoice_late_fee_percent', 'config_invoice_reminder_days', 'config_statement_monthly',
         'config_time_increment', 'config_time_rounding', 'config_time_minimum', 'config_time_item_name', 'config_expense_markup',
-        'config_mileage_unit', 'config_mileage_rate', 'config_trip_charge', 'config_trip_bill_rate', 'config_trip_included', 'config_trip_item_name']);
+        'config_mileage_unit', 'config_mileage_rate', 'config_trip_charge', 'config_trip_bill_rate', 'config_trip_included', 'config_trip_item_name',
+        'config_default_net_terms', 'config_default_hourly_rate', 'config_default_payment_account', 'config_default_expense_account']);
 
     // What was sent, and what is saved for anything that wasn't
     $in = $_POST + array_map(function ($value) { return (string) $value; }, $before);
@@ -47,6 +54,36 @@ if (isset($_POST['edit_invoice_settings'])) {
     if (settingsColumnExists($mysqli, 'config_invoice_offer_autopay')) {
         $before += settingsCurrent(['config_invoice_offer_autopay']);
         $after['config_invoice_offer_autopay'] = empty($_POST['config_invoice_offer_autopay']) ? 0 : 1;
+    }
+
+    // Rates and terms - what a client is billed on when no contract in force sets it
+    $after['config_default_net_terms'] = intval($in['config_default_net_terms']);
+    if (!isset(settingsNetTerms()[$after['config_default_net_terms']]) && $after['config_default_net_terms'] !== intval($before['config_default_net_terms'])) {
+        $errors['config_default_net_terms'] = 'Pick the terms from the list.';
+    }
+    $rate = billingNumberInput($in['config_default_hourly_rate']);
+    if ($rate === null || $rate < 0 || $rate >= 1000000) {
+        $errors['config_default_hourly_rate'] = 'An amount, such as 125.00 - 0 for none.';
+    }
+    $after['config_default_hourly_rate'] = $rate;
+    // The after-hours rate (database 3.5.0) - empty is none, and after-hours time bills at the hourly rate
+    if (billingAfterHoursReady() && array_key_exists('config_default_after_hours_rate', $_POST)) {
+        $before += settingsCurrent(['config_default_after_hours_rate']);
+        $after_hours_text = trim((string) $_POST['config_default_after_hours_rate']);
+        $after_hours = $after_hours_text === '' ? null : billingNumberInput($after_hours_text);
+        if ($after_hours_text !== '' && ($after_hours === null || $after_hours < 0 || $after_hours >= 1000000)) {
+            $errors['config_default_after_hours_rate'] = 'An amount, such as 175.00 - or leave it empty for the hourly rate.';
+        }
+        $after['config_default_after_hours_rate'] = $after_hours !== null && round($after_hours, 2) > 0 ? round($after_hours, 2) : null;
+    }
+
+    // Accounts - an archived one only if it is the one saved
+    foreach (['config_default_payment_account', 'config_default_expense_account'] as $account) {
+        $after[$account] = intval($in[$account]);
+        if ($after[$account] && $after[$account] !== intval($before[$account])
+            && !mysqli_num_rows(mysqli_query($mysqli, "SELECT account_id FROM accounts WHERE account_id = {$after[$account]} AND account_archived_at IS NULL"))) {
+            $errors[$account] = 'That account isn\'t there any more, or is archived.';
+        }
     }
 
     // Late fees - a percent of what is owed, 0 for none

@@ -462,7 +462,7 @@ function starterPackUsed($mysqli, $pack, array $ids) {
     $queries = [];
     switch ($pack) {
         case 'categories':
-            // What Admin > Categories counts for each kind, and what it doesn't
+            // What Admin > Lists > Categories counts for each kind, and what it doesn't
             foreach (['Expense', 'Income', 'Referral', 'Ticket', 'kb'] as $kind) {
                 foreach (array_keys(categoryUsage($kind)) as $category_id) {
                     $used[intval($category_id)] = true;

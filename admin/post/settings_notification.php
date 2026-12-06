@@ -2,8 +2,9 @@
 
 /*
  * Admin > Settings > Notifications (admin/settings_notification.php):
- * edit_notification_settings saves what agents are told about their tickets,
- * the weekly summary, and the emails and texts clients get by themselves. Reminders aren't set here (they moved to Invoices and
+ * edit_notification_settings saves the weekly summary, and the emails and
+ * texts clients get by themselves. What agents are emailed about their own
+ * tickets is each agent's, in Account > Preferences (database 4.5.1). Reminders aren't set here (they moved to Invoices and
  * billing with their schedule), nor cron (Maintenance > Cron). A switch for a
  * module that is off isn't on the page, so is kept as it is.
  */
@@ -15,18 +16,13 @@ if (isset($_POST['edit_notification_settings'])) {
     validateCSRFToken();
 
     $sms_columns = smsColumnExists('settings', 'config_sms_client_tickets') ? ['config_sms_client_tickets', 'config_sms_client_visits', 'config_sms_client_invoices'] : [];
-    // What agents are told about their tickets - from database 3.9.1 (ticketTeamNotifyOn())
-    $team_columns = $config_module_enable_ticketing && version_compare(CURRENT_DATABASE_VERSION, '3.9.1', '>=') ? ['config_notify_assigned_email', 'config_notify_helper_replies'] : [];
     // The weekly summary - from database 4.0.7 (functions/weekly_summary.php)
     $weekly_columns = weeklySummaryReady() ? ['config_weekly_summary', 'config_weekly_summary_to'] : [];
-    $before = settingsCurrent(array_merge(['config_ticket_client_general_notifications'], $team_columns, $sms_columns, $weekly_columns));
+    $before = settingsCurrent(array_merge(['config_ticket_client_general_notifications'], $sms_columns, $weekly_columns));
 
     $after = [];
     if ($config_module_enable_ticketing) {
         $after['config_ticket_client_general_notifications'] = empty($_POST['config_ticket_client_general_notifications']) ? 0 : 1;
-    }
-    foreach ($team_columns as $column) {
-        $after[$column] = empty($_POST[$column]) ? 0 : 1;
     }
     // Texts to clients - once the database has them; a choice not on the list keeps what it is
     if ($sms_columns) {

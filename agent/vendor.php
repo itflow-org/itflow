@@ -63,7 +63,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
     $manager_email = escapeHtml($vendor['vendor_contact_email']);
 
     $can_edit = vendorCan($client_id, 2);
-    $can_delete = vendorCan($client_id, 3) && !empty($config_destructive_deletes_enable);
+    $can_delete = vendorCan($client_id, 3);
     $can_support = lookupUserPermission('module_support') >= 1;
     $can_support_edit = lookupUserPermission('module_support') >= 2;
     $can_credentials = lookupUserPermission('module_credential') >= 1;

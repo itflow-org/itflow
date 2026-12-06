@@ -4,15 +4,15 @@
  * API - Categories - Read
  * GET /api/v1/categories/read.php
  *
- * The categories set up in Admin > Categories, or one of them. Read only -
- * categories are changed in Admin > Categories.
+ * The categories set up in Admin > Lists > Categories, or one of them. Read only -
+ * categories are changed in Admin > Lists > Categories.
  *
  * Parameters (GET):
  *   api_key        required - Your API key
  *   kind           optional - Expense, Income, Referral, Ticket, network_interface,
  *                             asset_status, software_type, rack_type,
  *                             contact_note_type, kb or asset_note_type (or what
- *                             Admin > Categories calls it - "Asset Status"),
+ *                             Admin > Lists > Categories calls it - "Asset Status"),
  *                             in any case
  *   category_id    optional - One category, archived or not
  *   category_name  optional - Categories with this name, in any case
@@ -57,7 +57,7 @@ if (isset($_GET['category_id'])) {
     }
 }
 
-// Kinds in Admin > Categories' order; within one, the order pickers list them in
+// Kinds in Admin > Lists > Categories' order; within one, the order pickers list them in
 $all_kinds = array_keys(categoryKinds());
 $ordered_kinds = array_keys(array_filter(categoryKinds(), function ($config) {
     return $config['ordered'];

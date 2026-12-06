@@ -53,13 +53,13 @@ function ticketMailTry($from_email, $subject, $auto_reply = false) {
     }
     $steps[] = ['A mail server saying an email couldn\'t be delivered?', 'No'];
 
-    // An ignored sender (Admin > Email Rules, functions/mail_ignore.php)
+    // An ignored sender (Admin > Ticket Workflow > Email Rules, functions/mail_ignore.php)
     if (mailIgnoreReady()) {
         $ignored = mailIgnoreFind($from_email);
         if ($ignored) {
             $steps[] = ['An ignored sender?', 'Yes - ' . $ignored['ignored_sender_match']];
             return $end('fa-eye-slash', 'secondary', 'Set aside - an ignored sender',
-                'No ticket, no reply on one and no answer - it is moved to the ITFlow folder. Admin > Email Rules has the rule.');
+                'No ticket, no reply on one and no answer - it is moved to the ITFlow folder. Admin > Ticket Workflow > Email Rules has the rule.');
         }
         $steps[] = ['An ignored sender?', 'No'];
     }

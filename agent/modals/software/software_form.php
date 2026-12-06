@@ -20,7 +20,7 @@
 
 isset($mysqli) || die("Direct file access is not allowed");
 
-// Software types - from Admin > Categories, keeping one the license has that is archived or isn't a type any more
+// Software types - from Admin > Lists > Categories, keeping one the license has that is archived or isn't a type any more
 $software_type_raw = html_entity_decode($software_type, ENT_QUOTES, 'UTF-8');
 $type_options = array_map('strval', array_keys(categoryPicker('software_type', [$software_type_raw])));
 

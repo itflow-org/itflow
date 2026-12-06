@@ -48,8 +48,8 @@ enforceUserPermission('module_support');
 $can_edit = lookupUserPermission('module_support') >= 2;
 // The license templates this client should have a license from, and hasn't
 $missing_templates = $client_url && !$archived ? softwareTemplatesMissingFor($client_id) : [];
-// Deleting for good also needs Admin > Settings to allow destructive deletes
-$can_delete = lookupUserPermission('module_support') >= 3 && !empty($config_destructive_deletes_enable);
+// Deleting for good - an archived license, for Full on Support
+$can_delete = lookupUserPermission('module_support') >= 3;
 
 $client = '';
 if (!$client_url) {
@@ -74,7 +74,7 @@ $tag_query = tagFilterSql('license', $tag_filter_ids, 'software.software_id');
 $license_type_filter = (string) ($_GET['license_type'] ?? '');
 $license_type_query = $license_type_filter !== '' ? "AND software_license_type = '" . escapeSql($license_type_filter) . "'" : '';
 
-// Software type filter - the software types (Admin > Categories), held by name
+// Software type filter - the software types (Admin > Lists > Categories), held by name
 $software_type_filter = trim(strip_tags((string) ($_GET['software_type'] ?? '')));
 $software_type_query = $software_type_filter !== '' ? "AND software_type = '" . escapeSql($software_type_filter) . "'" : '';
 

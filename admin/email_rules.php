@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Email Rules - what the ticket mailbox does with email from an address or a domain, in one list: a routing
+ * Admin > Ticket Workflow > Email Rules - what the ticket mailbox does with email from an address or a domain, in one list: a routing
  * rule sends its new tickets to a client, with a category, priority, agent and template (functions/mail_route.php,
  * email_routing_rules); an ignore rule sets its email aside - no ticket, no reply on one, no answer
  * (functions/mail_ignore.php, email_ignored_senders). Each with why, who added it, and how many emails it matched and
@@ -108,6 +108,8 @@ $pill_url = function ($view) {
 $csrf = $_SESSION['csrf_token'];
 
 ?>
+
+<?= adminNavGroupTabsHtml('tickets') ?>
 
 <div class="card" data-email-rules>
     <div class="card-header bg-dark py-2">

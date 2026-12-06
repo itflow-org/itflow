@@ -9,7 +9,7 @@
  *   api_key                required - Your API key
  *   client_id              required - The client
  *   rack_name              required
- *   rack_type              required - A rack type (Admin > Categories)
+ *   rack_type              required - A rack type (Admin > Lists > Categories)
  *   rack_units             required - How tall, 1 to 70 units
  *   rack_units_descending  optional - 1: U1 is at the top
  *   rack_model, rack_depth, rack_power_capacity (watts), rack_location_id (the client's),

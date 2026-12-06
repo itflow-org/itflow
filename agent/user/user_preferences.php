@@ -5,7 +5,9 @@
  * or dark, compact rows, the day calendars start on, your time zone, your
  * colour on the calendar, how many rows a list shows, the page you open
  * ITFlow on and whether a ticket's timer runs from opening it (functions/user.php,
- * once the 4.5.0 update has made them yours), your reminders before work
+ * once the 4.5.0 update has made them yours), whether you are emailed tickets
+ * assigned to you and client replies on tickets you help on (once the 4.5.1
+ * update has), your reminders before work
  * booked for you (functions/calendar_reminders.php), and your desk phone,
  * whose calls pop up in ITFlow (functions/phone.php).
  */
@@ -23,6 +25,8 @@ $phone_line = phoneLineForUser(intval($session_user_id));
 // Your start page and ticket timer - yours from the 4.5.0 update (functions/user.php); any page of /agent/ can be typed
 $moved_ready = settingsMovedReady();
 $my_moved = userMovedPreferences($session_user_id);
+// The emails about your tickets - yours from the 4.5.1 update (functions/user.php)
+$my_tickets = userTicketPreferences($session_user_id);
 $start_pages = settingsStartPages();
 if (!isset($start_pages[$my_moved['start_page']])) {
     $start_pages[$my_moved['start_page']] = $my_moved['start_page'];
@@ -109,6 +113,27 @@ if (!isset($start_pages[$my_moved['start_page']])) {
                                 <label class="form-check-label" for="timerAutostart">Start a ticket's timer when I open it</label>
                             </div>
                             <div class="form-text">Rather than when you press start. A reply or note puts the time on the ticket and stops it.</div>
+                        </div>
+                    <?php } ?>
+                <?php } ?>
+
+                <?php if ($config_module_enable_ticketing && userTicketPreferencesReady()) { ?>
+                    <div class="col-md-6 align-self-center">
+                        <div class="form-check form-switch">
+                            <input type="hidden" name="notify_assigned_email" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch" name="notify_assigned_email" id="notifyAssignedEmail" value="1" <?= $my_tickets['assigned_email'] ? 'checked' : '' ?>>
+                            <label class="form-check-label" for="notifyAssignedEmail">Email me tickets assigned to me</label>
+                        </div>
+                        <div class="form-text">When someone else assigns you one, or several at once. It always comes as a notification.</div>
+                    </div>
+                    <?php if (ticketHelpersReady()) { ?>
+                        <div class="col-md-6 align-self-center">
+                            <div class="form-check form-switch">
+                                <input type="hidden" name="notify_helper_replies" value="0">
+                                <input class="form-check-input" type="checkbox" role="switch" name="notify_helper_replies" id="notifyHelperReplies" value="1" <?= $my_tickets['helper_replies'] ? 'checked' : '' ?>>
+                                <label class="form-check-label" for="notifyHelperReplies">Email me client replies on tickets I help on</label>
+                            </div>
+                            <div class="form-text">On a ticket that is yours, you always get them.</div>
                         </div>
                     <?php } ?>
                 <?php } ?>

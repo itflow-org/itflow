@@ -8,7 +8,7 @@
  * deleting one can move its records to another (a merge). Each is for money
  * in (payments and income), money out (expenses, reimbursements) or both,
  * and the pickers offer only the ones that fit. An archived one leaves the
- * pickers, and the records that used it keep it. Admin > Payment Methods
+ * pickers, and the records that used it keep it. Admin > Lists > Payment Methods
  * (admin/payment_methods.php) and its handlers (admin/post/payment_method.php)
  * are built on these.
  *
@@ -179,7 +179,7 @@ function paymentMethodsNotSetUp() {
     return $missing;
 }
 
-/* The default methods - 'in' for payments (Settings > Defaults' payment method), 'out' for expenses. */
+/* The default methods - 'in' for payments, 'out' for expenses - each made the default in Admin > Lists > Payment Methods. */
 function paymentMethodDefaults() {
     global $mysqli;
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_default_payment_method, config_default_expense_payment_method FROM settings WHERE company_id = 1")) ?: [];

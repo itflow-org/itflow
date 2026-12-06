@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Taxes - the rates charged on invoice and quote lines, and how new
+ * Admin > Lists > Taxes - the rates charged on invoice and quote lines, and how new
  * lines get one.
  *
  * A rate is a single percent, or parts (state and county, GST and PST) each
@@ -65,6 +65,8 @@ $used_text = function (array $u) {
 
 
 ?>
+
+<?= adminNavGroupTabsHtml('lists') ?>
 
 <div class="row">
     <div class="col-xl-8">

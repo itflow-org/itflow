@@ -709,7 +709,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                                     </a>
                                                 <?php } ?>
                                             <?php } ?>
-                                            <?php if ($can_delete && $config_destructive_deletes_enable) { ?>
+                                            <?php if ($can_delete && $contact_archived_at) { ?>
                                                 <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_contact=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                 </a>

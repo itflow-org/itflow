@@ -31,7 +31,7 @@ if (isset($_GET['client_id'])) {
 enforceUserPermission('module_support');
 
 $can_edit = domainCan(2);
-$can_delete = domainCan(3) && !empty($config_destructive_deletes_enable);
+$can_delete = domainCan(3);
 
 // Client Filter (all clients)
 $client = '';

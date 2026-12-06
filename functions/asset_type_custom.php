@@ -2,7 +2,7 @@
 
 /*
  * Your own asset types - making, changing, switching and deleting them, for
- * Admin > Asset Types (admin/asset_types.php; the handlers are
+ * Admin > Lists > Asset Types (admin/asset_types.php; the handlers are
  * admin/post/asset_type.php). How every type is read and drawn is
  * functions/asset_type.php.
  *
@@ -17,7 +17,7 @@
  * Everything here takes raw values and does its own escaping.
  */
 
-/** The standard fields (ASSET_FIELDS), as Admin > Asset Types asks which a type has. */
+/** The standard fields (ASSET_FIELDS), as Admin > Lists > Asset Types asks which a type has. */
 const ASSET_TYPE_FIELD_LABELS = [
     'contact' => ['label' => 'Assigned to', 'icon' => 'fa-user', 'about' => 'The contact who has it'],
     'os' => ['label' => 'Operating system or firmware', 'icon' => 'fa-compact-disc', 'about' => 'What it runs'],

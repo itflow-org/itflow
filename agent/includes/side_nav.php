@@ -318,7 +318,7 @@
                 <?php } ?>
 
                 <?php
-                // Your own links (Admin > Custom Links) go under Tools too - with its heading even when Reports isn't shown
+                // Your own links (Admin > Lists > Custom Links) go under Tools too - with its heading even when Reports isn't shown
                 $custom_links = customLinksFor(1);
                 $archived_can = archivedCan();
                 if (lookupUserPermission("module_reporting") >= 1 || $archived_can || $custom_links) { ?>

@@ -41,9 +41,9 @@ $gs_stripe_on = settingsChecked('stripe_on', false);
 
     <h2 class="h6 fw-semibold">Tax</h2>
     <?php if ($gs_tax) { ?>
-        <p class="mb-4" data-gs-tax="<?= intval($gs_tax['tax_id']) ?>"><i class="fas fa-check-circle text-success me-2"></i>New lines get <strong><?= escapeHtml(taxLabel($gs_tax)) ?></strong>. Rates with more than one part, and what is taxed, are in Admin &gt; Taxes.</p>
+        <p class="mb-4" data-gs-tax="<?= intval($gs_tax['tax_id']) ?>"><i class="fas fa-check-circle text-success me-2"></i>New lines get <strong><?= escapeHtml(taxLabel($gs_tax)) ?></strong>. Rates with more than one part, and what is taxed, are in Admin &gt; Lists &gt; Taxes.</p>
     <?php } else { ?>
-        <p class="small text-body-secondary">The rate new invoice and quote lines get - leave it empty if you don't charge tax. A rate in parts, as GST and PST, is made in Admin &gt; Taxes.</p>
+        <p class="small text-body-secondary">The rate new invoice and quote lines get - leave it empty if you don't charge tax. A rate in parts, as GST and PST, is made in Admin &gt; Lists &gt; Taxes.</p>
         <div class="row g-3 mb-4" data-gs-tax-new>
             <div class="col-sm-7">
                 <?= settingsInput('tax_name', '', ['icon' => 'fa-receipt', 'label' => 'Name', 'maxlength' => 200, 'placeholder' => 'Sales Tax']) ?>

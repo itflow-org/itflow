@@ -12,7 +12,7 @@
  * record page and its quick look (.itflow-asset-pills), a form's tabs
  * (.itflow-asset-form-tabs), and any other .nav given .itflow-tabs-foldable.
  * Those in a window are set up as it opens. A row laid out as a column (the
- * kinds beside Admin > Categories on a wider screen) shows everything.
+ * kinds beside Admin > Lists > Categories on a wider screen) shows everything.
  *
  * The tabs themselves stay where they are, only hidden (.itflow-tab-folded), so
  * whatever a page does with them still works - Bootstrap's tabs, the tickets

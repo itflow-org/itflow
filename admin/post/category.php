@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Categories (Admin > Categories) - making, changing, ordering, merging,
+ * Categories (Admin > Lists > Categories) - making, changing, ordering, merging,
  * archiving and deleting them. The work is in functions/categories.php.
  */
 
@@ -12,7 +12,7 @@ $category_kind_word = function ($row) {
     return categoryKind($row['category_type'] ?? '')['one'] ?? 'category';
 };
 
-// Admin > Categories on a kind, to go back to after making one
+// Admin > Lists > Categories on a kind, to go back to after making one
 $category_page = function ($kind, $archived = false) {
     return 'categories.php?category=' . urlencode($kind) . ($archived ? '&show=archived' : '');
 };
@@ -54,7 +54,7 @@ if (isset($_POST['add_category'])) {
 
     flashAlert(ucfirst($kind) . " <strong>" . escapeHtml($fields['name']) . "</strong> created");
 
-    // Back to its kind in Admin > Categories, or to the page the window was opened on
+    // Back to its kind in Admin > Lists > Categories, or to the page the window was opened on
     redirect(str_contains($_SERVER['HTTP_REFERER'] ?? '', '/admin/categories.php') ? $category_page($fields['type']) : null);
 
 }
@@ -210,7 +210,7 @@ if (isset($_GET['move_category'])) {
 
 if (isset($_POST['reorder_categories'])) {
 
-    // Dragged into order on Admin > Categories - answers with JSON, as the page saves it in the background
+    // Dragged into order on Admin > Lists > Categories - answers with JSON, as the page saves it in the background
     header('Content-Type: application/json');
     if (!hash_equals((string) ($_SESSION['csrf_token'] ?? ''), (string) ($_POST['csrf_token'] ?? ''))) {
         echo json_encode(['ok' => false, 'error' => 'The page is out of date - reload it']);

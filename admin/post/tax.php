@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Taxes (Admin > Taxes) - rates, the parts they are made of, and how new
+ * Taxes (Admin > Lists > Taxes) - rates, the parts they are made of, and how new
  * lines are taxed. The work is in functions/tax.php.
  */
 

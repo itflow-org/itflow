@@ -1,13 +1,13 @@
 <?php
 
 /*
- * Admin > Settings > Notifications - the emails and notices ITFlow sends
- * agents about their tickets, the weekly summary, and the emails
- * it sends clients by itself: about their tickets - and the texts, to those
+ * Admin > Settings > Notifications - the weekly summary, and the emails
+ * ITFlow sends clients by itself: about their tickets - and the texts, to those
  * who agreed (functions/sms.php). Payment reminders and statements are set
  * with their schedule in Invoices and billing, and whether a recurring
  * invoice emails what it makes on the recurring invoice - both shown here,
- * not set. Saved by
+ * not set. What an agent is emailed about their own tickets is theirs, in
+ * Account > Preferences. Saved by
  * edit_notification_settings (admin/post/settings_notification.php).
  */
 
@@ -22,13 +22,6 @@ echo settingsPageStart('notification');
 
     <div class="card itflow-settings-card">
         <div class="card-body">
-
-            <?php if ($config_module_enable_ticketing && version_compare(CURRENT_DATABASE_VERSION, '3.9.1', '>=')) { ?>
-                <?= settingsSectionStart('team', 'Emails and notices to your team', 'What ITFlow tells your agents about their tickets by itself. An agent someone else assigns a ticket or recurring ticket to is told in the bell. The new-ticket address is set in <a href="settings_ticket.php">Tickets</a>.') ?>
-                    <?= settingsSwitch('config_notify_assigned_email', ticketTeamNotifyOn('assigned_email') ? 1 : 0, ['help' => 'An email to the agent a ticket is assigned to, with the ticket - or a list of them, when several are assigned at once.']) ?>
-                    <?= settingsSwitch('config_notify_helper_replies', ticketTeamNotifyOn('helper_replies') ? 1 : 0, ['help' => 'The agent a ticket is assigned to is always emailed the client\'s replies - on a ticket nobody has, the new-ticket address in Tickets is, or the admins get a notice in the bell. This is the copy to the other agents helping on it.']) ?>
-                <?= settingsSectionEnd() ?>
-            <?php } ?>
 
             <?php if (weeklySummaryReady()) {
                 $weekly = weeklySummarySettings(); ?>

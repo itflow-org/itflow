@@ -29,7 +29,7 @@ foreach (['interface_name' => 'name', 'interface_description' => 'description', 
 // The address: an IP, DHCP, or empty for none
 $interface_post['ip_mode'] = strtoupper(trim($interface_post['ip'])) === 'DHCP' ? 'dhcp' : (trim($interface_post['ip']) === '' ? 'none' : 'static');
 
-// A type from Admin > Categories, as the picker offers - the one it has stays allowed
+// A type from Admin > Lists > Categories, as the picker offers - the one it has stays allowed
 if (array_key_exists('interface_type', $_POST)) {
     $type = categoryPickedName('network_interface', $interface_post['type'], (string) ($interface_row['interface_type'] ?? ''));
     if ($type === null) {

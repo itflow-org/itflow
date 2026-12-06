@@ -43,7 +43,7 @@ if (isset($_GET['client_id'])) {
 enforceUserPermission('module_client');
 
 $can_edit = lookupUserPermission('module_client') >= 2;
-$can_delete = lookupUserPermission('module_client') >= 3 && !empty($config_destructive_deletes_enable);
+$can_delete = lookupUserPermission('module_client') >= 3;
 $can_support = lookupUserPermission('module_support') >= 1;
 
 $client = '';

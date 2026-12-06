@@ -21,7 +21,7 @@
  * it is saved with a new count - as many as are missing, never taken away
  * (interfacePortsEnsure() in functions/asset_interface.php).
  *
- * Your own types (Admin > Asset Types, asset_types) join ITFlow's: assetTypes()
+ * Your own types (Admin > Lists > Asset Types, asset_types) join ITFlow's: assetTypes()
  * is every one, in the pickers' order, and assetSpecDefs() every detail - your
  * types' own are custom_<id>, kept in asset_specs like ITFlow's. Any of them
  * can be switched off, but Other: the pickers stop offering it, and its
@@ -167,7 +167,7 @@ const ASSET_TYPE_TONES = [
     'firewall' => 'Red', 'virtual' => 'Purple', 'server' => 'Indigo', 'peripheral' => 'Slate', 'other' => 'Gray',
 ];
 
-/** The icons Admin > Asset Types offers your own types - any other Font Awesome icon can be typed. */
+/** The icons Admin > Lists > Asset Types offers your own types - any other Font Awesome icon can be typed. */
 const ASSET_TYPE_ICONS = [
     'laptop', 'desktop', 'server', 'hdd', 'database', 'cloud', 'microchip', 'memory', 'fire-alt', 'network-wired',
     'ethernet', 'wifi', 'broadcast-tower', 'satellite-dish', 'satellite', 'rss', 'sitemap', 'project-diagram', 'car-battery', 'battery-full',
