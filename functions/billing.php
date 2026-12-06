@@ -2904,8 +2904,7 @@ function recurringInvoiceCreate(array $in, $by) {
  * paid in the portal or from its link, autopay, an import. triggerCustomAction()
  * calls it on 'invoice_pay', which every one of those roads fires.
  *
- *   - A lead that pays becomes a client, while settings.config_invoice_paid_lead_to_client
- *     is on (Admin > Settings > Invoices and Billing, Paid).
+ *   - A lead that pays becomes a client (a switch until 4.4.8, config_invoice_paid_lead_to_client).
  *   - A ticket waiting on the invoice that is still open gets an internal note
  *     that it was paid, goes back to Open from On Hold, and the agent it is
  *     assigned to is told - in ITFlow and by email. Waiting on it: tied to it
@@ -2928,8 +2927,7 @@ function invoicePaidFollowUp($invoice_id) {
     $amount = billingMoney($invoice['invoice_amount'], $invoice['invoice_currency_code']);
 
     // A lead that pays is a client
-    if ($client_id && settingsColumnExists($mysqli, 'config_invoice_paid_lead_to_client')
-        && intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_invoice_paid_lead_to_client FROM settings WHERE company_id = 1"))[0] ?? 0) === 1) {
+    if ($client_id) {
         mysqli_query($mysqli, "UPDATE clients SET client_lead = 0 WHERE client_id = $client_id AND client_lead = 1");
         if (mysqli_affected_rows($mysqli) === 1) {
             logAudit("Client", "Edit", escapeSql("{$invoice['client_name']} became a client when it paid invoice $number"), $client_id, $client_id);

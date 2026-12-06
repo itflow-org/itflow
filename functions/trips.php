@@ -574,7 +574,8 @@ function tripTableHtml(array $rows) {
 
 /**
  * The mileage settings - unit (mi or km), rate (paid back a unit in their
- * own vehicle), category_id and vendor_id (of the mileage expenses), and
+ * own vehicle), category_id and vendor_id (of the mileage expenses - kept by
+ * ITFlow, tripMileageCategory() and tripMileageVendor()), and
  * what a trip bills: charge (a trip), bill_rate (a unit), included (the
  * distance the charge covers) and item_name (the invoice line).
  */
@@ -666,7 +667,7 @@ function tripBillRuleText() {
     return $charge;
 }
 
-/** The expense category mileage would go under - the one set, else Mileage or Travel - or 0 when there is none yet. */
+/** The expense category mileage would go under - the one it went under last, else Mileage or Travel - or 0 when there is none yet. */
 function tripMileageCategoryShown() {
     global $mysqli;
     $id = tripRules()['category_id'];

@@ -192,7 +192,7 @@ if (isset($_POST['edit_mail_from_settings'])) {
 
     validateCSRFToken();
 
-    $boxes = ['mail', 'invoice', 'quote', 'ticket'];
+    $boxes = ['mail', 'invoice', 'ticket'];
     $columns = [];
     foreach ($boxes as $box) {
         $columns[] = "config_{$box}_from_email";
@@ -259,8 +259,8 @@ if (isset($_POST['test_email_smtp'])) {
 
     $test_email = intval($_POST['test_email']);
 
-    // From the mailbox picked - the system's, invoices', quotes' or tickets' (emailTestSend(), functions/email.php)
-    $mailbox = [1 => 'system', 2 => 'invoice', 3 => 'quote'][$test_email] ?? 'ticket';
+    // From the mailbox picked - the system's, billing's or tickets' (emailTestSend(), functions/email.php)
+    $mailbox = [1 => 'system', 2 => 'invoice'][$test_email] ?? 'ticket';
     $to = trim((string) ($_POST['email_to'] ?? ''));
 
     if (!emailReady()) {

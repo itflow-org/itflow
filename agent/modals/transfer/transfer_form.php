@@ -5,8 +5,8 @@
  * Edit. Set before including:
  *
  *   $form_row   transferRow() for edit; null for new
- *   $form_from  the account a new one starts from (0 for the default)
- *   $form_to    the account a new one goes to (0 for the default)
+ *   $form_from  the account a new one starts from (0 for the last transfer's)
+ *   $form_to    the account a new one goes to (0 for the last transfer's)
  *
  * Posts date, amount, account_from, account_to, transfer_method and notes
  * (agent/post/transfer.php). The amount shows the currency of the account
@@ -19,10 +19,11 @@
 isset($mysqli) || die("Direct file access is not allowed");
 
 $form_id = 'transferForm' . ($form_row ? intval($form_row['transfer_id']) : 'New');
-$form_from = $form_row ? intval($form_row['transfer_from_id']) : (intval($form_from ?? 0) ?: intval($config_default_transfer_from_account));
-$form_to = $form_row ? intval($form_row['transfer_to_id']) : (intval($form_to ?? 0) ?: intval($config_default_transfer_to_account));
+[$form_last_from, $form_last_to] = $form_row ? [0, 0] : transferLastAccounts();
+$form_from = $form_row ? intval($form_row['transfer_from_id']) : (intval($form_from ?? 0) ?: $form_last_from);
+$form_to = $form_row ? intval($form_row['transfer_to_id']) : (intval($form_to ?? 0) ?: $form_last_to);
 if (!$form_row && $form_from === $form_to) {
-    // Pay the Card on the default account, or Transfer from it: keep the account picked, not the default
+    // Pay the Card on the last transfer's account, or Transfer from it: keep the account picked, not the last one's
     if (intval($_GET['to'] ?? 0)) {
         $form_from = 0;
     } else {

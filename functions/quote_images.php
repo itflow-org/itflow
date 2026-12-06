@@ -17,7 +17,8 @@
  *
  * Columns (database 3.8.8): quote_items.item_image and products.product_image -
  * the names MountaineerIT's build uses; their uploads/mit_images/ pictures show
- * as they are - and settings.config_quote_show_images (Admin > Settings > Quotes).
+ * as they are. A line with a picture always shows it (config_quote_show_images,
+ * a switch until 4.4.8).
  */
 
 const QUOTE_IMAGE_DIR = 'uploads/quote_images';
@@ -40,15 +41,9 @@ function quoteImagesReady() {
     return $ready;
 }
 
-/** Whether quotes show their lines' pictures (Admin > Settings > Quotes) - on unless switched off. */
+/** Whether quotes show their lines' pictures - once the 3.8.8 update has run. */
 function quoteImagesShown() {
-    global $mysqli;
-    static $shown = null;
-    if ($shown === null) {
-        $shown = quoteImagesReady()
-            && intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_quote_show_images FROM settings WHERE company_id = 1"))[0] ?? 1) === 1;
-    }
-    return $shown;
+    return quoteImagesReady();
 }
 
 /** Whether a stored path is one of these pictures, and nothing else. */

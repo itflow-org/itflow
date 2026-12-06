@@ -11,8 +11,8 @@
  *   - a health address for an uptime monitor (/health.php) - the only thing
  *     that can tell anyone cron itself has stopped, since cron sends the email.
  *
- * Settings (database 3.7.9): config_cron_alert_email (1 = email),
- * config_cron_alert_to (addresses; empty = every active admin),
+ * Settings (database 3.7.9): config_cron_alert_to (addresses; empty = every
+ * active admin - the alerts are always emailed, a switch until 4.4.8),
  * config_cron_health_key (the health address's key) and config_cron_alert_state
  * (JSON: 'sent' - each problem's key => when it was last emailed; 'waiting' -
  * each job that's on but has never run => since when). Set on Maintenance >
@@ -46,7 +46,7 @@ function cronHealthReady() {
 /** The cron settings this reads, fresh from the database (a job runs in a long process). */
 function cronHealthSettings() {
     global $mysqli;
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_enable_cron, config_cron_last_dispatch_at, config_cron_alert_email,
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_enable_cron, config_cron_last_dispatch_at,
         config_cron_alert_to, config_cron_health_key, config_cron_alert_state FROM settings WHERE company_id = 1"));
     $state = json_decode((string) ($row['config_cron_alert_state'] ?? ''), true);
     $state = is_array($state) ? $state : [];
@@ -298,9 +298,6 @@ function cronHealthWatch() {
 
     if (!$new && !$reminders && !$fixed) {
         return [$problems ? cronHealthProblemsText($problems) . ', already emailed' : 'All well'];
-    }
-    if (intval($settings['config_cron_alert_email'] ?? 1) !== 1) {
-        return ['Email alerts are off - ' . cronHealthProblemsText($problems)];
     }
     if (!emailReady()) {
         return ['No mail server is set up - ' . cronHealthProblemsText($problems)];

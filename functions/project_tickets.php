@@ -16,10 +16,10 @@
  * Only an open ticket's SLA changes: a resolved or closed one keeps what it has.
  * Off - the default - is how ITFlow has always been.
  *
- * Settings (database 3.8.9): config_project_tickets_apart, config_project_ticket_color.
+ * Setting (database 3.8.9): config_project_tickets_apart. Project bookings are drawn in PROJECT_TICKET_COLOR.
  */
 
-/** The colour project bookings are drawn in, when none is picked. */
+/** The colour project bookings are drawn in on the calendar. */
 const PROJECT_TICKET_COLOR = '#8e44ad';
 
 /** Whether the 3.8.9 update has run. */
@@ -43,10 +43,10 @@ function projectTicketsSettings($fresh = false) {
     global $mysqli;
     static $settings = null;
     if ($settings === null || $fresh) {
-        $row = projectTicketsReady() ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_project_tickets_apart, config_project_ticket_color FROM settings WHERE company_id = 1")) : null;
+        $row = projectTicketsReady() ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_project_tickets_apart FROM settings WHERE company_id = 1")) : null;
         $settings = [
             'apart' => intval($row['config_project_tickets_apart'] ?? 0) === 1,
-            'color' => calendarColor((string) ($row['config_project_ticket_color'] ?? ''), PROJECT_TICKET_COLOR),
+            'color' => PROJECT_TICKET_COLOR,
         ];
     }
     return $settings;

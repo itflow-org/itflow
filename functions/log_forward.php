@@ -25,6 +25,9 @@ const LOG_FORWARD_FACILITY = 16;    // local0
 const LOG_FORWARD_CATEGORY = 'Log Forwarding';
 
 /** Which app log entries go out - the level and the ones above it, '' for none. */
+/** The app log entries sent on - warnings and errors (a setting until 4.4.8, as was sending the audit log, always). */
+const LOG_FORWARD_APP_LEVEL = 'warning';
+
 function logForwardAppLevels() {
     return [
         '' => 'None',
@@ -55,9 +58,12 @@ function logForwardFormatHelp() {
 
 /*
  * The forwarding settings, tidied: enabled, host, port, protocol, format,
- * audit, app_level and tls_verify. Read once a request, apart from the
- * settings every page loads, so a page still opens before the update that
- * adds them - all off until then. $fresh reads them again, after a save.
+ * audit, app_level and tls_verify. Entries are sent whenever there is a host -
+ * every audit log entry and app log warnings and errors; until 4.4.8 a switch
+ * turned it on (config_log_forward_enabled), kept to until that update runs.
+ * Read once a request, apart from the settings every page loads, so a page
+ * still opens before the update that adds them - all off until then. $fresh
+ * reads them again, after a save.
  */
 function logForwardSettings($fresh = false) {
     global $mysqli;
@@ -67,21 +73,21 @@ function logForwardSettings($fresh = false) {
     }
     $row = [];
     try {
-        $result = mysqli_query($mysqli, "SELECT config_log_forward_enabled, config_log_forward_host, config_log_forward_port, config_log_forward_protocol,
-                config_log_forward_format, config_log_forward_audit, config_log_forward_app_level, config_log_forward_tls_verify
+        $result = mysqli_query($mysqli, "SELECT config_log_forward_host, config_log_forward_port, config_log_forward_protocol,
+                config_log_forward_format, config_log_forward_tls_verify
             FROM settings WHERE company_id = 1");
         $row = $result ? (mysqli_fetch_assoc($result) ?: []) : [];
     } catch (Throwable $e) {
         $row = [];
     }
     $settings = logForwardTidy([
-        'enabled' => $row['config_log_forward_enabled'] ?? 0,
+        'enabled' => $row && !settingsFoldedOff('config_log_forward_enabled') ? 1 : 0,
         'host' => $row['config_log_forward_host'] ?? '',
         'port' => $row['config_log_forward_port'] ?? 514,
         'protocol' => $row['config_log_forward_protocol'] ?? 'udp',
         'format' => $row['config_log_forward_format'] ?? 'json',
-        'audit' => $row['config_log_forward_audit'] ?? 1,
-        'app_level' => $row['config_log_forward_app_level'] ?? 'warning',
+        'audit' => 1,
+        'app_level' => LOG_FORWARD_APP_LEVEL,
         'tls_verify' => $row['config_log_forward_tls_verify'] ?? 1,
     ]);
     return $settings;

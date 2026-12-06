@@ -5,8 +5,8 @@
  * and whose account it was, so the audit log says so and the failures count
  * against the account; which sign ins were the first from an IP address
  * (signInNewIpIds()); and telling the admins about a run of failures from one
- * address or against one account (signInWatch()) - how many is Admin >
- * Settings > Security (config_login_alert_failures, 0 for never). login.php,
+ * address or against one account (signInWatch()) - SIGN_IN_ALERT_FAILURES of
+ * them (a setting until 4.4.8). login.php,
  * login_provider.php and api/v1/validate_api_key.php write it; Admin >
  * Sign-ins, the audit log and Your account > Activity read it.
  */
@@ -19,24 +19,12 @@ const SIGN_IN_LOCKOUT = 15;
 const SIGN_IN_TYPES = ['Login', 'Client Login'];
 const SIGN_IN_FAILED = ['Failed', 'MFA Failed'];
 
-/** The choices for when admins are told - failures in SIGN_IN_WINDOW_MINUTES => label. */
-function signInAlertOptions() {
-    return [0 => 'Never', 5 => 'After 5 failed sign-ins', 10 => 'After 10 failed sign-ins', 20 => 'After 20 failed sign-ins', 50 => 'After 50 failed sign-ins'];
-}
+/** Failed sign-ins in SIGN_IN_WINDOW_MINUTES - from one address or against one account - that tell the admins (a setting until 4.4.8). */
+const SIGN_IN_ALERT_FAILURES = 10;
 
-/** How many failed sign-ins in a row tell the admins - 0 for never. Read once a request; 0 before the setting exists. */
+/** How many failed sign-ins in a row tell the admins. */
 function signInAlertLimit() {
-    global $mysqli;
-    static $limit = null;
-    if ($limit === null) {
-        try {
-            $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_login_alert_failures FROM settings WHERE company_id = 1"));
-            $limit = max(0, intval($row[0] ?? 0));
-        } catch (Throwable $e) {
-            $limit = 0;
-        }
-    }
-    return $limit;
+    return SIGN_IN_ALERT_FAILURES;
 }
 
 /*

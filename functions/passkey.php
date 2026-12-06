@@ -40,16 +40,17 @@ const PASSKEY_NAME_MAX = 60;
 const PASSKEY_SEAL_COOKIE = 'passkey_seal_key';
 
 /*
- * Whether the database has passkeys yet (4.2.2), and whether they can be used to sign in - Admin >
- * Settings > Security. Read here rather than with every page's settings, so pages still open before
- * the update that adds them.
+ * Whether the database has passkeys yet (4.2.2), and whether they can be used to sign in - always, once it has (a
+ * switch in Admin > Settings > Security until 4.4.8). Read here rather than with every page's settings, so pages
+ * still open before the update that adds them.
  */
 function passkeySettings() {
     global $mysqli;
     static $settings = null;
     if ($settings === null) {
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM settings WHERE company_id = 1")) ?: [];
-        $settings = ['ready' => array_key_exists('config_login_passkeys', $row), 'on' => intval($row['config_login_passkeys'] ?? 0) === 1];
+        $version = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1"))[0] ?? '0');
+        $ready = version_compare($version, '4.2.2', '>=');
+        $settings = ['ready' => $ready, 'on' => $ready && !settingsFoldedOff('config_login_passkeys')];
     }
     return $settings;
 }

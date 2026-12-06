@@ -71,10 +71,10 @@ $get_copy = $_GET;
 unset($get_copy['sort'], $get_copy['order']);
 $url_query_strings_sort = http_build_query($get_copy);
 
-// List or board - the admin's default when the link doesn't say
+// List or board - when the link doesn't say, as this browser last had it (kept by the script at the foot), else the list
 $view = $_GET['view'] ?? '';
 if (!in_array($view, ['list', 'kanban'], true)) {
-    $view = intval($config_ticket_default_view) === 2 ? 'kanban' : 'list';
+    $view = ($_COOKIE['itflow_tickets_view'] ?? '') === 'kanban' ? 'kanban' : 'list';
 }
 
 $filter_url = function ($changes) {
@@ -577,6 +577,11 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
     <script src="<?= staticFileUrl('/agent/js/tickets_live.js') ?>"></script>
     <script src="<?= staticFileUrl('/agent/js/ticket_reply_peek.js') ?>"></script>
 <?php } ?>
+
+<script>
+    // The view this browser opens Tickets in next time the link doesn't say - the one it has now
+    document.cookie = "itflow_tickets_view=<?= $view ?>; path=/agent/; max-age=31536000; samesite=lax";
+</script>
 
 <?php
 require_once "../includes/footer.php";

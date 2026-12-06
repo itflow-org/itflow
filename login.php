@@ -98,8 +98,8 @@ $config_client_portal_enable     = intval($row['config_client_portal_enable']);
 $config_login_remember_me_expire = intval($row['config_login_remember_me_expire']);
 $config_whitelabel_enabled       = intval($row['config_whitelabel_enabled']);
 
-$config_login_key_required = $row['config_login_key_required'];
 $config_login_key_secret   = $row['config_login_key_secret'];
+$config_login_key_required = loginKeyRequired($config_login_key_secret);
 
 // Signing in through an identity provider - Microsoft 365, Google, Nextcloud (functions/identity_provider.php, login_provider.php).
 // Without the login key the page is the contacts', so only theirs show - the agents' sign-in stays out of sight
@@ -112,7 +112,7 @@ if (!$login_key_ok) {
 }
 
 // Signing in with a passkey (functions/passkey.php, login_passkey.php) - once the database has them
-$config_login_passkeys = intval($row['config_login_passkeys'] ?? 0);
+$config_login_passkeys = passkeysOn() ? 1 : 0;
 
 // The public help center link, once the database has the Knowledge Base settings (functions/kb.php)
 if (isset($row['config_module_enable_kb'], $row['config_kb_public_enable'])) {

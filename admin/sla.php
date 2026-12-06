@@ -36,14 +36,13 @@ $csrf = $_SESSION['csrf_token'];
 $today = date('Y-m-d');
 
 // Business hours, who is warned, and whether cron is there to do the warning
-$row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_business_days, config_business_hours_start, config_business_hours_end, config_sla_warning_percent,
+$row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_business_days, config_business_hours_start, config_business_hours_end,
     config_sla_notification_email, config_enable_cron, config_cron_last_dispatch_at FROM settings WHERE company_id = 1"));
 $business_days = array_values(array_filter(array_map('intval', explode(',', (string) $row['config_business_days'])), function ($day) {
     return $day >= 1 && $day <= 7;
 }));
 $business_hours_start = substr((string) $row['config_business_hours_start'], 0, 5);
 $business_hours_end = substr((string) $row['config_business_hours_end'], 0, 5);
-$warning_percent = intval($row['config_sla_warning_percent']);
 $notification_email = (string) $row['config_sla_notification_email'];
 $day_minutes = slaBusinessDayMinutes();
 $weekdays = [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'];
@@ -555,23 +554,13 @@ $pill_url = function ($view) use ($on_days) {
                         </small>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">Warn at</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-bell"></i></span>
-                            <input type="number" class="form-control" name="warning_percent" min="1" max="99" step="1" value="<?= $warning_percent ?>" required>
-                            <span class="input-group-text">% of the target</span>
-                        </div>
-                        <small class="text-secondary">A ticket's agent is warned when this much of a target is gone, and told again if it is missed - in ITFlow and by email.</small>
-                    </div>
-
                     <div class="mb-1">
                         <label class="form-label">Also email</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-envelope"></i></span>
                             <input type="email" class="form-control" name="notification_email" maxlength="200" placeholder="dispatch@example.com" value="<?= escapeHtml($notification_email) ?>">
                         </div>
-                        <small class="text-secondary">A shared address that gets every warning and missed target too. Leave it empty for none.</small>
+                        <small class="text-secondary">A ticket's agent is warned when <?= SLA_WARNING_PERCENT ?>% of a target is gone, and told again if it is missed - in ITFlow and by email. This shared address gets every warning and missed target too. Leave it empty for none.</small>
                     </div>
 
                     <?php if ($alerts_stopped !== '' && $active_slas) { ?>

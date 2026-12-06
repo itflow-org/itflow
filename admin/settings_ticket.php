@@ -61,21 +61,6 @@ echo settingsPageStart('ticket');
                 <?= settingsSectionStart('emails', 'Emails about a ticket', 'Each has the subject <code>[' . escapeHtml($config_ticket_prefix) . '123] Subject</code>, the same from the first to the last, and carries the headers a mail program keeps a conversation together by - so they stay together in the client\'s inbox, and a reply finds its ticket even when its subject was changed.') ?>
                     <?= settingsSwitch('config_ticket_email_copy', $ticket_mail['copy'] ? 1 : 0, ['help' => 'An email about a ticket goes to its contact with the CCs, and the colleagues who asked for every update, copied in - everyone sees who else has it, and a reply to all reaches them. Off, each gets an email of their own.']) ?>
                     <?= settingsSwitch('config_ticket_email_relay', $ticket_mail['relay'] ? 1 : 0, ['help' => 'When the client replies - by email, text or in the portal - the people an agent\'s reply would go to get it too, with its files, unless it was already to them. By email, only a reply to one of the ticket\'s emails: anyone can put a ticket number in a subject.']) ?>
-                    <?php if (ticketReplySendReady()) {
-                        $reply_send = ticketReplySendSettings();
-                        $ticket_from = strtolower(trim((string) emailFrom('ticket')['email']));
-                        if (!$reply_send['parse'] || $reply_send['reads'] === '') {
-                            $reply_to_help = 'Nothing to do now - email to ticket isn\'t reading a mailbox.';
-                        } elseif ($reply_send['reads'] === $ticket_from) {
-                            $reply_to_help = 'Nothing to do now - ticket emails are from <strong>' . escapeHtml($ticket_from) . '</strong>, the mailbox ITFlow reads.';
-                        } else {
-                            $reply_to_help = 'Ticket emails are from <strong>' . escapeHtml($ticket_from ?: 'the system mailbox') . '</strong>. On, they ask for replies at <strong>' . escapeHtml($reply_send['reads'])
-                                . '</strong>, the mailbox ITFlow reads (Reply-To), so a reply isn\'t lost on an address nobody reads. Turn it off if ' . escapeHtml($ticket_from ?: 'that address') . ' already comes to that mailbox and you\'d rather clients only saw it.';
-                        } ?>
-                        <?= settingsSelect('config_ticket_reply_undo_seconds', ticketReplyUndoSeconds(), TICKET_REPLY_UNDO_CHOICES, ['icon' => 'fa-undo-alt',
-                            'help' => 'An emailed or texted reply waits this long on the ticket page, with Undo, before it goes - Undo leaves it in the reply box to change. Nothing about it happens until then.']) ?>
-                        <?= settingsSwitch('config_ticket_reply_to_read', $reply_send['reply_to_read'] ? 1 : 0, ['help' => $reply_to_help]) ?>
-                    <?php } ?>
                 <?= settingsSectionEnd() ?>
             <?php } ?>
 
@@ -90,7 +75,6 @@ echo settingsPageStart('ticket');
                     <?= settingsSwitch('config_ticket_sms_parse', intval($sms_settings['config_ticket_sms_parse']), ['help' => 'Off, every text waits in Texts for an agent - STOP, START and HELP are still answered.']) ?>
                     <div data-settings-depends-on="config_ticket_sms_parse">
                         <?= settingsSwitch('config_ticket_sms_unknown_senders', intval($sms_settings['config_ticket_sms_unknown_senders']), ['help' => 'From a number that isn\'t a contact\'s, as a ticket for no client - otherwise those wait in Texts, where an agent opens a ticket from one. Codes and spam wait there either way.']) ?>
-                        <?= settingsSwitch('config_ticket_sms_acknowledge', intval($sms_settings['config_ticket_sms_acknowledge']), ['help' => 'The first text of a new ticket is answered with its number, so they know it landed and that replying adds to it.']) ?>
                     </div>
                 <?= settingsSectionEnd() ?>
             <?php } ?>
@@ -122,26 +106,8 @@ echo settingsPageStart('ticket');
 
             <?php if (quickTicketReady()) {
                 $quick = quickTicketSettings(); ?>
-                <?= settingsSectionStart('quick', 'Quick tickets', 'The <i class="fas fa-plus-circle"></i> in the top bar - the client, the contact and the issue, for a call or a walk-up. It shows the contact\'s tickets still open first, so the same problem isn\'t raised twice. These are what a quick ticket starts with.', 'quick') ?>
+                <?= settingsSectionStart('quick', 'Quick tickets', 'The <i class="fas fa-plus-circle"></i> in the top bar - the client, the contact and the issue, for a call or a walk-up. It shows the contact\'s tickets still open first, so the same problem isn\'t raised twice. A quick ticket starts as New Ticket does - assigned to whoever makes it, Medium, the contact emailed - with its timer running from when it is made. The window can change who has it and the priority.', 'quick') ?>
                     <?= settingsSwitch('config_quick_ticket_on', $quick['on'] ? 1 : 0, ['help' => 'For everyone who can make tickets.']) ?>
-                    <div data-settings-depends-on="config_quick_ticket_on">
-                        <?= settingsSelect('config_quick_ticket_assign', $quick['assign'], quickTicketAssignChoices(), ['icon' => 'fa-user-check', 'search' => true,
-                            'help' => 'The window has an "Assign it to ..." switch, to change it for one ticket.']) ?>
-                        <?= settingsSelect('config_quick_ticket_status', $quick['status'], quickTicketStatusChoices(), ['icon' => 'fa-info-circle']) ?>
-                        <?= settingsSelect('config_quick_ticket_priority', $quick['priority'], ['Low' => 'Low', 'Medium' => 'Medium', 'High' => 'High', 'Urgent' => 'Urgent'], ['icon' => 'fa-thermometer-half',
-                            'help' => 'The window can change it for one ticket. Its SLA follows the priority, as any ticket\'s does.']) ?>
-                        <?= settingsSelect('config_quick_ticket_category', $quick['category'], [], ['icon' => 'fa-layer-group', 'search' => true,
-                            'options_html' => '<option value="0"' . ($quick['category'] ? '' : ' selected') . '>- Not categorized -</option>' . categoryOptionsHtml('Ticket', $quick['category'] ?: null)]) ?>
-                        <?php if ($config_module_enable_accounting) { ?>
-                            <?= settingsSelect('config_quick_ticket_billable', $quick['billable'], QUICK_TICKET_BILLABLE, ['icon' => 'fa-dollar-sign']) ?>
-                        <?php } ?>
-                        <?= settingsSelect('config_quick_ticket_timer', $quick['timer'], QUICK_TICKET_TIMER, ['icon' => 'fa-stopwatch',
-                            'help' => 'It runs on the ticket page, as a ticket\'s timer does, until the time goes on a reply.']) ?>
-                        <?= settingsSwitch('config_quick_ticket_primary', $quick['primary'] ? 1 : 0, ['help' => 'Off, the contact starts empty, to be picked.']) ?>
-                        <?= settingsSwitch('config_quick_ticket_open_tickets', $quick['open_tickets'] ? 1 : 0, ['help' => 'Not resolved or closed - with Work on this one, to go to one instead.']) ?>
-                        <?= settingsSwitch('config_quick_ticket_email_client', $quick['email_client'] ? 1 : 0, ['help' => 'The "ticket created" email, as New Ticket sends it.'
-                            . (intval($config_ticket_client_general_notifications) === 1 ? '' : ' Emails to clients are off in <a href="settings_notification.php">Notifications</a>, so none goes either way.')]) ?>
-                    </div>
                 <?= settingsSectionEnd() ?>
             <?php } ?>
 
@@ -166,10 +132,8 @@ echo settingsPageStart('ticket');
                     'suffix' => 'hours', 'help' => 'From when it was last changed. 72 is three days.']) ?>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('page', 'The tickets page', 'How it opens for everyone, and what the board lets them do.') ?>
-                <?= settingsSelect('config_ticket_default_view', intval($config_ticket_default_view), [0 => 'A list', 1 => 'A compact list', 2 => 'A board (kanban)'], ['icon' => 'fa-eye']) ?>
+            <?= settingsSectionStart('page', 'The tickets page', 'It opens as each agent last left it - the list or the board - and the board\'s columns can be dragged into another order by anyone who can change tickets.') ?>
                 <?= settingsSwitch('config_ticket_ordering', $config_ticket_ordering, ['help' => 'Tickets are dragged into order in a column. Off, a column is in order of priority, then number.']) ?>
-                <?= settingsSwitch('config_ticket_moving_columns', $config_ticket_moving_columns, ['help' => 'The board\'s columns are dragged into another order.']) ?>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSaveBar('edit_ticket_settings') ?>

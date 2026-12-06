@@ -23,11 +23,6 @@ $reminder_on_due = settingsChecked('reminder_on_due', in_array(0, $reminder_rule
 $time_rules = billingTimeRules();
 $trip_rules = tripRules();
 
-$statement_days = [];
-for ($day = 1; $day <= 28; $day++) {
-    $statement_days[$day] = 'On the ' . $day . ([1 => 'st', 2 => 'nd', 3 => 'rd', 21 => 'st', 22 => 'nd', 23 => 'rd'][$day] ?? 'th');
-}
-
 $decimal = function ($value, $places) {
     return $value > 0 ? rtrim(rtrim(number_format($value, $places, '.', ''), '0'), '.') : '';
 };
@@ -56,51 +51,36 @@ echo settingsPageStart('invoice');
                     : 'Under your address. There is none in <a href="settings_company.php#setting=company_tax_id">Company details</a> yet.']) ?>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('late-fees', 'Late fees', 'A percent of what is still owed, added as a line of its own every 30 days late - by the nightly job, while payment reminders are on.') ?>
-                <?php if ($config_invoice_late_fee_enable && !$reminder_rules['enabled']) { ?>
-                    <div class="alert alert-warning py-2 small" data-late-fee-no-reminders><i class="fas fa-exclamation-triangle me-2"></i>Payment reminders are off, so no late fee is added.</div>
+            <?= settingsSectionStart('late-fees', 'Late fees', 'A percent of what is still owed, added as a line of its own every 30 days late - by the nightly job, while there are payment reminders.') ?>
+                <?php if (floatval($config_invoice_late_fee_percent) > 0 && !$reminder_rules['enabled']) { ?>
+                    <div class="alert alert-warning py-2 small" data-late-fee-no-reminders><i class="fas fa-exclamation-triangle me-2"></i>There are no payment reminders, so no late fee is added.</div>
                 <?php } ?>
-                <?= settingsSwitch('config_invoice_late_fee_enable', $config_invoice_late_fee_enable, ['help' => 'Say so in the footer above, so a client knows before it comes.']) ?>
-                <div data-settings-depends-on="config_invoice_late_fee_enable">
-                    <?= settingsInput('config_invoice_late_fee_percent', $decimal(floatval($config_invoice_late_fee_percent), 2) ?: '0', ['icon' => 'fa-percent', 'type' => 'number', 'min' => 0, 'max' => 100, 'step' => '0.01',
-                        'label' => 'Each late fee', 'suffix' => '% of what is owed']) ?>
-                </div>
+                <?= settingsInput('config_invoice_late_fee_percent', $decimal(floatval($config_invoice_late_fee_percent), 2) ?: '0', ['icon' => 'fa-percent', 'type' => 'number', 'min' => 0, 'max' => 100, 'step' => '0.01',
+                    'label' => 'Each late fee', 'suffix' => '% of what is owed', 'help' => '0 for none. Say so in the footer above, so a client knows before it comes.']) ?>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('paid', 'Paid online', 'When a client pays an invoice by card - in the client portal or from the link in its email - through a provider in <a href="payment_providers.php">Payment providers</a>.') ?>
+            <?= settingsSectionStart('paid', 'Paid online', 'When a client pays an invoice by card - in the client portal or from the link in its email - through a provider in <a href="payment_providers.php">Payment providers</a>. A lead that pays an invoice in full, however it is paid, becomes a client, and a ticket linked to it that is On Hold opens again. A month before a card on autopay runs out, and again in the month it does, the client is emailed a link to add their new card.') ?>
                 <div class="itflow-settings-field">
                     <div class="itflow-settings-note" data-card-payments><?= paymentProviderSummaryHtml() ?></div>
                 </div>
                 <?= settingsInput('config_invoice_paid_notification_email', $config_invoice_paid_notification_email, ['icon' => 'fa-bell', 'type' => 'email', 'maxlength' => 200,
                     'placeholder' => 'billing@company.com', 'help' => 'A shared mailbox or list works best. Empty, nobody is emailed - the payment is still recorded.']) ?>
-                <?php if (settingsColumnExists($mysqli, 'config_invoice_paid_lead_to_client')) { ?>
-                    <?= settingsSwitch('config_invoice_paid_lead_to_client', settingsCurrent(['config_invoice_paid_lead_to_client'])['config_invoice_paid_lead_to_client'],
-                        ['help' => 'However it is paid in full - online, by autopay or a payment you record. A ticket linked to the invoice that is On Hold opens again at the same time, and its agent is told.']) ?>
-                <?php } ?>
                 <?php if (settingsColumnExists($mysqli, 'config_invoice_offer_autopay')) { ?>
                     <?= settingsSwitch('config_invoice_offer_autopay', settingsCurrent(['config_invoice_offer_autopay'])['config_invoice_offer_autopay'],
                         ['help' => 'An invoice from a recurring invoice without autopay gets a Set up autopay button, in its email and on its page. The client agrees, adds a card through Stripe with no sign-in, and each invoice after that is charged on its due date. Turn it off for one recurring invoice on its page.']) ?>
                 <?php } ?>
-                <?php if (settingsColumnExists($mysqli, 'config_invoice_card_expiry_reminders')) { ?>
-                    <?= settingsSwitch('config_invoice_card_expiry_reminders', settingsCurrent(['config_invoice_card_expiry_reminders'])['config_invoice_card_expiry_reminders'],
-                        ['help' => 'A month before a card on autopay runs out, and again in the month it does, its client\'s primary and billing contacts are emailed a link to add their new card - no sign-in. Cards are checked with Stripe first, so one the bank has already replaced isn\'t asked about. Your team gets a notification either way. A client left out of reminders isn\'t emailed.']) ?>
-                <?php } ?>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('reminders', 'Reminders and statements', 'Reminders go to each client\'s primary and billing contacts while an invoice is still owed, with a button to view and pay it. A client can be left out of reminders and statements on the Billing tab of its Edit window.', 'reminders') ?>
-                <?= settingsSwitch('config_send_invoice_reminders', $reminder_rules['enabled'], ['id' => 'settingsReminders']) ?>
-
+            <?= settingsSectionStart('reminders', 'Reminders and statements', 'Reminders go to each client\'s primary and billing contacts while an invoice is still owed, with a button to view and pay it, and its PDF. After the last day below they go every ' . BILLING_REMINDER_REPEAT . ' days until it is paid. No days, no reminders. A client can be left out of reminders and statements on the Billing tab of its Edit window.', 'reminders') ?>
                 <div class="itflow-settings-field" data-reminder-fields>
                     <div class="row g-3">
                         <div class="col-md-6"><?= settingsInput('reminder_before', $reminder_before, ['icon' => 'fa-hourglass-start', 'maxlength' => 60, 'label' => 'Before it is due', 'suffix' => 'days',
                             'placeholder' => 'None - or 3, or 3, 7', 'help' => 'Up to 60 days before.']) ?></div>
                         <div class="col-md-6"><?= settingsInput('reminder_after', $reminder_after, ['icon' => 'fa-exclamation-circle', 'maxlength' => 120, 'label' => 'After it is due', 'suffix' => 'days late',
                             'placeholder' => 'None - or 7, 14, 30']) ?></div>
-                        <div class="col-md-6"><?= settingsInput('reminder_repeat', intval($reminder_rules['repeat']), ['icon' => 'fa-redo-alt', 'type' => 'number', 'min' => 0, 'max' => 365, 'label' => 'Then every',
-                            'suffix' => 'days until paid', 'help' => '0 for no more after the last one.']) ?></div>
-                        <div class="col-md-6 d-flex align-items-center">
+                        <div class="col-md-6">
                             <div class="itflow-settings-field" data-setting="reminder_on_due" id="setting-reminder_on_due">
-                                <div class="form-check form-switch mt-md-3 mb-0">
+                                <div class="form-check form-switch mb-0">
                                     <input type="checkbox" class="form-check-input" role="switch" name="reminder_on_due" value="1" id="settingsReminderOnDue"<?= $reminder_on_due ? ' checked' : '' ?>>
                                     <label class="form-check-label" for="settingsReminderOnDue">And on the due date</label>
                                 </div>
@@ -110,14 +90,8 @@ echo settingsPageStart('invoice');
                     <div class="itflow-settings-note mt-3"><i class="fas fa-fw fa-bell me-1 text-body-secondary"></i>Reminders go <strong data-reminder-summary><?= escapeHtml(billingReminderScheduleText($reminder_rules)) ?></strong>. An invoice a recurring autopay charges on its due date isn't reminded before then. A client with more than one invoice late gets one reminder listing all they owe, on the days of the oldest.</div>
                 </div>
 
-                <div class="row g-3 align-items-start itflow-settings-field">
-                    <div class="col-md-8"><?= settingsSwitch('config_statement_monthly', $reminder_rules['statement_monthly'], ['id' => 'settingsStatements',
-                        'label' => 'Email a statement each month to every client with a balance', 'help' => 'Their open invoices, how late each is and what is owed, as a PDF too.']) ?></div>
-                    <div class="col-md-4"><?= settingsSelect('config_statement_day', $reminder_rules['statement_day'], $statement_days, ['icon' => 'fa-calendar-day', 'label' => 'Day of the month', 'search' => false]) ?></div>
-                </div>
-
-                <?= settingsSwitch('config_billing_email_attach_pdf', $reminder_rules['attach_pdf'], ['id' => 'settingsAttachPdf', 'label' => 'Attach the PDF to invoice, quote, reminder and statement emails',
-                    'help' => 'The default in each Send window, and what reminders, statements and recurring invoices do.']) ?>
+                <?= settingsSwitch('config_statement_monthly', $reminder_rules['statement_monthly'], ['id' => 'settingsStatements',
+                    'label' => 'Email a statement on the 1st of each month to every client with a balance', 'help' => 'Their open invoices, how late each is and what is owed, as a PDF too.']) ?>
 
                 <script>
                 (function () {
@@ -136,12 +110,10 @@ echo settingsPageStart('invoice');
                         return numbers.length > 1 ? numbers.slice(0, -1).join(', ') + ' and ' + numbers[numbers.length - 1] : String(numbers[0]);
                     }
                     function update() {
-                        var on = form.querySelector('[name="config_send_invoice_reminders"]').checked;
-                        form.querySelector('[data-reminder-fields]').classList.toggle('opacity-50', !on);
                         var before = days('reminder_before').filter(function (n) { return n <= 60; });
                         var after = days('reminder_after');
                         var onDue = form.querySelector('[name="reminder_on_due"]').checked;
-                        var repeat = Math.max(0, Math.min(365, parseInt(form.querySelector('[name="reminder_repeat"]').value, 10) || 0));
+                        var repeat = <?= BILLING_REMINDER_REPEAT ?>;
                         var parts = [];
                         if (before.length) {
                             parts.push(list(before) + ' day' + (before.length === 1 && before[0] === 1 ? '' : 's') + ' before it is due');
@@ -152,10 +124,10 @@ echo settingsPageStart('invoice');
                         if (after.length) {
                             parts.push(list(after) + ' day' + (after.length === 1 && after[0] === 1 ? '' : 's') + ' late');
                         }
-                        if (repeat) {
+                        if (parts.length) {
                             parts.push((parts.length ? 'then ' : '') + 'every ' + repeat + ' day' + (repeat === 1 ? '' : 's') + (after.length || onDue ? '' : ' after it is due') + ' until it is paid');
                         }
-                        summary.textContent = on ? (parts.length ? parts.join(', ') : 'never') : 'never - reminders are off';
+                        summary.textContent = parts.length ? parts.join(', ') : 'never';
                     }
                     form.addEventListener('input', update);
                     form.addEventListener('change', update);
@@ -187,16 +159,12 @@ echo settingsPageStart('invoice');
             <?= settingsSectionEnd() ?>
 
             <?php if (moduleOn('trips')) { ?>
-            <?= settingsSectionStart('mileage', 'Trips and mileage', 'An agent driving their own vehicle is paid back for the distance: Pay Mileage on the Trips page makes their trips a mileage expense they paid personally, to pay back with Reimburse. A trip for a client can be billed to them from Unbilled Time, beside their tickets and expenses.', 'mileage') ?>
+            <?= settingsSectionStart('mileage', 'Trips and mileage', 'An agent driving their own vehicle is paid back for the distance: Pay Mileage on the Trips page makes their trips a mileage expense they paid personally, to pay back with Reimburse - under the expense category Mileage and the vendor Mileage, made the first time if you have neither. A trip for a client can be billed to them from Unbilled Time, beside their tickets and expenses.', 'mileage') ?>
                 <div class="row g-3">
                     <div class="col-md-6"><?= settingsSelect('config_mileage_unit', $trip_rules['unit'], ['mi' => 'Miles', 'km' => 'Kilometers'], ['icon' => 'fa-ruler',
                         'help' => 'For every trip, the rates below and the reports. Distances already logged aren\'t converted.']) ?></div>
                     <div class="col-md-6"><?= settingsInput('config_mileage_rate', $decimal($trip_rules['rate'], 4), ['icon' => 'fa-hand-holding-usd', 'inputmode' => 'decimal', 'label' => 'Paid back a ' . tripUnitOne(),
                         'placeholder' => '0.70', 'help' => 'For driving their own vehicle - your reimbursement rate, such as the IRS standard mileage rate. Empty turns paying back off.']) ?></div>
-                    <div class="col-md-6"><?= settingsSelect('config_mileage_category_id', $trip_rules['category_id'], [], ['icon' => 'fa-list', 'search' => true,
-                        'options_html' => '<option value="0">- Mileage, or Travel -</option>' . categoryOptionsHtml('Expense', intval(settingsValue('config_mileage_category_id', $trip_rules['category_id']))),
-                        'append' => categoryAddButtonHtml('Expense'),
-                        'help' => 'The expense category of the mileage paid back. The expenses are to the vendor Mileage, made the first time.']) ?></div>
                 </div>
 
                 <div class="fw-semibold small mt-4 mb-2">Billing trips</div>

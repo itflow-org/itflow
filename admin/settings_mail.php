@@ -362,8 +362,7 @@ if (!$config_module_enable_ticketing) {
                     </div>
 
                     <?= $from_box('mail', 'System emails', 'Share links, password resets, alerts - anything without its own address below.', $config_mail_from_email, $config_mail_from_name, 'noreply@example.com', (string) ($session_company_name ?? 'Your company')) ?>
-                    <?= !$config_module_enable_accounting ? '' : $from_box('invoice', 'Invoices', 'Invoices, receipts, statements and payment reminders.', $config_invoice_from_email, $config_invoice_from_name, 'billing@example.com', 'Billing') ?>
-                    <?= !$config_module_enable_accounting ? '' : $from_box('quote', 'Quotes', 'Quotes sent to clients. Empty - they come from the invoices address.', $config_quote_from_email, $config_quote_from_name, 'sales@example.com', 'Sales') ?>
+                    <?= !$config_module_enable_accounting ? '' : $from_box('invoice', 'Billing', 'Invoices, quotes, receipts, statements and payment reminders.', $config_invoice_from_email, $config_invoice_from_name, 'billing@example.com', 'Billing') ?>
                     <?= !$config_module_enable_ticketing ? '' : $from_box('ticket', 'Tickets', 'Ticket emails to clients. Make it the mailbox Receiving reads, so their replies go on the ticket. An agent\'s reply goes out with their name in front of this one - <em>' . escapeHtml(ticketEmailFromName(stripslashes((string) ($session_name ?? 'Tess Tech')), (string) $config_ticket_from_name !== '' ? (string) $config_ticket_from_name : 'Support')) . '</em> - from the same address.', $config_ticket_from_email, $config_ticket_from_name, 'support@example.com', 'Support') ?>
 
                     <?= settingsSaveBar('edit_mail_from_settings') ?>
@@ -403,7 +402,6 @@ if (!$config_module_enable_ticketing) {
                                 <option value="">- Select a From address -</option>
                                 <?php if ($config_mail_from_email) { ?><option value="1"><?= escapeHtml($config_mail_from_name) ?> (<?= escapeHtml($config_mail_from_email) ?>)</option><?php } ?>
                                 <?php if ($config_invoice_from_email) { ?><option value="2"><?= escapeHtml($config_invoice_from_name) ?> (<?= escapeHtml($config_invoice_from_email) ?>)</option><?php } ?>
-                                <?php if ($config_quote_from_email) { ?><option value="3"><?= escapeHtml($config_quote_from_name) ?> (<?= escapeHtml($config_quote_from_email) ?>)</option><?php } ?>
                                 <?php if ($config_ticket_from_email) { ?><option value="4"><?= escapeHtml($config_ticket_from_name) ?> (<?= escapeHtml($config_ticket_from_email) ?>)</option><?php } ?>
                             </select>
                             <input type="email" class="form-control" name="email_to" placeholder="recipient@example.com">

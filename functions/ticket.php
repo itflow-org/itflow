@@ -1473,8 +1473,9 @@ function ticketMailUnassignedReplied(array $row, $how, $reply, $by) {
 /**
  * Is this email or notice to your team switched on (Admin > Settings >
  * Notifications, Emails to your team - database 3.9.1)? $key assigned_app
- * (the bell notice to the agent a ticket or recurring ticket is assigned to),
- * assigned_email (the email to them) or helper_replies (the copy of a
+ * (the bell notice to the agent a ticket or recurring ticket is assigned to -
+ * always, a switch until 4.4.8), assigned_email (the email to them) or
+ * helper_replies (the copy of a
  * client's reply to the agents helping on a ticket). On before the update.
  */
 function ticketTeamNotifyOn($key) {
@@ -1485,7 +1486,7 @@ function ticketTeamNotifyOn($key) {
         $version = defined('CURRENT_DATABASE_VERSION') ? CURRENT_DATABASE_VERSION
             : (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1"))[0] ?? '0');
         if (version_compare($version, '3.9.1', '>=')) {
-            $settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_notify_assigned_app, config_notify_assigned_email, config_notify_helper_replies FROM settings WHERE company_id = 1")) ?: [];
+            $settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_notify_assigned_email, config_notify_helper_replies FROM settings WHERE company_id = 1")) ?: [];
         }
     }
     return intval($settings["config_notify_$key"] ?? 1) === 1;

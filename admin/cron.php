@@ -583,10 +583,6 @@ $status_looks = [
                 <?php } ?>
                 <form action="post.php" method="post" autocomplete="off">
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
-                    <div class="form-check form-switch mb-2">
-                        <input class="form-check-input" type="checkbox" role="switch" id="cronAlertEmail" name="cron_alert_email" value="1" <?= intval($alert_settings['config_cron_alert_email'] ?? 1) === 1 ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="cronAlertEmail">Email alerts</label>
-                    </div>
                     <label class="form-label" for="cronAlertTo">Send to</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-envelope"></i></span>

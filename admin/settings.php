@@ -47,11 +47,11 @@ $summaries = [
     'quote' => 'Next ' . escapeHtml($config_quote_prefix . $config_quote_next_number),
     'kb' => isset($config_kb_public_enable) ? 'Public help center ' . $on_off($config_kb_public_enable) : 'Needs the database update',
     'purchase_order' => poReady() ? 'Next ' . escapeHtml(poSettings()['prefix'] . poSettings()['next']) . ' · approval ' . $on_off(poSettings()['approval']) : 'Needs the database update',
-    'invoice' => 'Next ' . escapeHtml($config_invoice_prefix . $config_invoice_next_number) . ' · reminders ' . $on_off($config_send_invoice_reminders) . ' · late fees ' . $on_off($config_invoice_late_fee_enable)
+    'invoice' => 'Next ' . escapeHtml($config_invoice_prefix . $config_invoice_next_number) . ' · reminders ' . $on_off(billingReminderRules()['enabled']) . ' · late fees ' . $on_off(floatval($config_invoice_late_fee_percent) > 0)
         . ' · cards ' . $on_off(billingStripeProvider()),
     'mail' => 'Sending ' . ($config_smtp_provider ? 'on' : '<span class="text-danger-emphasis">off</span>') . ' · receiving ' . $on_off($config_imap_provider)
         . (mailQueueSummary()['failed_week'] ? ' · <span class="text-danger-emphasis">' . mailQueueSummary()['failed_week'] . ' failed this week</span>' : ''),
-    'notification' => 'Domain alerts ' . $on_off($config_enable_alert_domain_expire) . ' · ticket emails to clients ' . $on_off($config_ticket_client_general_notifications),
+    'notification' => 'Ticket emails to clients ' . $on_off($config_ticket_client_general_notifications),
     'security' => 'Login key ' . $on_off($config_login_key_required) . ' · devices remembered ' . $days($config_login_remember_me_expire),
     'client_portal' => 'Two-step sign-in ' . ($config_client_portal_require_mfa ? 'required' : 'optional'),
     'module' => $modules_on ? escapeHtml(implode(', ', $modules_on)) : 'None in use',
@@ -65,9 +65,6 @@ if (empty($config_smtp_provider)) {
 }
 if ($config_ticket_email_parse && $config_module_enable_ticketing && empty($config_imap_provider)) {
     $attention[] = ['warning', 'fa-inbox', 'Email to ticket has no mailbox', 'Turning emails into tickets is on, but no mailbox is set up for ITFlow to read.', 'settings_mail.php?tab=receiving#setting=config_imap_provider', 'Set up receiving'];
-}
-if ($config_login_key_required && trim((string) $config_login_key_secret) === '') {
-    $attention[] = ['warning', 'fa-key', 'A login key is required, but there isn\'t one', 'The sign-in page asks for a key nobody has been given.', 'settings_security.php#setting=config_login_key_secret', 'Set the key'];
 }
 // The mail queue - email given up on, or a queue that isn't moving (sending off is said above)
 $mail_queue = mailQueueSummary();

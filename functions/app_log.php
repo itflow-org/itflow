@@ -7,8 +7,8 @@
  * (functions/logging.php). Admin > App Logs lists them (admin/app_logs.php)
  * by level, searched and filtered by category and date, the same way they
  * are exported and cleared (appLogFiltersSql()), each with a quick look
- * (admin/modals/app_log/app_log.php). Nightly keeps them for their own number
- * of days (Admin > Logs > Settings, appLogRetention()).
+ * (admin/modals/app_log/app_log.php). Nightly keeps them APP_LOG_RETENTION_DAYS
+ * (appLogRetention()).
  */
 
 /** The levels, worst first - each with its label, the word for one, icon and tone. */
@@ -143,24 +143,19 @@ function appLogCategories() {
     return $categories;
 }
 
+/** How many days the app logs are kept (a setting until 4.4.8). */
+const APP_LOG_RETENTION_DAYS = 90;
+
 /*
- * How many days each log is kept - 'audit' (and API key use) and 'app' - 0
- * for keep forever. Read apart from the settings every page loads, so a
- * page still opens before the update that adds the app logs' own.
+ * How many days each log is kept - 'audit' (and API key use), 0 for keep
+ * forever, and 'app'.
  */
 function appLogRetention() {
     global $mysqli;
-    $row = [];
-    try {
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_log_retention, config_app_log_retention FROM settings WHERE company_id = 1")) ?: [];
-    } catch (Throwable $e) {
-        $result = mysqli_query($mysqli, "SELECT config_log_retention FROM settings WHERE company_id = 1");
-        $row = $result ? (mysqli_fetch_assoc($result) ?: []) : [];
-        $row['config_app_log_retention'] = $row['config_log_retention'] ?? 90;
-    }
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_log_retention FROM settings WHERE company_id = 1")) ?: [];
     return [
         'audit' => max(0, intval($row['config_log_retention'] ?? 90)),
-        'app' => max(0, intval($row['config_app_log_retention'] ?? 90)),
+        'app' => APP_LOG_RETENTION_DAYS,
     ];
 }
 

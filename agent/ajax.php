@@ -2061,7 +2061,7 @@ if (isset($_GET['get_readable_pass'])) {
 /*
  * The ticket board (agent/ticket_kanban.php, js/tickets_kanban.js).
  *
- * Moving a column reorders the statuses - only when the admin allows it.
+ * Moving a column reorders the statuses - for whoever can edit tickets.
  * Moving a card changes its status the way the ticket page does: into
  * Resolved resolves it (open tasks first, and the client is told), out of
  * Resolved reopens it, anything else is a status change. New is set when a
@@ -2074,7 +2074,7 @@ if (isset($_POST['update_kanban_status_position'])) {
 
     header('Content-Type: application/json');
 
-    if (lookupUserPermission('module_support') < 2 || intval($config_ticket_moving_columns) !== 1) {
+    if (lookupUserPermission('module_support') < 2) {
         http_response_code(403);
         echo json_encode(['error' => 'Columns cannot be moved here.']);
         exit;

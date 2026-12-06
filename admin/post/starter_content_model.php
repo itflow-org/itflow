@@ -470,7 +470,6 @@ function starterPackUsed($mysqli, $pack, array $ids) {
             }
             $queries = [
                 "SELECT ticket_template_category_id FROM ticket_templates WHERE ticket_template_category_id IN ($in)",
-                "SELECT config_quick_ticket_category FROM settings WHERE config_quick_ticket_category IN ($in)",
                 "SELECT rmm_provider_alert_category_id FROM rmm_providers WHERE rmm_provider_alert_category_id IN ($in)",
                 "SELECT ai_triage_category_id FROM ai_ticket_triage WHERE ai_triage_category_id IN ($in)",
                 "SELECT category_parent FROM categories WHERE category_parent IN ($in) AND category_archived_at IS NULL",

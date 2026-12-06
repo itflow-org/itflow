@@ -29,7 +29,8 @@ $form_interval = max(1, intval($form['event_repeat_interval'] ?? 1));
 $form_calendars = calendarList();
 $form_calendar_id = intval($form['event_calendar_id'] ?? 0);
 if (!isset($form_calendars[$form_calendar_id])) {
-    $form_calendar_id = isset($form_calendars[intval($config_default_calendar ?? 0)]) ? intval($config_default_calendar) : intval(array_key_first($form_calendars) ?? 0);
+    // A new event goes on the first calendar made
+    $form_calendar_id = $form_calendars ? min(array_keys($form_calendars)) : 0;
 }
 $form_can_email = calendarCanEmail();
 $form_agents = calendarEventAgentChoices($form_attendees['agents']);

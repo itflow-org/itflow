@@ -874,7 +874,7 @@ if (isset($_GET['ticket_id'])) {
 
                     <form action="post.php" method="post" enctype="multipart/form-data" autocomplete="off" id="ticketReplyForm"
                         data-billable="<?= $config_module_enable_accounting && $ticket_billable ? 1 : 0 ?>" data-drafts="<?= ticketReplyDraftsReady() ? 1 : 0 ?>"
-                        data-undo-seconds="<?= ticketReplySendReady() ? ticketReplyUndoSeconds() : 0 ?>"<?= $reply_draft ? ' data-draft-type="' . intval($reply_draft['type'] ?? 0) . '"' : '' ?>>
+                        data-undo-seconds="<?= TICKET_REPLY_UNDO_SECONDS ?>"<?= $reply_draft ? ' data-draft-type="' . intval($reply_draft['type'] ?? 0) . '"' : '' ?>>
                         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                         <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
 

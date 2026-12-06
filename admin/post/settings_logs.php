@@ -22,47 +22,41 @@ if (isset($_POST['edit_log_settings']) || isset($_POST['test_log_forward'])) {
         return min(36500, max(1, intval($_POST[$name] ?? 90)));
     };
     $audit_days = $days('config_log_retention', 'audit_forever');
-    $app_days = $days('config_app_log_retention', 'app_forever');
 
     $was_retention = appLogRetention();
     $was = logForwardSettings();
     $posted_host = is_string($_POST['config_log_forward_host'] ?? null) ? trim($_POST['config_log_forward_host']) : '';
+    // Sent whenever there is a server to send to - every audit log entry, and app log warnings and errors
     $forward = logForwardTidy([
-        'enabled' => $_POST['config_log_forward_enabled'] ?? 0,
+        'enabled' => 1,
         'host' => $posted_host,
         'port' => $_POST['config_log_forward_port'] ?? 514,
         'protocol' => $_POST['config_log_forward_protocol'] ?? 'udp',
         'format' => $_POST['config_log_forward_format'] ?? 'json',
-        'audit' => $_POST['config_log_forward_audit'] ?? 0,
-        'app_level' => $_POST['config_log_forward_app_level'] ?? '',
+        'audit' => 1,
+        'app_level' => LOG_FORWARD_APP_LEVEL,
         // Only asked over TLS - kept as it was otherwise
         'tls_verify' => ($_POST['config_log_forward_protocol'] ?? '') === 'tls' ? ($_POST['config_log_forward_tls_verify'] ?? 0) : $was['tls_verify'],
     ]);
 
-    // Nowhere to send to - saved, but off
+    // Nowhere to send to - nothing is sent
     $warning = '';
     if ($posted_host !== '' && $forward['host'] === '') {
-        $warning = "That isn't a server name or address, so sending stays off.";
-        $forward['enabled'] = 0;
-    } elseif ($forward['enabled'] && $forward['host'] === '') {
-        $warning = 'Sending stays off until there is a server to send to.';
-        $forward['enabled'] = 0;
+        $warning = "That isn't a server name or address, so nothing is sent.";
     }
 
     $host_sql = $forward['host'] !== '' ? "'" . escapeSql($forward['host']) . "'" : 'NULL';
-    mysqli_query($mysqli, "UPDATE settings SET config_log_retention = $audit_days, config_app_log_retention = $app_days,
-        config_log_forward_enabled = {$forward['enabled']}, config_log_forward_host = $host_sql, config_log_forward_port = {$forward['port']},
-        config_log_forward_protocol = '{$forward['protocol']}', config_log_forward_format = '{$forward['format']}', config_log_forward_audit = {$forward['audit']},
-        config_log_forward_app_level = '{$forward['app_level']}', config_log_forward_tls_verify = {$forward['tls_verify']}
+    mysqli_query($mysqli, "UPDATE settings SET config_log_retention = $audit_days,
+        config_log_forward_host = $host_sql, config_log_forward_port = {$forward['port']},
+        config_log_forward_protocol = '{$forward['protocol']}', config_log_forward_format = '{$forward['format']}', config_log_forward_tls_verify = {$forward['tls_verify']}
         WHERE company_id = 1");
+    // Until the 4.4.8 update, sending had a switch of its own - kept in step with whether there is a server
+    settingsFoldedSync(['config_log_forward_enabled' => $forward['host'] !== '']);
 
     // What changed, in words
     $changes = [];
     if ($audit_days !== $was_retention['audit']) {
         $changes[] = 'the audit log kept ' . strtolower(appLogRetentionText($audit_days)) . ' (was ' . strtolower(appLogRetentionText($was_retention['audit'])) . ')';
-    }
-    if ($app_days !== $was_retention['app']) {
-        $changes[] = 'app logs kept ' . strtolower(appLogRetentionText($app_days)) . ' (was ' . strtolower(appLogRetentionText($was_retention['app'])) . ')';
     }
     $target = function ($settings) {
         return logForwardTarget($settings) . ($settings['protocol'] === 'tls' && !$settings['tls_verify'] ? ' (certificate not checked)' : '');
@@ -105,7 +99,7 @@ if (isset($_POST['edit_log_settings']) || isset($_POST['test_log_forward'])) {
         if ($test['ok']) {
             flashAlert(($forward['protocol'] === 'udp'
                 ? "Saved, and a test message went to $target. UDP doesn't say whether it arrived - check the server for it."
-                : "Saved, and $target took the test message.") . ($forward['enabled'] ? '' : ' Sending is still off - switch it on to send entries.'));
+                : "Saved, and $target took the test message."));
         } else {
             flashAlert("Saved, but the test message couldn't be sent to $target - " . $test['error'] . '.', 'error');
         }

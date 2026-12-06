@@ -1,9 +1,10 @@
 <?php
 
 /*
- * Admin > Logs > Settings - how long the audit log (with API key use) and
- * the app logs are kept, each its own number of days or forever, and sending
- * their entries on to a syslog server or SIEM as they are written
+ * Admin > Logs > Settings - how long the audit log (with API key use) is
+ * kept, a number of days or forever - the app logs are kept
+ * APP_LOG_RETENTION_DAYS - and sending entries on to a syslog server or SIEM
+ * as they are written
  * (functions/log_forward.php). Saved by edit_log_settings, or
  * test_log_forward, which saves and sends a test message
  * (admin/post/settings_logs.php).
@@ -85,17 +86,10 @@ $retention_field = function ($name, $forever_name, $days, $label, $help) {
 
             <?= $retention_field('config_log_retention', 'audit_forever', $retention['audit'], 'Audit log', 'Who did what, signed in, looked at a password or exported something. How each API key is used is kept as long. ' . $size_line($audit_size, 'audit_logs.php')) ?>
 
-            <?= $retention_field('config_app_log_retention', 'app_forever', $retention['app'], 'App logs', 'What ITFlow itself does - cron runs, mail, payment providers - and the errors it runs into. They can also be cleared by hand. ' . $size_line($app_size, 'app_logs.php')) ?>
+            <div class="itflow-settings-note" data-app-log-retention><i class="fas fa-fw fa-clipboard-list me-1 text-body-secondary"></i>The app logs - what ITFlow itself does, cron runs, mail, payment providers, and the errors it runs into - are kept <?= APP_LOG_RETENTION_DAYS ?> days, and can be cleared by hand. <?= $size_line($app_size, 'app_logs.php') ?></div>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('forwarding', 'Sending logs on', 'Each entry can also go to a syslog server or SIEM - Graylog, Splunk, Wazuh, Microsoft Sentinel and the like - as it is written, as a syslog message (RFC 5424, facility local0). A server that can\'t be reached doesn\'t slow ITFlow down: it is tried again a minute later, and the entries in between stay in ITFlow\'s own logs.', 'forwarding') ?>
-
-            <div class="itflow-settings-field" data-setting="config_log_forward_enabled" id="setting-config_log_forward_enabled">
-                <div class="form-check form-switch">
-                    <input type="checkbox" class="form-check-input" name="config_log_forward_enabled" value="1" id="logForwardEnabled" <?= $forward['enabled'] ? 'checked' : '' ?>>
-                    <label class="form-check-label" for="logForwardEnabled">Send log entries to a syslog server or SIEM</label>
-                </div>
-            </div>
+            <?= settingsSectionStart('forwarding', 'Sending logs on', 'Entries can also go to a syslog server or SIEM - Graylog, Splunk, Wazuh, Microsoft Sentinel and the like - as they are written, as a syslog message (RFC 5424, facility local0): every audit log entry, and the app logs\' warnings and errors. Give the server to start; empty, nothing is sent. A server that can\'t be reached doesn\'t slow ITFlow down: it is tried again a minute later, and the entries in between stay in ITFlow\'s own logs.', 'forwarding') ?>
 
             <?php if ($forward_failure) { ?>
                 <div class="alert alert-warning small" data-log-forward-failure>
@@ -156,24 +150,6 @@ $retention_field = function ($name, $forever_name, $days, $label, $help) {
                                 <?php } ?>
                             </select>
                         </div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">App logs</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-clipboard-list"></i></span>
-                            <select class="form-select select2" name="config_log_forward_app_level">
-                                <?php foreach (logForwardAppLevels() as $key => $label) { ?>
-                                    <option value="<?= $key ?>" <?= $forward['app_level'] === $key ? 'selected' : '' ?>><?= $label ?></option>
-                                <?php } ?>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <div class="form-check form-switch">
-                        <input type="checkbox" class="form-check-input" name="config_log_forward_audit" value="1" id="logForwardAudit" <?= $forward['audit'] ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="logForwardAudit">The audit log - every entry</label>
                     </div>
                 </div>
 

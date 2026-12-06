@@ -12,15 +12,19 @@
  *
  * A line added from a product takes the product's cost (products.product_cost)
  * and keeps the product's price - a set price. Admin > Settings > Quotes has what
- * a line is priced by when a cost is typed, its % and the % buttons offered.
+ * a line is priced by when a cost is typed and its %. The Edit Line window offers
+ * QUOTE_PRICE_PRESETS as % buttons.
  *
  * Columns (database 3.8.7): quote_items.item_cost, item_price_method and
  * item_price_percent - the names and meanings MountaineerIT's build uses - and
- * settings.config_quote_price_method, _percent and _presets.
+ * settings.config_quote_price_method and _percent.
  */
 
 /** How a line's price comes from its cost. */
 const QUOTE_PRICE_METHODS = ['markup' => 'Markup', 'margin' => 'Margin', 'price' => 'Set price'];
+
+/** The % buttons in a quote line's Edit window, to pick one in a click. */
+const QUOTE_PRICE_PRESETS = [15, 20, 25, 35];
 
 /** Whether the 3.8.7 update has run. */
 function quotePricingReady() {
@@ -49,32 +53,19 @@ function quotePricePercentText($percent) {
     return rtrim(rtrim(number_format(floatval($percent), 2, '.', ''), '0'), '.');
 }
 
-/** The presets a comma list holds - each above 0 and under 1000, in the order typed, at most eight. */
-function quotePricePresets($text) {
-    $presets = [];
-    foreach (explode(',', (string) $text) as $part) {
-        $part = trim(str_replace('%', '', $part));
-        if (is_numeric($part) && floatval($part) > 0 && floatval($part) < 1000) {
-            $presets[quotePricePercentText($part)] = round(floatval($part), 2);
-        }
-    }
-    return array_slice(array_values($presets), 0, 8);
-}
-
-/** Admin > Settings > Quotes' pricing: method (markup or margin), percent, presets. Read once a request. */
+/** Admin > Settings > Quotes' pricing: method (markup or margin), percent - and the presets. Read once a request. */
 function quotePricingSettings() {
     global $mysqli;
     static $settings = null;
     if ($settings !== null) {
         return $settings;
     }
-    $row = quotePricingReady() ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_quote_price_method, config_quote_price_percent, config_quote_price_presets FROM settings WHERE company_id = 1")) : null;
+    $row = quotePricingReady() ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_quote_price_method, config_quote_price_percent FROM settings WHERE company_id = 1")) : null;
     $method = quotePriceMethod($row['config_quote_price_method'] ?? '');
-    $presets = quotePricePresets($row['config_quote_price_presets'] ?? '');
     $settings = [
         'method' => in_array($method, ['markup', 'margin'], true) ? $method : 'markup',
         'percent' => isset($row['config_quote_price_percent']) && is_numeric($row['config_quote_price_percent']) ? floatval($row['config_quote_price_percent']) : 20.0,
-        'presets' => $presets ?: [15, 20, 25, 35],
+        'presets' => QUOTE_PRICE_PRESETS,
     ];
     return $settings;
 }

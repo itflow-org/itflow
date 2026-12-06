@@ -152,10 +152,9 @@ if (isset($_POST['edit_sla_settings'])) {
 
     $business_hours_start = escapeSql($business_hours_start);
     $business_hours_end = escapeSql($business_hours_end);
-    $warning_percent = min(99, max(1, intval($_POST['warning_percent'] ?? 75)));
     $notification_email = escapeSql(trim((string) ($_POST['notification_email'] ?? '')));
 
-    mysqli_query($mysqli, "UPDATE settings SET config_business_days = '$business_days', config_business_hours_start = '$business_hours_start', config_business_hours_end = '$business_hours_end', config_sla_warning_percent = $warning_percent, config_sla_notification_email = '$notification_email' WHERE company_id = 1");
+    mysqli_query($mysqli, "UPDATE settings SET config_business_days = '$business_days', config_business_hours_start = '$business_hours_start', config_business_hours_end = '$business_hours_end', config_sla_notification_email = '$notification_email' WHERE company_id = 1");
 
     // Drop the cached copy so the restamp below uses the hours just saved
     getSlaSettings(true);

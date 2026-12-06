@@ -79,11 +79,12 @@ function poSettings() {
     global $mysqli;
     static $settings = null;
     if ($settings === null) {
-        $row = poReady() ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_po_prefix, config_po_next_number, config_po_approval, config_po_approval_over FROM settings WHERE company_id = 1")) : null;
+        $row = poReady() ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_po_prefix, config_po_next_number, config_po_approval_over FROM settings WHERE company_id = 1")) : null;
+        // Approval: an amount set - 0 for every purchase order - and none, no approval. Until 4.4.8 a switch turned it on too
         $settings = [
             'prefix' => (string) ($row['config_po_prefix'] ?? 'PO-'),
             'next' => max(1, intval($row['config_po_next_number'] ?? 1)),
-            'approval' => intval($row['config_po_approval'] ?? 0) === 1,
+            'approval' => isset($row['config_po_approval_over']) && !settingsFoldedOff('config_po_approval'),
             'approval_over' => max(0, floatval($row['config_po_approval_over'] ?? 0)),
         ];
     }

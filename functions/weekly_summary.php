@@ -6,13 +6,13 @@
  * logged, new clients, and (with invoicing on) what was invoiced and paid -
  * and what needs a look now: open tickets nobody has, overdue invoices,
  * domains and certificates running out. Set in Admin > Settings >
- * Notifications (database 4.0.7); sent by the nightly job on the day picked,
+ * Notifications (database 4.0.7); sent by the nightly job each Monday,
  * to every admin or the addresses given, once. Send me one now sends it to the
  * admin asking, for the seven days to yesterday.
  */
 
-/** The days it can go on - 1 Monday to 7 Sunday, as date('N'). */
-const WEEKLY_SUMMARY_DAYS = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
+/** The day it goes - Monday, as date('N') has it (a setting until 4.4.8). */
+const WEEKLY_SUMMARY_DAY = 1;
 
 /** Whether the database has the settings (4.0.7). */
 function weeklySummaryReady() {
@@ -35,12 +35,12 @@ function weeklySummaryReady() {
 function weeklySummarySettings() {
     global $mysqli;
     if (!weeklySummaryReady()) {
-        return ['on' => 0, 'day' => 1, 'to' => '', 'sent_at' => null];
+        return ['on' => 0, 'day' => WEEKLY_SUMMARY_DAY, 'to' => '', 'sent_at' => null];
     }
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_weekly_summary, config_weekly_summary_day, config_weekly_summary_to, config_weekly_summary_sent_at FROM settings WHERE company_id = 1"));
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_weekly_summary, config_weekly_summary_to, config_weekly_summary_sent_at FROM settings WHERE company_id = 1"));
     return [
         'on' => intval($row['config_weekly_summary'] ?? 0),
-        'day' => isset(WEEKLY_SUMMARY_DAYS[intval($row['config_weekly_summary_day'] ?? 1)]) ? intval($row['config_weekly_summary_day']) : 1,
+        'day' => WEEKLY_SUMMARY_DAY,
         'to' => (string) ($row['config_weekly_summary_to'] ?? ''),
         'sent_at' => $row['config_weekly_summary_sent_at'] ?? null,
     ];

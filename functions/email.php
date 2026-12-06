@@ -713,8 +713,8 @@ function emailFit($text, $length = 255) {
 
 /** The test email in Admin > Mail, from one of the mailboxes - system, ticket, invoice or quote. Who it went to - [] when it didn't. */
 function emailTestSend($to, $mailbox) {
-    $box = ['ticket' => emailFrom('ticket'), 'invoice' => billingEmailFrom('invoice'), 'quote' => billingEmailFrom('quote')][$mailbox] ?? emailFrom();
-    $which = ['system' => 'the system mailbox', 'ticket' => 'the ticket mailbox', 'invoice' => 'the invoice mailbox', 'quote' => 'the quote mailbox'][$mailbox] ?? 'the system mailbox';
+    $box = ['ticket' => emailFrom('ticket'), 'invoice' => billingEmailFrom('invoice')][$mailbox] ?? emailFrom();
+    $which = ['system' => 'the system mailbox', 'ticket' => 'the ticket mailbox', 'invoice' => 'the billing mailbox'][$mailbox] ?? 'the system mailbox';
     return emailQueue([['email' => trim((string) $to), 'greet' => '', 'footnote' => 'You get this because someone sent a test from Admin > Mail in ITFlow.']], 'Test email from ITFlow', [
         'kind' => 'Test', 'tone' => 'success', 'preview' => "A test from $which",
         'title' => 'Mail is working',

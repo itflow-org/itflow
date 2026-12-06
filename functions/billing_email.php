@@ -19,15 +19,21 @@
 
 /* ------------------------------------------------------------ The rules */
 
+/** Reminders after the last day on the schedule, while an invoice is owed - every so many days. */
+const BILLING_REMINDER_REPEAT = 30;
+
+/** The day of the month statements go. */
+const BILLING_STATEMENT_DAY = 1;
+
 /**
- * Reminders and statements, from the invoice settings - with the old
- * behaviour until 2.9.8 is applied:
- *   enabled            send reminders at all
+ * Reminders and statements, from the invoice settings:
+ *   enabled            send reminders at all - there are days to send on
  *   days               days from the due date to send on, negative before it, sorted
- *   repeat             then every so many days after the last of them, 0 for no more
+ *   repeat             then every so many days after the last of them
  *   statement_monthly  email a statement each month to clients with a balance
- *   statement_day      on this day of the month (1 to 28)
- *   attach_pdf         put the PDF on invoice, quote, reminder and statement emails
+ *   statement_day      on this day of the month
+ *   attach_pdf         put the PDF on invoice, quote, reminder and statement emails - always
+ * Until 4.4.8 reminders had a switch of their own (config_send_invoice_reminders) - kept to until that update runs.
  */
 function billingReminderRules($fresh = false) {
     global $mysqli;
@@ -35,22 +41,17 @@ function billingReminderRules($fresh = false) {
     if ($rules !== null && !$fresh) {
         return $rules;
     }
-    $rules = ['enabled' => false, 'days' => [1, 30], 'repeat' => 30, 'statement_monthly' => false, 'statement_day' => 1, 'attach_pdf' => true];
+    $rules = ['enabled' => false, 'days' => [], 'repeat' => BILLING_REMINDER_REPEAT, 'statement_monthly' => false, 'statement_day' => BILLING_STATEMENT_DAY, 'attach_pdf' => true];
     try {
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_send_invoice_reminders, config_invoice_reminder_days, config_invoice_reminder_repeat,
-            config_statement_monthly, config_statement_day, config_billing_email_attach_pdf FROM settings WHERE company_id = 1"));
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_invoice_reminder_days, config_statement_monthly FROM settings WHERE company_id = 1"));
     } catch (mysqli_sql_exception $e) {
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_send_invoice_reminders FROM settings WHERE company_id = 1"));
+        // Before the 2.9.8 update - none
+        $row = null;
     }
     if ($row) {
-        $rules['enabled'] = intval($row['config_send_invoice_reminders'] ?? 0) === 1;
-        if (array_key_exists('config_invoice_reminder_days', $row)) {
-            $rules['days'] = billingReminderDaysParse($row['config_invoice_reminder_days']);
-            $rules['repeat'] = max(0, min(365, intval($row['config_invoice_reminder_repeat'])));
-            $rules['statement_monthly'] = intval($row['config_statement_monthly']) === 1;
-            $rules['statement_day'] = max(1, min(28, intval($row['config_statement_day'])));
-            $rules['attach_pdf'] = intval($row['config_billing_email_attach_pdf']) === 1;
-        }
+        $rules['days'] = billingReminderDaysParse($row['config_invoice_reminder_days']);
+        $rules['enabled'] = (bool) $rules['days'] && !settingsFoldedOff('config_send_invoice_reminders');
+        $rules['statement_monthly'] = intval($row['config_statement_monthly']) === 1;
     }
     return $rules;
 }
@@ -84,6 +85,9 @@ function billingReminderOnDay($days, ?array $rules = null) {
 /** The schedule in words - "3 days before it is due, on the day, 7 and 30 days late, then every 30 days". */
 function billingReminderScheduleText(?array $rules = null) {
     $rules = $rules ?? billingReminderRules();
+    if (!$rules['days']) {
+        return 'never';
+    }
     $parts = [];
     $before = array_reverse(array_map('abs', array_filter($rules['days'], function ($day) {
         return $day < 0;
@@ -193,16 +197,19 @@ function billingEmailHtml(array $email) {
     return emailHtml($email);
 }
 
-/** Who billing emails come from - invoices and quotes each have their own address. */
+/*
+ * Who billing emails come from - invoices, quotes, reminders and statements alike (Admin > Mail, From addresses).
+ * Until 4.4.8 quotes could have an address of their own - kept to until that update moves it over.
+ */
 function billingEmailFrom($which = 'invoice') {
     global $mysqli;
     static $from = null;
     if ($from === null) {
-        $from = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_invoice_from_email, config_invoice_from_name, config_quote_from_email, config_quote_from_name,
+        $from = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_invoice_from_email, config_invoice_from_name,
             config_invoice_paid_notification_email, config_smtp_provider FROM settings WHERE company_id = 1")) ?: [];
     }
-    if ($which === 'quote' && !empty($from['config_quote_from_email'])) {
-        return ['email' => (string) $from['config_quote_from_email'], 'name' => (string) $from['config_quote_from_name']];
+    if ($which === 'quote' && trim((string) settingsFolded('config_quote_from_email')) !== '') {
+        return ['email' => (string) settingsFolded('config_quote_from_email'), 'name' => (string) settingsFolded('config_quote_from_name')];
     }
     if ($which === 'notify') {
         return ['email' => (string) ($from['config_invoice_paid_notification_email'] ?? ''), 'name' => ''];

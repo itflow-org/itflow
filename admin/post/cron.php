@@ -181,12 +181,11 @@ if (isset($_POST['edit_cron_alerts'])) {
         redirect();
     }
 
-    $alert_email = isset($_POST['cron_alert_email']) ? 1 : 0;
     $alert_to = escapeSql(substr(implode(', ', $addresses), 0, 500));
 
-    mysqli_query($mysqli, "UPDATE settings SET config_cron_alert_email = $alert_email, config_cron_alert_to = " . ($alert_to === '' ? 'NULL' : "'$alert_to'") . " WHERE company_id = 1");
+    mysqli_query($mysqli, "UPDATE settings SET config_cron_alert_to = " . ($alert_to === '' ? 'NULL' : "'$alert_to'") . " WHERE company_id = 1");
 
-    logAudit("Cron", "Edit", "$session_name set cron alerts " . ($alert_email ? 'to email ' . ($alert_to === '' ? 'every active admin' : $alert_to) : 'not to email'));
+    logAudit("Cron", "Edit", "$session_name set cron alerts to email " . ($alert_to === '' ? 'every active admin' : $alert_to));
 
     flashAlert("Cron alerts saved");
 

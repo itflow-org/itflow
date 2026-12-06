@@ -1,9 +1,9 @@
 <?php
 
 /*
- * Admin > Settings > Defaults - the page ITFlow opens on, the calendar new
- * events go on, what a new client starts with, and - with accounting on - the
- * accounts and payment methods payments, expenses and transfers start with.
+ * Admin > Settings > Defaults - the page ITFlow opens on, what a new client
+ * starts with, and - with accounting on - the accounts and payment methods
+ * payments and expenses start with.
  * Each is what a form starts with; it can be changed there. Saved by
  * edit_default_settings (admin/post/settings_default.php).
  */
@@ -20,14 +20,8 @@ if ($kept_start_page !== '' && !isset($start_pages[$kept_start_page])) {
     $start_pages[$kept_start_page] = $kept_start_page;
 }
 
-$calendars = [0 => '- None -'];
-$sql = mysqli_query($mysqli, "SELECT calendar_id, calendar_name FROM calendars ORDER BY calendar_name ASC");
-while ($row = mysqli_fetch_assoc($sql)) {
-    $calendars[intval($row['calendar_id'])] = $row['calendar_name'];
-}
-
 // Accounts in use, and any saved one since archived - so saving doesn't lose it
-$saved_accounts = array_map('intval', [$config_default_payment_account, $config_default_expense_account, $config_default_transfer_from_account, $config_default_transfer_to_account]);
+$saved_accounts = array_map('intval', [$config_default_payment_account, $config_default_expense_account]);
 $accounts = [0 => '- None -'];
 $sql = mysqli_query($mysqli, "SELECT account_id, account_name, account_archived_at FROM accounts
     WHERE account_archived_at IS NULL OR account_id IN (" . implode(',', $saved_accounts) . ") ORDER BY account_name ASC");
@@ -57,12 +51,9 @@ echo settingsPageStart('default');
     <div class="card itflow-settings-card">
         <div class="card-body">
 
-            <?= settingsSectionStart('opening', 'Opening ITFlow', 'Where everyone lands on signing in or clicking the logo, and the calendar a new event goes on.') ?>
+            <?= settingsSectionStart('opening', 'Opening ITFlow', 'Where everyone lands on signing in or clicking the logo.') ?>
                 <?= settingsSelect('config_start_page', $config_start_page, $start_pages, ['icon' => 'fa-home', 'search' => true, 'required' => true, 'data' => ['tags' => 'true'],
                     'help' => 'Or type another page, as it is after /agent/ in its address - tickets.php?status=Open.']) ?>
-                <?php if (moduleOn('calendar')) { ?>
-                    <?= settingsSelect('config_default_calendar', intval($config_default_calendar), $calendars, ['icon' => 'fa-calendar']) ?>
-                <?php } ?>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSectionStart('clients', 'Rates and terms', 'What a client is billed on when no contract in force sets it - a client has no rates or terms of its own; its contract\'s apply. The SLAs are in Admin > SLAs.') ?>
@@ -81,14 +72,12 @@ echo settingsPageStart('default');
             <?= settingsSectionEnd() ?>
 
             <?php if ($config_module_enable_accounting) { ?>
-                <?= settingsSectionStart('accounts', 'Accounts', 'The account and payment method a payment, an expense or a transfer starts with.') ?>
+                <?= settingsSectionStart('accounts', 'Accounts', 'The account and payment method a payment or an expense starts with. A transfer starts with the accounts of the last one.') ?>
                     <div class="row g-3">
                         <div class="col-md-6"><?= settingsSelect('config_default_payment_account', intval($config_default_payment_account), $accounts, ['icon' => 'fa-piggy-bank', 'search' => true]) ?></div>
                         <div class="col-md-6"><?= settingsSelect('config_default_payment_method', (string) $config_default_payment_method, $methods($config_default_payment_method, 'in'), ['icon' => 'fa-credit-card', 'search' => true]) ?></div>
                         <div class="col-md-6"><?= settingsSelect('config_default_expense_account', intval($config_default_expense_account), $accounts, ['icon' => 'fa-shopping-cart', 'search' => true]) ?></div>
                         <div class="col-md-6"><?= settingsSelect('config_default_expense_payment_method', (string) $config_default_expense_payment_method, $methods($config_default_expense_payment_method, 'out'), ['icon' => 'fa-credit-card', 'search' => true]) ?></div>
-                        <div class="col-md-6"><?= settingsSelect('config_default_transfer_from_account', intval($config_default_transfer_from_account), $accounts, ['icon' => 'fa-sign-out-alt', 'search' => true]) ?></div>
-                        <div class="col-md-6"><?= settingsSelect('config_default_transfer_to_account', intval($config_default_transfer_to_account), $accounts, ['icon' => 'fa-sign-in-alt', 'search' => true]) ?></div>
                     </div>
                     <div class="form-text mt-2"><?php if (moduleOn('bookkeeping')) { ?>Accounts are in <a href="/agent/accounts.php">Accounts</a>, payment methods in <a href="payment_methods.php">Payment methods</a>.<?php } else { ?>With Bookkeeping off, payments go into the default payment account and expenses come out of the default expense account. Payment methods are in <a href="payment_methods.php">Payment methods</a>.<?php } ?></div>
                 <?= settingsSectionEnd() ?>

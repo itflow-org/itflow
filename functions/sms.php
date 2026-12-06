@@ -759,9 +759,9 @@ function smsSkyetelSend(array $provider, string $to, string $text, array $media 
 function smsTicketSettings(): array
 {
     global $mysqli;
-    $settings = ['config_ticket_sms_parse' => 1, 'config_ticket_sms_unknown_senders' => 0, 'config_ticket_sms_acknowledge' => 1, 'config_ticket_prefix' => '', 'config_ticket_default_billable' => 0];
+    $settings = ['config_ticket_sms_parse' => 1, 'config_ticket_sms_unknown_senders' => 0, 'config_ticket_prefix' => '', 'config_ticket_default_billable' => 0];
     try {
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_ticket_sms_parse, config_ticket_sms_unknown_senders, config_ticket_sms_acknowledge, config_ticket_prefix, config_ticket_default_billable FROM settings WHERE company_id = 1"));
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_ticket_sms_parse, config_ticket_sms_unknown_senders, config_ticket_prefix, config_ticket_default_billable FROM settings WHERE company_id = 1"));
         if ($row) {
             $settings = array_merge($settings, $row);
         }
@@ -990,8 +990,9 @@ function smsTicketOpen(int $message_id, string $from, string $text, array $media
     ticketMailColleaguesNew($ticket_id);
     triggerCustomAction('ticket_create', $ticket_id);
 
-    // They're texted back the number - so they know it landed, and that replying adds to it
-    if (!$by && intval($settings['config_ticket_sms_acknowledge']) === 1 && smsNumberIsPhone($from)) {
+    // They're texted back the number - so they know it landed, and that replying adds to it. Not with texting
+    // set to Receive only: smsQueue() sends nothing then
+    if (!$by && smsNumberIsPhone($from)) {
         $company = trim((string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT company_name FROM companies WHERE company_id = 1"))[0] ?? ''));
         $queued = smsQueue($from, ($company !== '' ? "$company: " : '') . "thanks, we got your text and opened ticket $reference. Reply here to add to it.",
             ['purpose' => 'acknowledge', 'ticket_id' => $ticket_id, 'contact_id' => $contact_id, 'client_id' => $client_id]);
@@ -1538,19 +1539,16 @@ function smsCompanyName(): string
 function smsClientSettings(): array
 {
     global $mysqli;
-    $settings = ['config_sms_client_tickets' => 1, 'config_sms_client_visits' => 1, 'config_sms_visit_reminder_hours' => 24, 'config_sms_client_invoices' => 1];
+    $settings = ['config_sms_client_tickets' => 1, 'config_sms_client_visits' => 1, 'config_sms_client_invoices' => 1];
     if (!smsColumnExists('settings', 'config_sms_client_tickets')) {
         return array_map(function () { return 0; }, $settings);
     }
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_sms_client_tickets, config_sms_client_visits, config_sms_visit_reminder_hours, config_sms_client_invoices FROM settings WHERE company_id = 1"));
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_sms_client_tickets, config_sms_client_visits, config_sms_client_invoices FROM settings WHERE company_id = 1"));
     return array_map('intval', array_merge($settings, $row ?: []));
 }
 
-/* The reminder choices on Settings > Notifications - hours before a visit or call */
-function smsReminderChoices(): array
-{
-    return [0 => 'No reminder', 1 => 'An hour before', 2 => 'Two hours before', 4 => 'Four hours before', 24 => 'The day before'];
-}
+/* How long before a visit or call booked on a ticket its contact is texted a reminder */
+const SMS_VISIT_REMINDER_HOURS = 24;
 
 /*
  * When a text ITFlow sends a client by itself may go - null for now, or the next morning when it
@@ -1674,7 +1672,7 @@ function smsTicketReplyNotify(array $row): bool
 }
 
 /*
- * Reminders of visits and calls booked on tickets - from the Text Messages job, the set hours
+ * Reminders of visits and calls booked on tickets - from the Text Messages job, a day
  * before, to contacts who agreed. Once a booking: not when one went in the reminder's window
  * already, nor when the booking itself was texted in it. How many were queued.
  */
@@ -1682,8 +1680,8 @@ function smsVisitReminders(): int
 {
     global $mysqli;
     $settings = smsClientSettings();
-    $hours = $settings['config_sms_visit_reminder_hours'];
-    if (!smsReady() || !$settings['config_sms_client_visits'] || $hours <= 0) {
+    $hours = SMS_VISIT_REMINDER_HOURS;
+    if (!smsReady() || !$settings['config_sms_client_visits']) {
         return 0;
     }
     $sql = mysqli_query($mysqli, "SELECT ticket_id FROM tickets

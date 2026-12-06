@@ -71,7 +71,7 @@ function warrantySettings() {
     $row = [];
     try {
         $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_warranty_dell_client_id, config_warranty_dell_client_secret, config_warranty_hp_client_id,
-            config_warranty_hp_client_secret, config_warranty_lenovo FROM settings WHERE company_id = 1")) ?: [];
+            config_warranty_hp_client_secret FROM settings WHERE company_id = 1")) ?: [];
     } catch (\Throwable $e) {
         $row = [];
     }
@@ -80,7 +80,8 @@ function warrantySettings() {
         'dell_secret' => trim(secretOpen((string) ($row['config_warranty_dell_client_secret'] ?? ''), 'warranty')),
         'hp_id' => trim((string) ($row['config_warranty_hp_client_id'] ?? '')),
         'hp_secret' => trim(secretOpen((string) ($row['config_warranty_hp_client_secret'] ?? ''), 'warranty')),
-        'lenovo' => $row ? intval($row['config_warranty_lenovo'] ?? 0) === 1 : false,
+        // Lenovo's site needs no key - asked whenever the database has warranty lookup (a switch until 4.4.8)
+        'lenovo' => (bool) $row,
     ];
     $settings['ready'] = [
         'dell' => $settings['dell_id'] !== '' && $settings['dell_secret'] !== '',

@@ -16,6 +16,9 @@
  * render time.
  */
 
+/** How much of an SLA target is gone when a ticket's agent is warned, in percent (a setting until 4.4.8). */
+const SLA_WARNING_PERCENT = 75;
+
 // Business hours + SLA settings, fetched once per request
 function getSlaSettings($refresh = false)
 {
@@ -34,7 +37,7 @@ function getSlaSettings($refresh = false)
         return $sla_settings;
     }
 
-    $sql = mysqli_query($mysqli, "SELECT config_business_days, config_business_hours_start, config_business_hours_end, config_sla_warning_percent, config_sla_notification_email, config_ticket_from_name, config_ticket_from_email, config_mail_from_email, config_mail_from_name FROM settings WHERE company_id = 1");
+    $sql = mysqli_query($mysqli, "SELECT config_business_days, config_business_hours_start, config_business_hours_end, config_sla_notification_email, config_ticket_from_name, config_ticket_from_email, config_mail_from_email, config_mail_from_name FROM settings WHERE company_id = 1");
     $row = mysqli_fetch_assoc($sql);
 
     // ISO weekday numbers (1 = Monday .. 7 = Sunday)
@@ -50,7 +53,7 @@ function getSlaSettings($refresh = false)
         'business_days' => $business_days,
         'business_hours_start' => $row['config_business_hours_start'],
         'business_hours_end' => $row['config_business_hours_end'],
-        'warning_percent' => intval($row['config_sla_warning_percent']),
+        'warning_percent' => SLA_WARNING_PERCENT,
         'notification_email' => $row['config_sla_notification_email'],
         'ticket_from_name' => $row['config_ticket_from_name'] ?: $row['config_mail_from_name'],
         'ticket_from_email' => $row['config_ticket_from_email'] ?: $row['config_mail_from_email'],

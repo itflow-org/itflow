@@ -32,10 +32,9 @@ $po_settings = poSettings();
             <?= settingsSectionEnd() ?>
 
             <?= settingsSectionStart('approval', 'Approval', 'A purchase order can need approving by someone with full Purchasing access, or an admin, before it is ordered. Give roles Purchasing in Admin > Roles.') ?>
-                <?= settingsSwitch('config_po_approval', $po_settings['approval'] ? 1 : 0, ['label' => 'Purchase orders need approval',
-                    'help' => 'Off, a purchase order is marked ordered or emailed to the vendor straight from its draft. On, one over the amount below - or with a line that has no cost - goes to the approvers first. Whoever made it can\'t approve it, unless they are an admin or nobody else can.']) ?>
-                <?= settingsInput('config_po_approval_over', $po_settings['approval_over'] > 0 ? number_format($po_settings['approval_over'], 2, '.', '') : '', ['icon' => 'fa-dollar-sign', 'inputmode' => 'decimal',
-                    'label' => 'Approve purchase orders over', 'placeholder' => '0.00', 'help' => 'Its total, shipping included. Empty or 0 - every purchase order needs approving.']) ?>
+                <?= settingsInput('config_po_approval_over', $po_settings['approval'] ? number_format($po_settings['approval_over'], 2, '.', '') : '', ['icon' => 'fa-dollar-sign', 'inputmode' => 'decimal',
+                    'label' => 'Approve purchase orders over', 'placeholder' => 'None need approving',
+                    'help' => 'Its total, shipping included - one over it, or with a line that has no cost, goes to the approvers first. 0 - every purchase order does. Empty - none does: a purchase order is marked ordered or emailed to the vendor straight from its draft. Whoever made it can\'t approve it, unless they are an admin or nobody else can.']) ?>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSaveBar('edit_purchase_order_settings') ?>

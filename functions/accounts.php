@@ -149,15 +149,13 @@ function accountRow($account_id) {
     return $accounts[$account_id] ?? null;
 }
 
-/** What each account is set as - id => list of what: payments, expenses, transfers out and in (Admin > Settings > Defaults), and online payments (a payment provider's). */
+/** What each account is set as - id => list of what: payments, expenses (Admin > Settings > Defaults), and online payments (a payment provider's). */
 function accountDefaults() {
-    global $mysqli, $config_default_payment_account, $config_default_expense_account, $config_default_transfer_from_account, $config_default_transfer_to_account;
+    global $mysqli, $config_default_payment_account, $config_default_expense_account;
     $defaults = [];
     foreach ([
         [$config_default_payment_account, 'Payments go in'],
         [$config_default_expense_account, 'Expenses paid from'],
-        [$config_default_transfer_from_account, 'Transfers from'],
-        [$config_default_transfer_to_account, 'Transfers to'],
     ] as [$id, $label]) {
         if (intval($id)) {
             $defaults[intval($id)][] = $label;
@@ -335,7 +333,7 @@ function accountDelete($account_id, &$error = '') {
     }
     $id = intval($row['account_id']);
     mysqli_query($mysqli, "DELETE FROM accounts WHERE account_id = $id");
-    foreach (['config_default_payment_account', 'config_default_expense_account', 'config_default_transfer_from_account', 'config_default_transfer_to_account'] as $setting) {
+    foreach (['config_default_payment_account', 'config_default_expense_account'] as $setting) {
         mysqli_query($mysqli, "UPDATE settings SET $setting = NULL WHERE $setting = $id");
     }
     return $row;
@@ -735,6 +733,20 @@ function transferRow($transfer_id) {
         LEFT JOIN users AS creator ON creator.user_id = expense_created_by
         WHERE transfer_id = $transfer_id LIMIT 1"));
     return $row ?: null;
+}
+
+/** The accounts the last transfer went from and to - what a new one starts with - [from, to], 0 for none yet, or an account since archived. */
+function transferLastAccounts() {
+    global $mysqli;
+    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT expense_account_id, revenue_account_id
+        FROM transfers
+        JOIN expenses ON expense_id = transfer_expense_id
+        JOIN revenues ON revenue_id = transfer_revenue_id
+        ORDER BY transfer_id DESC LIMIT 1")) ?: [0, 0];
+    $live = accountsList(false);
+    return array_map(function ($id) use ($live) {
+        return isset($live[intval($id)]) ? intval($id) : 0;
+    }, [$row[0], $row[1]]);
 }
 
 /** A transfer in a phrase - "$500.00 from Operating Checking to Business Savings on 2026-10-14". Raw. */

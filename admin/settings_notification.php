@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Admin > Settings > Notifications - the alerts ITFlow raises for your team,
- * the emails and notices it sends agents about their tickets, and the emails
+ * Admin > Settings > Notifications - the emails and notices ITFlow sends
+ * agents about their tickets, the weekly summary, and the emails
  * it sends clients by itself: about their tickets, and the
  * invoices recurring invoices make - and the texts, to those who agreed
  * (functions/sms.php). Payment reminders and statements are set
@@ -22,29 +22,21 @@ echo settingsPageStart('notification');
     <div class="card itflow-settings-card">
         <div class="card-body">
 
-            <?php if ($config_module_enable_itdoc) { ?>
-            <?= settingsSectionStart('alerts', 'Alerts for your team', 'In the bell at the top of the page, for everyone who can see the client - raised by the nightly job.') ?>
-                <?= settingsSwitch('config_enable_alert_domain_expire', $config_enable_alert_domain_expire, ['help' => '45, 7 and 1 days before a domain expires - saying when one is set to auto-renew, to check it goes through.']) ?>
-            <?= settingsSectionEnd() ?>
-            <?php } ?>
-
             <?php if ($config_module_enable_ticketing && version_compare(CURRENT_DATABASE_VERSION, '3.9.1', '>=')) { ?>
-                <?= settingsSectionStart('team', 'Emails and notices to your team', 'What ITFlow tells your agents about their tickets by itself. The new-ticket address is set in <a href="settings_ticket.php">Tickets</a>.') ?>
-                    <?= settingsSwitch('config_notify_assigned_app', ticketTeamNotifyOn('assigned_app') ? 1 : 0, ['help' => 'In the bell, for the agent a ticket or recurring ticket is assigned to - when someone else assigns it.']) ?>
-                    <?= settingsSwitch('config_notify_assigned_email', ticketTeamNotifyOn('assigned_email') ? 1 : 0, ['help' => 'The email to that agent, with the ticket - or a list of them, when several are assigned at once.']) ?>
+                <?= settingsSectionStart('team', 'Emails and notices to your team', 'What ITFlow tells your agents about their tickets by itself. An agent someone else assigns a ticket or recurring ticket to is told in the bell. The new-ticket address is set in <a href="settings_ticket.php">Tickets</a>.') ?>
+                    <?= settingsSwitch('config_notify_assigned_email', ticketTeamNotifyOn('assigned_email') ? 1 : 0, ['help' => 'An email to the agent a ticket is assigned to, with the ticket - or a list of them, when several are assigned at once.']) ?>
                     <?= settingsSwitch('config_notify_helper_replies', ticketTeamNotifyOn('helper_replies') ? 1 : 0, ['help' => 'The agent a ticket is assigned to is always emailed the client\'s replies - on a ticket nobody has, the new-ticket address in Tickets is, or the admins get a notice in the bell. This is the copy to the other agents helping on it.']) ?>
                 <?= settingsSectionEnd() ?>
             <?php } ?>
 
             <?php if (weeklySummaryReady()) {
                 $weekly = weeklySummarySettings(); ?>
-                <?= settingsSectionStart('weekly', 'Weekly summary', 'An email on how the last week went beside the week before - tickets opened and resolved, SLAs missed, ratings, time logged, new clients, what was invoiced and paid - and what needs a look: open tickets nobody has, overdue invoices, domains and certificates running out. It goes early on the day you pick.') ?>
+                <?= settingsSectionStart('weekly', 'Weekly summary', 'An email on how the last week went beside the week before - tickets opened and resolved, SLAs missed, ratings, time logged, new clients, what was invoiced and paid - and what needs a look: open tickets nobody has, overdue invoices, domains and certificates running out. It goes early each Monday.') ?>
                     <?php if (empty($config_smtp_provider)) { ?>
                         <div class="alert alert-warning py-2 small" data-weekly-no-mail><i class="fas fa-exclamation-triangle me-2"></i>Mail sending is off, so it can't go. <a href="settings_mail.php?tab=sending">Set up sending</a></div>
                     <?php } ?>
                     <?= settingsSwitch('config_weekly_summary', $weekly['on'], ['help' => 'Sent by the nightly job in <a href="cron.php">Maintenance &gt; Cron</a>.']) ?>
                     <div data-settings-depends-on="config_weekly_summary">
-                        <?= settingsSelect('config_weekly_summary_day', $weekly['day'], WEEKLY_SUMMARY_DAYS, ['icon' => 'fa-calendar-day']) ?>
                         <?= settingsInput('config_weekly_summary_to', $weekly['to'], ['icon' => 'fa-envelope', 'maxlength' => 500, 'placeholder' => 'Every admin',
                             'help' => 'Addresses, separated by commas. Empty, every admin gets it.']) ?>
                     </div>
@@ -64,9 +56,10 @@ echo settingsPageStart('notification');
                 <?php } ?>
                 <?php if ($config_module_enable_accounting) { ?>
                     <?= settingsSwitch('config_recurring_auto_send_invoice', $config_recurring_auto_send_invoice, ['help' => 'Each recurring invoice set to send itself goes to the client\'s primary and billing contacts. Off, they are made as drafts to check and send.']) ?>
-                    <div class="itflow-settings-field" data-setting="config_send_invoice_reminders" data-notification-reminders>
+                    <?php $reminders_on = billingReminderRules()['enabled']; ?>
+                    <div class="itflow-settings-field" data-setting="config_invoice_reminder_days" data-notification-reminders>
                         <div class="d-flex align-items-center gap-2">
-                            <span class="badge rounded-pill <?= $config_send_invoice_reminders ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= $config_send_invoice_reminders ? 'On' : 'Off' ?></span>
+                            <span class="badge rounded-pill <?= $reminders_on ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= $reminders_on ? 'On' : 'Off' ?></span>
                             <span>Payment reminders and statements</span>
                         </div>
                         <div class="form-text">On their own schedule, in <a href="settings_invoice.php#reminders">Invoices and billing</a>.</div>
@@ -84,8 +77,7 @@ echo settingsPageStart('notification');
                     <?php } ?>
                     <?php if ($config_module_enable_ticketing) { ?>
                         <?= settingsSelect('config_sms_client_tickets', $sms_client['config_sms_client_tickets'], settingsFields()['config_sms_client_tickets']['options'], ['icon' => 'fa-life-ring']) ?>
-                        <?= settingsSwitch('config_sms_client_visits', $sms_client['config_sms_client_visits'], ['help' => 'When a visit or remote work is booked on their ticket, and when it is cancelled.']) ?>
-                        <?= settingsSelect('config_sms_visit_reminder_hours', $sms_client['config_sms_visit_reminder_hours'], smsReminderChoices(), ['icon' => 'fa-bell']) ?>
+                        <?= settingsSwitch('config_sms_client_visits', $sms_client['config_sms_client_visits'], ['help' => 'When a visit or remote work is booked on their ticket, when it is cancelled, and a reminder the day before.']) ?>
                     <?php } ?>
                     <?php if ($config_module_enable_accounting) { ?>
                         <?= settingsSwitch('config_sms_client_invoices', $sms_client['config_sms_client_invoices'], ['help' => 'Texted with the email, to the people it is emailed to who agreed to texts.']) ?>
