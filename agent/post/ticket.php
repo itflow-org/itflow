@@ -692,117 +692,121 @@ if (isset($_POST['bulk_mark_tickets_read'])) {
 
 }
 
-if (isset($_POST['bulk_assign_ticket'])) {
+if (isset($_POST['bulk_edit_tickets'])) {
 
     validateCSRFToken();
 
-    $assign_to = ticketAgentId($_POST['assign_to'] ?? 0);
-    if (intval($_POST['assign_to'] ?? 0) && !$assign_to) {
+    // Each field only when one was picked - "No change" leaves it as it is (functions/bulk_edit.php)
+    $set_agent = bulkEditPicked('assign_to');
+    $assign_to = $set_agent ? ticketAgentId($_POST['assign_to']) : 0;
+    if ($set_agent && intval($_POST['assign_to']) && !$assign_to) {
         flashAlert('Pick an active agent.', 'error');
         redirect();
     }
+    $set_priority = bulkEditPicked('priority');
+    $priority = $set_priority ? (string) $_POST['priority'] : '';
+    if ($set_priority && !in_array($priority, TICKET_PRIORITIES, true)) {
+        flashAlert('That is not a priority.', 'error');
+        redirect();
+    }
+    $set_category = bulkEditPicked('category');
+    $category_id = $set_category ? ticketCategoryId($_POST['category']) : 0;
+    if (!$set_agent && !$set_priority && !$set_category) {
+        flashAlert('Nothing picked to change.', 'warning');
+        redirect();
+    }
+
     $agent_name = $assign_to ? (string) getFieldById('users', $assign_to, 'user_name') : 'No One';
     $agent_name_sql = escapeSql($agent_name);
+    $category_name = $category_id ? (string) getFieldById('categories', $category_id, 'category_name') : 'Not categorized';
 
-    $count = $skipped = 0;
+    // for Undo on the message - the priority and category go back through their own steps; who it's assigned to stays
+    $undo = [];
+    if ($set_priority) {
+        $undo[] = [undoSnapshot('tickets', 'ticket_id', $_POST['ticket_ids'] ?? [], ['ticket_priority'], 'ticket_client_id'), 'ticket_priority'];
+    }
+    if ($set_category) {
+        $undo[] = [undoSnapshot('tickets', 'ticket_id', $_POST['ticket_ids'] ?? [], ['ticket_category'], 'ticket_client_id'), 'ticket_category'];
+    }
+
+    $count = $closed = 0;
     $assigned_ids = [];
     foreach (ticketsForBulk(2) as $ticket_id => $row) {
+        $changed = false;
+
         // A closed ticket keeps who closed it
-        if (!empty($row['ticket_closed_at'])) {
-            $skipped++;
-            continue;
+        if ($set_agent && !empty($row['ticket_closed_at'])) {
+            $closed++;
+        } elseif ($set_agent) {
+            $ticket_status = intval($row['ticket_status']);
+            if ($ticket_status === TICKET_STATUS_NEW && $assign_to) {
+                $ticket_status = TICKET_STATUS_OPEN;
+            }
+            $reply = $assign_to ? "Ticket re-assigned to $agent_name_sql." : "Ticket unassigned, pending re-assignment.";
+
+            mysqli_query($mysqli, "UPDATE tickets SET ticket_assigned_to = $assign_to, ticket_status = $ticket_status WHERE ticket_id = $ticket_id");
+            syncTicketSlaClock($ticket_id);
+            // New to Open, when Open counts as the first response (functions/ticket_status.php)
+            ticketStatusMovedByAgent($ticket_id, $row['ticket_status'], $ticket_status);
+
+            mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$reply', ticket_reply_type = 'Internal', ticket_reply_time_worked = '00:00:00', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $ticket_id");
+
+            logTicketHistory($ticket_id, "$session_name assigned the ticket to $agent_name_sql");
+
+            logAudit("Ticket", "Edit", "$session_name reassigned ticket " . escapeSql(ticketReference($row)) . " to $agent_name_sql", intval($row['ticket_client_id']), $ticket_id);
+
+            triggerCustomAction('ticket_assign', $ticket_id);
+
+            $assigned_ids[] = $ticket_id;
+            $changed = true;
         }
-        $ticket_status = intval($row['ticket_status']);
-        if ($ticket_status === TICKET_STATUS_NEW && $assign_to) {
-            $ticket_status = TICKET_STATUS_OPEN;
+
+        // The same change the priority picker makes - history, SLA, audit and the custom action
+        if ($set_priority) {
+            [$ok] = ticketChangePriority($ticket_id, $priority);
+            $changed = $changed || $ok;
         }
-        $reply = $assign_to ? "Ticket re-assigned to $agent_name_sql." : "Ticket unassigned, pending re-assignment.";
 
-        mysqli_query($mysqli, "UPDATE tickets SET ticket_assigned_to = $assign_to, ticket_status = $ticket_status WHERE ticket_id = $ticket_id");
-        syncTicketSlaClock($ticket_id);
-        // New to Open, when Open counts as the first response (functions/ticket_status.php)
-        ticketStatusMovedByAgent($ticket_id, $row['ticket_status'], $ticket_status);
+        if ($set_category) {
+            $previous = intval($row['ticket_category']) ? (string) getFieldById('categories', intval($row['ticket_category']), 'category_name') : 'Not categorized';
 
-        mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$reply', ticket_reply_type = 'Internal', ticket_reply_time_worked = '00:00:00', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $ticket_id");
+            mysqli_query($mysqli, "UPDATE tickets SET ticket_category = $category_id WHERE ticket_id = $ticket_id");
 
-        logTicketHistory($ticket_id, "$session_name assigned the ticket to $agent_name_sql");
+            if (intval($row['ticket_category']) !== $category_id) {
+                logTicketHistory($ticket_id, "$session_name changed the category from " . escapeSql($previous) . " to " . escapeSql($category_name));
+            }
+            logAudit("Ticket", "Edit", "$session_name updated the category on ticket " . escapeSql(ticketReference($row)) . " from " . escapeSql($previous) . " to " . escapeSql($category_name), intval($row['ticket_client_id']), $ticket_id);
 
-        logAudit("Ticket", "Edit", "$session_name reassigned ticket " . escapeSql(ticketReference($row)) . " to $agent_name_sql", intval($row['ticket_client_id']), $ticket_id);
+            triggerCustomAction('ticket_update', $ticket_id);
+            $changed = true;
+        }
 
-        triggerCustomAction('ticket_assign', $ticket_id);
-
-        $assigned_ids[] = $ticket_id;
-        $count++;
+        $count += $changed ? 1 : 0;
     }
 
     // One notification and one email for the lot
-    if ($count && $assign_to && $assign_to != $session_user_id) {
+    $assigned = count($assigned_ids);
+    if ($assigned && $assign_to && $assign_to != $session_user_id) {
         // In the bell
-        mysqli_query($mysqli, "INSERT INTO notifications SET notification_type = 'Ticket', notification = '$count ticket" . ($count === 1 ? ' has' : 's have') . " been assigned to you by $session_name', notification_action = '/agent/tickets.php?assigned=$assign_to', notification_user_id = $assign_to");
+        mysqli_query($mysqli, "INSERT INTO notifications SET notification_type = 'Ticket', notification = '$assigned ticket" . ($assigned === 1 ? ' has' : 's have') . " been assigned to you by $session_name', notification_action = '/agent/tickets.php?assigned=$assign_to', notification_user_id = $assign_to");
 
         ticketMailAssigned($assign_to, $assigned_ids, stripslashes($session_name));
     }
 
-    flashAlert("Assigned <strong>$count</strong> ticket" . ($count === 1 ? '' : 's') . " to <strong>" . escapeHtml($agent_name) . "</strong>" . ($skipped ? ", <strong>$skipped</strong> closed left as they were" : ''));
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_ticket_priority'])) {
-
-    validateCSRFToken();
-
-    $priority = $_POST['bulk_priority'] ?? '';
-    if (!in_array($priority, TICKET_PRIORITIES, true)) {
-        flashAlert('That is not a priority.', 'error');
-        redirect();
+    $parts = [];
+    if ($set_agent) {
+        $parts[] = $assign_to ? 'assigned to <strong>' . escapeHtml($agent_name) . '</strong>' : '<strong>unassigned</strong>';
     }
-
-    // The same change the priority picker makes - history, SLA, audit and the custom action
-    $undo = undoSnapshot('tickets', 'ticket_id', $_POST['ticket_ids'] ?? [], ['ticket_priority'], 'ticket_client_id'); // for Undo on the message
-    $count = 0;
-    foreach (ticketsForBulk(2) as $ticket_id => $row) {
-        [$ok] = ticketChangePriority($ticket_id, $priority);
-        $count += $ok ? 1 : 0;
+    if ($set_priority) {
+        $parts[] = "priority <strong>$priority</strong>";
     }
-
-    logAudit("Ticket", "Bulk Edit", "$session_name set the priority of $count ticket(s) to $priority");
-
-    flashAlert("Priority set to <strong>$priority</strong> on <strong>$count</strong> ticket" . ($count === 1 ? '' : 's'));
-    undoOfferChanges($undo, "Priority put back on <strong>{n}</strong> ticket{s}", 'module_support', 2, 's', 'ticket_priority');
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_ticket_category'])) {
-
-    validateCSRFToken();
-
-    $category_id = ticketCategoryId($_POST['bulk_category'] ?? 0);
-    $category_name = $category_id ? (string) getFieldById('categories', $category_id, 'category_name') : 'Not categorized';
-
-    $undo = undoSnapshot('tickets', 'ticket_id', $_POST['ticket_ids'] ?? [], ['ticket_category'], 'ticket_client_id'); // for Undo on the message
-    $count = 0;
-    foreach (ticketsForBulk(2) as $ticket_id => $row) {
-        $previous = intval($row['ticket_category']) ? (string) getFieldById('categories', intval($row['ticket_category']), 'category_name') : 'Not categorized';
-
-        mysqli_query($mysqli, "UPDATE tickets SET ticket_category = $category_id WHERE ticket_id = $ticket_id");
-
-        if (intval($row['ticket_category']) !== $category_id) {
-            logTicketHistory($ticket_id, "$session_name changed the category from " . escapeSql($previous) . " to " . escapeSql($category_name));
-        }
-        logAudit("Ticket", "Edit", "$session_name updated the category on ticket " . escapeSql(ticketReference($row)) . " from " . escapeSql($previous) . " to " . escapeSql($category_name), intval($row['ticket_client_id']), $ticket_id);
-
-        triggerCustomAction('ticket_update', $ticket_id);
-        $count++;
+    if ($set_category) {
+        $parts[] = 'category <strong>' . escapeHtml($category_name) . '</strong>';
     }
+    logAudit("Ticket", "Bulk Edit", "$session_name edited $count ticket(s) - " . escapeSql(strip_tags(implode(', ', $parts))));
 
-    logAudit("Ticket", "Bulk Edit", "$session_name set the category of $count ticket(s) to " . escapeSql($category_name));
-
-    flashAlert("Category set to <strong>" . escapeHtml($category_name) . "</strong> on <strong>$count</strong> ticket" . ($count === 1 ? '' : 's'));
-    undoOfferChanges($undo, "Category put back on <strong>{n}</strong> ticket{s}", 'module_support', 2, 's', 'ticket_category');
+    bulkEditFlash($count, 'ticket', 'tickets', $parts, $closed ? ["<strong>$closed</strong> closed " . ($closed === 1 ? 'one keeps its' : 'ones keep their') . ' agent'] : []);
+    undoOfferChangesOf($undo, ($set_priority && $set_category ? 'Priority and category' : ($set_priority ? 'Priority' : 'Category')) . " put back on <strong>{n}</strong> ticket{s}", 'module_support');
 
     redirect();
 

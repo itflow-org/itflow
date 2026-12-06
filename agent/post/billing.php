@@ -329,7 +329,7 @@ if (isset($_POST['bulk_recurring_invoices'])) {
     enforceUserPermission('module_sales', 2);
 
     $action = (string) ($_POST['bulk_action'] ?? '');
-    if (!in_array($action, ['pause', 'resume', 'next_date', 'frequency'], true)) {
+    if (!in_array($action, ['pause', 'resume', 'edit'], true)) {
         flashAlert('Pick what to do with them.', 'error');
         redirect();
     }
@@ -350,17 +350,21 @@ if (isset($_POST['bulk_recurring_invoices'])) {
                 $until = '';
             }
         }
-    } elseif ($action === 'next_date') {
+    } elseif ($action === 'edit') {
+        // The Edit window - each left empty stays as it is (functions/bulk_edit.php)
         $next_date = trim((string) ($_POST['next_date'] ?? ''));
-        $next_date_check = DateTime::createFromFormat('!Y-m-d', $next_date);
-        if (!$next_date_check || $next_date_check->format('Y-m-d') !== $next_date) {
+        $next_date_check = $next_date !== '' ? DateTime::createFromFormat('!Y-m-d', $next_date) : null;
+        if ($next_date !== '' && (!$next_date_check || $next_date_check->format('Y-m-d') !== $next_date)) {
             flashAlert('Pick the next date.', 'error');
             redirect();
         }
-    } elseif ($action === 'frequency') {
-        $frequency = (string) ($_POST['frequency'] ?? '');
-        if (!isset(recurringInvoiceFrequencies()[$frequency])) {
+        $frequency = bulkEditPicked('frequency') ? (string) $_POST['frequency'] : '';
+        if ($frequency !== '' && !isset(recurringInvoiceFrequencies()[$frequency])) {
             flashAlert('Pick how often they run.', 'error');
+            redirect();
+        }
+        if ($next_date === '' && $frequency === '') {
+            flashAlert('Nothing picked to change.', 'warning');
             redirect();
         }
     }
@@ -390,20 +394,22 @@ if (isset($_POST['bulk_recurring_invoices'])) {
             mysqli_query($mysqli, "UPDATE recurring_invoices SET recurring_invoice_status = 1$paused_until_sql WHERE recurring_invoice_id = $recurring_invoice_id");
             $what = 'resumed';
             billingLog('recurring', $recurring_invoice_id, 'Active', "Resumed by $by");
-        } elseif ($action === 'next_date') {
-            if ($next_date === $row['recurring_invoice_next_date']) {
-                continue;
-            }
-            mysqli_query($mysqli, "UPDATE recurring_invoices SET recurring_invoice_next_date = '" . escapeSql($next_date) . "', recurring_invoice_anchor_day = DAY('" . escapeSql($next_date) . "') WHERE recurring_invoice_id = $recurring_invoice_id");
-            $what = "moved on to $next_date";
-            billingLog('recurring', $recurring_invoice_id, 'Rescheduled', "Next date moved from {$row['recurring_invoice_next_date']} to $next_date by $by");
         } else {
-            if ($frequency === $row['recurring_invoice_frequency']) {
+            $whats = [];
+            if ($next_date !== '' && $next_date !== $row['recurring_invoice_next_date']) {
+                mysqli_query($mysqli, "UPDATE recurring_invoices SET recurring_invoice_next_date = '" . escapeSql($next_date) . "', recurring_invoice_anchor_day = DAY('" . escapeSql($next_date) . "') WHERE recurring_invoice_id = $recurring_invoice_id");
+                $whats[] = "moved on to $next_date";
+                billingLog('recurring', $recurring_invoice_id, 'Rescheduled', "Next date moved from {$row['recurring_invoice_next_date']} to $next_date by $by");
+            }
+            if ($frequency !== '' && $frequency !== $row['recurring_invoice_frequency']) {
+                mysqli_query($mysqli, "UPDATE recurring_invoices SET recurring_invoice_frequency = '" . escapeSql($frequency) . "' WHERE recurring_invoice_id = $recurring_invoice_id");
+                $whats[] = 'made ' . strtolower(recurringInvoiceFrequencies()[$frequency]);
+                billingLog('recurring', $recurring_invoice_id, 'Edited', "Made " . strtolower(recurringInvoiceFrequencies()[$frequency]) . " (was " . strtolower(recurringInvoiceFrequencies()[$row['recurring_invoice_frequency']] ?? $row['recurring_invoice_frequency']) . ") by $by");
+            }
+            if (!$whats) {
                 continue;
             }
-            mysqli_query($mysqli, "UPDATE recurring_invoices SET recurring_invoice_frequency = '" . escapeSql($frequency) . "' WHERE recurring_invoice_id = $recurring_invoice_id");
-            $what = 'made ' . strtolower(recurringInvoiceFrequencies()[$frequency]);
-            billingLog('recurring', $recurring_invoice_id, 'Edited', "Made " . strtolower(recurringInvoiceFrequencies()[$frequency]) . " (was " . strtolower(recurringInvoiceFrequencies()[$row['recurring_invoice_frequency']] ?? $row['recurring_invoice_frequency']) . ") by $by");
+            $what = implode(' and ', $whats);
         }
         logAudit('Recurring Invoice', 'Edit', escapeSql("$session_name $what recurring invoice $number"), $client_id, $recurring_invoice_id);
         $done[] = $number;
@@ -413,7 +419,8 @@ if (isset($_POST['bulk_recurring_invoices'])) {
         flashAlert('Nothing to change - they are like that already.');
         redirect();
     }
-    $words = ['pause' => $until !== '' ? "paused until $until" : 'paused', 'resume' => 'resumed', 'next_date' => "next run on $next_date", 'frequency' => strtolower(recurringInvoiceFrequencies()[$frequency] ?? '')];
+    $words = ['pause' => $until !== '' ? "paused until $until" : 'paused', 'resume' => 'resumed',
+        'edit' => implode(', ', array_filter([$next_date !== '' ? "next run on $next_date" : '', $frequency !== '' ? 'billed ' . strtolower(recurringInvoiceFrequencies()[$frequency]) : '']))];
     flashAlert((count($done) === 1 ? '<strong>' . escapeHtml($done[0]) . '</strong>' : count($done) . ' recurring invoices') . ' ' . escapeHtml($words[$action]));
 
     redirect();

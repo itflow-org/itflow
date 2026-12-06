@@ -710,83 +710,63 @@ if (isset($_POST['bulk_add_client_ticket'])) {
 
 }
 
-if (isset($_POST['bulk_edit_client_industry'])) {
+if (isset($_POST['bulk_edit_clients'])) {
 
     validateCSRFToken();
 
     enforceUserPermission('module_client', 2);
 
-    $industry = escapeSql($_POST['bulk_industry']);
-
-    $undo = undoSnapshot('clients', 'client_id', $_POST['client_ids'] ?? [], ['client_type'], 'client_id'); // for Undo on the message
-    if (isset($_POST['client_ids'])) {
-
-        // Check every selected client before changing any of them
-        foreach ($_POST['client_ids'] as $client_id) {
-            enforceClientAccess(intval($client_id));
-        }
-
-        $count = count($_POST['client_ids']);
-
-        foreach($_POST['client_ids'] as $client_id) {
-            $client_id = intval($client_id);
-
-            $sql = mysqli_query($mysqli,"SELECT client_name FROM clients WHERE client_id = $client_id");
-            $row = mysqli_fetch_assoc($sql);
-            $client_name = escapeSql($row['client_name']);
-
-            mysqli_query($mysqli,"UPDATE clients SET client_type = '$industry' WHERE client_id = $client_id");
-
-            logAudit("Client", "Edit", "$session_name set Industry to $industry for $client_name", $client_id);
-
-        }
-
-        logAudit("Client", "Bulk Edit", "$session_name set the industry $industry for $count client(s)", $client_id);
-
-        flashAlert("Industry set to <strong>" . stripslashes($industry) . "</strong> on <strong>$count</strong> client" . ($count === 1 ? '' : 's'));
-        undoOfferChanges($undo, "Industry put back on <strong>{n}</strong> client{s}", 'module_client');
+    // Each field only when one was picked - "No change" leaves it as it is (functions/bulk_edit.php)
+    $industry = bulkEditText('industry', 200);
+    $referral = null;
+    if (bulkEditPicked('referral')) {
+        $referral = $_POST['referral'] === BULK_EDIT_NONE ? '' : categoryEnsure('Referral', $_POST['referral']);
+    }
+    if ($industry === null && $referral === null) {
+        flashAlert('Nothing picked to change.', 'warning');
+        redirect();
     }
 
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_client_referral'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_client', 2);
-
-    $referral = escapeSql($_POST['bulk_referral']);
-
-    $undo = undoSnapshot('clients', 'client_id', $_POST['client_ids'] ?? [], ['client_referral'], 'client_id'); // for Undo on the message
-    if (isset($_POST['client_ids'])) {
-
-        // Check every selected client before changing any of them
-        foreach ($_POST['client_ids'] as $client_id) {
-            enforceClientAccess(intval($client_id));
-        }
-
-        $count = count($_POST['client_ids']);
-
-        foreach($_POST['client_ids'] as $client_id) {
-            $client_id = intval($client_id);
-
-            $sql = mysqli_query($mysqli,"SELECT client_name FROM clients WHERE client_id = $client_id");
-            $row = mysqli_fetch_assoc($sql);
-            $client_name = escapeSql($row['client_name']);
-
-            mysqli_query($mysqli,"UPDATE clients SET client_referral = '$referral' WHERE client_id = $client_id");
-
-            logAudit("Client", "Edit", "$session_name set Referral to $referral for $client_name", $client_id);
-
-        }
-
-        logAudit("Client", "Bulk Edit", "$session_name set the referral $referral for $count client(s)", $client_id);
-
-        flashAlert("Referral set to <strong>" . stripslashes($referral) . "</strong> on <strong>$count</strong> client" . ($count === 1 ? '' : 's'));
-        undoOfferChanges($undo, "Referral put back on <strong>{n}</strong> client{s}", 'module_client');
+    // Check every selected client before changing any of them
+    $client_ids = array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['client_ids'] ?? [])))));
+    foreach ($client_ids as $client_id) {
+        enforceClientAccess($client_id);
     }
+
+    $columns = array_keys(array_filter(['client_type' => $industry !== null, 'client_referral' => $referral !== null]));
+    $undo = undoSnapshot('clients', 'client_id', $client_ids, $columns, 'client_id'); // for Undo on the message
+
+    $count = 0;
+    foreach ($client_ids as $client_id) {
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name FROM clients WHERE client_id = $client_id"));
+        if (!$row) {
+            continue;
+        }
+        $client_name = escapeSql($row['client_name']);
+        $sets = [];
+        if ($industry !== null) {
+            $sets[] = "client_type = '" . escapeSql($industry) . "'";
+            logAudit("Client", "Edit", "$session_name set Industry to " . escapeSql($industry !== '' ? $industry : 'none') . " for $client_name", $client_id);
+        }
+        if ($referral !== null) {
+            $sets[] = "client_referral = '" . escapeSql($referral) . "'";
+            logAudit("Client", "Edit", "$session_name set Referral to " . escapeSql($referral !== '' ? $referral : 'none') . " for $client_name", $client_id);
+        }
+        mysqli_query($mysqli, "UPDATE clients SET " . implode(', ', $sets) . " WHERE client_id = $client_id");
+        $count++;
+    }
+
+    $parts = [];
+    if ($industry !== null) {
+        $parts[] = 'industry <strong>' . ($industry !== '' ? escapeHtml($industry) : 'cleared') . '</strong>';
+    }
+    if ($referral !== null) {
+        $parts[] = 'referral <strong>' . ($referral !== '' ? escapeHtml($referral) : 'cleared') . '</strong>';
+    }
+    logAudit("Client", "Bulk Edit", "$session_name edited $count client(s) - " . escapeSql(html_entity_decode(strip_tags(implode(', ', $parts)), ENT_QUOTES)));
+
+    bulkEditFlash($count, 'client', 'clients', $parts);
+    undoOfferChanges($undo, "Put back on <strong>{n}</strong> client{s}", 'module_client');
 
     redirect();
 

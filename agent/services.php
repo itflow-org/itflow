@@ -208,7 +208,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/service/service_bulk_edit.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-edit me-2"></i>Importance, Category, Review
+                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
                                     </a>
                                     <button class="dropdown-item confirm-link" type="submit" form="bulkActions" name="bulk_review_services"
                                         data-confirm-text="Each one is marked reviewed today, and its next review set from its schedule.">

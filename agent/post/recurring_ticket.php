@@ -356,126 +356,104 @@ if (isset($_POST['bulk_delete_recurring_tickets'])) {
 
 }
 
-if (isset($_POST['bulk_assign_recurring_ticket'])) {
+if (isset($_POST['bulk_edit_recurring_tickets'])) {
 
     validateCSRFToken();
 
-    $assign_to = ticketAgentId($_POST['assign_to'] ?? 0);
-    if (intval($_POST['assign_to'] ?? 0) && !$assign_to) {
+    // Each field only when one was picked - "No change" leaves it as it is (functions/bulk_edit.php)
+    $set_agent = bulkEditPicked('assign_to');
+    $assign_to = $set_agent ? ticketAgentId($_POST['assign_to']) : 0;
+    if ($set_agent && intval($_POST['assign_to']) && !$assign_to) {
         flashAlert('Pick an active agent.', 'error');
         redirect();
     }
+    $set_priority = bulkEditPicked('priority');
+    $priority = $set_priority ? (string) $_POST['priority'] : '';
+    if ($set_priority && !in_array($priority, TICKET_PRIORITIES, true)) {
+        flashAlert('Pick a priority.', 'error');
+        redirect();
+    }
+    $set_category = bulkEditPicked('category');
+    $category_id = $set_category ? ticketCategoryId($_POST['category']) : 0;
+    $set_billable = bulkEditPicked('billable');
+    if ($set_billable) {
+        enforceUserPermission('module_sales', 2);
+    }
+    $billable = $set_billable && intval($_POST['billable']) ? 1 : 0;
+    $set_next_run = trim((string) ($_POST['next_run_date'] ?? '')) !== '';
+    $next_run = $set_next_run ? recurringTicketDate($_POST['next_run_date']) : '';
+    if ($set_next_run && (!$next_run || $next_run < date('Y-m-d'))) {
+        flashAlert('Pick when they run next - today or later.', 'error');
+        redirect();
+    }
+    if (!$set_agent && !$set_priority && !$set_category && !$set_billable && !$set_next_run) {
+        flashAlert('Nothing picked to change.', 'warning');
+        redirect();
+    }
+
     $agent_name = $assign_to ? (string) getFieldById('users', $assign_to, 'user_name') : 'No one';
+    $category_name = $category_id ? (string) getFieldById('categories', $category_id, 'category_name') : 'Not categorized';
+    $billable_wording = $billable ? 'Billable' : 'Not billable';
 
     $count = 0;
     $subjects = [];
     foreach (recurringTicketsForBulk(2) as $recurring_ticket_id => $row) {
-        mysqli_query($mysqli, "UPDATE recurring_tickets SET recurring_ticket_assigned_to = $assign_to WHERE recurring_ticket_id = $recurring_ticket_id");
-        logAudit("Recurring Ticket", "Edit", "$session_name assigned recurring ticket " . escapeSql($row['recurring_ticket_subject']) . " to " . escapeSql($agent_name), intval($row['recurring_ticket_client_id']), $recurring_ticket_id);
-        triggerCustomAction('recurring_ticket_update', $recurring_ticket_id);
-        if (intval($row['recurring_ticket_assigned_to']) !== $assign_to) {
-            $subjects[] = $row['recurring_ticket_subject'];
+        $subject = escapeSql($row['recurring_ticket_subject']);
+        $client_id = intval($row['recurring_ticket_client_id']);
+        $sets = [];
+        $what = [];
+        if ($set_agent) {
+            $sets[] = "recurring_ticket_assigned_to = $assign_to";
+            logAudit("Recurring Ticket", "Edit", "$session_name assigned recurring ticket $subject to " . escapeSql($agent_name), $client_id, $recurring_ticket_id);
+            if (intval($row['recurring_ticket_assigned_to']) !== $assign_to) {
+                $subjects[] = $row['recurring_ticket_subject'];
+            }
         }
+        if ($set_priority) {
+            $sets[] = "recurring_ticket_priority = '$priority'";
+            logAudit("Recurring Ticket", "Edit", "$session_name changed the priority of recurring ticket $subject from " . escapeSql($row['recurring_ticket_priority']) . " to $priority", $client_id, $recurring_ticket_id);
+        }
+        if ($set_category) {
+            $sets[] = "recurring_ticket_category = $category_id";
+            logAudit("Recurring Ticket", "Edit", "$session_name set the category of recurring ticket $subject to " . escapeSql($category_name), $client_id, $recurring_ticket_id);
+        }
+        if ($set_billable) {
+            $sets[] = "recurring_ticket_billable = $billable";
+            logAudit("Recurring Ticket", "Edit", "$session_name marked recurring ticket $subject $billable_wording", $client_id, $recurring_ticket_id);
+        }
+        if ($set_next_run) {
+            // A run moved by hand is the new anchor for the day of the month - and a weekday rule follows it
+            $sets[] = "recurring_ticket_next_run = '$next_run', recurring_ticket_start_date = '$next_run'";
+            if (byDayReady()) {
+                $sets[] = "recurring_ticket_by_day = " . recurringTicketByDaySql($row['recurring_ticket_frequency'], $next_run, null, $row['recurring_ticket_by_day'] ?? '');
+            }
+            logAudit("Recurring Ticket", "Edit", "$session_name moved the next run of recurring ticket $subject from " . escapeSql($row['recurring_ticket_next_run']) . " to $next_run", $client_id, $recurring_ticket_id);
+        }
+        mysqli_query($mysqli, "UPDATE recurring_tickets SET " . implode(', ', $sets) . " WHERE recurring_ticket_id = $recurring_ticket_id");
+        triggerCustomAction('recurring_ticket_update', $recurring_ticket_id);
         $count++;
     }
 
     recurringTicketNotifyAgent($assign_to, $subjects);
 
-    flashAlert("Assigned <strong>$count</strong> recurring ticket" . ($count === 1 ? '' : 's') . " to <strong>" . escapeHtml($agent_name) . "</strong>");
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_recurring_ticket_priority'])) {
-
-    validateCSRFToken();
-
-    if (!in_array($_POST['bulk_priority'] ?? '', TICKET_PRIORITIES, true)) {
-        flashAlert('Pick a priority.', 'error');
-        redirect();
+    $parts = [];
+    if ($set_agent) {
+        $parts[] = $assign_to ? 'assigned to <strong>' . escapeHtml($agent_name) . '</strong>' : '<strong>unassigned</strong>';
     }
-    $priority = $_POST['bulk_priority'];
-
-    $count = 0;
-    foreach (recurringTicketsForBulk(2) as $recurring_ticket_id => $row) {
-        mysqli_query($mysqli, "UPDATE recurring_tickets SET recurring_ticket_priority = '$priority' WHERE recurring_ticket_id = $recurring_ticket_id");
-        logAudit("Recurring Ticket", "Edit", "$session_name changed the priority of recurring ticket " . escapeSql($row['recurring_ticket_subject']) . " from " . escapeSql($row['recurring_ticket_priority']) . " to $priority", intval($row['recurring_ticket_client_id']), $recurring_ticket_id);
-        triggerCustomAction('recurring_ticket_update', $recurring_ticket_id);
-        $count++;
+    if ($set_priority) {
+        $parts[] = "priority <strong>$priority</strong>";
+    }
+    if ($set_category) {
+        $parts[] = 'category <strong>' . escapeHtml($category_name) . '</strong>';
+    }
+    if ($set_billable) {
+        $parts[] = "<strong>" . strtolower($billable_wording) . "</strong>";
+    }
+    if ($set_next_run) {
+        $parts[] = 'next run <strong>' . escapeHtml(date('M j, Y', strtotime($next_run))) . '</strong>';
     }
 
-    flashAlert("Priority set to <strong>$priority</strong> on <strong>$count</strong> recurring ticket" . ($count === 1 ? '' : 's'));
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_recurring_ticket_category'])) {
-
-    validateCSRFToken();
-
-    $category_id = ticketCategoryId($_POST['bulk_category'] ?? 0);
-    $category_name = $category_id ? (string) getFieldById('categories', $category_id, 'category_name') : 'Not categorized';
-
-    $count = 0;
-    foreach (recurringTicketsForBulk(2) as $recurring_ticket_id => $row) {
-        mysqli_query($mysqli, "UPDATE recurring_tickets SET recurring_ticket_category = $category_id WHERE recurring_ticket_id = $recurring_ticket_id");
-        logAudit("Recurring Ticket", "Edit", "$session_name set the category of recurring ticket " . escapeSql($row['recurring_ticket_subject']) . " to " . escapeSql($category_name), intval($row['recurring_ticket_client_id']), $recurring_ticket_id);
-        triggerCustomAction('recurring_ticket_update', $recurring_ticket_id);
-        $count++;
-    }
-
-    flashAlert("Category set to <strong>" . escapeHtml($category_name) . "</strong> on <strong>$count</strong> recurring ticket" . ($count === 1 ? '' : 's'));
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_recurring_ticket_billable'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_sales', 2);
-
-    $billable = intval($_POST['billable'] ?? 0) ? 1 : 0;
-    $billable_wording = $billable ? 'Billable' : 'Not billable';
-
-    $count = 0;
-    foreach (recurringTicketsForBulk(2) as $recurring_ticket_id => $row) {
-        mysqli_query($mysqli, "UPDATE recurring_tickets SET recurring_ticket_billable = $billable WHERE recurring_ticket_id = $recurring_ticket_id");
-        logAudit("Recurring Ticket", "Edit", "$session_name marked recurring ticket " . escapeSql($row['recurring_ticket_subject']) . " $billable_wording", intval($row['recurring_ticket_client_id']), $recurring_ticket_id);
-        triggerCustomAction('recurring_ticket_update', $recurring_ticket_id);
-        $count++;
-    }
-
-    flashAlert("<strong>$count</strong> recurring ticket" . ($count === 1 ? '' : 's') . " marked <strong>$billable_wording</strong>");
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_recurring_ticket_next_run_date'])) {
-
-    validateCSRFToken();
-
-    $next_run = recurringTicketDate($_POST['next_run_date'] ?? '');
-    if (!$next_run || $next_run < date('Y-m-d')) {
-        flashAlert('Pick when they run next - today or later.', 'error');
-        redirect();
-    }
-
-    $count = 0;
-    foreach (recurringTicketsForBulk(2) as $recurring_ticket_id => $row) {
-        // A run moved by hand is the new anchor for the day of the month - and a weekday rule follows it
-        $by_day_sql = byDayReady() ? ", recurring_ticket_by_day = " . recurringTicketByDaySql($row['recurring_ticket_frequency'], $next_run, null, $row['recurring_ticket_by_day'] ?? '') : '';
-        mysqli_query($mysqli, "UPDATE recurring_tickets SET recurring_ticket_next_run = '$next_run', recurring_ticket_start_date = '$next_run' $by_day_sql WHERE recurring_ticket_id = $recurring_ticket_id");
-        logAudit("Recurring Ticket", "Edit", "$session_name moved the next run of recurring ticket " . escapeSql($row['recurring_ticket_subject']) . " from " . escapeSql($row['recurring_ticket_next_run']) . " to $next_run", intval($row['recurring_ticket_client_id']), $recurring_ticket_id);
-        triggerCustomAction('recurring_ticket_update', $recurring_ticket_id);
-        $count++;
-    }
-
-    flashAlert("Next run set to <strong>" . escapeHtml(date('M j, Y', strtotime($next_run))) . "</strong> on <strong>$count</strong> recurring ticket" . ($count === 1 ? '' : 's'));
+    bulkEditFlash($count, 'recurring ticket', 'recurring tickets', $parts);
 
     redirect();
 

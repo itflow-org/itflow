@@ -358,9 +358,6 @@ $preview = []; // the grid's previewer payload
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="xl" data-modal-url="modals/document/document_add.php?client_id=<?= $client_id ?>&folder_id=<?= $folder_id ?>">
                             <i class="fas fa-fw fa-file-alt me-2"></i>New Document
                         </a>
-                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/document/document_add_from_template.php?client_id=<?= $client_id ?>&folder_id=<?= $folder_id ?>">
-                            <i class="fas fa-fw fa-puzzle-piece me-2"></i>Document from Template
-                        </a>
                         <div class="dropdown-divider"></div>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/folder/folder_add.php?client_id=<?= $client_id ?>&current_folder_id=<?= $folder_id ?>">
                             <i class="fas fa-fw fa-folder-plus me-2"></i>New Folder
@@ -397,7 +394,7 @@ $preview = []; // the grid's previewer payload
             <span class="small text-warning-emphasis fw-semibold"><i class="fas fa-fw fa-clipboard-check me-1"></i><?= count($missing_templates) === 1 ? 'A document it should have' : 'Documents it should have' ?>:</span>
             <?php foreach ($missing_templates as $missing_id => $missing_name) { ?>
                 <?php if ($can_edit) { ?>
-                    <button type="button" class="btn btn-sm btn-light border py-0 ajax-modal" data-modal-size="lg" data-modal-url="modals/document/document_add_from_template.php?client_id=<?= $client_id ?>&document_template_id=<?= $missing_id ?>" title="Make it from the template" data-missing-template-id="<?= $missing_id ?>">
+                    <button type="button" class="btn btn-sm btn-light border py-0 ajax-modal" data-modal-size="xl" data-modal-url="modals/document/document_add.php?client_id=<?= $client_id ?>&document_template_id=<?= $missing_id ?>" title="Make it from the template" data-missing-template-id="<?= $missing_id ?>">
                         <i class="fas fa-plus me-1 text-secondary"></i><?= escapeHtml($missing_name) ?>
                     </button>
                 <?php } else { ?>

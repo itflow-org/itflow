@@ -871,14 +871,8 @@ if (mysqli_num_rows($sql) == 0) {
                                             <i class="fas fa-fw fa-layer-group me-2"></i>Bulk Action (<span id="selectedCount">0</span>)
                                         </button>
                                         <div class="dropdown-menu dropdown-menu-end">
-                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/asset/asset_interface_bulk_edit_network.php?client_id=<?= $client_id ?>" data-bulk="true">
-                                                <i class="fas fa-fw fa-network-wired me-2"></i>Network
-                                            </a>
-                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/asset/asset_interface_bulk_edit_vlans.php" data-bulk="true">
-                                                <i class="fas fa-fw fa-layer-group me-2"></i>VLANs
-                                            </a>
-                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/asset/asset_interface_bulk_edit_type.php?client_id=<?= $client_id ?>" data-bulk="true">
-                                                <i class="fas fa-fw fa-plug me-2"></i>Type
+                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/asset/asset_interface_bulk_edit.php?client_id=<?= $client_id ?>" data-bulk="true">
+                                                <i class="fas fa-fw fa-edit me-2"></i>Edit
                                             </a>
                                             <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_edit_asset_interface_ip_dhcp">
                                                 <i class="fas fa-fw fa-random me-2"></i>Set to DHCP

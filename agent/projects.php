@@ -222,11 +222,8 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                                     <i class="fas fa-fw fa-layer-group me-2"></i>Bulk Action (<span id="selectedCount">0</span>)
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/project/project_bulk_manager.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-user-tie me-2"></i>Set Manager
-                                    </a>
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/project/project_bulk_due.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-calendar-day me-2"></i>Set Due Date
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/project/project_bulk_edit.php" data-bulk="true">
+                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
                                     </a>
                                     <div class="dropdown-divider"></div>
                                     <button class="dropdown-item confirm-link" type="submit" form="bulkActions" name="bulk_complete_projects"

@@ -248,7 +248,7 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
                                         <i class="fas fa-fw fa-sync-alt me-2"></i>Look Up Now
                                     </button>
                                     <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#domainBulkVendorModal">
-                                        <i class="fas fa-fw fa-building me-2"></i>Set Registrar or Host
+                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
                                     </a>
                                 <?php } ?>
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="domain" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
@@ -454,12 +454,12 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
 </div>
 
 <?php if ($can_edit && !$archived) { ?>
-<!-- Bulk: who registers or hosts the domains picked -->
+<!-- Bulk Edit: who registers or hosts the domains picked -->
 <div class="modal fade" id="domainBulkVendorModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header bg-dark">
-                <h5 class="modal-title"><i class="fas fa-fw fa-building me-2"></i>Set Registrar or Host</h5>
+                <h5 class="modal-title"><i class="fas fa-fw fa-edit me-2"></i>Edit Domains</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -471,16 +471,19 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
                     <?php } ?>
                 </div>
                 <label class="form-label">Vendor</label>
-                <select class="form-select select2" form="bulkActions" name="vendor_id">
-                    <option value="0">- Nobody -</option>
-                    <?php foreach ($bulk_vendor_options as $vendor) { ?>
-                        <option value="<?= intval($vendor['vendor_id']) ?>"<?= selectOptionVendor($vendor['vendor_name'], intval($vendor['vendor_client_id']) === 0 ? 'Ours' : $vendor['vendor_description']) ?>><?= escapeHtml($vendor['vendor_name']) ?></option>
-                    <?php } ?>
-                </select>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-fw fa-building"></i></span>
+                    <select class="form-select select2" form="bulkActions" name="vendor_id">
+                        <option value="0">- Nobody -</option>
+                        <?php foreach ($bulk_vendor_options as $vendor) { ?>
+                            <option value="<?= intval($vendor['vendor_id']) ?>"<?= selectOptionVendor($vendor['vendor_name'], intval($vendor['vendor_client_id']) === 0 ? 'Ours' : $vendor['vendor_description']) ?>><?= escapeHtml($vendor['vendor_name']) ?></option>
+                        <?php } ?>
+                    </select>
+                </div>
                 <div class="form-text"><?= $client_url ? "The client's vendors, and ours." : 'Across clients only our own vendors can be set - open a client to use theirs.' ?></div>
             </div>
             <div class="modal-footer">
-                <button type="submit" form="bulkActions" name="bulk_set_domain_vendor" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Set It</button>
+                <button type="submit" form="bulkActions" name="bulk_set_domain_vendor" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Save</button>
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
             </div>
         </div>

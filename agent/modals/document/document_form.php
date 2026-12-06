@@ -65,7 +65,10 @@
     <?php } ?>
 </div>
 
-<?php require dirname(__DIR__, 3) . '/includes/document_editors.php'; ?>
+<!-- What it says - New Document hides it while a template is picked, which brings its own (document_add.php) -->
+<div data-doc-write>
+    <?php require dirname(__DIR__, 3) . '/includes/document_editors.php'; ?>
+</div>
 
 <?php if ($document_form_mode === 'edit') { ?>
     <div class="form-text"><i class="fas fa-history me-1"></i>Saving keeps what it says now in the document's history, so it can be put back.</div>

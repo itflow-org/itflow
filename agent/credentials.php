@@ -76,7 +76,6 @@ $rotate_days = CREDENTIAL_ROTATE_DAYS;
 $shows = [
     '' => ['label' => 'All', 'where' => ''],
     'starred' => ['label' => 'Starred', 'icon' => 'fa-star', 'where' => 'c.credential_favorite = 1'],
-    'otp' => ['label' => 'With 2FA', 'icon' => 'fa-clock', 'where' => "c.credential_otp_secret <> ''"],
     'nootp' => ['label' => 'No 2FA', 'icon' => 'fa-unlock', 'where' => "(c.credential_otp_secret IS NULL OR c.credential_otp_secret = '')"],
     'due' => ['label' => "Not changed in $rotate_days days", 'icon' => 'fa-history', 'where' => "(c.credential_password_changed_at IS NULL OR c.credential_password_changed_at < NOW() - INTERVAL $rotate_days DAY)"],
     'reused' => ['label' => 'Reused password', 'icon' => 'fa-clone', 'where' => $reused_where, 'title' => 'No two of these logins share a password.'],

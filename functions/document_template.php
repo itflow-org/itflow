@@ -26,9 +26,9 @@
  * it came from after the fact, so one written by hand counts too.
  *
  * Shared by admin/document_templates.php, admin/document_template.php,
- * admin/modals/document_template/*, admin/post/document_template.php and the
- * New document from a template window and its handler on the agent side
- * (agent/modals/document/document_add_from_template.php, agent/post/document.php).
+ * admin/modals/document_template/*, admin/post/document_template.php and New
+ * Document started from a template, and its handler, on the agent side
+ * (agent/modals/document/document_add.php, agent/post/document.php).
  */
 
 /** Where a template's images are kept, from the app's root - its folder under uploads/document_templates/. */

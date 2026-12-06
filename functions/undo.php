@@ -24,6 +24,7 @@
  *   ['ticket_project', ticket id, before, after]            the same
  *   ['asset_status', asset id, before, after]               with the asset's history line
  *   ['also', step]                                          a step that goes with the others, not counted
+ *   ['row', [step, ...]]                                    the steps of one row, counted once - put back if any of them is
  */
 
 const UNDO_SECONDS = 600;
@@ -127,6 +128,29 @@ function undoOfferChanges(array $snapshot, string $done, string $module, int $le
     $steps = undoChangedSteps($snapshot);
     if ($as !== '') {
         $steps = undoStepsAs($as, $steps);
+    }
+    return undoOffer($done, $steps, $module, $level, $plural);
+}
+
+/*
+ * undoOfferChanges() for a bulk Edit window that changed several things at once
+ * (functions/bulk_edit.php): $parts is [snapshot, as] pairs, as '' for a plain
+ * 'set'. Each row counts once in {n}, however many of its things are put back.
+ */
+function undoOfferChangesOf(array $parts, string $done, string $module, int $level = 2, string $plural = 's'): string {
+    $rows = [];
+    foreach ($parts as [$snapshot, $as]) {
+        $steps = undoChangedSteps($snapshot);
+        if ($as !== '') {
+            $steps = undoStepsAs($as, $steps);
+        }
+        foreach ($steps as $step) {
+            $rows[$as !== '' ? $step[1] : $step[3]][] = $step;
+        }
+    }
+    $steps = [];
+    foreach ($rows as $row_steps) {
+        $steps[] = count($row_steps) === 1 ? $row_steps[0] : ['row', $row_steps];
     }
     return undoOffer($done, $steps, $module, $level, $plural);
 }
@@ -345,6 +369,13 @@ function undoStep(array $step) {
         case 'also':
             undoStep($step[1]);
             return null;
+
+        case 'row':
+            $any = false;
+            foreach ($step[1] as $part) {
+                $any = undoStep($part) || $any;
+            }
+            return $any;
 
         case 'rows':
             [, $table, $rows] = $step;

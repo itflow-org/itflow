@@ -218,22 +218,8 @@ $filter_url = function ($changes) {
                                         <i class="fas fa-fw fa-play me-2"></i>Resume
                                     </button>
                                     <div class="dropdown-divider"></div>
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/recurring_ticket/recurring_ticket_bulk_agent_edit.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-user-check me-2"></i>Assign
-                                    </a>
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/recurring_ticket/recurring_ticket_bulk_priority_edit.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-thermometer-half me-2"></i>Set Priority
-                                    </a>
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/recurring_ticket/recurring_ticket_bulk_category_edit.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-tag me-2"></i>Set Category
-                                    </a>
-                                    <?php if ($config_module_enable_accounting && lookupUserPermission('module_sales') >= 2) { ?>
-                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/recurring_ticket/recurring_ticket_bulk_billable_edit.php" data-bulk="true">
-                                            <i class="fas fa-fw fa-dollar-sign me-2"></i>Set Billing
-                                        </a>
-                                    <?php } ?>
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/recurring_ticket/recurring_ticket_bulk_next_run_edit.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-calendar-day me-2"></i>Set Next Run
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/recurring_ticket/recurring_ticket_bulk_edit.php" data-bulk="true">
+                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
                                     </a>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>

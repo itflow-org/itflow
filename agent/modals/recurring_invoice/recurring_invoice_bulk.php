@@ -2,9 +2,10 @@
 
 /*
  * Do one thing to recurring invoices - the ones ticked on the list, or one
- * from its own Pause button: ?action=pause (until a day, or until resumed),
- * next_date or frequency, with recurring_invoice_ids[]. Posts
- * bulk_recurring_invoices (agent/post/billing.php).
+ * from its own Pause button: ?action=pause (until a day, or until resumed)
+ * or edit (the next date and how often they're billed, each left as it is
+ * unless picked - functions/bulk_edit.php), with recurring_invoice_ids[].
+ * Posts bulk_recurring_invoices (agent/post/billing.php).
  */
 
 require_once '../../../includes/modal_header.php';
@@ -12,7 +13,7 @@ require_once '../../../includes/modal_header.php';
 enforceUserPermission('module_sales', 2);
 
 $action = (string) ($_GET['action'] ?? '');
-if (!in_array($action, ['pause', 'next_date', 'frequency'], true)) {
+if (!in_array($action, ['pause', 'edit'], true)) {
     exit(json_encode(['error' => 'Pick what to do with them.']));
 }
 
@@ -29,8 +30,8 @@ if (!$rows) {
 }
 $one = count($rows) === 1 ? reset($rows) : null;
 $what = $one ? escapeHtml(billingNumber('recurring', $one)) . ' &middot; ' . escapeHtml($one['client_name']) : count($rows) . ' recurring invoices';
-$title = ['pause' => 'Pause', 'next_date' => 'Next Date', 'frequency' => 'Billed'][$action];
-$icon = ['pause' => 'fa-pause', 'next_date' => 'fa-calendar-alt', 'frequency' => 'fa-sync-alt'][$action];
+$title = ['pause' => 'Pause', 'edit' => 'Edit'][$action];
+$icon = ['pause' => 'fa-pause', 'edit' => 'fa-edit'][$action];
 $pause_ends = recurringPauseReady();
 
 ob_start();
@@ -61,24 +62,28 @@ ob_start();
                     Leave it empty to pause until resumed.
                 </div>
             <?php } ?>
-        <?php } elseif ($action === 'next_date') { ?>
-            <label class="form-label">Next date <strong class="text-danger">*</strong></label>
-            <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-calendar"></i></span>
-                <input type="date" class="form-control" name="next_date" max="2999-12-31" required value="<?= $one ? escapeHtml($one['recurring_invoice_next_date']) : '' ?>">
-            </div>
-            <div class="form-text">The day the next invoice is made. The runs after it follow on from it, on the same day of the month.</div>
         <?php } else { ?>
-            <label class="form-label">Billed <strong class="text-danger">*</strong></label>
-            <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-sync-alt"></i></span>
-                <select class="form-select select2" name="frequency" required>
-                    <?php foreach (recurringInvoiceFrequencies() as $frequency => $label) { ?>
-                        <option value="<?= $frequency ?>" <?= $one && $one['recurring_invoice_frequency'] === $frequency ? 'selected' : '' ?>><?= $label ?></option>
-                    <?php } ?>
-                </select>
+            <div class="mb-3">
+                <label class="form-label">Next date</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-fw fa-calendar"></i></span>
+                    <input type="date" class="form-control" name="next_date" max="2999-12-31">
+                </div>
+                <div class="form-text">The day the next invoice is made - left empty, each keeps its own. The runs after it follow on from it, on the same day of the month.</div>
             </div>
-            <div class="form-text">The next dates stay as they are, and so do the lines - a monthly one made yearly bills the same amount once a year, so change its lines to match.</div>
+            <div class="mb-0">
+                <label class="form-label">Billed</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-fw fa-sync-alt"></i></span>
+                    <select class="form-select select2" name="frequency">
+                        <?= bulkEditNoChangeOption() ?>
+                        <?php foreach (recurringInvoiceFrequencies() as $frequency => $label) { ?>
+                            <option value="<?= $frequency ?>"><?= $label ?></option>
+                        <?php } ?>
+                    </select>
+                </div>
+                <div class="form-text">The next dates stay as they are, and so do the lines - a monthly one made yearly bills the same amount once a year, so change its lines to match.</div>
+            </div>
         <?php } ?>
 
         <?php if (!$one) { ?>

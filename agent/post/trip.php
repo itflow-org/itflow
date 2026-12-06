@@ -89,62 +89,87 @@ if (isset($_POST['bulk_edit_trips'])) {
 
     enforceUserPermission('module_financial', 2);
 
-    $field = (string) ($_POST['field'] ?? '');
-    $value = intval($_POST['value'] ?? 0);
-    $set = '';
-    $label = '';
-    $skip = '';
-    if ($field === 'driver') {
-        $drivers = tripDrivers();
-        if (isset($drivers[$value])) {
-            $set = "trip_user_id = $value";
-            $label = 'the driver to ' . $drivers[$value]['user_name'];
-            $skip = 'trip_expense_id = 0';
-        }
-    } elseif ($field === 'client') {
-        $skip = 'trip_invoice_id = 0';
-        if (!$value) {
-            $set = 'trip_client_id = 0, trip_location_id = 0, trip_ticket_id = 0, trip_billable = 0';
-            $label = 'no client';
-        } elseif (mysqli_num_rows(mysqli_query($mysqli, "SELECT client_id FROM clients WHERE client_id = $value " . clientScopeSql('client_id')))) {
-            // The site and ticket first - the client after, as MySQL sets them in order
-            $set = "trip_location_id = IF(trip_client_id = $value, trip_location_id, 0), trip_ticket_id = IF(trip_client_id = $value, trip_ticket_id, 0), trip_client_id = $value";
-            $label = 'the client to ' . getFieldById('clients', $value, 'client_name');
-        }
-    } elseif ($field === 'vehicle') {
-        $set = 'trip_own_vehicle = ' . ($value ? 1 : 0);
-        $label = $value ? 'their own vehicle' : 'a company vehicle';
-        $skip = 'trip_expense_id = 0';
-    } elseif ($field === 'billable') {
-        $set = 'trip_billable = ' . ($value ? 'IF(trip_client_id > 0, 1, 0)' : 0);
-        $label = $value ? 'billable' : 'not billable';
-        $skip = 'trip_invoice_id = 0';
-    }
     $trip_ids = array_unique(array_filter(array_map('intval', (array) ($_POST['trip_ids'] ?? []))));
-    if ($set === '' || !$trip_ids) {
-        flashAlert($trip_ids ? 'Pick what to set them to' : 'Tick the trips to change first', 'error');
+    if (!$trip_ids) {
+        flashAlert('Tick the trips to change first', 'error');
         redirect();
     }
 
-    $count = 0;
-    $kept = 0;
-    foreach ($trip_ids as $trip_id) {
-        $row = tripRow($trip_id);
-        if (!$row) {
+    // What each field picked sets, checked for them all first - one left on "No change"
+    // stays as it is (functions/bulk_edit.php). The client before billable, which needs one.
+    $plans = [];
+    foreach (['driver', 'vehicle', 'client', 'billable'] as $field) {
+        if (!bulkEditPicked($field)) {
             continue;
         }
-        mysqli_query($mysqli, "UPDATE trips SET $set WHERE trip_id = $trip_id" . ($skip !== '' ? " AND $skip" : ''));
-        if ($skip !== '' && !mysqli_affected_rows($mysqli) && !mysqli_num_rows(mysqli_query($mysqli, "SELECT trip_id FROM trips WHERE trip_id = $trip_id AND $skip"))) {
-            $kept++;
-            continue;
+        $value = intval($_POST[$field]);
+        $set = '';
+        $label = '';
+        $skip = '';
+        if ($field === 'driver') {
+            $drivers = tripDrivers();
+            if (isset($drivers[$value])) {
+                $set = "trip_user_id = $value";
+                $label = 'the driver to ' . $drivers[$value]['user_name'];
+                $skip = 'trip_expense_id = 0';
+            }
+        } elseif ($field === 'client') {
+            $skip = 'trip_invoice_id = 0';
+            if (!$value) {
+                $set = 'trip_client_id = 0, trip_location_id = 0, trip_ticket_id = 0, trip_billable = 0';
+                $label = 'no client';
+            } elseif (mysqli_num_rows(mysqli_query($mysqli, "SELECT client_id FROM clients WHERE client_id = $value " . clientScopeSql('client_id')))) {
+                // The site and ticket first - the client after, as MySQL sets them in order
+                $set = "trip_location_id = IF(trip_client_id = $value, trip_location_id, 0), trip_ticket_id = IF(trip_client_id = $value, trip_ticket_id, 0), trip_client_id = $value";
+                $label = 'the client to ' . getFieldById('clients', $value, 'client_name');
+            }
+        } elseif ($field === 'vehicle') {
+            $set = 'trip_own_vehicle = ' . ($value ? 1 : 0);
+            $label = $value ? 'their own vehicle' : 'a company vehicle';
+            $skip = 'trip_expense_id = 0';
+        } elseif ($field === 'billable') {
+            $set = 'trip_billable = ' . ($value ? 'IF(trip_client_id > 0, 1, 0)' : 0);
+            $label = $value ? 'billable' : 'not billable';
+            $skip = 'trip_invoice_id = 0';
         }
-        logAudit("Trip", "Edit", "$session_name set " . escapeSql($label) . " on the trip " . escapeSql(tripLabel($row)), intval($row['trip_client_id']), $trip_id);
-        $count++;
+        if ($set === '') {
+            flashAlert('That ' . $field . ' can no longer be picked', 'error');
+            redirect();
+        }
+        $plans[$field] = [$set, $label, $skip];
     }
-    logAudit("Trip", "Bulk Edit", "$session_name set " . escapeSql($label) . " on $count trip" . ($count === 1 ? '' : 's'));
+    if (!$plans) {
+        flashAlert('Nothing picked to change.', 'warning');
+        redirect();
+    }
 
-    flashAlert("Set " . escapeHtml($label) . " on <strong>$count</strong> trip" . ($count === 1 ? '' : 's')
-        . ($kept ? " - $kept " . ($kept === 1 ? 'was' : 'were') . ' left as ' . ($kept === 1 ? 'it was' : 'they were') . ', ' . ($skip === 'trip_expense_id = 0' ? 'paid back for already' : 'billed already') : ''), $kept ? 'warning' : 'success');
+    // Each field in turn, with its own rules - and a line of the message for each
+    $lines = [];
+    $warning = false;
+    foreach ($plans as $field => [$set, $label, $skip]) {
+        $count = 0;
+        $kept = 0;
+        foreach ($trip_ids as $trip_id) {
+            $row = tripRow($trip_id);
+            if (!$row) {
+                continue;
+            }
+            mysqli_query($mysqli, "UPDATE trips SET $set WHERE trip_id = $trip_id" . ($skip !== '' ? " AND $skip" : ''));
+            if ($skip !== '' && !mysqli_affected_rows($mysqli) && !mysqli_num_rows(mysqli_query($mysqli, "SELECT trip_id FROM trips WHERE trip_id = $trip_id AND $skip"))) {
+                $kept++;
+                continue;
+            }
+            logAudit("Trip", "Edit", "$session_name set " . escapeSql($label) . " on the trip " . escapeSql(tripLabel($row)), intval($row['trip_client_id']), $trip_id);
+            $count++;
+        }
+        logAudit("Trip", "Bulk Edit", "$session_name set " . escapeSql($label) . " on $count trip" . ($count === 1 ? '' : 's'));
+
+        $lines[] = "Set " . escapeHtml($label) . " on <strong>$count</strong> trip" . ($count === 1 ? '' : 's')
+            . ($kept ? " - $kept " . ($kept === 1 ? 'was' : 'were') . ' left as ' . ($kept === 1 ? 'it was' : 'they were') . ', ' . ($skip === 'trip_expense_id = 0' ? 'paid back for already' : 'billed already') : '');
+        $warning = $warning || $kept;
+    }
+
+    flashAlert(implode('<br>', $lines), $warning ? 'warning' : 'success');
 
     redirect();
 

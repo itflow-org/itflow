@@ -412,34 +412,17 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                     <i class="far fa-fw fa-star me-2"></i>Unfavorite
                                 </button>
                                 <div class="dropdown-divider"></div>
-                                <?php if ($client_url) { ?>
                                 <a class="dropdown-item ajax-modal" href="#"
-                                    data-modal-url="modals/asset/asset_bulk_assign_contact.php?<?= $client_url ?>"
+                                    data-modal-url="modals/asset/asset_bulk_edit.php?<?= $client_url ?>"
                                     data-bulk="true">
-                                    <i class="fas fa-fw fa-user me-2"></i>Assign Contact
+                                    <i class="fas fa-fw fa-edit me-2"></i>Edit
                                 </a>
-                                <a class="dropdown-item ajax-modal" href="#"
-                                    data-modal-url="modals/asset/asset_bulk_assign_location.php?<?= $client_url ?>"
-                                    data-bulk="true">
-                                    <i class="fas fa-fw fa-map-marker-alt me-2"></i>Assign Location
-                                </a>
-                                <?php } ?>
                                 <?php if ($rmm_set_up) { ?>
                                 <button class="dropdown-item" title="The ones with nobody assigned get the contact signed in to them in <?= escapeHtml($rmm_short) ?>"
                                     type="submit" form="bulkActions" name="bulk_rmm_assign_contacts">
                                     <i class="fas fa-fw fa-user-check me-2"></i>Assign Signed-in Users
                                 </button>
                                 <?php } ?>
-                                <a class="dropdown-item ajax-modal" href="#"
-                                    data-modal-url="modals/asset/asset_bulk_assign_physical_location.php"
-                                    data-bulk="true">
-                                    <i class="fas fa-fw fa-door-closed me-2"></i>Set Physical Location
-                                </a>
-                                <a class="dropdown-item ajax-modal" href="#"
-                                    data-modal-url="modals/asset/asset_bulk_edit_status.php"
-                                    data-bulk="true">
-                                    <i class="fas fa-fw fa-info-circle me-2"></i>Set Status
-                                </a>
                                 <?php if (warrantyAnyReady()) { // Their empty warranty and purchase dates from Dell, HP and Lenovo (functions/warranty.php) ?>
                                 <a class="dropdown-item ajax-modal" href="#"
                                     data-modal-url="modals/asset/asset_bulk_warranty.php"

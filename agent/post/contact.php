@@ -350,186 +350,99 @@ if (isset($_GET['delete_contact_note'])) {
 
 }
 
-if (isset($_POST['bulk_assign_contact_location'])) {
+if (isset($_POST['bulk_edit_contacts'])) {
 
     validateCSRFToken();
 
     enforceUserPermission('module_client', 2);
 
-    $location_id = intval($_POST['bulk_location_id']);
-
-    // Get Location name for logging and Notification
-    $sql = mysqli_query($mysqli,"SELECT location_name, location_client_id FROM locations WHERE location_id = $location_id");
-    $row = mysqli_fetch_assoc($sql);
-    if (!$row) {
-        flashAlert('Pick a location to move them to.', 'error');
+    // Each field only when one was picked - "No change" leaves it as it is (functions/bulk_edit.php)
+    $location = null;
+    if (bulkEditPicked('location_id')) {
+        $location = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT location_id, location_name, location_client_id FROM locations WHERE location_id = " . intval($_POST['location_id'])));
+        if (!$location || !hasClientAccess($location['location_client_id'])) {
+            flashAlert('That location no longer exists.', 'error');
+            redirect();
+        }
+    }
+    $phone = bulkEditText('phone', 200);
+    if ($phone !== null) {
+        $phone = preg_replace("/[^0-9]/", '', $phone);
+    }
+    $department = bulkEditText('department', 200);
+    $roles = [];
+    foreach (['important', 'billing', 'technical'] as $role) {
+        if (bulkEditPicked($role)) {
+            $roles["contact_$role"] = intval($_POST[$role]) ? 1 : 0;
+        }
+    }
+    if (!$location && $phone === null && $department === null && !$roles) {
+        flashAlert('Nothing picked to change.', 'warning');
         redirect();
     }
-    $location_name = escapeSql($row['location_name']);
-    $client_id = intval($row['location_client_id']);
 
-    enforceClientAccess();
+    $columns = array_merge(array_keys(array_filter(['contact_location_id' => $location, 'contact_phone' => $phone !== null, 'contact_department' => $department !== null])), array_keys($roles));
+    $undo = undoSnapshot('contacts', 'contact_id', $_POST['contact_ids'] ?? [], $columns, 'contact_client_id'); // for Undo on the message
 
-    // Assign Location to Selected Contacts
-    $undo = undoSnapshot('contacts', 'contact_id', $_POST['contact_ids'] ?? [], ['contact_location_id'], 'contact_client_id'); // for Undo on the message
-    if (isset($_POST['contact_ids'])) {
+    $count = 0;
+    $other_client = 0;
+    foreach (array_unique(array_map('intval', (array) ($_POST['contact_ids'] ?? []))) as $contact_id) {
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_name, contact_client_id FROM contacts WHERE contact_id = $contact_id"));
+        if (!$row || !hasClientAccess($row['contact_client_id'])) {
+            continue;
+        }
+        $contact_name = escapeSql($row['contact_name']);
+        $client_id = intval($row['contact_client_id']);
 
-        // Only the contacts of the location's client are moved
-        $contact_count = 0;
-
-        foreach($_POST['contact_ids'] as $contact_id) {
-            $contact_id = intval($contact_id);
-
-            // Get Contact Details for Logging
-            $sql = mysqli_query($mysqli,"SELECT contact_name, contact_client_id FROM contacts WHERE contact_id = $contact_id");
-            $row = mysqli_fetch_assoc($sql);
-            if (!$row || intval($row['contact_client_id']) !== $client_id) {
-                continue;
-            }
-            $contact_name = escapeSql($row['contact_name']);
-            $contact_count++;
-
-            mysqli_query($mysqli,"UPDATE contacts SET contact_location_id = $location_id WHERE contact_id = $contact_id");
-
-            logAudit("Contact", "Edit", "$session_name assigned $contact_name to location $location_name", $client_id, $contact_id);
-
-        } // End Assign Location Loop
-
-        logAudit("Contact", "Bulk Edit", "$session_name assigned $contact_count contacts to location $location_name", $client_id);
-
-        flashAlert("<strong>$contact_count</strong> contact" . ($contact_count === 1 ? '' : 's') . " assigned to location <strong>" . stripslashes($location_name) . "</strong>");
-        undoOfferChanges($undo, "Location put back on <strong>{n}</strong> contact{s}", 'module_client');
-    }
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_contact_phone'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_client', 2);
-
-    $phone = preg_replace("/[^0-9]/", '', $_POST['bulk_phone']);
-
-    // Assign Location to Selected Contacts
-    $undo = undoSnapshot('contacts', 'contact_id', $_POST['contact_ids'] ?? [], ['contact_phone'], 'contact_client_id'); // for Undo on the message
-    if (isset($_POST['contact_ids'])) {
-
-        // Get Selected Contacts Count
-        $contact_count = count($_POST['contact_ids']);
-
-        foreach($_POST['contact_ids'] as $contact_id) {
-            $contact_id = intval($contact_id);
-
-            // Get Contact Details for Logging
-            $sql = mysqli_query($mysqli,"SELECT contact_name, contact_client_id FROM contacts WHERE contact_id = $contact_id");
-            $row = mysqli_fetch_assoc($sql);
-            $contact_name = escapeSql($row['contact_name']);
-            $client_id = intval($row['contact_client_id']);
-
-            enforceClientAccess();
-
-            mysqli_query($mysqli,"UPDATE contacts SET contact_phone = '$phone' WHERE contact_id = $contact_id");
-
-            logAudit("Contact", "Edit", "$session_name set Phone Number to $phone for $contact_name", $client_id, $contact_id);
-
-        } // End Assign Location Loop
-
-        logAudit("Contact", "Bulk Edit", "$session_name set the Phone Number $phone for $contact_count contacts", $client_id);
-
-        flashAlert("Phone number set to <strong>" . formatPhoneNumber($phone) . "</strong> on <strong>$contact_count</strong> contact" . ($contact_count === 1 ? '' : 's'));
-        undoOfferChanges($undo, "Phone number put back on <strong>{n}</strong> contact{s}", 'module_client');
-    }
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_contact_department'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_client', 2);
-
-    $department = escapeSql($_POST['bulk_department']);
-
-    // Assign Location to Selected Contacts
-    $undo = undoSnapshot('contacts', 'contact_id', $_POST['contact_ids'] ?? [], ['contact_department'], 'contact_client_id'); // for Undo on the message
-    if (isset($_POST['contact_ids'])) {
-
-        // Get Selected Contacts Count
-        $contact_count = count($_POST['contact_ids']);
-
-        foreach($_POST['contact_ids'] as $contact_id) {
-            $contact_id = intval($contact_id);
-
-            // Get Contact Details for Logging
-            $sql = mysqli_query($mysqli,"SELECT contact_name, contact_client_id FROM contacts WHERE contact_id = $contact_id");
-            $row = mysqli_fetch_assoc($sql);
-            $contact_name = escapeSql($row['contact_name']);
-            $client_id = intval($row['contact_client_id']);
-
-            enforceClientAccess();
-
-            mysqli_query($mysqli,"UPDATE contacts SET contact_department = '$department' WHERE contact_id = $contact_id");
-
-            logAudit("Contact", "Edit", "$session_name set Department to $department for $contact_name", $client_id, $contact_id);
-
-        } // End Assign Location Loop
-
-        logAudit("Contact", "Bulk Edit", "$session_name set the department $department for $contact_count contacts", $client_id);
-
-        flashAlert("Department set to <strong>" . stripslashes($department) . "</strong> on <strong>$contact_count</strong> contact" . ($contact_count === 1 ? '' : 's'));
-        undoOfferChanges($undo, "Department put back on <strong>{n}</strong> contact{s}", 'module_client');
-    }
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_contact_role'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_client', 2);
-
-    $contact_important = intval($_POST['bulk_contact_important']);
-    $contact_billing = intval($_POST['bulk_contact_billing']);
-    $contact_technical = intval($_POST['bulk_contact_technical']);
-
-    // Assign Location to Selected Contacts
-    $undo = undoSnapshot('contacts', 'contact_id', $_POST['contact_ids'] ?? [], ['contact_important', 'contact_billing', 'contact_technical'], 'contact_client_id'); // for Undo on the message
-    if (isset($_POST['contact_ids'])) {
-
-        // Get Selected Contacts Count
-        $contact_count = count($_POST['contact_ids']);
-
-        foreach($_POST['contact_ids'] as $contact_id) {
-            $contact_id = intval($contact_id);
-
-            // Get Contact Details for Logging
-            $sql = mysqli_query($mysqli,"SELECT contact_name, contact_client_id FROM contacts WHERE contact_id = $contact_id");
-            $row = mysqli_fetch_assoc($sql);
-            $contact_name = escapeSql($row['contact_name']);
-            $client_id = intval($row['contact_client_id']);
-
-            enforceClientAccess();
-
-            mysqli_query($mysqli,"UPDATE contacts SET contact_important = $contact_important, contact_billing = $contact_billing, contact_technical = $contact_technical WHERE contact_id = $contact_id");
-
+        $sets = [];
+        // A location is the client's - only that client's contacts move to it
+        if ($location && intval($location['location_client_id']) === $client_id) {
+            $sets[] = "contact_location_id = " . intval($location['location_id']);
+            logAudit("Contact", "Edit", "$session_name assigned $contact_name to location " . escapeSql($location['location_name']), $client_id, $contact_id);
+        } elseif ($location) {
+            $other_client++;
+        }
+        if ($phone !== null) {
+            $sets[] = "contact_phone = '$phone'";
+            logAudit("Contact", "Edit", "$session_name set Phone Number to " . ($phone !== '' ? $phone : 'none') . " for $contact_name", $client_id, $contact_id);
+        }
+        if ($department !== null) {
+            $sets[] = "contact_department = '" . escapeSql($department) . "'";
+            logAudit("Contact", "Edit", "$session_name set Department to " . escapeSql($department !== '' ? $department : 'none') . " for $contact_name", $client_id, $contact_id);
+        }
+        foreach ($roles as $column => $on) {
+            $sets[] = "$column = $on";
+        }
+        if ($roles) {
             logAudit("Contact", "Edit", "$session_name updated the contact role for $contact_name", $client_id, $contact_id);
-
+        }
+        if (!$sets) {
+            continue;
+        }
+        mysqli_query($mysqli, "UPDATE contacts SET " . implode(', ', $sets) . " WHERE contact_id = $contact_id");
+        if ($roles) {
             triggerCustomAction('contact_update', $contact_id);
-
-        } // End Assign Location Loop
-
-        logAudit("Contact", "Bulk Edit", "$session_name edited the contact role for $contact_count contacts", $client_id);
-
-        flashAlert("Roles set on <strong>$contact_count</strong> contact" . ($contact_count === 1 ? '' : 's'));
-        undoOfferChanges($undo, "Roles put back on <strong>{n}</strong> contact{s}", 'module_client');
+        }
+        $count++;
     }
+
+    $parts = [];
+    if ($location) {
+        $parts[] = 'location <strong>' . escapeHtml($location['location_name']) . '</strong>';
+    }
+    if ($phone !== null) {
+        $parts[] = 'phone number <strong>' . ($phone !== '' ? escapeHtml(formatPhoneNumber($phone)) : 'cleared') . '</strong>';
+    }
+    if ($department !== null) {
+        $parts[] = 'department <strong>' . ($department !== '' ? escapeHtml($department) : 'cleared') . '</strong>';
+    }
+    foreach ($roles as $column => $on) {
+        $parts[] = ($on ? '' : 'not ') . '<strong>' . str_replace('contact_', '', $column) . '</strong>';
+    }
+    logAudit("Contact", "Bulk Edit", "$session_name edited $count contact(s) - " . escapeSql(html_entity_decode(strip_tags(implode(', ', $parts)), ENT_QUOTES)));
+
+    bulkEditFlash($count, 'contact', 'contacts', $parts, $other_client ? ["<strong>$other_client</strong> of another client kept " . ($other_client === 1 ? 'its' : 'their') . ' location'] : []);
+    undoOfferChanges($undo, "Put back on <strong>{n}</strong> contact{s}", 'module_client');
 
     redirect();
 

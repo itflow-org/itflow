@@ -1,10 +1,10 @@
 <?php
 
 /*
- * Set one thing on the ticked expenses - ?field= category, account, client,
- * method or billable (bill them on to their clients, with a markup, or
- * not). Posts bulk_edit_expenses with field, value (and markup) and
- * expense_ids[].
+ * Bulk - the category, account, payment method, client and billable (bill
+ * them on to their clients, with a markup, or not) of the ticked expenses.
+ * Each field left on "No change" stays as it is (functions/bulk_edit.php).
+ * Posts bulk_edit_expenses with the fields picked and expense_ids[].
  */
 
 require_once '../../../includes/modal_header.php';
@@ -13,22 +13,6 @@ enforceUserPermission('module_financial', 2);
 
 $expense_ids = array_values(array_unique(array_filter(array_map('intval', (array) ($_GET['expense_ids'] ?? [])))));
 $count = count($expense_ids);
-$field = (string) ($_GET['field'] ?? '');
-
-$fields = [
-    'category' => ['label' => 'Category', 'icon' => 'fa-list'],
-    'account' => ['label' => 'Account', 'icon' => 'fa-piggy-bank'],
-    'client' => ['label' => 'Client', 'icon' => 'fa-user'],
-    'method' => ['label' => 'Payment Method', 'icon' => 'fa-credit-card'],
-    'billable' => ['label' => 'Billable', 'icon' => 'fa-file-invoice-dollar'],
-];
-if (!moduleOn('bookkeeping')) {
-    unset($fields['account']); // Bookkeeping off (Admin > Settings > Modules)
-}
-if (!isset($fields[$field])) {
-    echo json_encode(['error' => 'Pick what to set from the Bulk Action menu.']);
-    exit;
-}
 if (!$count) {
     echo json_encode(['error' => 'Tick the expenses to change first.']);
     exit;
@@ -38,58 +22,86 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw <?= $fields[$field]['icon'] ?> me-2"></i>Set <?= $fields[$field]['label'] ?> <span class="fw-normal text-white-50 ms-1"><?= $count ?> expense<?= $count === 1 ? '' : 's' ?></span></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-edit me-2"></i>Edit <strong><?= $count ?></strong> expense<?= $count === 1 ? '' : 's' ?></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
 <form action="post.php" method="post" autocomplete="off">
     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-    <input type="hidden" name="field" value="<?= $field ?>">
     <?php foreach ($expense_ids as $expense_id) { ?>
         <input type="hidden" name="expense_ids[]" value="<?= $expense_id ?>">
     <?php } ?>
     <div class="modal-body">
-        <label class="form-label"><?= $fields[$field]['label'] ?><?= in_array($field, ['category', 'account'], true) ? ' <strong class="text-danger">*</strong>' : '' ?></label>
-        <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw <?= $fields[$field]['icon'] ?>"></i></span>
-            <?php if ($field === 'category') { ?>
-                <select class="form-select select2" name="value" required>
-                    <option value="">- Select a category -</option>
+
+        <div class="mb-3">
+            <label class="form-label">Category</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
+                <select class="form-select select2" name="category">
+                    <?= bulkEditNoChangeOption() ?>
                     <?= categoryOptionsHtml('Expense') ?>
                 </select>
                 <?= categoryAddButtonHtml('Expense') ?>
-            <?php } elseif ($field === 'account') { ?>
-                <select class="form-select select2" name="value" required>
-                    <option value="">- Select an account -</option>
-                    <?php foreach (paymentAccounts() as $account_id => $account) { ?>
-                        <option value="<?= $account_id ?>" data-icon="fas fa-piggy-bank" data-description="<?= escapeHtml(billingMoney($account['balance'], $account['account_currency_code'])) ?>"><?= escapeHtml($account['account_name']) ?></option>
+            </div>
+        </div>
+
+        <?php if (moduleOn('bookkeeping')) { // Bookkeeping off (Admin > Settings > Modules) - no accounts ?>
+            <div class="mb-3">
+                <label class="form-label">Account</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-fw fa-piggy-bank"></i></span>
+                    <select class="form-select select2" name="account">
+                        <?= bulkEditNoChangeOption() ?>
+                        <?php foreach (paymentAccounts() as $account_id => $account) { ?>
+                            <option value="<?= $account_id ?>" data-icon="fas fa-piggy-bank" data-description="<?= escapeHtml(billingMoney($account['balance'], $account['account_currency_code'])) ?>"><?= escapeHtml($account['account_name']) ?></option>
+                        <?php } ?>
+                    </select>
+                </div>
+            </div>
+        <?php } ?>
+
+        <div class="mb-3">
+            <label class="form-label">Payment Method</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-fw fa-credit-card"></i></span>
+                <select class="form-select select2" name="method">
+                    <?= bulkEditNoChangeOption() ?>
+                    <option value="<?= BULK_EDIT_NONE ?>" data-icon="fas fa-times">- None -</option>
+                    <?php foreach (paymentMethods('out') as $method) { ?>
+                        <option value="<?= escapeHtml($method) ?>"><?= escapeHtml($method) ?></option>
                     <?php } ?>
                 </select>
-            <?php } elseif ($field === 'client') { ?>
-                <select class="form-select select2" name="value">
-                    <option value="0">- Not for a client -</option>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Client</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
+                <select class="form-select select2" name="client">
+                    <?= bulkEditNoChangeOption() ?>
+                    <option value="0" data-icon="fas fa-times">- Not for a client -</option>
                     <?php
                     $sql = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients WHERE client_archived_at IS NULL" . clientNotLeadSql() . clientScopeSql('clients.client_id') . " ORDER BY client_name ASC");
                     while ($row = mysqli_fetch_assoc($sql)) { ?>
                         <option value="<?= intval($row['client_id']) ?>"<?= selectOptionClient($row['client_id'], $row['client_name'], $row['client_abbreviation'] ?? '') ?>><?= escapeHtml($row['client_name']) ?></option>
                     <?php } ?>
                 </select>
-            <?php } elseif ($field === 'billable') { ?>
-                <select class="form-select select2" name="value" data-bulk-billable>
+            </div>
+            <div class="form-text">Expenses on an invoice already keep their client.</div>
+        </div>
+
+        <div class="mb-0">
+            <label class="form-label">Billable</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-fw fa-file-invoice-dollar"></i></span>
+                <select class="form-select select2" name="billable" data-bulk-billable>
+                    <?= bulkEditNoChangeOption() ?>
                     <option value="yes">Bill them on to their clients</option>
                     <option value="no">Our cost - not billed on</option>
                 </select>
-            <?php } else { ?>
-                <select class="form-select select2" name="value">
-                    <option value="">- None -</option>
-                    <?php foreach (paymentMethods('out') as $method) { ?>
-                        <option value="<?= escapeHtml($method) ?>"><?= escapeHtml($method) ?></option>
-                    <?php } ?>
-                </select>
-            <?php } ?>
-        </div>
-        <?php if ($field === 'billable') { ?>
-            <div class="mt-3" data-bulk-markup>
+            </div>
+            <div class="mt-3" data-bulk-markup hidden>
                 <label class="form-label">Markup</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-percent"></i></span>
@@ -110,10 +122,11 @@ ob_start();
                     });
                 })();
             </script>
-        <?php } ?>
+        </div>
+
     </div>
     <div class="modal-footer">
-        <button type="submit" name="bulk_edit_expenses" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Set on <?= $count ?></button>
+        <button type="submit" name="bulk_edit_expenses" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Save</button>
         <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
     </div>
 </form>
