@@ -10,7 +10,7 @@ require_once '../../../includes/modal_header.php';
 
 $client_id = intval($_GET['client_id'] ?? 0);
 if (!agentBannersReady()) {
-    permissionRefuse('Banners come with the 3.7.2 database update - an admin can run it in Admin > Update.');
+    permissionRefuse('Banners come with the 3.7.2 database update - an admin can run it in Admin > Maintenance > Update.');
 }
 if ($client_id) {
     enforceUserPermission('module_client', 2);

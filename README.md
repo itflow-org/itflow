@@ -152,7 +152,7 @@ To install by hand, on a server you already run, or with a control panel, see th
 
 ### Updating
 
-Go to **Admin > Update** and click **Queue Update** - cron picks it up within a minute. Or run the updater from the command line, as the user that owns ITFlow's files:
+Go to **Admin > Maintenance > Update** and click **Queue Update** - cron picks it up within a minute. Or run the updater from the command line, as the user that owns ITFlow's files:
 
 ```bash
 sudo -u www-data php scripts/update_cli.php

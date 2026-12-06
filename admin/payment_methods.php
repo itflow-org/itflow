@@ -64,6 +64,12 @@ usort($rows, function ($a, $b) use ($key, $order) {
 $num_rows = [count($rows)];
 $rows = array_slice($rows, $record_from, $record_to);
 
+// The defaults this page shows a badge for - Find a setting goes to the badge, or to the line under the views for one it doesn't
+$defaults_shown = [];
+foreach ($rows as $row) {
+    $defaults_shown = array_merge($defaults_shown, paymentMethodDefaultFor($row['payment_method_name'], $defaults));
+}
+
 $missing = $show === '' && $search === '' ? paymentMethodsNotSetUp() : [];
 
 $pill_url = function ($view) {
@@ -122,6 +128,14 @@ $csrf = $_SESSION['csrf_token'];
                 <a class="nav-link <?= $show === (string) $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key)) ?>" title="<?= escapeHtml($view['title']) ?>"><i class="fas fa-fw <?= $view['icon'] ?> me-1"></i><?= escapeHtml($view['label']) ?> <span class="badge rounded-pill ms-1"><?= intval($view_counts[$view_key]) ?></span></a>
             <?php } ?>
         </nav>
+        <?php foreach (['in' => 'payments', 'out' => 'expenses'] as $way => $label) {
+            if (in_array($way, $defaults_shown, true)) {
+                continue;
+            } ?>
+            <div class="small text-body-secondary mt-2" data-setting="<?= $way === 'in' ? 'config_default_payment_method' : 'config_default_expense_payment_method' ?>">
+                <i class="far fa-fw fa-star me-1"></i><?php if ($defaults[$way] !== '') { ?>The default for <?= $label ?> is <strong><?= escapeHtml($defaults[$way]) ?></strong> - not in the list as it's shown.<?php } else { ?>No method is the default for <?= $label ?>, so a new one starts with none picked. To pick one, use <strong>Make the default for <?= $label ?></strong> in its menu.<?php } ?>
+            </div>
+        <?php } ?>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

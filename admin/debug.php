@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Update > Debug - how ITFlow and the server under it are doing
+ * Admin > Maintenance > Update > Debug - how ITFlow and the server under it are doing
  * (functions/system_health.php). What needs putting right comes first, each
  * with what to do and where; then the figures at a glance, every check by
  * section, the database (its size, biggest tables and how its structure

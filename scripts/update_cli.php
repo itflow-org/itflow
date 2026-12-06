@@ -215,7 +215,7 @@ if (!empty($database_updates_collations['changed'])) {
     echo "Gave " . (count($database_updates_collations['changed']) === 1 ? '1 table' : count($database_updates_collations['changed']) . ' tables') . " the collation db.sql has: " . implode(', ', $database_updates_collations['changed']) . "\n";
 }
 foreach ($database_updates_collations['failed'] ?? [] as $collation_table => $collation_why) {
-    echo "Warning: the table $collation_table doesn't have the collation db.sql has and could not be given it ($collation_why) - Admin > Update > Debug lists it.\n";
+    echo "Warning: the table $collation_table doesn't have the collation db.sql has and could not be given it ($collation_why) - Admin > Maintenance > Update > Debug lists it.\n";
 }
 
 if ($database_updates_error) {

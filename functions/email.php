@@ -715,7 +715,7 @@ function emailFit($text, $length = 255) {
 function emailTestSend($to, $mailbox) {
     $box = ['ticket' => emailFrom('ticket'), 'invoice' => billingEmailFrom('invoice')][$mailbox] ?? emailFrom();
     $which = ['system' => 'the system mailbox', 'ticket' => 'the ticket mailbox', 'invoice' => 'the billing mailbox'][$mailbox] ?? 'the system mailbox';
-    return emailQueue([['email' => trim((string) $to), 'greet' => '', 'footnote' => 'You get this because someone sent a test from Admin > Mail in ITFlow.']], 'Test email from ITFlow', [
+    return emailQueue([['email' => trim((string) $to), 'greet' => '', 'footnote' => 'You get this because someone sent a test from Admin > Settings > Mail in ITFlow.']], 'Test email from ITFlow', [
         'kind' => 'Test', 'tone' => 'success', 'preview' => "A test from $which",
         'title' => 'Mail is working',
         'intro' => ["This is a test email from ITFlow, sent from $which. If you are reading this, it worked."],

@@ -102,7 +102,7 @@ function devModeConfigSet(bool $on, string $mail_to): string
         }
     }
     if ($added !== '') {
-        $text = rtrim($text) . "\n\n// Development mode - for a test copy: email goes to the test inbox, and nothing reaches clients or other systems (Admin > Backup)\n" . $added;
+        $text = rtrim($text) . "\n\n// Development mode - for a test copy: email goes to the test inbox, and nothing reaches clients or other systems (Admin > Maintenance > Backup)\n" . $added;
     }
     if (@file_put_contents($file, $text, LOCK_EX) === false) {
         return 'config.php couldn\'t be written.';

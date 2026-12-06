@@ -14,7 +14,7 @@ if (isset($_POST['edit_purchase_order_settings'])) {
     validateCSRFToken();
 
     if (!poReady()) {
-        flashAlert('Run the database update first - Admin > Update.', 'error');
+        flashAlert('Run the database update first - Admin > Maintenance > Update.', 'error');
         redirect();
     }
 

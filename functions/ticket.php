@@ -1433,7 +1433,7 @@ function ticketMailNewTicketAddress($ticket_id, $how) {
     }
     $client = !empty($row['client_name']) ? $row['client_name'] : 'Guest';
     $subject = ($config_app_name ?: 'ITFlow') . ($how === 'scheduled' ? ' - New Recurring Ticket - ' : ' - New Ticket - ') . "$client: " . $row['ticket_subject'];
-    return ticketMailAgents([['email' => $address, 'greet' => '', 'footnote' => 'You get this at the new-ticket address in Admin > Ticket.']],
+    return ticketMailAgents([['email' => $address, 'greet' => '', 'footnote' => 'You get this at the new-ticket address in Admin > Settings > Tickets.']],
         $subject, ticketAgentEmailContent($row, 'new', ['how' => $how]));
 }
 
@@ -1463,7 +1463,7 @@ function ticketMailUnassignedReplied(array $row, $how, $reply, $by) {
     if (filter_var($address, FILTER_VALIDATE_EMAIL) && !emailReadMailbox($address)) {
         $email = ticketAgentEmailContent($row, 'replied', ['how' => $how, 'message' => (string) $reply, 'by' => (string) $by]);
         $email['intro'][] = 'Nobody is assigned it.';
-        return ticketMailAgents([['email' => $address, 'greet' => '', 'footnote' => "You get this at the new-ticket address in Admin > Ticket, as nobody is assigned $reference."]],
+        return ticketMailAgents([['email' => $address, 'greet' => '', 'footnote' => "You get this at the new-ticket address in Admin > Settings > Tickets, as nobody is assigned $reference."]],
             ($config_app_name ?: 'ITFlow') . " - Ticket updated - [$reference] " . $row['ticket_subject'], $email);
     }
     $by = trim((string) $by) !== '' ? trim((string) $by) : 'The client';

@@ -50,7 +50,7 @@ if ($config_enable_cron == 0) {
 
 // Check setting enabled
 if ($config_ticket_email_parse == 0) {
-    cronJobStop("Email Parser: Feature is not enabled - check Settings > Ticketing > Email-to-ticket parsing. See https://docs.itflow.org/ticket_email_parse  -- Quitting..");
+    cronJobStop("Email to ticket is off - Admin > Settings > Tickets");
 }
 
 // Development mode doesn't read the ticket mailbox - it would take production's email (functions/dev_mode.php)
