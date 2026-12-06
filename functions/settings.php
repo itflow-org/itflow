@@ -18,20 +18,11 @@
  * and logs it - "Next number 4021 -> 4100" - and says so.
  */
 
-/* The groups the pages are shown in, in order. */
-function settingsGroups() {
-    return [
-        'company' => 'Your company',
-        'work' => 'Work',
-        'email' => 'Email',
-        'access' => 'Sign-in and access',
-        'system' => 'System',
-    ];
-}
-
 /*
- * Every settings page - its group, title, icon, address, what it is for, and
- * the module it belongs to (hidden from the menu while that is off). One with
+ * Every settings page, in the order the menu and the overview show them - its
+ * title, icon, address, what it is for, and the module it belongs to (hidden
+ * from the menu while that is off). The pages had groups, each a heading on
+ * the overview (settingsGroups()), until 26.12.6. One with
  * 'under' is a tab of that admin menu entry (adminNavGroups()) instead - or,
  * for 'update', a card on Maintenance > Update, and for 'maintenance' or
  * 'management' a page under that menu heading - not in the Settings menu or
@@ -46,47 +37,47 @@ function settingsGroups() {
  */
 function settingsPages() {
     return [
-        'company' => ['group' => 'company', 'title' => 'Company Details', 'icon' => 'fa-briefcase', 'url' => 'settings_company.php',
+        'company' => ['title' => 'Company Details', 'icon' => 'fa-briefcase', 'url' => 'settings_company.php',
             'about' => 'Your company as it shows on invoices, quotes and emails - its name, address, contact details and logo - its color and tab icon, and its language, currency and timezone.'],
-        'ticket' => ['group' => 'work', 'title' => 'Tickets', 'icon' => 'fa-life-ring', 'url' => 'settings_ticket.php', 'module' => 'ticketing', 'tabs' => 'tickets',
+        'ticket' => ['title' => 'Tickets', 'icon' => 'fa-life-ring', 'url' => 'settings_ticket.php', 'module' => 'ticketing', 'tabs' => 'tickets',
             'about' => 'How tickets and projects are numbered, and how tickets are made from email, worked, billed and closed.'],
-        'ticket_status' => ['group' => 'work', 'title' => 'Ticket Statuses', 'icon' => 'fa-info-circle', 'url' => 'ticket_statuses.php', 'module' => 'ticketing', 'tabs' => 'tickets',
+        'ticket_status' => ['title' => 'Ticket Statuses', 'icon' => 'fa-info-circle', 'url' => 'ticket_statuses.php', 'module' => 'ticketing', 'tabs' => 'tickets',
             'about' => 'The statuses a ticket moves through - your own beside the five built in - and whether each stops the SLA clock.'],
-        'sla' => ['group' => 'work', 'title' => 'SLAs', 'icon' => 'fa-stopwatch', 'url' => 'sla.php', 'module' => 'ticketing', 'tabs' => 'tickets',
+        'sla' => ['title' => 'SLAs', 'icon' => 'fa-stopwatch', 'url' => 'sla.php', 'module' => 'ticketing', 'tabs' => 'tickets',
             'about' => 'Response and resolution targets by priority, the business hours and closure days their clocks run in, and who is warned.'],
-        'email_rule' => ['group' => 'work', 'title' => 'Email Rules', 'icon' => 'fa-route', 'url' => 'email_rules.php', 'module' => 'ticketing', 'tabs' => 'tickets',
+        'email_rule' => ['title' => 'Email Rules', 'icon' => 'fa-route', 'url' => 'email_rules.php', 'module' => 'ticketing', 'tabs' => 'tickets',
             'about' => 'Where an address\'s or a domain\'s email goes - a client, a category, a priority or a template - or set aside, with no ticket.'],
-        'invoice' => ['group' => 'work', 'title' => 'Invoices and Billing', 'icon' => 'fa-file-invoice-dollar', 'url' => 'settings_invoice.php', 'module' => 'accounting', 'tabs' => 'billing',
+        'invoice' => ['title' => 'Invoices and Billing', 'icon' => 'fa-file-invoice-dollar', 'url' => 'settings_invoice.php', 'module' => 'accounting', 'tabs' => 'billing',
             'about' => 'Invoice numbering, the rates and terms a client is billed on without a contract, late fees, who hears of a payment or a quote answered, reminders and statements, how time, expenses and trips are billed, and the accounts payments and expenses start in.'],
-        'quote' => ['group' => 'work', 'title' => 'Quotes', 'icon' => 'fa-comment-dollar', 'url' => 'settings_quote.php', 'module' => 'accounting', 'tabs' => 'billing',
+        'quote' => ['title' => 'Quotes', 'icon' => 'fa-comment-dollar', 'url' => 'settings_quote.php', 'module' => 'accounting', 'tabs' => 'billing',
             'about' => 'How quotes are numbered, what goes at the foot of them, and how a line is priced from its cost.'],
-        'purchase_order' => ['group' => 'work', 'title' => 'Purchase Orders', 'icon' => 'fa-file-signature', 'url' => 'settings_purchase_order.php', 'module' => 'purchasing', 'tabs' => 'billing',
+        'purchase_order' => ['title' => 'Purchase Orders', 'icon' => 'fa-file-signature', 'url' => 'settings_purchase_order.php', 'module' => 'purchasing', 'tabs' => 'billing',
             'about' => 'How purchase orders are numbered, and whether one needs approving before it is ordered.'],
-        'tax' => ['group' => 'work', 'title' => 'Taxes', 'icon' => 'fa-balance-scale', 'url' => 'tax_rates.php', 'module' => 'accounting', 'tabs' => 'billing',
+        'tax' => ['title' => 'Taxes', 'icon' => 'fa-balance-scale', 'url' => 'tax_rates.php', 'module' => 'accounting', 'tabs' => 'billing',
             'about' => 'Sales tax, VAT or GST rates, the one new lines get, and whether time, trips and expenses are taxed and discounts come off first.'],
-        'payment_method' => ['group' => 'work', 'title' => 'Payment Methods', 'icon' => 'fa-hand-holding-usd', 'url' => 'payment_methods.php', 'module' => 'accounting', 'tabs' => 'billing',
+        'payment_method' => ['title' => 'Payment Methods', 'icon' => 'fa-hand-holding-usd', 'url' => 'payment_methods.php', 'module' => 'accounting', 'tabs' => 'billing',
             'about' => 'The ways you are paid and pay, and the one a payment and an expense start with.'],
-        'mail' => ['group' => 'email', 'title' => 'Mail', 'icon' => 'fa-envelope', 'url' => 'settings_mail.php',
-            'about' => 'The mailboxes ITFlow sends from and reads tickets from, the names emails come from, and tests.'],
-        'security' => ['group' => 'access', 'title' => 'Security', 'icon' => 'fa-shield-alt', 'url' => 'settings_security.php',
+        'mail' => ['title' => 'Mail', 'icon' => 'fa-envelope', 'url' => 'settings_mail.php',
+            'about' => 'The mailbox ITFlow sends from, with the addresses and names emails come from, the one it reads tickets from, a test of each, and a preview of every email.'],
+        'security' => ['title' => 'Security', 'icon' => 'fa-shield-alt', 'url' => 'settings_security.php',
             'about' => 'The sign-in page, two-step sign-in for agents and client contacts, passkeys, failed sign-ins and shared links.'],
-        'module' => ['group' => 'system', 'title' => 'Modules', 'icon' => 'fa-cube', 'url' => 'settings_module.php',
+        'module' => ['title' => 'Modules', 'icon' => 'fa-cube', 'url' => 'settings_module.php',
             'about' => 'The parts of ITFlow in use - IT documentation, ticketing, invoicing, the calendar, the Knowledge Base and its public help center, and the client portal and signing up to it.'],
-        'text' => ['group' => 'system', 'title' => 'Text Messaging', 'icon' => 'fa-sms', 'url' => 'text_messaging.php', 'under' => 'integrations',
+        'text' => ['title' => 'Text Messaging', 'icon' => 'fa-sms', 'url' => 'text_messaging.php', 'under' => 'integrations',
             'about' => 'The texting service ITFlow texts through, and what it texts clients by itself.'],
-        'logs' => ['group' => 'system', 'title' => 'Log Settings', 'icon' => 'fa-scroll', 'url' => 'settings_logs.php', 'under' => 'logs',
+        'logs' => ['title' => 'Log Settings', 'icon' => 'fa-scroll', 'url' => 'settings_logs.php', 'under' => 'logs',
             'about' => 'How long the audit log is kept, and sending log entries on to a syslog server or SIEM.'],
-        'warranty' => ['group' => 'system', 'title' => 'Warranty Lookup', 'icon' => 'fa-shield-alt', 'url' => 'settings_warranty.php', 'under' => 'integrations', 'module' => 'itdoc',
+        'warranty' => ['title' => 'Warranty Lookup', 'icon' => 'fa-shield-alt', 'url' => 'settings_warranty.php', 'under' => 'integrations', 'module' => 'itdoc',
             'about' => 'An asset\'s warranty and purchase dates filled in from its serial number - asked of Dell, HP and Lenovo.'],
-        'telemetry' => ['group' => 'system', 'title' => 'Nightly Report', 'icon' => 'fa-satellite-dish', 'url' => 'update.php', 'under' => 'update',
+        'telemetry' => ['title' => 'Nightly Report', 'icon' => 'fa-satellite-dish', 'url' => 'update.php', 'under' => 'update',
             'about' => 'Whether ITFlow tells the ITFlow project, each night, how it is being used.'],
-        'users' => ['group' => 'access', 'title' => 'Users', 'icon' => 'fa-users', 'url' => 'users.php', 'under' => 'users',
+        'users' => ['title' => 'Users', 'icon' => 'fa-users', 'url' => 'users.php', 'under' => 'users',
             'about' => 'Who signs in to ITFlow, their roles, and what an hour of their time costs.'],
-        'cron' => ['group' => 'system', 'title' => 'Cron', 'icon' => 'fa-clock', 'url' => 'cron.php', 'under' => 'maintenance',
+        'cron' => ['title' => 'Cron', 'icon' => 'fa-clock', 'url' => 'cron.php', 'under' => 'maintenance',
             'about' => 'The jobs ITFlow runs by itself, when, whether they are running, and who is emailed when one fails.'],
-        'backup' => ['group' => 'system', 'title' => 'Backup', 'icon' => 'fa-cloud-upload-alt', 'url' => 'backup.php', 'under' => 'maintenance',
+        'backup' => ['title' => 'Backup', 'icon' => 'fa-cloud-upload-alt', 'url' => 'backup.php', 'under' => 'maintenance',
             'about' => 'Backups made each night or by hand, what they hold and how many are kept.'],
-        'managed' => ['group' => 'system', 'title' => 'Managed Instances', 'icon' => 'fa-network-wired', 'url' => 'managed_instances.php', 'under' => 'management', 'when' => 'managerEnabled',
+        'managed' => ['title' => 'Managed Instances', 'icon' => 'fa-network-wired', 'url' => 'managed_instances.php', 'under' => 'management', 'when' => 'managerEnabled',
             'about' => 'The ITFlow installs this one looks after, and which of their problems open tickets here.'],
     ];
 }
@@ -590,6 +581,8 @@ function settingsFields() {
         // Company details
         'company_name' => ['page' => 'company', 'section' => 'Your company', 'label' => 'Company name', 'words' => 'business organisation organization'],
         'company_tax_id' => ['page' => 'company', 'section' => 'Your company', 'label' => 'Tax ID', 'words' => 'vat ein abn gst tax number show on invoice'],
+        'config_internal_client_id' => ['page' => 'company', 'section' => 'Your company', 'label' => 'Your own client record', 'kind' => 'client',
+            'words' => 'internal client own company msp internal tickets'],
         'company_address' => ['page' => 'company', 'section' => 'Address', 'label' => 'Street address', 'words' => 'address street'],
         'company_city' => ['page' => 'company', 'section' => 'Address', 'label' => 'City', 'words' => 'town'],
         'company_state' => ['page' => 'company', 'section' => 'Address', 'label' => 'State / province', 'words' => 'state province county region'],
@@ -600,14 +593,12 @@ function settingsFields() {
         'company_email' => ['page' => 'company', 'section' => 'Contact', 'label' => 'Email', 'words' => 'email address contact'],
         'company_website' => ['page' => 'company', 'section' => 'Contact', 'label' => 'Website', 'words' => 'web site url domain'],
         'offices' => ['page' => 'company', 'section' => 'Offices', 'label' => 'Offices', 'words' => 'office branch location site other offices second office where agents work'],
-        'company_logo' => ['page' => 'company', 'section' => 'Logo', 'label' => 'Logo', 'kind' => 'file', 'words' => 'logo image picture branding invoice'],
-        'config_internal_client_id' => ['page' => 'company', 'section' => 'Your own client record', 'label' => 'Your company\'s client record', 'kind' => 'client',
-            'words' => 'internal client own company msp internal tickets'],
+        'company_logo' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Logo', 'kind' => 'file', 'words' => 'logo image picture branding invoice'],
 
         // Company details - branding, and language, currency and timezone (Theme and Localization until 26.12)
-        'config_theme' => ['page' => 'company', 'section' => 'Branding', 'label' => 'Theme color', 'kind' => 'select', 'options' => 'themes',
+        'config_theme' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Theme color', 'kind' => 'select', 'options' => 'themes',
             'words' => 'theme color colour accent top bar branding'],
-        'favicon' => ['page' => 'company', 'section' => 'Branding', 'label' => 'Browser tab icon', 'kind' => 'file', 'words' => 'favicon ico icon tab'],
+        'favicon' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Browser tab icon', 'kind' => 'file', 'words' => 'favicon ico icon tab'],
         'company_locale' => ['page' => 'company', 'section' => 'Language, currency and timezone', 'label' => 'Language', 'kind' => 'select', 'options' => 'locales',
             'words' => 'locale localization language number date format'],
         'company_currency' => ['page' => 'company', 'section' => 'Language, currency and timezone', 'label' => 'Currency', 'kind' => 'select', 'options' => 'currencies',
@@ -708,13 +699,13 @@ function settingsFields() {
         'config_mail_oauth_client_secret' => ['page' => 'mail', 'tab' => 'oauth', 'section' => 'OAuth', 'label' => 'OAuth client secret', 'kind' => 'secret', 'words' => 'oauth secret'],
         'config_mail_oauth_tenant_id' => ['page' => 'mail', 'tab' => 'oauth', 'section' => 'OAuth', 'label' => 'Tenant ID', 'words' => 'oauth microsoft 365 entra tenant directory'],
         'config_mail_oauth_refresh_token' => ['page' => 'mail', 'tab' => 'oauth', 'section' => 'OAuth', 'label' => 'Refresh token', 'kind' => 'secret', 'words' => 'oauth token connect consent'],
-        'config_mail_from_email' => ['page' => 'mail', 'tab' => 'from', 'section' => 'From addresses', 'label' => 'System emails come from', 'words' => 'from address sender noreply'],
-        'config_mail_from_name' => ['page' => 'mail', 'tab' => 'from', 'section' => 'From addresses', 'label' => 'System emails\' sender name', 'words' => 'from name sender'],
-        'config_invoice_from_email' => ['page' => 'mail', 'tab' => 'from', 'section' => 'From addresses', 'label' => 'Billing emails come from', 'words' => 'billing invoice quote sales from address sender'],
-        'config_invoice_from_name' => ['page' => 'mail', 'tab' => 'from', 'section' => 'From addresses', 'label' => 'Billing emails\' sender name', 'words' => 'billing invoice quote sales from name sender'],
-        'config_ticket_from_email' => ['page' => 'mail', 'tab' => 'from', 'section' => 'From addresses', 'label' => 'Ticket emails come from', 'words' => 'support from address sender'],
-        'config_ticket_from_name' => ['page' => 'mail', 'tab' => 'from', 'section' => 'From addresses', 'label' => 'Ticket emails\' sender name', 'words' => 'support from name sender'],
-        'test_email' => ['page' => 'mail', 'tab' => 'tests', 'section' => 'Tests', 'label' => 'Send a test email', 'words' => 'test email check smtp working'],
+        'config_mail_from_email' => ['page' => 'mail', 'tab' => 'sending', 'section' => 'Sent from', 'label' => 'System emails come from', 'words' => 'from address sender noreply'],
+        'config_mail_from_name' => ['page' => 'mail', 'tab' => 'sending', 'section' => 'Sent from', 'label' => 'System emails\' sender name', 'words' => 'from name sender'],
+        'config_invoice_from_email' => ['page' => 'mail', 'tab' => 'sending', 'section' => 'Sent from', 'label' => 'Billing emails come from', 'words' => 'billing invoice quote sales from address sender'],
+        'config_invoice_from_name' => ['page' => 'mail', 'tab' => 'sending', 'section' => 'Sent from', 'label' => 'Billing emails\' sender name', 'words' => 'billing invoice quote sales from name sender'],
+        'config_ticket_from_email' => ['page' => 'mail', 'tab' => 'sending', 'section' => 'Sent from', 'label' => 'Ticket emails come from', 'words' => 'support from address sender'],
+        'config_ticket_from_name' => ['page' => 'mail', 'tab' => 'sending', 'section' => 'Sent from', 'label' => 'Ticket emails\' sender name', 'words' => 'support from name sender'],
+        'test_email' => ['page' => 'mail', 'tab' => 'sending', 'section' => 'Send a test', 'label' => 'Send a test email', 'words' => 'test email check smtp working'],
 
         // Text Messaging - Texts to clients
         'config_sms_client_tickets' => ['page' => 'text', 'section' => 'Texts to clients', 'label' => 'Text them about their tickets', 'kind' => 'select',
@@ -725,10 +716,10 @@ function settingsFields() {
         // Security
         'config_login_message' => ['page' => 'security', 'section' => 'The sign-in page', 'label' => 'Sign-in page message', 'kind' => 'long', 'words' => 'login message banner notice'],
         'config_login_remember_me_expire' => ['page' => 'security', 'section' => 'Two-step sign-in', 'label' => 'Remember a browser for', 'words' => '2fa mfa remember me days trusted device'],
-        'config_share_max_hours' => ['page' => 'security', 'section' => 'Shared links', 'label' => 'Longest a shared link can last', 'kind' => 'select', 'options' => 'share_max', 'words' => 'share link expiry guest'],
-        'config_guest_link_days' => ['page' => 'security', 'section' => 'Links in emails', 'label' => 'Links stop working', 'kind' => 'select', 'options' => GUEST_LINK_DAYS_CHOICES,
+        'config_share_max_hours' => ['page' => 'security', 'section' => 'Links', 'label' => 'Longest a shared link can last', 'kind' => 'select', 'options' => 'share_max', 'words' => 'share link expiry guest'],
+        'config_guest_link_days' => ['page' => 'security', 'section' => 'Links', 'label' => 'Links in emails stop working', 'kind' => 'select', 'options' => GUEST_LINK_DAYS_CHOICES,
             'words' => 'guest link url key expire expiry old email ticket invoice quote public link stop working days'],
-        'config_share_require_protection' => ['page' => 'security', 'section' => 'Shared links', 'label' => 'Shared passwords need a passphrase or code', 'words' => 'share passphrase code protect'] + $on_off,
+        'config_share_require_protection' => ['page' => 'security', 'section' => 'Links', 'label' => 'Shared passwords need a passphrase or code', 'words' => 'share passphrase code protect'] + $on_off,
 
         'config_client_portal_require_mfa' => ['page' => 'security', 'section' => 'Two-step sign-in', 'label' => 'Client contacts must use it', 'words' => 'client portal mfa 2fa two factor contacts require'] + $on_off,
 
@@ -745,13 +736,13 @@ function settingsFields() {
         'config_kb_public_enable' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Public help center', 'words' => 'knowledge base kb public help center articles guest anyone'] + $on_off,
         'config_client_portal_enable' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Client portal', 'words' => 'module portal clients'] + $on_off,
         'config_client_portal_signup' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Let people sign up', 'words' => 'client portal sign up register registration self create account domain'] + $on_off,
-        'config_whitelabel_key' => ['page' => 'company', 'section' => 'Branding', 'label' => 'White-label key', 'kind' => 'secret', 'words' => 'whitelabel white label powered by banner'],
+        'config_whitelabel_key' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'White-label key', 'kind' => 'secret', 'words' => 'whitelabel white label powered by banner'],
         // Warranty lookup
         'config_warranty_dell_client_id' => ['page' => 'warranty', 'section' => 'Dell', 'label' => 'Dell client ID', 'words' => 'dell techdirect warranty api key service tag'],
         'config_warranty_dell_client_secret' => ['page' => 'warranty', 'section' => 'Dell', 'label' => 'Dell client secret', 'kind' => 'secret', 'words' => 'dell techdirect warranty api secret'],
         'config_warranty_hp_client_id' => ['page' => 'warranty', 'section' => 'HP', 'label' => 'HP client ID', 'words' => 'hp hewlett packard warranty api key'],
         'config_warranty_hp_client_secret' => ['page' => 'warranty', 'section' => 'HP', 'label' => 'HP client secret', 'kind' => 'secret', 'words' => 'hp hewlett packard warranty api secret'],
-        'config_whitelabel_enabled' => ['page' => 'company', 'section' => 'Branding', 'label' => 'White-label', 'search' => false] + $on_off,
+        'config_whitelabel_enabled' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'White-label', 'search' => false] + $on_off,
 
         // Kept on admin pages of their own - the tabs of Tickets and Billing, Users, Cron, Backup, Managed Instances - and found here
         'config_business_days' => ['page' => 'sla', 'section' => 'Business hours and alerts', 'label' => 'Business days', 'words' => 'business days week working weekend open sla clock'],

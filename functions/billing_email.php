@@ -198,7 +198,7 @@ function billingEmailHtml(array $email) {
 }
 
 /*
- * Who billing emails come from - invoices, quotes, reminders and statements alike (Admin > Mail, From addresses).
+ * Who billing emails come from - invoices, quotes, reminders and statements alike (Admin > Settings > Mail > Sending, Sent from).
  * Until 4.4.8 quotes could have an address of their own - kept to until that update moves it over.
  */
 function billingEmailFrom($which = 'invoice') {

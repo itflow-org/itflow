@@ -70,6 +70,62 @@
                     </li>
                 <?php } ?>
 
+                <!-- SETTINGS - a heading, its entries always shown; the pages are listed in functions/settings.php, as the overview shows them -->
+                <?php
+                // Not the ones that are a tab of another entry - Log Settings is under Logs, the nightly report on Update
+                $settings_nav_pages = array_filter(settingsPages(), function ($settings_nav_page) {
+                    return empty($settings_nav_page['under']);
+                });
+                $settings_nav_current = basename($_SERVER['PHP_SELF']);
+                ?>
+                <li class="nav-header">SETTINGS</li>
+                <li class="nav-item">
+                    <a href="/admin/settings.php" class="nav-link <?= $settings_nav_current === 'settings.php' ? 'active' : '' ?>">
+                        <i class="nav-icon fas fa-sliders-h"></i>
+                        <p>Overview</p>
+                    </a>
+                </li>
+                <?php
+                $settings_nav_tabs_shown = [];
+                foreach ($settings_nav_pages as $settings_nav_page) {
+                    if (!settingsPageAvailable($settings_nav_page)) {
+                        continue;
+                    }
+                    // Pages that are tabs of one entry (Tickets, Billing) - the entry once, lit on any of them
+                    $settings_nav_url = $settings_nav_page['url'];
+                    $settings_nav_title = $settings_nav_page['title'];
+                    $settings_nav_icon = $settings_nav_page['icon'];
+                    $settings_nav_active = $settings_nav_current === $settings_nav_url;
+                    if (!empty($settings_nav_page['tabs'])) {
+                        $settings_nav_group = adminNavGroups()[$settings_nav_page['tabs']] ?? null;
+                        if (!$settings_nav_group || !$settings_nav_group['pages'] || isset($settings_nav_tabs_shown[$settings_nav_page['tabs']])) {
+                            continue;
+                        }
+                        $settings_nav_tabs_shown[$settings_nav_page['tabs']] = true;
+                        $settings_nav_url = $settings_nav_group['pages'][0]['file'];
+                        $settings_nav_title = $settings_nav_group['label'];
+                        $settings_nav_icon = $settings_nav_group['icon'];
+                        $settings_nav_active = in_array($settings_nav_current, array_column($settings_nav_group['pages'], 'file'), true);
+                    } ?>
+                    <li class="nav-item">
+                        <a href="/admin/<?= escapeHtml($settings_nav_url) ?>" class="nav-link <?= $settings_nav_active ? 'active' : '' ?>">
+                            <i class="nav-icon fas <?= escapeHtml($settings_nav_icon) ?>"></i>
+                            <p><?= escapeHtml($settings_nav_title) ?></p>
+                        </a>
+                    </li>
+                <?php } ?>
+
+                <?php
+                // Your own links (Admin > Lists > Custom Links), under a heading of their own
+                $custom_links = customLinksFor(4);
+                if ($custom_links) { ?>
+                    <li class="nav-header">LINKS</li>
+                <?php }
+                foreach ($custom_links as $custom_link) {
+                    echo customLinkNavItemHtml($custom_link);
+                } ?>
+
+                <!-- MAINTENANCE - last, after Settings and your own links -->
                 <li class="nav-header">MAINTENANCE</li>
 
                 <li class="nav-item">
@@ -106,76 +162,6 @@
                         <p>Starter Content</p>
                     </a>
                 </li>
-
-                <!-- SETTINGS Section - the pages are listed in functions/settings.php, as the overview shows them -->
-                <?php
-                // Not the ones that are a tab of another entry - Log Settings is under Logs, the nightly report on Update
-                $settings_nav_pages = array_filter(settingsPages(), function ($settings_nav_page) {
-                    return empty($settings_nav_page['under']);
-                });
-                $settings_nav_current = basename($_SERVER['PHP_SELF']);
-                // Open on any of them, a tab of Tickets or Billing too - SLAs, Taxes
-                $settings_nav_files = array_column($settings_nav_pages, 'url');
-                foreach (array_unique(array_filter(array_column($settings_nav_pages, 'tabs'))) as $settings_nav_tabs) {
-                    $settings_nav_files = array_merge($settings_nav_files, array_column(adminNavGroups()[$settings_nav_tabs]['pages'] ?? [], 'file'));
-                }
-                $settings_nav_open = $settings_nav_current === 'settings.php' || in_array($settings_nav_current, $settings_nav_files, true);
-                ?>
-                <li class="nav-item mt-2 <?= $settings_nav_open ? 'menu-open' : '' ?>">
-                    <a href="#" class="nav-link">
-                        <p>
-                            SETTINGS
-                            <i class="right fas fa-angle-left"></i>
-                        </p>
-                    </a>
-                    <ul class="nav nav-treeview">
-                        <li class="nav-item">
-                            <a href="/admin/settings.php" class="nav-link <?= $settings_nav_current === 'settings.php' ? 'active' : '' ?>">
-                                <i class="nav-icon fas fa-sliders-h"></i>
-                                <p>Overview</p>
-                            </a>
-                        </li>
-                        <?php
-                        $settings_nav_tabs_shown = [];
-                        foreach ($settings_nav_pages as $settings_nav_page) {
-                            if (!settingsPageAvailable($settings_nav_page)) {
-                                continue;
-                            }
-                            // Pages that are tabs of one entry (Billing) - the entry once, lit on any of them
-                            $settings_nav_url = $settings_nav_page['url'];
-                            $settings_nav_title = $settings_nav_page['title'];
-                            $settings_nav_icon = $settings_nav_page['icon'];
-                            $settings_nav_active = $settings_nav_current === $settings_nav_url;
-                            if (!empty($settings_nav_page['tabs'])) {
-                                $settings_nav_group = adminNavGroups()[$settings_nav_page['tabs']] ?? null;
-                                if (!$settings_nav_group || !$settings_nav_group['pages'] || isset($settings_nav_tabs_shown[$settings_nav_page['tabs']])) {
-                                    continue;
-                                }
-                                $settings_nav_tabs_shown[$settings_nav_page['tabs']] = true;
-                                $settings_nav_url = $settings_nav_group['pages'][0]['file'];
-                                $settings_nav_title = $settings_nav_group['label'];
-                                $settings_nav_icon = $settings_nav_group['icon'];
-                                $settings_nav_active = in_array($settings_nav_current, array_column($settings_nav_group['pages'], 'file'), true);
-                            } ?>
-                            <li class="nav-item">
-                                <a href="/admin/<?= escapeHtml($settings_nav_url) ?>" class="nav-link <?= $settings_nav_active ? 'active' : '' ?>">
-                                    <i class="nav-icon fas <?= escapeHtml($settings_nav_icon) ?>"></i>
-                                    <p><?= escapeHtml($settings_nav_title) ?></p>
-                                </a>
-                            </li>
-                        <?php } ?>
-                    </ul>
-                </li>
-
-                <?php
-                // Your own links (Admin > Lists > Custom Links), under a heading of their own
-                $custom_links = customLinksFor(4);
-                if ($custom_links) { ?>
-                    <li class="nav-header">LINKS</li>
-                <?php }
-                foreach ($custom_links as $custom_link) {
-                    echo customLinkNavItemHtml($custom_link);
-                } ?>
 
             </ul>
         </nav>

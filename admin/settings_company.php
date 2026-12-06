@@ -74,10 +74,12 @@ echo settingsPageStart('company');
     <div class="card itflow-settings-card">
         <div class="card-body">
 
-            <?= settingsSectionStart('company', 'Your company', 'As it is named on invoices, quotes and the emails ITFlow sends.') ?>
+            <?= settingsSectionStart('company', 'Your company', 'As it is named on invoices, quotes and the emails ITFlow sends - and the client record that stands for it, if you keep one.') ?>
                 <?= settingsInput('company_name', $company['company_name'], ['icon' => 'fa-building', 'required' => true, 'maxlength' => 200, 'placeholder' => 'Company name', 'autocomplete' => 'organization']) ?>
                 <?= settingsInput('company_tax_id', $company['company_tax_id'], ['icon' => 'fa-balance-scale', 'maxlength' => 200, 'placeholder' => 'Tax ID',
                     'help' => 'Under your address on invoices, quotes and statements. Empty, there is none.']) ?>
+                <?= settingsSelect('config_internal_client_id', intval($config_internal_client_id), $internal_clients, ['icon' => 'fa-house-user', 'search' => true, 'label' => 'Your own client record',
+                    'help' => 'If you keep a client record for your own company - for internal tickets, documentation, assets and credentials - pick it. Your company name in the sidebar then links straight to it.']) ?>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSectionStart('address', 'Address', 'Where your company is - on invoices, and the country phone numbers start from.') ?>
@@ -108,20 +110,19 @@ echo settingsPageStart('company');
 
             <?= officesSection() ?>
 
-            <?= settingsSectionStart('logo', 'Logo', 'On invoices, quotes and statements, the sign-in page, the sidebar and the client portal.') ?>
-                <?php
-                // Picked and cropped - trimmed of empty edges - in the Picture window (js/picture_field.js)
-                $logo_shows = $logo_url !== '' ? '<img class="itflow-picture-logo" src="' . escapeHtml($logo_url) . '" alt="Your logo">' : picturePhotoEmpty('Add your logo', 'fa-image');
-                echo settingsField('company_logo', '', pictureField('company_logo', '', $logo_shows, picturePhotoEmpty('Add your logo', 'fa-image'),
-                    ['title' => 'Logo', 'shapes' => 'free', 'box' => 'logo', 'max' => 1200, 'trim' => true, 'accept' => 'image/png,image/jpeg', 'class' => 'itflow-picture-logo', 'id' => 'settings_company_logo']),
-                    'Click it to ' . ($logo_url !== '' ? 'change it' : 'add one') . ' - a PNG or JPG. A wide one prints best, and a PNG keeps a see-through background.');
-                ?>
-                <?php if ($logo_url !== '') { ?>
-                    <a href="post.php?remove_company_logo&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-outline-danger mt-2 confirm-link" data-settings-remove-logo><i class="fas fa-trash me-2"></i>Take the Logo Off</a>
-                <?php } ?>
-            <?= settingsSectionEnd() ?>
-
-            <?= settingsSectionStart('branding', 'Branding', 'The color of the top bar, links, buttons and highlights, for everyone - pick one to see it here, Save keeps it - the little icon on ITFlow\'s browser tabs and bookmarks, and white-labelling: "Powered by ITFlow" taken off with a key.') ?>
+            <?= settingsSectionStart('branding', 'Logo and branding', 'Your logo, on invoices, quotes and statements, the sign-in page, the sidebar and the client portal; the color of the top bar, links, buttons and highlights, for everyone - pick one to see it here, Save keeps it; the little icon on ITFlow\'s browser tabs and bookmarks; and white-labelling: "Powered by ITFlow" taken off with a key.') ?>
+                <div class="mb-4" data-settings-logo>
+                    <?php
+                    // Picked and cropped - trimmed of empty edges - in the Picture window (js/picture_field.js)
+                    $logo_shows = $logo_url !== '' ? '<img class="itflow-picture-logo" src="' . escapeHtml($logo_url) . '" alt="Your logo">' : picturePhotoEmpty('Add your logo', 'fa-image');
+                    echo settingsField('company_logo', 'Logo', '<div>' . pictureField('company_logo', '', $logo_shows, picturePhotoEmpty('Add your logo', 'fa-image'),
+                        ['title' => 'Logo', 'shapes' => 'free', 'box' => 'logo', 'max' => 1200, 'trim' => true, 'accept' => 'image/png,image/jpeg', 'class' => 'itflow-picture-logo', 'id' => 'settings_company_logo']) . '</div>',
+                        'Click it to ' . ($logo_url !== '' ? 'change it' : 'add one') . ' - a PNG or JPG. A wide one prints best, and a PNG keeps a see-through background.');
+                    ?>
+                    <?php if ($logo_url !== '') { ?>
+                        <a href="post.php?remove_company_logo&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-outline-danger mt-2 confirm-link" data-settings-remove-logo><i class="fas fa-trash me-2"></i>Take the Logo Off</a>
+                    <?php } ?>
+                </div>
                 <?php ob_start(); ?>
                 <div class="row row-cols-2 row-cols-sm-3 row-cols-xl-4 g-2" role="radiogroup" aria-label="Theme color">
                     <?php foreach ($themes as $theme => $theme_name) { ?>
@@ -215,10 +216,6 @@ echo settingsPageStart('company');
                     <span data-settings-sample-money><?= escapeHtml(numfmt_format_currency(numfmt_create((string) $company['company_locale'] ?: 'en_US', NumberFormatter::CURRENCY), 1234.56, (string) $company['company_currency'] ?: 'USD')) ?></span>
                     <span data-settings-sample-date><?= escapeHtml(date('l, F j, Y g:i A')) ?></span>
                 </div>
-            <?= settingsSectionEnd() ?>
-
-            <?= settingsSectionStart('internal', 'Your own client record', 'If you keep a client record for your own company - for internal tickets, documentation, assets and credentials - point it out here. Your company name in the sidebar then links straight to it.') ?>
-                <?= settingsSelect('config_internal_client_id', intval($config_internal_client_id), $internal_clients, ['icon' => 'fa-house-user', 'search' => true]) ?>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSaveBar('edit_company') ?>

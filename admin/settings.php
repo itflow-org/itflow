@@ -100,7 +100,6 @@ if (trim((string) $config_timezone) === '') {
 }
 
 $pages = settingsPages();
-$groups = settingsGroups();
 
 ?>
 
@@ -136,46 +135,42 @@ $groups = settingsGroups();
         </div>
     <?php } ?>
 
-    <?php foreach ($groups as $group_key => $group_title) { ?>
-        <section class="mb-4" data-settings-group="<?= $group_key ?>">
-            <h2 class="h6 text-uppercase text-body-secondary fw-semibold mb-2"><?= escapeHtml($group_title) ?></h2>
-            <div class="itflow-settings-tiles">
-                <?php
-                $tiles_tabs_shown = [];
-                foreach ($pages as $page_key => $page) {
-                    // A tab of another menu entry (Log Settings, under Logs) is found by Find a setting, not here
-                    if ($page['group'] !== $group_key || !empty($page['under'])) {
+    <!-- Every settings page, in the menu's order - one grid (five group headings over six tiles until 26.12.6) -->
+    <div class="itflow-settings-tiles" data-settings-tiles>
+            <?php
+            $tiles_tabs_shown = [];
+            foreach ($pages as $page_key => $page) {
+                // A tab of another menu entry (Log Settings, under Logs) is found by Find a setting, not here
+                if (!empty($page['under'])) {
+                    continue;
+                }
+                // Pages that are tabs of one entry (Tickets, Billing) - one tile, to the first, with what each has
+                if (!empty($page['tabs'])) {
+                    if (isset($tiles_tabs_shown[$page['tabs']])) {
                         continue;
                     }
-                    // Pages that are tabs of one entry (Billing) - one tile, to the first, with what each has
-                    if (!empty($page['tabs'])) {
-                        if (isset($tiles_tabs_shown[$page['tabs']])) {
-                            continue;
-                        }
-                        $tiles_tabs_shown[$page['tabs']] = true;
-                        $tiles_group = adminNavGroups()[$page['tabs']];
-                        $tiles_keys = array_keys(array_filter($pages, function ($other) use ($page) {
-                            return ($other['tabs'] ?? '') === $page['tabs'];
-                        }));
-                        $summaries[$page_key] = implode('<br>', array_filter(array_map(function ($key) use ($summaries, $pages) {
-                            return settingsPageAvailable($pages[$key]) ? $summaries[$key] ?? '' : '';
-                        }, $tiles_keys)));
-                        $page = ['title' => $tiles_group['label'], 'icon' => $tiles_group['icon'], 'about' => $tiles_group['about'] ?? $page['about']]
-                            + ($tiles_group['pages'] ? ['url' => $tiles_group['pages'][0]['file']] : []) + $page;
-                    }
-                    $available = settingsPageAvailable($page); ?>
-                    <a href="<?= escapeHtml($available ? $page['url'] : 'settings_module.php') ?>" class="itflow-settings-tile<?= $available ? '' : ' is-off' ?>" data-settings-tile="<?= $page_key ?>"<?= $available ? '' : ' title="Switch it on in Modules"' ?>>
-                        <span class="itflow-settings-tile-icon"><i class="fas fa-fw <?= escapeHtml($page['icon']) ?>"></i></span>
-                        <span class="min-w-0">
-                            <span class="itflow-settings-tile-title"><?= escapeHtml($page['title']) ?></span>
-                            <span class="itflow-settings-tile-about"><?= escapeHtml($page['about']) ?></span>
-                            <span class="itflow-settings-tile-now" data-settings-now><?= $available ? $summaries[$page_key] : 'Not in use - turned off in Modules' ?></span>
-                        </span>
-                    </a>
-                <?php } ?>
-            </div>
-        </section>
-    <?php } ?>
+                    $tiles_tabs_shown[$page['tabs']] = true;
+                    $tiles_group = adminNavGroups()[$page['tabs']];
+                    $tiles_keys = array_keys(array_filter($pages, function ($other) use ($page) {
+                        return ($other['tabs'] ?? '') === $page['tabs'];
+                    }));
+                    $summaries[$page_key] = implode('<br>', array_filter(array_map(function ($key) use ($summaries, $pages) {
+                        return settingsPageAvailable($pages[$key]) ? $summaries[$key] ?? '' : '';
+                    }, $tiles_keys)));
+                    $page = ['title' => $tiles_group['label'], 'icon' => $tiles_group['icon'], 'about' => $tiles_group['about'] ?? $page['about']]
+                        + ($tiles_group['pages'] ? ['url' => $tiles_group['pages'][0]['file']] : []) + $page;
+                }
+                $available = settingsPageAvailable($page); ?>
+                <a href="<?= escapeHtml($available ? $page['url'] : 'settings_module.php') ?>" class="itflow-settings-tile<?= $available ? '' : ' is-off' ?>" data-settings-tile="<?= $page_key ?>"<?= $available ? '' : ' title="Switch it on in Modules"' ?>>
+                    <span class="itflow-settings-tile-icon"><i class="fas fa-fw <?= escapeHtml($page['icon']) ?>"></i></span>
+                    <span class="min-w-0">
+                        <span class="itflow-settings-tile-title"><?= escapeHtml($page['title']) ?></span>
+                        <span class="itflow-settings-tile-about"><?= escapeHtml($page['about']) ?></span>
+                        <span class="itflow-settings-tile-now" data-settings-now><?= $available ? $summaries[$page_key] : 'Not in use - turned off in Modules' ?></span>
+                    </span>
+                </a>
+            <?php } ?>
+    </div>
 
 </div>
 

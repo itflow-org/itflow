@@ -3,7 +3,7 @@
 /*
  * Admin > Settings > Security - the sign-in page's message, how long two-step
  * sign-in remembers a device, whether client contacts must use it, shared
- * links and the links in emails. Saved by edit_security_settings
+ * links and the links in emails (one Links section since 26.12.6). Saved by edit_security_settings
  * (admin/post/settings_security.php). Two-step sign-in for the portal was on
  * a Client Portal page of its own until 26.12.
  */
@@ -39,18 +39,18 @@ echo settingsPageStart('security');
                 <div class="itflow-settings-note mt-2" data-failed-sign-ins><i class="fas fa-fw fa-bell me-1 text-body-secondary"></i>After <?= SIGN_IN_ALERT_FAILURES ?> failed sign-ins in <?= SIGN_IN_WINDOW_MINUTES ?> minutes, from one address or against one account, each admin gets a notification and an email. An address is turned away after <?= SIGN_IN_LOCKOUT ?>.</div>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('shares', 'Shared links', 'When an agent shares a login, note, document or file with someone outside ITFlow.') ?>
+            <?php // Shared links and Links in emails - one section since 26.12.6
+            $guest_links = guestLinkReady(); ?>
+            <?= settingsSectionStart('shares', 'Links', 'How long a link outside ITFlow keeps working. When an agent shares a login, note, document or file with someone outside ITFlow, they pick how long its link lasts, up to the longest below.'
+                . ($guest_links ? ' The link in an email about a ticket, an invoice or a quote opens it without signing in - for anyone the email reaches, forwarded or kept for years. Once it is done, the link can stop working.' : '')) ?>
                 <?= settingsSelect('config_share_max_hours', intval($config_share_max_hours), shareMaxOptions(), ['icon' => 'fa-hourglass-half',
                     'help' => 'The longest an agent can pick - a link stops working then, or sooner.']) ?>
                 <?= settingsSwitch('config_share_require_protection', $config_share_require_protection, ['help' => 'A shared password or secure note opens only with a passphrase the agent gives, or a code emailed to the person it is for.']) ?>
-            <?= settingsSectionEnd() ?>
-
-            <?php if (guestLinkReady()) { ?>
-                <?= settingsSectionStart('guest-links', 'Links in emails', 'The link in an email about a ticket, an invoice or a quote opens it without signing in - for anyone the email reaches, forwarded or kept for years. Once it is done, the link can stop working.') ?>
-                    <?= settingsSelect('config_guest_link_days', guestLinkDays(), GUEST_LINK_DAYS_CHOICES, ['icon' => 'fa-link',
+                <?php if ($guest_links) { ?>
+                    <?= settingsSelect('config_guest_link_days', guestLinkDays(), GUEST_LINK_DAYS_CHOICES, ['icon' => 'fa-link', 'label' => 'Links in emails stop working',
                         'help' => 'This long after a ticket is closed, an invoice paid in full, or a quote accepted, declined, invoiced or run out. Open tickets, unpaid invoices and quotes still waiting always work, a ticket reopened works again, and emailing an invoice or quote again counts from then. The client portal always shows them.']) ?>
-                <?= settingsSectionEnd() ?>
-            <?php } ?>
+                <?php } ?>
+            <?= settingsSectionEnd() ?>
 
             <?= settingsSaveBar('edit_security_settings') ?>
         </div>
