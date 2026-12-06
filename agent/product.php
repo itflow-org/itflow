@@ -47,7 +47,7 @@ if (!$product) {
     $billed = productBilledText($product['product_frequency'], $product['product_seat_source']);
     $period = $product['product_frequency'] ? ' a ' . recurringInvoicePeriodWord($product['product_frequency']) : '';
     $can_edit = lookupUserPermission('module_sales') >= 2;
-    $can_delete = lookupUserPermission('module_sales') >= 3 && !empty($config_destructive_deletes_enable);
+    $can_delete = lookupUserPermission('module_sales') >= 3;
     $csrf = $_SESSION['csrf_token'];
 
     // Hardware - the client asset it becomes when sold, and the ones it became

@@ -343,7 +343,7 @@ $status_looks = [
                             <?php if ($state !== 'off') { ?>
                                 <p class="mb-0 mt-2 small text-warning-emphasis"><i class="fas fa-fw fa-exclamation-circle me-1"></i>Cron is switched off here as well, so its jobs do nothing when it runs until it's turned on.</p>
                             <?php } ?>
-                            <div class="d-flex flex-wrap gap-2 mt-3">
+                            <div class="d-flex flex-wrap gap-2 mt-3" data-setting="config_enable_cron">
                                 <a class="btn <?= $state === 'off' ? 'btn-primary' : 'btn-outline-primary' ?>" href="post.php?enable_cron=1&amp;csrf_token=<?= $csrf ?>" data-cron-switch="on">
                                     <i class="fas fa-fw fa-power-off me-2"></i>Turn Cron On
                                 </a>
@@ -554,7 +554,7 @@ $status_looks = [
                 <li class="list-group-item d-flex justify-content-between gap-3">
                     <span class="text-body-secondary">Times are in</span>
                     <span class="text-end">
-                        <a href="settings_localization.php" class="fw-semibold"><?= escapeHtml($session_timezone) ?></a>
+                        <a href="settings_company.php#setting=config_timezone" class="fw-semibold"><?= escapeHtml($session_timezone) ?></a>
                         <span class="d-block text-body-secondary"><?= date('g:i A') ?> now</span>
                     </span>
                 </li>
@@ -583,17 +583,15 @@ $status_looks = [
                 <?php } ?>
                 <form action="post.php" method="post" autocomplete="off">
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
-                    <div class="form-check form-switch mb-2">
-                        <input class="form-check-input" type="checkbox" role="switch" id="cronAlertEmail" name="cron_alert_email" value="1" <?= intval($alert_settings['config_cron_alert_email'] ?? 1) === 1 ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="cronAlertEmail">Email alerts</label>
-                    </div>
-                    <label class="form-label" for="cronAlertTo">Send to</label>
-                    <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-envelope"></i></span>
-                        <input type="text" class="form-control" id="cronAlertTo" name="cron_alert_to" maxlength="500" placeholder="Every active admin" value="<?= escapeHtml($alert_to) ?>">
-                    </div>
-                    <div class="form-text">
-                        Email addresses, with commas between. Left empty, they go to every active admin<?= $alert_admins ? ' - ' . escapeHtml(implode(', ', array_keys($alert_admins))) : '' ?>.
+                    <div data-setting="config_cron_alert_to" id="setting-config_cron_alert_to">
+                        <label class="form-label" for="cronAlertTo">Send to</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-envelope"></i></span>
+                            <input type="text" class="form-control" id="cronAlertTo" name="cron_alert_to" maxlength="500" placeholder="Every active admin" value="<?= escapeHtml($alert_to) ?>">
+                        </div>
+                        <div class="form-text">
+                            Email addresses, with commas between. Left empty, they go to every active admin<?= $alert_admins ? ' - ' . escapeHtml(implode(', ', array_keys($alert_admins))) : '' ?>.
+                        </div>
                     </div>
                     <div class="d-flex flex-wrap gap-2 mt-3">
                         <button type="submit" name="edit_cron_alerts" class="btn btn-sm btn-primary"><i class="fas fa-fw fa-check me-1"></i>Save</button>
@@ -636,7 +634,7 @@ $status_looks = [
 
         <?php if ($cron_on) { // off, the card at the top turns it back on ?>
         <!-- The switch that stops every job at once -->
-        <div class="card mb-3">
+        <div class="card mb-3" data-setting="config_enable_cron">
             <div class="card-header py-3">
                 <h3 class="card-title"><i class="fas fa-fw fa-power-off me-2"></i>Turning cron off</h3>
             </div>

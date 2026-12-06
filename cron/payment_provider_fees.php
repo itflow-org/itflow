@@ -5,7 +5,7 @@
  *
  * Records what Stripe charged on each recent card payment as an expense, once Stripe has
  * settled it - paymentProviderRecordFees() in functions/payment_provider.php, the same thing
- * Record fees now on Admin > Payment Providers does. A card payment usually settles within
+ * Record fees now on Admin > Integrations > Payment Providers does. A card payment usually settles within
  * seconds, so running this every few minutes has its fee on the books shortly after the
  * payment instead of the next morning. One that hasn't settled yet waits for a later run.
  *

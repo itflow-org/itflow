@@ -5,7 +5,7 @@ require_once 'includes/inc_all_guest.php';
 // --- Get Stripe config from payment_providers table ---
 $stripe_provider = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT payment_provider_id, payment_provider_account, payment_provider_private_key, payment_provider_public_key FROM payment_providers WHERE payment_provider_name = 'Stripe' AND payment_provider_active = 1 LIMIT 1"));
 
-// Stripe switched off (Admin > Payment Providers) saves no new cards
+// Stripe switched off (Admin > Integrations > Payment Providers) saves no new cards
 if (!$stripe_provider) {
     echo guestDeadEndHtml('fa-credit-card', "Saving a card isn't available just now", "Get in touch to pay this invoice another way.");
     require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/footer.php';

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * API keys (Admin > API Keys) - making, changing, revoking and deleting
+ * API keys (Admin > Users > API Keys) - making, changing, revoking and deleting
  * them. The checks are in functions/api_keys.php.
  */
 

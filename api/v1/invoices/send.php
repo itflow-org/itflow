@@ -14,7 +14,7 @@
  *   contact_ids  optional - The client's contacts to email; left out, its primary and billing contacts
  *   kind         optional - invoice (the default) or reminder
  *   note         optional - A note at the top of the email
- *   attach_pdf   optional - 1 to attach the PDF, 0 not to; left out, as your billing settings say
+ *   attach_pdf   optional - 1 to attach the PDF, 0 not to; left out, it is attached
  *
  * Answer: emailed_to (who it was queued to), status, and url.
  */

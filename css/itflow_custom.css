@@ -690,7 +690,7 @@ a:focus {
 }
 
 
-/* --- Theme picker (admin/settings_theme.php) -----------------------------
+/* --- Theme picker (admin/settings_company.php, Branding) -----------------
    Each choice is a miniature of the app rather than a colour circle, so you
    can see where the colour actually lands before committing to it. Structure
    and proportions are lifted from AdminLTE 4's own theme generator
@@ -10766,7 +10766,12 @@ a.itflow-portal-request:focus-visible {
 .itflow-settings-module-part {
     padding-left: 2.5rem;
 }
-/* A short list of what is what - Telemetry's report */
+/* A module's own setting, under its switch - the Knowledge Base's help center, signing up to the portal */
+.itflow-settings-module-more {
+    padding-left: .75rem;
+    border-left: 2px solid var(--bs-border-color-translucent);
+}
+/* A short list of what is what - what the nightly report holds (Maintenance > Update) */
 .itflow-settings-list {
     display: grid;
     grid-template-columns: max-content 1fr;

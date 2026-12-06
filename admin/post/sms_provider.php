@@ -1,11 +1,12 @@
 <?php
 
 /*
- * Admin > Text Messaging - Add and Edit (asked first by check_sms_provider, which answers in
+ * Admin > Integrations > Text Messaging - Add and Edit (asked first by check_sms_provider, which answers in
  * JSON, so what is wrong shows beside each field), turning a provider on and off, a new
  * address for texts to come back to, Delete, Send a test text, and putting back a number
  * that replied STOP or was blocked as spam (functions/sms.php). What changed is in the audit
- * log - the secret only as changed.
+ * log - the secret only as changed. edit_text_client_settings saves Texts to clients, under
+ * the list.
  */
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
@@ -188,6 +189,31 @@ if (isset($_GET['sms_number_opt_in']) || isset($_GET['sms_number_unblock'])) {
     $number_text = smsNumberText($number);
     logAudit("Text Message", "Edit", "$session_name " . ($opt_in ? 'opted ' . escapeSql($number_text) . ' back in to texts' : 'unblocked ' . escapeSql($number_text)));
     flashAlert('<strong>' . escapeHtml($number_text) . '</strong> ' . ($opt_in ? 'can be texted again' : 'is unblocked - its texts come in as any other'));
+    redirect();
+
+}
+
+if (isset($_POST['edit_text_client_settings'])) {
+
+    // Texts to clients (Admin > Integrations > Text Messaging) - in Settings > Notifications until 26.12.7. A choice for a module that is off isn't on the page, so is kept
+    validateCSRFToken();
+
+    if (!smsColumnExists('settings', 'config_sms_client_tickets')) {
+        redirect();
+    }
+    $before = settingsCurrent(['config_sms_client_tickets', 'config_sms_client_visits', 'config_sms_client_invoices']);
+    $after = [];
+    if ($config_module_enable_ticketing) {
+        $tickets = intval($_POST['config_sms_client_tickets'] ?? $before['config_sms_client_tickets']);
+        $after['config_sms_client_tickets'] = in_array($tickets, [0, 1, 2], true) ? $tickets : intval($before['config_sms_client_tickets']);
+        $after['config_sms_client_visits'] = empty($_POST['config_sms_client_visits']) ? 0 : 1;
+    }
+    if ($config_module_enable_accounting) {
+        $after['config_sms_client_invoices'] = empty($_POST['config_sms_client_invoices']) ? 0 : 1;
+    }
+
+    settingsSave('text', $before, $after);
+
     redirect();
 
 }

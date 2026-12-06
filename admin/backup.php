@@ -24,11 +24,10 @@ $backup_key = backupEncryptionKey();
 $backup_dir = backupStorageDir();
 $csrf = $_SESSION['csrf_token'];
 
-$row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_enable_cron, config_cron_last_dispatch_at, config_backup_retention_days, config_backup_retention_count, config_backup_cron_type FROM settings WHERE company_id = 1"));
+$row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_enable_cron, config_cron_last_dispatch_at, config_backup_retention_count, config_backup_cron_type FROM settings WHERE company_id = 1"));
 
 $config_enable_cron = intval($row['config_enable_cron']);
 $cron_last_dispatch_at = $row['config_cron_last_dispatch_at'];
-$config_backup_retention_days = intval($row['config_backup_retention_days']);
 $config_backup_retention_count = intval($row['config_backup_retention_count']);
 $config_backup_cron_type = in_array($row['config_backup_cron_type'], backupUnattendedTypes(), true) ? $row['config_backup_cron_type'] : BACKUP_TYPE_FULL;
 
@@ -470,7 +469,7 @@ $status_looks = [
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
 
                     <div class="row g-3">
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label class="form-label" for="backupCronType">The scheduled backup is a</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-fw fa-box-open"></i></span>
@@ -482,23 +481,14 @@ $status_looks = [
                             </div>
                             <div class="form-text">Database Only leaves out attachments and documents.</div>
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label" for="backupRetentionDays">Keep backups for</label>
-                            <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-fw fa-calendar-alt"></i></span>
-                                <input type="number" class="form-control" name="config_backup_retention_days" id="backupRetentionDays" min="0" max="36500" value="<?= $config_backup_retention_days ?>">
-                                <span class="input-group-text">days</span>
-                            </div>
-                            <div class="form-text">0 keeps them whatever their age.</div>
-                        </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label class="form-label" for="backupRetentionCount">Keep at most</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
                                 <input type="number" class="form-control" name="config_backup_retention_count" id="backupRetentionCount" min="1" max="100000" value="<?= $config_backup_retention_count ?>">
                                 <span class="input-group-text">of each type</span>
                             </div>
-                            <div class="form-text">The newest of each type is never removed.</div>
+                            <div class="form-text">The newest of each type are kept, however old - older ones are removed.</div>
                         </div>
                     </div>
 
@@ -539,7 +529,7 @@ $status_looks = [
                 </li>
                 <li class="list-group-item d-flex justify-content-between gap-3">
                     <span class="text-body-secondary">Kept</span>
-                    <span class="text-end fw-semibold"><?= $config_backup_retention_days > 0 ? $config_backup_retention_days . ' day' . ($config_backup_retention_days === 1 ? '' : 's') . ', ' : '' ?><?= $config_backup_retention_count ?> of each type</span>
+                    <span class="text-end fw-semibold">The last <?= $config_backup_retention_count ?> of each type</span>
                 </li>
                 <li class="list-group-item d-flex justify-content-between gap-3">
                     <span class="text-body-secondary">On this server</span>

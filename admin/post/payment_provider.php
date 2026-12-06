@@ -1,7 +1,7 @@
 <?php
 
 /*
- * ITFlow - Admin > Payment Providers (admin/payment_providers.php): adding
+ * ITFlow - Admin > Integrations > Payment Providers (admin/payment_providers.php): adding
  * one, changing it, turning it off and on, and deleting it.
  *
  * Saving checks what was sent (paymentProviderCheck(),

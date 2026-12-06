@@ -560,6 +560,65 @@ function settingsColumnExists($mysqli, string $column): bool
     return $result && mysqli_num_rows($result) > 0;
 }
 
+/*
+ * A setting an update takes away, folds into another or moves - 4.4.8 (admin/database_updates/4.4.8.php) and 4.5.0
+ * (4.5.0.php) - its saved value while that update is still to run, so newer files keep to it until then, or null once
+ * the update has run (or when the database never had it). 4.4.8 clears what a switch that was off left behind - a
+ * late fee percent, the reminder days, the syslog server - so from then on that setting being filled in is what turns
+ * it on; 4.5.0 moves what was saved to where it goes.
+ */
+function settingsFolded(string $column, string $until = '4.4.8')
+{
+    global $mysqli;
+    static $folded = [];
+    if (!array_key_exists($column, $folded)) {
+        $folded[$column] = null;
+        if (!settingsDatabaseAtLeast($until) && preg_match('/^config_[a-z_]+$/', $column) && settingsColumnExists($mysqli, $column)) {
+            $folded[$column] = mysqli_fetch_row(mysqli_query($mysqli, "SELECT `$column` FROM settings WHERE company_id = 1"))[0] ?? null;
+        }
+    }
+    return $folded[$column];
+}
+
+/* Whether the database is at $version or later - its update has run. */
+function settingsDatabaseAtLeast(string $version): bool
+{
+    global $mysqli;
+    static $current = null;
+    if ($current === null) {
+        $current = defined('CURRENT_DATABASE_VERSION') ? (string) CURRENT_DATABASE_VERSION
+            : (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1"))[0] ?? '0');
+    }
+    return version_compare($current, $version, '>=');
+}
+
+/* Whether the 4.5.0 update has run - fewer settings pages, and the settings it moves where they now are. */
+function settingsMovedReady(): bool
+{
+    return settingsDatabaseAtLeast('4.5.0');
+}
+
+/* Whether a switch 4.4.8 folds into its setting is off - only while that update is still to run (settingsFolded()). */
+function settingsFoldedOff(string $column, string $until = '4.4.8'): bool
+{
+    $value = settingsFolded($column, $until);
+    return $value !== null && intval($value) !== 1;
+}
+
+/*
+ * Saving a setting a switch is folded into while its update ($until) is still to run: the switch is saved to match -
+ * on when the setting is filled in - so the update, clearing what an off switch left, keeps what was just saved.
+ */
+function settingsFoldedSync(array $switches, string $until = '4.4.8')
+{
+    global $mysqli;
+    foreach ($switches as $column => $on) {
+        if (settingsFolded($column, $until) !== null) {
+            mysqli_query($mysqli, "UPDATE settings SET `$column` = " . ($on ? 1 : 0) . " WHERE company_id = 1");
+        }
+    }
+}
+
 function checkForUpdates() {
 
     $updates = new stdClass();

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * ITFlow - Admin > Payment Methods: add and change a method (a rename renames
+ * ITFlow - Admin > Settings > Billing > Payment Methods: add and change a method (a rename renames
  * it on every record that used it), make it the default for payments or
  * expenses, archive it and bring it back, delete it - merging its records
  * into another when it was used - and add the methods records use that
@@ -51,6 +51,17 @@ if (isset($_GET['default_payment_method'])) {
     $row = paymentMethodRow($_GET['default_payment_method']);
     $way = ($_GET['way'] ?? '') === 'out' ? 'out' : 'in';
     $use = $row ? intval($row['payment_method_use']) : 0;
+
+    // No longer the default - a new payment or expense starts with none picked
+    if (!empty($_GET['clear'])) {
+        if ($row && in_array($way, paymentMethodDefaultFor($row['payment_method_name']), true)) {
+            paymentMethodSetDefault($way, '');
+            logAudit("Settings", "Edit", "$session_name made " . escapeSql($row['payment_method_name']) . " no longer the default payment method for " . ($way === 'in' ? 'payments' : 'expenses'), 0, intval($row['payment_method_id']));
+            flashAlert("A new " . ($way === 'in' ? 'payment' : 'expense') . " starts with no payment method picked");
+        }
+        redirect();
+    }
+
     if (!$row || !empty($row['payment_method_archived_at']) || ($way === 'in' && $use === 2) || ($way === 'out' && $use === 1)) {
         flashAlert("That method can't be the default for " . ($way === 'in' ? 'payments' : 'expenses') . ".", 'error');
         redirect();

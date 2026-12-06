@@ -1,7 +1,7 @@
 <?php
 
 /*
- * ITFlow - Payment providers (Admin > Payment Providers)
+ * ITFlow - Payment providers (Admin > Integrations > Payment Providers)
  *
  * The services clients pay invoices by card through - Stripe, for now. Each
  * has its keys (live or test, as the keys say), whether it is on, the account
@@ -609,7 +609,7 @@ function paymentProviderProblems() {
 }
 
 /*
- * How card payments stand, in a sentence for Settings > Invoices and Billing
+ * How card payments stand, in a sentence for Settings > Billing
  * (Paid online) - escaped HTML: none set up, turned off, or on - live or
  * test, where they go, the card limit and how many in the last 30 days.
  */

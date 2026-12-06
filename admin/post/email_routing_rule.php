@@ -1,12 +1,12 @@
 <?php
 
 /*
- * Admin > Email Routing (admin/email_routing_rules.php, functions/mail_route.php): add_routing_rule and edit_routing_rule
+ * Admin > Settings > Tickets > Email Rules, the routing rules (admin/email_rules.php, functions/mail_route.php): add_routing_rule and edit_routing_rule
  * keep an address or a domain, with words its subject has, and where its new tickets by email go - a client and a
  * contact, a category, a priority, an agent and a ticket template - and why. An address or domain that isn't one, a rule
  * there already for it and those words, or one that sets nothing, comes back saying so. Each thing it names is checked
  * against what exists: the client's own contact, an active agent, a template not archived. One that takes other
- * clients' contacts' or domains' email, or that Ignored Senders sets aside first, is saved, saying so.
+ * clients' contacts' or domains' email, or that a rule setting email aside takes first, is saved, saying so.
  * delete_routing_rule deletes it.
  */
 
@@ -18,14 +18,14 @@ if (isset($_POST['add_routing_rule']) || isset($_POST['edit_routing_rule'])) {
 
     if (!mailRouteReady()) {
         flashAlert("Email routing needs the database update", 'error');
-        redirect('email_routing_rules.php');
+        redirect('email_rules.php?show=route');
     }
 
     $editing = isset($_POST['edit_routing_rule']);
     $id = $editing ? intval($_POST['routing_rule_id'] ?? 0) : 0;
     if ($editing && !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM email_routing_rules WHERE routing_rule_id = $id"))) {
         flashAlert("That routing rule isn't there any more", 'error');
-        redirect('email_routing_rules.php');
+        redirect('email_rules.php?show=route');
     }
 
     $rule = mailIgnoreClean($_POST['routing_rule_match'] ?? '');
@@ -94,7 +94,7 @@ if (isset($_POST['add_routing_rule']) || isset($_POST['edit_routing_rule'])) {
     }
     $ignored = mailIgnoreFind($rule['kind'] === 'domain' ? "someone@" . $rule['match'] : $rule['match']);
     if ($ignored) {
-        $warnings[] = 'Ignored Senders sets aside email from ' . escapeHtml($ignored['ignored_sender_match']) . ' first, so this rule never routes it.';
+        $warnings[] = 'A rule in Email Rules sets aside email from ' . escapeHtml($ignored['ignored_sender_match']) . ' first, so this rule never routes it.';
     }
 
     logAudit("Settings", $editing ? "Edit" : "Create", escapeSql("$session_name " . ($editing ? 'changed' : 'added') . " the email routing rule for $name: $summary"));

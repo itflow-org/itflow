@@ -32,7 +32,7 @@ if (isset($_GET['client_id'])) {
 enforceUserPermission('module_support');
 
 $can_edit = certificateCan(2);
-$can_delete = certificateCan(3) && !empty($config_destructive_deletes_enable);
+$can_delete = certificateCan(3);
 
 // Client Filter (all clients)
 $client = '';

@@ -1433,7 +1433,7 @@ function ticketMailNewTicketAddress($ticket_id, $how) {
     }
     $client = !empty($row['client_name']) ? $row['client_name'] : 'Guest';
     $subject = ($config_app_name ?: 'ITFlow') . ($how === 'scheduled' ? ' - New Recurring Ticket - ' : ' - New Ticket - ') . "$client: " . $row['ticket_subject'];
-    return ticketMailAgents([['email' => $address, 'greet' => '', 'footnote' => 'You get this at the new-ticket address in Admin > Ticket.']],
+    return ticketMailAgents([['email' => $address, 'greet' => '', 'footnote' => 'You get this at the new-ticket address in Admin > Settings > Tickets.']],
         $subject, ticketAgentEmailContent($row, 'new', ['how' => $how]));
 }
 
@@ -1463,32 +1463,11 @@ function ticketMailUnassignedReplied(array $row, $how, $reply, $by) {
     if (filter_var($address, FILTER_VALIDATE_EMAIL) && !emailReadMailbox($address)) {
         $email = ticketAgentEmailContent($row, 'replied', ['how' => $how, 'message' => (string) $reply, 'by' => (string) $by]);
         $email['intro'][] = 'Nobody is assigned it.';
-        return ticketMailAgents([['email' => $address, 'greet' => '', 'footnote' => "You get this at the new-ticket address in Admin > Ticket, as nobody is assigned $reference."]],
+        return ticketMailAgents([['email' => $address, 'greet' => '', 'footnote' => "You get this at the new-ticket address in Admin > Settings > Tickets, as nobody is assigned $reference."]],
             ($config_app_name ?: 'ITFlow') . " - Ticket updated - [$reference] " . $row['ticket_subject'], $email);
     }
     $by = trim((string) $by) !== '' ? trim((string) $by) : 'The client';
     return ticketNotifyOwner($row, escapeSql("$by replied to $reference - " . $row['ticket_subject'] . " - which nobody is assigned"));
-}
-
-/**
- * Is this email or notice to your team switched on (Admin > Settings >
- * Notifications, Emails to your team - database 3.9.1)? $key assigned_app
- * (the bell notice to the agent a ticket or recurring ticket is assigned to),
- * assigned_email (the email to them) or helper_replies (the copy of a
- * client's reply to the agents helping on a ticket). On before the update.
- */
-function ticketTeamNotifyOn($key) {
-    global $mysqli;
-    static $settings = null;
-    if ($settings === null) {
-        $settings = [];
-        $version = defined('CURRENT_DATABASE_VERSION') ? CURRENT_DATABASE_VERSION
-            : (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1"))[0] ?? '0');
-        if (version_compare($version, '3.9.1', '>=')) {
-            $settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_notify_assigned_app, config_notify_assigned_email, config_notify_helper_replies FROM settings WHERE company_id = 1")) ?: [];
-        }
-    }
-    return intval($settings["config_notify_$key"] ?? 1) === 1;
 }
 
 /*
@@ -1497,8 +1476,8 @@ function ticketTeamNotifyOn($key) {
  */
 function ticketMailAssigned($user_id, array $ticket_ids, $by) {
     global $session_user_id, $config_app_name, $config_base_url;
-    // Switched off in Admin > Settings > Notifications - the email preview still shows it
-    if (!ticketTeamNotifyOn('assigned_email') && !emailCapturing()) {
+    // Switched off in their Account > Preferences - the email preview still shows it
+    if (!userTicketPreferences($user_id)['assigned_email'] && !emailCapturing()) {
         return 0;
     }
     $agent = intval($user_id) !== intval($session_user_id ?? 0) ? ticketMailAgent($user_id) : null;
@@ -1507,7 +1486,8 @@ function ticketMailAssigned($user_id, array $ticket_ids, $by) {
         return 0;
     }
     $app = $config_app_name ?: 'ITFlow';
-    $agent['footnote'] = 'You get this because ' . (count($rows) === 1 ? 'the ticket was' : 'they were') . ' assigned to you in ITFlow.';
+    $agent['footnote'] = 'You get this because ' . (count($rows) === 1 ? 'the ticket was' : 'they were') . ' assigned to you in ITFlow.'
+        . (userTicketPreferencesReady() ? ' Turn these emails off in Account > Preferences.' : '');
     if (count($rows) === 1) {
         $row = $rows[0];
         return ticketMailAgents([$agent], "$app - Ticket " . ticketReference($row) . " assigned to you - " . $row['ticket_subject'], ticketAgentEmailContent($row, 'assigned', ['by' => $by]));
@@ -1627,7 +1607,7 @@ function ticketMailClosedReply($ticket_id, $from_email, $answering = '') {
 
 /*
  * An SLA alert on a ticket - in the app, and by email to the SLA alert address
- * (Admin > SLAs, $address) and the agent it is assigned to. $track response or
+ * (Admin > Settings > Tickets > SLAs, $address) and the agent it is assigned to. $track response or
  * resolution; $breached true once it was missed; $due when it is or was due.
  */
 function ticketSlaAlert($ticket_id, $track, $breached, $due, $address) {
@@ -1644,7 +1624,7 @@ function ticketSlaAlert($ticket_id, $track, $breached, $due, $address) {
 
     $recipients = [];
     if (filter_var($address, FILTER_VALIDATE_EMAIL)) {
-        $recipients[] = ['email' => $address, 'greet' => '', 'footnote' => 'You get this at the SLA alert address in Admin > SLAs.'];
+        $recipients[] = ['email' => $address, 'greet' => '', 'footnote' => 'You get this at the SLA alert address in Admin > Settings > Tickets > SLAs.'];
     }
     // The assigned agent - once, if they are also the alert address
     if ($agent = ticketMailAgent($row['ticket_assigned_to'])) {
@@ -1906,10 +1886,6 @@ function ticketResolve($row, $how = '') {
  * it as any reply does.
  */
 
-/** The built-in wording - Admin > Settings > Tickets can change it (config_ticket_no_response_message). */
-const TICKET_NO_RESPONSE_MESSAGE = "We have tried to reach you a few times about this ticket but have not heard back, so we are marking it resolved for now.\n\n"
-    . "If you still need help, just reply to this email and we will pick it up again.\n\nThank you,\n[Agent]";
-
 /** Whether the 3.7.4 update has run - tickets.ticket_no_response_at and config_ticket_no_response_message. */
 function ticketNoResponseReady() {
     global $mysqli;
@@ -1926,14 +1902,9 @@ function ticketNoResponseReady() {
     return $ready;
 }
 
-/** The message as Admin > Settings > Tickets has it - plain text with placeholders - or the built-in one. */
+/** Resolve - no response's message - Admin > Settings > Mail > Previews (functions/email_template.php). */
 function ticketNoResponseMessage() {
-    global $mysqli;
-    if (!ticketNoResponseReady()) {
-        return TICKET_NO_RESPONSE_MESSAGE;
-    }
-    $text = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_ticket_no_response_message FROM settings WHERE company_id = 1"))[0] ?? '');
-    return trim($text) !== '' ? $text : TICKET_NO_RESPONSE_MESSAGE;
+    return emailTemplateMessage('ticket_no_response', 'config_ticket_no_response_message', ticketNoResponseReady());
 }
 
 /** The message filled in for a ticket, as plain text for the agent to change - [Agent] is $agent_name, the one sending it. */

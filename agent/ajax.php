@@ -280,7 +280,7 @@ if (isset($_POST['tag_picker_set']) || isset($_POST['tag_picker_create'])) {
 
     if (isset($_POST['tag_picker_create'])) {
 
-        // Making tags is an admin job everywhere else (Admin > Tags), so it is here too
+        // Making tags is an admin job everywhere else (Admin > Lists > Tags), so it is here too
         $name = trim((string) ($_POST['name'] ?? ''));
         if (!$session_is_admin || $name === '' || mb_strlen($name) > 200) {
             http_response_code(403);
@@ -2061,7 +2061,7 @@ if (isset($_GET['get_readable_pass'])) {
 /*
  * The ticket board (agent/ticket_kanban.php, js/tickets_kanban.js).
  *
- * Moving a column reorders the statuses - only when the admin allows it.
+ * Moving a column reorders the statuses - for whoever can edit tickets.
  * Moving a card changes its status the way the ticket page does: into
  * Resolved resolves it (open tasks first, and the client is told), out of
  * Resolved reopens it, anything else is a status change. New is set when a
@@ -2074,7 +2074,7 @@ if (isset($_POST['update_kanban_status_position'])) {
 
     header('Content-Type: application/json');
 
-    if (lookupUserPermission('module_support') < 2 || intval($config_ticket_moving_columns) !== 1) {
+    if (lookupUserPermission('module_support') < 2) {
         http_response_code(403);
         echo json_encode(['error' => 'Columns cannot be moved here.']);
         exit;
@@ -2150,9 +2150,9 @@ if (isset($_POST['update_kanban_ticket'])) {
         }
     }
 
-    // The column's order, when the admin keeps one. Setting ticket_updated_at to
+    // The column's order, when the agent sorts the board by hand. Setting ticket_updated_at to
     // itself stops ON UPDATE moving it - reordering a board is not activity.
-    if (intval($config_ticket_ordering) === 1) {
+    if (userTicketPreferences($session_user_id)['board_by_hand']) {
         $scope = clientScopeSql('ticket_client_id');
         foreach (array_values((array) ($_POST['order'] ?? [])) as $position => $order_ticket_id) {
             $order_ticket_id = intval($order_ticket_id);
@@ -2416,7 +2416,7 @@ if (isset($_POST['warranty_lookup']) || isset($_POST['warranty_hp_check'])) {
         exit(json_encode(['error' => 'Looking up warranties takes Support at Modify in your role.']));
     }
     if (!warrantyAnyReady()) {
-        exit(json_encode(['error' => 'Warranty lookup isn\'t set up - Admin > Warranty Lookup.']));
+        exit(json_encode(['error' => 'Warranty lookup isn\'t set up - Admin > Integrations > Warranty Lookup.']));
     }
     session_write_close(); // a lookup can take a while - other pages needn't wait on it
     $asset_ids = array_slice(array_map('intval', (array) ($_POST['asset_ids'] ?? [])), 0, 25);

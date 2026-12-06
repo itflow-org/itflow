@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Asset Types - every kind of asset: ITFlow's own, and yours - a
+ * Admin > Lists > Asset Types - every kind of asset: ITFlow's own, and yours - a
  * Badge Reader, a Vehicle, a Hypervisor - each with its icon, the group it is
  * counted in (its tab on the assets list), its details and how many assets
  * are of it. In use are the ones the type pickers offer, in their order;
@@ -85,6 +85,8 @@ $pill_url = function ($view) {
 $csrf = $_SESSION['csrf_token'];
 
 ?>
+
+<?= adminNavGroupTabsHtml('lists') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">

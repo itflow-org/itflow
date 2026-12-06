@@ -849,20 +849,21 @@ function backupResolvePath(string $file_name)
 }
 
 /**
- * Delete backups past the retention settings, and reconcile both kinds of orphan.
+ * Delete backups past the retention setting - the newest "Keep at most" complete backups of each
+ * type are kept, however old - and reconcile both kinds of orphan.
  *
  * Safe to run more than once in a day - everything here is a delete. Never removes the
- * most recent complete backup whatever the settings say, so a badly set retention cannot
- * leave an install with nothing.
+ * most recent complete backup whatever the setting says, so a badly set retention cannot
+ * leave an install with nothing. Until 26.12 there was a "Keep backups for (days)" too, which
+ * spared the newest of each kind by age and so never removed one the count didn't.
  */
 function backupRunRetention(mysqli $mysqli): array
 {
     $result = ['deleted' => 0, 'orphan_files' => 0, 'orphan_rows' => 0, 'recovered' => 0];
 
-    $res = mysqli_query($mysqli, "SELECT config_backup_retention_days, config_backup_retention_count FROM settings WHERE company_id = 1");
+    $res = mysqli_query($mysqli, "SELECT config_backup_retention_count FROM settings WHERE company_id = 1");
     $settings = $res ? mysqli_fetch_assoc($res) : [];
 
-    $days = intval($settings['config_backup_retention_days'] ?? 30);
     $count = intval($settings['config_backup_retention_count'] ?? 5);
 
     // A run whose connection died before it could mark itself complete leaves a Running row
@@ -966,18 +967,6 @@ function backupRunRetention(mysqli $mysqli): array
 
     $keep_clause = empty($keep) ? "" : " AND backup_id NOT IN (" . implode(",", $keep) . ")";
 
-    // Age-based removal
-    if ($days > 0) {
-        $old = mysqli_query($mysqli, "SELECT backup_id FROM backups WHERE backup_created_at < CURDATE() - INTERVAL $days DAY $keep_clause");
-        if ($old) {
-            while ($row = mysqli_fetch_assoc($old)) {
-                if (backupDeleteById($mysqli, intval($row['backup_id']))) {
-                    $result['deleted']++;
-                }
-            }
-        }
-    }
-
     // Count-based removal
     if ($count > 0 && !empty($keep)) {
         $surplus = mysqli_query($mysqli, "SELECT backup_id FROM backups WHERE backup_status = 'Complete' $keep_clause");
@@ -990,8 +979,9 @@ function backupRunRetention(mysqli $mysqli): array
         }
     }
 
-    // Failed rows never had a usable file
-    $failed = mysqli_query($mysqli, "SELECT backup_id FROM backups WHERE backup_status = 'Failed' AND backup_created_at < CURDATE() - INTERVAL 7 DAY");
+    // Failed rows never had a usable file, and a Missing row's file is gone - each kept a while, to be seen
+    $failed = mysqli_query($mysqli, "SELECT backup_id FROM backups WHERE (backup_status = 'Failed' AND backup_created_at < CURDATE() - INTERVAL 7 DAY)
+        OR (backup_status = 'Missing' AND backup_created_at < CURDATE() - INTERVAL 30 DAY)");
     if ($failed) {
         while ($row = mysqli_fetch_assoc($failed)) {
             if (backupDeleteById($mysqli, intval($row['backup_id']))) {

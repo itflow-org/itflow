@@ -16,7 +16,7 @@ $stripe_account          = intval($stripe_provider['payment_provider_account'] ?
 // Show payment form
 if (isset($_GET['invoice_id'], $_GET['url_key']) && !isset($_GET['payment_intent'])) {
 
-    // Stripe switched off (Admin > Payment Providers) takes no new payments, even from an old link.
+    // Stripe switched off (Admin > Integrations > Payment Providers) takes no new payments, even from an old link.
     // A payment already made still comes back below and is booked.
     if (!$stripe_provider || !intval($stripe_provider['payment_provider_active'])) {
         echo guestDeadEndHtml('fa-credit-card', "Paying online isn't available just now", "Get in touch to pay this invoice another way.");
@@ -71,7 +71,7 @@ if (isset($_GET['invoice_id'], $_GET['url_key']) && !isset($_GET['payment_intent
     $amount_paid = floatval(mysqli_fetch_assoc($sql_amount_paid)['amount_paid']);
     $balance_to_pay = round($invoice_amount - $amount_paid, 2);
 
-    // As the invoice's Pay button: sent and still owed on, and under Stripe's limit (Admin > Payment Providers)
+    // As the invoice's Pay button: sent and still owed on, and under Stripe's limit (Admin > Integrations > Payment Providers)
     if (!invoiceCanPay($row, invoiceState($row, $amount_paid)) || !billingOnlinePayAllowed($invoice_amount)) {
         echo guestDeadEndHtml('fa-file-invoice-dollar', "This invoice can't be paid online", "Get in touch to pay it another way.");
         require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/footer.php';

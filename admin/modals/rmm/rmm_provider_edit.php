@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > RMM Providers - one provider's window: Add (no id) or Edit. Which RMM it is is
+ * Admin > Integrations > RMM Providers - one provider's window: Add (no id) or Edit. Which RMM it is is
  * picked when it is added and stays; each kind brings its own fields (rmmProviderKinds() in
  * functions/rmm.php) - addresses, a key, a secret - on the Connection tab. A key or secret is never put back into the
  * page, so left empty it stays. A kind that has alerts can have them open tickets, from the

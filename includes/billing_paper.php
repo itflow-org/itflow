@@ -76,7 +76,7 @@ $paper_seat_sources = recurringSeatSources();
 // what is billed once - the lines under a heading each, and a total each
 $paper_groups = $paper_type === 'quote' && !empty($paper_totals['recurring']) ? $paper_totals['groups'] : null;
 
-// A quote's lines show their pictures, unless Admin > Settings > Quotes says not to (functions/quote_images.php)
+// A quote's lines show their pictures, unless Admin > Settings > Billing > Quotes says not to (functions/quote_images.php)
 $paper_images = $paper_type === 'quote' && quoteImagesShown();
 $paper_line_groups = $paper_groups ?: ['' => ['frequency' => '', 'label' => '', 'items' => $paper_items]];
 
@@ -100,7 +100,7 @@ $paper_company_lines = array_merge(array_filter([
     formatAddress($paper_company['company_address'] ?? '', $paper_company['company_city'] ?? '', $paper_company['company_state'] ?? '', $paper_company['company_zip'] ?? '', $paper_company['company_country'] ?? '', "\n"),
     implode(' · ', array_filter([$paper_company['company_email'] ?? '', $paper_company['phone_display'] ?? ''])),
     $paper_company['company_website'] ?? '',
-    !empty($GLOBALS['config_invoice_show_tax_id']) && !empty($paper_company['company_tax_id']) ? 'Tax ID: ' . $paper_company['company_tax_id'] : '',
+    billingShowTaxId() && !empty($paper_company['company_tax_id']) ? 'Tax ID: ' . $paper_company['company_tax_id'] : '',
 ]), billingTaxRegistrationLines($paper_totals));
 $paper_bill_lines = array_filter([
     formatAddress($paper_bill_to['location_address'] ?? '', $paper_bill_to['location_city'] ?? '', $paper_bill_to['location_state'] ?? '', $paper_bill_to['location_zip'] ?? '', $paper_bill_to['location_country'] ?? '', "\n"),

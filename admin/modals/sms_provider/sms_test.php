@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Text Messaging - Send a test text, to a number of your own, so the keys, the
+ * Admin > Integrations > Text Messaging - Send a test text, to a number of your own, so the keys, the
  * number and its registration are tried for real (send_sms_test, admin/post/sms_provider.php).
  */
 

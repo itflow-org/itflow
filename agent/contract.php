@@ -380,12 +380,12 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                 if ($contract['contract_rate_standard'] !== null) {
                                     echo $money($contract['contract_rate_standard']) . '/hr';
                                 } elseif ($usual['rate'][0] !== null) {
-                                    echo '<span title="What it leaves empty - another contract in force for the client, else the default in Admin > Settings > Defaults">' . $money($usual['rate'][0]) . '/hr' . $usual_from($usual['rate'][1]) . '</span>';
+                                    echo '<span title="What it leaves empty - another contract in force for the client, else the default in Admin > Settings > Billing">' . $money($usual['rate'][0]) . '/hr' . $usual_from($usual['rate'][1]) . '</span>';
                                 } else {
                                     echo '<span class="text-body-secondary">No rate</span>';
                                 }
                             ?></div>
-                            <div class="small text-body-secondary" title="For tickets opened outside the business days and hours in Admin > SLAs" data-contract-after-hours><?php
+                            <div class="small text-body-secondary" title="For tickets opened outside the business days and hours in Admin > Settings > Tickets > SLAs" data-contract-after-hours><?php
                                 if ($contract['contract_rate_after_hours'] !== null) {
                                     echo $money($contract['contract_rate_after_hours']) . '/hr after hours';
                                 } elseif ($usual['after_hours'][0] !== null) {

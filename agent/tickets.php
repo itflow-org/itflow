@@ -71,10 +71,10 @@ $get_copy = $_GET;
 unset($get_copy['sort'], $get_copy['order']);
 $url_query_strings_sort = http_build_query($get_copy);
 
-// List or board - the admin's default when the link doesn't say
+// List or board - when the link doesn't say, as this browser last had it (kept by the script at the foot), else the list
 $view = $_GET['view'] ?? '';
 if (!in_array($view, ['list', 'kanban'], true)) {
-    $view = intval($config_ticket_default_view) === 2 ? 'kanban' : 'list';
+    $view = ($_COOKIE['itflow_tickets_view'] ?? '') === 'kanban' ? 'kanban' : 'list';
 }
 
 $filter_url = function ($changes) {
@@ -439,7 +439,7 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                                 </div>
                             </div>
                         <?php } ?>
-                        <div class="btn-group" role="group" aria-label="View">
+                        <div class="btn-group text-nowrap" role="group" aria-label="View">
                             <a href="<?= escapeHtml($filter_url(['view' => 'list'])) ?>" class="btn <?= $view === 'list' ? 'btn-dark' : 'btn-outline-dark' ?>" title="List">
                                 <i class="fas fa-fw fa-list"></i><span class="d-none d-xl-inline ms-1">List</span>
                             </a>
@@ -447,6 +447,26 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                                 <i class="fas fa-fw fa-columns"></i><span class="d-none d-xl-inline ms-1">Board</span>
                             </a>
                         </div>
+                        <?php if ($view === 'kanban' && userTicketPreferencesReady()) {
+                            // Sort the board - each agent's own (userTicketPreferences()); by hand keeps the order cards are dropped in
+                            $board_by_hand = userTicketPreferences($session_user_id)['board_by_hand']; ?>
+                            <div class="dropdown" data-board-sort>
+                                <button class="btn btn-outline-dark dropdown-toggle text-nowrap" type="button" data-bs-toggle="dropdown" title="Sort the board - <?= $board_by_hand ? 'by hand' : 'by priority' ?>">
+                                    <i class="fas fa-fw <?= $board_by_hand ? 'fa-hand-paper' : 'fa-sort-amount-down' ?>"></i>
+                                </button>
+                                <div class="dropdown-menu dropdown-menu-end">
+                                    <h6 class="dropdown-header">Sort each column</h6>
+                                    <a class="dropdown-item <?= $board_by_hand ? '' : 'active' ?>" href="post.php?board_by_hand=0&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                        <i class="fas fa-fw fa-exclamation-circle me-2"></i>By priority, then newest
+                                    </a>
+                                    <a class="dropdown-item <?= $board_by_hand ? 'active' : '' ?>" href="post.php?board_by_hand=1&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                        <i class="fas fa-fw fa-hand-paper me-2"></i>By hand - drag cards into order
+                                    </a>
+                                    <div class="dropdown-divider"></div>
+                                    <span class="dropdown-item-text small text-body-secondary" style="max-width: 18rem">The order dragged by hand is the same for everyone who sorts by hand.</span>
+                                </div>
+                            </div>
+                        <?php } ?>
                     </div>
                 </div>
             </div>
@@ -457,7 +477,7 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                         <label class="form-label small text-body-secondary mb-1">Status</label>
                         <select onchange="this.form.submit()" class="form-select select2" name="status[]" data-placeholder="- Any status -" multiple>
                             <?php
-                            // The ones in use - and a switched-off one when it is asked for (from Admin > Ticket Statuses), so it stays picked
+                            // The ones in use - and a switched-off one when it is asked for (from Admin > Settings > Tickets > Statuses), so it stays picked
                             foreach (ticketStatusOptions($status_filter) as $filter_status_id => $row) { ?>
                                 <option value="<?= $filter_status_id ?>" <?= in_array($filter_status_id, $status_filter, true) ? 'selected' : '' ?><?= selectOptionColor($row['ticket_status_color'] ?? '') ?> title="<?= escapeHtml(ticketStatusAbout($row)) ?>"><?= escapeHtml($row['ticket_status_name']) ?><?= intval($row['ticket_status_active']) === 1 ? '' : ' (switched off)' ?></option>
                             <?php } ?>
@@ -577,6 +597,11 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
     <script src="<?= staticFileUrl('/agent/js/tickets_live.js') ?>"></script>
     <script src="<?= staticFileUrl('/agent/js/ticket_reply_peek.js') ?>"></script>
 <?php } ?>
+
+<script>
+    // The view this browser opens Tickets in next time the link doesn't say - the one it has now
+    document.cookie = "itflow_tickets_view=<?= $view ?>; path=/agent/; max-age=31536000; samesite=lax";
+</script>
 
 <?php
 require_once "../includes/footer.php";

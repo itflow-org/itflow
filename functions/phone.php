@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Phone systems - a PBX that tells ITFlow what happens on it (Admin > Phone Systems, admin/phone_systems.php).
+ * Phone systems - a PBX that tells ITFlow what happens on it (Admin > Integrations > Phone Systems, admin/phone_systems.php).
  * FusionPBX is the first kind. Nothing is asked of its API or its database: it is set up to send
  * ITFlow things, to addresses under api/phone/ that carry the system's key -
  *

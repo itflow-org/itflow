@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > API Keys - the keys other systems use the API with. Each acts as
+ * Admin > Users > API Keys - the keys other systems use the API with. Each acts as
  * an agent, so each shows who, what their role opens and which clients
  * they see, whether the key works (it expires, and an agent who is
  * disabled, archived or has no role turns every call away), when it was
@@ -67,6 +67,8 @@ $csrf = $_SESSION['csrf_token'];
 
 ?>
 
+<?= adminNavGroupTabsHtml('users') ?>
+
 <div class="card">
     <div class="card-header bg-dark py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-key me-2"></i>API Keys</h3>
@@ -81,12 +83,9 @@ $csrf = $_SESSION['csrf_token'];
             <div class="flex-grow-1 min-w-0">
                 <strong><?= $address_keys ?> key<?= $address_keys === 1 ? ' was' : 's were' ?> sent in the address</strong> in the last 30 days, as <span class="font-monospace">?api_key=</span>, so your web server's access log has <?= $address_keys === 1 ? 'it' : 'them' ?>.
                 <?php $address_one = $address_keys === 1; ?>
-                <?= $address_taken ? 'Move ' . ($address_one ? 'it' : 'each') . ' to the X-API-Key header and give it a new key, then stop taking keys in the address.'
-                    : ($address_one ? 'It\'s' : 'They\'re') . ' turned away now - move ' . ($address_one ? 'it' : 'each') . ' to the X-API-Key header and give it a new key.' ?>
+                <?= $address_taken ? 'Move ' . ($address_one ? 'it' : 'each') . ' to the X-API-Key header and give it a new key - from the database update on, a key in the address is turned away.'
+                    : ($address_one ? 'It\'s' : 'They\'re') . ' turned away - move ' . ($address_one ? 'it' : 'each') . ' to the X-API-Key header and give it a new key.' ?>
             </div>
-            <?php if ($address_taken) { ?>
-                <a class="btn btn-sm btn-warning text-nowrap" href="settings_security.php#api">Security Settings</a>
-            <?php } ?>
         </div>
     <?php } ?>
 

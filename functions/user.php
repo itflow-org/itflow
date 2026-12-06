@@ -72,6 +72,91 @@ function compactRowsReady() {
     return $ready;
 }
 
+/** Where an agent opens ITFlow when they have picked nowhere - a page of /agent/. */
+const USER_START_PAGE_DEFAULT = 'clients.php';
+
+/*
+ * An agent's own preferences that were the company's until the 4.5.0 update moved them to each agent
+ * (admin/database_updates/4.5.0.php) - 'start_page', the page of /agent/ they open on, and 'timer_autostart',
+ * whether a ticket's timer runs from opening it. Set in Account > Preferences (agent/user/user_preferences.php).
+ * Before that update, the company's as Admin > Settings had them. Read once a request.
+ */
+function userMovedPreferences($user_id) {
+    global $mysqli;
+    static $preferences = [];
+    $user_id = intval($user_id);
+    if (!isset($preferences[$user_id])) {
+        if (settingsMovedReady()) {
+            $row = $user_id ? (mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_config_start_page, user_config_timer_autostart FROM user_settings WHERE user_id = $user_id")) ?: []) : [];
+            $start_page = (string) ($row['user_config_start_page'] ?? '');
+            $timer = intval($row['user_config_timer_autostart'] ?? 0);
+        } else {
+            $start_page = (string) (settingsFolded('config_start_page', '4.5.0') ?? '');
+            $timer = intval(settingsFolded('config_ticket_timer_autostart', '4.5.0') ?? 0);
+        }
+        $preferences[$user_id] = ['start_page' => $start_page !== '' ? $start_page : USER_START_PAGE_DEFAULT, 'timer_autostart' => $timer === 1];
+    }
+    return $preferences[$user_id];
+}
+
+/** Whether the 4.5.1 update has run - the emails about an agent's tickets and the board's order are each agent's own. */
+function userTicketPreferencesReady(): bool
+{
+    return settingsDatabaseAtLeast('4.5.1');
+}
+
+/*
+ * An agent's own say over their tickets, the company's until the 4.5.1 update moved it to each agent
+ * (admin/database_updates/4.5.1.php): 'assigned_email', an email when a ticket is assigned to them, 'helper_replies',
+ * a copy of a client's reply on a ticket they help on - both in Account > Preferences - and 'board_by_hand', whether
+ * the tickets board is in the order tickets were dragged into (the board's Sort menu) rather than by priority.
+ * Before that update, the company's as Admin > Settings had them. Read once a request.
+ */
+function userTicketPreferences($user_id) {
+    global $mysqli;
+    static $preferences = [];
+    $user_id = intval($user_id);
+    if (!isset($preferences[$user_id])) {
+        if (userTicketPreferencesReady()) {
+            $row = $user_id ? (mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_config_notify_assigned_email, user_config_notify_helper_replies, user_config_board_by_hand
+                FROM user_settings WHERE user_id = $user_id")) ?: []) : [];
+        } else {
+            $row = [
+                'user_config_notify_assigned_email' => settingsFolded('config_notify_assigned_email', '4.5.1'),
+                'user_config_notify_helper_replies' => settingsFolded('config_notify_helper_replies', '4.5.1'),
+                'user_config_board_by_hand' => settingsFolded('config_ticket_ordering', '4.5.1'),
+            ];
+        }
+        $preferences[$user_id] = [
+            'assigned_email' => intval($row['user_config_notify_assigned_email'] ?? 1) === 1,
+            'helper_replies' => intval($row['user_config_notify_helper_replies'] ?? 1) === 1,
+            'board_by_hand' => intval($row['user_config_board_by_hand'] ?? 0) === 1,
+        ];
+    }
+    return $preferences[$user_id];
+}
+
+/* Put the tickets board in an agent's order by hand, or by priority. False before the 4.5.1 update, with nowhere to keep it. */
+function userSetBoardByHand($user_id, bool $by_hand): bool {
+    global $mysqli;
+    $user_id = intval($user_id);
+    if (!$user_id || !userTicketPreferencesReady()) {
+        return false;
+    }
+    mysqli_query($mysqli, "INSERT INTO user_settings (user_id, user_config_board_by_hand) VALUES ($user_id, " . ($by_hand ? 1 : 0) . ")
+        ON DUPLICATE KEY UPDATE user_config_board_by_hand = VALUES(user_config_board_by_hand)");
+    return true;
+}
+
+/** The page of /agent/ an agent opens on - theirs, or the dashboard when it is in a part of ITFlow that is switched off. */
+function userStartPage($user_id) {
+    $page = userMovedPreferences($user_id)['start_page'];
+    if (function_exists('modulePathOff') && modulePathOff('agent/' . strtok($page, '?'))) {
+        return 'dashboard.php';
+    }
+    return $page;
+}
+
 /** One agent by id, with their settings and role - raw, or null. */
 function userRow($user_id) {
     global $mysqli;
@@ -587,11 +672,10 @@ function userHandOverWork($user_id, $to_user_id, $why) {
 
 /* ------------------------------------------------------------ Emails to an agent about their account */
 
-/** Where an agent signs in - with the login key when one is required. */
+/** Where an agent signs in. */
 function userSignInUrl() {
-    global $mysqli, $config_base_url;
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_login_key_required, config_login_key_secret FROM settings WHERE company_id = 1")) ?: [];
-    return "https://$config_base_url/login.php" . (!empty($row['config_login_key_required']) ? '?key=' . rawurlencode((string) $row['config_login_key_secret']) : '');
+    global $config_base_url;
+    return "https://$config_base_url/login.php";
 }
 
 /** The app's name for these emails - Admin > Settings, ITFlow by default. */

@@ -38,7 +38,7 @@ isset($mysqli) || die("Direct file access is not allowed");
                     <span class="input-group-text"><i class="fas fa-fw fa-server"></i></span>
                     <select class="form-select select2" name="type" required>
                         <option value="">- Select a type -</option>
-                        <?php // Rack types from Admin > Categories - one the rack has that is archived or isn't a type any more stays an option, or the required select would change it on every edit ?>
+                        <?php // Rack types from Admin > Lists > Categories - one the rack has that is archived or isn't a type any more stays an option, or the required select would change it on every edit ?>
                         <?= categoryOptionsHtml('rack_type', html_entity_decode($rack_type, ENT_QUOTES, 'UTF-8')) ?>
                     </select>
                     <?= categoryAddButtonHtml('rack_type') ?>

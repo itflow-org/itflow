@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Phone Systems > a system's domains (functions/phone.php). Each domain (a FusionPBX
+ * Admin > Integrations > Phone Systems > a system's domains (functions/phone.php). Each domain (a FusionPBX
  * tenant) it has sent anything about is linked to the client it is, or not linked yet - with the
  * client it looks like suggested. A call on a client's domain is that client's; on your own
  * company's, or one not linked, it is the caller's. Until the system has been heard from, the

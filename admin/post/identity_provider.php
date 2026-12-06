@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Identity Providers (functions/identity_provider.php) - Add and Edit, turning one off and
+ * Admin > Integrations > Identity Providers (functions/identity_provider.php) - Add and Edit, turning one off and
  * on, and Delete. What changed is in the audit log - never the secret.
  */
 

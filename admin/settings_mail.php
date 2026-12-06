@@ -2,13 +2,15 @@
 
 /*
  * Admin > Settings > Mail - sending (an SMTP server, or Google Workspace /
- * Microsoft 365 by OAuth), receiving the mailbox email to ticket reads, the
- * OAuth app both share, the addresses and names emails come from, tests, and
- * a preview of every email ITFlow sends - with Edit Wording on the emails about a ticket to clients
+ * Microsoft 365 by OAuth) with the addresses and names emails come from,
+ * receiving the mailbox email to ticket reads, the OAuth app both share - each
+ * with a test of what is saved under it - and a preview of every email ITFlow
+ * sends, with Edit Wording on the emails about a ticket to clients
  * (functions/email_template.php). Each tab's form saves on its own
  * (admin/post/settings_mail.php), with the frame's save bar. Passwords, the
  * OAuth secret and its refresh token are never put back into the page: left
- * empty, they stay as saved.
+ * empty, they stay as saved. From Addresses and Tests were tabs of their own
+ * until 26.12.7 - ?tab=from and ?tab=tests open Sending.
  */
 
 require_once "includes/inc_all_admin.php";
@@ -28,7 +30,7 @@ $oauth_needed = in_array($config_smtp_provider, ['google_oauth', 'microsoft_oaut
 // ---- Active tab -------------------------------------------------------------
 // The tab lives in the URL (?tab=receiving) so it can be linked, bookmarked, survives a
 //  reload, and lets the POST handlers send you back to the tab you saved from
-$mail_tabs = ['sending', 'receiving', 'oauth', 'from', 'tests', 'previews'];
+$mail_tabs = ['sending', 'receiving', 'oauth', 'previews'];
 $active_tab = isset($_GET['tab']) && in_array($_GET['tab'], $mail_tabs, true) ? $_GET['tab'] : 'sending';
 
 // A direct link to the OAuth tab reveals it even when no OAuth provider is selected yet
@@ -43,7 +45,7 @@ if (defined('BASE_URL') && !empty(BASE_URL)) {
     $mail_oauth_callback_uri = 'https://' . rtrim((string) $config_base_url, '/') . '/admin/oauth_microsoft_mail_callback.php';
 }
 
-// ---- Readiness checks (drive the Tests tab) --------------------------------
+// ---- Readiness checks (whether each tab's test is offered) ----------------
 $smtp_standard_ready = !empty($config_smtp_host) && !empty($config_smtp_port)
     && !empty($config_mail_from_email) && !empty($config_mail_from_name);
 
@@ -120,15 +122,15 @@ $oauth_pointer = function ($server) use ($oauth_connected) {
     <?php return ob_get_clean();
 };
 
-// One mailbox's From address and name, on From addresses
+// One mailbox's From address and name, a part of Sending's Sent from
 $from_box = function ($key, $title, $about, $email, $name, $email_placeholder, $name_placeholder) {
-    return settingsSectionStart("from-$key", $title, $about)
+    return '<div class="itflow-settings-field" data-mail-from="' . $key . '">'
+        . '<div class="fw-semibold small">' . escapeHtml($title) . '</div><div class="small text-body-secondary mb-2">' . $about . '</div>'
         . '<div class="row g-3"><div class="col-md-7">'
         . settingsInput("config_{$key}_from_email", $email, ['icon' => 'fa-envelope', 'type' => 'email', 'maxlength' => 200, 'label' => 'Address', 'placeholder' => $email_placeholder])
         . '</div><div class="col-md-5">'
         . settingsInput("config_{$key}_from_name", $name, ['icon' => 'fa-signature', 'maxlength' => 200, 'label' => 'Name', 'placeholder' => $name_placeholder])
-        . '</div></div>'
-        . settingsSectionEnd();
+        . '</div></div></div>';
 };
 
 // Whether email to ticket reads the Receiving mailbox
@@ -163,16 +165,6 @@ if (!$config_module_enable_ticketing) {
                 </a>
             </li>
             <li class="nav-item">
-                <a class="nav-link <?php if ($active_tab === 'from') { echo 'active'; } ?>" href="?tab=from" data-bs-target="#tab-from">
-                    <i class="fas fa-fw fa-at me-1"></i>From Addresses
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link <?php if ($active_tab === 'tests') { echo 'active'; } ?>" href="?tab=tests" data-bs-target="#tab-tests">
-                    <i class="fas fa-fw fa-vial me-1"></i>Tests
-                </a>
-            </li>
-            <li class="nav-item">
                 <a class="nav-link <?php if ($active_tab === 'previews') { echo 'active'; } ?>" href="?tab=previews" data-bs-target="#tab-previews">
                     <i class="fas fa-fw fa-eye me-1"></i>Previews
                 </a>
@@ -188,6 +180,18 @@ if (!$config_module_enable_ticketing) {
 
             <!-- ============================ SENDING / SMTP ============================ -->
             <div class="tab-pane fade <?php if ($active_tab === 'sending') { echo 'show active'; } ?>" id="tab-sending" role="tabpanel">
+                <?php $mail_queue = mailQueueSummary(); ?>
+                <div class="d-flex flex-wrap align-items-center gap-2 border rounded p-3 mt-4" data-mail-queue-summary>
+                    <i class="fas fa-fw fa-inbox text-body-secondary"></i>
+                    <span class="me-auto">
+                        <strong>Mail Queue</strong>
+                        <span class="text-body-secondary">- <?= $mail_queue['last_sent'] ? 'last sent ' . escapeHtml(timeAgo($mail_queue['last_sent'])) : 'nothing sent yet' ?></span>
+                        <?php if ($mail_queue['waiting']) { ?><span class="badge rounded-pill text-bg-primary ms-1"><?= number_format(intval($mail_queue['waiting'])) ?> waiting</span><?php } ?>
+                        <?php if ($mail_queue['retrying']) { ?><span class="badge rounded-pill text-bg-warning ms-1"><?= number_format(intval($mail_queue['retrying'])) ?> retrying</span><?php } ?>
+                        <?php if ($mail_queue['failed_day']) { ?><span class="badge rounded-pill text-bg-danger ms-1"><?= number_format(intval($mail_queue['failed_day'])) ?> failed in the last day</span><?php } ?>
+                    </span>
+                    <a class="btn btn-sm btn-outline-secondary" href="mail_queue.php<?= $mail_queue['failed_day'] ? '?show=failed' : '' ?>">Open the Mail Queue</a>
+                </div>
                 <form action="post.php" method="post" autocomplete="off" data-settings-form>
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                     <input type="hidden" name="tab" value="sending">
@@ -227,8 +231,38 @@ if (!$config_module_enable_ticketing) {
                         <?= settingsSectionEnd() ?>
                     <?php } ?>
 
+                    <?= settingsSectionStart('from', 'Sent from', 'The addresses and names emails come from, by what they are about. Each has to be one the sending mailbox may send as - itself, an alias of it, or a shared mailbox it can send as.') ?>
+                        <?= $from_box('mail', 'System emails', 'Share links, password resets, alerts - anything without its own address below.', $config_mail_from_email, $config_mail_from_name, 'noreply@example.com', (string) ($session_company_name ?? 'Your company')) ?>
+                        <?= !$config_module_enable_accounting ? '' : $from_box('invoice', 'Billing', 'Invoices, quotes, receipts, statements and payment reminders.', $config_invoice_from_email, $config_invoice_from_name, 'billing@example.com', 'Billing') ?>
+                        <?= !$config_module_enable_ticketing ? '' : $from_box('ticket', 'Tickets', 'Ticket emails to clients. Make it the mailbox Receiving reads, so their replies go on the ticket. An agent\'s reply goes out with their name in front of this one - <em>' . escapeHtml(ticketEmailFromName(stripslashes((string) ($session_name ?? 'Tess Tech')), (string) $config_ticket_from_name !== '' ? (string) $config_ticket_from_name : 'Support')) . '</em> - from the same address.', $config_ticket_from_email, $config_ticket_from_name, 'support@example.com', 'Support') ?>
+                    <?= settingsSectionEnd() ?>
+
                     <?= settingsSaveBar('edit_mail_smtp_settings') ?>
                 </form>
+
+                <?php // A test of what is saved - Tests was a tab of its own until 26.12.7 ?>
+                <?= settingsSectionStart('send-test', 'Send a test', 'An email from one of the addresses above, through what is saved - save first.') ?>
+                    <?php if ($send_ready) { ?>
+                    <div class="itflow-settings-field" data-setting="test_email" id="setting-test_email">
+                        <form action="post.php" method="post" autocomplete="off">
+                            <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                            <input type="hidden" name="tab" value="sending">
+                            <div class="input-group">
+                                <select class="form-select select2" name="test_email" required>
+                                    <option value="">- Select a From address -</option>
+                                    <?php if ($config_mail_from_email) { ?><option value="1"><?= escapeHtml($config_mail_from_name) ?> (<?= escapeHtml($config_mail_from_email) ?>)</option><?php } ?>
+                                    <?php if ($config_invoice_from_email) { ?><option value="2"><?= escapeHtml($config_invoice_from_name) ?> (<?= escapeHtml($config_invoice_from_email) ?>)</option><?php } ?>
+                                    <?php if ($config_ticket_from_email) { ?><option value="4"><?= escapeHtml($config_ticket_from_name) ?> (<?= escapeHtml($config_ticket_from_email) ?>)</option><?php } ?>
+                                </select>
+                                <input type="email" class="form-control" name="email_to" placeholder="recipient@example.com">
+                                <button type="submit" name="test_email_smtp" class="btn btn-success"><i class="fas fa-fw fa-paper-plane me-2"></i>Send</button>
+                            </div>
+                        </form>
+                    </div>
+                    <?php } else { ?>
+                        <div class="itflow-settings-note"><i class="fas fa-fw fa-info-circle me-1"></i>Once sending and a From address are saved, send one here.</div>
+                    <?php } ?>
+                <?= settingsSectionEnd() ?>
             </div>
 
             <!-- ============================ RECEIVING / IMAP ============================ -->
@@ -265,6 +299,20 @@ if (!$config_module_enable_ticketing) {
 
                     <?= settingsSaveBar('edit_mail_imap_settings') ?>
                 </form>
+
+                <?= settingsSectionStart('imap-test', 'Test the mailbox', 'Signs in to it with what is saved, and says how many emails are waiting - save first.') ?>
+                    <?php if ($imap_ready) { ?>
+                    <div class="itflow-settings-field">
+                        <form action="post.php" method="post" autocomplete="off">
+                            <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                            <input type="hidden" name="tab" value="receiving">
+                            <button type="submit" name="test_email_imap" class="btn btn-success"><i class="fas fa-fw fa-inbox me-2"></i>Test the Mailbox</button>
+                        </form>
+                    </div>
+                    <?php } else { ?>
+                        <div class="itflow-settings-note"><i class="fas fa-fw fa-info-circle me-1"></i>Once a mailbox is saved, test it here.</div>
+                    <?php } ?>
+                <?= settingsSectionEnd() ?>
             </div>
 
             <!-- ============================ OAUTH ============================ -->
@@ -313,13 +361,13 @@ if (!$config_module_enable_ticketing) {
                                 $graph_all = (!$graph_send_ms || $graph_state['send']) && (!$graph_read_ms || $graph_state['read']); ?>
                                 <div class="itflow-settings-note mb-3" data-mail-graph="<?= !$graph_state['checked'] ? 'unchecked' : ($graph_all ? 'graph' : ($graph_state['send'] || $graph_state['read'] ? 'some' : 'none')) ?>">
                                     <?php if (!$graph_state['checked']) { ?>
-                                        <i class="fas fa-fw fa-clock text-body-secondary me-1"></i>Whether the app can use Microsoft Graph is checked when ITFlow next sends or reads mail - or test the sign-in on Tests.
+                                        <i class="fas fa-fw fa-clock text-body-secondary me-1"></i>Whether the app can use Microsoft Graph is checked when ITFlow next sends or reads mail - or test the sign-in below.
                                     <?php } else { ?>
                                         <i class="fas fa-fw <?= $graph_all ? 'fa-check-circle text-success' : 'fa-info-circle text-info' ?> me-1"></i><?= escapeHtml(mailGraphSays($graph_send_ms, $graph_read_ms, $graph_state['send'], $graph_state['read'])) ?>
                                         <?php if (!$graph_all) {
                                             $graph_missing = array_filter(['Mail.Send' => $graph_send_ms && !$graph_state['send'], 'Mail.ReadWrite' => $graph_read_ms && !$graph_state['read']]);
                                             $graph_spared = array_filter(['SMTP AUTH' => isset($graph_missing['Mail.Send']), 'IMAP' => isset($graph_missing['Mail.ReadWrite'])]); ?>
-                                            Give the app Microsoft Graph's <?= implode(' and ', array_keys($graph_missing)) ?> permission<?= count($graph_missing) > 1 ? 's' : '' ?> to go through Graph instead, and the mailbox needs no <?= implode(' or ', array_keys($graph_spared)) ?> - then test the sign-in on Tests.
+                                            Give the app Microsoft Graph's <?= implode(' and ', array_keys($graph_missing)) ?> permission<?= count($graph_missing) > 1 ? 's' : '' ?> to go through Graph instead, and the mailbox needs no <?= implode(' or ', array_keys($graph_spared)) ?> - then test the sign-in below.
                                         <?php } ?>
                                     <?php } ?>
                                 </div>
@@ -349,94 +397,22 @@ if (!$config_module_enable_ticketing) {
 
                     <?= settingsSaveBar('edit_mail_oauth_settings') ?>
                 </form>
-            </div>
 
-            <!-- ============================ FROM ADDRESSES ============================ -->
-            <div class="tab-pane fade <?php if ($active_tab === 'from') { echo 'show active'; } ?>" id="tab-from" role="tabpanel">
-                <form action="post.php" method="post" autocomplete="off" data-settings-form>
-                    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-                    <input type="hidden" name="tab" value="from">
-
-                    <div class="itflow-settings-note mt-4">
-                        <i class="fas fa-fw fa-info-circle me-1"></i>Each address has to be one the sending mailbox may send as - itself, an alias of it, or a shared mailbox it can send as.
+                <?= settingsSectionStart('oauth-test', 'Test the sign-in', 'Renews what ITFlow signs in with from the saved refresh token - save first.') ?>
+                    <?php if ($oauth_has_required_fields) { ?>
+                    <div class="itflow-settings-field">
+                        <form action="post.php" method="post" autocomplete="off">
+                            <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                            <input type="hidden" name="tab" value="oauth">
+                            <input type="hidden" name="oauth_provider" value="<?= escapeHtml($oauth_provider_for_test) ?>">
+                            <p class="text-body-secondary mb-2">Validates the refresh token and stores a new access token for <?= $oauth_provider_for_test === 'microsoft_oauth' ? 'Microsoft 365' : 'Google Workspace' ?>.</p>
+                            <button type="submit" name="test_oauth_token_refresh" class="btn btn-success"><i class="fas fa-fw fa-sync-alt me-2"></i>Test OAuth Token Refresh</button>
+                        </form>
                     </div>
-
-                    <?= $from_box('mail', 'System emails', 'Share links, password resets, alerts - anything without its own address below.', $config_mail_from_email, $config_mail_from_name, 'noreply@example.com', (string) ($session_company_name ?? 'Your company')) ?>
-                    <?= !$config_module_enable_accounting ? '' : $from_box('invoice', 'Invoices', 'Invoices, receipts, statements and payment reminders.', $config_invoice_from_email, $config_invoice_from_name, 'billing@example.com', 'Billing') ?>
-                    <?= !$config_module_enable_accounting ? '' : $from_box('quote', 'Quotes', 'Quotes sent to clients. Empty - they come from the invoices address.', $config_quote_from_email, $config_quote_from_name, 'sales@example.com', 'Sales') ?>
-                    <?= !$config_module_enable_ticketing ? '' : $from_box('ticket', 'Tickets', 'Ticket emails to clients. Make it the mailbox Receiving reads, so their replies go on the ticket. An agent\'s reply goes out with their name in front of this one - <em>' . escapeHtml(ticketEmailFromName(stripslashes((string) ($session_name ?? 'Tess Tech')), (string) $config_ticket_from_name !== '' ? (string) $config_ticket_from_name : 'Support')) . '</em> - from the same address.', $config_ticket_from_email, $config_ticket_from_name, 'support@example.com', 'Support') ?>
-
-                    <?= settingsSaveBar('edit_mail_from_settings') ?>
-                </form>
-            </div>
-
-            <!-- ============================ TESTS ============================ -->
-            <div class="tab-pane fade pt-4 pb-4 <?php if ($active_tab === 'tests') { echo 'show active'; } ?>" id="tab-tests" role="tabpanel">
-
-                <?php $mail_queue = mailQueueSummary(); ?>
-                <div class="d-flex flex-wrap align-items-center gap-2 border rounded p-3 mb-4" data-mail-queue-summary>
-                    <i class="fas fa-fw fa-inbox text-body-secondary"></i>
-                    <span class="me-auto">
-                        <strong>Mail Queue</strong>
-                        <span class="text-body-secondary">- <?= $mail_queue['last_sent'] ? 'last sent ' . escapeHtml(timeAgo($mail_queue['last_sent'])) : 'nothing sent yet' ?></span>
-                        <?php if ($mail_queue['waiting']) { ?><span class="badge rounded-pill text-bg-primary ms-1"><?= number_format(intval($mail_queue['waiting'])) ?> waiting</span><?php } ?>
-                        <?php if ($mail_queue['retrying']) { ?><span class="badge rounded-pill text-bg-warning ms-1"><?= number_format(intval($mail_queue['retrying'])) ?> retrying</span><?php } ?>
-                        <?php if ($mail_queue['failed_day']) { ?><span class="badge rounded-pill text-bg-danger ms-1"><?= number_format(intval($mail_queue['failed_day'])) ?> failed in the last day</span><?php } ?>
-                    </span>
-                    <a class="btn btn-sm btn-outline-secondary" href="mail_queue.php<?= $mail_queue['failed_day'] ? '?show=failed' : '' ?>">Open the Mail Queue</a>
-                </div>
-
-                <?php if (!$send_ready && !$imap_ready && !$oauth_has_required_fields) { ?>
-                    <div class="alert alert-secondary mb-0">
-                        <i class="fas fa-fw fa-info-circle me-2"></i>Finish configuring Sending, Receiving, or OAuth (plus at least one From address) to unlock the tests.
-                    </div>
-                <?php } ?>
-
-                <?php if ($send_ready) { ?>
-                <div class="mb-4">
-                    <h6 class="fw-bold"><i class="fas fa-fw fa-paper-plane me-2"></i>Send a Test Email</h6>
-                    <form action="post.php" method="post" autocomplete="off">
-                        <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-                        <input type="hidden" name="tab" value="tests">
-                        <div class="input-group">
-                            <select class="form-select select2" name="test_email" required>
-                                <option value="">- Select a From address -</option>
-                                <?php if ($config_mail_from_email) { ?><option value="1"><?= escapeHtml($config_mail_from_name) ?> (<?= escapeHtml($config_mail_from_email) ?>)</option><?php } ?>
-                                <?php if ($config_invoice_from_email) { ?><option value="2"><?= escapeHtml($config_invoice_from_name) ?> (<?= escapeHtml($config_invoice_from_email) ?>)</option><?php } ?>
-                                <?php if ($config_quote_from_email) { ?><option value="3"><?= escapeHtml($config_quote_from_name) ?> (<?= escapeHtml($config_quote_from_email) ?>)</option><?php } ?>
-                                <?php if ($config_ticket_from_email) { ?><option value="4"><?= escapeHtml($config_ticket_from_name) ?> (<?= escapeHtml($config_ticket_from_email) ?>)</option><?php } ?>
-                            </select>
-                            <input type="email" class="form-control" name="email_to" placeholder="recipient@example.com">
-                                <button type="submit" name="test_email_smtp" class="btn btn-success"><i class="fas fa-fw fa-paper-plane me-2"></i>Send</button>
-                        </div>
-                    </form>
-                </div>
-                <?php } ?>
-
-                <?php if ($imap_ready) { ?>
-                <div class="mb-4">
-                    <h6 class="fw-bold"><i class="fas fa-fw fa-plug me-2"></i>Test IMAP Connection</h6>
-                    <form action="post.php" method="post" autocomplete="off">
-                        <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-                        <input type="hidden" name="tab" value="tests">
-                        <button type="submit" name="test_email_imap" class="btn btn-success"><i class="fas fa-fw fa-inbox me-2"></i>Test IMAP</button>
-                    </form>
-                </div>
-                <?php } ?>
-
-                <?php if ($oauth_has_required_fields) { ?>
-                <div>
-                    <h6 class="fw-bold"><i class="fas fa-fw fa-sync-alt me-2"></i>Test OAuth Token Refresh</h6>
-                    <form action="post.php" method="post" autocomplete="off">
-                        <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-                        <input type="hidden" name="tab" value="tests">
-                        <input type="hidden" name="oauth_provider" value="<?= escapeHtml($oauth_provider_for_test) ?>">
-                        <p class="text-body-secondary mb-2">Validates the refresh token and stores a new access token for <?= $oauth_provider_for_test === 'microsoft_oauth' ? 'Microsoft 365' : 'Google Workspace' ?>.</p>
-                        <button type="submit" name="test_oauth_token_refresh" class="btn btn-success"><i class="fas fa-fw fa-sync-alt me-2"></i>Test OAuth Token Refresh</button>
-                    </form>
-                </div>
-                <?php } ?>
-
+                    <?php } else { ?>
+                        <div class="itflow-settings-note"><i class="fas fa-fw fa-info-circle me-1"></i>Once the app is connected, test it here.</div>
+                    <?php } ?>
+                <?= settingsSectionEnd() ?>
             </div>
 
             <!-- ============================ PREVIEWS ============================ -->
@@ -668,7 +644,7 @@ if (!$config_module_enable_ticketing) {
     // Set when the page was opened directly on the OAuth tab - stops the provider pass hiding it
     const forcedOauthTab = <?= $active_tab === 'oauth' ? 'true' : 'false' ?>;
     const navLinks = Array.from(document.querySelectorAll('#mailTabs .nav-link'));
-    const panes = ['tab-sending', 'tab-receiving', 'tab-oauth', 'tab-from', 'tab-tests', 'tab-previews']
+    const panes = ['tab-sending', 'tab-receiving', 'tab-oauth', 'tab-previews']
         .map(id => document.getElementById(id)).filter(Boolean);
 
     // Server rendered the initial tab; keep the URL honest as the user clicks around

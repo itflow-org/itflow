@@ -222,7 +222,7 @@ function billingDiscountShares(array $items, $discount) {
 
 /**
  * Work out each line's tax again - on what the line comes to, less its share
- * of the discount when discounts come off before tax (Admin > Taxes). A quote's
+ * of the discount when discounts come off before tax (Admin > Settings > Billing > Taxes). A quote's
  * discount is on its one-time lines, or the first recurring group when it has
  * none. A line whose rate no longer exists keeps the tax it has.
  */
@@ -1000,6 +1000,21 @@ function billingTimeRules($fresh = false) {
     return $rules;
 }
 
+/*
+ * The ways time can be rounded, for the one Round time list (Admin > Settings >
+ * Invoices and Billing) - 'increment|rounding' => words, each step to the nearest
+ * and then up: '15|nearest' => 'To the nearest 15 minutes (a quarter hour)'.
+ */
+function billingTimeRoundingChoices() {
+    $choices = [];
+    foreach (billingTimeIncrements() as $increment => $label) {
+        $step = $increment === 60 ? 'hour' : lcfirst($label);
+        $choices["$increment|nearest"] = "To the nearest $step";
+        $choices["$increment|up"] = "Up to the next $step";
+    }
+    return $choices;
+}
+
 /** The rules in words - "to the nearest 15 minutes", "up to the next 6 minutes, at least 1 hour". */
 function billingTimeRulesText(?array $rules = null) {
     $rules = $rules ?? billingTimeRules();
@@ -1044,7 +1059,7 @@ function billingAfterHoursReady() {
 
 /**
  * What a client is billed on when no contract in force sets it - the
- * defaults in Admin > Settings > Defaults: ['rate' => the hourly rate,
+ * defaults in Admin > Settings > Billing: ['rate' => the hourly rate,
  * 'after_hours' => the after-hours rate (0: none, the hourly rate applies),
  * 'net_terms' => days]. Read once a request.
  */
@@ -2471,9 +2486,9 @@ function recurringInvoiceRefresh($recurring_invoice_id, $by = 'Cron') {
  * rather than billing the run after. Without $early a run still to come is
  * never billed.
  *
- * When the recurring invoice sends by itself and recurring invoices are
- * emailed (Admin > Settings > Invoice), it goes to the client's primary and
- * billing contacts and is marked sent; otherwise it is left as a draft.
+ * When the recurring invoice sends by itself ("When it is made", its own
+ * choice), it goes to the client's primary and billing contacts and is marked
+ * sent; otherwise it is left as a draft.
  * The new invoice's id, or 0.
  */
 function recurringInvoiceGenerate($recurring_invoice_id, $by = 'Cron', $early = false, $run = null) {
@@ -2502,7 +2517,7 @@ function recurringInvoiceGenerate($recurring_invoice_id, $by = 'Cron', $early = 
     $row = billingRow('recurring', $recurring_invoice_id, false);
     $period = recurringInvoicePeriod($row, $due);
 
-    $settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_invoice_prefix, config_recurring_auto_send_invoice,
+    $settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_invoice_prefix,
         config_invoice_from_email, config_invoice_from_name, config_smtp_provider FROM settings WHERE company_id = 1")) ?: [];
     $client_id = intval($row['client_id']);
     // 0 is "On Receipt" - the contract in force's net terms, else the client's
@@ -2547,10 +2562,12 @@ function recurringInvoiceGenerate($recurring_invoice_id, $by = 'Cron', $early = 
     billingLog('invoice', $invoice_id, 'Draft', "Made from $recurring_number by $by, for {$period['{period}']}" . ($seat_changes ? ' - seats updated' : ''));
     billingLog('recurring', $recurring_invoice_id, 'Invoiced', "$invoice_number made by $by, for {$period['{period}']} - next on " . formatDate($next));
 
-    // Send it, when it sends itself - to the primary and billing contacts, on the billing email (functions/billing_email.php)
+    // Send it, when it sends itself - to the primary and billing contacts, on the billing email (functions/billing_email.php).
+    // Until the 4.5.0 update, only while Settings > Notifications' switch for it was on too - that update sets each recurring
+    // invoice to Leave a draft where it was off
     $sent_to = [];
     if (intval($row['recurring_invoice_auto_send']) === 1 && intval($row['recurring_invoice_email_notify']) === 1
-        && intval($settings['config_recurring_auto_send_invoice'] ?? 0) === 1 && !empty($settings['config_smtp_provider'])) {
+        && !settingsFoldedOff('config_recurring_auto_send_invoice', '4.5.0') && !empty($settings['config_smtp_provider'])) {
         $recipients = billingEmailRecipients($client_id);
         if ($recipients) {
             [$subject, $email] = billingInvoiceEmail($invoice);
@@ -2904,8 +2921,7 @@ function recurringInvoiceCreate(array $in, $by) {
  * paid in the portal or from its link, autopay, an import. triggerCustomAction()
  * calls it on 'invoice_pay', which every one of those roads fires.
  *
- *   - A lead that pays becomes a client, while settings.config_invoice_paid_lead_to_client
- *     is on (Admin > Settings > Invoices and Billing, Paid).
+ *   - A lead that pays becomes a client (a switch until 4.4.8, config_invoice_paid_lead_to_client).
  *   - A ticket waiting on the invoice that is still open gets an internal note
  *     that it was paid, goes back to Open from On Hold, and the agent it is
  *     assigned to is told - in ITFlow and by email. Waiting on it: tied to it
@@ -2928,8 +2944,7 @@ function invoicePaidFollowUp($invoice_id) {
     $amount = billingMoney($invoice['invoice_amount'], $invoice['invoice_currency_code']);
 
     // A lead that pays is a client
-    if ($client_id && settingsColumnExists($mysqli, 'config_invoice_paid_lead_to_client')
-        && intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_invoice_paid_lead_to_client FROM settings WHERE company_id = 1"))[0] ?? 0) === 1) {
+    if ($client_id) {
         mysqli_query($mysqli, "UPDATE clients SET client_lead = 0 WHERE client_id = $client_id AND client_lead = 1");
         if (mysqli_affected_rows($mysqli) === 1) {
             logAudit("Client", "Edit", escapeSql("{$invoice['client_name']} became a client when it paid invoice $number"), $client_id, $client_id);
@@ -2964,4 +2979,13 @@ function invoicePaidFollowUp($invoice_id) {
             }
         }
     }
+}
+
+/*
+ * Whether your tax ID (Company details) is under your address on invoices, quotes and statements - whenever there is
+ * one. Until the 4.5.0 update, only while the switch Invoices and Billing had for it is on - that update takes the tax
+ * ID off where the switch was off, so nothing new appears.
+ */
+function billingShowTaxId() {
+    return intval(settingsFolded('config_invoice_show_tax_id', '4.5.0') ?? 1) === 1;
 }

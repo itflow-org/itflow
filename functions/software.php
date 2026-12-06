@@ -38,7 +38,7 @@ function softwareLicenseTypeIcon($license_type) {
 }
 
 /**
- * The icon and colour for a kind of software (Admin > Categories, software
+ * The icon and colour for a kind of software (Admin > Lists > Categories, software
  * types). An icon set on the category wins; otherwise it is read from the
  * name, so "Security Software" is a red shield and "Software as a Service" a
  * cloud. The colours are the asset tones (css: .itflow-asset-tone-*).

@@ -12,7 +12,7 @@
  * Invoiced what was invoiced in the period; hours are time logged on ticket
  * replies in the period, billable or not.
  *
- * With labor costs set (Admin > Labor Costs, functions/labor_cost.php), each
+ * With labor costs set (Admin > Users, functions/labor_cost.php), each
  * agent's hours are costed at their rate, the products sold at their cost,
  * and profit, margin and break-even hours for flat monthly fees follow.
  */
@@ -136,7 +136,7 @@ $columns = [
 ];
 if ($with_labor) {
     $zero = '<span class="itflow-report-zero">–</span>';
-    $columns['labor'] = ['label' => 'Labor cost', 'type' => 'money', 'title' => 'Hours on their tickets at each agent\'s cost per hour (Admin > Labor Costs)', 'html' => function ($row) use ($zero) {
+    $columns['labor'] = ['label' => 'Labor cost', 'type' => 'money', 'title' => 'Hours on their tickets at each agent\'s cost per hour (Admin > Users)', 'html' => function ($row) use ($zero) {
         $html = $row['labor'] > 0 ? reportMoney($row['labor']) : $zero;
         if ($row['uncosted_seconds'] > 0) {
             $html .= ' <i class="fas fa-exclamation-triangle text-warning" data-labor-uncosted title="' . escapeHtml(reportHours($row['uncosted_seconds']) . ' h by agents with no cost per hour') . '"></i>';
@@ -270,10 +270,10 @@ if ($with_labor) {
             ]) ?>
             <?php if (!laborCostRates() && laborCostDefault() === null) { ?>
                 <div class="alert alert-warning small" data-labor-no-rates><i class="fas fa-exclamation-triangle me-2"></i>No labor costs are set, so time costs nothing here.
-                    <?= !empty($session_is_admin) ? '<a href="/admin/labor_costs.php" class="alert-link">Set each agent\'s cost per hour</a>.' : 'An admin sets them in Admin > Labor Costs.' ?></div>
+                    <?= !empty($session_is_admin) ? '<a href="/admin/users.php" class="alert-link">Set each agent\'s cost per hour</a> - Admin &gt; Users.' : 'An admin sets them in Admin > Users.' ?></div>
             <?php } elseif ($uncosted > 0) { ?>
                 <div class="alert alert-warning small" data-labor-uncosted-note><i class="fas fa-exclamation-triangle me-2"></i><?= escapeHtml(reportHours($uncosted)) ?> h were logged by agents with no cost per hour, and there's no company default - that time costs nothing here.
-                    <?= !empty($session_is_admin) ? '<a href="/admin/labor_costs.php" class="alert-link">Labor Costs</a>' : '' ?></div>
+                    <?= !empty($session_is_admin) ? '<a href="/admin/users.php" class="alert-link">Users</a>' : '' ?></div>
             <?php } ?>
         </div>
     <?php } ?>

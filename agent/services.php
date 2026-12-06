@@ -35,7 +35,7 @@ if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
 }
 
 $can_edit = serviceCan(2);
-$can_delete = serviceCan(3) && !empty($config_destructive_deletes_enable);
+$can_delete = serviceCan(3);
 
 // Client (all clients)
 $client_filter = 0;

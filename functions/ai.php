@@ -3,7 +3,7 @@
 /*
  * ITFlow - AI
  *
- * The AI providers set up in Admin > AI Providers - their kind (OpenAI, Azure,
+ * The AI providers set up in Admin > Integrations > AI Providers - their kind (OpenAI, Azure,
  * a model run on your own network...) decides how each is called - the models
  * on them, each for a use case with General the fallback, and every request
  * made to one: who may make it (the role's Use AI permission), the passwords
@@ -208,7 +208,7 @@ function aiRewordInstructions($use_case, $tone = 'reword', $language = '') {
  */
 function aiModelMissingError($use_case) {
     logApp('AI', 'warning', "No AI model configured for use case '$use_case' and no General model to fall back on");
-    return "No AI model is set up for $use_case. Add one in Admin > AI Providers.";
+    return "No AI model is set up for $use_case. Add one in Admin > Integrations > AI Providers.";
 }
 
 /* ------------------------------------------------------------- Keeping secrets out */
@@ -320,7 +320,7 @@ function aiProviderHeaders($kind, $api_key, $json = true) {
  *     ['ok' => false, 'error'   => 'short message safe to show the user']
  *
  * The first message is the feature's own instructions (a system message). The
- * model's instructions from Admin > AI Providers follow them. Passwords and keys
+ * model's instructions from Admin > Integrations > AI Providers follow them. Passwords and keys
  * are taken out first when the provider is set to, and put back in the answer -
  * or, with $context 'secrets' => 'remove' (for what is kept, like a document),
  * left out as [removed]. Every request is recorded in ai_usage. Provider detail on a failure - status,
@@ -578,7 +578,7 @@ function aiProviderTest($kind, $url, $api_key) {
     return ['ok' => true, 'models' => $models, 'error' => '', 'listed' => true];
 }
 
-/* ------------------------------------------------------------- Admin > AI Providers */
+/* ------------------------------------------------------------- Admin > Integrations > AI Providers */
 
 /* A provider - with how many models it has - or null. */
 function aiProviderRow($provider_id) {

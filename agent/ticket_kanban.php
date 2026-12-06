@@ -20,7 +20,9 @@ foreach (ticketStatusesAll() as $status_id => $row) {
     }
 }
 
-$ordering_sql = intval($config_ticket_ordering) === 1
+// In the order tickets were dragged into, or by priority - the agent's choice in the Sort menu (userTicketPreferences())
+$board_by_hand = userTicketPreferences($session_user_id)['board_by_hand'];
+$ordering_sql = $board_by_hand
     ? "ticket_order ASC, ticket_id DESC"
     : "CASE ticket_priority WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END, ticket_id DESC";
 
@@ -60,14 +62,14 @@ $tickets_tags = tagsForRecords('ticket', $board_ids);
 <?php } ?>
 
 <div class="kanban-board" id="kanban-board" data-csrf="<?= escapeHtml($_SESSION['csrf_token']) ?>"
-     data-can-edit="<?= $can_edit ? 1 : 0 ?>" data-moving-columns="<?= intval($config_ticket_moving_columns) ?>" data-ordering="<?= intval($config_ticket_ordering) ?>">
+     data-can-edit="<?= $can_edit ? 1 : 0 ?>" data-moving-columns="<?= $can_edit ? 1 : 0 ?>" data-ordering="<?= $board_by_hand ? 1 : 0 ?>">
 
     <?php foreach ($columns as $status_id => $column) {
         $color = ticketStatusColor($column['ticket_status_color']);
         $column_about = ticketStatusAbout($column);
         ?>
         <section class="kanban-column" data-status-id="<?= $status_id ?>" style="--itflow-status-color: <?= $color ?>">
-            <header class="kanban-column-header" <?= intval($config_ticket_moving_columns) === 1 && $can_edit ? 'title="Drag to move this column"' : '' ?>>
+            <header class="kanban-column-header" <?= $can_edit ? 'title="Drag to move this column"' : '' ?>>
                 <span class="kanban-column-dot" aria-hidden="true"></span>
                 <span class="kanban-column-name text-truncate"<?= $column_about !== '' ? ' title="' . escapeHtml($column_about) . '"' : '' ?>><?= escapeHtml($column['ticket_status_name']) ?></span>
                 <?php if (intval($column['ticket_status_pauses_sla']) && $status_id !== TICKET_STATUS_RESOLVED) { ?>

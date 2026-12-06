@@ -20,8 +20,10 @@ if (file_exists("config.php")) {
 
     // If user is an agent
     } elseif (isset($_SESSION['logged'])) {
+        require_once "functions.php";
         require_once "includes/load_global_settings.php";
-        header("Location: /agent/$config_start_page");
+        // Where this agent opens ITFlow (functions/user.php)
+        header("Location: /agent/" . userStartPage($_SESSION['user_id'] ?? 0));
         exit();
 
     // Not logged in

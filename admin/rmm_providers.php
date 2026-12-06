@@ -1,14 +1,14 @@
 <?php
 
 /*
- * Admin > RMM Providers - the RMMs ITFlow brings devices in from (functions/rmm.php), Tactical
+ * Admin > Integrations > RMM Providers - the RMMs ITFlow brings devices in from (functions/rmm.php), Tactical
  * RMM the first kind. Each row says which RMM it is, how many of its clients are linked to
  * yours, how many of its devices are assets here, whether its alerts open tickets and how its
  * last sync went. Its clients are
  * linked on its Clients page (rmm_clients.php). Add and Edit are one window
  * (modals/rmm/rmm_provider_edit.php); the rest are admin/post/rmm.php.
  *
- * Admin > Network Platforms (network_platforms.php) is this page for the network family's
+ * Admin > Integrations > Network Platforms (network_platforms.php) is this page for the network family's
  * kinds - UniFi - in its words (rmmFamilyWords()): platforms and their sites.
  */
 
@@ -84,6 +84,8 @@ $add_url = 'modals/rmm/rmm_provider_add.php' . ($rmm_family === 'network' ? '?fa
 $csrf = $_SESSION['csrf_token'];
 
 ?>
+
+<?= adminNavGroupTabsHtml('integrations') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">

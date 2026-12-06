@@ -6,7 +6,9 @@ require_once "../includes/database_version.php";
 /*
  * Maintenance > Update. One answer at the top - up to date, an update waiting, one running,
  * the database still to update - with the one button that acts on it, then what the update
- * brings and what to do first, and this install's details alongside.
+ * brings and what to do first, and this install's details alongside - with whether it sends
+ * the ITFlow project its nightly report (edit_telemetry_settings, admin/post/update.php;
+ * Settings > Telemetry until 26.12).
  *
  * This page does not run git. cron/update_check.php does the fetch on its own schedule and
  * stores what it found; everything below is a read of that, plus .git for the local commit.
@@ -188,6 +190,8 @@ $hero = [
 ][$state];
 
 ?>
+
+<?= adminNavGroupTabsHtml('update') ?>
 
 <?php if ($update_failed) { ?>
     <div class="alert alert-danger">
@@ -504,6 +508,37 @@ $hero = [
                     </a>
                 </li>
             </ul>
+        </div>
+
+        <!-- The nightly report to the ITFlow project - what it holds, and its switch (admin/post/update.php) -->
+        <?php $telemetry_company = settingsCurrent(['company_name', 'company_website', 'company_city', 'company_state', 'company_country', 'company_currency'], 'companies'); ?>
+        <div class="card mb-3" id="section-telemetry">
+            <div class="card-header py-3">
+                <h3 class="card-title"><i class="fas fa-fw fa-satellite-dish me-2"></i>Nightly report</h3>
+            </div>
+            <form action="post.php" method="post" autocomplete="off" class="card-body small">
+                <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                <p class="text-body-secondary">Knowing how ITFlow is used - how many installs, how big, which parts of it - tells the ITFlow project where its time goes furthest.
+                    <a href="https://docs.itflow.org/telemetry" target="_blank" rel="noopener">More<i class="fas fa-external-link-alt small ms-1"></i></a></p>
+                <?= settingsSwitch('config_telemetry', $config_telemetry, ['value' => 2, 'help' => 'Once a night, when cron runs the nightly jobs. Nothing is sent while it is off.']) ?>
+                <details class="mt-2" data-telemetry-what>
+                    <summary class="fw-semibold">What the report holds</summary>
+                    <dl class="itflow-settings-list my-2">
+                        <dt>This install</dt>
+                        <dd><span class="font-monospace"><?= escapeHtml((string) ($installation_id ?? '')) ?></span>, and the version it is on</dd>
+                        <?php foreach (['company_name' => 'Company', 'company_website' => 'Website', 'company_city' => 'City', 'company_state' => 'State', 'company_country' => 'Country', 'company_currency' => 'Currency'] as $column => $label) { ?>
+                            <dt><?= $label ?></dt>
+                            <dd><?= trim((string) $telemetry_company[$column]) !== '' ? escapeHtml($telemetry_company[$column]) : '<span class="text-body-secondary">-</span>' ?></dd>
+                        <?php } ?>
+                        <dt>How many</dt>
+                        <dd>clients, contacts, tickets, invoices, quotes, assets, credentials, documents, users and the rest - counts only, never what is in them</dd>
+                        <dt>Switched on</dt>
+                        <dd>which modules are in use, cron, email to ticket, and the theme</dd>
+                    </dl>
+                    <div class="text-body-secondary">No names of clients or contacts, no email addresses, nothing anyone wrote.</div>
+                </details>
+                <button type="submit" name="edit_telemetry_settings" class="btn btn-sm btn-primary mt-3"><i class="fas fa-check me-2"></i>Save</button>
+            </form>
         </div>
 
         <!-- The same update from a shell - for an install cron can't reach, or a person who'd rather watch -->

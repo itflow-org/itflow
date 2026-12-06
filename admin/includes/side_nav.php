@@ -26,167 +26,21 @@
                         </a>
                     </li>
                 <?php } ?>
-                <li class="nav-header">ACCESS</li>
+                <li class="nav-header">SETUP</li>
+                <?php // Users, roles and API keys, as tabs (adminNavGroups()) ?>
+                <?= adminNavGroupItemHtml('users') ?>
+                <?php // Tags, categories, asset types and custom links, as tabs (adminNavGroups()) - ticket statuses, SLAs, email rules, taxes and payment methods are tabs of Settings' Tickets and Billing ?>
+                <?= adminNavGroupItemHtml('lists') ?>
                 <li class="nav-item">
-                    <a href="/admin/users.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "users.php") {echo "active";} ?>">
-                        <i class="nav-icon fas fa-users"></i>
-                        <p>Users</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="/admin/roles.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "roles.php") {echo "active";} ?>">
-                        <i class="nav-icon fas fa-user-shield"></i>
-                        <p>Roles</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="/admin/api_keys.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "api_keys.php") {echo "active";} ?>">
-                        <i class="nav-icon fas fa-key"></i>
-                        <p>API Keys</p>
-                    </a>
-                </li>
-
-                <li class="nav-header">LISTS & TEMPLATES</li>
-                <li class="nav-item">
-                    <a href="/admin/tags.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'tags.php' ? 'active' : '') ?>">
-                        <i class="nav-icon fas fa-tags"></i>
-                        <p>Tags</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="/admin/categories.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'categories.php' ? 'active' : '') ?>">
-                        <i class="nav-icon fas fa-list-ul"></i>
-                        <p>Categories</p>
-                    </a>
-                </li>
-                <?php if ($config_module_enable_itdoc) { ?>
-                    <li class="nav-item">
-                        <a href="/admin/asset_types.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'asset_types.php' ? 'active' : '') ?>">
-                            <i class="nav-icon fas fa-layer-group"></i>
-                            <p>Asset Types</p>
-                        </a>
-                    </li>
-                <?php } ?>
-                <?php if ($config_module_enable_accounting) { ?>
-                    <li class="nav-item">
-                        <a href="/admin/tax_rates.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'tax_rates.php' ? 'active' : '') ?>">
-                            <i class="nav-icon fas fa-balance-scale"></i>
-                            <p>Taxes</p>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="/admin/payment_methods.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'payment_methods.php' ? 'active' : '') ?>">
-                            <i class="nav-icon fas fa-hand-holding-usd"></i>
-                            <p>Payment Methods</p>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="/admin/labor_costs.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'labor_costs.php' ? 'active' : '') ?>">
-                            <i class="nav-icon fas fa-user-tag"></i>
-                            <p>Labor Costs</p>
-                        </a>
-                    </li>
-                <?php } ?>
-                <?php if ($config_module_enable_ticketing) { ?>
-                    <li class="nav-item">
-                        <a href="/admin/ticket_statuses.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'ticket_statuses.php' ? 'active' : '') ?>">
-                            <i class="nav-icon fas fa-info-circle"></i>
-                            <p>Ticket Statuses</p>
-                        </a>
-                    </li>
-                <?php } ?>
-                <?php if ($config_module_enable_ticketing) { ?>
-                    <li class="nav-item">
-                        <a href="/admin/sla.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'sla.php' ? 'active' : '') ?>">
-                            <i class="nav-icon fas fa-stopwatch"></i>
-                            <p>SLAs</p>
-                        </a>
-                    </li>
-                <?php } ?>
-                <?php if ($config_module_enable_ticketing && mailRouteReady()) { ?>
-                    <li class="nav-item">
-                        <a href="/admin/email_routing_rules.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'email_routing_rules.php' ? 'active' : '') ?>">
-                            <i class="nav-icon fas fa-route"></i>
-                            <p>Email Routing</p>
-                        </a>
-                    </li>
-                <?php } ?>
-                <?php if ($config_module_enable_ticketing && mailIgnoreReady()) { ?>
-                    <li class="nav-item">
-                        <a href="/admin/email_ignored_senders.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'email_ignored_senders.php' ? 'active' : '') ?>">
-                            <i class="nav-icon fas fa-eye-slash"></i>
-                            <p>Ignored Senders</p>
-                        </a>
-                    </li>
-                <?php } ?>
-                <li class="nav-item">
-                    <a href="/admin/agent_banners.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'agent_banners.php' ? 'active' : '') ?>">
+                    <a href="/admin/announcements.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'announcements.php' ? 'active' : '') ?>">
                         <i class="nav-icon fas fa-bullhorn"></i>
-                        <p>Agent Banners</p>
+                        <p>Announcements</p>
                     </a>
                 </li>
                 <?php // Every kind of template, and canned responses, as tabs (adminNavGroups()) ?>
                 <?= adminNavGroupItemHtml('templates') ?>
-
-                <li class="nav-header">INTEGRATIONS</li>
-                <?php if ($config_module_enable_accounting) { ?>
-                    <li class="nav-item">
-                        <a href="/admin/payment_providers.php"
-                           class="nav-link <?= (in_array(basename($_SERVER['PHP_SELF']), ['payment_providers.php', 'saved_payment_methods.php']) ? 'active' : '') ?>">
-                            <i class="nav-icon far fa-credit-card"></i>
-                            <p>Payment Providers</p>
-                        </a>
-                    </li>
-                <?php } ?>
-                <li class="nav-item">
-                    <a href="/admin/ai_providers.php"
-                    class="nav-link <?= (in_array(basename($_SERVER['PHP_SELF']), ['ai_providers.php', 'ai_models.php', 'ai_usage.php']) ? 'active' : '') ?>">
-                        <i class="nav-icon fas fa-robot"></i>
-                        <p>AI Providers</p>
-                    </a>
-                </li>
-                <?php // Its setup, and the texts sent and received once it's set up (adminNavGroups()) ?>
-                <?= adminNavGroupItemHtml('text') ?>
-                <?php // A provider's clients page is its family's - a network platform's sites are under Network Platforms
-                $nav_rmm_page = basename($_SERVER['PHP_SELF']);
-                $nav_rmm_family = $nav_rmm_page === 'rmm_clients.php' && function_exists('rmmFamily') ? rmmFamily(rmmProviderRow($_GET['provider_id'] ?? 0) ?? '') : ''; ?>
-                <li class="nav-item">
-                    <a href="/admin/rmm_providers.php"
-                    class="nav-link <?= ($nav_rmm_page === 'rmm_providers.php' || ($nav_rmm_page === 'rmm_clients.php' && $nav_rmm_family !== 'network') ? 'active' : '') ?>">
-                        <i class="nav-icon fas fa-laptop-medical"></i>
-                        <p>RMM Providers</p>
-                    </a>
-                </li>
-                <?php if ($config_module_enable_itdoc) { // What a platform brings in are assets ?>
-                <li class="nav-item">
-                    <a href="/admin/network_platforms.php"
-                    class="nav-link <?= ($nav_rmm_page === 'network_platforms.php' || ($nav_rmm_page === 'rmm_clients.php' && $nav_rmm_family === 'network') ? 'active' : '') ?>">
-                        <i class="nav-icon fas fa-network-wired"></i>
-                        <p>Network Platforms</p>
-                    </a>
-                </li>
-                <?php } ?>
-                <li class="nav-item">
-                    <a href="/admin/phone_systems.php"
-                    class="nav-link <?= (in_array(basename($_SERVER['PHP_SELF']), ['phone_systems.php', 'phone_domains.php']) ? 'active' : '') ?>">
-                        <i class="nav-icon fas fa-phone-volume"></i>
-                        <p>Phone Systems</p>
-                    </a>
-                </li>
-                <?php // Asset warranties from Dell, HP and Lenovo (functions/warranty.php) - with IT documentation ?>
-                <?= adminNavGroupItemHtml('warranty') ?>
-                <li class="nav-item">
-                    <a href="/admin/identity_providers.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'identity_providers.php' ? 'active' : '') ?>">
-                        <i class="nav-icon fas fa-id-badge"></i>
-                        <p>Identity Providers</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="/admin/custom_links.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'custom_links.php' ? 'active' : '') ?>">
-                        <i class="nav-icon fas fa-external-link-alt"></i>
-                        <p>Custom Links</p>
-                    </a>
-                </li>
+                <?php // Payment, AI, texting, RMM, network, phone, warranty and sign-in services, as tabs after an overview (adminNavGroups()) ?>
+                <?= adminNavGroupItemHtml('integrations') ?>
 
                 <!-- One ITFlow managing others (functions/managed.php) - each side only when config.php turns it on -->
                 <?php if (managerEnabled() || managedEnabled()) { ?>
@@ -216,6 +70,62 @@
                     </li>
                 <?php } ?>
 
+                <!-- SETTINGS - a heading, its entries always shown; the pages are listed in functions/settings.php, as the overview shows them -->
+                <?php
+                // Not the ones that are a tab of another entry - Log Settings is under Logs, the nightly report on Update
+                $settings_nav_pages = array_filter(settingsPages(), function ($settings_nav_page) {
+                    return empty($settings_nav_page['under']);
+                });
+                $settings_nav_current = basename($_SERVER['PHP_SELF']);
+                ?>
+                <li class="nav-header">SETTINGS</li>
+                <li class="nav-item">
+                    <a href="/admin/settings.php" class="nav-link <?= $settings_nav_current === 'settings.php' ? 'active' : '' ?>">
+                        <i class="nav-icon fas fa-sliders-h"></i>
+                        <p>Overview</p>
+                    </a>
+                </li>
+                <?php
+                $settings_nav_tabs_shown = [];
+                foreach ($settings_nav_pages as $settings_nav_page) {
+                    if (!settingsPageAvailable($settings_nav_page)) {
+                        continue;
+                    }
+                    // Pages that are tabs of one entry (Tickets, Billing) - the entry once, lit on any of them
+                    $settings_nav_url = $settings_nav_page['url'];
+                    $settings_nav_title = $settings_nav_page['title'];
+                    $settings_nav_icon = $settings_nav_page['icon'];
+                    $settings_nav_active = $settings_nav_current === $settings_nav_url;
+                    if (!empty($settings_nav_page['tabs'])) {
+                        $settings_nav_group = adminNavGroups()[$settings_nav_page['tabs']] ?? null;
+                        if (!$settings_nav_group || !$settings_nav_group['pages'] || isset($settings_nav_tabs_shown[$settings_nav_page['tabs']])) {
+                            continue;
+                        }
+                        $settings_nav_tabs_shown[$settings_nav_page['tabs']] = true;
+                        $settings_nav_url = $settings_nav_group['pages'][0]['file'];
+                        $settings_nav_title = $settings_nav_group['label'];
+                        $settings_nav_icon = $settings_nav_group['icon'];
+                        $settings_nav_active = in_array($settings_nav_current, array_column($settings_nav_group['pages'], 'file'), true);
+                    } ?>
+                    <li class="nav-item">
+                        <a href="/admin/<?= escapeHtml($settings_nav_url) ?>" class="nav-link <?= $settings_nav_active ? 'active' : '' ?>">
+                            <i class="nav-icon fas <?= escapeHtml($settings_nav_icon) ?>"></i>
+                            <p><?= escapeHtml($settings_nav_title) ?></p>
+                        </a>
+                    </li>
+                <?php } ?>
+
+                <?php
+                // Your own links (Admin > Lists > Custom Links), under a heading of their own
+                $custom_links = customLinksFor(4);
+                if ($custom_links) { ?>
+                    <li class="nav-header">LINKS</li>
+                <?php }
+                foreach ($custom_links as $custom_link) {
+                    echo customLinkNavItemHtml($custom_link);
+                } ?>
+
+                <!-- MAINTENANCE - last, after Settings and your own links -->
                 <li class="nav-header">MAINTENANCE</li>
 
                 <li class="nav-item">
@@ -244,71 +154,14 @@
                         <p>Backup</p>
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a href="/admin/debug.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'debug.php' ? 'active' : '') ?>">
-                        <i class="nav-icon fas fa-bug"></i>
-                        <p>Debug</p>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="/admin/update.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'update.php' ? 'active' : '') ?>">
-                        <i class="nav-icon fas fa-download"></i>
-                        <p>Update</p>
-                    </a>
-                </li>
+                <?php // The update, the nightly report and Debug, as tabs (adminNavGroups()) ?>
+                <?= adminNavGroupItemHtml('update') ?>
                 <li class="nav-item">
                     <a href="/admin/starter_content.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'starter_content.php' ? 'active' : '') ?>">
                         <i class="nav-icon fas fa-seedling"></i>
                         <p>Starter Content</p>
                     </a>
                 </li>
-
-                <!-- SETTINGS Section - the pages are listed in functions/settings.php, as the overview shows them -->
-                <?php
-                // Not the ones that are a tab of another entry - Log Settings is under Logs
-                $settings_nav_pages = array_filter(settingsPages(), function ($settings_nav_page) {
-                    return empty($settings_nav_page['under']);
-                });
-                $settings_nav_current = basename($_SERVER['PHP_SELF']);
-                $settings_nav_open = $settings_nav_current === 'settings.php' || in_array($settings_nav_current, array_column($settings_nav_pages, 'url'), true);
-                ?>
-                <li class="nav-item mt-2 <?= $settings_nav_open ? 'menu-open' : '' ?>">
-                    <a href="#" class="nav-link">
-                        <p>
-                            SETTINGS
-                            <i class="right fas fa-angle-left"></i>
-                        </p>
-                    </a>
-                    <ul class="nav nav-treeview">
-                        <li class="nav-item">
-                            <a href="/admin/settings.php" class="nav-link <?= $settings_nav_current === 'settings.php' ? 'active' : '' ?>">
-                                <i class="nav-icon fas fa-sliders-h"></i>
-                                <p>Overview</p>
-                            </a>
-                        </li>
-                        <?php foreach ($settings_nav_pages as $settings_nav_page) {
-                            if (!settingsPageAvailable($settings_nav_page)) {
-                                continue;
-                            } ?>
-                            <li class="nav-item">
-                                <a href="/admin/<?= escapeHtml($settings_nav_page['url']) ?>" class="nav-link <?= $settings_nav_current === $settings_nav_page['url'] ? 'active' : '' ?>">
-                                    <i class="nav-icon fas <?= escapeHtml($settings_nav_page['icon']) ?>"></i>
-                                    <p><?= escapeHtml($settings_nav_page['title']) ?></p>
-                                </a>
-                            </li>
-                        <?php } ?>
-                    </ul>
-                </li>
-
-                <?php
-                // Your own links (Admin > Custom Links), under a heading of their own
-                $custom_links = customLinksFor(4);
-                if ($custom_links) { ?>
-                    <li class="nav-header">LINKS</li>
-                <?php }
-                foreach ($custom_links as $custom_link) {
-                    echo customLinkNavItemHtml($custom_link);
-                } ?>
 
             </ul>
         </nav>

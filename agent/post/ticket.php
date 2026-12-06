@@ -181,9 +181,7 @@ if (isset($_POST['add_ticket'])) {
 
     if ($assigned_to) {
         $row = ticketRow($ticket_id);
-        if (ticketTeamNotifyOn('assigned_app')) {
-            ticketNotifyAgent($assigned_to, $row, "Ticket " . ticketReference($row) . " - Subject: " . $row['ticket_subject'] . " has been assigned to you by $session_name");
-        }
+        ticketNotifyAgent($assigned_to, $row, "Ticket " . ticketReference($row) . " - Subject: " . $row['ticket_subject'] . " has been assigned to you by $session_name");
         ticketMailAssigned($assigned_to, [$ticket_id], stripslashes($session_name));
     }
 
@@ -360,9 +358,7 @@ if (isset($_POST['edit_ticket'])) {
     if (intval($row['ticket_assigned_to']) !== $assigned_to) {
         if ($assigned_to) {
             logTicketHistory($ticket_id, "$session_name assigned the ticket to " . escapeSql(getFieldById('users', $assigned_to, 'user_name')));
-            if (ticketTeamNotifyOn('assigned_app')) {
-                ticketNotifyAgent($assigned_to, $row, "Ticket " . ticketReference($row) . " - Subject: " . $subject_input . " has been assigned to you by $session_name");
-            }
+            ticketNotifyAgent($assigned_to, $row, "Ticket " . ticketReference($row) . " - Subject: " . $subject_input . " has been assigned to you by $session_name");
             ticketMailAssigned($assigned_to, [$ticket_id], stripslashes($session_name));
         } else {
             logTicketHistory($ticket_id, "$session_name unassigned the ticket");
@@ -741,8 +737,8 @@ if (isset($_POST['bulk_assign_ticket'])) {
 
     // One notification and one email for the lot
     if ($count && $assign_to && $assign_to != $session_user_id) {
-        // In the bell unless switched off (Admin > Settings > Notifications)
-        ticketTeamNotifyOn('assigned_app') && mysqli_query($mysqli, "INSERT INTO notifications SET notification_type = 'Ticket', notification = '$count ticket" . ($count === 1 ? ' has' : 's have') . " been assigned to you by $session_name', notification_action = '/agent/tickets.php?assigned=$assign_to', notification_user_id = $assign_to");
+        // In the bell
+        mysqli_query($mysqli, "INSERT INTO notifications SET notification_type = 'Ticket', notification = '$count ticket" . ($count === 1 ? ' has' : 's have') . " been assigned to you by $session_name', notification_action = '/agent/tickets.php?assigned=$assign_to', notification_user_id = $assign_to");
 
         ticketMailAssigned($assign_to, $assigned_ids, stripslashes($session_name));
     }
@@ -1657,9 +1653,7 @@ if (isset($_POST['split_ticket_reply'])) {
     }
     triggerCustomAction('ticket_create', $new_id);
     if ($assigned_to) {
-        if (ticketTeamNotifyOn('assigned_app')) {
-            ticketNotifyAgent($assigned_to, $new, "Ticket " . ticketReference($new) . " - Subject: " . $new['ticket_subject'] . " has been assigned to you by $session_name");
-        }
+        ticketNotifyAgent($assigned_to, $new, "Ticket " . ticketReference($new) . " - Subject: " . $new['ticket_subject'] . " has been assigned to you by $session_name");
         ticketMailAssigned($assigned_to, [$new_id], stripslashes($session_name));
     }
     ticketStatusMovedByAgent($new_id, TICKET_STATUS_NEW, $ticket_status);
@@ -1807,6 +1801,21 @@ if (isset($_POST['change_client_ticket'])) {
         . ($ccs_off ? " - $ccs_off CC" . ($ccs_off === 1 ? '' : 's') . " of the old client taken off" : ''));
 
     redirect(ticketUrl($ticket_id, $client_id));
+
+}
+
+// The board's Sort menu - by priority, or in the order tickets were dragged into (each agent's own, database 4.5.1)
+if (isset($_GET['board_by_hand'])) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_support');
+
+    if (!userSetBoardByHand($session_user_id, intval($_GET['board_by_hand']) === 1)) {
+        flashAlert('The board can be sorted once the database update has run - Admin &gt; Maintenance &gt; Update.', 'error');
+    }
+
+    redirect();
 
 }
 

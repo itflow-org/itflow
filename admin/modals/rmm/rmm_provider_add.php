@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > RMM Providers - Add. The same window as Edit
+ * Admin > Integrations > RMM Providers - Add. The same window as Edit
  * (rmm_provider_edit.php), with no provider yet.
  */
 

@@ -4,7 +4,7 @@
  * API - Roles - Read
  * GET /api/v1/roles/read.php
  *
- * The roles agents can have (Admin > Roles) and what each opens. A key whose
+ * The roles agents can have (Admin > Users > Roles) and what each opens. A key whose
  * user is an admin reads every role; any other key reads only its own user's
  * role - so an integration can check what it may do.
  *

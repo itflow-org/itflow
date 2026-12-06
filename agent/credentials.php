@@ -43,7 +43,7 @@ if (isset($_GET['client_id'])) {
 enforceUserPermission('module_credential');
 
 $can_edit = credentialCan(2);
-$can_delete = credentialCan(3) && !empty($config_destructive_deletes_enable);
+$can_delete = credentialCan(3);
 $can_share = shareCanMake('Credential');
 $can_request = $client_url && shareCanMake('Request');
 

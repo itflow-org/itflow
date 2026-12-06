@@ -2,7 +2,9 @@
 
 /*
  * Admin > Settings > Mail (admin/settings_mail.php). Each tab's form saves on
- * its own and comes back to its tab; what changed is in the audit log, from
+ * its own and comes back to its tab - Sending with the addresses and names
+ * emails come from, which were a tab of their own until 26.12.7, as the tests
+ * were; what changed is in the audit log, from
  * what to what - passwords, the OAuth secret and the refresh token only as
  * changed. Those are never sent to the page: left empty, they stay as saved.
  * A server that isn't a name, a port that isn't one, an address that isn't an
@@ -13,12 +15,46 @@
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 
-// Saves and tests return to the tab they were submitted from (see settings_mail.php)
-$mail_tabs = ['sending', 'receiving', 'oauth', 'from', 'tests', 'previews'];
+// Saves and tests return to the tab they were submitted from (see settings_mail.php) - a page
+// open from before 26.12.7, on From Addresses or Tests, to Sending
+$mail_tabs = ['sending', 'receiving', 'oauth', 'previews'];
 $mail_tab_redirect = 'settings_mail.php';
-if (isset($_POST['tab']) && in_array($_POST['tab'], $mail_tabs, true)) {
-    $mail_tab_redirect .= '?tab=' . $_POST['tab'];
+$mail_tab_posted = in_array($_POST['tab'] ?? '', ['from', 'tests'], true) ? 'sending' : ($_POST['tab'] ?? '');
+if (in_array($mail_tab_posted, $mail_tabs, true)) {
+    $mail_tab_redirect .= '?tab=' . $mail_tab_posted;
 }
+
+/*
+ * The addresses and names emails come from, as sent - an address that isn't
+ * one comes back saying so; a name is kept as typed, bar line breaks and the
+ * like. [before, after, errors], for what was sent.
+ */
+$mail_from_check = function (array $post) {
+    $columns = [];
+    foreach (['mail', 'invoice', 'ticket'] as $box) {
+        if (array_key_exists("config_{$box}_from_email", $post) || array_key_exists("config_{$box}_from_name", $post)) {
+            $columns[$box] = ["config_{$box}_from_email", "config_{$box}_from_name"];
+        }
+    }
+    $before = $columns ? settingsCurrent(array_merge(...array_values($columns))) : [];
+    $after = [];
+    $errors = [];
+    foreach ($columns as [$email_key, $name_key]) {
+        $email = trim((string) ($post[$email_key] ?? $before[$email_key]));
+        $name = trim(preg_replace('/\s+/u', ' ', preg_replace('/[\x00-\x1F\x7F]/u', ' ', (string) ($post[$name_key] ?? $before[$name_key]))));
+        if (($problem = settingsEmailProblem($email)) !== '') {
+            $errors[$email_key] = $problem;
+        } elseif (mb_strlen($email) > 200) {
+            $errors[$email_key] = 'Up to 200 characters.';
+        }
+        if (mb_strlen($name) > 200) {
+            $errors[$name_key] = 'Up to 200 characters.';
+        }
+        $after[$email_key] = $email;
+        $after[$name_key] = $name;
+    }
+    return [$before, $after, $errors];
+};
 
 if (!defined('MICROSOFT_OAUTH_BASE_URL')) {
     define('MICROSOFT_OAUTH_BASE_URL', 'https://login.microsoftonline.com/');
@@ -45,6 +81,14 @@ if (isset($_POST['edit_mail_smtp_settings']) || isset($_POST['edit_mail_imap_set
         } else {
             $after['config_mail_send_per_minute'] = intval($per_minute);
         }
+    }
+
+    // Sending's Sent from - the addresses and names emails come from
+    if ($server === 'smtp') {
+        [$from_before, $from_after, $from_errors] = $mail_from_check($_POST);
+        $before += $from_before;
+        $after += $from_after;
+        $errors += $from_errors;
     }
 
     if ($errors) {
@@ -184,40 +228,12 @@ if (isset($_POST['edit_mail_oauth_settings']) || isset($_POST['oauth_connect_mic
     redirect($authorize_url);
 }
 
-/*
- * The addresses and names emails come from. An address that isn't one comes
- * back saying so; a name is kept as typed, bar line breaks and the like.
- */
+// From Addresses' own Save, on a page open from before 26.12.7 - saved as Sending saves them
 if (isset($_POST['edit_mail_from_settings'])) {
 
     validateCSRFToken();
 
-    $boxes = ['mail', 'invoice', 'quote', 'ticket'];
-    $columns = [];
-    foreach ($boxes as $box) {
-        $columns[] = "config_{$box}_from_email";
-        $columns[] = "config_{$box}_from_name";
-    }
-    $before = settingsCurrent($columns);
-
-    $after = [];
-    $errors = [];
-    foreach ($boxes as $box) {
-        $email_key = "config_{$box}_from_email";
-        $name_key = "config_{$box}_from_name";
-        $email = trim((string) ($_POST[$email_key] ?? $before[$email_key]));
-        $name = trim(preg_replace('/\s+/u', ' ', preg_replace('/[\x00-\x1F\x7F]/u', ' ', (string) ($_POST[$name_key] ?? $before[$name_key]))));
-        if (($problem = settingsEmailProblem($email)) !== '') {
-            $errors[$email_key] = $problem;
-        } elseif (mb_strlen($email) > 200) {
-            $errors[$email_key] = 'Up to 200 characters.';
-        }
-        if (mb_strlen($name) > 200) {
-            $errors[$name_key] = 'Up to 200 characters.';
-        }
-        $after[$email_key] = $email;
-        $after[$name_key] = $name;
-    }
+    [$before, $after, $errors] = $mail_from_check($_POST);
     if ($errors) {
         settingsRefuse('mail', $errors, $mail_tab_redirect);
     }
@@ -259,8 +275,8 @@ if (isset($_POST['test_email_smtp'])) {
 
     $test_email = intval($_POST['test_email']);
 
-    // From the mailbox picked - the system's, invoices', quotes' or tickets' (emailTestSend(), functions/email.php)
-    $mailbox = [1 => 'system', 2 => 'invoice', 3 => 'quote'][$test_email] ?? 'ticket';
+    // From the mailbox picked - the system's, billing's or tickets' (emailTestSend(), functions/email.php)
+    $mailbox = [1 => 'system', 2 => 'invoice'][$test_email] ?? 'ticket';
     $to = trim((string) ($_POST['email_to'] ?? ''));
 
     if (!emailReady()) {

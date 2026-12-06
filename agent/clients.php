@@ -285,7 +285,7 @@ if ($clients) {
             if ($legacy && $legacy['rate'] !== null) {
                 $client_rates[$id] = [$legacy['rate'], "The client's rate"];
             } elseif ($default_rate > 0) {
-                $client_rates[$id] = [$default_rate, 'The default rate, from Admin > Settings > Defaults - no contract in force sets one', true];
+                $client_rates[$id] = [$default_rate, 'The default rate, from Admin > Settings > Billing - no contract in force sets one', true];
             }
         }
     }

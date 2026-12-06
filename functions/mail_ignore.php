@@ -8,7 +8,7 @@
  * Email) goes where they said.
  *
  * A rule is an address - alerts@vendor.example - or a domain - vendor.example, which takes its subdomains too
- * (mail.vendor.example). Kept in Admin > Ignored Senders (admin/email_ignored_senders.php). Checked by
+ * (mail.vendor.example). Kept in Admin > Settings > Tickets > Email Rules (admin/email_rules.php). Checked by
  * cron/ticket_email_parser.php (mailIgnoreFind()) and by Try an Email (functions/ticket_mail_try.php).
  */
 

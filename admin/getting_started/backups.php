@@ -11,7 +11,7 @@ defined('FROM_GETTING_STARTED') || die("Direct file access is not allowed");
 
 $gs_key = backupEncryptionKey();
 $gs_job = gettingStartedBackupJob();
-$gs_backup = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_backup_cron_type, config_backup_retention_count, config_backup_retention_days FROM settings WHERE company_id = 1")) ?: [];
+$gs_backup = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_backup_cron_type, config_backup_retention_count FROM settings WHERE company_id = 1")) ?: [];
 // Offered on - turning it on is what the step is for
 $gs_backup_on = settingsChecked('backup_enabled', true);
 
@@ -49,11 +49,8 @@ $gs_backup_on = settingsChecked('backup_enabled', true);
                 <?= settingsSelect('config_backup_cron_type', (string) ($gs_backup['config_backup_cron_type'] ?? 'full'), ['full' => 'Everything - the database and your files', 'database' => 'The database only'], ['icon' => 'fa-archive', 'label' => 'What it takes']) ?>
             </div>
             <div class="col-sm-6">
-                <?= settingsInput('config_backup_retention_count', intval($gs_backup['config_backup_retention_count'] ?? 5), ['icon' => 'fa-layer-group', 'type' => 'number', 'label' => 'Keep the last', 'min' => 1, 'max' => 1000, 'required' => true, 'inputmode' => 'numeric', 'suffix' => 'backups']) ?>
-            </div>
-            <div class="col-sm-6">
-                <?= settingsInput('config_backup_retention_days', intval($gs_backup['config_backup_retention_days'] ?? 30), ['icon' => 'fa-calendar-alt', 'type' => 'number', 'label' => 'For up to', 'min' => 0, 'max' => 3650, 'required' => true, 'inputmode' => 'numeric', 'suffix' => 'days',
-                    'help' => '0 keeps them however old they are.']) ?>
+                <?= settingsInput('config_backup_retention_count', intval($gs_backup['config_backup_retention_count'] ?? 5), ['icon' => 'fa-layer-group', 'type' => 'number', 'label' => 'Keep the last', 'min' => 1, 'max' => 1000, 'required' => true, 'inputmode' => 'numeric', 'suffix' => 'backups',
+                    'help' => 'Of each kind - older ones are removed.']) ?>
             </div>
         </div>
         <?php if (!$gs_job['enabled'] && $gs_key !== '') { ?>

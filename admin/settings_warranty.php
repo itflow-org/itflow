@@ -1,8 +1,8 @@
 <?php
 
 /*
- * Admin > Warranty Lookup - the manufacturers an asset's warranty can be looked up with
- * (functions/warranty.php): Dell's and HP's keys, and whether Lenovo's support site is asked.
+ * Admin > Integrations > Warranty Lookup - the manufacturers an asset's warranty can be looked up with
+ * (functions/warranty.php): Dell's and HP's keys. Lenovo's support site needs none.
  * Each has Save and test, with a serial number to try. Saved by edit_warranty_settings, tested by
  * test_warranty_lookup (admin/post/settings_warranty.php).
  */
@@ -11,7 +11,7 @@ require_once "includes/inc_all_admin.php";
 
 $warranty_ready = true;
 try {
-    mysqli_query($mysqli, "SELECT config_warranty_lenovo FROM settings LIMIT 1");
+    mysqli_query($mysqli, "SELECT config_warranty_dell_client_id FROM settings LIMIT 1");
 } catch (\Throwable $e) {
     $warranty_ready = false;
 }
@@ -22,7 +22,7 @@ if (!$warranty_ready) { ?>
     exit;
 }
 
-$warranty = settingsCurrent(['config_warranty_dell_client_id', 'config_warranty_dell_client_secret', 'config_warranty_hp_client_id', 'config_warranty_hp_client_secret', 'config_warranty_lenovo']);
+$warranty = settingsCurrent(['config_warranty_dell_client_id', 'config_warranty_dell_client_secret', 'config_warranty_hp_client_id', 'config_warranty_hp_client_secret']);
 $saved_secret = function ($stored) {
     return trim((string) $stored) !== '' ? 'Saved - type a new one to replace it' : 'The secret\'s value';
 };
@@ -72,8 +72,7 @@ echo settingsPageStart('warranty');
                 <?= $test_field('dell', 'A service tag to try') ?>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('lenovo', 'Lenovo', $state($ready['lenovo'], 'Off') . 'Lenovo\'s support site, asked the way its own pages ask it - no key needed. It isn\'t an API Lenovo offers, so it can stop working when Lenovo changes the site.') ?>
-                <?= settingsSwitch('config_warranty_lenovo', $warranty['config_warranty_lenovo'], ['label' => 'Look up Lenovo serial numbers on Lenovo\'s support site']) ?>
+            <?= settingsSectionStart('lenovo', 'Lenovo', $state($ready['lenovo'], 'Off') . 'Lenovo serial numbers are looked up on Lenovo\'s support site, asked the way its own pages ask it - no key needed. It isn\'t an API Lenovo offers, so it can stop working when Lenovo changes the site.') ?>
                 <?= $test_field('lenovo', 'A serial number to try') ?>
             <?= settingsSectionEnd() ?>
 

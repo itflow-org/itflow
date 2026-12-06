@@ -11,7 +11,7 @@
  * row per role and module, and read once a request by lookupUserPermission()
  * in functions/auth.php.
  *
- * Shared by Admin > Roles (admin/roles.php, admin/modals/role/*,
+ * Shared by Admin > Users > Roles (admin/roles.php, admin/modals/role/*,
  * admin/post/roles.php).
  */
 

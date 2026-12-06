@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Admin > Payment Methods - how money comes in and goes out: Cash, Check,
+ * Admin > Settings > Billing > Payment Methods (a tab of Lists until 26.12.7) -
+ * how money comes in and goes out: Cash, Check,
  * ACH, the company card. Each row says what it is for (money in, money out
  * or both - the pickers offer only the ones that fit), what it has been used
  * on and when last, and whether it is the default for payments or expenses.
@@ -63,6 +64,12 @@ usort($rows, function ($a, $b) use ($key, $order) {
 $num_rows = [count($rows)];
 $rows = array_slice($rows, $record_from, $record_to);
 
+// The defaults this page shows a badge for - Find a setting goes to the badge, or to the line under the views for one it doesn't
+$defaults_shown = [];
+foreach ($rows as $row) {
+    $defaults_shown = array_merge($defaults_shown, paymentMethodDefaultFor($row['payment_method_name'], $defaults));
+}
+
 $missing = $show === '' && $search === '' ? paymentMethodsNotSetUp() : [];
 
 $pill_url = function ($view) {
@@ -71,6 +78,8 @@ $pill_url = function ($view) {
 $csrf = $_SESSION['csrf_token'];
 
 ?>
+
+<?= adminNavGroupTabsHtml('billing') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">
@@ -119,6 +128,14 @@ $csrf = $_SESSION['csrf_token'];
                 <a class="nav-link <?= $show === (string) $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key)) ?>" title="<?= escapeHtml($view['title']) ?>"><i class="fas fa-fw <?= $view['icon'] ?> me-1"></i><?= escapeHtml($view['label']) ?> <span class="badge rounded-pill ms-1"><?= intval($view_counts[$view_key]) ?></span></a>
             <?php } ?>
         </nav>
+        <?php foreach (['in' => 'payments', 'out' => 'expenses'] as $way => $label) {
+            if (in_array($way, $defaults_shown, true)) {
+                continue;
+            } ?>
+            <div class="small text-body-secondary mt-2" data-setting="<?= $way === 'in' ? 'config_default_payment_method' : 'config_default_expense_payment_method' ?>">
+                <i class="far fa-fw fa-star me-1"></i><?php if ($defaults[$way] !== '') { ?>The default for <?= $label ?> is <strong><?= escapeHtml($defaults[$way]) ?></strong> - not in the list as it's shown.<?php } else { ?>No method is the default for <?= $label ?>, so a new one starts with none picked. To pick one, use <strong>Make the default for <?= $label ?></strong> in its menu.<?php } ?>
+            </div>
+        <?php } ?>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -155,8 +172,8 @@ $csrf = $_SESSION['csrf_token'];
                             <div class="min-w-0">
                                 <div class="d-flex flex-wrap align-items-center gap-2">
                                     <a class="ajax-modal fw-semibold text-body" href="#" data-modal-url="<?= $edit_url ?>" title="Edit <?= $name ?>"><?= $name ?></a>
-                                    <?php foreach ($is_default as $way) { ?>
-                                        <span class="badge rounded-pill text-bg-light border fw-normal" title="Picked to start with on a new <?= $way === 'in' ? 'payment' : 'expense' ?> - Admin > Settings > Defaults"><i class="fas fa-fw fa-star text-warning me-1"></i>Default for <?= $way === 'in' ? 'payments' : 'expenses' ?></span>
+                                    <?php foreach ($is_default as $way) { // data-setting: where Find a setting goes (settingsFields()) ?>
+                                        <span class="badge rounded-pill text-bg-light border fw-normal" data-setting="<?= $way === 'in' ? 'config_default_payment_method' : 'config_default_expense_payment_method' ?>" title="Picked to start with on a new <?= $way === 'in' ? 'payment' : 'expense' ?>"><i class="fas fa-fw fa-star text-warning me-1"></i>Default for <?= $way === 'in' ? 'payments' : 'expenses' ?></span>
                                     <?php } ?>
                                     <?php if ($online) { ?>
                                         <span class="badge rounded-pill text-bg-light border fw-normal" title="Card payments clients make online are recorded as <?= escapeHtml(PAYMENT_METHOD_ONLINE) ?>"><i class="fas fa-fw fa-globe text-secondary me-1"></i>Online payments</span>
@@ -196,6 +213,10 @@ $csrf = $_SESSION['csrf_token'];
                                         if (!in_array($way, $is_default, true) && !($way === 'in' && $use === 2) && !($way === 'out' && $use === 1)) { ?>
                                             <a class="dropdown-item" href="post.php?default_payment_method=<?= $payment_method_id ?>&way=<?= $way ?>&csrf_token=<?= $csrf ?>" title="Picked to start with on a new <?= $way === 'in' ? 'payment' : 'expense' ?>">
                                                 <i class="fas fa-fw fa-star text-secondary me-2"></i>Make the default for <?= $label ?>
+                                            </a>
+                                        <?php } elseif (in_array($way, $is_default, true)) { ?>
+                                            <a class="dropdown-item" href="post.php?default_payment_method=<?= $payment_method_id ?>&way=<?= $way ?>&clear=1&csrf_token=<?= $csrf ?>" title="A new <?= $way === 'in' ? 'payment' : 'expense' ?> starts with no method picked">
+                                                <i class="far fa-fw fa-star text-secondary me-2"></i>No longer the default for <?= $label ?>
                                             </a>
                                         <?php }
                                     }

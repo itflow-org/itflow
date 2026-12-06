@@ -196,7 +196,7 @@ function interfaceMakePrimary($interface_id, $asset_id) {
     mysqli_query($mysqli, "UPDATE asset_interfaces SET interface_primary = IF(interface_id = " . intval($interface_id) . ", 1, 0) WHERE interface_asset_id = " . intval($asset_id));
 }
 
-/** The interface types set up in Admin > Categories - [name => [color, icon]]. */
+/** The interface types set up in Admin > Lists > Categories - [name => [color, icon]]. */
 function interfaceTypes() {
     global $mysqli;
     static $types = null;
@@ -502,7 +502,7 @@ function interfacePortKind($interface_type, $interface_name = '') {
 /**
  * An asset with $copper ports and $sfp SFP cages has that many interfaces -
  * the ones missing are made, carrying on its numbering (interfaceSeriesNext()),
- * as Ethernet and SFP where Admin > Categories has them. Never fewer: a port
+ * as Ethernet and SFP where Admin > Lists > Categories has them. Never fewer: a port
  * too many is left for someone to take off. How many were made, by kind.
  */
 function interfacePortsEnsure($asset_id, $asset_type, $copper, $sfp) {

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * ITFlow - Admin > Asset Types: add and change your own types, switch any
+ * ITFlow - Admin > Lists > Asset Types: add and change your own types, switch any
  * type off or on again (but Other), and delete one of yours - moving what has
  * it first. ITFlow's own keep their names and settings, whatever a request
  * says. The work is in functions/asset_type_custom.php.

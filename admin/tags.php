@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Tags - the tags for each kind of record: clients, locations,
+ * Admin > Lists > Tags - the tags for each kind of record: clients, locations,
  * contacts, credentials, assets, vendors and domains.
  *
  * Each tag shows as it looks on a record, with its description and how many
@@ -85,6 +85,8 @@ $kind_word = strtolower($kind['title']);
 $csrf = $_SESSION['csrf_token'];
 
 ?>
+
+<?= adminNavGroupTabsHtml('lists') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">

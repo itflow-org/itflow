@@ -2,7 +2,7 @@
 
 /*
  * Warranty lookup - when an asset's warranty runs out, and when it shipped, from its serial number,
- * asked of its manufacturer (Admin > Warranty Lookup, admin/settings_warranty.php):
+ * asked of its manufacturer (Admin > Integrations > Warranty Lookup, admin/settings_warranty.php):
  *
  *   Dell   - TechDirect's Warranty API, with a key from techdirect.dell.com; up to 100 service tags a
  *            request (warrantyDell()).
@@ -59,7 +59,7 @@ function warrantyMaker($make, $model = '') {
 }
 
 /*
- * What's set up in Admin > Warranty Lookup - each manufacturer's key, opened - with 'ready' for
+ * What's set up in Admin > Integrations > Warranty Lookup - each manufacturer's key, opened - with 'ready' for
  * each that can be asked. All off before the database update that brings them (4.4.4).
  */
 function warrantySettings() {
@@ -71,7 +71,7 @@ function warrantySettings() {
     $row = [];
     try {
         $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_warranty_dell_client_id, config_warranty_dell_client_secret, config_warranty_hp_client_id,
-            config_warranty_hp_client_secret, config_warranty_lenovo FROM settings WHERE company_id = 1")) ?: [];
+            config_warranty_hp_client_secret FROM settings WHERE company_id = 1")) ?: [];
     } catch (\Throwable $e) {
         $row = [];
     }
@@ -80,7 +80,8 @@ function warrantySettings() {
         'dell_secret' => trim(secretOpen((string) ($row['config_warranty_dell_client_secret'] ?? ''), 'warranty')),
         'hp_id' => trim((string) ($row['config_warranty_hp_client_id'] ?? '')),
         'hp_secret' => trim(secretOpen((string) ($row['config_warranty_hp_client_secret'] ?? ''), 'warranty')),
-        'lenovo' => $row ? intval($row['config_warranty_lenovo'] ?? 0) === 1 : false,
+        // Lenovo's site needs no key - asked whenever the database has warranty lookup (a switch until 4.4.8)
+        'lenovo' => (bool) $row,
     ];
     $settings['ready'] = [
         'dell' => $settings['dell_id'] !== '' && $settings['dell_secret'] !== '',
@@ -131,7 +132,7 @@ function warrantyHttpError($maker, array $response) {
     }
     $json = $response['json'] ?? [];
     $said = $json['error_description'] ?? $json['message'] ?? $json['error']['message'] ?? $json['detail'] ?? (is_string($json['error'] ?? null) ? $json['error'] : '');
-    $hint = in_array($response['status'], [400, 401, 403], true) && $maker !== 'lenovo' ? ' - check its key in Admin > Warranty Lookup' : '';
+    $hint = in_array($response['status'], [400, 401, 403], true) && $maker !== 'lenovo' ? ' - check its key in Admin > Integrations > Warranty Lookup' : '';
     return "$name answered HTTP {$response['status']}" . ($said !== '' ? ': ' . mb_substr(trim((string) $said), 0, 200) : '') . $hint;
 }
 
@@ -376,7 +377,7 @@ function warrantyLookup(array $items) {
             continue;
         }
         if (!$settings['ready'][$maker]) {
-            $results[$key] = warrantyNotFound(warrantyMakers()[$maker] . " lookups aren't set up - Admin > Warranty Lookup", 'skip');
+            $results[$key] = warrantyNotFound(warrantyMakers()[$maker] . " lookups aren't set up - Admin > Integrations > Warranty Lookup", 'skip');
             continue;
         }
         if ($serial === '') {

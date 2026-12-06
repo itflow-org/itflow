@@ -1,7 +1,7 @@
 <?php
 
 /*
- * ITFlow - POST request handler for Admin > Debug
+ * ITFlow - POST request handler for Admin > Maintenance > Update > Debug
  */
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");

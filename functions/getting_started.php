@@ -46,7 +46,7 @@ const GETTING_STARTED_STEPS = [
 /**
  * The standard response times the Support step offers - business minutes to
  * answer, by priority. No time to resolve: one can be added to an SLA in
- * Admin > SLAs.
+ * Admin > Settings > Tickets > SLAs.
  */
 const GETTING_STARTED_SLAS = [
     'Urgent' => 60,
@@ -289,17 +289,16 @@ function gettingStartedCard() {
  * the registry's defaults when cron hasn't met it yet), and what it takes and
  * keeps. What changed, in words.
  */
-function gettingStartedBackupSave($enabled, $daily_at, $type, $keep_count, $keep_days) {
+function gettingStartedBackupSave($enabled, $daily_at, $type, $keep_count) {
     global $mysqli;
     require_once dirname(__DIR__) . '/includes/cron_jobs.php';
     $registry = cronJobRegistryByName()['backup'] ?? ['schedule' => 'Daily', 'daily_at' => '02:00', 'enabled' => 0];
     $before = gettingStartedBackupJob();
-    $settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_backup_cron_type, config_backup_retention_count, config_backup_retention_days FROM settings WHERE company_id = 1")) ?: [];
+    $settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_backup_cron_type, config_backup_retention_count FROM settings WHERE company_id = 1")) ?: [];
     mysqli_query($mysqli, "INSERT IGNORE INTO cron_jobs SET cron_job_name = 'backup', cron_job_enabled = " . intval($registry['enabled'] ?? 0) . ",
         cron_job_schedule = 'Daily', cron_job_interval_minutes = 1, cron_job_daily_at = '" . escapeSql($registry['daily_at'] ?? '02:00') . ":00'");
     mysqli_query($mysqli, "UPDATE cron_jobs SET cron_job_enabled = " . ($enabled ? 1 : 0) . ", cron_job_schedule = 'Daily', cron_job_daily_at = '" . escapeSql($daily_at) . ":00' WHERE cron_job_name = 'backup'");
-    mysqli_query($mysqli, "UPDATE settings SET config_backup_cron_type = '" . escapeSql($type) . "', config_backup_retention_count = " . intval($keep_count) . ",
-        config_backup_retention_days = " . intval($keep_days) . " WHERE company_id = 1");
+    mysqli_query($mysqli, "UPDATE settings SET config_backup_cron_type = '" . escapeSql($type) . "', config_backup_retention_count = " . intval($keep_count) . " WHERE company_id = 1");
 
     $lines = [];
     if ($before['enabled'] !== (bool) $enabled) {
@@ -311,8 +310,8 @@ function gettingStartedBackupSave($enabled, $daily_at, $type, $keep_count, $keep
     if ((string) ($settings['config_backup_cron_type'] ?? '') !== $type) {
         $lines[] = (function_exists('backupTypeLabel') ? strtolower(backupTypeLabel($type)) : $type);
     }
-    if (intval($settings['config_backup_retention_count'] ?? 0) !== intval($keep_count) || intval($settings['config_backup_retention_days'] ?? 0) !== intval($keep_days)) {
-        $lines[] = 'keeping ' . intval($keep_count) . ($keep_days ? ' for up to ' . intval($keep_days) . ' days' : '');
+    if (intval($settings['config_backup_retention_count'] ?? 0) !== intval($keep_count)) {
+        $lines[] = 'keeping the last ' . intval($keep_count);
     }
     return $lines;
 }

@@ -53,7 +53,7 @@ $rate_html = function ($row) {
     }
     // No rate is none from a contract and no default - a contract's rate of 0 is one
     if ($row['rate'] <= 0 && $row['default_rate']) {
-        return '<span class="text-warning-emphasis small" title="Give the client\'s contract an hourly rate, or set a default in Admin > Settings > Defaults">No rate</span>';
+        return '<span class="text-warning-emphasis small" title="Give the client\'s contract an hourly rate, or set a default in Admin > Settings > Billing">No rate</span>';
     }
     $source = $row['rate_source'] ?? '';
     return reportMoney($row['rate']) . ($row['default_rate'] ? ' <span class="small text-body-tertiary" title="No contract in force sets a rate - this is the default hourly rate">default</span>'

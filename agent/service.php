@@ -45,7 +45,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
 
     $can_edit = serviceCan(2) && !$service_archived;
     $can_restore = serviceCan(2);
-    $can_delete = serviceCan(3) && !empty($config_destructive_deletes_enable);
+    $can_delete = serviceCan(3);
     $can_credentials = lookupUserPermission('module_credential') >= 1;
     $can_link_credentials = $can_edit && linkCanEdit('service', 'credential');
     $service_tags_display = tagPills('service', $service_id, tagsForRecord('service', $service_id), "services.php?client_id=$client_id&", $can_edit);

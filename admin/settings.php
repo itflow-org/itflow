@@ -21,7 +21,6 @@ $days = function ($n) {
 };
 
 // How each page is set now - a line or two, and whether it is switched off
-$start_pages = settingsStartPages();
 $modules_on = array_keys(array_filter([
     'IT documentation' => moduleOn('itdoc'),
     'Ticketing' => moduleOn('ticketing'),
@@ -36,27 +35,37 @@ $modules_on = array_keys(array_filter([
 ]));
 $where = array_filter([$company['company_city'] ?? '', $company['company_country'] ?? '']);
 $summaries = [
-    'company' => escapeHtml($company['company_name'] ?? '') . ($where ? ' · ' . escapeHtml(implode(', ', $where)) : '') . (empty($company['company_logo']) ? ' · <span class="text-warning-emphasis">no logo yet</span>' : ''),
-    'localization' => escapeHtml(implode(' · ', array_filter([$localization['locales'][$company['company_locale'] ?? ''] ?? '', $company['company_currency'] ?? '', $config_timezone]))),
-    'theme' => '<span class="itflow-settings-dot theme-' . escapeHtml($config_theme) . '"></span>' . escapeHtml($themes[$config_theme] ?? $config_theme) . (file_exists(dirname(__DIR__) . '/uploads/favicon.ico') ? ' · its own tab icon' : ''),
-    'default' => 'Opens on ' . escapeHtml($start_pages[$config_start_page] ?? $config_start_page) . ' · ' . ($config_default_net_terms ? 'net ' . intval($config_default_net_terms) : 'due on receipt')
+    'company' => escapeHtml($company['company_name'] ?? '') . ($where ? ' · ' . escapeHtml(implode(', ', $where)) : '') . (empty($company['company_logo']) ? ' · <span class="text-warning-emphasis">no logo yet</span>' : '')
+        . '<br><span class="itflow-settings-dot theme-' . escapeHtml($config_theme) . '"></span>' . escapeHtml($themes[$config_theme] ?? $config_theme)
+        . ' · ' . escapeHtml(implode(' · ', array_filter([$localization['locales'][$company['company_locale'] ?? ''] ?? '', $company['company_currency'] ?? '', $config_timezone]))),
+    'ticket' => 'Next ' . escapeHtml($config_ticket_prefix . $config_ticket_next_number) . ' and ' . escapeHtml($config_project_prefix . $config_project_next_number) . ' · email to ticket ' . $on_off($config_ticket_email_parse),
+    'quote' => 'Quotes: next ' . escapeHtml($config_quote_prefix . $config_quote_next_number),
+    'purchase_order' => 'Purchase orders: ' . (poReady() ? 'next ' . escapeHtml(poSettings()['prefix'] . poSettings()['next']) . ' · approval ' . $on_off(poSettings()['approval']) : 'needs the database update'),
+    'invoice' => 'Next ' . escapeHtml($config_invoice_prefix . $config_invoice_next_number) . ' · ' . ($config_default_net_terms ? 'net ' . intval($config_default_net_terms) : 'due on receipt')
         . ($config_default_hourly_rate > 0 ? ' · ' . escapeHtml(billingMoney($config_default_hourly_rate, $session_company_currency)) . ' an hour' : '')
-        . (billingDefaults()['after_hours'] > 0 ? ', ' . escapeHtml(billingMoney(billingDefaults()['after_hours'], $session_company_currency)) . ' after hours' : ''),
-    'ticket' => 'Next ' . escapeHtml($config_ticket_prefix . $config_ticket_next_number) . ' · email to ticket ' . $on_off($config_ticket_email_parse),
-    'project' => 'Next ' . escapeHtml($config_project_prefix . $config_project_next_number),
-    'quote' => 'Next ' . escapeHtml($config_quote_prefix . $config_quote_next_number),
-    'kb' => isset($config_kb_public_enable) ? 'Public help center ' . $on_off($config_kb_public_enable) : 'Needs the database update',
-    'purchase_order' => poReady() ? 'Next ' . escapeHtml(poSettings()['prefix'] . poSettings()['next']) . ' · approval ' . $on_off(poSettings()['approval']) : 'Needs the database update',
-    'invoice' => 'Next ' . escapeHtml($config_invoice_prefix . $config_invoice_next_number) . ' · reminders ' . $on_off($config_send_invoice_reminders) . ' · late fees ' . $on_off($config_invoice_late_fee_enable)
+        . (billingDefaults()['after_hours'] > 0 ? ', ' . escapeHtml(billingMoney(billingDefaults()['after_hours'], $session_company_currency)) . ' after hours' : '')
+        . '<br>Reminders ' . $on_off(billingReminderRules()['enabled']) . ' · late fees ' . $on_off(floatval($config_invoice_late_fee_percent) > 0)
         . ' · cards ' . $on_off(billingStripeProvider()),
     'mail' => 'Sending ' . ($config_smtp_provider ? 'on' : '<span class="text-danger-emphasis">off</span>') . ' · receiving ' . $on_off($config_imap_provider)
         . (mailQueueSummary()['failed_week'] ? ' · <span class="text-danger-emphasis">' . mailQueueSummary()['failed_week'] . ' failed this week</span>' : ''),
-    'notification' => 'Domain alerts ' . $on_off($config_enable_alert_domain_expire) . ' · ticket emails to clients ' . $on_off($config_ticket_client_general_notifications),
-    'security' => 'Login key ' . $on_off($config_login_key_required) . ' · devices remembered ' . $days($config_login_remember_me_expire),
-    'client_portal' => 'Two-step sign-in ' . ($config_client_portal_require_mfa ? 'required' : 'optional'),
+    'security' => 'Devices remembered ' . $days($config_login_remember_me_expire) . (moduleOn('portal') ? ' · two-step for contacts ' . ($config_client_portal_require_mfa ? 'required' : 'optional') : ''),
     'module' => $modules_on ? escapeHtml(implode(', ', $modules_on)) : 'None in use',
-    'telemetry' => $config_telemetry ? 'Nightly report on' : 'Off',
 ];
+// Tickets' SLAs and Billing's taxes, on their tiles too
+if (moduleOn('ticketing')) {
+    $sla_settings = getSlaSettings();
+    $sla_days = $sla_settings['business_days'];
+    sort($sla_days);
+    $day_names = [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'];
+    $sla_day_text = $sla_days && count($sla_days) > 2 && $sla_days === range($sla_days[0], end($sla_days))
+        ? $day_names[$sla_days[0]] . '-' . $day_names[end($sla_days)] : implode(', ', array_map(function ($day) use ($day_names) { return $day_names[$day]; }, $sla_days));
+    $sla_count = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM slas WHERE sla_archived_at IS NULL"))[0]);
+    $summaries['sla'] = 'SLAs: ' . $sla_count . ' · ' . ($sla_days ? escapeHtml($sla_day_text . ', ' . substr((string) $sla_settings['business_hours_start'], 0, 5) . '-' . substr((string) $sla_settings['business_hours_end'], 0, 5)) : 'clocks run around the clock');
+}
+if (moduleOn('accounting')) {
+    $default_tax = taxRow(taxSettings()['default_id']);
+    $summaries['tax'] = 'Taxes: ' . ($default_tax ? escapeHtml(taxLabel($default_tax)) . ' to start with' : 'no default rate');
+}
 
 // What needs looking at
 $attention = [];
@@ -65,9 +74,6 @@ if (empty($config_smtp_provider)) {
 }
 if ($config_ticket_email_parse && $config_module_enable_ticketing && empty($config_imap_provider)) {
     $attention[] = ['warning', 'fa-inbox', 'Email to ticket has no mailbox', 'Turning emails into tickets is on, but no mailbox is set up for ITFlow to read.', 'settings_mail.php?tab=receiving#setting=config_imap_provider', 'Set up receiving'];
-}
-if ($config_login_key_required && trim((string) $config_login_key_secret) === '') {
-    $attention[] = ['warning', 'fa-key', 'A login key is required, but there isn\'t one', 'The sign-in page asks for a key nobody has been given.', 'settings_security.php#setting=config_login_key_secret', 'Set the key'];
 }
 // The mail queue - email given up on, or a queue that isn't moving (sending off is said above)
 $mail_queue = mailQueueSummary();
@@ -90,11 +96,10 @@ foreach (aiProblems() as $problem) {
     $attention[] = $problem;
 }
 if (trim((string) $config_timezone) === '') {
-    $attention[] = ['warning', 'fa-clock', 'No timezone', 'Dates and times are in the server\'s timezone until one is picked.', 'settings_localization.php#setting=config_timezone', 'Pick one'];
+    $attention[] = ['warning', 'fa-clock', 'No timezone', 'Dates and times are in the server\'s timezone until one is picked.', 'settings_company.php#setting=config_timezone', 'Pick one'];
 }
 
 $pages = settingsPages();
-$groups = settingsGroups();
 
 ?>
 
@@ -130,28 +135,42 @@ $groups = settingsGroups();
         </div>
     <?php } ?>
 
-    <?php foreach ($groups as $group_key => $group_title) { ?>
-        <section class="mb-4" data-settings-group="<?= $group_key ?>">
-            <h2 class="h6 text-uppercase text-body-secondary fw-semibold mb-2"><?= escapeHtml($group_title) ?></h2>
-            <div class="itflow-settings-tiles">
-                <?php foreach ($pages as $page_key => $page) {
-                    // A tab of another menu entry (Log Settings, under Logs) is found by Find a setting, not here
-                    if ($page['group'] !== $group_key || !empty($page['under'])) {
+    <!-- Every settings page, in the menu's order - one grid (five group headings over six tiles until 26.12.7) -->
+    <div class="itflow-settings-tiles" data-settings-tiles>
+            <?php
+            $tiles_tabs_shown = [];
+            foreach ($pages as $page_key => $page) {
+                // A tab of another menu entry (Log Settings, under Logs) is found by Find a setting, not here
+                if (!empty($page['under'])) {
+                    continue;
+                }
+                // Pages that are tabs of one entry (Tickets, Billing) - one tile, to the first, with what each has
+                if (!empty($page['tabs'])) {
+                    if (isset($tiles_tabs_shown[$page['tabs']])) {
                         continue;
                     }
-                    $available = settingsPageAvailable($page); ?>
-                    <a href="<?= escapeHtml($available ? $page['url'] : 'settings_module.php') ?>" class="itflow-settings-tile<?= $available ? '' : ' is-off' ?>" data-settings-tile="<?= $page_key ?>"<?= $available ? '' : ' title="Switch it on in Modules"' ?>>
-                        <span class="itflow-settings-tile-icon"><i class="fas fa-fw <?= escapeHtml($page['icon']) ?>"></i></span>
-                        <span class="min-w-0">
-                            <span class="itflow-settings-tile-title"><?= escapeHtml($page['title']) ?></span>
-                            <span class="itflow-settings-tile-about"><?= escapeHtml($page['about']) ?></span>
-                            <span class="itflow-settings-tile-now" data-settings-now><?= $available ? $summaries[$page_key] : 'Not in use - turned off in Modules' ?></span>
-                        </span>
-                    </a>
-                <?php } ?>
-            </div>
-        </section>
-    <?php } ?>
+                    $tiles_tabs_shown[$page['tabs']] = true;
+                    $tiles_group = adminNavGroups()[$page['tabs']];
+                    $tiles_keys = array_keys(array_filter($pages, function ($other) use ($page) {
+                        return ($other['tabs'] ?? '') === $page['tabs'];
+                    }));
+                    $summaries[$page_key] = implode('<br>', array_filter(array_map(function ($key) use ($summaries, $pages) {
+                        return settingsPageAvailable($pages[$key]) ? $summaries[$key] ?? '' : '';
+                    }, $tiles_keys)));
+                    $page = ['title' => $tiles_group['label'], 'icon' => $tiles_group['icon'], 'about' => $tiles_group['about'] ?? $page['about']]
+                        + ($tiles_group['pages'] ? ['url' => $tiles_group['pages'][0]['file']] : []) + $page;
+                }
+                $available = settingsPageAvailable($page); ?>
+                <a href="<?= escapeHtml($available ? $page['url'] : 'settings_module.php') ?>" class="itflow-settings-tile<?= $available ? '' : ' is-off' ?>" data-settings-tile="<?= $page_key ?>"<?= $available ? '' : ' title="Switch it on in Modules"' ?>>
+                    <span class="itflow-settings-tile-icon"><i class="fas fa-fw <?= escapeHtml($page['icon']) ?>"></i></span>
+                    <span class="min-w-0">
+                        <span class="itflow-settings-tile-title"><?= escapeHtml($page['title']) ?></span>
+                        <span class="itflow-settings-tile-about"><?= escapeHtml($page['about']) ?></span>
+                        <span class="itflow-settings-tile-now" data-settings-now><?= $available ? $summaries[$page_key] : 'Not in use - turned off in Modules' ?></span>
+                    </span>
+                </a>
+            <?php } ?>
+    </div>
 
 </div>
 

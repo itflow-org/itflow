@@ -79,5 +79,5 @@ appNotify("Management", escapeSql(($support_label !== '' ? $support_label : 'Sup
 if ($support_who['page'] !== '') {
     redirect('/' . $support_who['page']);
 }
-$support_start_page = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_start_page FROM settings WHERE company_id = 1"))[0] ?? '');
-redirect("/agent/" . (preg_match('/^[a-z0-9_\/.?=&-]+$/i', $support_start_page) ? $support_start_page : 'clients.php'));
+$support_start_page = userMovedPreferences($support_user_id)['start_page'];
+redirect("/agent/" . (preg_match('/^[a-z0-9_\/.?=&-]+$/i', $support_start_page) ? $support_start_page : USER_START_PAGE_DEFAULT));

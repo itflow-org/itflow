@@ -106,11 +106,11 @@ function cronJobRegistry(): array
             'label' => 'Text Messages',
             'icon' => 'fa-comment-dots',
             'script' => 'sms_queue.php',
-            'description' => 'Sends the texts waiting to go, a second apart, texts reminders of visits and calls coming up, and tidies the text log - once texting is set up in Admin > Text Messaging.',
+            'description' => 'Sends the texts waiting to go, a second apart, texts reminders of visits and calls coming up, and tidies the text log - once texting is set up in Admin > Integrations > Text Messaging.',
             'schedule' => 'Interval',
             'interval_minutes' => 1,
             'not_in_use' => function () {
-                return smsProvider() ? '' : "Texting isn't set up - Admin > Text Messaging";
+                return smsProvider() ? '' : "Texting isn't set up - Admin > Integrations > Text Messaging";
             },
         ],
         [
@@ -118,7 +118,7 @@ function cronJobRegistry(): array
             'label' => 'RMM Sync',
             'icon' => 'fa-laptop-medical',
             'script' => 'rmm_sync.php',
-            'description' => 'Brings in the devices of the RMM clients linked in Admin > RMM Providers, and of the network platforms\' sites linked in Admin > Network Platforms, as assets, and keeps up whether each is online - once one is set up there.',
+            'description' => 'Brings in the devices of the RMM clients linked in Admin > Integrations > RMM Providers, and of the network platforms\' sites linked in Admin > Integrations > Network Platforms, as assets, and keeps up whether each is online - once one is set up there.',
             'schedule' => 'Interval',
             'interval_minutes' => 15,
             'not_in_use' => function () {
@@ -135,7 +135,7 @@ function cronJobRegistry(): array
             'label' => 'RMM Alerts',
             'icon' => 'fa-bell',
             'script' => 'rmm_alerts.php',
-            'description' => 'Opens a ticket for each new alert from an RMM provider whose alerts open tickets in Admin > RMM Providers, or for each device that goes offline on a network platform in Admin > Network Platforms, and resolves it when the alert clears.',
+            'description' => 'Opens a ticket for each new alert from an RMM provider whose alerts open tickets in Admin > Integrations > RMM Providers, or for each device that goes offline on a network platform in Admin > Integrations > Network Platforms, and resolves it when the alert clears.',
             'schedule' => 'Interval',
             'interval_minutes' => 1,
             'not_in_use' => function () {
@@ -228,7 +228,7 @@ function cronJobRegistry(): array
             'label' => 'Payment Provider Fees',
             'icon' => 'fa-credit-card',
             'script' => 'payment_provider_fees.php',
-            'description' => 'Records what Stripe charged on each card payment as an expense, once Stripe has settled it - while Admin > Payment Providers records its fees.',
+            'description' => 'Records what Stripe charged on each card payment as an expense, once Stripe has settled it - while Admin > Integrations > Payment Providers records its fees.',
             'schedule' => 'Interval',
             'interval_minutes' => 15,
             'not_in_use' => function () {
@@ -236,7 +236,7 @@ function cronJobRegistry(): array
                 if ($off = cronJobModuleOff('accounting')) {
                     return $off;
                 }
-                return mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM payment_providers WHERE payment_provider_name = 'Stripe' LIMIT 1")) ? '' : 'No Stripe payment provider - Admin > Payment Providers';
+                return mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM payment_providers WHERE payment_provider_name = 'Stripe' LIMIT 1")) ? '' : 'No Stripe payment provider - Admin > Integrations > Payment Providers';
             },
         ],
         [

@@ -6,7 +6,7 @@
  * SLAs are optional. A ticket only gets SLA targets when one resolves for its
  * client + priority: the SLA its client's contract in force sets for the
  * priority, else the default for the priority (sla_assignments, client 0 -
- * Admin > SLAs). A client has none of its own. Tickets with ticket_sla_id = 0
+ * Admin > Settings > Tickets > SLAs). A client has none of its own. Tickets with ticket_sla_id = 0
  * are simply ignored by the SLA cron, the list highlighting and the reports.
  *
  * Deadlines are computed ONCE at write time (creation / priority change /
@@ -15,6 +15,9 @@
  * cron/ticket_sla.php only ever compare datetimes - no business-hours math at
  * render time.
  */
+
+/** How much of an SLA target is gone when a ticket's agent is warned, in percent (a setting until 4.4.8). */
+const SLA_WARNING_PERCENT = 75;
 
 // Business hours + SLA settings, fetched once per request
 function getSlaSettings($refresh = false)
@@ -34,7 +37,7 @@ function getSlaSettings($refresh = false)
         return $sla_settings;
     }
 
-    $sql = mysqli_query($mysqli, "SELECT config_business_days, config_business_hours_start, config_business_hours_end, config_sla_warning_percent, config_sla_notification_email, config_ticket_from_name, config_ticket_from_email, config_mail_from_email, config_mail_from_name FROM settings WHERE company_id = 1");
+    $sql = mysqli_query($mysqli, "SELECT config_business_days, config_business_hours_start, config_business_hours_end, config_sla_notification_email, config_ticket_from_name, config_ticket_from_email, config_mail_from_email, config_mail_from_name FROM settings WHERE company_id = 1");
     $row = mysqli_fetch_assoc($sql);
 
     // ISO weekday numbers (1 = Monday .. 7 = Sunday)
@@ -50,7 +53,7 @@ function getSlaSettings($refresh = false)
         'business_days' => $business_days,
         'business_hours_start' => $row['config_business_hours_start'],
         'business_hours_end' => $row['config_business_hours_end'],
-        'warning_percent' => intval($row['config_sla_warning_percent']),
+        'warning_percent' => SLA_WARNING_PERCENT,
         'notification_email' => $row['config_sla_notification_email'],
         'ticket_from_name' => $row['config_ticket_from_name'] ?: $row['config_mail_from_name'],
         'ticket_from_email' => $row['config_ticket_from_email'] ?: $row['config_mail_from_email'],
@@ -434,7 +437,7 @@ function syncTicketSlaClock($ticket_id)
 // Returns an sla_id, or 0 when no SLA applies. A contract in force for the
 // client that sets an SLA for the priority comes first (contractSlaFor() in
 // functions/contract_billing.php), else the default for the priority in
-// Admin > SLAs (before the 3.5.0 update, the client's own first, as it was) -
+// Admin > Settings > Tickets > SLAs (before the 3.5.0 update, the client's own first, as it was) -
 // $with_contract false gives what applies without a contract.
 function getTicketSlaId($client_id, $priority, $with_contract = true)
 {
@@ -458,7 +461,7 @@ function getTicketSlaId($client_id, $priority, $with_contract = true)
     if ($legacy && array_key_exists((string) $priority, $legacy['slas'])) {
         $sla_id = $legacy['slas'][(string) $priority];
     } else {
-        // Else the default for the priority, from Admin > SLAs (client 0) - a client has no SLAs of its own, only its contract's
+        // Else the default for the priority, from Admin > Settings > Tickets > SLAs (client 0) - a client has no SLAs of its own, only its contract's
         $sql = mysqli_query($mysqli, "SELECT sla_assignment_sla_id FROM sla_assignments WHERE sla_assignment_client_id = 0 AND sla_assignment_priority = '$priority' LIMIT 1");
         if (mysqli_num_rows($sql)) {
             $sla_id = intval(mysqli_fetch_assoc($sql)['sla_assignment_sla_id']);
@@ -595,7 +598,7 @@ function applyTicketSla($ticket_id, $forced_sla_id = null)
 // "1 business hour 1 minute".
 //
 // $exact drops nothing - "1 business day 7 hours 30 minutes" - for where the
-// words stand alone: a contract's response times, and Admin > SLAs.
+// words stand alone: a contract's response times, and Admin > Settings > Tickets > SLAs.
 function formatSlaMinutes($minutes, $exact = false)
 {
     $minutes = intval($minutes);
@@ -662,7 +665,7 @@ function slaBusinessDayMinutes()
 
 // A target as the hours and minutes it was typed as - "48 hours", "1 hour 30
 // minutes", "45 minutes" - where formatSlaMinutes() says how long that is in
-// business days. Admin > SLAs shows both: 48 hours of a 9-5 day is six days.
+// business days. Admin > Settings > Tickets > SLAs shows both: 48 hours of a 9-5 day is six days.
 function formatSlaClockMinutes($minutes)
 {
     $minutes = max(0, intval($minutes));

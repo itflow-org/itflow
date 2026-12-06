@@ -517,7 +517,7 @@ while ($sql_queue && ($rowq = mysqli_fetch_assoc($sql_queue))) {
 
     // A from address or an address it is to that isn't one - not tried again
     $not_one = !filter_var($rowq['email_from'], FILTER_VALIDATE_EMAIL)
-        ? (trim((string) $rowq['email_from']) === '' ? 'It has no from address' : "The from address isn't one: " . $rowq['email_from']) . ' - the addresses are set in Admin > Settings > Mail, From addresses'
+        ? (trim((string) $rowq['email_from']) === '' ? 'It has no from address' : "The from address isn't one: " . $rowq['email_from']) . ' - the addresses are set in Admin > Settings > Mail > Sending, under Sent from'
         : (!filter_var($email_recipient, FILTER_VALIDATE_EMAIL) ? "The address it is to isn't an email address" : '');
     if ($not_one !== '') {
         mysqli_query($mysqli, "UPDATE email_queue SET email_status = 2, email_attempts = 99, email_failed_at = NOW()" . mailQueueErrorSql($not_one) . " WHERE email_id = $email_id");

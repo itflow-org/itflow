@@ -5,14 +5,16 @@
  * the week before - tickets opened and resolved, SLAs missed, ratings, time
  * logged, new clients, and (with invoicing on) what was invoiced and paid -
  * and what needs a look now: open tickets nobody has, overdue invoices,
- * domains and certificates running out. Set in Admin > Settings >
- * Notifications (database 4.0.7); sent by the nightly job on the day picked,
- * to every admin or the addresses given, once. Send me one now sends it to the
- * admin asking, for the seven days to yesterday.
+ * domains and certificates running out. Each admin turns it on for
+ * themselves in Account > Preferences (user_settings.user_config_weekly_summary,
+ * database 4.5.2 - until then one company switch, to every admin or the
+ * addresses given); sent by the nightly job each Monday, once.
+ * Send Me One Now, beside the switch, sends it to the admin asking, for the
+ * seven days to yesterday.
  */
 
-/** The days it can go on - 1 Monday to 7 Sunday, as date('N'). */
-const WEEKLY_SUMMARY_DAYS = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday', 7 => 'Sunday'];
+/** The day it goes - Monday, as date('N') has it (a setting until 4.4.8). */
+const WEEKLY_SUMMARY_DAY = 1;
 
 /** Whether the database has the settings (4.0.7). */
 function weeklySummaryReady() {
@@ -31,22 +33,34 @@ function weeklySummaryReady() {
     return $ready;
 }
 
-/** The settings - ['on', 'day', 'to', 'sent_at']. */
+/** Whether the 4.5.2 update has run - the weekly summary is each admin's own. */
+function weeklySummaryPersonalReady() {
+    return settingsDatabaseAtLeast('4.5.2');
+}
+
+/*
+ * The settings - ['day', 'sent_at'], and until the 4.5.2 update the company's
+ * switch and addresses as 'on' and 'to' (settingsFolded()). From it, 'on' is
+ * whether any admin has it on.
+ */
 function weeklySummarySettings() {
     global $mysqli;
     if (!weeklySummaryReady()) {
-        return ['on' => 0, 'day' => 1, 'to' => '', 'sent_at' => null];
+        return ['on' => 0, 'day' => WEEKLY_SUMMARY_DAY, 'to' => '', 'sent_at' => null];
     }
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_weekly_summary, config_weekly_summary_day, config_weekly_summary_to, config_weekly_summary_sent_at FROM settings WHERE company_id = 1"));
+    $sent_at = mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_weekly_summary_sent_at FROM settings WHERE company_id = 1"))[0] ?? null;
+    if (weeklySummaryPersonalReady()) {
+        return ['on' => weeklySummaryRecipients('') ? 1 : 0, 'day' => WEEKLY_SUMMARY_DAY, 'to' => '', 'sent_at' => $sent_at];
+    }
     return [
-        'on' => intval($row['config_weekly_summary'] ?? 0),
-        'day' => isset(WEEKLY_SUMMARY_DAYS[intval($row['config_weekly_summary_day'] ?? 1)]) ? intval($row['config_weekly_summary_day']) : 1,
-        'to' => (string) ($row['config_weekly_summary_to'] ?? ''),
-        'sent_at' => $row['config_weekly_summary_sent_at'] ?? null,
+        'on' => intval(settingsFolded('config_weekly_summary', '4.5.2') ?? 0),
+        'day' => WEEKLY_SUMMARY_DAY,
+        'to' => (string) (settingsFolded('config_weekly_summary_to', '4.5.2') ?? ''),
+        'sent_at' => $sent_at,
     ];
 }
 
-/** The addresses typed in - valid ones, each once. */
+/** The addresses typed in - valid ones, each once (the company's addresses, until the 4.5.2 update). */
 function weeklySummaryAddresses($text) {
     $out = [];
     foreach (preg_split('/[\s,;]+/', (string) $text) as $address) {
@@ -58,10 +72,14 @@ function weeklySummaryAddresses($text) {
     return array_values($out);
 }
 
-/** Who it goes to - [['email', 'name'], ...]: the addresses set, else every active admin. */
+/*
+ * Who it goes to - [['email', 'name'], ...]: the active admins who have it on
+ * (Account > Preferences). Before the 4.5.2 update, the addresses $to set,
+ * else every active admin.
+ */
 function weeklySummaryRecipients($to) {
     global $mysqli;
-    $addresses = weeklySummaryAddresses($to);
+    $addresses = weeklySummaryPersonalReady() ? [] : weeklySummaryAddresses($to);
     if ($addresses) {
         return array_map(function ($email) {
             return ['email' => $email, 'name' => ''];
@@ -69,6 +87,7 @@ function weeklySummaryRecipients($to) {
     }
     $out = [];
     $sql = mysqli_query($mysqli, "SELECT user_name, user_email FROM users JOIN user_roles ON role_id = user_role_id
+        " . (weeklySummaryPersonalReady() ? "JOIN user_settings ON user_settings.user_id = users.user_id AND user_config_weekly_summary = 1" : '') . "
         WHERE user_type = 1 AND user_status = 1 AND user_archived_at IS NULL AND role_is_admin = 1 ORDER BY user_name");
     while ($row = mysqli_fetch_assoc($sql)) {
         if (filter_var($row['user_email'], FILTER_VALIDATE_EMAIL)) {
@@ -76,6 +95,15 @@ function weeklySummaryRecipients($to) {
         }
     }
     return $out;
+}
+
+/** Whether this admin gets it each Monday - their own switch, from the 4.5.2 update. */
+function weeklySummaryFor($user_id) {
+    global $mysqli;
+    if (!weeklySummaryPersonalReady()) {
+        return false;
+    }
+    return intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_config_weekly_summary FROM user_settings WHERE user_id = " . intval($user_id)))[0] ?? 0) === 1;
 }
 
 /*
@@ -227,7 +255,7 @@ function weeklySummaryEmail($until) {
             'lines' => ['head' => ['', 'This week', 'The week before'], 'align' => ['left', 'right', 'right'], 'rows' => $rows],
             'callout' => $needs ? 'Needs a look: ' . implode('; ', $needs) . '.' : '',
             'button' => ['label' => 'Open ITFlow', 'url' => "https://$config_base_url/agent/dashboard.php"],
-            'footnote' => 'The weekly summary is set in Admin > Settings > Notifications.',
+            'footnote' => weeklySummaryPersonalReady() ? 'You get this as you have the weekly summary on in Account > Preferences.' : 'The weekly summary is set in Admin > Settings > Notifications.',
         ],
     ];
 }

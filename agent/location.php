@@ -53,7 +53,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
     $location_created_at = escapeHtml($location['location_created_at']);
 
     $can_edit = lookupUserPermission('module_client') >= 2;
-    $can_delete = lookupUserPermission('module_client') >= 3 && !empty($config_destructive_deletes_enable);
+    $can_delete = lookupUserPermission('module_client') >= 3;
     $can_support = lookupUserPermission('module_support') >= 1;
     $can_support_edit = lookupUserPermission('module_support') >= 2;
     $can_move = $can_edit || $can_support_edit;

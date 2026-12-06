@@ -3,7 +3,7 @@
 /*
  * New SLA - its name, what it is for, and how long there is to first reply to
  * a ticket and to resolve it. Nothing gets it until it is the default for a
- * priority (Admin > SLAs) or a contract picks it. The fields are sla_form.php.
+ * priority (Admin > Settings > Tickets > SLAs) or a contract picks it. The fields are sla_form.php.
  */
 
 require_once '../../includes/modal_header.php';

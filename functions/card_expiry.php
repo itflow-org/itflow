@@ -10,7 +10,7 @@
  *   - Tells the client and the team about each card on autopay for an active recurring invoice
  *     that is running out: a month before its month, again in it - or once, just after, when it ran
  *     out without a word. The client's primary and billing contacts get an email with a link to add
- *     the new card with no sign-in (guest/guest_card_update.php), when Settings > Invoices says so
+ *     the new card with no sign-in (guest/guest_card_update.php), when Settings > Billing says so
  *     and the client isn't left out of reminders; the team gets a notification each time.
  *
  * The link adds the new card through Stripe's form and puts it in place of the old one on every
@@ -27,12 +27,10 @@ function cardExpiryReady(): bool
     return smsColumnExists('client_saved_payment_methods', 'saved_payment_update_key');
 }
 
-/** Whether clients are emailed about their autopay card running out - Settings > Invoices > Paid online. */
+/** Whether clients are emailed about their autopay card running out - always, once the 4.3.8 update is in (a switch until 4.4.8). */
 function cardExpiryEmailOn(): bool
 {
-    global $mysqli;
-    return settingsColumnExists($mysqli, 'config_invoice_card_expiry_reminders')
-        && intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_invoice_card_expiry_reminders FROM settings WHERE company_id = 1"))[0] ?? 0) === 1;
+    return cardExpiryReady();
 }
 
 /** A card as saved_payment_description keeps it, from Stripe's card - "visa - 4242 | Exp 9/2028" (billingCardParts() reads it). */
@@ -204,7 +202,7 @@ function cardExpiryNightly(?int $now = null): array
         $why = '';
         $sent = [];
         if (!$email_on) {
-            $why = cardExpiryEmailOn() ? "email isn't set up" : "emailing clients about it is off in Settings > Invoices";
+            $why = "email isn't set up";
         } elseif (!intval($card['client_reminders'])) {
             $why = 'the client is left out of reminders';
         } elseif ($stale) {

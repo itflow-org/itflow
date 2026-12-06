@@ -7,8 +7,8 @@
  * a date on (user_cost_rates, database 3.8.0). A new rate is a new row, so a past period keeps
  * the rate it had; an agent's first rate also covers the time before its date. Agents with none
  * take the company default (config_labor_cost_default); with no default either, their hours are
- * left uncosted and the report says so. Set on Admin > Labor Costs (admin/labor_costs.php, admins
- * only). The hours are Client Profitability's own: time on ticket replies, by the day the reply
+ * left uncosted and the report says so. Set on Admin > Users (admin/users.php, admins only) - each
+ * agent's from their row, the default from the New User menu. The hours are Client Profitability's own: time on ticket replies, by the day the reply
  * was posted.
  *
  * Client Profitability (agent/reports/client_profitability.php) then adds:

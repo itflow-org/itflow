@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Taxes - the rates lines are charged at (Admin > Taxes).
+ * Taxes - the rates lines are charged at (Admin > Settings > Billing > Taxes).
  *
  * A rate is a name and a percent, or a rate made of parts - a state's and a
  * county's, GST and PST - each charged on the line, or on the line and the
@@ -636,7 +636,7 @@ function taxSetDefault($tax_id) {
     return true;
 }
 
-/** Where each rate is used - taxUsage() for every rate at once, for Admin > Taxes. */
+/** Where each rate is used - taxUsage() for every rate at once, for Admin > Settings > Billing > Taxes. */
 function taxUsageAll() {
     global $mysqli;
     $usage = [];

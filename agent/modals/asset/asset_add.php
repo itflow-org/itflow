@@ -16,7 +16,7 @@ $type_param = strtolower((string) ($_GET['type'] ?? ''));
 $asset_form_mode = 'add';
 $asset_id = 0;
 $asset_type = $type_presets[$type_param] ?? '';
-// One switched off in Admin > Asset Types isn't offered - then the first of that tab's that is
+// One switched off in Admin > Lists > Asset Types isn't offered - then the first of that tab's that is
 if ($asset_type !== '' && !isset(assetTypePicker()[$asset_type])) {
     $asset_type = array_values(array_intersect(array_keys(assetTypePicker()), assetTypesInGroup($type_param)))[0] ?? '';
 }

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Text Messaging - Add. The same window as Edit (sms_provider_edit.php), with no
+ * Admin > Integrations > Text Messaging - Add. The same window as Edit (sms_provider_edit.php), with no
  * provider yet.
  */
 

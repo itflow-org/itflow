@@ -93,7 +93,7 @@ function contractNetTermsText($days) {
 /*
  * The SLA for each priority as the contract sets it - its own, or what
  * applies when it sets none on $date (contractUsualTerms() - another contract
- * in force for the client, else the default from Admin > SLAs). [priority =>
+ * in force for the client, else the default from Admin > Settings > Tickets > SLAs). [priority =>
  * ['sla' => row or null, 'own' => whether the contract sets it, 'from' =>
  * where one it doesn't set comes from - a contract's name, "the client's" or
  * '' for the default]].

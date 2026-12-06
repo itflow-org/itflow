@@ -42,8 +42,9 @@ function emailPreviewSample() {
     mysqli_query($mysqli, "UPDATE settings SET
         config_ticket_new_ticket_notification_email = IF(COALESCE(config_ticket_new_ticket_notification_email, '') = '', 'tickets@example.com', config_ticket_new_ticket_notification_email),
         config_sla_notification_email = IF(COALESCE(config_sla_notification_email, '') = '', 'sla@example.com', config_sla_notification_email),
-        config_quote_notification_email = IF(COALESCE(config_quote_notification_email, '') = '', 'quotes@example.com', config_quote_notification_email),
-        config_invoice_paid_notification_email = IF(COALESCE(config_invoice_paid_notification_email, '') = '', 'billing@example.com', config_invoice_paid_notification_email),
+        " . (settingsMovedReady() ? "config_billing_notification_email = IF(COALESCE(config_billing_notification_email, '') = '', 'billing@example.com', config_billing_notification_email),"
+            : "config_quote_notification_email = IF(COALESCE(config_quote_notification_email, '') = '', 'quotes@example.com', config_quote_notification_email),
+        config_invoice_paid_notification_email = IF(COALESCE(config_invoice_paid_notification_email, '') = '', 'billing@example.com', config_invoice_paid_notification_email),") . "
         config_ticket_client_general_notifications = 1
         WHERE company_id = 1");
     $settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_ticket_prefix, config_ticket_next_number, config_invoice_prefix, config_invoice_next_number,
@@ -187,6 +188,14 @@ function emailPreviewCatalog() {
                 mysqli_query($mysqli, "UPDATE tickets SET ticket_status = 4, ticket_resolved_at = NOW() WHERE ticket_id = " . intval($s['ticket']));
                 ticketMailReply($s['ticket'], $s['reply'], $s['by'], true);
             }],
+        'ticket_no_response' => ['group' => 'Tickets - to clients', 'label' => 'Resolved - no response', 'to' => 'The contact, with the CCs copied in',
+            'when' => 'An agent resolves a ticket with Resolve - No Response',
+            'run' => function ($s) {
+                global $mysqli;
+                mysqli_query($mysqli, "UPDATE tickets SET ticket_status = 4, ticket_resolved_at = NOW() WHERE ticket_id = " . intval($s['ticket']));
+                $html = nl2br(escapeHtml(trim(ticketNoResponseText($s['ticket'], $s['by']))), false);
+                ticketMailSend($s['ticket'], ticketEmailContent(ticketRow($s['ticket']), 'resolved', ['message' => $html, 'by' => $s['by'], 'no_response' => true]));
+            }],
         'ticket_closed' => ['group' => 'Tickets - to clients', 'label' => 'Closed', 'to' => 'The contact, with the CCs copied in', 'when' => 'A ticket is closed, by an agent or after it was resolved',
             'run' => function ($s) {
                 global $mysqli;
@@ -200,6 +209,12 @@ function emailPreviewCatalog() {
                 $reply_id = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT ticket_reply_id FROM ticket_replies WHERE ticket_reply_ticket_id = " . intval($s['ticket']) . "
                     AND ticket_reply_type = 'Client' ORDER BY ticket_reply_id DESC LIMIT 1"))[0] ?? 0);
                 ticketMailRelayClientReply($s['ticket'], $reply_id, $s['alex_name'], $s['alex_email']);
+            }],
+        'ticket_assigned' => ['group' => 'Tickets - to clients', 'label' => 'Ticket assigned', 'to' => 'The contact, with the CCs copied in',
+            'when' => 'An agent moves a ticket nobody has answered into a status that sends it (Admin > Settings > Tickets > Statuses)',
+            'run' => function ($s) {
+                $html = cannedResponsePlaceholders(nl2br(escapeHtml(trim(ticketAssignedMessage()))), $s['ticket'], $s['agent_name']);
+                ticketMailSend($s['ticket'], ticketEmailContent(ticketRow($s['ticket']), 'assigned', ['message' => $html, 'agent' => $s['agent_name']]));
             }],
         'ticket_cc' => ['group' => 'Tickets - to clients', 'label' => 'Added as a CC', 'to' => 'The new CC', 'when' => 'An agent adds a CC and asks to tell them',
             'run' => function ($s) {
@@ -227,11 +242,11 @@ function emailPreviewCatalog() {
             }],
 
         // ---- Tickets, to the team
-        'agent_assigned' => ['group' => 'Tickets - to your team', 'label' => 'Assigned to you', 'to' => 'The agent', 'when' => 'Someone else assigns them a ticket',
+        'agent_assigned' => ['group' => 'Tickets - to your team', 'label' => 'Assigned to you', 'to' => 'The agent, unless they turned it off in Account > Preferences', 'when' => 'Someone else assigns them a ticket',
             'run' => function ($s) {
                 ticketMailAssigned($s['agent'], [$s['ticket']], $s['by']);
             }],
-        'agent_assigned_many' => ['group' => 'Tickets - to your team', 'label' => 'Several assigned to you', 'to' => 'The agent', 'when' => 'Someone assigns them several at once, with Bulk Action',
+        'agent_assigned_many' => ['group' => 'Tickets - to your team', 'label' => 'Several assigned to you', 'to' => 'The agent, unless they turned it off in Account > Preferences', 'when' => 'Someone assigns them several at once, with Bulk Action',
             'run' => function ($s) {
                 ticketMailAssigned($s['agent'], [$s['ticket'], $s['ticket2']], $s['by']);
             }],
@@ -244,11 +259,11 @@ function emailPreviewCatalog() {
             'run' => function ($s) {
                 recurringTicketMailAssigned($s['agent'], ['Monthly backup check'], $s['by']);
             }],
-        'agent_new_ticket' => ['group' => 'Tickets - to your team', 'label' => 'New ticket', 'to' => 'The new-ticket address (Admin > Ticket)', 'when' => 'A ticket is raised in the portal, by email or on a schedule',
+        'agent_new_ticket' => ['group' => 'Tickets - to your team', 'label' => 'New ticket', 'to' => 'The new-ticket address (Admin > Settings > Tickets)', 'when' => 'A ticket is raised in the portal, by email or on a schedule',
             'run' => function ($s) {
                 ticketMailNewTicketAddress($s['ticket'], 'portal');
             }],
-        'agent_client_replied' => ['group' => 'Tickets - to your team', 'label' => 'Client replied', 'to' => 'The agent it is assigned to', 'when' => 'The client replies in the portal or by email',
+        'agent_client_replied' => ['group' => 'Tickets - to your team', 'label' => 'Client replied', 'to' => 'The agent it is assigned to, and the agents helping on it who keep it on in Account > Preferences', 'when' => 'The client replies in the portal or by email',
             'run' => function ($s) {
                 ticketMailAssigneeReplied($s['ticket'], 'portal', $s['client_reply'], $s['alex_name']);
             }],
@@ -274,7 +289,7 @@ function emailPreviewCatalog() {
             'run' => function ($s) {
                 emailPreviewInvoice($s['invoice']);
             }],
-        'invoice_reminder' => ['group' => 'Billing', 'label' => 'Reminder - due soon', 'to' => 'The primary and billing contacts, with the PDF', 'when' => 'Send Reminder, or the nightly reminders (Admin > Invoice)',
+        'invoice_reminder' => ['group' => 'Billing', 'label' => 'Reminder - due soon', 'to' => 'The primary and billing contacts, with the PDF', 'when' => 'Send Reminder, or the nightly reminders (Admin > Settings > Billing)',
             'run' => function ($s) {
                 global $mysqli;
                 mysqli_query($mysqli, "UPDATE invoices SET invoice_due = CURDATE() + INTERVAL 3 DAY WHERE invoice_id = " . intval($s['invoice']));
@@ -318,15 +333,15 @@ function emailPreviewCatalog() {
             'run' => function ($s) {
                 billingMailCardSaved($s['alex_email'], $s['alex_name'], $s['client'], 'visa', '4242', 8, intval(date('Y')) + 3);
             }],
-        'quote_accepted' => ['group' => 'Billing', 'label' => 'Quote accepted', 'to' => 'The quote notification address (Admin > Quote)', 'when' => 'A client accepts a quote online',
+        'quote_accepted' => ['group' => 'Billing', 'label' => 'Quote accepted', 'to' => 'The quote notification address (Admin > Settings > Billing > Quotes)', 'when' => 'A client accepts a quote online',
             'run' => function ($s) {
                 billingQuoteAnsweredNotify($s['quote'], true, $s['alex_name'], 'Looks good - please go ahead.');
             }],
-        'quote_declined' => ['group' => 'Billing', 'label' => 'Quote declined', 'to' => 'The quote notification address (Admin > Quote)', 'when' => 'A client declines a quote online',
+        'quote_declined' => ['group' => 'Billing', 'label' => 'Quote declined', 'to' => 'The quote notification address (Admin > Settings > Billing > Quotes)', 'when' => 'A client declines a quote online',
             'run' => function ($s) {
                 billingQuoteAnsweredNotify($s['quote'], false, $s['alex_name'], 'We are going to hold off until next year.');
             }],
-        'payment_notify' => ['group' => 'Billing', 'label' => 'Invoice paid online', 'to' => 'The paid notification address (Admin > Invoice)', 'when' => 'A client pays online, or autopay charges a card',
+        'payment_notify' => ['group' => 'Billing', 'label' => 'Invoice paid online', 'to' => 'The paid notification address (Admin > Settings > Billing)', 'when' => 'A client pays online, or autopay charges a card',
             'run' => function ($s) {
                 billingPaymentNotify(billingRow('invoice', $s['paid'], false), 290, 'Online card');
             }],
@@ -424,7 +439,7 @@ function emailPreviewCatalog() {
             }],
 
         // ---- Other
-        'weekly_summary' => ['group' => 'Other', 'label' => 'Weekly summary', 'to' => 'Every admin, or the addresses in Admin > Settings > Notifications', 'when' => 'Early on the day picked there, when the weekly summary is on',
+        'weekly_summary' => ['group' => 'Other', 'label' => 'Weekly summary', 'to' => 'Each admin who has it on in Account > Preferences', 'when' => 'Early each Monday',
             'run' => function ($s) {
                 weeklySummarySend([['email' => $s['agent_email'], 'name' => $s['agent_name']]], date('Y-m-d'));
             }],
@@ -440,7 +455,7 @@ function emailPreviewCatalog() {
                     array_key_first(emailMailboxes()) ?? 'system', '', 'Our office is closed on Friday',
                     '<p>Our office is closed this Friday for staff training. Support is still there for anything urgent - call us as usual.</p><p>Have a good weekend!</p>', true);
             }],
-        'test' => ['group' => 'Other', 'label' => 'Test email', 'to' => 'Whoever it is sent to', 'when' => 'Send a test in Admin > Mail',
+        'test' => ['group' => 'Other', 'label' => 'Test email', 'to' => 'Whoever it is sent to', 'when' => 'Send a test in Admin > Settings > Mail',
             'run' => function ($s) {
                 emailTestSend('you@example.com', 'system');
             }],

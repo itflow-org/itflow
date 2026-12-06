@@ -135,6 +135,46 @@ if (isset($_POST['edit_your_user_preferences'])) {
         mysqli_query($mysqli, "UPDATE user_settings SET user_config_booking_reminder = " . ($booking_reminder === null ? 'NULL' : $booking_reminder) . ", user_config_reminder_email = $reminder_email WHERE user_id = $session_user_id");
     }
 
+    // Where you open ITFlow, and your ticket timer - yours from the 4.5.0 update (functions/user.php). A page that
+    // isn't one keeps the one you had, and says so
+    $start_page_problem = '';
+    if (settingsMovedReady()) {
+        $sets = [];
+        if (array_key_exists('start_page', $_POST)) {
+            $start_page = trim((string) $_POST['start_page']);
+            $start_page_problem = settingsStartPageProblem($start_page);
+            if ($start_page_problem === '') {
+                $sets[] = "user_config_start_page = '" . escapeSql($start_page) . "'";
+            }
+        }
+        if (array_key_exists('timer_autostart', $_POST)) {
+            $sets[] = 'user_config_timer_autostart = ' . (intval($_POST['timer_autostart']) === 1 ? 1 : 0);
+        }
+        if ($sets) {
+            mysqli_query($mysqli, "UPDATE user_settings SET " . implode(', ', $sets) . " WHERE user_id = $session_user_id");
+        }
+    }
+
+    // The emails about your tickets - yours from the 4.5.1 update (functions/user.php)
+    if (userTicketPreferencesReady()) {
+        $sets = [];
+        foreach (['notify_assigned_email' => 'user_config_notify_assigned_email', 'notify_helper_replies' => 'user_config_notify_helper_replies'] as $field => $column) {
+            if (array_key_exists($field, $_POST)) {
+                $sets[] = "$column = " . (intval($_POST[$field]) === 1 ? 1 : 0);
+            }
+        }
+        if ($sets) {
+            mysqli_query($mysqli, "UPDATE user_settings SET " . implode(', ', $sets) . " WHERE user_id = $session_user_id");
+        }
+    }
+
+    // The weekly summary - an admin's own from the 4.5.2 update (functions/weekly_summary.php)
+    if (!empty($session_is_admin) && weeklySummaryPersonalReady() && array_key_exists('weekly_summary', $_POST)) {
+        $weekly_summary = intval($_POST['weekly_summary']) === 1 ? 1 : 0;
+        mysqli_query($mysqli, "INSERT INTO user_settings (user_id, user_config_weekly_summary) VALUES ($session_user_id, $weekly_summary)
+            ON DUPLICATE KEY UPDATE user_config_weekly_summary = $weekly_summary");
+    }
+
     // Your desk phone - its calls pop up (functions/phone.php)
     if (phoneTablesReady() && array_key_exists('phone_line', $_POST)) {
         $phone_line = phoneLineValue($_POST['phone_line']);
@@ -143,8 +183,27 @@ if (isset($_POST['edit_your_user_preferences'])) {
 
     logAudit("User Account", "Edit", "$session_name updated their preferences");
 
-    flashAlert("Your preferences are saved");
+    flashAlert($start_page_problem !== '' ? "Your preferences are saved, but not the start page: " . escapeHtml($start_page_problem) : "Your preferences are saved", $start_page_problem !== '' ? 'error' : 'success');
 
+    redirect();
+
+}
+
+if (isset($_POST['send_weekly_summary_now'])) {
+
+    // The weekly summary for the seven days to yesterday, to the admin asking - to see what it looks like
+    validateCSRFToken();
+
+    if (empty($session_is_admin)) {
+        flashAlert('The weekly summary is for admins.', 'error');
+        redirect();
+    }
+    if (!weeklySummaryReady() || !filter_var($session_email ?? '', FILTER_VALIDATE_EMAIL)) {
+        flashAlert('There is nowhere to send it - your account has no email address.', 'error');
+        redirect();
+    }
+    $sent = weeklySummarySend([['email' => $session_email, 'name' => $session_name]], date('Y-m-d'));
+    flashAlert($sent ? 'The weekly summary is on its way to <strong>' . escapeHtml($session_email) . '</strong>.' : 'It could not be queued - check Admin &gt; Mail Queue.', $sent ? 'success' : 'error');
     redirect();
 
 }

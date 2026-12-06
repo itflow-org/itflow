@@ -61,7 +61,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
     $can_edit = lookupUserPermission('module_support') >= 2 && !$software_archived_at;
     $license_tags_display = tagPills('license', $software_id, tagsForRecord('license', $software_id), "software.php?client_id=$client_id&", $can_edit);
     $can_restore = lookupUserPermission('module_support') >= 2;
-    $can_delete = lookupUserPermission('module_support') >= 3 && !empty($config_destructive_deletes_enable);
+    $can_delete = lookupUserPermission('module_support') >= 3;
     $can_credentials = lookupUserPermission('module_credential') >= 1;
     $can_link_credentials = $can_edit && lookupUserPermission('module_credential') >= 2;
 

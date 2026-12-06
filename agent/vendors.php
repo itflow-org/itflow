@@ -45,12 +45,12 @@ if ($view === 'clients') {
     $archive_query = $archived ? "vendor_archived_at IS NOT NULL" : "vendor_archived_at IS NULL";
 }
 
-// Perms - a client's vendors are the client module's; anyone may look up ours, the financial module changes them
+// Perms - a client's vendors are the client module's; ours the Vendors permission (vendorCan()), as their handlers check
 if ($view !== 'ours') {
     enforceUserPermission('module_client');
 }
-$can_edit = $view === 'ours' ? lookupUserPermission('module_financial') >= 2 : lookupUserPermission('module_client') >= 2;
-$can_delete = ($view === 'ours' ? lookupUserPermission('module_financial') >= 3 : lookupUserPermission('module_client') >= 3) && !empty($config_destructive_deletes_enable);
+$can_edit = $view === 'ours' ? vendorCan(0, 2) : lookupUserPermission('module_client') >= 2;
+$can_delete = $view === 'ours' ? vendorCan(0, 3) : lookupUserPermission('module_client') >= 3;
 $can_support = lookupUserPermission('module_support') >= 1;
 $can_credentials = lookupUserPermission('module_credential') >= 1;
 $can_financial = lookupUserPermission('module_financial') >= 1;

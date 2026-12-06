@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Warranty Lookup (admin/settings_warranty.php). edit_warranty_settings saves the keys: a
+ * Admin > Integrations > Warranty Lookup (admin/settings_warranty.php). edit_warranty_settings saves the keys: a
  * secret typed in is sealed (secretSeal(), 'warranty'), one left empty is kept, and an empty client
  * ID forgets its secret. test_warranty_lookup saves the same way, then looks the serial number typed
  * beside it up with that manufacturer (functions/warranty.php) and says what came back - HP is
@@ -15,7 +15,7 @@ if (isset($_POST['edit_warranty_settings']) || isset($_POST['test_warranty_looku
     validateCSRFToken();
 
     $before = settingsCurrent(['config_warranty_dell_client_id', 'config_warranty_dell_client_secret', 'config_warranty_hp_client_id',
-        'config_warranty_hp_client_secret', 'config_warranty_lenovo']);
+        'config_warranty_hp_client_secret']);
     $after = [];
     $errors = [];
     foreach (['dell', 'hp'] as $maker) {
@@ -35,7 +35,6 @@ if (isset($_POST['edit_warranty_settings']) || isset($_POST['test_warranty_looku
         $after["config_warranty_{$maker}_client_id"] = $id;
         $after["config_warranty_{$maker}_client_secret"] = $id === '' ? '' : $sealed;
     }
-    $after['config_warranty_lenovo'] = !empty($_POST['config_warranty_lenovo']) ? 1 : 0;
     if ($errors) {
         settingsRefuse('warranty', $errors);
     }
@@ -51,7 +50,7 @@ if (isset($_POST['edit_warranty_settings']) || isset($_POST['test_warranty_looku
             redirect();
         }
         if (!warrantySettings()['ready'][$maker]) {
-            flashAlert($saved . escapeHtml($maker === 'lenovo' ? 'Lenovo lookups are off - switch them on to test.' : "{$makers[$maker]} isn't set up - put in its key and secret first."), 'error');
+            flashAlert($saved . escapeHtml($maker === 'lenovo' ? 'Run the database update first - Maintenance > Update.' : "{$makers[$maker]} isn't set up - put in its key and secret first."), 'error');
             redirect();
         }
         if ($serial === '') {

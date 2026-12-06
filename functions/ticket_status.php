@@ -10,7 +10,7 @@
  * first response, and a place in the order the pickers and the board show
  * them in. A status can be switched off - it leaves the pickers and the
  * board - and one of your own deleted; either way the tickets in it can be
- * moved first. Admin > Ticket Statuses (admin/ticket_statuses.php) and its
+ * moved first. Admin > Settings > Tickets > Statuses (admin/ticket_statuses.php) and its
  * handlers (admin/post/ticket_status.php) are built on these.
  *
  * The built-in five keep their names, stay switched on, and have fixed SLA
@@ -55,10 +55,6 @@ const TICKET_STATUS_FIRST_RESPONSE = [
     2 => ['label' => 'Yes - after emailing the client that it is assigned', 'short' => 'First response, emails the client'],
     1 => ['label' => 'Yes - without an email', 'short' => 'First response'],
 ];
-
-/** The built-in wording of the "ticket assigned" message - Admin > Settings > Tickets can change it (config_ticket_assigned_message). */
-const TICKET_ASSIGNED_MESSAGE = "Thank you for getting in touch. Your ticket [Ticket] - [Subject] is with [Agent], who will be in touch with you shortly.\n\n"
-    . "If you have anything to add in the meantime, just reply to this email.";
 
 /** Whether the 3.4.0 update has run - ticket_status_description and ticket_status_client_reply. */
 function ticketStatusColumnsReady() {
@@ -483,14 +479,9 @@ function ticketStatusAfterClientReply($current_status_id) {
  * ---------- moving into a status as the first response ----------
  */
 
-/** The "ticket assigned" message as Admin > Settings > Tickets has it - plain text with placeholders - or the built-in one. */
+/** The "ticket assigned" message's words - Admin > Settings > Mail > Previews (functions/email_template.php). */
 function ticketAssignedMessage() {
-    global $mysqli;
-    if (!ticketStatusReplyReady()) {
-        return TICKET_ASSIGNED_MESSAGE;
-    }
-    $text = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_ticket_assigned_message FROM settings WHERE company_id = 1"))[0] ?? '');
-    return trim($text) !== '' ? $text : TICKET_ASSIGNED_MESSAGE;
+    return emailTemplateMessage('ticket_assigned', 'config_ticket_assigned_message', ticketStatusReplyReady());
 }
 
 /*

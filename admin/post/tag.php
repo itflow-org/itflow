@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Tags (Admin > Tags) - making, changing, merging, archiving and deleting
+ * Tags (Admin > Lists > Tags) - making, changing, merging, archiving and deleting
  * them. The work is in functions/tags.php.
  */
 

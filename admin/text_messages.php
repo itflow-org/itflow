@@ -71,7 +71,7 @@ $ready = smsReady();
 
 ?>
 
-<?= adminNavGroupTabsHtml('text') ?>
+<?= adminNavGroupTabsHtml('integrations') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">
@@ -204,8 +204,10 @@ $ready = smsReady();
                             <?php if ($who !== '' || $row['client_name']) { ?>
                                 <div class="small text-body-secondary text-break"><?= escapeHtml(trim($who . ($row['client_name'] ? ' - ' . $row['client_name'] : ''), ' -')) ?></div>
                             <?php } ?>
-                            <?php if ($row['ticket_number']) { ?>
+                            <?php if ($row['ticket_number'] && moduleOn('ticketing')) { ?>
                                 <div class="small"><a href="/agent/ticket.php?<?= intval($row['ticket_client_id']) ? 'client_id=' . intval($row['ticket_client_id']) . '&amp;' : '' ?>ticket_id=<?= intval($row['sms_message_ticket_id']) ?>"><i class="fas fa-fw fa-life-ring me-1"></i><?= escapeHtml($row['ticket_prefix'] . $row['ticket_number']) ?></a></div>
+                            <?php } elseif ($row['ticket_number']) { // With ticketing off, which ticket it went on - not a link to a page that is switched off ?>
+                                <div class="small text-body-secondary"><i class="fas fa-fw fa-life-ring me-1"></i><?= escapeHtml($row['ticket_prefix'] . $row['ticket_number']) ?></div>
                             <?php } ?>
                             <!-- On smaller screens the text comes along under who it is with -->
                             <div class="d-md-none small text-break mt-1"><?= nl2br(escapeHtml(mb_strimwidth($body, 0, 200, '...'))) ?></div>

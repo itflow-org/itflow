@@ -2,7 +2,7 @@
 
 /*
  * RMM Providers - devices from an RMM as ITFlow assets (Admin > Integrations > RMM Providers).
- * Network platforms - UniFi's switches, access points and gateways (Admin > Network Platforms,
+ * Network platforms - UniFi's switches, access points and gateways (Admin > Integrations > Network Platforms,
  * functions/rmm_unifi.php) - are kinds of the same thing in another family: what is said here
  * of an RMM's clients is said of a platform's sites, and the pages say so in its own words
  * (rmmFamilyWords()).
@@ -165,7 +165,7 @@ function rmmFamily($provider): string
 }
 
 /**
- * How a family's pages speak - Admin > RMM Providers and its clients, or Admin > Network
+ * How a family's pages speak - Admin > Integrations > RMM Providers and its clients, or Admin > Network
  * Platforms and their sites. $family is rmm or network.
  */
 function rmmFamilyWords(string $family): array

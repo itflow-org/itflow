@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Custom Links - your own links in ITFlow's menus: your RMM, your
+ * Admin > Lists > Custom Links - your own links in ITFlow's menus: your RMM, your
  * documentation, a booking page for clients. Tabs for each menu - the agent
  * menu, the top bar, the client portal, the admin menu and the reports menu -
  * with how many each holds, and the archived ones, which are kept but not
@@ -68,6 +68,8 @@ $add_url = 'modals/custom_link/custom_link_add.php' . ($show_location ? "?locati
 $csrf = $_SESSION['csrf_token'];
 
 ?>
+
+<?= adminNavGroupTabsHtml('lists') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Ticket Statuses - the steps a ticket goes through. The five ITFlow
+ * Admin > Settings > Tickets > Statuses - the steps a ticket goes through. The five ITFlow
  * has (New, Open, On Hold, Resolved, Closed) and your own - Waiting on
  * Vendor, Scheduled, Parts Ordered. Each row shows the status as it looks,
  * what it is for, how many tickets are in it, whether the SLA's resolution
@@ -63,6 +63,8 @@ $pill_url = function ($view) {
 $csrf = $_SESSION['csrf_token'];
 
 ?>
+
+<?= adminNavGroupTabsHtml('tickets') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">

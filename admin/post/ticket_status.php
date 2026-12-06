@@ -1,7 +1,7 @@
 <?php
 
 /*
- * ITFlow - Admin > Ticket Statuses: add and change a status, put them in
+ * ITFlow - Admin > Settings > Tickets > Statuses: add and change a status, put them in
  * order (dragged, or up and down), switch one off or on, and delete one of
  * your own - moving its tickets first. The five ITFlow has keep their names,
  * stay on, have fixed SLA behaviour, and a client's reply never leaves a
@@ -69,7 +69,7 @@ if (isset($_GET['move_ticket_status'])) {
 
 if (isset($_POST['reorder_ticket_statuses'])) {
 
-    // Dragged into order on Admin > Ticket Statuses - answers with JSON, as the page saves it in the background
+    // Dragged into order on Admin > Settings > Tickets > Statuses - answers with JSON, as the page saves it in the background
     header('Content-Type: application/json');
     if (!hash_equals((string) ($_SESSION['csrf_token'] ?? ''), (string) ($_POST['csrf_token'] ?? ''))) {
         echo json_encode(['ok' => false, 'error' => 'The page is out of date - reload it']);

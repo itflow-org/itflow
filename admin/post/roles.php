@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Roles (Admin > Roles) - making, changing, copying, archiving, restoring
+ * Roles (Admin > Users > Roles) - making, changing, copying, archiving, restoring
  * and deleting them. The work is in functions/roles.php.
  */
 

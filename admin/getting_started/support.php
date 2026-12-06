@@ -5,7 +5,7 @@
  * standard response times as the default SLAs (GETTING_STARTED_SLAS - how
  * soon a ticket is answered, with no time to resolve it by), how tickets are
  * numbered and whether clients have the portal (getting_started_support).
- * The same settings as Admin > SLAs, Tickets and Modules. A priority that
+ * The same settings as Admin > Settings > Tickets > SLAs, Tickets and Modules. A priority that
  * already has an SLA shows its own times, the time to resolve among them
  * when it has one.
  */
@@ -37,7 +37,7 @@ $gs_use_standard = settingsChecked('standard_slas', true);
     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
 
     <h2 class="h6 fw-semibold">Business hours</h2>
-    <p class="small text-body-secondary">Response times count only these - an urgent ticket on Friday evening is due Monday morning. Holidays are added in Admin &gt; SLAs.</p>
+    <p class="small text-body-secondary">Response times count only these - an urgent ticket on Friday evening is due Monday morning. Holidays are added in Admin &gt; Settings &gt; Tickets &gt; SLAs.</p>
     <?= settingsField('business_days', 'Days', '<div class="d-flex flex-wrap gap-2" role="group" aria-label="Business days" data-gs-days>' . implode('', array_map(function ($day) use ($gs_day_names, $gs_days) {
         return '<input type="checkbox" class="btn-check" name="business_days[]" value="' . $day . '" id="gsDay' . $day . '" autocomplete="off"' . (in_array($day, $gs_days, true) ? ' checked' : '') . '>'
             . '<label class="btn btn-outline-primary btn-sm itflow-gs-day" for="gsDay' . $day . '">' . $gs_day_names[$day] . '</label>';
@@ -53,9 +53,9 @@ $gs_use_standard = settingsChecked('standard_slas', true);
 
     <h2 class="h6 fw-semibold">Response times</h2>
     <?php if ($gs_slas) { ?>
-        <p class="small text-body-secondary">The response times a ticket gets unless its client has their own - in Admin &gt; SLAs.</p>
+        <p class="small text-body-secondary">The response times a ticket gets unless its client has their own - in Admin &gt; Settings &gt; Tickets &gt; SLAs.</p>
     <?php } else { ?>
-        <p class="small text-body-secondary">How soon a ticket is answered, by its priority - a client can have their own. Change them, add a time to put a ticket right by, or add more, in Admin &gt; SLAs.</p>
+        <p class="small text-body-secondary">How soon a ticket is answered, by its priority - a client can have their own. Change them, add a time to put a ticket right by, or add more, in Admin &gt; Settings &gt; Tickets &gt; SLAs.</p>
     <?php } ?>
     <div class="table-responsive mb-3">
         <table class="table table-sm align-middle mb-0 itflow-gs-slas" data-gs-slas>

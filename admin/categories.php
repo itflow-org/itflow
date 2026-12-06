@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Categories - the categories of each kind: expense, income,
+ * Admin > Lists > Categories - the categories of each kind: expense, income,
  * referral and ticket, and the interface, asset status, software, rack and
  * note types.
  *
@@ -98,6 +98,8 @@ $add_url = 'modals/category/category_add.php?category=' . urlencode($kind);
 $csrf = $_SESSION['csrf_token'];
 
 ?>
+
+<?= adminNavGroupTabsHtml('lists') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">

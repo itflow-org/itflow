@@ -16,6 +16,13 @@
  * their access off or back on (admin/post/portal_users.php). They are made
  * from a client's Contacts page, or by a primary contact in the portal.
  *
+ * With invoicing on, each agent's labor cost - what an hour of them costs the
+ * company, from a date on (functions/labor_cost.php), with the company default
+ * for agents with none - is on their row, and set in their Labor Cost window;
+ * the default is in the New User menu. Client Profitability costs the hours on
+ * each client's tickets at them; the audit log names the agent, never the
+ * amount. Labor Costs was a page of its own until 26.12.
+ *
  * The admin's own row is shown but not changed here: that is their Account
  * pages, so nobody locks themselves out by mistake.
  */
@@ -161,6 +168,14 @@ $logins = userLastLogins(array_keys($users));
 $access = userClientAccess(array_keys($users));
 $remembered = userRememberCounts(array_keys($users));
 
+// Labor costs - with invoicing on (functions/labor_cost.php)
+$labor_on = !empty($config_module_enable_accounting) && laborCostReady();
+$labor_rates = $labor_on ? laborCostRates() : [];
+$labor_default = $labor_on ? laborCostDefault() : null;
+$labor_money = function ($amount) use ($session_company_currency) {
+    return escapeHtml(billingMoney($amount, $session_company_currency));
+};
+
 // For the portal view: their last sign in, the browsers that skip their code, and the clients to narrow it to
 $portal_logins = portalLastSignIns(array_keys($portal_users));
 $portal_remembered = userRememberCounts(array_keys($portal_users));
@@ -227,6 +242,8 @@ $csrf = $_SESSION['csrf_token'];
 
 ?>
 
+<?= adminNavGroupTabsHtml('users') ?>
+
 <div class="card">
     <div class="card-header bg-dark py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-users me-2"></i>Users
@@ -265,6 +282,11 @@ $csrf = $_SESSION['csrf_token'];
                     <a class="dropdown-item" href="settings_security.php">
                         <i class="fas fa-fw fa-shield-alt text-secondary me-2"></i>Security Settings
                     </a>
+                    <?php if ($labor_on) { ?>
+                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/labor_cost/labor_cost_default.php" data-labor-default-button data-setting="config_labor_cost_default">
+                            <i class="fas fa-fw fa-user-tag text-secondary me-2"></i>Default Labor Cost <span class="text-body-secondary small ms-1"><?= $labor_default === null ? 'none' : $labor_money($labor_default) . ' / h' ?></span>
+                        </a>
+                    <?php } ?>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/user/user_all_reset_password.php">
                         <i class="fas fa-fw fa-skull-crossbones me-2"></i>Incident Response
@@ -687,6 +709,9 @@ $csrf = $_SESSION['csrf_token'];
                     <th class="d-none d-md-table-cell"><?= sortLink('role_name', 'Role') ?></th>
                     <th class="d-none d-md-table-cell"><?= sortLink('user_status', 'Sign in') ?></th>
                     <th class="d-none d-xl-table-cell">Clients</th>
+                    <?php if ($labor_on) { ?>
+                        <th class="d-none d-xl-table-cell" title="What an hour of them costs the company - Client Profitability costs their time at it">Cost an hour</th>
+                    <?php } ?>
                     <th class="d-none d-lg-table-cell"><?= sortLink('last_login', 'Last signed in') ?></th>
                     <th></th>
                 </tr>
@@ -768,6 +793,26 @@ $csrf = $_SESSION['csrf_token'];
                             <?php if (!$is_admin && ($user_access['allow'] || $user_access['deny'])) { ?><i class="fas fa-fw fa-filter text-warning me-1"></i><?php } ?><?= escapeHtml(userClientAccessText($user_access, $is_admin)) ?>
                         </td>
 
+                        <?php if ($labor_on) {
+                            // Their cost an hour now - their own, the company default, or none (functions/labor_cost.php)
+                            $labor_now = laborCostRateOn($labor_rates, $user_id, date('Y-m-d'), null); ?>
+                            <td class="d-none d-xl-table-cell small text-nowrap" data-labor-now="<?= $user_id ?>">
+                                <?php if (!empty($row['user_service_account'])) { ?>
+                                    <span class="text-body-tertiary">-</span>
+                                <?php } else { ?>
+                                    <a class="ajax-modal text-body" href="#" data-modal-url="modals/labor_cost/labor_cost_rates.php?user_id=<?= $user_id ?>" title="Their labor cost">
+                                        <?php if ($labor_now !== null) { ?>
+                                            <span class="fw-semibold"><?= $labor_money($labor_now) ?></span>
+                                        <?php } elseif ($labor_default !== null) { ?>
+                                            <span class="text-body-secondary">Default, <?= $labor_money($labor_default) ?></span>
+                                        <?php } else { ?>
+                                            <span class="text-warning-emphasis"><i class="fas fa-fw fa-exclamation-triangle me-1"></i>Not set</span>
+                                        <?php } ?>
+                                    </a>
+                                <?php } ?>
+                            </td>
+                        <?php } ?>
+
                         <td class="d-none d-lg-table-cell small"><?= userLoginHtml($logins[$user_id] ?? null) ?></td>
 
                         <td class="text-end">
@@ -777,6 +822,11 @@ $csrf = $_SESSION['csrf_token'];
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $quick_url ?>">
                                         <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
                                     </a>
+                                    <?php if ($labor_on && empty($row['user_service_account'])) { ?>
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/labor_cost/labor_cost_rates.php?user_id=<?= $user_id ?>">
+                                            <i class="fas fa-fw fa-user-tag text-secondary me-2"></i>Labor Cost
+                                        </a>
+                                    <?php } ?>
                                     <a class="dropdown-item" href="audit_logs.php?user=<?= $user_id ?>">
                                         <i class="fas fa-fw fa-history text-secondary me-2"></i>Audit Log
                                     </a>

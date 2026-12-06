@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Labor Costs - one agent's rates: what an hour of them costs from each date, a new one,
+ * Admin > Users, an agent's Labor Cost - their rates: what an hour of them costs from each date, a new one,
  * and taking one away (admin/post/labor_cost.php). functions/labor_cost.php.
  */
 

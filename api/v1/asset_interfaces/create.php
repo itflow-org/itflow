@@ -12,7 +12,7 @@
  *   asset_id               required - The asset
  *   client_id              the asset's client - needed when the key's user is limited to certain clients
  *   interface_name         required - Its name or port number
- *   interface_type         optional - An interface type (Admin > Categories)
+ *   interface_type         optional - An interface type (Admin > Lists > Categories)
  *   interface_ip           optional - An IP address, DHCP, or empty for none
  *   interface_network_id   optional - One of the client's networks
  *   interface_mac, interface_nat_ip, interface_ipv6, interface_vlans, interface_description, interface_notes   optional

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Text Messaging - one provider's window: Add (no id, or from sms_provider_add.php)
+ * Admin > Integrations > Text Messaging - one provider's window: Add (no id, or from sms_provider_add.php)
  * or Edit. Whether it sends and receives or is Receive only (database 4.3.6), its SID and
  * secret - needed only to send; the secret never put back into the page, so left empty it
  * stays - your number, and whether it is on. Save asks first (check_sms_provider,
@@ -88,7 +88,7 @@ ob_start();
                     <input type="radio" class="btn-check" name="send" value="0" id="smsProviderReceiveOnly" <?= $sends ? '' : 'checked' ?>>
                     <label class="btn btn-outline-secondary" for="smsProviderReceiveOnly"><i class="fas fa-fw fa-inbox me-1"></i>Receive only</label>
                 </div>
-                <div class="form-text" data-sms-send-help="1" <?= $sends ? '' : 'hidden' ?>>Texts come in, and ITFlow texts back: replies on tickets, the ticket number for a new one, and the texts to clients in Settings &gt; Notifications.</div>
+                <div class="form-text" data-sms-send-help="1" <?= $sends ? '' : 'hidden' ?>>Texts come in, and ITFlow texts back: replies on tickets, the ticket number for a new one, and the Texts to clients set under the list.</div>
                 <div class="form-text" data-sms-send-help="0" <?= $sends ? 'hidden' : '' ?>>Texts to your number still become tickets, replies on tickets and verification codes - nothing is texted out. Replies go by email or the portal. No keys are needed, and the number doesn't have to be registered for sending.<?= $row && $sends ? ' Texts waiting to go are cancelled when you save.' : '' ?></div>
             </div>
         <?php } ?>

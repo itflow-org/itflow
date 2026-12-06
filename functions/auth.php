@@ -97,7 +97,7 @@ function permissionRefusedText($module, $level, $has = 0) {
         $full = roleModuleInfo()[$module]['full'] ?? "delete in $label";
         $why = "$who can't $full - that takes Full access.";
     }
-    return "$why An admin can change what your role allows in Admin > Roles.";
+    return "$why An admin can change what your role allows in Admin > Users > Roles.";
 }
 
 /*

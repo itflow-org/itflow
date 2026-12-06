@@ -28,12 +28,12 @@ require_once "../functions.php";
 
 $sql_companies = mysqli_query($mysqli, "SELECT company_city, company_country, company_currency, company_email, company_locale,
     company_name, company_phone, company_phone_country_code, company_state, company_website,
-    config_enable_alert_domain_expire, config_enable_cron, config_invoice_from_email,
-    config_invoice_from_name, config_invoice_late_fee_enable, config_invoice_late_fee_percent,
+    config_enable_cron, config_invoice_from_email,
+    config_invoice_from_name, config_invoice_late_fee_percent,
     config_invoice_prefix, config_login_remember_me_expire,
     config_mail_from_email, config_mail_from_name, config_module_enable_accounting,
     config_module_enable_itdoc, config_module_enable_ticketing,
-    config_recurring_auto_send_invoice, config_send_invoice_reminders, config_smtp_encryption,
+    config_smtp_encryption,
     config_smtp_host, config_smtp_password, config_smtp_port, config_smtp_provider,
     config_smtp_username, config_telemetry, config_theme, config_ticket_autoclose_hours,
     config_ticket_client_general_notifications, config_ticket_email_parse,
@@ -59,8 +59,8 @@ $config_enable_cron = intval($row['config_enable_cron']);
 $config_invoice_prefix = escapeSql($row['config_invoice_prefix']);
 $config_invoice_from_email = escapeSql($row['config_invoice_from_email']);
 $config_invoice_from_name = escapeSql($row['config_invoice_from_name']);
-$config_invoice_late_fee_enable = intval($row['config_invoice_late_fee_enable']);
-$config_invoice_late_fee_percent = floatval($row['config_invoice_late_fee_percent']);
+// A late fee is added while the percent is above 0 - until the 4.4.8 update, while Late fees was switched on too
+$config_invoice_late_fee_percent = settingsFoldedOff('config_invoice_late_fee_enable') ? 0.0 : floatval($row['config_invoice_late_fee_percent']);
 
 // Mail Settings
 $config_smtp_provider = escapeSql($row['config_smtp_provider']);
@@ -71,7 +71,8 @@ $config_smtp_port = intval($row['config_smtp_port']);
 $config_smtp_encryption = $row['config_smtp_encryption'];
 $config_mail_from_email = escapeSql($row['config_mail_from_email']);
 $config_mail_from_name = escapeSql($row['config_mail_from_name']);
-$config_recurring_auto_send_invoice = intval($row['config_recurring_auto_send_invoice']);
+// Recurring invoices email what they make as each says - until the 4.5.0 update, only while its switch was on too
+$config_recurring_auto_send_invoice = intval(settingsFolded('config_recurring_auto_send_invoice', '4.5.0') ?? 1);
 
 // Tickets
 $config_ticket_prefix = escapeSql($row['config_ticket_prefix']);
@@ -90,10 +91,6 @@ $config_module_enable_accounting = intval($row['config_module_enable_accounting'
 // A part switched off in Admin > Settings > Modules does nothing here either - no recurring tickets or invoices,
 // no autopay or payment reminders, no ticket closing, and none of its notifications
 $config_telemetry = intval($row['config_telemetry']);
-
-// Alerts
-$config_enable_alert_domain_expire = intval($row['config_enable_alert_domain_expire']);
-$config_send_invoice_reminders = intval($row['config_send_invoice_reminders']);
 
 // Remember-me Token Expiry
 $config_login_remember_me_expire = intval($row['config_login_remember_me_expire']);
@@ -273,7 +270,7 @@ if ($user_invites_cleared) {
 
 // DOMAINS EXPIRING
 
-if ($config_enable_alert_domain_expire == 1 && $config_module_enable_itdoc) {
+if ($config_module_enable_itdoc) {
 
     $domainAlertArray = [1,7,45];
 
@@ -566,7 +563,7 @@ if ($reminder_rules['enabled'] && $config_module_enable_accounting) {
         }
 
         // Late fee - every 30 days late, as a line of its own, at most once a day
-        if ($config_invoice_late_fee_enable == 1 && $days > 0 && $days % 30 === 0 && !cronInvoiceHistoryToday($invoice_id, 'Cron applied a late fee')) {
+        if ($config_invoice_late_fee_percent > 0 && $days > 0 && $days % 30 === 0 && !cronInvoiceHistoryToday($invoice_id, 'Cron applied a late fee')) {
             $late_fee = round($balance * $config_invoice_late_fee_percent / 100, 2);
             if ($late_fee > 0) {
                 billingItemSave('invoice', $invoice_id, ['name' => 'Late Fee', 'description' => floatval($config_invoice_late_fee_percent) . '% late fee applied on ' . date('Y-m-d'), 'qty' => 1, 'price' => $late_fee, 'tax_id' => 0]);
@@ -675,7 +672,7 @@ if ($reminder_rules['enabled'] && $config_module_enable_accounting) {
 // Reminders already sent are only kept so each goes once - forget the old ones
 calendarRemindersCleanup();
 
-// The weekly summary to the owners, on the day picked in Admin > Settings > Notifications (functions/weekly_summary.php)
+// The weekly summary to the admins who have it on in Account > Preferences, each Monday (functions/weekly_summary.php)
 $weekly_summary_sent = weeklySummaryRun();
 if ($weekly_summary_sent) {
     logApp("Cron", "info", "Cron emailed the weekly summary to $weekly_summary_sent " . ($weekly_summary_sent === 1 ? 'person' : 'people'));

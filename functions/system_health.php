@@ -1,7 +1,7 @@
 <?php
 
 /*
- * How this ITFlow and the server under it are doing - for Admin > Debug
+ * How this ITFlow and the server under it are doing - for Admin > Maintenance > Update > Debug
  * (admin/debug.php). Checks in sections - ITFlow itself, background jobs,
  * mail, backups, PHP, web and security, files and disk, the server, and
  * errors logged - each a label, a level (ok, info, warning, danger), what
@@ -294,12 +294,12 @@ function healthMailChecks() {
         if ($job && !intval($job['cron_job_enabled'])) {
             $items[] = healthItem('Email to tickets', 'warning', 'Its job is switched off', 'Email to the ticket mailbox isn\'t being read.', 'cron.php', 'Maintenance > Cron');
         } elseif ($job && !empty($job['cron_job_last_error']) && !empty($job['cron_job_last_error_at']) && strtotime($job['cron_job_last_error_at']) > time() - 3600) {
-            $items[] = healthItem('Email to tickets', 'warning', 'Failed ' . healthAgo($job['cron_job_last_error_at']), escapeHtml(mb_strimwidth((string) $job['cron_job_last_error'], 0, 200, '...')), 'settings_mail.php?tab=receiving', 'Admin > Mail');
+            $items[] = healthItem('Email to tickets', 'warning', 'Failed ' . healthAgo($job['cron_job_last_error_at']), escapeHtml(mb_strimwidth((string) $job['cron_job_last_error'], 0, 200, '...')), 'settings_mail.php?tab=receiving', 'Settings > Mail');
         } elseif ($job) {
             $items[] = healthItem('Email to tickets', 'ok', 'Mailbox last read ' . healthAgo($job['cron_job_last_run_at']));
         }
     } else {
-        $items[] = healthItem('Email to tickets', 'info', 'Off', '', 'settings_mail.php?tab=receiving', 'Admin > Mail');
+        $items[] = healthItem('Email to tickets', 'info', 'Off', '', 'settings_mail.php?tab=receiving', 'Settings > Mail');
     }
     return $items;
 }

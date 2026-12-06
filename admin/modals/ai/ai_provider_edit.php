@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > AI Providers - one provider's window: Add (no id) or Edit. Its kind
+ * Admin > Integrations > AI Providers - one provider's window: Add (no id) or Edit. Its kind
  * fills in its address and says where its key is made; the key is never put
  * back into the page, so left empty it stays. Test asks the provider for its
  * models, which shows they work and suggests the model to start with. Save

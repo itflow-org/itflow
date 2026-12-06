@@ -432,7 +432,7 @@ function mailGraphMailbox($token, $username) {
 }
 
 /*
- * Test IMAP on the mail settings' Tests tab, when Graph reads the mailbox:
+ * Test the Mailbox on the mail settings' Receiving tab, when Graph reads the mailbox:
  * ['ok' => bool, 'message' => what to say], or null when it is read by IMAP.
  */
 function mailGraphMailboxTest($username) {

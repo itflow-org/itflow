@@ -39,7 +39,7 @@ echo json_encode([
     'to_who' => $preview['to'],
     'when' => $preview['when'],
     'subject' => $email['subject'] ?? '',
-    'from' => $email ? ($email['from'] !== '' ? $person($email['from_name'], $email['from']) : 'No address yet - set it under From Addresses') : '',
+    'from' => $email ? ($email['from'] !== '' ? $person($email['from_name'], $email['from']) : 'No address yet - set it under Sent from, on Sending') : '',
     'to' => $email ? $person($email['to_name'], $email['to']) : '',
     // Copied in on it - a ticket's CCs, on one email with its contact (emailQueue()'s together)
     'cc' => $email ? array_map(function ($copied) use ($person) { return $person($copied['name'], $copied['email']); }, $email['cc'] ?? []) : [],

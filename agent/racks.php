@@ -52,7 +52,7 @@ if ($client_url && !empty($_GET['location'])) {
     $location_query = "AND rack_location_id = $location_filter";
 }
 
-// Type filter - the rack types (Admin > Categories), held by name
+// Type filter - the rack types (Admin > Lists > Categories), held by name
 $type_filter = trim(strip_tags((string) ($_GET['type'] ?? '')));
 $type_query = $type_filter !== '' ? "AND rack_type = '" . escapeSql($type_filter) . "'" : '';
 

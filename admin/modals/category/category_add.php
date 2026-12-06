@@ -1,7 +1,7 @@
 <?php
 
 /*
- * New category - from Admin > Categories (?category= the kind), or the +
+ * New category - from Admin > Lists > Categories (?category= the kind), or the +
  * beside a category picker in a form (categoryAddButtonHtml(), &inline=1),
  * where js/category_form.js saves it in the background and puts it in that
  * picker, picked, leaving the form as it was. The fields are

@@ -228,7 +228,7 @@ function portalNav() {
         $nav['help'] = ['label' => 'Help', 'icon' => 'fa-book', 'href' => '/client/kb.php', 'pages' => ['kb.php', 'kb_article.php']];
     }
 
-    // The links an admin set to show in the portal (Admin > Custom Links)
+    // The links an admin set to show in the portal (Admin > Lists > Custom Links)
     foreach (customLinksFor(3) as $row) {
         $nav['link-' . intval($row['custom_link_id'])] = [
             'label' => (string) $row['custom_link_name'],
