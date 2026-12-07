@@ -9,7 +9,7 @@
  * row has what is still owed on it and, while it is owed, how long until
  * it is due or how late it is, and whether autopay pays it - and a draft
  * left more than a week says so, and so does the Draft pill. ?status= takes
- * Draft (StaleDraft, from before 26.12.7, is Draft), Unpaid, Overdue, Paid
+ * Draft (StaleDraft, from before 26.12.8, is Draft), Unpaid, Overdue, Paid
  * and Cancelled - the dashboard, client pages, reports and the nightly
  * notification link with it. ?recurring_invoice_id= shows the invoices a recurring invoice made.
  */

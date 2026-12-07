@@ -11,7 +11,7 @@
  * a module that is off, is left out. The counts are the menu's own, for the
  * client open or for every client the agent sees
  * (agent/includes/get_side_nav_counts.php, agent/includes/inc_all_client.php,
- * agent/includes/client_overview_side_nav.php). In 26.12.7 Recurring Tickets
+ * agent/includes/client_overview_side_nav.php). In 26.12.8 Recurring Tickets
  * became a tab of Tickets, Recurring Invoices, Unbilled Time and a client's
  * Income tabs of Invoices, Transactions a tab of Accounts, Certificates a tab
  * of Domains, Text Messages a tab of Calls, Recurring Expenses and Trips tabs
