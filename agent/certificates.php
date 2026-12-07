@@ -388,12 +388,11 @@ $export_extra = [
                         <td><a data-client-card="<?= $row_client_id ?>" href="certificates.php?client_id=<?= $row_client_id ?>"><?= escapeHtml($row['client_name']) ?></a></td>
                         <?php } ?>
                         <td class="text-end">
+                            <?php if ($host || $can_edit) {
+                                // Its name opens the quick look - the menu has the rest ?>
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $quick_url ?>">
-                                        <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
-                                    </a>
                                     <?php if ($host) { ?>
                                         <a class="dropdown-item" href="https://<?= escapeHtml($host['display']) ?>" target="_blank" rel="noopener noreferrer">
                                             <i class="fas fa-fw fa-external-link-alt text-secondary me-2"></i>Open the Site
@@ -413,7 +412,7 @@ $export_extra = [
                                         </a>
                                     <?php } ?>
                                     <?php if ($can_edit) { ?>
-                                        <div class="dropdown-divider"></div>
+                                        <?php if ($host || !$certificate_archived_at) { ?><div class="dropdown-divider"></div><?php } ?>
                                         <?php if ($certificate_archived_at) { ?>
                                             <a class="dropdown-item" href="post.php?restore_certificate=<?= $certificate_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
@@ -432,6 +431,7 @@ $export_extra = [
                                     <?php } ?>
                                 </div>
                             </div>
+                            <?php } ?>
                         </td>
                     </tr>
 

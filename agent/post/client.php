@@ -124,8 +124,8 @@ if (isset($_POST['edit_client'])) {
     // A referral typed in that isn't one yet is made one; one that is takes its own spelling
     $referral = escapeSql(categoryEnsure('Referral', $_POST['referral'] ?? ''));
 
-    // Update client
-    mysqli_query($mysqli, "UPDATE clients SET client_name = '$name', client_type = '$type', client_website = '$website', client_referral = '$referral'" . ($reminders !== null ? ", client_reminders = $reminders" : '') . ($card_fee_exempt !== null ? ", client_card_fee_exempt = $card_fee_exempt" : '') . ", client_tax_id_number = '$tax_id_number', client_lead = $lead, client_abbreviation = '$abbreviation', client_notes = '$notes'$tax_set_sql WHERE client_id = $client_id");
+    // Update client - the notes only from a form that has them (Edit Client leaves them to the Overview's Quick notes)
+    mysqli_query($mysqli, "UPDATE clients SET client_name = '$name', client_type = '$type', client_website = '$website', client_referral = '$referral'" . ($reminders !== null ? ", client_reminders = $reminders" : '') . ($card_fee_exempt !== null ? ", client_card_fee_exempt = $card_fee_exempt" : '') . ", client_tax_id_number = '$tax_id_number', client_lead = $lead, client_abbreviation = '$abbreviation'" . (isset($_POST['notes']) ? ", client_notes = '$notes'" : '') . "$tax_set_sql WHERE client_id = $client_id");
 
     // Tags - client tags only, and an admin can type a new one in (functions/tags.php)
     tagSetForRecord('client', $client_id, (array) ($_POST['tags'] ?? []));

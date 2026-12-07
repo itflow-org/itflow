@@ -239,7 +239,8 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/expense/expense_reimburse.php" data-bulk="true"><i class="fas fa-fw fa-hand-holding-usd text-secondary me-2"></i>Reimburse</a>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger fw-bold ajax-modal" href="#" data-modal-url="modals/expense/expense_bulk_delete.php" data-bulk="true"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_expenses"
+                                            data-confirm-text="The ticked expenses go for good, with their receipts. They come out of the account balances and the reports; stock deliveries that named them stay, unlinked."><i class="fas fa-fw fa-trash me-2"></i>Delete</button>
                                     <?php } ?>
                                 </div>
                             </div>
@@ -321,6 +322,9 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
         </div>
     <?php } ?>
 
+    <!-- The ticked rows, for Bulk Action's Delete (its other items open windows with them) -->
+    <form id="bulkActions" action="post.php" method="post">
+    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 itflow-billing-table">
             <thead class="<?= $num_rows[0] ? '' : 'd-none' ?> text-nowrap table-light">
@@ -404,15 +408,16 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                         <?php if (floatval($row['expense_tax_amount']) != 0) { ?><div class="small text-body-secondary">incl. <?= escapeHtml(billingMoney(abs(floatval($row['expense_tax_amount'])), $row_currency)) ?> tax</div><?php } ?>
                     </td>
                     <td class="text-end">
+                        <?php if ($row['expense_receipt'] || $can_edit || $can_delete) {
+                            // Its date opens it - the menu has the rest ?>
                         <div class="dropdown dropstart">
                             <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                             <div class="dropdown-menu">
-                                <a class="dropdown-item ajax-modal" href="#" <?= $row_open ?>><i class="fas fa-fw fa-eye text-secondary me-2"></i>Open</a>
                                 <?php if ($row['expense_receipt']) { ?>
                                     <a class="dropdown-item" href="expense_receipt.php?expense_id=<?= $expense_id ?>"><i class="fas fa-fw fa-download text-secondary me-2"></i>Download Receipt</a>
                                 <?php } ?>
                                 <?php if ($can_edit) { ?>
-                                    <div class="dropdown-divider"></div>
+                                    <?php if ($row['expense_receipt']) { ?><div class="dropdown-divider"></div><?php } ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/expense/expense_edit.php?id=<?= $expense_id ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/expense/expense_copy.php?id=<?= $expense_id ?>"><i class="far fa-fw fa-copy text-secondary me-2"></i>Copy</a>
                                     <?php if ($row_amount > 0) { ?>
@@ -420,7 +425,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                                     <?php } ?>
                                 <?php } ?>
                                 <?php if ($can_delete) { ?>
-                                    <div class="dropdown-divider"></div>
+                                    <?php if ($row['expense_receipt'] || $can_edit) { ?><div class="dropdown-divider"></div><?php } ?>
                                     <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_expense=<?= $expense_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                         data-confirm-text="<?= escapeHtml(expenseLabel($row)) ?> goes for good<?= $row['expense_receipt'] ? ', with its receipt' : '' ?>.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
@@ -428,6 +433,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                                 <?php } ?>
                             </div>
                         </div>
+                        <?php } ?>
                     </td>
                 </tr>
             <?php } ?>
@@ -445,6 +451,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
             <?php } ?>
         </table>
     </div>
+    </form>
     <?php
     $empty_state = [
         'thing' => 'expenses',

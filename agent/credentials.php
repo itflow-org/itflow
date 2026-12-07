@@ -411,12 +411,11 @@ $filter_url = function ($changes) use ($client_url) {
                         <td data-label="Client"><a data-client-card="<?= $row_client_id ?>" href="credentials.php?client_id=<?= $row_client_id ?>"><?= escapeHtml($row['client_name']) ?></a></td>
                         <?php } ?>
                         <td class="text-end">
+                            <?php if ($can_edit || ($can_share && !$credential_archived_at)) {
+                                // Its name opens the quick look - the menu has the rest ?>
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $quick_url ?>">
-                                        <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
-                                    </a>
                                     <?php if ($can_edit && !$credential_archived_at) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/credential/credential_edit.php?id=<?= $credential_id ?>">
                                             <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
@@ -433,8 +432,8 @@ $filter_url = function ($changes) use ($client_url) {
                                             <a class="dropdown-item" href="post.php?<?= $credential_favorite ? 'unfavorite_credential' : 'favorite_credential' ?>=<?= $credential_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                 <i class="<?= $credential_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $credential_favorite ? 'Unfavorite' : 'Favorite' ?>
                                             </a>
+                                            <div class="dropdown-divider"></div>
                                         <?php } ?>
-                                        <div class="dropdown-divider"></div>
                                         <?php if ($credential_archived_at) { ?>
                                             <a class="dropdown-item" href="post.php?restore_credential=<?= $credential_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
@@ -453,6 +452,7 @@ $filter_url = function ($changes) use ($client_url) {
                                     <?php } ?>
                                 </div>
                             </div>
+                            <?php } ?>
                         </td>
                     </tr>
 

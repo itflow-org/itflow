@@ -328,13 +328,13 @@ if (isset($_POST['rename_file'])) {
 
 }
 
-if (isset($_POST['delete_file'])) {
+if (isset($_GET['delete_file'])) {
 
     validateCSRFToken();
 
     enforceUserPermission('module_support', 3);
 
-    $file_name = fileDeleteForGood(intval($_POST['file_id']));
+    $file_name = fileDeleteForGood(intval($_GET['delete_file']));
 
     if ($file_name === null) {
         flashAlert('That file no longer exists.', 'error');

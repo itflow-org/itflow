@@ -278,6 +278,9 @@ $invoices_url = 'invoices.php?' . ($client_page ? "client_id=$client_id&" : '') 
         </nav>
     </div>
 
+    <!-- The ticked rows, for Bulk Action's Delete (its other items open windows with them) -->
+    <form id="bulkActions" action="post.php" method="post">
+    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 itflow-billing-table">
             <thead class="<?= $num_rows[0] ? '' : 'd-none' ?> text-nowrap table-light">
@@ -365,15 +368,20 @@ $invoices_url = 'invoices.php?' . ($client_page ? "client_id=$client_id&" : '') 
                         <span class="fw-semibold <?= $row_amount < 0 ? 'text-danger-emphasis' : '' ?>"><?= $money($row_amount, $row_currency) ?></span>
                     </td>
                     <td class="text-end">
+                        <?php
+                        // Its date opens it - the menu has the rest, where there is any
+                        $row_menu = $is_payment
+                            ? $row['invoice_number'] !== null && ($can_sales || $can_edit_payments || $can_delete_payments)
+                            : ($can_edit || $can_delete);
+                        if ($row_menu) { ?>
                         <div class="dropdown dropstart">
                             <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                             <div class="dropdown-menu">
-                                <a class="dropdown-item ajax-modal" href="#" <?= $row_open ?>><i class="fas fa-fw fa-eye text-secondary me-2"></i>Open</a>
                                 <?php if ($is_payment) { ?>
                                     <?php if ($can_sales && $row['invoice_number'] !== null) { ?>
                                         <a class="dropdown-item" href="invoice.php?invoice_id=<?= intval($row['income_invoice_id']) ?>"><i class="fas fa-fw fa-file-invoice-dollar text-secondary me-2"></i>Open Invoice</a>
                                     <?php } ?>
-                                    <?php if ($row['invoice_number'] !== null && ($can_edit_payments || $can_delete_payments)) { ?>
+                                    <?php if ($can_sales && $row['invoice_number'] !== null && ($can_edit_payments || $can_delete_payments)) { ?>
                                         <div class="dropdown-divider"></div>
                                     <?php } ?>
                                     <?php if ($can_edit_payments && $row['invoice_number'] !== null) { ?>
@@ -387,12 +395,11 @@ $invoices_url = 'invoices.php?' . ($client_page ? "client_id=$client_id&" : '') 
                                     <?php } ?>
                                 <?php } else { ?>
                                     <?php if ($can_edit) { ?>
-                                        <div class="dropdown-divider"></div>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/revenue/revenue_edit.php?id=<?= $income_id ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/revenue/revenue_copy.php?id=<?= $income_id ?>"><i class="far fa-fw fa-copy text-secondary me-2"></i>Copy</a>
                                     <?php } ?>
                                     <?php if ($can_delete) { ?>
-                                        <div class="dropdown-divider"></div>
+                                        <?php if ($can_edit) { ?><div class="dropdown-divider"></div><?php } ?>
                                         <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_revenue=<?= $income_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                             data-confirm-text="<?= escapeHtml(($first_line !== '' ? $first_line : 'This income') . ' - ' . billingMoney($row_amount, $row_currency)) ?> goes for good.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
@@ -401,6 +408,7 @@ $invoices_url = 'invoices.php?' . ($client_page ? "client_id=$client_id&" : '') 
                                 <?php } ?>
                             </div>
                         </div>
+                        <?php } ?>
                     </td>
                 </tr>
             <?php } ?>
@@ -419,6 +427,7 @@ $invoices_url = 'invoices.php?' . ($client_page ? "client_id=$client_id&" : '') 
             <?php } ?>
         </table>
     </div>
+    </form>
     <?php
     $empty_state = [
         'thing' => 'income',

@@ -23,12 +23,13 @@ if (!moduleOn('bookkeeping')) {
 
 $can_edit = lookupUserPermission('module_financial') >= 2;
 $can_delete = lookupUserPermission('module_financial') >= 3;
-$show = ($_GET['show'] ?? '') === 'archived' ? 'archived' : '';
+// Archived ones by the Archived button, as on the other lists (?show=archived, from before, is the same)
+$archived = (($_GET['archived'] ?? '') == 1 || ($_GET['show'] ?? '') === 'archived') ? 1 : 0;
 $open_accounts = accountsList(false);
 $archived_accounts = accountsList(true);
 $stats = accountsStats($open_accounts);
 $types = accountTypes();
-$accounts = $show === 'archived' ? $archived_accounts : $open_accounts;
+$accounts = $archived ? $archived_accounts : $open_accounts;
 $q_text = trim((string) ($_GET['q'] ?? ''));
 if ($q_text !== '') {
     $accounts = array_filter($accounts, function ($account) use ($q_text) {
@@ -103,19 +104,16 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-piggy-bank me-2"></i>Accounts</h3>
         <div class="card-tools">
             <div class="btn-group">
-                <?php if ($can_edit) { ?>
+                <?php if ($can_edit) {
+                    // Transfers are a view of the Transactions tab above ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/account/account_add.php"><i class="fas fa-plus me-2"></i>New Account</button>
-                <?php } ?>
-                <button type="button" class="btn <?= $can_edit ? 'btn-primary dropdown-toggle-split' : 'btn-light' ?> dropdown-toggle" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
-                <div class="dropdown-menu dropdown-menu-end">
-                    <?php if ($can_edit) { ?>
+                    <button type="button" class="btn btn-primary dropdown-toggle-split dropdown-toggle" data-bs-toggle="dropdown" aria-label="More actions"></button>
+                    <div class="dropdown-menu dropdown-menu-end">
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/transfer/transfer_add.php"><i class="fas fa-fw fa-exchange-alt text-secondary me-2"></i>New Transfer</a>
                         <div class="dropdown-divider"></div>
                         <a class="dropdown-item" href="statement_import.php"><i class="fas fa-fw fa-file-import text-secondary me-2"></i>Import Statement</a>
-                        <div class="dropdown-divider"></div>
-                    <?php } ?>
-                    <a class="dropdown-item" href="transactions.php?show=transfers"><i class="fas fa-fw fa-exchange-alt text-secondary me-2"></i>Transfers</a>
-                </div>
+                    </div>
+                <?php } ?>
             </div>
         </div>
     </div>
@@ -123,16 +121,16 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
     <div class="card-header py-3">
         <div class="d-flex flex-wrap align-items-center gap-2">
             <form autocomplete="off" class="me-auto" style="min-width: 16rem;">
-                <?php if ($show) { ?><input type="hidden" name="show" value="<?= $show ?>"><?php } ?>
+                <?php if ($archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
                 <div class="input-group">
                     <input type="search" class="form-control" name="q" value="<?= escapeHtml($q_text) ?>" placeholder="Search accounts...">
                     <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                 </div>
             </form>
-            <nav class="nav nav-pills itflow-asset-tabs flex-nowrap">
-                <a class="nav-link text-nowrap <?= $show === '' ? 'active' : '' ?>" href="accounts.php">Open <span class="badge rounded-pill ms-1"><?= count($open_accounts) ?></span></a>
-                <a class="nav-link text-nowrap <?= $show === 'archived' ? 'active' : '' ?>" href="accounts.php?show=archived"><i class="fas fa-fw fa-archive me-1"></i>Archived <span class="badge rounded-pill ms-1"><?= count($archived_accounts) ?></span></a>
-            </nav>
+            <a href="accounts.php<?= $archived ? '' : '?archived=1' ?>"
+                class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to open accounts' : 'Show archived accounts' ?>">
+                <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+            </a>
         </div>
     </div>
 
@@ -241,7 +239,7 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
                 </tr>
             <?php } ?>
             </tbody>
-            <?php if ($accounts && $show === '' && $q_text === '') {
+            <?php if ($accounts && !$archived && $q_text === '') {
                 $net = array_sum(array_column($accounts, 'balance')); ?>
                 <tfoot>
                 <tr class="table-light">
@@ -256,7 +254,7 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
     <?php if (!$accounts) { ?>
         <div class="itflow-asset-empty">
             <i class="fas fa-piggy-bank fa-2x mb-2 opacity-50"></i>
-            <div><?= $q_text !== '' ? 'Nothing matches.' : ($show === 'archived' ? 'Nothing archived.' : 'No accounts yet.') ?></div>
+            <div><?= $q_text !== '' ? 'Nothing matches.' : ($archived ? 'Nothing archived.' : 'No accounts yet.') ?></div>
         </div>
     <?php } ?>
 </div>

@@ -278,10 +278,11 @@ $csrf = $_SESSION['csrf_token'];
                     </td>
                     <td class="d-none d-xl-table-cell small"><?= $row['owner_name'] ? escapeHtml($row['owner_name']) : '<span class="text-body-tertiary">No one</span>' ?></td>
                     <td class="text-end">
+                        <?php if ($can_edit || $can_delete) {
+                            // Its name opens it - the menu has the rest ?>
                         <div class="dropdown dropstart">
                             <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                             <div class="dropdown-menu">
-                                <a class="dropdown-item" href="<?= $row_url ?>"><i class="fas fa-fw fa-eye text-secondary me-2"></i>Open</a>
                                 <?php if ($can_edit) { ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/contract/contract_edit.php?id=<?= $contract_id ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                     <?php if ($row['contract_status'] !== 'Draft' && $row['contract_end_date']) { ?>
@@ -289,7 +290,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <?php } ?>
                                 <?php } ?>
                                 <?php if ($can_delete) { ?>
-                                    <div class="dropdown-divider"></div>
+                                    <?php if ($can_edit) { ?><div class="dropdown-divider"></div><?php } ?>
                                     <?php if (isset($delete_blocked[$contract_id])) { ?>
                                         <div class="dropdown-item-text small text-body-secondary text-wrap" style="max-width: 18rem;" data-delete-blocked><i class="fas fa-fw fa-lock me-1"></i>Can't be deleted. <?= escapeHtml($delete_blocked[$contract_id]) ?></div>
                                     <?php } else { ?>
@@ -301,6 +302,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <?php } ?>
                             </div>
                         </div>
+                        <?php } ?>
                     </td>
                 </tr>
             <?php } ?>

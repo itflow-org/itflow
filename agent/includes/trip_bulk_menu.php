@@ -18,7 +18,8 @@ isset($mysqli) || die("Direct file access is not allowed");
         <?php } ?>
         <?php if (lookupUserPermission('module_financial') >= 3) { ?>
             <div class="dropdown-divider"></div>
-            <a class="dropdown-item text-danger fw-bold ajax-modal" href="#" data-modal-url="modals/trip/trip_bulk_delete.php" data-bulk="true"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
+            <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_trips"
+                data-confirm-text="The ticked trips go for good - out of the Mileage report and off their tickets and sites. Ones paid back for or billed stay."><i class="fas fa-fw fa-trash me-2"></i>Delete</button>
         <?php } ?>
     </div>
 </div>

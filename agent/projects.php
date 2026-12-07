@@ -8,7 +8,8 @@
  * budget or has stalled. The pills along the top are the ones to look at:
  * mine, overdue, due soon, stalled, over budget and ready to close.
  *
- * Old links still work: ?status=1 (completed) and ?archived=1.
+ * Archived ones by the Archived button, as on the other lists (?archived=1).
+ * Old links still work: ?status=1 (completed) and ?show=archived.
  */
 
 // Default Column Sortby/Order Filter
@@ -33,14 +34,17 @@ $can_edit = projectCan(2);
 $can_delete = projectCan(3);
 
 // Old query strings, into the ones this page reads
-if (!isset($_GET['show'])) {
-    if (($_GET['archived'] ?? '') === '1') {
-        $_GET['show'] = 'archived';
-    } elseif (($_GET['status'] ?? '') === '1') {
-        $_GET['show'] = 'completed';
-    }
+if (($_GET['show'] ?? '') === 'archived') {
+    $_GET['archived'] = '1';
+    unset($_GET['show']);
+} elseif (!isset($_GET['show']) && ($_GET['status'] ?? '') === '1') {
+    $_GET['show'] = 'completed';
 }
-unset($_GET['status'], $_GET['archived']);
+unset($_GET['status']);
+$archived = ($_GET['archived'] ?? '') === '1' ? 1 : 0;
+if (!$archived) {
+    unset($_GET['archived']);
+}
 
 // filter_header.php fills in canned_date=custom when no range was asked for - not a filter, so not carried into links
 if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
@@ -80,11 +84,16 @@ $joins = "LEFT JOIN clients ON client_id = project_client_id
 // The views - Over budget only once someone uses budgets
 $budgets_in_use = (bool) mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM projects WHERE project_budget_hours > 0 LIMIT 1"));
 $shows = projectViews($budgets_in_use);
+if ($archived) {
+    $shows = ['' => ['label' => 'Archived', 'icon' => 'fa-archive', 'where' => $shows['archived']['where']]];
+} else {
+    unset($shows['archived']);
+}
 $show = isset($shows[$_GET['show'] ?? '']) ? ($_GET['show'] ?? '') : '';
 $show_query = $shows[$show]['where'] ? 'AND ' . $shows[$show]['where'] : '';
 
 // Only these sort - an unknown column would take the page down. Completed ones, newest done first.
-if (!isset($_GET['sort']) && in_array($show, ['completed', 'archived'], true)) {
+if (!isset($_GET['sort']) && ($show === 'completed' || $archived)) {
     $sort = 'project_completed_at';
     $order = 'DESC';
     $disp = 'ASC';
@@ -153,7 +162,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                 <?php } ?>
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
                 <div class="dropdown-menu dropdown-menu-end">
-                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/project/project_export.php', ['client_id', 'client', 'manager', 'show', 'q']) ?>">
+                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/project/project_export.php', ['client_id', 'client', 'manager', 'show', 'q'], $archived ? ['show' => 'archived'] : []) ?>">
                         <i class="fas fa-fw fa-download me-2"></i>Export
                     </a>
                     <?php if ($session_is_admin) { ?>
@@ -172,6 +181,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                 <input type="hidden" name="client_id" value="<?= $client_id ?>">
             <?php } ?>
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
+            <?php if ($archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
                 <div class="<?= $client_url ? 'col-lg-5' : 'col-lg-4' ?> col-md-6">
                     <div class="input-group">
@@ -216,6 +226,10 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                 <?php } ?>
                 <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-3' ?> col-md-6">
                     <div class="d-flex justify-content-end gap-2">
+                        <a href="<?= escapeHtml($filter_url(['archived' => $archived ? null : 1, 'show' => null, 'sort' => null, 'order' => null])) ?>"
+                            class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active projects' : 'Show archived projects' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
                         <?php if ($can_edit) { ?>
                             <div class="dropdown" id="bulkActionButton" hidden>
                                 <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -233,12 +247,15 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_reopen_projects">
                                         <i class="fas fa-fw fa-redo me-2"></i>Reopen
                                     </button>
-                                    <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_archive_projects">
-                                        <i class="fas fa-fw fa-archive me-2"></i>Archive
-                                    </button>
-                                    <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_projects">
-                                        <i class="fas fa-fw fa-redo me-2"></i>Restore
-                                    </button>
+                                    <?php if ($archived) { ?>
+                                        <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_projects">
+                                            <i class="fas fa-fw fa-redo me-2"></i>Restore
+                                        </button>
+                                    <?php } else { ?>
+                                        <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_archive_projects">
+                                            <i class="fas fa-fw fa-archive me-2"></i>Archive
+                                        </button>
+                                    <?php } ?>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>
                                         <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_projects"
@@ -297,7 +314,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                     <th><?= $client_url ? 'Contact' : sortLink('client_name', 'Client') ?></th>
                     <th>Progress</th>
                     <th><?= $budgets_in_use ? 'Time / budget' : 'Time' ?></th>
-                    <th><?= in_array($show, ['completed', 'archived'], true) ? sortLink('project_completed_at', 'Done') : sortLink('project_due', 'Due') ?></th>
+                    <th><?= $show === 'completed' || $archived ? sortLink('project_completed_at', 'Done') : sortLink('project_due', 'Due') ?></th>
                     <th><?= sortLink('user_name', 'Manager') ?></th>
                     <th class="d-none d-xxl-table-cell"><?= sortLink('activity', 'Activity') ?></th>
                     <th></th>
@@ -460,7 +477,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
         'thing' => 'projects',
         'icon' => 'fa-project-diagram',
         'filtered' => $q !== '' || $manager_filter !== '' || $client_filter !== '' || $date_filter_active,
-        'archived' => $show === 'archived',
+        'archived' => (bool) $archived,
         'views' => ['show'],
         'view' => emptyStatePill($shows, $show),
         'text' => 'Onboarding a new client or a server refresh is a good first one.',

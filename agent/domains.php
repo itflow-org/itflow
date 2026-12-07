@@ -389,9 +389,6 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $quick_url ?>">
-                                        <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
-                                    </a>
                                     <a class="dropdown-item" href="https://<?= $domain_name ?>" target="_blank" rel="noopener noreferrer">
                                         <i class="fas fa-fw fa-external-link-alt text-secondary me-2"></i>Open the Website
                                     </a>

@@ -252,8 +252,7 @@ function filesItemMenu($item) {
         }
         $archive_name = 'file';
     } else {
-        $html .= "<a class=\"dropdown-item\" href=\"document.php?client_id=$client_id&amp;document_id=$id\"><i class=\"fas fa-fw fa-arrow-right me-2\"></i>Open</a>";
-        $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-size=\"lg\" data-modal-url=\"modals/document/document_view.php?id=$id\"><i class=\"fas fa-fw fa-eye me-2\"></i>Quick view</a>";
+        $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-size=\"lg\" data-modal-url=\"modals/document/document_view.php?id=$id\"><i class=\"fas fa-fw fa-eye me-2\"></i>Quick Look</a>";
         if (!$archived && shareCanMake('Document')) {
             $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/share/share_add.php?type=Document&amp;id=$id\"><i class=\"fas fa-fw fa-share-alt me-2\"></i>Share</a>";
         }
@@ -276,7 +275,7 @@ function filesItemMenu($item) {
             $html .= "<a class=\"dropdown-item\" href=\"post.php?restore_$archive_name=$id&amp;csrf_token=$csrf\"><i class=\"fas fa-fw fa-redo me-2\"></i>Restore</a>";
             if ($can_delete) {
                 $html .= $item['kind'] === 'file'
-                    ? "<a class=\"dropdown-item text-danger ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_delete.php?id=$id\"><i class=\"fas fa-fw fa-trash me-2\"></i>Delete</a>"
+                    ? "<a class=\"dropdown-item text-danger confirm-link\" href=\"post.php?delete_file=$id&amp;csrf_token=$csrf\" data-confirm-text=\"" . escapeHtml($item['name'] . ' goes for good - removed from the server and unlinked from everything.') . "\"><i class=\"fas fa-fw fa-trash me-2\"></i>Delete</a>"
                     : "<a class=\"dropdown-item text-danger confirm-link\" href=\"post.php?delete_document=$id&amp;csrf_token=$csrf\"><i class=\"fas fa-fw fa-trash me-2\"></i>Delete</a>";
             }
         } else {

@@ -1,19 +1,28 @@
 <?php
 /*
- * The client actions menu - New Ticket, New Project, Edit, Onboarding, Banners, Export, Client Review, Archive/Restore, Delete.
+ * The client actions menu - New Ticket and New Project (not where the page has the button), Edit, Onboarding, Banners, Export, Client Review, Archive/Restore, Delete.
  * Shared by the client header (inc_client_top_head.php) and the client
  * overview, so both offer exactly the same actions behind the same
  * permissions. Include it inside a .dropdown, after its toggle button.
  */
 ?>
 <div class="dropdown-menu">
-    <?php if (lookupUserPermission("module_support") >= 2 && moduleOn('ticketing')) { ?>
-        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add.php?client_id=<?= $client_id ?>" data-modal-size="lg">
-            <i class="fas fa-fw fa-life-ring me-2"></i>New Ticket
-        </a>
-        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/project/project_add.php?client_id=<?= $client_id ?>" data-modal-size="lg">
-            <i class="fas fa-fw fa-project-diagram me-2"></i>New Project
-        </a>
+    <?php
+    // Not where the page has its own button for it - the Overview's and the client's Tickets' New Ticket, the client's Projects' New Project
+    $client_menu_page = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    $client_menu_new_ticket = !in_array($client_menu_page, ['client_overview.php', 'tickets.php'], true);
+    $client_menu_new_project = $client_menu_page !== 'projects.php';
+    if (lookupUserPermission("module_support") >= 2 && moduleOn('ticketing') && ($client_menu_new_ticket || $client_menu_new_project)) { ?>
+        <?php if ($client_menu_new_ticket) { ?>
+            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add.php?client_id=<?= $client_id ?>" data-modal-size="lg">
+                <i class="fas fa-fw fa-life-ring me-2"></i>New Ticket
+            </a>
+        <?php } ?>
+        <?php if ($client_menu_new_project) { ?>
+            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/project/project_add.php?client_id=<?= $client_id ?>" data-modal-size="lg">
+                <i class="fas fa-fw fa-project-diagram me-2"></i>New Project
+            </a>
+        <?php } ?>
         <div class="dropdown-divider"></div>
     <?php } ?>
     <a class="dropdown-item ajax-modal" href="#"
