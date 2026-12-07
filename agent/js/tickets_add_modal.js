@@ -532,12 +532,12 @@
                 // Access the data for projects (multiple)
                 const projects = response.projects || [];
 
-                // Projects dropdown - what was picked stays picked when the client changes,
-                // as a project can have any client's tickets
+                // Projects dropdown - what was picked stays picked when the client changes
+                // and it's still there: an internal project takes any client's tickets
                 const picked = document.getElementById("projectSelect").value;
                 const projectSelectDropdown = resetDropdown("projectSelect", '- Select a project -', '0');
 
-                // Populate dropdown - the client's own, then our internal ones, then other clients'
+                // Populate dropdown - the client's own, then our internal ones
                 projects.forEach(project => {
                     const option = new Option(project.project_name, project.project_id);
                     option.dataset.icon = 'fas fa-fw fa-project-diagram';

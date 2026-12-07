@@ -1975,9 +1975,8 @@ if (isset($_GET['get_client_vendors'])) {
 }
 
 /*
- * Returns the open projects a ticket of this client can go on - any client's
- * this agent can reach: the client's own first, then our internal ones, then
- * the rest by client (projectTicketPickRows())
+ * Returns the open projects a ticket of this client can go on - the client's
+ * own, then our internal ones, which take any client's (projectTicketPickRows())
  */
 if (isset($_GET['get_client_projects'])) {
     header('Content-Type: application/json');

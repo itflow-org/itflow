@@ -89,7 +89,7 @@ while ($row = mysqli_fetch_assoc($sql)) {
     $tickets[intval($row['ticket_id'])] = $row;
 }
 $ticket_ids = array_keys($tickets);
-// Each ticket's client shows when they aren't all the project's own - an internal project, or one gathering other clients' tickets
+// Each ticket's client shows when they aren't all the project's own - an internal project's, or another client's put on it before
 $show_client = !$project_client_id;
 foreach ($tickets as $row) {
     $show_client = $show_client || intval($row['ticket_client_id']) !== $project_client_id;

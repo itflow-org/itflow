@@ -7,9 +7,9 @@
  * and its time is the time logged on them, against the hours sold for it
  * when there is a budget. A project with no client is internal work.
  *
- * Its tickets can be any client's - a rollout across several clients, run as
- * one piece of work from one of them or from an internal project. Each ticket
- * keeps its own client; the project only gathers them (ticketProjectId(),
+ * A client's project holds that client's tickets. An internal one holds any
+ * client's - work across several clients, a rollout to all of them, say -
+ * each ticket keeping its own client (ticketProjectId(),
  * projectTicketPickRows()).
  *
  * Open means neither completed nor archived. A completed project can be
@@ -112,22 +112,20 @@ function projectsForBulk($level) {
 }
 
 /**
- * The projects a ticket can go on, for its Project picker - every open one this
- * agent can reach, whichever client it's for. Those of $client_ids (the ticket's
- * own client, or the clients of the tickets being edited) come first, then the
- * internal ones, then the rest by client. $keep_id, the project a ticket is on
- * now, is listed whatever its state.
+ * The projects a ticket can go on, for its Project picker - the open ones of
+ * $client_ids (the ticket's own client, or the clients of the tickets being
+ * edited), then the internal ones, which take any client's tickets. $keep_id,
+ * the project a ticket is on now, is listed whatever its state or client.
  */
 function projectTicketPickRows(array $client_ids = [], $keep_id = 0) {
     global $mysqli;
     $client_ids = array_values(array_unique(array_filter(array_map('intval', $client_ids))));
     $keep_id = intval($keep_id);
-    $first = $client_ids ? 'project_client_id IN (' . implode(',', $client_ids) . ') DESC, ' : '';
     $sql = mysqli_query($mysqli, "SELECT project_id, project_prefix, project_number, project_name, project_client_id, project_completed_at, project_archived_at, client_name
         FROM projects
         LEFT JOIN clients ON client_id = project_client_id AND project_client_id > 0
-        WHERE (" . PROJECT_OPEN_SQL . " " . clientScopeSql('project_client_id') . ") OR project_id = $keep_id
-        ORDER BY $first project_client_id = 0 DESC, client_name ASC, project_name ASC");
+        WHERE (" . PROJECT_OPEN_SQL . " AND project_client_id IN (" . implode(',', array_merge([0], $client_ids)) . ") " . clientScopeSql('project_client_id') . ") OR project_id = $keep_id
+        ORDER BY project_client_id = 0 ASC, client_name ASC, project_name ASC");
     $rows = [];
     while ($row = mysqli_fetch_assoc($sql)) {
         $rows[] = $row;
@@ -596,16 +594,20 @@ function projectApplyTemplate($project, $project_template_id, $assign_to = 0) {
 }
 
 /**
- * Put a ticket on a project, when the agent may reach it - any client's ticket,
- * as a project can gather several clients'. '' when done (or it was on it
- * already), else why not.
+ * Put a ticket on a project, when it may go there: the agent may reach it,
+ * and it is the project's client's (an internal project takes any). '' when
+ * done (or it was on it already), else why not.
  */
 function projectAddTicket($project, $ticket) {
     global $mysqli, $session_name;
     $ticket_id = intval($ticket['ticket_id']);
     $ticket_client_id = intval($ticket['ticket_client_id']);
+    $project_client_id = intval($project['project_client_id']);
     if ($ticket_client_id && !hasClientAccess($ticket_client_id)) {
         return 'not yours to reach';
+    }
+    if ($project_client_id && $ticket_client_id !== $project_client_id) {
+        return "another client's";
     }
     if (intval($ticket['ticket_project_id']) === intval($project['project_id'])) {
         return '';

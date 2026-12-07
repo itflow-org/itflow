@@ -107,7 +107,8 @@ ob_start();
                             <span class="input-group-text"><i class="fas fa-fw fa-project-diagram"></i></span>
                         <select class="form-select select2" name="bulk_project">
                             <option value="0">- None -</option>
-                            <?= projectTicketPickOptionsHtml(projectTicketPickRows($client_ids)) ?>
+                            <?php // Tickets for several clients can only share an internal project ?>
+                            <?= projectTicketPickOptionsHtml(projectTicketPickRows()) ?>
                         </select>
                     </div>
                 </div>

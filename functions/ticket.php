@@ -155,7 +155,7 @@ function ticketLink($row, $options = []) {
  * A record a ticket of this client may link to - its id when it is the
  * client's own, else 0. $kind is contact, asset, location or vendor; a
  * ticket with no client may only link to our own vendors. Its project is
- * ticketProjectId()'s, as it can be any client's.
+ * ticketProjectId()'s.
  */
 function ticketClientOwnedId($kind, $id, $client_id) {
     $id = intval($id);
@@ -170,13 +170,14 @@ function ticketClientOwnedId($kind, $id, $client_id) {
 }
 
 /**
- * The project a ticket may go on - its id when it exists and is internal or
- * for a client this agent can reach, else 0. Any client's: one project can
- * gather tickets from several clients, each ticket keeping its own client.
- * $keep_id, the project the ticket is on now, stays even where its client
- * isn't one this agent can reach.
+ * The project a ticket of this client may go on - its id when it exists and
+ * is the client's own or internal (no client), else 0. A client's project
+ * holds that client's tickets; an internal one holds any client's - work
+ * across several clients, a rollout to all of them, say. $keep_id, the
+ * project the ticket is on now, stays whatever it is, so saving a form
+ * doesn't take a ticket off a project it was put on before.
  */
-function ticketProjectId($id, $keep_id = 0) {
+function ticketProjectId($id, $client_id, $keep_id = 0) {
     global $mysqli;
     $id = intval($id);
     if (!$id) {
@@ -186,7 +187,7 @@ function ticketProjectId($id, $keep_id = 0) {
     if (!$row) {
         return 0;
     }
-    return $id === intval($keep_id) || !intval($row[0]) || hasClientAccess($row[0]) ? $id : 0;
+    return $id === intval($keep_id) || in_array(intval($row[0]), [0, intval($client_id)], true) ? $id : 0;
 }
 
 /** The client's own assets out of a list of ids, without the primary one - for "other assets". */

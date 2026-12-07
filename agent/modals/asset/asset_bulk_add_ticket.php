@@ -101,7 +101,7 @@ ob_start();
                 <select class="form-select select2" name="bulk_project">
                     <option value="0">- None -</option>
                     <?php
-                    // Any client's open project - the ticked assets' clients' first
+                    // Open projects of the ticked assets' clients, and internal ones - the only ones their tickets can go on
                     $bulk_asset_ids = implode(',', array_merge([0], $asset_ids));
                     $bulk_client_ids = [];
                     $sql_bulk_clients = mysqli_query($mysqli, "SELECT DISTINCT asset_client_id FROM assets WHERE asset_id IN ($bulk_asset_ids)");

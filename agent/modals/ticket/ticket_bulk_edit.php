@@ -87,7 +87,7 @@ ob_start();
                     <?= bulkEditNoChangeOption() ?>
                     <option value="0" data-icon="fas fa-times">- No project -</option>
                     <?php
-                    // Any client's open project - the tickets' own clients' first
+                    // Open projects of the tickets' clients, and internal ones - the only ones they can go on
                     $bulk_ticket_ids = implode(',', array_merge([0], $ticket_ids));
                     $bulk_client_ids = [];
                     $sql_bulk_clients = mysqli_query($mysqli, "SELECT DISTINCT ticket_client_id FROM tickets WHERE ticket_id IN ($bulk_ticket_ids)");
@@ -98,7 +98,7 @@ ob_start();
                     <?= projectTicketPickOptionsHtml(projectTicketPickRows($bulk_client_ids)) ?>
                 </select>
             </div>
-            <div class="form-text">Any client's project - each ticket keeps its own client.</div>
+            <div class="form-text">A ticket only goes on its own client's project or an internal one - the others are skipped.</div>
         </div>
 
     </div>
