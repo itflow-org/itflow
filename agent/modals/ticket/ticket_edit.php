@@ -2,8 +2,8 @@
 
 /*
  * Edit Ticket - tabs like New Ticket's: what it is (with who it is for), when
- * it is due with its tags and billing (Planning - ?tab=planning opens it, for
- * the Due pencil on the ticket), and what it is related to (Related -
+ * it is due with its SLA plan, tags and billing (Planning - ?tab=planning opens
+ * it, for the Due and SLA pencils on the ticket), and what it is related to (Related -
  * ?tab=related, for the vendor and project on the ticket's Linked card). A ticket with no
  * client is internal work, so it has no contact, asset or site - only our own
  * vendors and internal projects. Whatever it links to now stays on offer even
@@ -38,6 +38,13 @@ $ticket_assigned_to = intval($ticket['ticket_assigned_to']);
 $ticket_category = intval($ticket['ticket_category']);
 $ticket_billable = intval($ticket['ticket_billable']);
 $ticket_due_at = $ticket['ticket_due_at'] ? date('Y-m-d\TH:i', strtotime($ticket['ticket_due_at'])) : '';
+// The SLA plans to pick from - the live ones, and the one it has even if archived since; none when no plan is in use
+$ticket_sla_id = intval($ticket['ticket_sla_id']);
+$sla_plans = [];
+$sql_slas = mysqli_query($mysqli, "SELECT sla_id, sla_name FROM slas WHERE sla_archived_at IS NULL OR sla_id = $ticket_sla_id ORDER BY sla_name ASC");
+while ($sla_row = mysqli_fetch_assoc($sql_slas)) {
+    $sla_plans[intval($sla_row['sla_id'])] = $sla_row['sla_name'];
+}
 $edit_tab = in_array($_GET['tab'] ?? '', ['planning', 'related'], true) ? $_GET['tab'] : 'details';
 
 $other_asset_ids = ticketOtherAssetIds($ticket_id, $asset_id);
@@ -179,6 +186,23 @@ ob_start();
                             </div>
                         </div>
                     </div>
+                    <?php if ($sla_plans) { ?>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">SLA plan</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-fw fa-stopwatch"></i></span>
+                                    <select class="form-select select2" name="sla_id">
+                                        <option value="0">- No SLA -</option>
+                                        <?php foreach ($sla_plans as $plan_id => $plan_name) { ?>
+                                            <option value="<?= $plan_id ?>" <?= $plan_id === $ticket_sla_id ? 'selected' : '' ?>><?= escapeHtml($plan_name) ?></option>
+                                        <?php } ?>
+                                    </select>
+                                </div>
+                                <div class="form-text">Changing it works the deadlines out again from when the ticket was opened.</div>
+                            </div>
+                        </div>
+                    <?php } ?>
                 </div>
 
                 <div class="mb-3">

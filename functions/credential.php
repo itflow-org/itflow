@@ -376,7 +376,7 @@ function selectOptionCredential($row, $description = '') {
 /**
  * Credentials to list somewhere - an asset's, a contact's, a vendor's or a
  * license's - each with its client, contact and asset like credentialRow(),
- * starred first then by name, keyed by id. $where is SQL the caller built
+ * favorites first then by name, keyed by id. $where is SQL the caller built
  * from intval'd ids. Archived ones are left out unless asked for.
  */
 function credentialRows($where, $include_archived = false) {
@@ -439,7 +439,7 @@ function credentialTableHtml(array $rows, array $options = []) {
 
         $html .= '<tr><td class="itflow-credential-name-cell"><div class="d-flex align-items-center gap-2">' . credentialTile($row, 'sm') . '<div class="min-w-0">'
             . '<a class="fw-semibold text-body ajax-modal" href="#" data-modal-url="' . $quick . '">' . $name . '</a>'
-            . (intval($row['credential_favorite']) ? '<i class="fas fa-star text-warning small ms-1" title="Starred"></i>' : '')
+            . (intval($row['credential_favorite']) ? '<i class="fas fa-star text-warning small ms-1" title="Favorite"></i>' : '')
             . ($description !== '' ? '<div class="small text-body-secondary text-truncate itflow-asset-desc" title="' . $description . '">' . $description . '</div>' : '');
         $owners = $show_for ? credentialOwnersHtml($row) : [];
         if ($owners) {

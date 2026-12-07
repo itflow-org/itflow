@@ -7,7 +7,7 @@
  * plus $vendor_tag_ids, before including this. Posts what vendorFormSet()
  * (functions/vendor.php) reads.
  *
- * Tabs: Details (name, star, what they are, tags, template), Support (the
+ * Tabs: Details (name, favorite, what they are, tags, template), Support (the
  * number to ring, hours, SLA, support email and site, the status page and
  * the portal cases are opened in), Account (the account
  * number and PIN they ask for, the account manager) and Notes. A new vendor
@@ -102,7 +102,7 @@ $form_id = 'vendorForm' . ($vendor_form_mode === 'edit' ? $vendor_id : 'New');
             <label class="form-label d-none d-md-block">&nbsp;</label>
             <div class="form-check form-switch mt-md-2">
                 <input class="form-check-input" type="checkbox" role="switch" name="favorite" value="1" id="<?= $form_id ?>Favorite" <?= $vendor_favorite ? 'checked' : '' ?>>
-                <label class="form-check-label" for="<?= $form_id ?>Favorite"><i class="fas fa-star text-warning me-1"></i>Starred</label>
+                <label class="form-check-label" for="<?= $form_id ?>Favorite"><i class="fas fa-star text-warning me-1"></i>Favorite</label>
             </div>
         </div>
         <div class="col-12">

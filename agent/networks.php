@@ -81,11 +81,14 @@ $joins = "LEFT JOIN clients ON client_id = network_client_id
     LEFT JOIN locations ON location_id = network_location_id AND network_location_id > 0
     LEFT JOIN vendors ON vendor_id = network_vendor_id AND network_vendor_id > 0";
 
+// Archived ones by the Archived button, as on the other lists (?show=archived, from before, is the same)
+$archived = (($_GET['archived'] ?? '') == 1 || ($_GET['show'] ?? '') === 'archived') ? 1 : 0;
+$archive_where = $archived ? 'network_archived_at IS NOT NULL' : 'network_archived_at IS NULL';
+
 // The views and the type
 $shows = [
-    '' => ['label' => 'Active', 'icon' => 'fa-network-wired', 'where' => 'network_archived_at IS NULL'],
-    'starred' => ['label' => 'Starred', 'icon' => 'fa-star', 'where' => 'network_archived_at IS NULL AND network_favorite = 1'],
-    'archived' => ['label' => 'Archived', 'icon' => 'fa-archive', 'where' => 'network_archived_at IS NOT NULL'],
+    '' => ['label' => $archived ? 'Archived' : 'Active', 'icon' => $archived ? 'fa-archive' : 'fa-network-wired', 'where' => $archive_where],
+    'starred' => ['label' => 'Favorites', 'icon' => 'fa-star', 'where' => "$archive_where AND network_favorite = 1"],
 ];
 $show = isset($shows[$_GET['show'] ?? '']) ? ($_GET['show'] ?? '') : '';
 $type_filter = isset(NETWORK_TYPES[$_GET['type'] ?? '']) ? $_GET['type'] : '';
@@ -162,7 +165,7 @@ $csrf = $_SESSION['csrf_token'];
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if ($num_rows[0] > 0) { ?>
-                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/network/network_export.php', ['client_id', 'client', 'location', 'type', 'tags', 'q'], ['archived' => $show === 'archived' ? 1 : null]) ?>">
+                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/network/network_export.php', ['client_id', 'client', 'location', 'type', 'tags', 'q', 'archived']) ?>">
                             <i class="fas fa-fw fa-download me-2"></i>Export
                         </a>
                     <?php } ?>
@@ -183,6 +186,7 @@ $csrf = $_SESSION['csrf_token'];
             <?php } ?>
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
             <input type="hidden" name="type" value="<?= escapeHtml($type_filter) ?>">
+            <?php if ($archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
@@ -225,6 +229,10 @@ $csrf = $_SESSION['csrf_token'];
                 </div>
                 <div class="col-lg-2 col-md-12">
                     <div class="d-flex justify-content-end gap-2">
+                        <a href="<?= escapeHtml($filter_url(['archived' => $archived ? null : 1, 'show' => null])) ?>"
+                            class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active networks' : 'Show archived networks' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
                         <?php if ($can_edit) { ?>
                             <div class="dropdown" id="bulkActionButton" hidden>
                                 <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -234,19 +242,19 @@ $csrf = $_SESSION['csrf_token'];
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/network/network_bulk_edit.php?<?= $client_url ?>" data-bulk="true">
                                         <i class="fas fa-fw fa-edit me-2"></i>Edit
                                     </a>
-                                    <?php if ($show !== 'archived') { ?>
+                                    <?php if (!$archived) { ?>
                                         <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="network" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
                                             <i class="fas fa-fw fa-tags me-2"></i>Tags
                                         </a>
                                     <?php } ?>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_favorite_networks">
-                                        <i class="fas fa-fw fa-star text-warning me-2"></i>Star
+                                        <i class="fas fa-fw fa-star text-warning me-2"></i>Favorite
                                     </button>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_unfavorite_networks">
-                                        <i class="far fa-fw fa-star me-2"></i>Unstar
+                                        <i class="far fa-fw fa-star me-2"></i>Unfavorite
                                     </button>
                                     <div class="dropdown-divider"></div>
-                                    <?php if ($show === 'archived') { ?>
+                                    <?php if ($archived) { ?>
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_networks">
                                             <i class="fas fa-fw fa-redo me-2"></i>Restore
                                         </button>
@@ -269,10 +277,10 @@ $csrf = $_SESSION['csrf_token'];
             </div>
         </form>
 
-        <!-- The types, counted over what the filters above leave - then starred and archived -->
+        <!-- The types, counted over what the filters above leave - then the favorites -->
         <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
             <a class="nav-link text-nowrap <?= $show === '' && !$type_filter ? 'active' : '' ?>" href="<?= escapeHtml($filter_url(['show' => null, 'type' => null])) ?>">
-                <i class="fas fa-fw fa-network-wired me-1"></i>Active <span class="badge rounded-pill ms-1"><?= number_format(intval($view_counts[''])) ?></span>
+                <i class="fas fa-fw <?= $shows['']['icon'] ?> me-1"></i><?= $shows['']['label'] ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($view_counts[''])) ?></span>
             </a>
             <?php foreach (NETWORK_TYPES as $type => [$icon]) {
                 if (empty($type_counts[$type]) && $type_filter !== $type) {
@@ -283,7 +291,7 @@ $csrf = $_SESSION['csrf_token'];
                 </a>
             <?php } ?>
             <span class="vr mx-1 my-1"></span>
-            <?php foreach (['starred', 'archived'] as $key) { ?>
+            <?php foreach (['starred'] as $key) { ?>
                 <a class="nav-link text-nowrap <?= $show === $key ? 'active' : '' ?>" href="<?= escapeHtml($filter_url(['show' => $show === $key ? null : $key])) ?>">
                     <i class="fas fa-fw <?= $shows[$key]['icon'] ?> me-1"></i><?= $shows[$key]['label'] ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($view_counts[$key])) ?></span>
                 </a>
@@ -341,7 +349,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <?= networkTile($type) ?>
                                 <div class="min-w-0">
                                     <a class="<?= $is_archived ? 'text-body-secondary' : 'fw-semibold text-body' ?>" href="<?= $url ?>"><?= $name ?></a>
-                                    <?php if ($is_favorite) { ?><i class="fas fa-star text-warning small ms-1" title="Starred"></i><?php } ?>
+                                    <?php if ($is_favorite) { ?><i class="fas fa-star text-warning small ms-1" title="Favorite"></i><?php } ?>
                                     <?php if ($is_archived) { ?><span class="badge rounded-pill text-bg-secondary fw-normal ms-1">Archived</span><?php } ?>
                                     <div class="small text-body-secondary d-flex flex-wrap align-items-center column-gap-2">
                                         <?= $can_edit && !$is_archived ? quickPick('network_type', $network_id, $type, networkTypeLabel($type)) : networkTypeLabel($type) ?>
@@ -406,7 +414,7 @@ $csrf = $_SESSION['csrf_token'];
                                             <i class="fas fa-fw fa-plus text-secondary me-2"></i>Document an Address
                                         </a>
                                         <a class="dropdown-item" href="post.php?<?= $is_favorite ? 'unfavorite_network' : 'favorite_network' ?>=<?= $network_id ?>&csrf_token=<?= $csrf ?>">
-                                            <i class="<?= $is_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $is_favorite ? 'Unstar' : 'Star' ?>
+                                            <i class="<?= $is_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $is_favorite ? 'Unfavorite' : 'Favorite' ?>
                                         </a>
                                     <?php } ?>
                                     <?php if ($can_edit) { ?>
@@ -441,7 +449,7 @@ $csrf = $_SESSION['csrf_token'];
         'thing' => 'networks',
         'icon' => 'fa-network-wired',
         'filtered' => $q !== '' || $type_filter || $client_filter || $location_filter,
-        'archived' => $show === 'archived',
+        'archived' => (bool) $archived,
         'views' => ['show'],
         'view' => emptyStatePill($shows, $show),
         'match_title' => $q_ip !== false ? 'No network has ' . escapeHtml($q_ip) . ' in it' : null,

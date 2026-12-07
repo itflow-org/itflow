@@ -223,7 +223,7 @@ if (isset($_GET['favorite_domain']) || isset($_GET['unfavorite_domain'])) {
 
     mysqli_query($mysqli, "UPDATE domains SET domain_favorite = $favorite WHERE domain_id = $domain_id");
 
-    logAudit("Domain", "Edit", "$session_name " . ($favorite ? 'starred' : 'unstarred') . " domain " . escapeSql($row['domain_name']), $client_id, $domain_id);
+    logAudit("Domain", "Edit", "$session_name " . ($favorite ? 'favorited' : 'unfavorited') . " domain " . escapeSql($row['domain_name']), $client_id, $domain_id);
 
     redirect();
 
@@ -289,11 +289,11 @@ if (isset($_POST['bulk_favorite_domains']) || isset($_POST['bulk_unfavorite_doma
     $count = 0;
     foreach (domainsForBulk(2) as $domain_id => $row) {
         mysqli_query($mysqli, "UPDATE domains SET domain_favorite = $favorite WHERE domain_id = $domain_id");
-        logAudit("Domain", "Edit", "$session_name " . ($favorite ? 'starred' : 'unstarred') . " domain " . escapeSql($row['domain_name']), intval($row['domain_client_id']), $domain_id);
+        logAudit("Domain", "Edit", "$session_name " . ($favorite ? 'favorited' : 'unfavorited') . " domain " . escapeSql($row['domain_name']), intval($row['domain_client_id']), $domain_id);
         $count++;
     }
 
-    flashAlert(($favorite ? 'Starred' : 'Unstarred') . " <strong>$count</strong> domain" . ($count === 1 ? '' : 's'));
+    flashAlert(($favorite ? 'Favorited' : 'Unfavorited') . " <strong>$count</strong> domain" . ($count === 1 ? '' : 's'));
 
     redirect();
 

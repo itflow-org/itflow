@@ -2,7 +2,7 @@
 
 /*
  * Domains - one client's, or every domain the agent can see from All Client
- * Docs. Starred first. Each row has when it expires (and whether it renews
+ * Docs. Favorites first. Each row has when it expires (and whether it renews
  * by itself), who registers it and who hosts DNS, the website and email, and
  * how its email is protected (SPF, DMARC, DKIM). The pills along the top
  * count and filter the ones to act on: expiring soon, expired, email gaps.
@@ -58,7 +58,7 @@ if (isset($_GET['tags']) && is_array($_GET['tags']) && !empty($_GET['tags'])) {
 $soon_days = DOMAIN_SOON_DAYS;
 $shows = [
     '' => ['label' => 'All', 'where' => ''],
-    'starred' => ['label' => 'Starred', 'icon' => 'fa-star', 'where' => 'domains.domain_favorite = 1'],
+    'starred' => ['label' => 'Favorites', 'icon' => 'fa-star', 'where' => 'domains.domain_favorite = 1'],
     'soon' => ['label' => "Expiring in $soon_days days", 'icon' => 'fa-hourglass-half', 'where' => "domains.domain_expire BETWEEN CURDATE() AND CURDATE() + INTERVAL $soon_days DAY"],
     'expired' => ['label' => 'Expired', 'icon' => 'fa-calendar-times', 'where' => 'domains.domain_expire < CURDATE()'],
     'noauto' => ['label' => 'No auto-renew', 'icon' => 'fa-hand-paper', 'where' => 'domains.domain_auto_renew = 0'],
@@ -255,10 +255,10 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
                                     <i class="fas fa-fw fa-tags me-2"></i>Tags
                                 </a>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_favorite_domains">
-                                    <i class="fas fa-fw fa-star text-warning me-2"></i>Star
+                                    <i class="fas fa-fw fa-star text-warning me-2"></i>Favorite
                                 </button>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_unfavorite_domains">
-                                    <i class="far fa-fw fa-star me-2"></i>Unstar
+                                    <i class="far fa-fw fa-star me-2"></i>Unfavorite
                                 </button>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($archived) { ?>
@@ -360,7 +360,7 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
                                 <?= domainTile() ?>
                                 <div class="min-w-0">
                                     <a class="fw-semibold text-body ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $quick_url ?>"><?= $domain_name ?></a>
-                                    <?php if ($domain_favorite) { ?><i class="fas fa-star text-warning small ms-1" title="Starred"></i><?php } ?>
+                                    <?php if ($domain_favorite) { ?><i class="fas fa-star text-warning small ms-1" title="Favorite"></i><?php } ?>
                                     <?php if ($domain_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal ms-1">Archived</span><?php } ?>
                                     <?php if ($domain_description) { ?>
                                         <div class="small text-body-secondary text-truncate itflow-asset-desc" title="<?= $domain_description ?>"><?= $domain_description ?></div>
@@ -404,7 +404,7 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
                                             <i class="fas fa-fw fa-sync-alt text-secondary me-2"></i>Look Up Now
                                         </a>
                                         <a class="dropdown-item" href="post.php?<?= $domain_favorite ? 'unfavorite_domain' : 'favorite_domain' ?>=<?= $domain_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                            <i class="<?= $domain_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $domain_favorite ? 'Unstar' : 'Star' ?>
+                                            <i class="<?= $domain_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $domain_favorite ? 'Unfavorite' : 'Favorite' ?>
                                         </a>
                                     <?php } ?>
                                     <?php if ($can_edit) { ?>

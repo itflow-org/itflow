@@ -2,7 +2,7 @@
 
 /*
  * Credentials - one client's logins, or every login the agent can see from
- * Across clients. Starred first. Each row has what is needed to log in -
+ * Across clients. Favorites first. Each row has what is needed to log in -
  * the username, the password and 2FA code on asking, where it opens - what
  * it is for (asset, contact, vendors, licenses), and how old the password is.
  * The pills along the top count and filter the ones to look at: no 2FA,
@@ -75,7 +75,7 @@ $reused_where = $reused ? 'c.credential_id IN (' . implode(',', array_keys($reus
 $rotate_days = CREDENTIAL_ROTATE_DAYS;
 $shows = [
     '' => ['label' => 'All', 'where' => ''],
-    'starred' => ['label' => 'Starred', 'icon' => 'fa-star', 'where' => 'c.credential_favorite = 1'],
+    'starred' => ['label' => 'Favorites', 'icon' => 'fa-star', 'where' => 'c.credential_favorite = 1'],
     'nootp' => ['label' => 'No 2FA', 'icon' => 'fa-unlock', 'where' => "(c.credential_otp_secret IS NULL OR c.credential_otp_secret = '')"],
     'due' => ['label' => "Not changed in $rotate_days days", 'icon' => 'fa-history', 'where' => "(c.credential_password_changed_at IS NULL OR c.credential_password_changed_at < NOW() - INTERVAL $rotate_days DAY)"],
     'reused' => ['label' => 'Reused password', 'icon' => 'fa-clone', 'where' => $reused_where, 'title' => 'No two of these logins share a password.'],
@@ -266,10 +266,10 @@ $filter_url = function ($changes) use ($client_url) {
                                     <i class="fas fa-fw fa-tags me-2"></i>Tags
                                 </a>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_favorite_credentials">
-                                    <i class="fas fa-fw fa-star text-warning me-2"></i>Star
+                                    <i class="fas fa-fw fa-star text-warning me-2"></i>Favorite
                                 </button>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_unfavorite_credentials">
-                                    <i class="far fa-fw fa-star me-2"></i>Unstar
+                                    <i class="far fa-fw fa-star me-2"></i>Unfavorite
                                 </button>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($archived) { ?>
@@ -364,7 +364,7 @@ $filter_url = function ($changes) use ($client_url) {
                                 <?= credentialTile($row) ?>
                                 <div class="min-w-0">
                                     <a class="fw-semibold text-body ajax-modal" href="#" data-modal-url="<?= $quick_url ?>"><?= $credential_name ?></a>
-                                    <?php if ($credential_favorite) { ?><i class="fas fa-star text-warning small ms-1" title="Starred"></i><?php } ?>
+                                    <?php if ($credential_favorite) { ?><i class="fas fa-star text-warning small ms-1" title="Favorite"></i><?php } ?>
                                     <?php if (isset($reused[$credential_id])) { ?><span class="ms-1"><?= credentialReusedPill($reused[$credential_id]) ?></span><?php } ?>
                                     <?php if ($credential_shares) { ?><span class="badge rounded-pill bg-info-subtle text-info-emphasis fw-normal ms-1" title="Shared with <?= escapeHtml(implode(', ', array_filter(array_column($credential_shares, 'item_recipient'))) ?: 'a link') ?>"><i class="fas fa-share-alt me-1"></i>Shared</span><?php } ?>
                                     <?php if ($credential_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal ms-1">Archived</span><?php } ?>
@@ -431,7 +431,7 @@ $filter_url = function ($changes) use ($client_url) {
                                     <?php if ($can_edit) { ?>
                                         <?php if (!$credential_archived_at) { ?>
                                             <a class="dropdown-item" href="post.php?<?= $credential_favorite ? 'unfavorite_credential' : 'favorite_credential' ?>=<?= $credential_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                                <i class="<?= $credential_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $credential_favorite ? 'Unstar' : 'Star' ?>
+                                                <i class="<?= $credential_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $credential_favorite ? 'Unfavorite' : 'Favorite' ?>
                                             </a>
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>

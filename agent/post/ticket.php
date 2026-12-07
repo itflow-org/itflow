@@ -295,6 +295,19 @@ if (isset($_POST['edit_ticket'])) {
     $due = ticketDueSql($_POST['due'] ?? '');
     $notify = intval($_POST['contact_notify'] ?? 0);
 
+    // Another SLA plan picked on Planning - no SLA, or one still in use (or the one it has); the same as before is no change
+    $sla_change = null;
+    // The same one kept: was it picked by hand (not what the client and priority give)? Then saving the form keeps it,
+    // until the priority changes - that gives the new priority's plan, as changing it anywhere else does
+    $sla_by_hand = isset($_POST['sla_id']) && intval($row['ticket_sla_id']) !== intval(projectTicketsSlaOff($row) ? 0 : getTicketSlaId($row['ticket_client_id'], $row['ticket_priority']));
+    if (isset($_POST['sla_id']) && intval($_POST['sla_id']) !== intval($row['ticket_sla_id'])) {
+        $sla_change = intval($_POST['sla_id']);
+        if ($sla_change && !mysqli_num_rows(mysqli_query($mysqli, "SELECT sla_id FROM slas WHERE sla_id = $sla_change AND sla_archived_at IS NULL"))) {
+            flashAlert('That SLA plan is not available.', 'error');
+            redirect();
+        }
+    }
+
     // A ticket that gets an agent is no longer New
     $ticket_status = intval($row['ticket_status']);
     if ($ticket_status === TICKET_STATUS_NEW && $assigned_to) {
@@ -331,7 +344,14 @@ if (isset($_POST['edit_ticket'])) {
     ticketPicturesSaveTicket($ticket_id, ['adopt' => 'client', 'prune' => true]);
     // Out of a project, its SLA counts from now (functions/project_tickets.php)
     projectTicketLeft($ticket_id, $row['ticket_project_id']);
-    applyTicketSla($ticket_id);
+    // A plan picked is pinned and its deadlines worked out again, and one picked before stays while the priority and project do;
+    // otherwise the plan follows the client and priority, as before
+    $sla_pick = $sla_change;
+    if ($sla_pick === null && $sla_by_hand && $priority === $row['ticket_priority']
+        && intval(getFieldById('tickets', $ticket_id, 'ticket_project_id')) === intval($row['ticket_project_id'])) {
+        $sla_pick = intval($row['ticket_sla_id']);
+    }
+    applyTicketSla($ticket_id, $sla_pick);
     if ($ticket_status !== intval($row['ticket_status'])) {
         syncTicketSlaClock($ticket_id);
     }
@@ -373,6 +393,11 @@ if (isset($_POST['edit_ticket'])) {
     if ($vendor_now !== intval($row['ticket_vendor_id'])) {
         logTicketHistory($ticket_id, $vendor_now ? "$session_name set the vendor to " . escapeSql((string) getFieldById('vendors', $vendor_now, 'vendor_name')) : "$session_name removed the vendor");
     }
+    if ($sla_change !== null) {
+        $sla_before = intval($row['ticket_sla_id']) ? (string) getFieldById('slas', $row['ticket_sla_id'], 'sla_name') : 'None';
+        $sla_after = $sla_change ? (string) getFieldById('slas', $sla_change, 'sla_name') : 'None';
+        logTicketHistory($ticket_id, "$session_name changed SLA from " . escapeSql($sla_before) . " to " . escapeSql($sla_after));
+    }
     $project_now = intval(getFieldById('tickets', $ticket_id, 'ticket_project_id'));
     if ($project_now !== intval($row['ticket_project_id'])) {
         logTicketHistory($ticket_id, $project_now ? "$session_name added the ticket to project " . escapeSql((string) getFieldById('projects', $project_now, 'project_name')) : "$session_name took the ticket out of its project");
@@ -389,41 +414,6 @@ if (isset($_POST['edit_ticket'])) {
     logAudit("Ticket", "Edit", "$session_name edited ticket $reference", $client_id, $ticket_id);
 
     flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> saved");
-
-    redirect();
-
-}
-
-if (isset($_POST['edit_ticket_sla'])) {
-
-    validateCSRFToken();
-
-    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
-    $ticket_id = intval($row['ticket_id']);
-    $sla_id = intval($_POST['sla_id'] ?? 0);
-
-    // No SLA, the one it has, or one that is still in use
-    $sla_name = 'None';
-    if ($sla_id) {
-        $sla = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT sla_name FROM slas WHERE sla_id = $sla_id AND (sla_archived_at IS NULL OR sla_id = " . intval($row['ticket_sla_id']) . ")"));
-        if (!$sla) {
-            flashAlert('That SLA plan is not available.', 'error');
-            redirect();
-        }
-        $sla_name = $sla['sla_name'];
-    }
-    $original_sla_name = intval($row['ticket_sla_id']) ? (string) getFieldById('slas', $row['ticket_sla_id'], 'sla_name') : 'None';
-
-    // Pin the ticket to the chosen SLA and recompute its targets
-    applyTicketSla($ticket_id, $sla_id);
-
-    logTicketHistory($ticket_id, "$session_name changed SLA from " . escapeSql($original_sla_name) . " to " . escapeSql($sla_name));
-
-    logAudit("Ticket", "Edit", "$session_name changed SLA from " . escapeSql($original_sla_name) . " to " . escapeSql($sla_name) . " for ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
-
-    triggerCustomAction('ticket_update', $ticket_id);
-
-    flashAlert("SLA changed from <strong>" . escapeHtml($original_sla_name) . "</strong> to <strong>" . escapeHtml($sla_name) . "</strong>");
 
     redirect();
 

@@ -195,7 +195,7 @@ if (isset($_GET['favorite_credential']) || isset($_GET['unfavorite_credential'])
 
     mysqli_query($mysqli, "UPDATE credentials SET credential_favorite = $favorite WHERE credential_id = $credential_id");
 
-    logAudit("Credential", "Edit", "$session_name " . ($favorite ? 'starred' : 'unstarred') . " credential " . escapeSql($row['credential_name']), $client_id, $credential_id);
+    logAudit("Credential", "Edit", "$session_name " . ($favorite ? 'favorited' : 'unfavorited') . " credential " . escapeSql($row['credential_name']), $client_id, $credential_id);
 
     redirect();
 
@@ -261,11 +261,11 @@ if (isset($_POST['bulk_favorite_credentials']) || isset($_POST['bulk_unfavorite_
     $count = 0;
     foreach (credentialsForBulk(2) as $credential_id => $row) {
         mysqli_query($mysqli, "UPDATE credentials SET credential_favorite = $favorite WHERE credential_id = $credential_id");
-        logAudit("Credential", "Edit", "$session_name " . ($favorite ? 'starred' : 'unstarred') . " credential " . escapeSql($row['credential_name']), intval($row['credential_client_id']), $credential_id);
+        logAudit("Credential", "Edit", "$session_name " . ($favorite ? 'favorited' : 'unfavorited') . " credential " . escapeSql($row['credential_name']), intval($row['credential_client_id']), $credential_id);
         $count++;
     }
 
-    flashAlert(($favorite ? 'Starred' : 'Unstarred') . " <strong>$count</strong> credential" . ($count === 1 ? '' : 's'));
+    flashAlert(($favorite ? 'Favorited' : 'Unfavorited') . " <strong>$count</strong> credential" . ($count === 1 ? '' : 's'));
 
     redirect();
 

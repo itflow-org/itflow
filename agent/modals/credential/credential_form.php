@@ -8,7 +8,7 @@
  * $credential_contact_id and $credential_asset_id, before including this.
  * Posts what credentialFormSet() (functions/credential.php) reads.
  *
- * Tabs: Login (name, star, username, password with a generator and how
+ * Tabs: Login (name, favorite, username, password with a generator and how
  * strong it is, the 2FA secret with the code it makes, where it opens),
  * Belongs to (the asset and contact it is for), Details (what it is, tags)
  * and Notes.
@@ -90,7 +90,7 @@ $form_id = 'credentialForm' . ($credential_form_mode === 'edit' ? $credential_id
             <label class="form-label d-none d-md-block">&nbsp;</label>
             <div class="form-check form-switch mt-md-2">
                 <input class="form-check-input" type="checkbox" role="switch" name="favorite" value="1" id="<?= $form_id ?>Favorite" <?= $credential_favorite ? 'checked' : '' ?>>
-                <label class="form-check-label" for="<?= $form_id ?>Favorite"><i class="fas fa-star text-warning me-1"></i>Starred</label>
+                <label class="form-check-label" for="<?= $form_id ?>Favorite"><i class="fas fa-star text-warning me-1"></i>Favorite</label>
             </div>
         </div>
         <div class="col-12">

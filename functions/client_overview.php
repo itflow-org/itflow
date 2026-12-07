@@ -256,7 +256,7 @@ function clientOverviewContacts($client_id, $limit = 6) {
     return $contacts;
 }
 
-/** Starred assets, licenses and credentials. */
+/** Favorite assets, licenses and credentials. */
 function clientOverviewFavorites($client_id, $access) {
     global $mysqli;
 

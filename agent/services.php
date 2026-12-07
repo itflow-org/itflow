@@ -60,8 +60,18 @@ $filters = "(service_name LIKE '%$q%' OR service_description LIKE '%$q%' OR serv
 
 $joins = "LEFT JOIN clients ON client_id = service_client_id";
 
-// The views - counted over what the filters leave
+// The views - counted over what the filters leave. Archived ones by the Archived button, as on the
+// other lists (?show=archived, from before, is the same) - their favorites the one view there
+$archived = (($_GET['archived'] ?? '') == 1 || ($_GET['show'] ?? '') === 'archived') ? 1 : 0;
 $shows = serviceViews();
+unset($shows['archived']);
+if ($archived) {
+    $archive_where = 'services.service_archived_at IS NOT NULL';
+    $shows = [
+        '' => ['label' => 'Archived', 'icon' => 'fa-archive', 'where' => $archive_where],
+        'starred' => ['label' => $shows['starred']['label'], 'icon' => $shows['starred']['icon'], 'where' => "$archive_where AND services.service_favorite = 1"],
+    ];
+}
 $show = isset($shows[$_GET['show'] ?? '']) ? ($_GET['show'] ?? '') : '';
 $show_query = $shows[$show]['where'] ? 'AND ' . $shows[$show]['where'] : '';
 
@@ -142,7 +152,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                             <i class="fas fa-fw fa-upload me-2"></i>Import
                         </a>
                     <?php } ?>
-                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/service/service_export.php', ['client_id', 'client', 'show', 'importance', 'category', 'tags', 'q']) ?>">
+                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/service/service_export.php', ['client_id', 'client', 'show', 'importance', 'category', 'tags', 'q'], $archived && $show === '' ? ['show' => 'archived'] : []) ?>">
                         <i class="fas fa-fw fa-download me-2"></i>Export
                     </a>
                 </div>
@@ -156,6 +166,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                 <input type="hidden" name="client_id" value="<?= $client_id ?>">
             <?php } ?>
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
+            <?php if ($archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
                 <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-3' ?> col-md-6">
                     <div class="input-group">
@@ -201,6 +212,10 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                 <?php } ?>
                 <div class="col-12 col-lg-auto ms-auto">
                     <div class="d-flex justify-content-end gap-2">
+                        <a href="<?= escapeHtml($filter_url(['archived' => $archived ? null : 1, 'show' => null])) ?>"
+                            class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active services' : 'Show archived services' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
                         <?php if ($can_edit) { ?>
                             <div class="dropdown" id="bulkActionButton" hidden>
                                 <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -214,19 +229,19 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                                         data-confirm-text="Each one is marked reviewed today, and its next review set from its schedule.">
                                         <i class="fas fa-fw fa-clipboard-check me-2"></i>Mark Reviewed
                                     </button>
-                                    <?php if ($show !== 'archived') { ?>
+                                    <?php if (!$archived) { ?>
                                         <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="service" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
                                             <i class="fas fa-fw fa-tags me-2"></i>Tags
                                         </a>
                                     <?php } ?>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_favorite_services">
-                                        <i class="fas fa-fw fa-star text-warning me-2"></i>Star
+                                        <i class="fas fa-fw fa-star text-warning me-2"></i>Favorite
                                     </button>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_unfavorite_services">
-                                        <i class="far fa-fw fa-star me-2"></i>Unstar
+                                        <i class="far fa-fw fa-star me-2"></i>Unfavorite
                                     </button>
                                     <div class="dropdown-divider"></div>
-                                    <?php if ($show === 'archived') { ?>
+                                    <?php if ($archived) { ?>
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_services">
                                             <i class="fas fa-fw fa-redo me-2"></i>Restore
                                         </button>
@@ -253,7 +268,6 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
         <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
             <?php foreach ($shows as $key => $s) {
                 $alarm = $view_counts[$key] && !empty($s['alarm']) && $show !== $key ? $s['alarm'] : ''; ?>
-                <?php if ($key === 'archived') { ?><span class="vr mx-1 my-1"></span><?php } ?>
                 <a class="nav-link text-nowrap <?= $show === $key ? 'active' : '' ?>" href="<?= escapeHtml($filter_url(['show' => $key, 'sort' => null, 'order' => null])) ?>"<?= !empty($s['title']) ? ' title="' . escapeHtml($s['title']) . '"' : '' ?>>
                     <?php if (!empty($s['icon'])) { ?><i class="fas fa-fw <?= $s['icon'] ?> me-1"></i><?php } ?><?= $s['label'] ?>
                     <span class="badge rounded-pill ms-1 <?= $alarm ? "text-bg-$alarm" : '' ?>"><?= $view_counts[$key] ?></span>
@@ -322,7 +336,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                                 <?= serviceTile($row['service_category']) ?>
                                 <div class="min-w-0">
                                     <a class="<?= $is_archived ? 'text-body-secondary' : 'fw-semibold text-body' ?>" href="<?= $url ?>"><?= $name ?></a>
-                                    <?php if ($is_favorite) { ?><i class="fas fa-star text-warning small ms-1" title="Starred"></i><?php } ?>
+                                    <?php if ($is_favorite) { ?><i class="fas fa-star text-warning small ms-1" title="Favorite"></i><?php } ?>
                                     <?php if ($is_archived) { ?><span class="badge rounded-pill text-bg-secondary fw-normal ms-1">Archived</span><?php } ?>
                                     <?php if ($detail !== '') { ?>
                                         <div class="small text-body-secondary text-truncate itflow-service-desc" title="<?= escapeHtml($detail) ?>"><?= escapeHtml($detail) ?></div>
@@ -397,7 +411,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                                             <i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>Mark Reviewed
                                         </a>
                                         <a class="dropdown-item" href="post.php?<?= $is_favorite ? 'unfavorite_service' : 'favorite_service' ?>=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                            <i class="<?= $is_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $is_favorite ? 'Unstar' : 'Star' ?>
+                                            <i class="<?= $is_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $is_favorite ? 'Unfavorite' : 'Favorite' ?>
                                         </a>
                                     <?php } ?>
                                     <?php if ($can_edit) { ?>
@@ -432,7 +446,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
         'thing' => 'services',
         'icon' => 'fa-stream',
         'filtered' => $q !== '' || $importance_filter || $category_filter !== '' || $client_filter,
-        'archived' => $show === 'archived',
+        'archived' => (bool) $archived,
         'views' => ['show'],
         'view' => emptyStatePill($shows, $show, '', ['unreviewed']),
         'text' => 'Start with what the client cannot work without: email, backup, their line of business app.',

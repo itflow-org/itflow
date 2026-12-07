@@ -272,7 +272,7 @@ if (isset($_GET['favorite_vendor']) || isset($_GET['unfavorite_vendor'])) {
 
     mysqli_query($mysqli, "UPDATE vendors SET vendor_favorite = $favorite WHERE vendor_id = $vendor_id");
 
-    logAudit("Vendor", "Edit", "$session_name " . ($favorite ? 'starred' : 'unstarred') . " vendor " . escapeSql($row['vendor_name']), $client_id, $vendor_id);
+    logAudit("Vendor", "Edit", "$session_name " . ($favorite ? 'favorited' : 'unfavorited') . " vendor " . escapeSql($row['vendor_name']), $client_id, $vendor_id);
 
     redirect();
 

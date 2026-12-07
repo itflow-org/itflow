@@ -211,7 +211,8 @@ $stat_money = function ($amount) use ($session_company_currency) {
                             <i class="fas fa-fw fa-file-alt text-secondary me-2"></i>Send Statement
                         </a>
                     <?php } ?>
-                    <?php if ($client_url) { ?>
+                    <?php if ($client_url && !($can_statement && $mail_ready)) {
+                        // Send Statement's window has Download PDF, for the period and options picked - this is the way to it without one ?>
                         <a class="dropdown-item" href="post.php?export_client_statement_pdf=<?= $client_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>" target="_blank" rel="noopener">
                             <i class="fas fa-fw fa-file-pdf text-secondary me-2"></i>Statement PDF
                         </a>

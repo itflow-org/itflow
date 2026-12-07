@@ -356,9 +356,6 @@ echo agentBannersHtml($client_id);
         <div class="card mb-3">
             <div class="card-header d-flex align-items-center">
                 <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-credit-card text-secondary me-2"></i>Payments <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($payments) ?></span></h3>
-                <?php if ($can_take_payment) { ?>
-                    <button type="button" class="btn btn-sm btn-outline-success ajax-modal" data-modal-url="modals/payment/payment_add.php?id=<?= $invoice_id ?>"><i class="fas fa-plus me-1"></i>Add</button>
-                <?php } ?>
             </div>
             <?php if ($payments) { ?>
                 <div class="list-group list-group-flush">
