@@ -5,7 +5,7 @@
 // a column per day) or Workload (each agent's load). Dropping a ticket on an
 // agent and a time, or moving a booking, opens the Schedule window and books it
 // as the ticket's own Schedule window does (ajax.php?dispatch_book). A booking
-// dragged back onto the queue is taken off the schedule. Under it, This week.
+// dragged back onto the queue is taken off the schedule.
 // Times come and go on the agent's own clock - the server moves them. The view,
 // the agents shown and weekends are kept to the account (dispatch_state).
 
@@ -27,7 +27,6 @@
     const zone = root.dataset.zone || '';
     const queueEl = root.querySelector('[data-dispatch-queue]');
     const board = root.querySelector('[data-dispatch-board]');
-    const statsEl = root.querySelector('[data-dispatch-stats]');
     const titleEl = root.querySelector('[data-dispatch-title]');
     const priorityTones = {Urgent: 'danger', High: 'warning', Medium: 'primary', Low: 'secondary'};
 
@@ -547,7 +546,6 @@
     function reloadAll() {
         loadQueue();
         refreshBoard();
-        loadStats();
     }
 
     // An item drawn as on the calendar page: time, icon, title, and where / who
@@ -967,73 +965,6 @@
         });
     }
 
-    // ---------- This week ----------
-
-    let statsChart = null;
-    function loadStats() {
-        request('GET', {dispatch_week: 1, agents: shownAgents().map(function (a) { return a.id; }).join(','), first_day: firstDay}).then(function (json) {
-            const t = json.totals;
-            const s = json.sla;
-            const from = parseYmd(json.week[0]);
-            const to = parseYmd(json.week[1]);
-            root.querySelector('[data-dispatch-week]').textContent = from.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) + ' - ' + to.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
-            const tile = function (label, value, sub) {
-                return '<div class="itflow-dispatch-tile"><div class="itflow-dispatch-tile-label">' + esc(label) + '</div><div class="itflow-dispatch-tile-value">' + esc(value) + '</div><div class="itflow-dispatch-tile-sub">' + sub + '</div></div>';
-            };
-            const signed = function (n) {
-                return (n > 0 ? '+' : '') + n;
-            };
-            let html = '<div class="itflow-dispatch-tiles mb-3">'
-                + tile('In', t.inbound, esc('Last week ' + t.last_inbound))
-                + tile('Closed', t.closed, esc('Last week ' + t.last_closed + ' · 4-week average ' + t.avg_closed))
-                + tile('In minus closed', signed(t.net), esc(t.net > 0 ? 'The queue grew' : (t.net < 0 ? 'The queue shrank' : 'Even')))
-                + tile('Open now', t.open, esc((s.breached_now || 0) + ' SLA breached · ' + (s.at_risk_now || 0) + ' close to it'))
-                + tile('First responses', (s.response_met || 0) + ' met', esc((s.response_missed || 0) + ' missed this week'))
-                + tile('Resolutions', (s.resolution_met || 0) + ' met', esc((s.resolution_missed || 0) + ' missed this week'))
-                + '</div><div class="row g-3"><div class="col-lg-6"><div class="itflow-dispatch-chart"><canvas aria-label="Tickets in and closed each day this week" role="img"></canvas></div></div>'
-                + '<div class="col-lg-6"><div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Agent</th><th class="text-end" title="Raised for them or given to them this week">Given</th><th class="text-end">Closed</th><th class="text-end">Open</th><th class="text-end">SLA missed</th></tr></thead><tbody>'
-                + (json.agents || []).map(function (a) {
-                    return '<tr><td>' + dot(a.color) + esc(a.name) + '</td><td class="text-end">' + a.assigned + '</td><td class="text-end">' + a.closed + '</td><td class="text-end">' + a.open + '</td><td class="text-end">'
-                        + (a.sla_missed ? '<span class="text-danger fw-semibold">' + a.sla_missed + '</span>' : '0') + '</td></tr>';
-                }).join('') + '</tbody></table></div></div></div>';
-            statsEl.innerHTML = html;
-            if (statsChart) {
-                statsChart.destroy();
-                statsChart = null;
-            }
-            if (typeof Chart === 'undefined') {
-                return;
-            }
-            const css = getComputedStyle(document.documentElement);
-            const v = function (name, fallback) {
-                return (css.getPropertyValue(name) || '').trim() || fallback;
-            };
-            const base = typeof itflowChartDefaults === 'function' ? itflowChartDefaults() : {grid: 'rgba(0,0,0,.1)'};
-            statsChart = new Chart(statsEl.querySelector('canvas'), {
-                type: 'bar',
-                data: {
-                    labels: json.days.map(function (d) { return d.label; }),
-                    datasets: [
-                        {label: 'In', data: json.days.map(function (d) { return d.future ? null : d.inbound; }), backgroundColor: v('--itflow-accent', '#007bff'), borderRadius: 4, maxBarThickness: 18},
-                        {label: 'Closed', data: json.days.map(function (d) { return d.future ? null : d.closed; }), backgroundColor: v('--bs-success', '#198754'), borderRadius: 4, maxBarThickness: 18}
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: {mode: 'index', intersect: false},
-                    plugins: {legend: {position: 'bottom', labels: {boxWidth: 12}}},
-                    scales: {
-                        x: {grid: {display: false}},
-                        y: {beginAtZero: true, ticks: {precision: 0}, grid: {color: base.grid}}
-                    }
-                }
-            });
-        }).catch(function (error) {
-            statsEl.innerHTML = '<div class="text-danger small">' + esc(error.message) + '</div>';
-        });
-    }
-
     // ---------- the toolbar ----------
 
     root.querySelectorAll('[data-dispatch-view]').forEach(function (button) {
@@ -1065,7 +996,6 @@
             }
             saveState();
             render();
-            loadStats();
         });
     });
     root.querySelector('[data-dispatch-weekends]').addEventListener('change', function (e) {
@@ -1084,6 +1014,5 @@
 
     loadQueue();
     render();
-    loadStats();
 
 })();

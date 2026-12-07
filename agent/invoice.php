@@ -173,10 +173,6 @@ echo agentBannersHtml($client_id);
                         </button>
                         <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More ways to send"></button>
                         <div class="dropdown-menu dropdown-menu-end">
-                            <button type="submit" class="dropdown-item confirm-link" form="quickSendInvoice" name="invoice_id" value="<?= $invoice_id ?>"
-                                data-confirm-title="Send <?= escapeHtml($number) ?> now?" data-confirm-text="It goes to the client's primary and billing contacts." data-confirm-button="Send">
-                                <i class="fas fa-fw fa-bolt text-secondary me-2"></i>Quick Send
-                            </button>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/invoice/invoice_mark_sent.php?invoice_id=<?= $invoice_id ?>">
                                 <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent<span class="text-body-secondary">...</span>
                             </a>
@@ -472,7 +468,7 @@ echo agentBannersHtml($client_id);
                 <div class="card-header d-flex align-items-center">
                     <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Tickets <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($tickets) ?></span></h3>
                     <?php if ($unbilled_tickets) { ?>
-                        <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-url="modals/invoice/invoice_add_ticket.php?invoice_id=<?= $invoice_id ?>">
+                        <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=tickets">
                             <i class="fas fa-plus me-1"></i>Add <span class="badge rounded-pill text-bg-primary ms-1" title="Unbilled"><?= number_format(intval($unbilled_tickets)) ?></span>
                         </button>
                     <?php } ?>
@@ -508,7 +504,7 @@ echo agentBannersHtml($client_id);
                 <div class="card-header d-flex align-items-center">
                     <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Expenses <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($billed_expenses) ?></span></h3>
                     <?php if ($unbilled_expenses) { ?>
-                        <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_expenses.php?invoice_id=<?= $invoice_id ?>">
+                        <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=expenses">
                             <i class="fas fa-plus me-1"></i>Add <span class="badge rounded-pill text-bg-primary ms-1" title="To bill"><?= number_format(intval($unbilled_expenses)) ?></span>
                         </button>
                     <?php } ?>
@@ -555,7 +551,7 @@ echo agentBannersHtml($client_id);
                 <div class="card-header d-flex align-items-center">
                     <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-route text-secondary me-2"></i>Travel <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($billed_trips) ?></span></h3>
                     <?php if ($unbilled_trips) { ?>
-                        <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_trips.php?invoice_id=<?= $invoice_id ?>">
+                        <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=trips">
                             <i class="fas fa-plus me-1"></i>Add <span class="badge rounded-pill text-bg-primary ms-1" title="To bill"><?= number_format(intval($unbilled_trips)) ?></span>
                         </button>
                     <?php } ?>
@@ -600,15 +596,6 @@ echo agentBannersHtml($client_id);
 
     </div>
 </div>
-
-<?php if ($can_edit && $mail_ready) { ?>
-    <!-- Quick Send buttons post this, carrying the invoice id as their own name/value -->
-    <form id="quickSendInvoice" action="post.php" method="post" class="d-none">
-        <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
-        <input type="hidden" name="email_invoice" value="1">
-        <input type="hidden" name="quick_send" value="1">
-    </form>
-<?php } ?>
 
 <script src="<?= staticFileUrl('/js/inline_notes.js') ?>"></script>
 <script src="<?= staticFileUrl('/libs/SortableJS/Sortable.min.js') ?>"></script>

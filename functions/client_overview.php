@@ -39,7 +39,9 @@ function clientOverviewSlaBreachedSql() {
  * client in good shape shows nothing here.
  */
 function clientOverviewAttention($client_id, $access, $renewals) {
+    global $mysqli;
     $items = [];
+    $missing = [];
     $open = "ticket_client_id = $client_id AND ticket_resolved_at IS NULL AND ticket_closed_at IS NULL";
 
     if ($access['tickets']) {
@@ -79,17 +81,15 @@ function clientOverviewAttention($client_id, $access, $renewals) {
         ];
         // A contract coming up to its notice date - the same rule as contracts.php?show=soon
         if (contractsReady()) {
+            // Ending - they don't renew themselves - or renewing, time to review them with the client
             $soon = contractViews()['soon']['where'];
+            $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COALESCE(SUM(contract_auto_renew = 0), 0), COALESCE(SUM(contract_auto_renew = 1), 0)
+                FROM contracts WHERE contract_client_id = $client_id AND contract_archived_at IS NULL AND $soon"));
+            [$ending, $renewing] = [intval($row[0]), intval($row[1])];
             $items[] = [
-                'count' => dashboardCount("SELECT COUNT(contract_id) FROM contracts WHERE contract_client_id = $client_id AND contract_archived_at IS NULL AND $soon AND contract_auto_renew = 0"),
-                'label' => 'Contracts ending', 'one' => 'Contract ending', 'icon' => 'file-contract', 'tone' => 'warning',
-                'detail' => "They don't renew themselves",
-                'url' => "/agent/contracts.php?client_id=$client_id&show=soon",
-            ];
-            $items[] = [
-                'count' => dashboardCount("SELECT COUNT(contract_id) FROM contracts WHERE contract_client_id = $client_id AND contract_archived_at IS NULL AND $soon AND contract_auto_renew = 1"),
-                'label' => 'Contracts renewing', 'one' => 'Contract renewing', 'icon' => 'sync-alt', 'tone' => 'info',
-                'detail' => 'Time to review them with the client',
+                'count' => $ending + $renewing,
+                'label' => 'Contracts ending or renewing', 'one' => $ending ? 'Contract ending' : 'Contract renewing', 'icon' => 'file-contract', 'tone' => $ending ? 'warning' : 'info',
+                'detail' => implode(', ', array_filter([$ending ? "$ending ending" : '', $renewing ? "$renewing renewing" : ''])) ?: null,
                 'url' => "/agent/contracts.php?client_id=$client_id&show=soon",
             ];
         }
@@ -144,33 +144,20 @@ function clientOverviewAttention($client_id, $access, $renewals) {
             'detail' => 'What they run on needs a look',
             'url' => "/agent/services.php?client_id=$client_id&show=attention",
         ];
-        $items[] = [
-            'count' => dashboardCount("SELECT COUNT(service_id) FROM services WHERE service_client_id = $client_id AND " . $service_views['review']['where']),
-            'label' => 'Service reviews due', 'one' => 'Service review due', 'icon' => 'clipboard-check', 'tone' => 'warning',
-            'detail' => 'Next ' . SERVICE_REVIEW_SOON_DAYS . ' days or overdue',
-            'url' => "/agent/services.php?client_id=$client_id&show=review",
+        // Reviews due - its services (services.php?show=review) and its documents, as their templates ask (files.php?type=due) - as one
+        $reviews = [
+            'service' => dashboardCount("SELECT COUNT(service_id) FROM services WHERE service_client_id = $client_id AND " . $service_views['review']['where']),
+            'document' => count(documentsReviewDue("documents.document_client_id = $client_id")),
         ];
-        // Document templates it should have a document from - the strip across the top of its Files
         $items[] = [
-            'count' => count(documentTemplatesMissingFor($client_id)),
-            'label' => 'Documents missing', 'one' => 'Document missing', 'icon' => 'file-medical', 'tone' => 'warning',
-            'detail' => 'Ones every client like it should have',
-            'url' => "/agent/files.php?client_id=$client_id",
+            'count' => array_sum($reviews),
+            'label' => 'Reviews due', 'one' => 'Review due', 'icon' => 'clipboard-check', 'tone' => 'warning',
+            'detail' => dashboardCountsText($reviews),
+            'url' => $reviews['document'] > $reviews['service'] ? "/agent/files.php?client_id=$client_id&type=due" : "/agent/services.php?client_id=$client_id&show=review",
         ];
-        // The same rule as files.php?type=due
-        $items[] = [
-            'count' => count(documentsReviewDue("documents.document_client_id = $client_id")),
-            'label' => 'Document reviews due', 'one' => 'Document review due', 'icon' => 'calendar-check', 'tone' => 'warning',
-            'detail' => 'As their templates ask',
-            'url' => "/agent/files.php?client_id=$client_id&type=due",
-        ];
-        // License templates it should have a license from - the strip across the top of its Licenses
-        $items[] = [
-            'count' => count(softwareTemplatesMissingFor($client_id)),
-            'label' => 'Licenses missing', 'one' => 'License missing', 'icon' => 'cube', 'tone' => 'warning',
-            'detail' => 'Ones every client like it should have',
-            'url' => "/agent/software.php?client_id=$client_id",
-        ];
+        // The templates it should have a document and a license from - the strips across the tops of its Files and Licenses
+        $missing['document'] = count(documentTemplatesMissingFor($client_id));
+        $missing['license'] = count(softwareTemplatesMissingFor($client_id));
     }
 
     if ($access['credentials']) {
@@ -185,22 +172,27 @@ function clientOverviewAttention($client_id, $access, $renewals) {
     }
 
     if (lookupUserPermission('module_client') >= 1) {
-        // Vendor templates it should have a vendor from - the strip across the top of its Vendors
+        // ...and a vendor from - the strip across the top of its Vendors
+        $missing['vendor'] = count(vendorTemplatesMissingFor($client_id));
+    }
+    // Missing - what every client like it should have and it hasn't, as one, opening the kind with the most
+    if ($missing) {
+        $missing_urls = ['document' => "/agent/files.php?client_id=$client_id", 'license' => "/agent/software.php?client_id=$client_id", 'vendor' => "/agent/vendors.php?client_id=$client_id"];
         $items[] = [
-            'count' => count(vendorTemplatesMissingFor($client_id)),
-            'label' => 'Vendors missing', 'one' => 'Vendor missing', 'icon' => 'building', 'tone' => 'warning',
-            'detail' => 'Ones every client like it should have',
-            'url' => "/agent/vendors.php?client_id=$client_id",
+            'count' => array_sum($missing),
+            'label' => 'Missing', 'icon' => 'clipboard-list', 'tone' => 'warning',
+            'detail' => array_sum($missing) ? dashboardCountsText($missing) . ' every client like it should have' : null,
+            'url' => $missing_urls[array_search(max($missing), $missing, true)],
         ];
     }
 
+    // Expiring - what has run out and what runs out soon, as one - the Renewals card below
     if ($access['docs'] && $renewals) {
         $expired = count(array_filter($renewals['items'], function ($r) { return $r['days'] < 0; }));
         $soon = count($renewals['items']) - $expired;
-        $items[] = ['count' => $expired, 'label' => 'Expired', 'icon' => 'calendar-times', 'tone' => 'danger',
-            'detail' => 'Warranties, licenses, domains, certificates', 'url' => '#clientRenewals'];
-        $items[] = ['count' => $soon, 'label' => 'Expiring soon', 'icon' => 'calendar-alt', 'tone' => 'warning',
-            'detail' => 'Next ' . $renewals['days'] . ' days', 'url' => '#clientRenewals'];
+        $items[] = ['count' => $expired + $soon, 'label' => 'Expiring', 'icon' => 'calendar-alt', 'tone' => $expired ? 'danger' : 'warning',
+            'detail' => implode(', ', array_filter([$expired ? "$expired expired" : '', $soon ? "$soon in the next " . $renewals['days'] . ' days' : ''])) ?: null,
+            'url' => '#clientRenewals'];
     }
 
     // "1 Draft invoice", not "1 Draft invoices"

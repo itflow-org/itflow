@@ -59,6 +59,8 @@ foreach ($sources as $key => $source) {
 
 ?>
 
+<?= agentNavGroupTabsHtml('calendar') ?>
+
 <div class="row g-3 itflow-calendar-page" id="itflowCalendar"
     data-csrf="<?= $csrf ?>"
     data-client-id="<?= $page_client_id ?>"

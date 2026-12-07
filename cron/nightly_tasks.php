@@ -727,7 +727,7 @@ $invoices_pending_stale = intval($drafts[1]);
 if ($invoices_pending_send > 0 && $config_module_enable_accounting) {
 
     appNotify("Draft Invoices", "There are $invoices_pending_send draft invoices pending review" . ($invoices_pending_stale ? ", $invoices_pending_stale of them left more than " . INVOICE_DRAFT_STALE_DAYS . " days" : ''),
-        $invoices_pending_stale ? "/agent/invoices.php?status=StaleDraft" : "/agent/invoices.php?&status=Draft");
+        "/agent/invoices.php?status=Draft");
 }
 // End Notify draft invoices needing review
 

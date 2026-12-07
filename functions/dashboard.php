@@ -337,24 +337,18 @@ function dashboardAttention($access) {
             'url' => '/agent/unbilled_time.php',
         ];
         if ($access['financial']) {
-            // What agents paid personally and haven't been paid back for
+            // What the team is owed - expenses paid personally, and the driving in their own vehicles - as one
             $owed = expenseToReimburseCount();
+            $mileage = moduleOn('trips') && tripPayBackOn() ? tripToClaimCount() : ['count' => 0, 'value' => 0];
+            $pay_back_parts = ['expense' => intval($owed['count']), 'trip' => intval($mileage['count'])];
+            $pay_back_total = floatval($owed['total'] ?? 0) + floatval($mileage['value'] ?? 0);
             $items[] = [
-                'count' => $owed['count'],
-                'label' => 'Expenses to reimburse', 'one' => 'Expense to reimburse', 'icon' => 'hand-holding-usd', 'tone' => 'warning',
-                'detail' => $owed['count'] ? dashboardMoney($owed['total']) . ' owed to ' . ($owed['agents'] === 1 ? '1 agent' : $owed['agents'] . ' agents') : null,
-                'url' => '/agent/expenses.php?show=to_reimburse',
+                'count' => array_sum($pay_back_parts),
+                'label' => 'To pay back', 'icon' => 'hand-holding-usd', 'tone' => 'warning',
+                'detail' => array_sum($pay_back_parts) ? dashboardMoney($pay_back_total) . ' - ' . dashboardCountsText($pay_back_parts) : null,
+                // The one with the most
+                'url' => $pay_back_parts['trip'] > $pay_back_parts['expense'] ? '/agent/trips.php?show=to_pay' : '/agent/expenses.php?show=to_reimburse',
             ];
-            // The driving in their own vehicles not paid for yet
-            if (moduleOn('trips') && tripPayBackOn()) {
-                $mileage = tripToClaimCount();
-                $items[] = [
-                    'count' => $mileage['count'],
-                    'label' => 'Mileage to pay back', 'icon' => 'car-side', 'tone' => 'warning',
-                    'detail' => $mileage['count'] ? dashboardMoney($mileage['value']) . ' owed to ' . ($mileage['agents'] === 1 ? '1 agent' : $mileage['agents'] . ' agents') : null,
-                    'url' => '/agent/trips.php?show=to_pay',
-                ];
-            }
         }
     }
 

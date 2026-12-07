@@ -3,7 +3,8 @@
 /*
  * Edit Ticket - tabs like New Ticket's: what it is (with who it is for), when
  * it is due with its tags and billing (Planning - ?tab=planning opens it, for
- * the Due pencil on the ticket), and what it is related to. A ticket with no
+ * the Due pencil on the ticket), and what it is related to (Related -
+ * ?tab=related, for the vendor and project on the ticket's Linked card). A ticket with no
  * client is internal work, so it has no contact, asset or site - only our own
  * vendors and internal projects. Whatever it links to now stays on offer even
  * when that has since been archived or completed, so saving doesn't drop it.
@@ -37,7 +38,7 @@ $ticket_assigned_to = intval($ticket['ticket_assigned_to']);
 $ticket_category = intval($ticket['ticket_category']);
 $ticket_billable = intval($ticket['ticket_billable']);
 $ticket_due_at = $ticket['ticket_due_at'] ? date('Y-m-d\TH:i', strtotime($ticket['ticket_due_at'])) : '';
-$edit_tab = ($_GET['tab'] ?? '') === 'planning' ? 'planning' : 'details';
+$edit_tab = in_array($_GET['tab'] ?? '', ['planning', 'related'], true) ? $_GET['tab'] : 'details';
 
 $other_asset_ids = ticketOtherAssetIds($ticket_id, $asset_id);
 
@@ -63,7 +64,7 @@ ob_start();
                 <a class="nav-link <?= $edit_tab === 'planning' ? 'active' : '' ?>" data-bs-toggle="pill" href="#pills-edit-planning"><i class="fas fa-fw fa-calendar-alt me-2"></i>Planning</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" data-bs-toggle="pill" href="#pills-edit-related"><i class="fas fa-fw fa-link me-2"></i>Related</a>
+                <a class="nav-link <?= $edit_tab === 'related' ? 'active' : '' ?>" data-bs-toggle="pill" href="#pills-edit-related"><i class="fas fa-fw fa-link me-2"></i>Related</a>
             </li>
         </ul>
 
@@ -196,7 +197,7 @@ ob_start();
 
             </div>
 
-            <div class="tab-pane fade" id="pills-edit-related">
+            <div class="tab-pane fade <?= $edit_tab === 'related' ? 'show active' : '' ?>" id="pills-edit-related">
 
                 <?php if ($client_id) { ?>
 

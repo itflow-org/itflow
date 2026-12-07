@@ -328,40 +328,6 @@ if (isset($_POST['rename_file'])) {
 
 }
 
-if (isset($_POST['move_file'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_support', 2);
-
-    $file_id = intval($_POST['file_id']);
-
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT file_name, file_client_id FROM files WHERE file_id = $file_id"));
-    if (!$row) {
-        flashAlert('That file no longer exists.', 'error');
-        redirect();
-    }
-    $file_name = escapeSql($row['file_name']);
-    $client_id = intval($row['file_client_id']);
-
-    enforceClientAccess();
-
-    // Only into one of this client's folders
-    $folder_id = folderOwnedId($_POST['folder_id'] ?? 0, $client_id);
-    $folder_name = folderDisplayName($folder_id);
-
-    $undo = undoSnapshot('files', 'file_id', [$file_id], ['file_folder_id'], 'file_client_id'); // for Undo on the message
-    mysqli_query($mysqli, "UPDATE files SET file_folder_id = $folder_id WHERE file_id = $file_id");
-
-    logAudit("File", "Move", "$session_name moved file $file_name to " . escapeSql($folder_name), $client_id, $file_id);
-
-    flashAlert("File <strong>{$row['file_name']}</strong> moved to <strong>$folder_name</strong>");
-    undoOfferChanges($undo, "<strong>" . escapeHtml($row['file_name']) . "</strong> moved back", 'module_support');
-
-    redirect();
-
-}
-
 if (isset($_GET['archive_file'])) {
 
     validateCSRFToken();

@@ -279,10 +279,6 @@ $stat_monthly = function ($amount) use ($stat_money) {
                                 <?php if ($can_edit) { ?>
                                     <div class="dropdown-divider"></div>
                                     <?php if ($mail_ready && in_array($row_status, ['Draft', 'Sent', 'Viewed'], true)) { ?>
-                                        <button type="submit" class="dropdown-item confirm-link" form="quickSendQuote" name="quote_id" value="<?= $quote_id ?>"
-                                            data-confirm-title="Send <?= escapeHtml($row_number) ?> now?" data-confirm-text="It goes to the client's primary contact." data-confirm-button="Send">
-                                            <i class="fas fa-fw fa-bolt text-secondary me-2"></i>Quick Send
-                                        </button>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/quote/quote_email.php?quote_id=<?= $quote_id ?>">
                                             <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Email<span class="text-body-secondary">...</span>
                                         </a>
@@ -332,13 +328,5 @@ $stat_monthly = function ($amount) use ($stat_money) {
     require_once "../includes/filter_footer.php";
     ?>
 </div>
-
-<?php if ($can_edit && $mail_ready) { ?>
-    <form id="quickSendQuote" action="post.php" method="post" class="d-none">
-        <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-        <input type="hidden" name="email_quote" value="1">
-        <input type="hidden" name="quick_send" value="1">
-    </form>
-<?php } ?>
 
 <?php require_once "../includes/footer.php";

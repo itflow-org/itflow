@@ -15,7 +15,8 @@
  * became a tab of Tickets, Recurring Invoices, Unbilled Time and a client's
  * Income tabs of Invoices, Transactions a tab of Accounts, Certificates a tab
  * of Domains, Text Messages a tab of Calls, Recurring Expenses and Trips tabs
- * of Expenses, and Racks a tab of Assets - each page kept its own address.
+ * of Expenses, and Racks a tab of Assets, and Dispatch a tab of Calendar -
+ * each page kept its own address.
  */
 function agentNavGroups() {
     global $config_module_enable_ticketing, $config_module_enable_accounting, $config_module_enable_itdoc,
@@ -78,6 +79,11 @@ function agentNavGroups() {
             $docs ? ['file' => 'assets.php', 'icon' => 'fa-desktop', 'label' => 'Assets', 'also' => ['asset.php']] : null,
             $docs ? ['file' => 'racks.php', 'icon' => 'fa-server', 'label' => 'Racks', 'also' => ['rack.php'],
                 'count' => function () { global $num_racks; return intval($num_racks ?? 0); }] : null,
+        ]))],
+        // Dispatch books the same tickets onto the same agents' time - the main menu's alone
+        'calendar' => ['pages' => array_values(array_filter([
+            moduleOn('calendar') ? ['file' => 'calendar.php', 'icon' => 'fa-calendar-alt', 'label' => 'Calendar'] : null,
+            dispatchCan() ? ['file' => 'dispatch.php', 'icon' => 'fa-people-arrows', 'label' => 'Dispatch', 'main' => true] : null,
         ]))],
         'domains' => ['pages' => array_values(array_filter([
             $docs ? ['file' => 'domains.php', 'icon' => 'fa-globe', 'label' => 'Domains'] : null,

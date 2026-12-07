@@ -697,7 +697,7 @@ if (isset($_GET['ticket_id'])) {
                                             <?php } ?>
                                         <?php } ?>
                                         <?php if ($can_edit_ticket) { ?>
-                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_merge.php?ticket_id=<?= $ticket_id ?>">
+                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_merge.php?ticket_ids[]=<?= $ticket_id ?>">
                                                 <i class="fas fa-fw fa-clone me-2"></i>Merge into Another Ticket
                                             </a>
                                             <?php if (ticketLinksReady()) { ?>
@@ -1529,7 +1529,7 @@ if (isset($_GET['ticket_id'])) {
                             <h5 class="card-title mt-1"><i class="fas fa-fw fa-user me-2"></i>Contact</h5>
                             <?php if ($can_set_contact) { ?>
                                 <div class="card-tools">
-                                    <a class="btn btn-tool ajax-modal" href="#" data-modal-url="modals/ticket/ticket_contact.php?id=<?= $ticket_id ?>" title="<?= $contact_id ? 'Change contact' : 'Set contact' ?>">
+                                    <a class="btn btn-tool ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>" title="<?= $contact_id ? 'Change contact' : 'Set contact' ?>">
                                         <i class="fas fa-<?= $contact_id ? 'edit' : 'plus' ?>"></i>
                                     </a>
                                 </div>
@@ -1917,10 +1917,10 @@ if (isset($_GET['ticket_id'])) {
                                                     <i class="fas fa-fw fa-desktop me-2"></i><?= $ticket_asset_shown ? 'Change assets' : 'Add assets' ?>
                                                 </a>
                                                 <?php } ?>
-                                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_edit_vendor.php?ticket_id=<?= $ticket_id ?>">
+                                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related">
                                                     <i class="fas fa-fw fa-building me-2"></i><?= $vendor_id ? 'Change vendor' : 'Add vendor' ?>
                                                 </a>
-                                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_edit_project.php?id=<?= $ticket_id ?>">
+                                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related">
                                                     <i class="fas fa-fw fa-project-diagram me-2"></i><?= $project_id ? 'Change project' : 'Add to a project' ?>
                                                 </a>
                                                 <?php if ($ticket_itdoc) { ?><?= linkPickerButton('ticket', $ticket_id, 'service', 'Link a service', 'dropdown-item', 'fas fa-fw fa-stream me-2') ?><?php } ?>

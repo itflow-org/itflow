@@ -3384,7 +3384,6 @@ if (isset($_POST['calendar_move'])) {
  *   GET  ?dispatch_queue=unassigned|unbooked|left_behind [&client_id &priority &q]  the queue and each tab's count
  *   GET  ?dispatch_items=1&from=Y-m-d&to=Y-m-d&agents=1,2   the board's bookings, events and holidays
  *   GET  ?dispatch_workload=1&agents=1,2&first_day=0-6      each agent's open tickets, SLAs and booked hours
- *   GET  ?dispatch_week=1&agents=1,2&first_day=0-6          this week's tickets in and closed, SLAs, each agent's share
  *   POST dispatch_book=1 ticket_id agent_id start minutes onsite tell_client   give it to the agent and book it
  *   POST dispatch_unbook=1 ticket_id                        take its booking off
  *   POST dispatch_assign=1 ticket_id agent_id               give it to the agent, not booked
@@ -3395,7 +3394,7 @@ if (isset($_POST['calendar_move'])) {
  * Times come and go on the viewer's clock (functions/user_timezone.php). Looking takes
  * Support at View; changing anything but your own view takes Modify.
  */
-if (isset($_GET['dispatch_queue']) || isset($_GET['dispatch_items']) || isset($_GET['dispatch_workload']) || isset($_GET['dispatch_week']) || isset($_GET['dispatch_contact_tickets'])
+if (isset($_GET['dispatch_queue']) || isset($_GET['dispatch_items']) || isset($_GET['dispatch_workload']) || isset($_GET['dispatch_contact_tickets'])
     || isset($_POST['dispatch_book']) || isset($_POST['dispatch_unbook']) || isset($_POST['dispatch_assign']) || isset($_POST['dispatch_event_move']) || isset($_POST['dispatch_state'])
     || isset($_POST['dispatch_merge'])) {
 
@@ -3427,10 +3426,6 @@ if (isset($_GET['dispatch_queue']) || isset($_GET['dispatch_items']) || isset($_
     }
     if (isset($_GET['dispatch_workload'])) {
         echo json_encode(dispatchWorkload($agent_list($_GET['agents'] ?? ''), max(0, min(6, intval($_GET['first_day'] ?? 0)))));
-        exit;
-    }
-    if (isset($_GET['dispatch_week'])) {
-        echo json_encode(dispatchWeekStats($agent_list($_GET['agents'] ?? ''), max(0, min(6, intval($_GET['first_day'] ?? 0)))));
         exit;
     }
     if (isset($_GET['dispatch_contact_tickets'])) {

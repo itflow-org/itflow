@@ -416,7 +416,7 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_bulk_reply.php" data-modal-size="lg" data-bulk="true">
                                         <i class="fas fa-fw fa-paper-plane me-2"></i>Reply or Add a Note
                                     </a>
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_bulk_merge.php" data-bulk="true">
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_merge.php" data-bulk="true">
                                         <i class="fas fa-fw fa-clone me-2"></i>Merge into a Ticket
                                     </a>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_bulk_resolve.php" data-modal-size="lg" data-bulk="true">

@@ -368,6 +368,15 @@ if (isset($_POST['edit_ticket'])) {
         $contact_name = $contact_id ? escapeSql(getFieldById('contacts', $contact_id, 'contact_name')) : 'No one';
         logTicketHistory($ticket_id, "$session_name changed the contact from " . ($row['contact_name'] ? escapeSql($row['contact_name']) : 'No one') . " to $contact_name");
     }
+    // Its vendor and project, as the Linked card's windows wrote them
+    $vendor_now = intval(getFieldById('tickets', $ticket_id, 'ticket_vendor_id'));
+    if ($vendor_now !== intval($row['ticket_vendor_id'])) {
+        logTicketHistory($ticket_id, $vendor_now ? "$session_name set the vendor to " . escapeSql((string) getFieldById('vendors', $vendor_now, 'vendor_name')) : "$session_name removed the vendor");
+    }
+    $project_now = intval(getFieldById('tickets', $ticket_id, 'ticket_project_id'));
+    if ($project_now !== intval($row['ticket_project_id'])) {
+        logTicketHistory($ticket_id, $project_now ? "$session_name added the ticket to project " . escapeSql((string) getFieldById('projects', $project_now, 'project_name')) : "$session_name took the ticket out of its project");
+    }
 
     // Let the contact know about it, when asked
     if ($notify && $contact_id && empty($row['ticket_closed_at'])) {
@@ -415,65 +424,6 @@ if (isset($_POST['edit_ticket_sla'])) {
     triggerCustomAction('ticket_update', $ticket_id);
 
     flashAlert("SLA changed from <strong>" . escapeHtml($original_sla_name) . "</strong> to <strong>" . escapeHtml($sla_name) . "</strong>");
-
-    redirect();
-
-}
-
-if (isset($_POST['edit_ticket_contact'])) {
-
-    validateCSRFToken();
-
-    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
-    $ticket_id = intval($row['ticket_id']);
-    $contact_id = ticketClientOwnedId('contact', $_POST['contact'] ?? 0, $client_id);
-    $notify = intval($_POST['contact_notify'] ?? 0);
-
-    $original_contact_name = $row['contact_name'] ? $row['contact_name'] : 'No one';
-    $contact_name = $contact_id ? (string) getFieldById('contacts', $contact_id, 'contact_name') : 'No one';
-
-    mysqli_query($mysqli, "UPDATE tickets SET ticket_contact_id = $contact_id WHERE ticket_id = $ticket_id");
-
-    // Let the new contact know about it, when asked
-    if ($notify && $contact_id && empty($row['ticket_closed_at'])) {
-        ticketMailCreated($ticket_id, [], false);
-    }
-
-    triggerCustomAction('ticket_update', $ticket_id);
-
-    logTicketHistory($ticket_id, "$session_name changed the contact from " . escapeSql($original_contact_name) . " to " . escapeSql($contact_name));
-
-    logAudit("Ticket", "Edit", "$session_name changed the contact from " . escapeSql($original_contact_name) . " to " . escapeSql($contact_name) . " for ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
-
-    flashAlert("Contact changed from <strong>" . escapeHtml($original_contact_name) . "</strong> to <strong>" . escapeHtml($contact_name) . "</strong>");
-
-    redirect();
-
-}
-
-if (isset($_POST['edit_ticket_project'])) {
-
-    validateCSRFToken();
-
-    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
-    $ticket_id = intval($row['ticket_id']);
-    $project_id = ticketClientOwnedId('project', $_POST['project'] ?? 0, $client_id);
-    $project_name = $project_id ? (string) getFieldById('projects', $project_id, 'project_name') : '';
-    $reference = escapeSql(ticketReference($row));
-
-    mysqli_query($mysqli, "UPDATE tickets SET ticket_project_id = $project_id WHERE ticket_id = $ticket_id");
-    // Its SLA goes, or comes back counted from now, while project tickets are kept apart (functions/project_tickets.php)
-    projectTicketMoved($ticket_id, $row['ticket_project_id']);
-
-    if ($project_id) {
-        logTicketHistory($ticket_id, "$session_name added the ticket to project " . escapeSql($project_name));
-        logAudit("Ticket", "Edit", "$session_name set ticket $reference project to " . escapeSql($project_name), $client_id, $ticket_id);
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is now part of project <strong>" . escapeHtml($project_name) . "</strong>");
-    } else {
-        logTicketHistory($ticket_id, "$session_name took the ticket out of its project");
-        logAudit("Ticket", "Edit", "$session_name took ticket $reference out of its project", $client_id, $ticket_id);
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is no longer part of a project");
-    }
 
     redirect();
 
@@ -582,46 +532,6 @@ if (isset($_POST['edit_ticket_asset'])) {
     logAudit("Ticket", "Edit", "$session_name " . ($names ? "set the assets to " . escapeSql($names_text) : "removed the assets") . " for ticket $reference", $client_id, $ticket_id);
 
     flashAlert($names ? "Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> assets: <strong>" . escapeHtml($names_text) . "</strong>" : "Removed the assets from ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong>");
-
-    redirect();
-
-}
-
-if (isset($_POST['edit_ticket_vendor'])) {
-
-    validateCSRFToken();
-
-    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
-    $ticket_id = intval($row['ticket_id']);
-    $reference = escapeSql(ticketReference($row));
-
-    // Only the ticket's own client's vendors
-    $vendor_id = ticketClientOwnedId('vendor', $_POST['vendor'] ?? 0, $client_id);
-
-    mysqli_query($mysqli, "UPDATE tickets SET ticket_vendor_id = $vendor_id WHERE ticket_id = $ticket_id");
-
-    // The vendor modal carries the vendor's own ticket number too. Only touched when the
-    // field was posted, so anything else that submits this action cannot blank it by omission
-    if (isset($_POST['vendor_ticket_number'])) {
-        $vendor_ticket_number = escapeSql(mb_substr(trim((string) $_POST['vendor_ticket_number']), 0, 255));
-        mysqli_query($mysqli, "UPDATE tickets SET ticket_vendor_ticket_number = '$vendor_ticket_number' WHERE ticket_id = $ticket_id");
-    }
-
-    $vendor_name = $vendor_id ? (string) getFieldById('vendors', $vendor_id, 'vendor_name') : '';
-
-    if ($vendor_id) {
-        if ($vendor_id !== intval($row['ticket_vendor_id'])) {
-            logTicketHistory($ticket_id, "$session_name set the vendor to " . escapeSql($vendor_name));
-        }
-        logAudit("Ticket", "Edit", "$session_name set vendor to " . escapeSql($vendor_name) . " for ticket $reference", $client_id, $ticket_id);
-        flashAlert("Set vendor to <strong>" . escapeHtml($vendor_name) . "</strong> for ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong>");
-    } else {
-        if (intval($row['ticket_vendor_id'])) {
-            logTicketHistory($ticket_id, "$session_name removed the vendor");
-        }
-        logAudit("Ticket", "Edit", "$session_name removed the vendor from ticket $reference", $client_id, $ticket_id);
-        flashAlert("Removed the vendor from ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong>");
-    }
 
     redirect();
 
@@ -812,7 +722,7 @@ if (isset($_POST['bulk_edit_tickets'])) {
 
 }
 
-if (isset($_POST['bulk_merge_tickets'])) {
+if (isset($_POST['merge_tickets'])) {
 
     validateCSRFToken();
 
@@ -820,9 +730,11 @@ if (isset($_POST['bulk_merge_tickets'])) {
 
     $parent = ticketMergeTarget($_POST['merge_into_ticket_id'] ?? 0);
     $comment = escapeSql($_POST['merge_comment'] ?? '');
+    $move_replies = intval($_POST['merge_move_replies'] ?? 0) === 1;
 
     // A ticket only merges into one of its own client's - another client's would see the conversation
-    $count = $skipped = $other_client = 0;
+    $merged = [];
+    $skipped = $other_client = 0;
     foreach (ticketsForBulk(2) as $ticket_id => $row) {
         if ($ticket_id === intval($parent['ticket_id']) || !empty($row['ticket_closed_at'])) {
             $skipped++;
@@ -832,8 +744,15 @@ if (isset($_POST['bulk_merge_tickets'])) {
             $other_client++;
             continue;
         }
-        ticketMergeInto($row, $parent, $comment);
-        $count++;
+        ticketMergeInto($row, $parent, $comment, $move_replies);
+        $merged[] = $row;
+    }
+    $count = count($merged);
+
+    // One ticket merged - on to the one it went into
+    if ($count === 1 && !$skipped && !$other_client) {
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($merged[0])) . "</strong> merged into <strong>" . escapeHtml(ticketReference($parent)) . "</strong>");
+        redirect(ticketUrl($parent['ticket_id'], $parent['ticket_client_id']));
     }
 
     flashAlert("<strong>$count</strong> ticket" . ($count === 1 ? '' : 's') . " merged into <strong>" . escapeHtml(ticketReference($parent)) . "</strong>"
@@ -1716,36 +1635,6 @@ if (isset($_POST['apply_ticket_template'])) {
     flashAlert("Template <strong>" . escapeHtml($template['ticket_template_name']) . "</strong> applied" . ($added ? " - $added task" . ($added === 1 ? '' : 's') . " added" : ''));
 
     redirect();
-
-}
-
-if (isset($_POST['merge_ticket'])) {
-
-    validateCSRFToken();
-
-    // Both tickets - the one closed by the merge and the one it goes into - have to be reachable
-    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
-    $parent = ticketMergeTarget($_POST['merge_into_ticket_id'] ?? 0);
-
-    if (intval($row['ticket_id']) === intval($parent['ticket_id'])) {
-        flashAlert("A ticket can't be merged into itself.", 'error');
-        redirect();
-    }
-    if (!empty($row['ticket_closed_at'])) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed already.", 'error');
-        redirect();
-    }
-    // Another client's ticket would show them this conversation
-    if (intval($row['ticket_client_id']) !== intval($parent['ticket_client_id'])) {
-        flashAlert("A ticket merges into one of the same client's - move it to that client first.", 'error');
-        redirect();
-    }
-
-    ticketMergeInto($row, $parent, escapeSql($_POST['merge_comment'] ?? ''), intval($_POST['merge_move_replies'] ?? 0) === 1);
-
-    flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> merged into <strong>" . escapeHtml(ticketReference($parent)) . "</strong>");
-
-    redirect(ticketUrl($parent['ticket_id'], $parent['ticket_client_id']));
 
 }
 

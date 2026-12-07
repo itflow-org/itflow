@@ -142,7 +142,7 @@ ob_start();
     <?php } ?>
     <?php if ($can_edit && !$file_archived) { ?>
         <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/file/file_rename.php?id=<?= $file_id ?>"><i class="fas fa-pen me-2"></i>Rename</button>
-        <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/file/file_move.php?id=<?= $file_id ?>"><i class="fas fa-folder-open me-2"></i>Move</button>
+        <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/file/file_move.php?file_ids[]=<?= $file_id ?>"><i class="fas fa-folder-open me-2"></i>Move</button>
         <?php if ($file_is_markdown && documentMarkdownReady()) { ?>
             <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/file/file_make_document.php?id=<?= $file_id ?>"><i class="fab fa-markdown me-2"></i>Make it a document</button>
         <?php } ?>

@@ -296,7 +296,7 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                                             <i class="fas fa-fw fa-hand-paper text-secondary me-2"></i>Assign to Me
                                         </a>
                                     <?php } ?>
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_merge.php?ticket_id=<?= $ticket_id ?>">
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_merge.php?ticket_ids[]=<?= $ticket_id ?>">
                                         <i class="fas fa-fw fa-clone text-secondary me-2"></i>Merge into a Ticket
                                     </a>
                                     <?php if ($is_open) { ?>

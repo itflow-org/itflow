@@ -77,11 +77,13 @@
                     </li>
                 <?php } ?>
 
-                <?php if (moduleOn('calendar')) { ?>
+                <?php // Calendar, with Dispatch as its tab - or Dispatch alone with the calendar off (agentNavGroups())
+                $nav_calendar = agentNavGroupEntry('calendar', false);
+                if ($nav_calendar) { ?>
                     <li class="nav-item">
-                        <a href="/agent/calendar.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "calendar.php") { echo "active"; } ?>">
-                            <i class="nav-icon fas fa-calendar-alt"></i>
-                            <p>Calendar</p>
+                        <a href="/agent/<?= $nav_calendar['file'] ?>" class="nav-link <?= agentNavGroupActive('calendar', false) ? 'active' : '' ?>">
+                            <i class="nav-icon fas <?= $nav_calendar['icon'] ?>"></i>
+                            <p><?= $nav_calendar['label'] ?></p>
                         </a>
                     </li>
                 <?php } ?>
@@ -114,14 +116,6 @@
                                 </p>
                             </a>
                         </li>
-                        <?php if (moduleOn('dispatch')) { ?>
-                            <li class="nav-item">
-                                <a href="/agent/dispatch.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "dispatch.php") { echo "active"; } ?>">
-                                    <i class="nav-icon fas fa-people-arrows"></i>
-                                    <p>Dispatch</p>
-                                </a>
-                            </li>
-                        <?php } ?>
                         <?php // Calls, with Texts as its tab - or Texts alone - once a phone system or texting is set up (agentNavGroups())
                         $nav_phone = agentNavGroupEntry('phone', false);
                         if ($nav_phone) {

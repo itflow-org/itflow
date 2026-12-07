@@ -243,7 +243,7 @@ function filesItemMenu($item) {
         if ($can_edit && !$archived) {
             $html .= '<div class="dropdown-divider"></div>';
             $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_rename.php?id=$id\"><i class=\"fas fa-fw fa-pen me-2\"></i>Rename</a>";
-            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_move.php?id=$id\"><i class=\"fas fa-fw fa-folder-open me-2\"></i>Move</a>";
+            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_move.php?file_ids[]=$id\"><i class=\"fas fa-fw fa-folder-open me-2\"></i>Move</a>";
             $html .= linkPickerButton('file', $id, '', 'Link', 'dropdown-item', 'fas fa-fw fa-link me-2');
             // An uploaded .md can't be edited as a file - it can as a document
             if (documentMarkdownReady() && in_array(strtolower((string) ($item['row']['file_ext'] ?? '')), markdownUploadExtensions(), true)) {
@@ -265,7 +265,7 @@ function filesItemMenu($item) {
             $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/document/document_copy.php?id=$id\"><i class=\"far fa-fw fa-copy me-2\"></i>Copy</a>";
             $favorite = !empty($item['row']['document_favorite']);
             $html .= "<a class=\"dropdown-item\" href=\"post.php?toggle_document_favorite=$id&amp;csrf_token=$csrf\" title=\"Favorites show on the client's overview\"><i class=\"" . ($favorite ? 'far' : 'fas') . " fa-fw fa-star me-2\"></i>" . ($favorite ? 'Unfavorite' : 'Favorite') . "</a>";
-            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/document/document_move.php?id=$id\"><i class=\"fas fa-fw fa-folder-open me-2\"></i>Move</a>";
+            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_move.php?document_ids[]=$id\"><i class=\"fas fa-fw fa-folder-open me-2\"></i>Move</a>";
             $html .= linkPickerButton('document', $id, '', 'Link', 'dropdown-item', 'fas fa-fw fa-link me-2');
         }
         $archive_name = 'document';
@@ -439,7 +439,7 @@ $preview = []; // the grid's previewer payload
                             <div class="dropdown-menu dropdown-menu-end">
                                 <?php if (!$archived) { ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-bulk="true"
-                                        data-modal-url="modals/file/file_bulk_move.php?client_id=<?= $client_id ?>&current_folder_id=<?= $folder_id ?>">
+                                        data-modal-url="modals/file/file_move.php?client_id=<?= $client_id ?>&current_folder_id=<?= $folder_id ?>">
                                         <i class="fas fa-fw fa-folder-open me-2"></i>Move
                                     </a>
                                     <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="document" data-tag-bulk="document_ids[]" data-csrf="<?= $_SESSION['csrf_token'] ?>" title="The documents ticked - uploads don't take tags">

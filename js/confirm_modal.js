@@ -6,8 +6,8 @@
  *
  * Works on an <a class="confirm-link"> (navigates on confirm) and on a
  * <button class="confirm-link"> that submits a form (submits on confirm). The
- * button form exists for actions that must not be a GET - Quick Send mails a
- * document to a client, so it posts.
+ * button form exists for actions that must not be a GET - one that changes or
+ * sends something posts.
  *
  * Per-link copy comes from data attributes, all optional:
  *   data-confirm-title   heading            (default: "Are you sure?")
@@ -67,7 +67,7 @@ document.addEventListener('click', function (e) {
 
     // A submit button contributes its own name/value to the submission, and
     // requestSubmit() preserves that where form.submit() would drop it - which
-    // is exactly how the Quick Send buttons carry their invoice or quote id.
+    // is how a button carries an id as its own name/value.
     const submitter = link.tagName === 'BUTTON' ? link : null;
     const form = submitter ? (submitter.form || submitter.closest('form')) : null;
 

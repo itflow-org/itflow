@@ -8,8 +8,7 @@
  * booking back onto the queue to take it off the schedule. Workload: each
  * agent's open tickets, SLAs and booked hours, flagged when they fall behind or
  * carry far more than the team - drop a ticket on an agent to give it to them.
- * This week: tickets in and closed, SLA results and each agent's share.
- * agent/js/dispatch.js draws it from ajax.php ?dispatch_*. ?date=Y-m-d opens on
+ * A tab of Calendar (agentNavGroups()). agent/js/dispatch.js draws it from ajax.php ?dispatch_*. ?date=Y-m-d opens on
  * that day.
  */
 
@@ -29,6 +28,8 @@ $clients = mysqli_fetch_all(mysqli_query($mysqli, "SELECT client_id, client_name
 $tell_client = intval($config_ticket_client_general_notifications) === 1;
 
 ?>
+
+<?= agentNavGroupTabsHtml('calendar') ?>
 
 <div class="itflow-dispatch" id="itflowDispatch"
     data-csrf="<?= $_SESSION['csrf_token'] ?>"
@@ -129,17 +130,6 @@ $tell_client = intval($config_ticket_client_general_notifications) === 1;
             <div class="card mb-0 itflow-dispatch-pane">
                 <div class="card-body p-0" data-dispatch-board></div>
             </div>
-        </div>
-    </div>
-
-    <!-- This week (agent/js/dispatch.js loadStats) -->
-    <div class="card mt-3">
-        <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
-            <h3 class="card-title my-1 me-auto"><i class="fas fa-fw fa-chart-bar me-2"></i>This week <span class="fw-normal text-body-secondary small ms-1" data-dispatch-week></span></h3>
-            <span class="small text-body-secondary">Every ticket you can see - the table has the agents ticked under Agents</span>
-        </div>
-        <div class="card-body" data-dispatch-stats>
-            <div class="text-body-secondary small">Loading...</div>
         </div>
     </div>
 </div>

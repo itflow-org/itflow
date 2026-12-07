@@ -238,31 +238,6 @@ if (isset($_POST['edit_document'])) {
 
 }
 
-if (isset($_POST['move_document'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_support', 2);
-
-    $row = documentForHandler($_POST['document_id']);
-    $document_id = intval($row['document_id']);
-
-    // Only into one of this client's folders
-    $folder_id = folderOwnedId($_POST['folder'] ?? 0, $client_id);
-    $folder_name = folderDisplayName($folder_id);
-
-    $undo = undoSnapshot('documents', 'document_id', [$document_id], ['document_folder_id'], 'document_client_id'); // for Undo on the message
-    mysqli_query($mysqli, "UPDATE documents SET document_folder_id = $folder_id, document_updated_at = document_updated_at WHERE document_id = $document_id");
-
-    logAudit("Document", "Move", "$session_name moved document " . escapeSql($row['document_name']) . " to folder " . escapeSql($folder_name), $client_id, $document_id);
-
-    flashAlert("Document <strong>{$row['document_name']}</strong> moved to <strong>$folder_name</strong>");
-    undoOfferChanges($undo, "<strong>" . escapeHtml($row['document_name']) . "</strong> moved back", 'module_support');
-
-    redirect();
-
-}
-
 if (isset($_GET['mark_document_reviewed'])) {
 
     // Looked over and still right - due again a review period from now
@@ -438,22 +413,25 @@ if (isset($_GET['toggle_document_favorite'])) {
 
 }
 
-if (isset($_POST['toggle_document_visibility'])) {
+// Show in the portal or hide from it - straight from the document's menu, as Favorite is
+if (isset($_GET['toggle_document_visibility'])) {
 
     validateCSRFToken();
 
     enforceUserPermission('module_support', 2);
 
-    $row = documentForHandler($_POST['document_id']);
+    $row = documentForHandler($_GET['toggle_document_visibility']);
     $document_id = intval($row['document_id']);
-    $document_visible = intval($_POST['document_visible'] ?? 0) ? 1 : 0;
+    $document_visible = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT document_client_visible FROM documents WHERE document_id = $document_id"))[0]) ? 0 : 1;
     $wording = $document_visible ? 'visible' : 'hidden';
 
+    $undo = undoSnapshot('documents', 'document_id', [$document_id], ['document_client_visible'], 'document_client_id'); // for Undo on the message
     mysqli_query($mysqli, "UPDATE documents SET document_client_visible = $document_visible, document_updated_at = document_updated_at WHERE document_id = $document_id");
 
     logAudit("Document", "Edit", "$session_name made document " . escapeSql($row['document_name']) . " $wording in the client portal", $client_id, $document_id);
 
-    flashAlert("Document <strong>{$row['document_name']}</strong> is now <strong>$wording</strong> in the client portal");
+    flashAlert("<strong>" . escapeHtml($row['document_name']) . "</strong> is " . ($document_visible ? "in the client portal now - their technical contacts can read it" : "no longer in the client portal"));
+    undoOfferChanges($undo, "<strong>" . escapeHtml($row['document_name']) . "</strong> put back as it was in the portal", 'module_support', 2, '');
 
     redirect();
 

@@ -175,7 +175,7 @@ function modulePaths() {
             'agent/recurring_tickets.php', 'agent/projects.php', 'agent/project.php', 'agent/email_unprocessed.php', 'agent/canned_response_file.php',
             'agent/modals/ticket/', 'agent/modals/recurring_ticket/', 'agent/modals/project/', 'agent/modals/email_unprocessed/', 'agent/modals/phone/phone_call_ticket.php',
             'agent/modals/asset/asset_bulk_add_ticket.php', 'agent/modals/client/client_bulk_add_ticket.php', 'agent/modals/sms/sms_ticket_open.php',
-            'agent/modals/invoice/invoice_add_ticket.php', 'agent/modals/kb/kb_article_from_ticket.php',
+            'agent/modals/kb/kb_article_from_ticket.php',
             'agent/modals/top_nav_tickets_modal.php',
             'admin/ticket_statuses.php', 'admin/ticket_templates.php', 'admin/ticket_template.php', 'admin/project_templates.php', 'admin/project_template.php',
             'admin/settings_ticket.php', 'admin/sla.php', 'admin/canned_responses.php', 'admin/email_rules.php',

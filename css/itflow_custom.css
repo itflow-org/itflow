@@ -6961,37 +6961,6 @@ img.itflow-remote-image {
 .itflow-dispatch-bar {
     height: .4rem;
 }
-/* This week */
-.itflow-dispatch-tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-    gap: .75rem;
-}
-.itflow-dispatch-tile {
-    padding: .6rem .75rem;
-    border: 1px solid var(--bs-border-color);
-    border-radius: var(--bs-border-radius);
-}
-.itflow-dispatch-tile-label {
-    font-size: .75rem;
-    letter-spacing: .03em;
-    text-transform: uppercase;
-    color: var(--bs-secondary-color);
-}
-.itflow-dispatch-tile-value {
-    font-size: 1.5rem;
-    font-weight: 600;
-    line-height: 1.2;
-    font-variant-numeric: tabular-nums;
-}
-.itflow-dispatch-tile-sub {
-    font-size: .75rem;
-    color: var(--bs-secondary-color);
-}
-.itflow-dispatch-chart {
-    position: relative;
-    height: 15rem;
-}
 
 /* ---------- Networks and asset interfaces ---------- */
 
