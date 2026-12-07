@@ -205,7 +205,7 @@ function clientExportNames($client_id) {
         // A client's records can name company-wide vendors (a registrar) as well as the client's own
         'vendor' => "SELECT vendor_id, vendor_name FROM vendors WHERE vendor_client_id IN (0, $client_id)",
         'network' => "SELECT network_id, network_name FROM networks WHERE network_client_id = $client_id",
-        'project' => "SELECT project_id, project_name FROM projects WHERE project_client_id = $client_id",
+        'project' => "SELECT project_id, project_name FROM projects WHERE project_client_id = $client_id OR project_id IN (SELECT ticket_project_id FROM tickets WHERE ticket_client_id = $client_id)",
         'user' => "SELECT user_id, user_name FROM users",
         'category' => "SELECT category_id, category_name FROM categories",
         'status' => "SELECT ticket_status_id, ticket_status_name FROM ticket_statuses",

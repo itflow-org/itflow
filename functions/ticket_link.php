@@ -147,7 +147,7 @@ function ticketRelated($ticket_id) {
     if (!$group) {
         return [];
     }
-    $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_client_id,
+    $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_client_id, " . ticketInternalColumnSql() . ",
             ticket_resolved_at, ticket_closed_at, ticket_assigned_to, ticket_created_at, client_name, user_name, user_avatar,
             ticket_status_name, ticket_status_color
         FROM ticket_links

@@ -332,33 +332,23 @@ if (isset($_POST['email_invoice'])) {
 
     enforceClientAccess();
 
-    // Two ways in. Quick Send skips the window and goes to the primary and
-    // billing contacts; the window posts the contacts picked. Either way only
-    // this client's contacts can match, so a tampered id finds nobody.
-    if (!empty($_POST['quick_send'])) {
-        $recipients = billingEmailRecipients($client_id);
-        if (!$recipients) {
-            flashAlert("No default contacts to quick send to - use Send to choose recipients", 'error');
-            redirect();
-        }
-    } else {
-        // The contacts ticked, and any address typed in Also send to - for this once
-        $extra = billingEmailExtraRecipients($_POST['extra_emails'] ?? '', $extra_bad);
-        if ($extra_bad) {
-            flashAlert('Not an email address: ' . escapeHtml(implode(', ', $extra_bad)), 'error');
-            redirect();
-        }
-        $recipients = billingEmailMergeRecipients(empty($_POST['contacts']) ? [] : billingEmailRecipients($client_id, (array) $_POST['contacts']), $extra);
-        if (!$recipients) {
-            flashAlert(empty($_POST['contacts']) ? "Tick a contact or type an address to send it to" : "None of the selected contacts have a usable email address", 'error');
-            redirect();
-        }
+    // The contacts ticked in the Send window, and any address typed in Also send to - for this once.
+    // Only this client's contacts can match, so a tampered id finds nobody.
+    $extra = billingEmailExtraRecipients($_POST['extra_emails'] ?? '', $extra_bad);
+    if ($extra_bad) {
+        flashAlert('Not an email address: ' . escapeHtml(implode(', ', $extra_bad)), 'error');
+        redirect();
+    }
+    $recipients = billingEmailMergeRecipients(empty($_POST['contacts']) ? [] : billingEmailRecipients($client_id, (array) $_POST['contacts']), $extra);
+    if (!$recipients) {
+        flashAlert(empty($_POST['contacts']) ? "Tick a contact or type an address to send it to" : "None of the selected contacts have a usable email address", 'error');
+        redirect();
     }
 
     // The invoice, or a reminder of what is still owed - with the agent's note and the PDF
     $kind = ($_POST['kind'] ?? '') === 'reminder' ? 'reminder' : 'invoice';
     $note = trim(mb_substr((string) ($_POST['note'] ?? ''), 0, 2000));
-    $attach_pdf = !empty($_POST['quick_send']) ? billingReminderRules()['attach_pdf'] : !empty($_POST['attach_pdf']);
+    $attach_pdf = !empty($_POST['attach_pdf']);
     [$subject, $email] = billingInvoiceEmail($invoice, ['kind' => $kind, 'note' => $note]);
     $attach = [];
     if ($attach_pdf && ($file = billingEmailPdf(billingPdf('invoice', $invoice)))) {

@@ -141,3 +141,17 @@ document.addEventListener('DOMContentLoaded', function () {
         // now using the updated URL.
     }, true); // capture so we run before other click handlers
 });
+
+// An Edit window's Clear switch (functions/bulk_edit.php): while it is on, the box
+// beside it is emptied and greyed - the field is emptied on each one ticked
+document.addEventListener('change', function (e) {
+    const clear = e.target.closest('[data-bulk-clear]');
+    if (!clear) return;
+    const group = clear.closest('.input-group');
+    const box = group ? group.querySelector('[data-bulk-clear-box]') : null;
+    if (!box) return;
+    box.disabled = clear.checked;
+    if (clear.checked) {
+        box.value = '';
+    }
+});

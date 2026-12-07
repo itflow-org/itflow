@@ -6,7 +6,7 @@
  * Across clients (?view=clients) - which is how an outage at one ISP is
  * checked against every client that uses it.
  *
- * Starred vendors come first. Each row is what a tech needs to make the call -
+ * Favorite vendors come first. Each row is what a tech needs to make the call -
  * the support line and hours, the account number and PIN - and what the
  * vendor is to the client: open cases, licenses, assets, domains, services
  * and logins, each opening that tab on the vendor's page.
@@ -138,9 +138,6 @@ $missing_templates = $view === 'client' && !$archived ? vendorTemplatesMissingFo
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if ($can_edit && $has_templates) { ?>
-                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $add_url ?>&from_template=1">
-                            <i class="fas fa-fw fa-puzzle-piece me-2"></i>New from Template
-                        </a>
                         <?php if ($view !== 'ours') { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/vendor/vendor_template_clients.php">
                                 <i class="fas fa-fw fa-users me-2"></i>Add a Template to Clients
@@ -349,7 +346,7 @@ $missing_templates = $view === 'client' && !$archived ? vendorTemplatesMissingFo
                                 <?= vendorTile($row['vendor_name']) ?>
                                 <div class="min-w-0">
                                     <a class="fw-semibold text-body stretched-link" href="<?= $vendor_url ?>"><?= $vendor_name ?></a>
-                                    <?php if ($vendor_favorite) { ?><i class="fas fa-star text-warning small ms-1" title="Starred"></i><?php } ?>
+                                    <?php if ($vendor_favorite) { ?><i class="fas fa-star text-warning small ms-1" title="Favorite"></i><?php } ?>
                                     <?php if ($row['vendor_template_name']) { ?><i class="fas fa-puzzle-piece text-body-secondary small ms-1" title="From template <?= escapeHtml($row['vendor_template_name']) ?>"></i><?php } ?>
                                     <?php if ($vendor_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal ms-1">Archived</span><?php } ?>
                                     <?php if ($vendor_description) { ?>
@@ -432,7 +429,7 @@ $missing_templates = $view === 'client' && !$archived ? vendorTemplatesMissingFo
                                         <?= tagMenuItem('vendor', $vendor_id) ?>
                                         <?php if (!$vendor_archived_at) { ?>
                                             <a class="dropdown-item" href="post.php?<?= $vendor_favorite ? 'unfavorite_vendor' : 'favorite_vendor' ?>=<?= $vendor_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                                <i class="<?= $vendor_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $vendor_favorite ? 'Unstar' : 'Star' ?>
+                                                <i class="<?= $vendor_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $vendor_favorite ? 'Unfavorite' : 'Favorite' ?>
                                             </a>
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>

@@ -116,6 +116,11 @@ if (isset($_POST['add_user'])) {
     if (!empty($_FILES['avatar']['tmp_name']) && !userSaveAvatar($user_id, $_FILES['avatar'], $avatar_error)) {
         $notes[] = $avatar_error . ' The user was created without one';
     }
+    // Their copy of the vault key comes from this session's (userSetPassword()) - none when it is closed
+    $no_vault = trim((string) getFieldById('users', $user_id, 'user_specific_encryption_ciphertext')) === '';
+    if ($no_vault) {
+        $notes[] = 'they cannot open credentials, as yours are not open in this session - sign out and back in, then set their password again';
+    }
 
     // Set up here, the invite waiting for them is done with
     if ($open && userInviteCancel($open['invite_id'])) {
@@ -127,7 +132,7 @@ if (isset($_POST['add_user'])) {
 
     logAudit("User", "Create", "$session_name created user " . escapeSql($name) . ($service_change !== '' ? ' as an API / service account' : ''), 0, $user_id);
 
-    flashAlert("User <strong>$name</strong> created - give them their password yourself" . ($notes ? ' - ' . implode('; ', $notes) : ''), $avatar_error ? 'warning' : 'success');
+    flashAlert("User <strong>$name</strong> created - give them their password yourself" . ($notes ? ' - ' . implode('; ', $notes) : ''), $avatar_error || $no_vault ? 'warning' : 'success');
 
     redirect();
 
@@ -287,8 +292,10 @@ if (isset($_POST['edit_user'])) {
     }
 
     $changes = [];
-    if ($new_password !== '') {
-        userSetPassword($user_id, $new_password);
+    $password_kept = '';
+    if ($new_password !== '' && !userSetPassword($user_id, $new_password)) {
+        $password_kept = '. Their password was not changed - your credentials are not open in this session, so they would lose theirs. Sign out and back in, then set it again';
+    } elseif ($new_password !== '') {
         $changes[] = 'password changed';
         userNotifyChange($name, $email, 'an administrator set a new password');
     }
@@ -326,7 +333,7 @@ if (isset($_POST['edit_user'])) {
 
     logAudit("User", "Edit", "$session_name edited user " . escapeSql($name) . ($changes ? ' - ' . escapeSql(implode(', ', $changes)) : ''), 0, $user_id);
 
-    flashAlert("User <strong>$name</strong> saved" . ($changes ? ' - ' . implode(', ', $changes) : '') . ($avatar_error ? ". $avatar_error" : ''), $avatar_error ? 'warning' : 'success');
+    flashAlert("User <strong>$name</strong> saved" . ($changes ? ' - ' . implode(', ', $changes) : '') . ($avatar_error ? ". $avatar_error" : '') . $password_kept, $avatar_error || $password_kept ? 'warning' : 'success');
 
     redirect();
 
@@ -662,6 +669,12 @@ if (isset($_POST['ir_reset_user_password'])) {
     $user_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_password FROM users WHERE user_id = $session_user_id"));
     if (!password_verify((string) ($_POST['admin_password'] ?? ''), $user_row['user_password'])) {
         flashAlert("Incorrect password - nothing was reset.", 'error');
+        redirect();
+    }
+
+    // Their copies of the vault key are sealed under the new passwords from this session's vault (userSetPassword()) - closed, they would all be lost
+    if (!vaultSessionOpens()) {
+        flashAlert("Nothing was reset - your credentials are not open in this session, so every agent would lose theirs. Sign out and back in, then run it again.", 'error');
         redirect();
     }
 

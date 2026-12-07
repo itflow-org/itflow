@@ -117,6 +117,8 @@ $add_url = 'modals/trip/trip_add.php' . ($client_page ? "?client_id=$client_id" 
 
 ?>
 
+<?= agentNavGroupTabsHtml('expenses') ?>
+
 <!-- The driving -->
 <div class="row g-3 mb-3">
     <div class="col-sm-6 col-xl-3">
@@ -304,6 +306,9 @@ $add_url = 'modals/trip/trip_add.php' . ($client_page ? "?client_id=$client_id" 
         </div>
     <?php } ?>
 
+    <!-- The ticked rows, for Bulk Action's Delete (its other items open windows with them) -->
+    <form id="bulkActions" action="post.php" method="post">
+    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 itflow-billing-table">
             <thead class="<?= $num_rows[0] ? '' : 'd-none' ?> text-nowrap table-light">
@@ -390,7 +395,6 @@ $add_url = 'modals/trip/trip_add.php' . ($client_page ? "?client_id=$client_id" 
                         <div class="dropdown dropstart">
                             <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                             <div class="dropdown-menu">
-                                <a class="dropdown-item ajax-modal" href="#" <?= $row_open ?>><i class="fas fa-fw fa-eye text-secondary me-2"></i>Open</a>
                                 <a class="dropdown-item" href="<?= escapeHtml(tripMapUrl($row)) ?>" target="_blank" rel="noopener"><i class="fas fa-fw fa-map-marked-alt text-secondary me-2"></i>Directions<i class="fas fa-external-link-alt small text-secondary ms-2"></i></a>
                                 <div class="dropdown-divider"></div>
                                 <?php if (tripCanEdit($row)) { ?>
@@ -427,6 +431,7 @@ $add_url = 'modals/trip/trip_add.php' . ($client_page ? "?client_id=$client_id" 
             <?php } ?>
         </table>
     </div>
+    </form>
     <?php
     $empty_state = [
         'thing' => 'trips',

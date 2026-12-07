@@ -66,6 +66,10 @@ ob_start();
                                 <select class="form-select select2" name="client_id" id="changeClientSelect" required <?php if ($client_id) { echo "disabled"; } ?>>
                                     <option value="">- Select a client -</option>
                                     <?php
+                                    // Our own work - its tickets internal (functions/ticket_internal.php)
+                                    if (!$client_id) {
+                                        echo ticketInternalOptionHtml();
+                                    }
 
                                     $sql = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients WHERE client_archived_at IS NULL" . clientNotLeadSql($client_id) . clientScopeSql('clients.client_id') . " ORDER BY client_name ASC");
                                     while ($row = mysqli_fetch_assoc($sql)) {
@@ -79,7 +83,7 @@ ob_start();
                             </div>
                         </div>
                     </div>
-                    <div class="col">
+                    <div class="col" data-client-only>
                         <div class="mb-3">
                             <label class="form-label">Contact </label>
                             <div class="input-group">
@@ -90,6 +94,9 @@ ob_start();
                         </div>
                     </div>
                 </div>
+
+                <!-- Internal picked - what that means (agent/js/tickets_add_modal.js) -->
+                <div class="form-text mt-n2 mb-3" data-internal-only hidden><i class="fas fa-building me-1"></i>Our own work - the tickets it raises are internal, with no client, contact or assets, and not billed.</div>
 
                 <?php } ?>
 
@@ -213,7 +220,7 @@ ob_start();
                 </div>
 
                 <?php if ($config_module_enable_accounting && lookupUserPermission('module_sales') >= 2) { ?>
-                <div class="mb-0">
+                <div class="mb-0" data-client-only>
                     <div class="form-check form-switch">
                         <input type="checkbox" class="form-check-input" name="billable" <?php if ($config_ticket_default_billable == 1) { echo "checked"; } ?> value="1" id="billable" data-template-field="billable">
                         <label class="form-check-label" for="billable">The tickets it raises are billable</label>
@@ -225,7 +232,7 @@ ob_start();
 
             <div class="tab-pane fade" id="pills-add-assets">
 
-                <div class="mb-3">
+                <div class="mb-3" data-client-only>
                     <label class="form-label">Assets</label>
                     <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-desktop"></i></span>
@@ -237,7 +244,8 @@ ob_start();
                 </div>
 
                 <?php if (!$client_id) { ?>
-                <small class="form-text text-body-secondary">Select a client on the Details tab to load its assets.</small>
+                <small class="form-text text-body-secondary" data-client-only>Select a client on the Details tab to load its assets.</small>
+                <small class="form-text text-body-secondary" data-internal-only hidden>An internal recurring ticket has no assets.</small>
                 <?php } ?>
 
             </div>

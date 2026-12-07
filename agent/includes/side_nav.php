@@ -77,11 +77,13 @@
                     </li>
                 <?php } ?>
 
-                <?php if (moduleOn('calendar')) { ?>
+                <?php // Calendar, with Dispatch as its tab - or Dispatch alone with the calendar off (agentNavGroups())
+                $nav_calendar = agentNavGroupEntry('calendar', false);
+                if ($nav_calendar) { ?>
                     <li class="nav-item">
-                        <a href="/agent/calendar.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "calendar.php") { echo "active"; } ?>">
-                            <i class="nav-icon fas fa-calendar-alt"></i>
-                            <p>Calendar</p>
+                        <a href="/agent/<?= $nav_calendar['file'] ?>" class="nav-link <?= agentNavGroupActive('calendar', false) ? 'active' : '' ?>">
+                            <i class="nav-icon fas <?= $nav_calendar['icon'] ?>"></i>
+                            <p><?= $nav_calendar['label'] ?></p>
                         </a>
                     </li>
                 <?php } ?>
@@ -103,7 +105,8 @@
                     <?php if ($config_module_enable_ticketing == 1) { ?>
                         <li class="nav-header mt-3">SUPPORT</li>
                         <li class="nav-item">
-                            <a href="/agent/tickets.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "tickets.php" || basename($_SERVER["PHP_SELF"]) == "ticket.php") { echo "active"; } ?>">
+                            <?php // Recurring Tickets is a tab of Tickets (agentNavGroups()) ?>
+                            <a href="/agent/tickets.php" class="nav-link <?= agentNavGroupActive('tickets') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-life-ring"></i>
                                 <p>
                                     Tickets
@@ -113,53 +116,27 @@
                                 </p>
                             </a>
                         </li>
-                        <?php if (moduleOn('dispatch')) { ?>
+                        <?php // Calls, with Texts as its tab - or Texts alone - once a phone system or texting is set up (agentNavGroups())
+                        $nav_phone = agentNavGroupEntry('phone', false);
+                        if ($nav_phone) {
+                            $nav_calls_missed = $nav_phone['file'] === 'calls.php' ? intval(phoneMissedToday()) : 0;
+                            $nav_texts_waiting = smsProvider() ? intval(smsInboxWaiting()) : 0;
+                            $nav_phone_title = implode(', ', array_filter([
+                                $nav_calls_missed ? $nav_calls_missed . ' missed today and not on a ticket' : '',
+                                $nav_texts_waiting ? $nav_texts_waiting . ' text' . ($nav_texts_waiting === 1 ? '' : 's') . ' waiting for someone' : '',
+                            ])); ?>
                             <li class="nav-item">
-                                <a href="/agent/dispatch.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "dispatch.php") { echo "active"; } ?>">
-                                    <i class="nav-icon fas fa-people-arrows"></i>
-                                    <p>Dispatch</p>
-                                </a>
-                            </li>
-                        <?php } ?>
-                        <?php if (smsProvider()) { ?>
-                            <li class="nav-item">
-                                <a href="/agent/texts.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "texts.php") { echo "active"; } ?>">
-                                    <i class="nav-icon fas fa-sms"></i>
+                                <a href="/agent/<?= $nav_phone['file'] ?>" class="nav-link <?= agentNavGroupActive('phone', false) ? 'active' : '' ?>">
+                                    <i class="nav-icon fas <?= $nav_phone['icon'] ?>"></i>
                                     <p>
-                                        Texts
-                                        <?php $nav_texts_waiting = smsInboxWaiting(); ?>
-                                        <?php if ($nav_texts_waiting) { ?>
-                                            <span class="right badge rounded-pill text-bg-warning" title="Texts waiting for someone - unmatched, and codes just in" data-nav-texts-waiting><?= number_format(intval($nav_texts_waiting)) ?></span>
+                                        <?= $nav_phone['label'] ?>
+                                        <?php if ($nav_calls_missed + $nav_texts_waiting) { ?>
+                                            <span class="right badge rounded-pill <?= $nav_calls_missed ? 'text-bg-danger' : 'text-bg-warning' ?>" title="<?= escapeHtml(ucfirst($nav_phone_title)) ?>" data-nav-phone-waiting><?= number_format($nav_calls_missed + $nav_texts_waiting) ?></span>
                                         <?php } ?>
                                     </p>
                                 </a>
                             </li>
                         <?php } ?>
-                        <?php if (phoneSystemsExist()) { ?>
-                            <li class="nav-item">
-                                <a href="/agent/calls.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "calls.php") { echo "active"; } ?>">
-                                    <i class="nav-icon fas fa-phone-volume"></i>
-                                    <p>
-                                        Calls
-                                        <?php $nav_calls_missed = phoneMissedToday(); ?>
-                                        <?php if ($nav_calls_missed) { ?>
-                                            <span class="right badge rounded-pill text-bg-danger" title="Missed today and not on a ticket" data-nav-calls-missed><?= number_format($nav_calls_missed) ?></span>
-                                        <?php } ?>
-                                    </p>
-                                </a>
-                            </li>
-                        <?php } ?>
-                        <li class="nav-item">
-                            <a href="/agent/recurring_tickets.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "recurring_tickets.php") { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-redo-alt"></i>
-                                <p>
-                                    Recurring Tickets
-                                    <?php if ($num_recurring_tickets) { ?>
-                                        <span class="right badge rounded-pill text-light" title="Active Recurring Tickets"><?= number_format(intval($num_recurring_tickets)) ?></span>
-                                    <?php } ?>
-                                </p>
-                            </a>
-                        </li>
                         <li class="nav-item">
                             <a href="/agent/projects.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "projects.php" || basename($_SERVER["PHP_SELF"]) == "project.php") { echo "active"; } ?>">
                                 <i class="nav-icon fas fa-project-diagram"></i>
@@ -190,44 +167,13 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="/agent/invoices.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "invoices.php" || basename($_SERVER["PHP_SELF"]) == "invoice.php") { echo "active"; } ?>">
+                        <?php // Recurring Invoices and Unbilled Time are tabs of Invoices (agentNavGroups()) ?>
+                        <a href="/agent/invoices.php" class="nav-link <?= agentNavGroupActive('invoices') ? 'active' : '' ?>">
                             <i class="nav-icon fas fa-file-invoice-dollar"></i>
                             <p>
                                 Invoices
                                 <?php if ($num_open_invoices) { ?>
                                     <span class="right badge rounded-pill text-light" title="Open Invoices"><?= number_format(intval($num_open_invoices)) ?></span>
-                                <?php } ?>
-                            </p>
-                        </a>
-                    </li>
-                    <?php if ($config_module_enable_ticketing == 1 || lookupUserPermission('module_financial') >= 1) { ?>
-                        <li class="nav-item">
-                            <a href="/agent/unbilled_time.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "unbilled_time.php") { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-user-clock"></i>
-                                <p>
-                                    Unbilled Time
-                                    <?php if ($num_unbilled_tickets || $num_unbilled_expenses || $num_unbilled_trips) {
-                                        // "4 billable tickets done, 2 expenses and 1 trip to bill, not invoiced"
-                                        $unbilled_parts = array_values(array_filter([
-                                            "$num_unbilled_tickets billable ticket" . ($num_unbilled_tickets == 1 ? '' : 's') . ' done',
-                                            $num_unbilled_expenses ? "$num_unbilled_expenses expense" . ($num_unbilled_expenses == 1 ? '' : 's') : '',
-                                            $num_unbilled_trips ? "$num_unbilled_trips trip" . ($num_unbilled_trips == 1 ? '' : 's') : '',
-                                        ]));
-                                        $unbilled_last = count($unbilled_parts) > 1 ? array_pop($unbilled_parts) : '';
-                                        $unbilled_title = $unbilled_last === '' ? 'Billable tickets done, not invoiced' : implode(', ', $unbilled_parts) . " and $unbilled_last to bill, not invoiced"; ?>
-                                        <span class="right badge rounded-pill text-light" title="<?= escapeHtml($unbilled_title) ?>"><?= $num_unbilled_tickets + $num_unbilled_expenses + $num_unbilled_trips ?></span>
-                                    <?php } ?>
-                                </p>
-                            </a>
-                        </li>
-                    <?php } ?>
-                    <li class="nav-item">
-                        <a href="/agent/recurring_invoices.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "recurring_invoices.php" || basename($_SERVER["PHP_SELF"]) == "recurring_invoice.php") { echo "active"; } ?>">
-                            <i class="nav-icon fas fa-redo-alt"></i>
-                            <p>
-                                Recurring Invoices
-                                <?php if ($num_recurring_invoices) { ?>
-                                    <span class="right badge rounded-pill text-light" title="Active Recurring Invoices"><?= number_format(intval($num_recurring_invoices)) ?></span>
                                 <?php } ?>
                             </p>
                         </a>
@@ -282,36 +228,23 @@
                                 <p>Income</p>
                             </a>
                         </li>
-                        <?php // Recurring expenses are a tab of Expenses ?>
+                    <?php } ?>
+                    <?php // Expenses, with Recurring and Trips as its tabs - Trips alone without Financial access, as everyone logs their driving (agentNavGroups())
+                    $nav_expenses = agentNavGroupEntry('expenses', false);
+                    if ($nav_expenses) { ?>
                         <li class="nav-item">
-                            <a href="/agent/expenses.php" class="nav-link <?php if (in_array(basename($_SERVER["PHP_SELF"]), ["expenses.php", "recurring_expenses.php", "expense_import.php"], true)) { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-shopping-cart"></i>
-                                <p>Expenses</p>
+                            <a href="/agent/<?= $nav_expenses['file'] ?>" class="nav-link <?= agentNavGroupActive('expenses', false) ? 'active' : '' ?>">
+                                <i class="nav-icon fas <?= $nav_expenses['icon'] ?>"></i>
+                                <p><?= $nav_expenses['label'] ?></p>
                             </a>
                         </li>
                     <?php } ?>
-                    <?php // Everyone logs their driving - without Financial access, their own trips
-                    if (moduleOn('trips')) { ?>
-                        <li class="nav-item">
-                            <a href="/agent/trips.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "trips.php") { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-route"></i>
-                                <p>Trips</p>
-                            </a>
-                        </li>
-                    <?php } ?>
-                    <?php // Accounts and Transactions - with Bookkeeping on (Admin > Settings > Modules)
+                    <?php // Accounts, with Transactions as its tab (agentNavGroups()) - with Bookkeeping on (Admin > Settings > Modules)
                     if (lookupUserPermission("module_financial") >= 1 && moduleOn('bookkeeping')) { ?>
                         <li class="nav-item">
-                            <a href="/agent/accounts.php" class="nav-link <?php if (in_array(basename($_SERVER["PHP_SELF"]), ["accounts.php", "reconcile.php"], true)) { echo "active"; } ?>">
+                            <a href="/agent/accounts.php" class="nav-link <?= agentNavGroupActive('accounts') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-piggy-bank"></i>
                                 <p>Accounts</p>
-                            </a>
-                        </li>
-                        <?php // Transfers are a tab of Transactions ?>
-                        <li class="nav-item">
-                            <a href="/agent/transactions.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "transactions.php") { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-list-alt"></i>
-                                <p>Transactions</p>
                             </a>
                         </li>
                     <?php } ?>

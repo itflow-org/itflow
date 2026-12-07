@@ -960,8 +960,8 @@ function invoiceTickets($invoice_id) {
  * time is rounded the way Admin > Settings > Invoice says - to a step of
  * minutes, to the nearest step or always up, never under a minimum - and
  * ticket_invoice_id marks it billed. Unbilled Time, the ticket's Invoice
- * window, Add Tickets on an invoice and the Unbilled Work report all count
- * and price it with the functions here.
+ * window and Add Tickets on an invoice all count and price it with the
+ * functions here.
  */
 
 /**

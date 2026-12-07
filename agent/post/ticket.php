@@ -6,9 +6,11 @@
  * Every handler loads the ticket through ticketForRequest() (it exists, the
  * agent has the support module at the level asked, and may reach its client
  * - a ticket with no client is internal work any agent can reach). Whatever
- * a form links a ticket to - contact, asset and other assets, site, vendor,
- * project - must be the ticket's own client's (ticketClientOwnedId() in
- * functions/ticket.php); anything else is dropped, not saved. Priority,
+ * a form links a ticket to - contact, asset and other assets, site, vendor -
+ * must be the ticket's own client's (ticketClientOwnedId() in
+ * functions/ticket.php); anything else is dropped, not saved. Its project is
+ * the client's own or an internal one, which takes any client's tickets
+ * (ticketProjectId()). Priority,
  * category, agent and status are checked against what exists.
  */
 
@@ -43,11 +45,15 @@ if (isset($_POST['add_ticket'])) {
     enforceUserPermission('module_support', 2);
 
     $client_id = intval($_POST['client_id'] ?? 0);
-    if (!$client_id || !getFieldById('clients', $client_id, 'client_name')) {
+    // Internal - our own work, no client (functions/ticket_internal.php)
+    $internal = !$client_id && ticketInternalPicked($_POST['client_id'] ?? '');
+    if (!$internal && (!$client_id || !getFieldById('clients', $client_id, 'client_name'))) {
         flashAlert('Pick the client this ticket is for.', 'error');
         redirect();
     }
-    enforceClientAccess();
+    if ($client_id) {
+        enforceClientAccess();
+    }
 
     $subject_input = trim((string) ($_POST['subject'] ?? ''));
     if ($subject_input === '') {
@@ -64,7 +70,8 @@ if (isset($_POST['add_ticket'])) {
     // A status picked from those an agent can set (not New, Resolved or Closed) - else New, or Open once assigned
     $picked_status = intval($_POST['status'] ?? 0);
     $ticket_status = isset(ticketPickableStatuses()[$picked_status]) ? $picked_status : ($assigned_to ? TICKET_STATUS_OPEN : TICKET_STATUS_NEW);
-    $billable = intval($_POST['billable'] ?? 0) ? 1 : 0;
+    // Never billable when internal - there's no client to invoice
+    $billable = !$internal && intval($_POST['billable'] ?? 0) ? 1 : 0;
     $due = ticketDueSql($_POST['due'] ?? '');
     // The work booked as it is made - checked before anything is saved
     // (book_* - a web application firewall takes a field named sched... for the Unix command; schedule is from before)
@@ -98,7 +105,8 @@ if (isset($_POST['add_ticket'])) {
     [$asset_id, $other_asset_ids] = ticketAssetsPosted($client_id) ?? [0, []];
     $location_id = ticketClientOwnedId('location', $_POST['location_id'] ?? 0, $client_id);
     $vendor_id = ticketClientOwnedId('vendor', $_POST['vendor_id'] ?? 0, $client_id);
-    $project_id = ticketClientOwnedId('project', $_POST['project_id'] ?? 0, $client_id);
+    $project_id = ticketProjectId($_POST['project_id'] ?? 0, $client_id);
+    $phase_sql = projectPhasesReady() ? ', ticket_project_phase_id = ' . ticketPhaseId($_POST['project_phase_id'] ?? 0, $project_id) : '';
 
     // Atomically increment and get the new ticket number
     mysqli_query($mysqli, "UPDATE settings SET config_ticket_next_number = LAST_INSERT_ID(config_ticket_next_number), config_ticket_next_number = config_ticket_next_number + 1 WHERE company_id = 1");
@@ -112,7 +120,7 @@ if (isset($_POST['add_ticket'])) {
         ticket_subject = '$subject', ticket_details = '$details', ticket_priority = '$priority', ticket_billable = $billable, ticket_status = $ticket_status,
         ticket_vendor_ticket_number = '$vendor_ticket_number', ticket_vendor_id = $vendor_id, ticket_location_id = $location_id, ticket_asset_id = $asset_id,
         ticket_created_by = $session_user_id, ticket_assigned_to = $assigned_to, ticket_contact_id = $contact_id, ticket_url_key = '$url_key', ticket_due_at = $due,
-        ticket_client_id = $client_id, ticket_invoice_id = 0, ticket_project_id = $project_id");
+        ticket_client_id = $client_id" . ticketInternalSql($client_id, $internal) . ", ticket_invoice_id = 0, ticket_project_id = $project_id$phase_sql");
 
     $ticket_id = mysqli_insert_id($mysqli);
     applyTicketSla($ticket_id);
@@ -217,7 +225,7 @@ if (isset($_POST['add_ticket'])) {
         redirect('dispatch.php' . ($schedule !== '' ? '?date=' . substr(timezoneToView($schedule), 0, 10) : ''));
     }
 
-    redirect("ticket.php?client_id=$client_id&ticket_id=$ticket_id");
+    redirect(ticketUrl($ticket_id, $client_id));
 
 }
 
@@ -291,9 +299,23 @@ if (isset($_POST['edit_ticket'])) {
     $priority_sql = escapeSql($priority);
     $category_id = ticketCategoryId($_POST['category_id'] ?? 0);
     $assigned_to = ticketAgentId($_POST['assigned_to'] ?? 0);
-    $billable = intval($_POST['billable'] ?? 0) ? 1 : 0;
+    // Internal - never billable (functions/ticket_internal.php)
+    $billable = !ticketIsInternal($row) && intval($_POST['billable'] ?? 0) ? 1 : 0;
     $due = ticketDueSql($_POST['due'] ?? '');
     $notify = intval($_POST['contact_notify'] ?? 0);
+
+    // Another SLA plan picked on Planning - no SLA, or one still in use (or the one it has); the same as before is no change
+    $sla_change = null;
+    // The same one kept: was it picked by hand (not what the client and priority give)? Then saving the form keeps it,
+    // until the priority changes - that gives the new priority's plan, as changing it anywhere else does
+    $sla_by_hand = isset($_POST['sla_id']) && intval($row['ticket_sla_id']) !== intval(projectTicketsSlaOff($row) ? 0 : getTicketSlaId($row['ticket_client_id'], $row['ticket_priority']));
+    if (isset($_POST['sla_id']) && intval($_POST['sla_id']) !== intval($row['ticket_sla_id'])) {
+        $sla_change = intval($_POST['sla_id']);
+        if ($sla_change && !mysqli_num_rows(mysqli_query($mysqli, "SELECT sla_id FROM slas WHERE sla_id = $sla_change AND sla_archived_at IS NULL"))) {
+            flashAlert('That SLA plan is not available.', 'error');
+            redirect();
+        }
+    }
 
     // A ticket that gets an agent is no longer New
     $ticket_status = intval($row['ticket_status']);
@@ -323,7 +345,7 @@ if (isset($_POST['edit_ticket'])) {
         $set .= ", ticket_vendor_ticket_number = '" . escapeSql(mb_substr(trim((string) $_POST['vendor_ticket_number']), 0, 255)) . "'";
     }
     if (isset($_POST['project_id'])) {
-        $set .= ", ticket_project_id = " . ticketClientOwnedId('project', $_POST['project_id'], $client_id);
+        $set .= ", ticket_project_id = " . ticketProjectId($_POST['project_id'], $client_id, $row['ticket_project_id']);
     }
 
     mysqli_query($mysqli, "UPDATE tickets SET $set WHERE ticket_id = $ticket_id");
@@ -331,7 +353,14 @@ if (isset($_POST['edit_ticket'])) {
     ticketPicturesSaveTicket($ticket_id, ['adopt' => 'client', 'prune' => true]);
     // Out of a project, its SLA counts from now (functions/project_tickets.php)
     projectTicketLeft($ticket_id, $row['ticket_project_id']);
-    applyTicketSla($ticket_id);
+    // A plan picked is pinned and its deadlines worked out again, and one picked before stays while the priority and project do;
+    // otherwise the plan follows the client and priority, as before
+    $sla_pick = $sla_change;
+    if ($sla_pick === null && $sla_by_hand && $priority === $row['ticket_priority']
+        && intval(getFieldById('tickets', $ticket_id, 'ticket_project_id')) === intval($row['ticket_project_id'])) {
+        $sla_pick = intval($row['ticket_sla_id']);
+    }
+    applyTicketSla($ticket_id, $sla_pick);
     if ($ticket_status !== intval($row['ticket_status'])) {
         syncTicketSlaClock($ticket_id);
     }
@@ -368,6 +397,24 @@ if (isset($_POST['edit_ticket'])) {
         $contact_name = $contact_id ? escapeSql(getFieldById('contacts', $contact_id, 'contact_name')) : 'No one';
         logTicketHistory($ticket_id, "$session_name changed the contact from " . ($row['contact_name'] ? escapeSql($row['contact_name']) : 'No one') . " to $contact_name");
     }
+    // Its vendor and project, as the Linked card's windows wrote them
+    $vendor_now = intval(getFieldById('tickets', $ticket_id, 'ticket_vendor_id'));
+    if ($vendor_now !== intval($row['ticket_vendor_id'])) {
+        logTicketHistory($ticket_id, $vendor_now ? "$session_name set the vendor to " . escapeSql((string) getFieldById('vendors', $vendor_now, 'vendor_name')) : "$session_name removed the vendor");
+    }
+    if ($sla_change !== null) {
+        $sla_before = intval($row['ticket_sla_id']) ? (string) getFieldById('slas', $row['ticket_sla_id'], 'sla_name') : 'None';
+        $sla_after = $sla_change ? (string) getFieldById('slas', $sla_change, 'sla_name') : 'None';
+        logTicketHistory($ticket_id, "$session_name changed SLA from " . escapeSql($sla_before) . " to " . escapeSql($sla_after));
+    }
+    $project_now = intval(getFieldById('tickets', $ticket_id, 'ticket_project_id'));
+    // Its phase - one of its project's, or none; moved to another project, it leaves its old one's (functions/project_phase.php)
+    if (projectPhasesReady() && (isset($_POST['project_phase_id']) || $project_now !== intval($row['ticket_project_id']))) {
+        ticketSetPhase($ticket_id, $project_now ? intval($_POST['project_phase_id'] ?? 0) : 0);
+    }
+    if ($project_now !== intval($row['ticket_project_id'])) {
+        logTicketHistory($ticket_id, $project_now ? "$session_name added the ticket to project " . escapeSql((string) getFieldById('projects', $project_now, 'project_name')) : "$session_name took the ticket out of its project");
+    }
 
     // Let the contact know about it, when asked
     if ($notify && $contact_id && empty($row['ticket_closed_at'])) {
@@ -380,100 +427,6 @@ if (isset($_POST['edit_ticket'])) {
     logAudit("Ticket", "Edit", "$session_name edited ticket $reference", $client_id, $ticket_id);
 
     flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> saved");
-
-    redirect();
-
-}
-
-if (isset($_POST['edit_ticket_sla'])) {
-
-    validateCSRFToken();
-
-    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
-    $ticket_id = intval($row['ticket_id']);
-    $sla_id = intval($_POST['sla_id'] ?? 0);
-
-    // No SLA, the one it has, or one that is still in use
-    $sla_name = 'None';
-    if ($sla_id) {
-        $sla = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT sla_name FROM slas WHERE sla_id = $sla_id AND (sla_archived_at IS NULL OR sla_id = " . intval($row['ticket_sla_id']) . ")"));
-        if (!$sla) {
-            flashAlert('That SLA plan is not available.', 'error');
-            redirect();
-        }
-        $sla_name = $sla['sla_name'];
-    }
-    $original_sla_name = intval($row['ticket_sla_id']) ? (string) getFieldById('slas', $row['ticket_sla_id'], 'sla_name') : 'None';
-
-    // Pin the ticket to the chosen SLA and recompute its targets
-    applyTicketSla($ticket_id, $sla_id);
-
-    logTicketHistory($ticket_id, "$session_name changed SLA from " . escapeSql($original_sla_name) . " to " . escapeSql($sla_name));
-
-    logAudit("Ticket", "Edit", "$session_name changed SLA from " . escapeSql($original_sla_name) . " to " . escapeSql($sla_name) . " for ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
-
-    triggerCustomAction('ticket_update', $ticket_id);
-
-    flashAlert("SLA changed from <strong>" . escapeHtml($original_sla_name) . "</strong> to <strong>" . escapeHtml($sla_name) . "</strong>");
-
-    redirect();
-
-}
-
-if (isset($_POST['edit_ticket_contact'])) {
-
-    validateCSRFToken();
-
-    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
-    $ticket_id = intval($row['ticket_id']);
-    $contact_id = ticketClientOwnedId('contact', $_POST['contact'] ?? 0, $client_id);
-    $notify = intval($_POST['contact_notify'] ?? 0);
-
-    $original_contact_name = $row['contact_name'] ? $row['contact_name'] : 'No one';
-    $contact_name = $contact_id ? (string) getFieldById('contacts', $contact_id, 'contact_name') : 'No one';
-
-    mysqli_query($mysqli, "UPDATE tickets SET ticket_contact_id = $contact_id WHERE ticket_id = $ticket_id");
-
-    // Let the new contact know about it, when asked
-    if ($notify && $contact_id && empty($row['ticket_closed_at'])) {
-        ticketMailCreated($ticket_id, [], false);
-    }
-
-    triggerCustomAction('ticket_update', $ticket_id);
-
-    logTicketHistory($ticket_id, "$session_name changed the contact from " . escapeSql($original_contact_name) . " to " . escapeSql($contact_name));
-
-    logAudit("Ticket", "Edit", "$session_name changed the contact from " . escapeSql($original_contact_name) . " to " . escapeSql($contact_name) . " for ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
-
-    flashAlert("Contact changed from <strong>" . escapeHtml($original_contact_name) . "</strong> to <strong>" . escapeHtml($contact_name) . "</strong>");
-
-    redirect();
-
-}
-
-if (isset($_POST['edit_ticket_project'])) {
-
-    validateCSRFToken();
-
-    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
-    $ticket_id = intval($row['ticket_id']);
-    $project_id = ticketClientOwnedId('project', $_POST['project'] ?? 0, $client_id);
-    $project_name = $project_id ? (string) getFieldById('projects', $project_id, 'project_name') : '';
-    $reference = escapeSql(ticketReference($row));
-
-    mysqli_query($mysqli, "UPDATE tickets SET ticket_project_id = $project_id WHERE ticket_id = $ticket_id");
-    // Its SLA goes, or comes back counted from now, while project tickets are kept apart (functions/project_tickets.php)
-    projectTicketMoved($ticket_id, $row['ticket_project_id']);
-
-    if ($project_id) {
-        logTicketHistory($ticket_id, "$session_name added the ticket to project " . escapeSql($project_name));
-        logAudit("Ticket", "Edit", "$session_name set ticket $reference project to " . escapeSql($project_name), $client_id, $ticket_id);
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is now part of project <strong>" . escapeHtml($project_name) . "</strong>");
-    } else {
-        logTicketHistory($ticket_id, "$session_name took the ticket out of its project");
-        logAudit("Ticket", "Edit", "$session_name took ticket $reference out of its project", $client_id, $ticket_id);
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is no longer part of a project");
-    }
 
     redirect();
 
@@ -561,72 +514,6 @@ if (isset($_GET['remove_ticket_asset']) || isset($_GET['delete_ticket_additional
 
 }
 
-if (isset($_POST['edit_ticket_asset'])) {
-
-    validateCSRFToken();
-
-    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
-    $ticket_id = intval($row['ticket_id']);
-    $reference = escapeSql(ticketReference($row));
-    $main_asset_id = intval($row['ticket_asset_id']);
-    $before = [$main_asset_id, ticketOtherAssetIds($ticket_id, $main_asset_id)];
-
-    // One field for one or many (a form from before has the main one as asset, and additional_assets[])
-    [$asset_id, $other_asset_ids] = ticketAssetsPosted($client_id, 'asset') ?? $before;
-    $all_ids = array_merge(array_filter([$asset_id]), $other_asset_ids);
-    $names = $all_ids ? array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT asset_name FROM assets WHERE asset_id IN (" . implode(',', $all_ids) . ") ORDER BY asset_id = $asset_id DESC, asset_name ASC")), 0) : [];
-
-    ticketAssetsSave($ticket_id, $asset_id, $other_asset_ids, $before);
-
-    $names_text = implode(', ', $names);
-    logAudit("Ticket", "Edit", "$session_name " . ($names ? "set the assets to " . escapeSql($names_text) : "removed the assets") . " for ticket $reference", $client_id, $ticket_id);
-
-    flashAlert($names ? "Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> assets: <strong>" . escapeHtml($names_text) . "</strong>" : "Removed the assets from ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong>");
-
-    redirect();
-
-}
-
-if (isset($_POST['edit_ticket_vendor'])) {
-
-    validateCSRFToken();
-
-    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
-    $ticket_id = intval($row['ticket_id']);
-    $reference = escapeSql(ticketReference($row));
-
-    // Only the ticket's own client's vendors
-    $vendor_id = ticketClientOwnedId('vendor', $_POST['vendor'] ?? 0, $client_id);
-
-    mysqli_query($mysqli, "UPDATE tickets SET ticket_vendor_id = $vendor_id WHERE ticket_id = $ticket_id");
-
-    // The vendor modal carries the vendor's own ticket number too. Only touched when the
-    // field was posted, so anything else that submits this action cannot blank it by omission
-    if (isset($_POST['vendor_ticket_number'])) {
-        $vendor_ticket_number = escapeSql(mb_substr(trim((string) $_POST['vendor_ticket_number']), 0, 255));
-        mysqli_query($mysqli, "UPDATE tickets SET ticket_vendor_ticket_number = '$vendor_ticket_number' WHERE ticket_id = $ticket_id");
-    }
-
-    $vendor_name = $vendor_id ? (string) getFieldById('vendors', $vendor_id, 'vendor_name') : '';
-
-    if ($vendor_id) {
-        if ($vendor_id !== intval($row['ticket_vendor_id'])) {
-            logTicketHistory($ticket_id, "$session_name set the vendor to " . escapeSql($vendor_name));
-        }
-        logAudit("Ticket", "Edit", "$session_name set vendor to " . escapeSql($vendor_name) . " for ticket $reference", $client_id, $ticket_id);
-        flashAlert("Set vendor to <strong>" . escapeHtml($vendor_name) . "</strong> for ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong>");
-    } else {
-        if (intval($row['ticket_vendor_id'])) {
-            logTicketHistory($ticket_id, "$session_name removed the vendor");
-        }
-        logAudit("Ticket", "Edit", "$session_name removed the vendor from ticket $reference", $client_id, $ticket_id);
-        flashAlert("Removed the vendor from ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong>");
-    }
-
-    redirect();
-
-}
-
 // Closed tickets are the record of work done - kept, not deleted
 if (isset($_GET['delete_ticket'])) {
 
@@ -692,123 +579,187 @@ if (isset($_POST['bulk_mark_tickets_read'])) {
 
 }
 
-if (isset($_POST['bulk_assign_ticket'])) {
+if (isset($_POST['bulk_edit_tickets'])) {
 
     validateCSRFToken();
 
-    $assign_to = ticketAgentId($_POST['assign_to'] ?? 0);
-    if (intval($_POST['assign_to'] ?? 0) && !$assign_to) {
+    // Each field only when one was picked - "No change" leaves it as it is (functions/bulk_edit.php)
+    $set_agent = bulkEditPicked('assign_to');
+    $assign_to = $set_agent ? ticketAgentId($_POST['assign_to']) : 0;
+    if ($set_agent && intval($_POST['assign_to']) && !$assign_to) {
         flashAlert('Pick an active agent.', 'error');
         redirect();
     }
+    $set_priority = bulkEditPicked('priority');
+    $priority = $set_priority ? (string) $_POST['priority'] : '';
+    if ($set_priority && !in_array($priority, TICKET_PRIORITIES, true)) {
+        flashAlert('That is not a priority.', 'error');
+        redirect();
+    }
+    $set_category = bulkEditPicked('category');
+    $category_id = $set_category ? ticketCategoryId($_POST['category']) : 0;
+    // A project goes on the tickets of its own client, or on any for an internal one - the others are skipped
+    $set_project = bulkEditPicked('project_id');
+    $project_input = $set_project ? intval($_POST['project_id']) : 0;
+    $project_name = $project_input ? (string) getFieldById('projects', $project_input, 'project_name') : '';
+    // A phase of the project they're on - a ticket moved to another project leaves its old one's
+    $set_phase = projectPhasesReady() && bulkEditPicked('project_phase_id');
+    $phase_input = $set_phase ? intval($_POST['project_phase_id']) : 0;
+    $phase_row = $phase_input ? projectPhaseRow($phase_input) : null;
+    if ($set_phase && $phase_input && !$phase_row) {
+        flashAlert('That phase no longer exists.', 'error');
+        redirect();
+    }
+    if (!$set_agent && !$set_priority && !$set_category && !$set_project && !$set_phase) {
+        flashAlert('Nothing picked to change.', 'warning');
+        redirect();
+    }
+
     $agent_name = $assign_to ? (string) getFieldById('users', $assign_to, 'user_name') : 'No One';
     $agent_name_sql = escapeSql($agent_name);
+    $category_name = $category_id ? (string) getFieldById('categories', $category_id, 'category_name') : 'Not categorized';
 
-    $count = $skipped = 0;
+    // for Undo on the message - the priority and category go back through their own steps; who it's assigned to stays
+    $undo = [];
+    if ($set_priority) {
+        $undo[] = [undoSnapshot('tickets', 'ticket_id', $_POST['ticket_ids'] ?? [], ['ticket_priority'], 'ticket_client_id'), 'ticket_priority'];
+    }
+    if ($set_category) {
+        $undo[] = [undoSnapshot('tickets', 'ticket_id', $_POST['ticket_ids'] ?? [], ['ticket_category'], 'ticket_client_id'), 'ticket_category'];
+    }
+    if ($set_project) {
+        $undo[] = [undoSnapshot('tickets', 'ticket_id', $_POST['ticket_ids'] ?? [], ['ticket_project_id'], 'ticket_client_id'), 'ticket_project'];
+    }
+
+    $count = $closed = $skipped = $phase_skipped = 0;
     $assigned_ids = [];
     foreach (ticketsForBulk(2) as $ticket_id => $row) {
+        $changed = false;
+
         // A closed ticket keeps who closed it
-        if (!empty($row['ticket_closed_at'])) {
-            $skipped++;
-            continue;
+        if ($set_agent && !empty($row['ticket_closed_at'])) {
+            $closed++;
+        } elseif ($set_agent) {
+            $ticket_status = intval($row['ticket_status']);
+            if ($ticket_status === TICKET_STATUS_NEW && $assign_to) {
+                $ticket_status = TICKET_STATUS_OPEN;
+            }
+            $reply = $assign_to ? "Ticket re-assigned to $agent_name_sql." : "Ticket unassigned, pending re-assignment.";
+
+            mysqli_query($mysqli, "UPDATE tickets SET ticket_assigned_to = $assign_to, ticket_status = $ticket_status WHERE ticket_id = $ticket_id");
+            syncTicketSlaClock($ticket_id);
+            // New to Open, when Open counts as the first response (functions/ticket_status.php)
+            ticketStatusMovedByAgent($ticket_id, $row['ticket_status'], $ticket_status);
+
+            mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$reply', ticket_reply_type = 'Internal', ticket_reply_time_worked = '00:00:00', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $ticket_id");
+
+            logTicketHistory($ticket_id, "$session_name assigned the ticket to $agent_name_sql");
+
+            logAudit("Ticket", "Edit", "$session_name reassigned ticket " . escapeSql(ticketReference($row)) . " to $agent_name_sql", intval($row['ticket_client_id']), $ticket_id);
+
+            triggerCustomAction('ticket_assign', $ticket_id);
+
+            $assigned_ids[] = $ticket_id;
+            $changed = true;
         }
-        $ticket_status = intval($row['ticket_status']);
-        if ($ticket_status === TICKET_STATUS_NEW && $assign_to) {
-            $ticket_status = TICKET_STATUS_OPEN;
+
+        // The same change the priority picker makes - history, SLA, audit and the custom action
+        if ($set_priority) {
+            [$ok] = ticketChangePriority($ticket_id, $priority);
+            $changed = $changed || $ok;
         }
-        $reply = $assign_to ? "Ticket re-assigned to $agent_name_sql." : "Ticket unassigned, pending re-assignment.";
 
-        mysqli_query($mysqli, "UPDATE tickets SET ticket_assigned_to = $assign_to, ticket_status = $ticket_status WHERE ticket_id = $ticket_id");
-        syncTicketSlaClock($ticket_id);
-        // New to Open, when Open counts as the first response (functions/ticket_status.php)
-        ticketStatusMovedByAgent($ticket_id, $row['ticket_status'], $ticket_status);
+        if ($set_category) {
+            $previous = intval($row['ticket_category']) ? (string) getFieldById('categories', intval($row['ticket_category']), 'category_name') : 'Not categorized';
 
-        mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$reply', ticket_reply_type = 'Internal', ticket_reply_time_worked = '00:00:00', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $ticket_id");
+            mysqli_query($mysqli, "UPDATE tickets SET ticket_category = $category_id WHERE ticket_id = $ticket_id");
 
-        logTicketHistory($ticket_id, "$session_name assigned the ticket to $agent_name_sql");
+            if (intval($row['ticket_category']) !== $category_id) {
+                logTicketHistory($ticket_id, "$session_name changed the category from " . escapeSql($previous) . " to " . escapeSql($category_name));
+            }
+            logAudit("Ticket", "Edit", "$session_name updated the category on ticket " . escapeSql(ticketReference($row)) . " from " . escapeSql($previous) . " to " . escapeSql($category_name), intval($row['ticket_client_id']), $ticket_id);
 
-        logAudit("Ticket", "Edit", "$session_name reassigned ticket " . escapeSql(ticketReference($row)) . " to $agent_name_sql", intval($row['ticket_client_id']), $ticket_id);
+            triggerCustomAction('ticket_update', $ticket_id);
+            $changed = true;
+        }
 
-        triggerCustomAction('ticket_assign', $ticket_id);
+        if ($set_project) {
+            $project_id = ticketProjectId($project_input, $row['ticket_client_id']);
+            if ($project_input && !$project_id) {
+                $skipped++;
+            } elseif (intval($row['ticket_project_id']) !== $project_id) {
+                mysqli_query($mysqli, "UPDATE tickets SET ticket_project_id = $project_id WHERE ticket_id = $ticket_id");
+                projectTicketMoved($ticket_id, $row['ticket_project_id']);
+                logTicketHistory($ticket_id, $project_id ? "$session_name added the ticket to project " . escapeSql($project_name) : "$session_name took the ticket out of its project");
+                logAudit("Ticket", "Edit", "$session_name " . ($project_id ? "added ticket " . escapeSql(ticketReference($row)) . " to project " . escapeSql($project_name) : "took ticket " . escapeSql(ticketReference($row)) . " out of its project"), intval($row['ticket_client_id']), $ticket_id);
+                $changed = true;
+                if (projectPhasesReady() && !$set_phase) {
+                    ticketSetPhase($ticket_id, 0);
+                }
+            }
+        }
 
-        $assigned_ids[] = $ticket_id;
-        $count++;
+        if ($set_phase) {
+            $project_now = intval(getFieldById('tickets', $ticket_id, 'ticket_project_id'));
+            if ($phase_input && !ticketPhaseId($phase_input, $project_now)) {
+                $phase_skipped++;
+            } elseif (ticketSetPhase($ticket_id, $phase_input)) {
+                $changed = true;
+            }
+        }
+
+        $count += $changed ? 1 : 0;
     }
 
     // One notification and one email for the lot
-    if ($count && $assign_to && $assign_to != $session_user_id) {
+    $assigned = count($assigned_ids);
+    if ($assigned && $assign_to && $assign_to != $session_user_id) {
         // In the bell
-        mysqli_query($mysqli, "INSERT INTO notifications SET notification_type = 'Ticket', notification = '$count ticket" . ($count === 1 ? ' has' : 's have') . " been assigned to you by $session_name', notification_action = '/agent/tickets.php?assigned=$assign_to', notification_user_id = $assign_to");
+        mysqli_query($mysqli, "INSERT INTO notifications SET notification_type = 'Ticket', notification = '$assigned ticket" . ($assigned === 1 ? ' has' : 's have') . " been assigned to you by $session_name', notification_action = '/agent/tickets.php?assigned=$assign_to', notification_user_id = $assign_to");
 
         ticketMailAssigned($assign_to, $assigned_ids, stripslashes($session_name));
     }
 
-    flashAlert("Assigned <strong>$count</strong> ticket" . ($count === 1 ? '' : 's') . " to <strong>" . escapeHtml($agent_name) . "</strong>" . ($skipped ? ", <strong>$skipped</strong> closed left as they were" : ''));
+    $parts = [];
+    if ($set_agent) {
+        $parts[] = $assign_to ? 'assigned to <strong>' . escapeHtml($agent_name) . '</strong>' : '<strong>unassigned</strong>';
+    }
+    if ($set_priority) {
+        $parts[] = "priority <strong>$priority</strong>";
+    }
+    if ($set_category) {
+        $parts[] = 'category <strong>' . escapeHtml($category_name) . '</strong>';
+    }
+    if ($set_project) {
+        $parts[] = $project_input ? 'project <strong>' . escapeHtml($project_name) . '</strong>' : '<strong>no project</strong>';
+    }
+    if ($set_phase) {
+        $parts[] = $phase_row ? 'phase <strong>' . escapeHtml($phase_row['project_phase_name']) . '</strong>' : '<strong>no phase</strong>';
+    }
+    logAudit("Ticket", "Bulk Edit", "$session_name edited $count ticket(s) - " . escapeSql(strip_tags(implode(', ', $parts))));
+
+    $notes = [];
+    if ($closed) {
+        $notes[] = "<strong>$closed</strong> closed " . ($closed === 1 ? 'one keeps its' : 'ones keep their') . ' agent';
+    }
+    if ($skipped) {
+        $notes[] = "<strong>$skipped</strong> skipped for the project - it is another client's";
+    }
+    if ($phase_skipped) {
+        $notes[] = "<strong>$phase_skipped</strong> skipped for the phase - not on its project";
+    }
+    bulkEditFlash($count, 'ticket', 'tickets', $parts, $notes);
+    $undo_names = array_keys(array_filter(['priority' => $set_priority, 'category' => $set_category, 'project' => $set_project]));
+    if ($undo_names) {
+        $undo_label = count($undo_names) > 1 ? implode(', ', array_slice($undo_names, 0, -1)) . ' and ' . end($undo_names) : $undo_names[0];
+        undoOfferChangesOf($undo, ucfirst($undo_label) . " put back on <strong>{n}</strong> ticket{s}", 'module_support');
+    }
 
     redirect();
 
 }
 
-if (isset($_POST['bulk_edit_ticket_priority'])) {
-
-    validateCSRFToken();
-
-    $priority = $_POST['bulk_priority'] ?? '';
-    if (!in_array($priority, TICKET_PRIORITIES, true)) {
-        flashAlert('That is not a priority.', 'error');
-        redirect();
-    }
-
-    // The same change the priority picker makes - history, SLA, audit and the custom action
-    $undo = undoSnapshot('tickets', 'ticket_id', $_POST['ticket_ids'] ?? [], ['ticket_priority'], 'ticket_client_id'); // for Undo on the message
-    $count = 0;
-    foreach (ticketsForBulk(2) as $ticket_id => $row) {
-        [$ok] = ticketChangePriority($ticket_id, $priority);
-        $count += $ok ? 1 : 0;
-    }
-
-    logAudit("Ticket", "Bulk Edit", "$session_name set the priority of $count ticket(s) to $priority");
-
-    flashAlert("Priority set to <strong>$priority</strong> on <strong>$count</strong> ticket" . ($count === 1 ? '' : 's'));
-    undoOfferChanges($undo, "Priority put back on <strong>{n}</strong> ticket{s}", 'module_support', 2, 's', 'ticket_priority');
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_ticket_category'])) {
-
-    validateCSRFToken();
-
-    $category_id = ticketCategoryId($_POST['bulk_category'] ?? 0);
-    $category_name = $category_id ? (string) getFieldById('categories', $category_id, 'category_name') : 'Not categorized';
-
-    $undo = undoSnapshot('tickets', 'ticket_id', $_POST['ticket_ids'] ?? [], ['ticket_category'], 'ticket_client_id'); // for Undo on the message
-    $count = 0;
-    foreach (ticketsForBulk(2) as $ticket_id => $row) {
-        $previous = intval($row['ticket_category']) ? (string) getFieldById('categories', intval($row['ticket_category']), 'category_name') : 'Not categorized';
-
-        mysqli_query($mysqli, "UPDATE tickets SET ticket_category = $category_id WHERE ticket_id = $ticket_id");
-
-        if (intval($row['ticket_category']) !== $category_id) {
-            logTicketHistory($ticket_id, "$session_name changed the category from " . escapeSql($previous) . " to " . escapeSql($category_name));
-        }
-        logAudit("Ticket", "Edit", "$session_name updated the category on ticket " . escapeSql(ticketReference($row)) . " from " . escapeSql($previous) . " to " . escapeSql($category_name), intval($row['ticket_client_id']), $ticket_id);
-
-        triggerCustomAction('ticket_update', $ticket_id);
-        $count++;
-    }
-
-    logAudit("Ticket", "Bulk Edit", "$session_name set the category of $count ticket(s) to " . escapeSql($category_name));
-
-    flashAlert("Category set to <strong>" . escapeHtml($category_name) . "</strong> on <strong>$count</strong> ticket" . ($count === 1 ? '' : 's'));
-    undoOfferChanges($undo, "Category put back on <strong>{n}</strong> ticket{s}", 'module_support', 2, 's', 'ticket_category');
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_merge_tickets'])) {
+if (isset($_POST['merge_tickets'])) {
 
     validateCSRFToken();
 
@@ -816,9 +767,11 @@ if (isset($_POST['bulk_merge_tickets'])) {
 
     $parent = ticketMergeTarget($_POST['merge_into_ticket_id'] ?? 0);
     $comment = escapeSql($_POST['merge_comment'] ?? '');
+    $move_replies = intval($_POST['merge_move_replies'] ?? 0) === 1;
 
     // A ticket only merges into one of its own client's - another client's would see the conversation
-    $count = $skipped = $other_client = 0;
+    $merged = [];
+    $skipped = $other_client = 0;
     foreach (ticketsForBulk(2) as $ticket_id => $row) {
         if ($ticket_id === intval($parent['ticket_id']) || !empty($row['ticket_closed_at'])) {
             $skipped++;
@@ -828,8 +781,15 @@ if (isset($_POST['bulk_merge_tickets'])) {
             $other_client++;
             continue;
         }
-        ticketMergeInto($row, $parent, $comment);
-        $count++;
+        ticketMergeInto($row, $parent, $comment, $move_replies);
+        $merged[] = $row;
+    }
+    $count = count($merged);
+
+    // One ticket merged - on to the one it went into
+    if ($count === 1 && !$skipped && !$other_client) {
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($merged[0])) . "</strong> merged into <strong>" . escapeHtml(ticketReference($parent)) . "</strong>");
+        redirect(ticketUrl($parent['ticket_id'], $parent['ticket_client_id']));
     }
 
     flashAlert("<strong>$count</strong> ticket" . ($count === 1 ? '' : 's') . " merged into <strong>" . escapeHtml(ticketReference($parent)) . "</strong>"
@@ -979,40 +939,6 @@ if (isset($_POST['bulk_ticket_reply'])) {
 
 }
 
-if (isset($_POST['bulk_add_ticket_project'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_support', 2);
-
-    $project_input = intval($_POST['project_id'] ?? 0);
-    $project_name = $project_input ? (string) getFieldById('projects', $project_input, 'project_name') : '';
-
-    $count = $skipped = 0;
-    $undo = undoSnapshot('tickets', 'ticket_id', $_POST['ticket_ids'] ?? [], ['ticket_project_id'], 'ticket_client_id'); // for Undo on the message
-    foreach (ticketsForBulk(2) as $ticket_id => $row) {
-        // The project has to be the ticket's client's, or an internal one
-        $project_id = ticketClientOwnedId('project', $project_input, $row['ticket_client_id']);
-        if ($project_input && !$project_id) {
-            $skipped++;
-            continue;
-        }
-        mysqli_query($mysqli, "UPDATE tickets SET ticket_project_id = $project_id WHERE ticket_id = $ticket_id");
-        projectTicketMoved($ticket_id, $row['ticket_project_id']);
-        logTicketHistory($ticket_id, $project_id ? "$session_name added the ticket to project " . escapeSql($project_name) : "$session_name took the ticket out of its project");
-        logAudit("Ticket", "Edit", "$session_name " . ($project_id ? "added ticket " . escapeSql(ticketReference($row)) . " to project " . escapeSql($project_name) : "took ticket " . escapeSql(ticketReference($row)) . " out of its project"), intval($row['ticket_client_id']), $ticket_id);
-        $count++;
-    }
-
-    // The project is named once a ticket went into it - one that fits none of them may be a client this agent can't see
-    flashAlert(($project_input ? "<strong>$count</strong> ticket" . ($count === 1 ? '' : 's') . " added to " . ($count ? "project <strong>" . escapeHtml($project_name) . "</strong>" : 'the project') : "<strong>$count</strong> ticket" . ($count === 1 ? '' : 's') . " taken out of their project")
-        . ($skipped ? ", <strong>$skipped</strong> skipped - the project is another client's" : ''));
-    undoOfferChanges($undo, "Project put back on <strong>{n}</strong> ticket{s}", 'module_support', 2, 's', 'ticket_project');
-
-    redirect();
-
-}
-
 // New ticket for each asset picked on the assets list
 if (isset($_POST['bulk_add_asset_ticket'])) {
 
@@ -1056,7 +982,7 @@ if (isset($_POST['bulk_add_asset_ticket'])) {
         // The person using it and where it is
         $contact_id = ticketClientOwnedId('contact', $asset['asset_contact_id'], $client_id);
         $location_id = ticketClientOwnedId('location', $asset['asset_location_id'], $client_id);
-        $project_id = ticketClientOwnedId('project', $project_input, $client_id);
+        $project_id = ticketProjectId($project_input, $client_id);
         // The asset's name goes in front - unless the subject says where, with [Asset]
         $subject = escapeSql(mb_substr(stripos($subject_input, '[asset]') !== false ? $subject_input : $asset['asset_name'] . ' - ' . $subject_input, 0, 500));
 
@@ -1347,6 +1273,50 @@ if (isset($_GET['delete_ticket_attachment'])) {
 
 }
 
+/*
+ * Save to Files - a copy of an attachment in the client's Files (modals/ticket/ticket_attachment_save.php,
+ * functions/ticket_attachment_files.php). Files need Support at Modify, as uploading does.
+ */
+if (isset($_POST['save_ticket_attachment_file'])) {
+
+    validateCSRFToken();
+
+    $attachment_id = intval($_POST['attachment_id'] ?? 0);
+    $attachment = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_attachment_id, ticket_attachment_name, ticket_attachment_reference_name, ticket_attachment_ticket_id
+        FROM ticket_attachments WHERE ticket_attachment_id = $attachment_id LIMIT 1"));
+    if (!$attachment) {
+        flashAlert('That attachment no longer exists.', 'error');
+        redirect();
+    }
+
+    $row = ticketForRequest($attachment['ticket_attachment_ticket_id'], 2);
+    $client_id = intval($row['ticket_client_id']);
+    $folder_id = folderOwnedId($_POST['folder_id'] ?? 0, $client_id);
+
+    $error = '';
+    $file_id = ticketAttachmentSaveToFiles($attachment, $row, [
+        'name' => $_POST['file_name'] ?? '',
+        'folder_id' => $folder_id,
+        'description' => $_POST['file_description'] ?? '',
+        'contact_id' => $_POST['contact_id'] ?? 0,
+        'asset_ids' => (array) ($_POST['asset_ids'] ?? []),
+    ], $error);
+
+    if (!$file_id) {
+        flashAlert(escapeHtml($error), 'error');
+        redirect();
+    }
+
+    // The next one starts in the same folder
+    $_SESSION['ticket_attachment_folder'][$client_id] = $folder_id;
+
+    $file_name = (string) getFieldById('files', $file_id, 'file_name');
+    flashAlert('Saved <strong>' . escapeHtml($file_name) . '</strong> to Files, in <strong>' . escapeHtml(folderDisplayName($folder_id)) . '</strong>');
+
+    redirect();
+
+}
+
 /** The reply a request names and its ticket, after the checks - [reply, ticket]. */
 function ticketReplyForRequest($ticket_reply_id, $level) {
     global $mysqli;
@@ -1606,7 +1576,7 @@ if (isset($_POST['split_ticket_reply'])) {
     mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = '$ticket_prefix', ticket_number = $ticket_number, ticket_source = 'Agent', ticket_category = $category_id,
         ticket_subject = '$subject', ticket_details = '$details', ticket_priority = '$priority', ticket_billable = $billable, ticket_status = $ticket_status,
         ticket_created_by = $session_user_id, ticket_assigned_to = $assigned_to, ticket_contact_id = $contact_id, ticket_url_key = '$url_key',
-        ticket_client_id = $client_id, ticket_invoice_id = 0, ticket_project_id = 0, ticket_location_id = 0, ticket_asset_id = 0, ticket_vendor_id = 0");
+        ticket_client_id = $client_id" . ticketInternalSql($client_id, ticketIsInternal($row)) . ", ticket_invoice_id = 0, ticket_project_id = 0, ticket_location_id = 0, ticket_asset_id = 0, ticket_vendor_id = 0");
     $new_id = mysqli_insert_id($mysqli);
     applyTicketSla($new_id);
     $new = ticketRow($new_id);
@@ -1715,36 +1685,6 @@ if (isset($_POST['apply_ticket_template'])) {
 
 }
 
-if (isset($_POST['merge_ticket'])) {
-
-    validateCSRFToken();
-
-    // Both tickets - the one closed by the merge and the one it goes into - have to be reachable
-    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
-    $parent = ticketMergeTarget($_POST['merge_into_ticket_id'] ?? 0);
-
-    if (intval($row['ticket_id']) === intval($parent['ticket_id'])) {
-        flashAlert("A ticket can't be merged into itself.", 'error');
-        redirect();
-    }
-    if (!empty($row['ticket_closed_at'])) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed already.", 'error');
-        redirect();
-    }
-    // Another client's ticket would show them this conversation
-    if (intval($row['ticket_client_id']) !== intval($parent['ticket_client_id'])) {
-        flashAlert("A ticket merges into one of the same client's - move it to that client first.", 'error');
-        redirect();
-    }
-
-    ticketMergeInto($row, $parent, escapeSql($_POST['merge_comment'] ?? ''), intval($_POST['merge_move_replies'] ?? 0) === 1);
-
-    flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> merged into <strong>" . escapeHtml(ticketReference($parent)) . "</strong>");
-
-    redirect(ticketUrl($parent['ticket_id'], $parent['ticket_client_id']));
-
-}
-
 if (isset($_POST['change_client_ticket'])) {
 
     validateCSRFToken();
@@ -1755,25 +1695,33 @@ if (isset($_POST['change_client_ticket'])) {
     $old_client_id = intval($row['ticket_client_id']);
 
     $client_id = intval($_POST['new_client_id'] ?? 0);
-    if (!$client_id || !getFieldById('clients', $client_id, 'client_name')) {
+    // Internal - our own work, no client (functions/ticket_internal.php)
+    $internal = !$client_id && ticketInternalPicked($_POST['new_client_id'] ?? '');
+    if (!$internal && (!$client_id || !getFieldById('clients', $client_id, 'client_name'))) {
         flashAlert('Pick the client to move it to.', 'error');
         redirect();
     }
-    enforceClientAccess();
+    if ($internal && ticketIsInternal($row)) {
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is internal already.");
+        redirect();
+    }
+    if ($client_id) {
+        enforceClientAccess();
+    }
 
     $contact_id = ticketClientOwnedId('contact', $_POST['new_contact_id'] ?? 0, $client_id);
     // What was the old client's can't come along - our own vendor and an internal project can
     $vendor_id = ticketClientOwnedId('vendor', $row['ticket_vendor_id'], 0) ?: ticketClientOwnedId('vendor', $row['ticket_vendor_id'], $client_id);
-    $project_id = ticketClientOwnedId('project', $row['ticket_project_id'], $client_id);
+    $project_id = ticketProjectId($row['ticket_project_id'], $client_id);
 
     // The old client's contact saw the public replies - nobody at the new one should
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_type = 'Internal' WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_type = 'Public'");
 
-    mysqli_query($mysqli, "UPDATE tickets SET ticket_client_id = $client_id, ticket_contact_id = $contact_id, ticket_asset_id = 0, ticket_location_id = 0,
-        ticket_vendor_id = $vendor_id, ticket_project_id = $project_id WHERE ticket_id = $ticket_id LIMIT 1");
+    mysqli_query($mysqli, "UPDATE tickets SET ticket_client_id = $client_id" . ticketInternalSql($client_id, $internal) . ($internal ? ', ticket_billable = 0' : '') . ", ticket_contact_id = $contact_id, ticket_asset_id = 0, ticket_location_id = 0,
+        ticket_vendor_id = $vendor_id, ticket_project_id = $project_id" . ($project_id !== intval($row['ticket_project_id']) ? projectPhaseResetSql() : '') . " WHERE ticket_id = $ticket_id LIMIT 1");
     mysqli_query($mysqli, "DELETE FROM ticket_assets WHERE ticket_id = $ticket_id");
-    // The links emailed to the old client stop working - the ticket's own and its tasks' approvals
-    if ($client_id !== $old_client_id) {
+    // The links emailed to the old client stop working - the ticket's own and its tasks' approvals (to whoever wrote in, when it's made internal)
+    if ($client_id !== $old_client_id || $internal) {
         ticketNewGuestKeys($ticket_id);
     }
     // Nobody at the old client hears about it any more: its CCs come off - all but our own
@@ -1787,8 +1735,8 @@ if (isset($_POST['change_client_ticket'])) {
     mysqli_query($mysqli, "UPDATE trips SET trip_client_id = $client_id, trip_location_id = 0 WHERE trip_ticket_id = $ticket_id");
     applyTicketSla($ticket_id);
 
-    $old_client_name = $old_client_id ? (string) getFieldById('clients', $old_client_id, 'client_name') : 'no client';
-    $new_client_name = (string) getFieldById('clients', $client_id, 'client_name');
+    $old_client_name = $old_client_id ? (string) getFieldById('clients', $old_client_id, 'client_name') : (ticketIsInternal($row) ? 'Internal' : 'no client');
+    $new_client_name = $internal ? 'Internal' : (string) getFieldById('clients', $client_id, 'client_name');
 
     logTicketHistory($ticket_id, "$session_name moved the ticket from " . escapeSql($old_client_name) . " to " . escapeSql($new_client_name)
         . ($ccs_off ? " - $ccs_off CC" . ($ccs_off === 1 ? '' : 's') . " of the old client taken off" : ''));
@@ -2085,8 +2033,11 @@ if (isExportRequest('export_tickets')) {
         $client_id = 0; // for Logging
         $file_name_prepend = "$session_company_name-";
 
-        // Client Filter - the global ticket list can be narrowed to one client
-        if (!empty($_POST['client'])) {
+        // Client Filter - the global ticket list can be narrowed to one client, or Internal or No client (functions/ticket_internal.php)
+        if (internalTicketsReady() && in_array($_POST['client'] ?? '', ['internal', 'none'], true)) {
+            $client_query = "AND ticket_client_id = 0 AND tickets.ticket_internal = " . ($_POST['client'] === 'internal' ? 1 : 0);
+            $filter_summary['Client'] = $_POST['client'] === 'internal' ? 'Internal' : 'No client';
+        } elseif (!empty($_POST['client'])) {
             $filter_client_id = intval($_POST['client']);
             $client_query = "AND ticket_client_id = $filter_client_id";
             $filter_summary['Client'] = exportClientName($filter_client_id);

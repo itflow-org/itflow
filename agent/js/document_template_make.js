@@ -1,6 +1,6 @@
 /*
- * Making a document from a template - the Document from template window
- * (agent/modals/document/document_add_from_template.php) and New document for
+ * Making a document from a template - New Document started from a template
+ * (agent/modals/document/document_add.php) and New document for
  * a client (admin/modals/document_template/document_template_use.php). When
  * the template or the client is picked, what it asks for - the site and
  * contact its placeholders come from, and its fill-ins - is drawn in the

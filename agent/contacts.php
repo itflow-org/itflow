@@ -404,27 +404,10 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                 <i class="fas fa-fw fa-layer-group me-2"></i>Bulk Action (<span id="selectedCount">0</span>)
                             </button>
                             <div class="dropdown-menu dropdown-menu-end">
-                                <?php if ($client_url) { ?>
                                 <a class="dropdown-item ajax-modal" href="#"
-                                    data-modal-url="modals/contact/contact_bulk_assign_location.php?<?= $client_url ?>"
+                                    data-modal-url="modals/contact/contact_bulk_edit.php?<?= $client_url ?>"
                                     data-bulk="true">
-                                    <i class="fas fa-fw fa-map-marker-alt me-2"></i>Assign Location
-                                </a>
-                                <?php } ?>
-                                <a class="dropdown-item ajax-modal" href="#"
-                                    data-modal-url="modals/contact/contact_bulk_edit_phone.php"
-                                    data-bulk="true">
-                                    <i class="fas fa-fw fa-phone-alt me-2"></i>Set Phone Number
-                                </a>
-                                <a class="dropdown-item ajax-modal" href="#"
-                                    data-modal-url="modals/contact/contact_bulk_edit_department.php"
-                                    data-bulk="true">
-                                    <i class="fas fa-fw fa-users me-2"></i>Set Department
-                                </a>
-                                <a class="dropdown-item ajax-modal" href="#"
-                                    data-modal-url="modals/contact/contact_bulk_edit_role.php"
-                                    data-bulk="true">
-                                    <i class="fas fa-fw fa-user-shield me-2"></i>Set Roles
+                                    <i class="fas fa-fw fa-edit me-2"></i>Edit
                                 </a>
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="contact" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
                                     <i class="fas fa-fw fa-tags me-2"></i>Tags

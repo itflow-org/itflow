@@ -61,7 +61,7 @@ if ($stripe && invoiceCanPay($invoice, $state) && (floatval($stripe['payment_pro
 $card_fee = $pay_url ? billingCardFeeCents(intval(round($state['balance'] * 100)), billingCardFeeFor($client_id)) / 100 : 0;
 // Paid by its recurring invoice's autopay on the due date - said, so it isn't paid twice, while that will go through
 $autopay = $state['state'] === 'open' ? invoiceAutopay($invoice) : null;
-if ($autopay && $autopay['problem'] !== '') {
+if ($autopay && !invoiceAutopayWillPay($invoice, $autopay)) {
     $autopay = null;
 }
 // No autopay on the recurring invoice it came from - offered, to set up from here (functions/billing_pay.php)

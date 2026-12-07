@@ -1,12 +1,12 @@
 <?php
 
 /*
- * ITFlow - importing the deposits on a bank statement as income.
+ * ITFlow - Import Statement's money in: the deposits on a bank statement as
+ * income (agent/statement_import.php, its Money in tab).
  *
  * The statement is read, and its columns worked out and remembered on the
- * account, by functions/expense_import.php - the same file can be brought in
- * on both sides: its charges as expenses, its deposits here. Only the money
- * in is a deposit.
+ * account, by functions/expense_import.php, which brings in its charges as
+ * expenses. Only the money in is a deposit.
  *
  * Each deposit becomes one of three things:
  *

@@ -7,7 +7,7 @@
  * this. Posts what certificateFormSet() (functions/certificate.php) reads.
  *
  * Tabs: Certificate (the host it is served on, with Check to see what it
- * serves now; the name, the star, what it is for and the client's domain it
+ * serves now; the name, the favorite switch, what it is for and the client's domain it
  * belongs to), Details (paste the certificate, or type the issuer and expiry
  * when there is nothing to paste) and Notes. What a check finds - the
  * issuer, dates, names and fingerprint - is saved, never typed.
@@ -89,7 +89,7 @@ $has_pem = trim(html_entity_decode($certificate_public_key, ENT_QUOTES, 'UTF-8')
         <div class="col-md-4 d-flex align-items-end">
             <div class="form-check form-switch mb-2">
                 <input type="checkbox" class="form-check-input" name="favorite" value="1" id="<?= $form_id ?>Favorite" <?= $certificate_favorite ? 'checked' : '' ?>>
-                <label class="form-check-label" for="<?= $form_id ?>Favorite"><i class="fas fa-star text-warning me-1"></i>Starred</label>
+                <label class="form-check-label" for="<?= $form_id ?>Favorite"><i class="fas fa-star text-warning me-1"></i>Favorite</label>
             </div>
         </div>
         <div class="col-12">

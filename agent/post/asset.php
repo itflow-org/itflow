@@ -133,7 +133,7 @@ if (isset($_POST['edit_asset'])) {
     $vendor = assetClientOwnedId('vendor', $vendor, $client_id);
     $network = assetClientOwnedId('network', $network, $client_id);
 
-    mysqli_query($mysqli,"UPDATE assets SET asset_name = '$name', asset_description = '$description', asset_type = '$type', asset_make = '$make', asset_model = '$model', asset_serial = '$serial', asset_os = '$os', asset_uri = '$uri', asset_uri_2 = '$uri_2', asset_uri_client = '$uri_client', asset_location_id = $location, asset_vendor_id = $vendor, asset_contact_id = $contact, asset_status = '$status', asset_purchase_reference = '$purchase_reference', asset_purchase_date = $purchase_date, asset_warranty_expire = $warranty_expire, asset_install_date = $install_date, asset_physical_location = '$physical_location', asset_notes = '$notes', asset_favorite = $favorite WHERE asset_id = $asset_id");
+    mysqli_query($mysqli,"UPDATE assets SET asset_name = '$name', asset_description = '$description', asset_type = '$type', asset_make = '$make', asset_model = '$model', asset_serial = '$serial', asset_os = '$os', asset_uri = '$uri', asset_uri_2 = '$uri_2', asset_uri_client = '$uri_client', asset_location_id = $location, asset_vendor_id = $vendor, asset_contact_id = $contact, asset_status = '$status', asset_purchase_reference = '$purchase_reference', asset_purchase_date = $purchase_date, asset_warranty_expire = $warranty_expire, asset_install_date = $install_date, asset_physical_location = '$physical_location'" . (isset($_POST['notes']) ? ", asset_notes = '$notes'" : '') . ", asset_favorite = $favorite WHERE asset_id = $asset_id");
 
     $sql_interfaces = mysqli_query($mysqli, "SELECT 1 FROM asset_interfaces WHERE interface_asset_id = $asset_id AND interface_primary = 1");
 
@@ -459,43 +459,17 @@ if (isset($_GET['archive_asset_note'])) {
 
     enforceClientAccess();
 
+    $undo = undoSnapshot('asset_notes', 'asset_note_id', [$asset_note_id], ['asset_note_archived_at']); // for Undo on the message
     mysqli_query($mysqli,"UPDATE asset_notes SET asset_note_archived_at = NOW() WHERE asset_note_id = $asset_note_id");
 
     logAudit("Asset", "Edit", "$session_name archived note $asset_note_type for $asset_name", $client_id, $asset_id);
 
-    flashAlert("Note <strong>$asset_note_type</strong> archived", 'error');
-
-    redirect();
-
-}
-
-if (isset($_GET['restore_asset_note'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_support', 2);
-
-    $asset_note_id = intval($_GET['restore_asset_note']);
-
-    // Get Asset Name and Client ID for logging and alert message
-    $sql = mysqli_query($mysqli,"SELECT asset_note_type, asset_id, asset_name, asset_client_id FROM asset_notes LEFT JOIN assets ON asset_id = asset_note_asset_id WHERE asset_note_id = $asset_note_id");
-    $row = mysqli_fetch_assoc($sql);
-    if (!$row) {
-        flashAlert('That note no longer exists.', 'error');
-        redirect();
-    }
-    $asset_note_type = escapeSql($row['asset_note_type']);
-    $asset_name = escapeSql($row['asset_name']);
-    $client_id = intval($row['asset_client_id']);
-    $asset_id = intval($row['asset_id']);
-
-    enforceClientAccess();
-
-    mysqli_query($mysqli,"UPDATE asset_notes SET asset_note_archived_at = NULL WHERE asset_note_id = $asset_note_id");
-
-    logAudit("Asset", "Edit", "$session_name restored note $asset_note_type for $asset_name", $client_id, $asset_id);
-
-    flashAlert("Note <strong>$asset_note_type</strong> restored");
+    flashAlert("Note <strong>" . escapeHtml($row['asset_note_type']) . "</strong> archived", 'error');
+    // Archived notes aren't listed anywhere - Undo is the way back, for the asset's client
+    undoOffer("Note <strong>" . escapeHtml($row['asset_note_type']) . "</strong> back on the asset", array_map(function ($step) use ($client_id) {
+        $step[6] = $client_id;
+        return $step;
+    }, undoChangedSteps($undo)), 'module_support', 2);
 
     redirect();
 
@@ -533,104 +507,106 @@ if (isset($_GET['delete_asset_note'])) {
 
 }
 
-if (isset($_POST['bulk_assign_asset_location'])) {
+if (isset($_POST['bulk_edit_assets'])) {
 
     validateCSRFToken();
 
     enforceUserPermission('module_support', 2);
 
-    $location_id = intval($_POST['bulk_location_id']);
-
-    // Get Location name and client id for logging and alert
-    $sql = mysqli_query($mysqli,"SELECT location_name, location_client_id FROM locations WHERE location_id = $location_id");
-    $row = mysqli_fetch_assoc($sql);
-    if (!$row) {
-        flashAlert('Pick a location to move them to.', 'error');
+    // Each field only when one was picked - "No change" leaves it as it is (functions/bulk_edit.php)
+    $contact = null;
+    if (bulkEditPicked('contact_id')) {
+        $contact = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id FROM contacts WHERE contact_id = " . intval($_POST['contact_id'])));
+        if (!$contact || !hasClientAccess($contact['contact_client_id'])) {
+            flashAlert('That contact no longer exists.', 'error');
+            redirect();
+        }
+    }
+    $location = null;
+    if (bulkEditPicked('location_id')) {
+        $location = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT location_id, location_name, location_client_id FROM locations WHERE location_id = " . intval($_POST['location_id'])));
+        if (!$location || !hasClientAccess($location['location_client_id'])) {
+            flashAlert('That location no longer exists.', 'error');
+            redirect();
+        }
+    }
+    $physical_location = bulkEditText('physical_location', 200);
+    $status = bulkEditPicked('status') ? mb_substr(trim((string) $_POST['status']), 0, 200) : '';
+    if (!$contact && !$location && $physical_location === null && $status === '') {
+        flashAlert('Nothing picked to change.', 'warning');
         redirect();
     }
-    $location_name = escapeSql($row['location_name']);
-    $client_id = intval($row['location_client_id']);
-    $location_client_id = $client_id;
 
-    enforceClientAccess();
-
-    // Assign Location to Selected Assets
-    $undo = undoSnapshot('assets', 'asset_id', $_POST['asset_ids'] ?? [], ['asset_location_id'], 'asset_client_id'); // for Undo on the message
-    if (isset($_POST['asset_ids'])) {
-
-        // Only the assets of the location's client are moved
-        $asset_count = 0;
-
-        foreach($_POST['asset_ids'] as $asset_id) {
-            $asset_id = intval($asset_id);
-
-            // Get Asset Details for Logging
-            $sql = mysqli_query($mysqli,"SELECT asset_name, asset_client_id FROM assets WHERE asset_id = $asset_id");
-            $row = mysqli_fetch_assoc($sql);
-            $asset_name = escapeSql($row['asset_name'] ?? '');
-            $client_id = intval($row['asset_client_id'] ?? 0);
-
-            if (!$row || $client_id !== $location_client_id) {
-                continue;
-            }
-
-            enforceClientAccess();
-
-            $asset_count++;
-
-            mysqli_query($mysqli,"UPDATE assets SET asset_location_id = $location_id WHERE asset_id = $asset_id");
-
-            logAudit("Asset", "Edit", "$session_name assigned asset $asset_name to location $location_name", $client_id, $asset_id);
-
-        } // End Assign Location Loop
-
-        logAudit("Asset", "Bulk Edit", "$session_name assigned $asset_count assets to location $location_name", $location_client_id);
-
-        flashAlert("<strong>$asset_count</strong> asset" . ($asset_count === 1 ? '' : 's') . " assigned to location <strong>" . stripslashes($location_name) . "</strong>");
-        undoOfferChanges($undo, "Location put back on <strong>{n}</strong> asset{s}", 'module_support');
+    // for Undo on the message - the status goes back with its history line
+    $columns = array_keys(array_filter(['asset_contact_id' => $contact, 'asset_location_id' => $location, 'asset_physical_location' => $physical_location !== null]));
+    $undo = [];
+    if ($columns) {
+        $undo[] = [undoSnapshot('assets', 'asset_id', $_POST['asset_ids'] ?? [], $columns, 'asset_client_id'), ''];
+    }
+    if ($status !== '') {
+        $undo[] = [undoSnapshot('assets', 'asset_id', $_POST['asset_ids'] ?? [], ['asset_status'], 'asset_client_id'), 'asset_status'];
     }
 
-    redirect();
+    $count = 0;
+    $other_client = 0;
+    foreach (array_unique(array_map('intval', (array) ($_POST['asset_ids'] ?? []))) as $asset_id) {
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT asset_name, asset_client_id FROM assets WHERE asset_id = $asset_id"));
+        if (!$row || !hasClientAccess($row['asset_client_id'])) {
+            continue;
+        }
+        $asset_name = escapeSql($row['asset_name']);
+        $client_id = intval($row['asset_client_id']);
 
-}
-
-if (isset($_POST['bulk_assign_asset_physical_location'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_support', 2);
-
-    $physical_location = escapeSql($_POST['physical_location']);
-
-    // Assign Physical Location to Selected Assets
-    $undo = undoSnapshot('assets', 'asset_id', $_POST['asset_ids'] ?? [], ['asset_physical_location'], 'asset_client_id'); // for Undo on the message
-    if (isset($_POST['asset_ids'])) {
-
-        // Get Selected Assets Count
-        $asset_count = count($_POST['asset_ids']);
-
-        foreach($_POST['asset_ids'] as $asset_id) {
-            $asset_id = intval($asset_id);
-
-            // Get Asset Details for Logging
-            $sql = mysqli_query($mysqli,"SELECT asset_name, asset_client_id FROM assets WHERE asset_id = $asset_id");
-            $row = mysqli_fetch_assoc($sql);
-            $asset_name = escapeSql($row['asset_name']);
-            $client_id = intval($row['asset_client_id']);
-
-            enforceClientAccess();
-
-            mysqli_query($mysqli,"UPDATE assets SET asset_physical_location = '$physical_location' WHERE asset_id = $asset_id");
-
-            logAudit("Asset", "Edit", "$session_name set asset $asset_name to physical location $physical_location", $client_id, $asset_id);
-
-        } // End Assign Location Loop
-
-        logAudit("Asset", "Bulk Edit", "$session_name set $asset_count assets to physical location $physical_location", $client_id);
-
-        flashAlert("Physical location of <strong>$asset_count</strong> asset" . ($asset_count === 1 ? '' : 's') . " set to <strong>" . stripslashes($physical_location) . "</strong>");
-        undoOfferChanges($undo, "Physical location put back on <strong>{n}</strong> asset{s}", 'module_support');
+        $sets = [];
+        // A contact and a location are the client's - only that client's assets take them
+        $skipped = false;
+        if ($contact && intval($contact['contact_client_id']) === $client_id) {
+            $sets[] = "asset_contact_id = " . intval($contact['contact_id']);
+            logAudit("Asset", "Edit", "$session_name assigned asset $asset_name to contact " . escapeSql($contact['contact_name']), $client_id, $asset_id);
+        } elseif ($contact) {
+            $skipped = true;
+        }
+        if ($location && intval($location['location_client_id']) === $client_id) {
+            $sets[] = "asset_location_id = " . intval($location['location_id']);
+            logAudit("Asset", "Edit", "$session_name assigned asset $asset_name to location " . escapeSql($location['location_name']), $client_id, $asset_id);
+        } elseif ($location) {
+            $skipped = true;
+        }
+        if ($physical_location !== null) {
+            $sets[] = "asset_physical_location = '" . escapeSql($physical_location) . "'";
+            logAudit("Asset", "Edit", "$session_name set asset $asset_name to physical location " . escapeSql($physical_location !== '' ? $physical_location : 'none'), $client_id, $asset_id);
+        }
+        if ($status !== '') {
+            $sets[] = "asset_status = '" . escapeSql($status) . "'";
+            logAudit("Asset", "Edit", "$session_name set status to " . escapeSql($status) . " on $asset_name", $client_id, $asset_id);
+            // Add to History
+            mysqli_query($mysqli, "INSERT INTO asset_history SET asset_history_status = '" . escapeSql($status) . "', asset_history_description = '$session_name updated $asset_name', asset_history_asset_id = $asset_id");
+        }
+        $other_client += $skipped ? 1 : 0;
+        if (!$sets) {
+            continue;
+        }
+        mysqli_query($mysqli, "UPDATE assets SET " . implode(', ', $sets) . " WHERE asset_id = $asset_id");
+        $count++;
     }
+
+    $parts = [];
+    if ($contact) {
+        $parts[] = 'contact <strong>' . escapeHtml($contact['contact_name']) . '</strong>';
+    }
+    if ($location) {
+        $parts[] = 'location <strong>' . escapeHtml($location['location_name']) . '</strong>';
+    }
+    if ($physical_location !== null) {
+        $parts[] = $physical_location !== '' ? 'physical location <strong>' . escapeHtml($physical_location) . '</strong>' : 'physical location <strong>cleared</strong>';
+    }
+    if ($status !== '') {
+        $parts[] = 'status <strong>' . escapeHtml($status) . '</strong>';
+    }
+    logAudit("Asset", "Bulk Edit", "$session_name edited $count asset(s) - " . escapeSql(html_entity_decode(strip_tags(implode(', ', $parts)), ENT_QUOTES)));
+
+    bulkEditFlash($count, 'asset', 'assets', $parts, $other_client ? ["<strong>$other_client</strong> of another client kept " . ($other_client === 1 ? 'its' : 'their') . ' contact and location'] : []);
+    undoOfferChangesOf($undo, "Put back on <strong>{n}</strong> asset{s}", 'module_support');
 
     redirect();
 
@@ -746,106 +722,6 @@ if (isset($_POST['bulk_transfer_client_asset'])) {
         logAudit("Asset", "Bulk Transfer", "$session_name transferred $asset_count assets to $new_client_name", $new_client_id);
 
         flashAlert("Transferred <strong>$asset_count</strong> asset" . ($asset_count === 1 ? '' : 's') . " to <strong>" . stripslashes($new_client_name) . "</strong>");
-    }
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_assign_asset_contact'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_support', 2);
-
-    $contact_id = intval($_POST['bulk_contact_id']);
-
-    // Get Contact name and client id for logging and Notification
-    $sql = mysqli_query($mysqli,"SELECT contact_name, contact_client_id FROM contacts WHERE contact_id = $contact_id");
-    $row = mysqli_fetch_assoc($sql);
-    if (!$row) {
-        flashAlert('Pick a contact to assign them to.', 'error');
-        redirect();
-    }
-    $contact_name = escapeSql($row['contact_name']);
-    $client_id = intval($row['contact_client_id']);
-
-    enforceClientAccess();
-
-    // Assign Contact to Selected Assets
-    $undo = undoSnapshot('assets', 'asset_id', $_POST['asset_ids'] ?? [], ['asset_contact_id'], 'asset_client_id'); // for Undo on the message
-    if (isset($_POST['asset_ids'])) {
-
-        // Only the assets of the contact's client are assigned
-        $asset_count = 0;
-
-        foreach($_POST['asset_ids'] as $asset_id) {
-            $asset_id = intval($asset_id);
-
-            // Get Asset Details for Logging
-            $sql = mysqli_query($mysqli,"SELECT asset_name, asset_client_id FROM assets WHERE asset_id = $asset_id");
-            $row = mysqli_fetch_assoc($sql);
-            $asset_name = escapeSql($row['asset_name'] ?? '');
-
-            if (!$row || intval($row['asset_client_id']) !== $client_id) {
-                continue;
-            }
-
-            $asset_count++;
-
-            mysqli_query($mysqli,"UPDATE assets SET asset_contact_id = $contact_id WHERE asset_id = $asset_id");
-
-            logAudit("Asset", "Edit", "$session_name assigned asset $asset_name to contact $contact_name", $client_id, $asset_id);
-
-        } // End Assign Contact Loop
-
-        logAudit("Asset", "Bulk Edit", "$session_name assigned $asset_count assets to contact $contact_name", $client_id);
-
-        flashAlert("<strong>$asset_count</strong> asset" . ($asset_count === 1 ? '' : 's') . " assigned to <strong>" . stripslashes($contact_name) . "</strong>");
-        undoOfferChanges($undo, "Contact put back on <strong>{n}</strong> asset{s}", 'module_support');
-    }
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_asset_status'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_support', 2);
-
-    $status = escapeSql($_POST['bulk_status']);
-
-    $undo = undoSnapshot('assets', 'asset_id', $_POST['asset_ids'] ?? [], ['asset_status'], 'asset_client_id'); // for Undo on the message
-    if (isset($_POST['asset_ids'])) {
-
-        $asset_count = count($_POST['asset_ids']);
-
-        foreach($_POST['asset_ids'] as $asset_id) {
-            $asset_id = intval($asset_id);
-
-            // Get Asset Details for Logging
-            $sql = mysqli_query($mysqli,"SELECT asset_name, asset_client_id FROM assets WHERE asset_id = $asset_id");
-            $row = mysqli_fetch_assoc($sql);
-            $asset_name = escapeSql($row['asset_name']);
-            $client_id = intval($row['asset_client_id']);
-
-            enforceClientAccess();
-
-            mysqli_query($mysqli,"UPDATE assets SET asset_status = '$status' WHERE asset_id = $asset_id");
-
-            logAudit("Asset", "Edit", "$session_name set status to $status on $asset_name", $client_id, $asset_id);
-
-            // Add to History
-            mysqli_query($mysqli,"INSERT INTO asset_history SET asset_history_status = '$status', asset_history_description = '$session_name updated $asset_name', asset_history_asset_id = $asset_id");
-
-        }
-
-        logAudit("Asset", "Bulk Edit", "$session_name set status to $status on $asset_count assets", $client_id);
-
-        flashAlert("Status set to <strong>" . stripslashes($status) . "</strong> on <strong>$asset_count</strong> asset" . ($asset_count === 1 ? '' : 's'));
-        undoOfferChanges($undo, "Status put back on <strong>{n}</strong> asset{s}", 'module_support', 2, 's', 'asset_status');
     }
 
     redirect();

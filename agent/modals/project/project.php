@@ -62,6 +62,24 @@ ob_start();
         </div>
     </div>
 
+    <?php
+    // Its phases, each with its tickets done (functions/project_phase.php)
+    $phases = projectPhases($project_id);
+    if ($phases) {
+        $phase_stats = projectPhaseStats($project_id); ?>
+        <h6 class="small text-body-secondary fw-semibold text-uppercase">Phases</h6>
+        <ul class="list-unstyled small mb-3" data-quick-phases>
+            <?php foreach ($phases as $phase_id => $phase) {
+                $ps = $phase_stats[$phase_id] ?? ['tickets' => 0, 'done' => 0]; ?>
+                <li class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <span class="<?= !empty($phase['project_phase_completed_at']) ? 'text-body-secondary' : 'fw-semibold' ?>"><?= intval($phase['number']) ?>. <?= escapeHtml($phase['project_phase_name']) ?></span>
+                    <?= projectPhasePill($phase) ?>
+                    <span class="ms-auto text-body-secondary text-nowrap"><?= escapeHtml(projectPhaseDatesText($phase)) ?><?= $ps['tickets'] ? ' · ' . $ps['done'] . '/' . $ps['tickets'] . ' done' : '' ?></span>
+                </li>
+            <?php } ?>
+        </ul>
+    <?php } ?>
+
     <dl class="itflow-asset-dl mb-3">
         <dt>Manager</dt>
         <dd><?= formatAssignee($project['project_manager'], $project['user_name'], $project['user_avatar'], false, 'No manager') ?></dd>

@@ -642,7 +642,7 @@ function contractFromTemplateAdd($client_id, $template_id, $start = null, $owner
 }
 
 /*
- * The contract picked on a client's New or Edit window (contract_template_id
+ * The contract picked on New Client, or for each client Start Contract ticks (contract_template_id
  * and contract_start posted), made for an agent who can add contracts, and
  * logged. [contract id, its name, error] - [0, '', ''] when none was picked.
  */

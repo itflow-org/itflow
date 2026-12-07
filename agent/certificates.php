@@ -2,7 +2,7 @@
 
 /*
  * Certificates - one client's, or every certificate the agent can see from
- * Across clients. Starred first. Each row has the host it is served on and
+ * Across clients. Favorites first. Each row has the host it is served on and
  * the domain it belongs to, who issued it, when it expires (and whether it
  * renews itself), and what the last check of the host found. The pills along
  * the top count and filter the ones to act on: expiring soon, expired,
@@ -49,7 +49,7 @@ $issuer_query = $issuer_filter !== '' ? "AND certificates.certificate_issued_by 
 // (?expire_days=30 from links and bookmarks) still works.
 $shows = [
     '' => ['label' => 'All', 'where' => ''],
-    'starred' => ['label' => 'Starred', 'icon' => 'fa-star', 'where' => 'certificates.certificate_favorite = 1'],
+    'starred' => ['label' => 'Favorites', 'icon' => 'fa-star', 'where' => 'certificates.certificate_favorite = 1'],
     'soon' => ['label' => 'Expiring soon', 'icon' => 'fa-hourglass-half', 'where' => certificateSoonSql(),
         'title' => 'In the next ' . CERTIFICATE_SOON_DAYS . " days - or 20 for a short-lived one, which should have renewed itself by then"],
     'expired' => ['label' => 'Expired', 'icon' => 'fa-calendar-times', 'where' => 'certificates.certificate_expire < CURDATE()'],
@@ -128,6 +128,8 @@ $export_extra = [
 ];
 
 ?>
+
+<?= agentNavGroupTabsHtml('domains') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">
@@ -221,10 +223,10 @@ $export_extra = [
                                     </button>
                                 <?php } ?>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_favorite_certificates">
-                                    <i class="fas fa-fw fa-star text-warning me-2"></i>Star
+                                    <i class="fas fa-fw fa-star text-warning me-2"></i>Favorite
                                 </button>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_unfavorite_certificates">
-                                    <i class="far fa-fw fa-star me-2"></i>Unstar
+                                    <i class="far fa-fw fa-star me-2"></i>Unfavorite
                                 </button>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($archived) { ?>
@@ -333,7 +335,7 @@ $export_extra = [
                                 <?= certificateTile() ?>
                                 <div class="min-w-0">
                                     <a class="fw-semibold text-body ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $quick_url ?>"><?= $certificate_name ?></a>
-                                    <?php if ($certificate_favorite) { ?><i class="fas fa-star text-warning small ms-1" title="Starred"></i><?php } ?>
+                                    <?php if ($certificate_favorite) { ?><i class="fas fa-star text-warning small ms-1" title="Favorite"></i><?php } ?>
                                     <?php if ($certificate_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal ms-1">Archived</span><?php } ?>
                                     <?php if ($certificate_description) { ?>
                                         <div class="small text-body-secondary text-truncate itflow-asset-desc" title="<?= $certificate_description ?>"><?= $certificate_description ?></div>
@@ -386,12 +388,11 @@ $export_extra = [
                         <td><a data-client-card="<?= $row_client_id ?>" href="certificates.php?client_id=<?= $row_client_id ?>"><?= escapeHtml($row['client_name']) ?></a></td>
                         <?php } ?>
                         <td class="text-end">
+                            <?php if ($host || $can_edit) {
+                                // Its name opens the quick look - the menu has the rest ?>
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $quick_url ?>">
-                                        <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
-                                    </a>
                                     <?php if ($host) { ?>
                                         <a class="dropdown-item" href="https://<?= escapeHtml($host['display']) ?>" target="_blank" rel="noopener noreferrer">
                                             <i class="fas fa-fw fa-external-link-alt text-secondary me-2"></i>Open the Site
@@ -407,11 +408,11 @@ $export_extra = [
                                             </a>
                                         <?php } ?>
                                         <a class="dropdown-item" href="post.php?<?= $certificate_favorite ? 'unfavorite_certificate' : 'favorite_certificate' ?>=<?= $certificate_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                            <i class="<?= $certificate_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $certificate_favorite ? 'Unstar' : 'Star' ?>
+                                            <i class="<?= $certificate_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $certificate_favorite ? 'Unfavorite' : 'Favorite' ?>
                                         </a>
                                     <?php } ?>
                                     <?php if ($can_edit) { ?>
-                                        <div class="dropdown-divider"></div>
+                                        <?php if ($host || !$certificate_archived_at) { ?><div class="dropdown-divider"></div><?php } ?>
                                         <?php if ($certificate_archived_at) { ?>
                                             <a class="dropdown-item" href="post.php?restore_certificate=<?= $certificate_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
@@ -430,6 +431,7 @@ $export_extra = [
                                     <?php } ?>
                                 </div>
                             </div>
+                            <?php } ?>
                         </td>
                     </tr>
 

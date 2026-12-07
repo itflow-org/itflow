@@ -126,9 +126,9 @@ if (isset($_GET['favorite_network']) || isset($_GET['unfavorite_network'])) {
 
     mysqli_query($mysqli, "UPDATE networks SET network_favorite = $favorite WHERE network_id = " . intval($row['network_id']));
 
-    logAudit("Network", "Edit", "$session_name " . ($favorite ? 'starred' : 'unstarred') . " network " . escapeSql($row['network_name']), $client_id, intval($row['network_id']));
+    logAudit("Network", "Edit", "$session_name " . ($favorite ? 'favorited' : 'unfavorited') . " network " . escapeSql($row['network_name']), $client_id, intval($row['network_id']));
 
-    flashAlert("Network <strong>" . $row['network_name'] . "</strong> " . ($favorite ? 'starred' : 'unstarred'));
+    flashAlert("Network <strong>" . $row['network_name'] . "</strong> " . ($favorite ? 'favorited' : 'unfavorited'));
 
     redirect();
 
@@ -241,7 +241,7 @@ if (isset($_POST['bulk_favorite_networks']) || isset($_POST['bulk_unfavorite_net
         $count++;
     }
 
-    flashAlert(($favorite ? 'Starred' : 'Unstarred') . " <strong>$count</strong> network" . ($count === 1 ? '' : 's'));
+    flashAlert(($favorite ? 'Favorited' : 'Unfavorited') . " <strong>$count</strong> network" . ($count === 1 ? '' : 's'));
 
     redirect();
 

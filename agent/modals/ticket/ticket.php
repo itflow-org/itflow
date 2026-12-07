@@ -112,7 +112,7 @@ ob_start();
         </div>
         <h5 class="modal-title fw-semibold text-break"><?= escapeHtml($ticket['ticket_subject']) ?></h5>
         <div class="small text-body-secondary mt-1">
-            <?= $client_id ? escapeHtml($ticket['client_name']) : 'Internal - no client' ?>
+            <?= $client_id ? escapeHtml($ticket['client_name']) : (ticketIsInternal($ticket) ? 'Internal - our own work' : 'No client yet') ?>
             <span class="mx-1">&middot;</span>opened <?= timeAgo($ticket['ticket_created_at']) ?>
             <?= ticketSourceIcon($ticket['ticket_source']) ?>
         </div>

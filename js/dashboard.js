@@ -256,24 +256,5 @@
     if (data.breakdowns) {
         donut('dashIncomeByCategory', data.breakdowns.income_by_category);
         donut('dashExpensesByCategory', data.breakdowns.expenses_by_category);
-        donut('dashExpensesByVendor', data.breakdowns.expenses_by_vendor);
-    }
-
-    /* The distance driven each month - miles or kilometres */
-    if (data.trips) {
-        draw('dashTrips', {
-            type: 'line',
-            data: {
-                labels: data.trips.labels,
-                datasets: [{
-                    label: data.trips.unit || 'Miles', data: data.trips.miles, borderColor: colors.accent, backgroundColor: alpha(colors.accent, 0.12),
-                    fill: true, cubicInterpolationMode: 'monotone', pointRadius: 2, borderWidth: 2
-                }]
-            },
-            options: {
-                plugins: { legend: { display: false } },
-                scales: axes(function (v) { return moneyShort.format(v); })
-            }
-        });
     }
 })();

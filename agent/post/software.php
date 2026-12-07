@@ -162,35 +162,6 @@ if (isset($_POST['edit_software'])) {
 
 }
 
-if (isset($_POST['set_software_seats'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_support', 2);
-
-    $row = softwareForRequest($_POST['software_id'] ?? 0);
-    $software_id = intval($row['software_id']);
-
-    $changes = softwareSyncSeats($software_id, $client_id, $_POST['assets'] ?? [], $_POST['contacts'] ?? []);
-
-    if ($changes['added'] || $changes['removed']) {
-        logAudit("License", "Seats", "$session_name changed seats on license " . escapeSql($row['software_name'] . softwareSeatChangeText($changes)), $client_id, $software_id);
-    }
-
-    $warning = softwareSeatWarning($software_id);
-    $summary = [];
-    if ($changes['added']) {
-        $summary[] = count($changes['added']) . ' added';
-    }
-    if ($changes['removed']) {
-        $summary[] = count($changes['removed']) . ' removed';
-    }
-    flashAlert("Seats on <strong>{$row['software_name']}</strong> " . ($summary ? 'updated - ' . implode(', ', $summary) : 'unchanged') . $warning, $warning ? 'warning' : 'success');
-
-    redirect();
-
-}
-
 if (isset($_POST['renew_software'])) {
 
     validateCSRFToken();

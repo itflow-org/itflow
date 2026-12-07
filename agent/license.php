@@ -201,7 +201,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                                     </a>
                                 <?php } ?>
                             <?php } else { ?>
-                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/software/software_seats.php?id=<?= $software_id ?>">
+                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/software/software_edit.php?id=<?= $software_id ?>&amp;tab=seats">
                                     <i class="fas fa-fw fa-users text-secondary me-2"></i>Seats
                                 </a>
                                 <div class="dropdown-divider"></div>
@@ -347,7 +347,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                                 <?php } ?>
                             </span>
                             <?php if ($can_edit) { ?>
-                                <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-url="modals/software/software_seats.php?id=<?= $software_id ?>">
+                                <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/software/software_edit.php?id=<?= $software_id ?>&amp;tab=seats">
                                     <i class="fas fa-users me-2"></i>Manage Seats
                                 </button>
                             <?php } ?>
@@ -432,7 +432,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                             <div class="itflow-asset-empty">
                                 <div>Nothing and nobody on this license yet.</div>
                                 <?php if ($can_edit) { ?>
-                                    <button type="button" class="btn btn-sm btn-outline-primary mt-3 ajax-modal" data-modal-url="modals/software/software_seats.php?id=<?= $software_id ?>"><i class="fas fa-users me-2"></i>Add Devices and Users</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary mt-3 ajax-modal" data-modal-size="lg" data-modal-url="modals/software/software_edit.php?id=<?= $software_id ?>&amp;tab=seats"><i class="fas fa-users me-2"></i>Add Devices and Users</button>
                                 <?php } ?>
                             </div>
                         <?php } ?>

@@ -5,7 +5,8 @@
  * Reports home page. Custom links placed in Reports come last.
  */
 $reports_menu = reportCatalogForUser();
-$reports_current = basename($_SERVER['PHP_SELF'], '.php');
+// A report that is a tab of another lights that one (reportMenuKey())
+$reports_current = reportMenuKey(basename($_SERVER['PHP_SELF'], '.php'));
 ?>
 <!-- Main Sidebar Container -->
 <aside class="app-sidebar shadow d-print-none" data-bs-theme="dark">

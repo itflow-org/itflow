@@ -105,9 +105,6 @@ $tickets_tags = tagsForRecords('ticket', $board_ids);
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket.php?id=<?= $ticket_id ?>">
                                         <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
                                     </a>
-                                    <a class="dropdown-item" href="<?= $url ?>" target="_blank" rel="noopener">
-                                        <i class="fas fa-fw fa-external-link-alt text-secondary me-2"></i>Open in a New Tab
-                                    </a>
                                     <?php if ($can_edit) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>">
                                             <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
@@ -127,7 +124,7 @@ $tickets_tags = tagsForRecords('ticket', $board_ids);
 
                         <div class="small text-body-secondary text-truncate">
                             <?php if (!$client_url) { ?>
-                                <?= $row_client_id ? escapeHtml($row['client_name']) : '<i class="fas fa-building me-1"></i>Internal' ?>
+                                <?= $row_client_id ? escapeHtml($row['client_name']) : ticketNoClientHtml($row, '') ?>
                                 <?php if (intval($row['contact_id'])) { ?><span class="mx-1">&middot;</span><?php } ?>
                             <?php } ?>
                             <?php if (intval($row['contact_id'])) { ?>

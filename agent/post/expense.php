@@ -137,94 +137,113 @@ if (isset($_POST['bulk_edit_expenses'])) {
 
     enforceUserPermission('module_financial', 2);
 
-    $field = (string) ($_POST['field'] ?? '');
-    $value = trim((string) ($_POST['value'] ?? ''));
     $expense_ids = array_unique(array_filter(array_map('intval', (array) ($_POST['expense_ids'] ?? []))));
-
-    // What the value is, and that it can be picked
-    $set = '';
-    $label = '';
-    if ($field === 'category') {
-        $categories = expenseCategories();
-        if (isset($categories[intval($value)])) {
-            $set = "expense_category_id = " . intval($value);
-            $label = "the category to " . $categories[intval($value)]['category_name'];
-        }
-    } elseif ($field === 'account') {
-        $accounts = paymentAccounts();
-        if (isset($accounts[intval($value)])) {
-            $set = "expense_account_id = " . intval($value) . ", expense_paid_by = 0";
-            $label = "the account to " . $accounts[intval($value)]['account_name'];
-        }
-    } elseif ($field === 'client') {
-        $client_name = intval($value) ? getFieldById('clients', intval($value), 'client_name') : '';
-        if (!intval($value)) {
-            $set = "expense_client_id = 0";
-            $label = "no client";
-        } elseif ($client_name !== null && mysqli_num_rows(mysqli_query($mysqli, "SELECT client_id FROM clients WHERE client_id = " . intval($value) . " " . clientScopeSql('client_id')))) {
-            $set = "expense_client_id = " . intval($value);
-            $label = "the client to $client_name";
-        }
-        if (!intval($value)) {
-            $set .= ", expense_billable = 0";
-        }
-    } elseif ($field === 'billable') {
-        $markup = billingNumberInput($_POST['markup'] ?? '');
-        if ($value === 'no') {
-            $set = "expense_billable = 0";
-            $label = "them not to bill on";
-        } elseif ($value === 'yes' && $markup !== null && $markup >= 0 && $markup <= 1000) {
-            $set = "expense_billable = 1, expense_markup = $markup";
-            $label = "them to bill on at " . rtrim(rtrim(number_format($markup, 2, '.', ''), '0'), '.') . "% markup";
-        } elseif ($value === 'yes') {
-            flashAlert('The markup is a percent, from 0 to 1000', 'error');
-            redirect();
-        }
-    } elseif ($field === 'method') {
-        if ($value === '') {
-            $set = "expense_payment_method = NULL";
-            $label = "no payment method";
-        } elseif (in_array($value, paymentMethods('out'), true)) {
-            $set = "expense_payment_method = '" . escapeSql($value) . "'";
-            $label = "the payment method to $value";
-        }
-    }
-    if ($set === '' || !$expense_ids) {
-        flashAlert($expense_ids ? 'Pick what to set them to' : 'Tick the expenses to change first', 'error');
+    if (!$expense_ids) {
+        flashAlert('Tick the expenses to change first', 'error');
         redirect();
     }
 
-    $count = 0;
-    $skipped = 0;
-    $cleared = 0;
-    foreach ($expense_ids as $expense_id) {
-        $row = expenseRow($expense_id);
-        if (!$row || $row['transfer_id'] || !intval($row['expense_vendor_id'])) {
+    // What each field picked sets, checked for them all first - one left on "No change"
+    // stays as it is (functions/bulk_edit.php). The client before billable, which needs one.
+    $plans = [];
+    foreach (['category', 'account', 'method', 'client', 'billable'] as $field) {
+        if (!bulkEditPicked($field)) {
             continue;
         }
-        // Cleared on a reconciled statement - it stays on its account
-        if ($field === 'account' && !reconcileCheckChange('expense', $expense_id, null, null, intval($value), $cleared_error)) {
-            $cleared++;
-            continue;
+        $value = trim((string) $_POST[$field]);
+        $set = '';
+        $label = '';
+        if ($field === 'category') {
+            $categories = expenseCategories();
+            if (isset($categories[intval($value)])) {
+                $set = "expense_category_id = " . intval($value);
+                $label = "the category to " . $categories[intval($value)]['category_name'];
+            }
+        } elseif ($field === 'account') {
+            $accounts = paymentAccounts();
+            if (moduleOn('bookkeeping') && isset($accounts[intval($value)])) {
+                $set = "expense_account_id = " . intval($value) . ", expense_paid_by = 0";
+                $label = "the account to " . $accounts[intval($value)]['account_name'];
+            }
+        } elseif ($field === 'client') {
+            $client_name = intval($value) ? getFieldById('clients', intval($value), 'client_name') : '';
+            if (!intval($value)) {
+                $set = "expense_client_id = 0, expense_billable = 0";
+                $label = "no client";
+            } elseif ($client_name !== null && mysqli_num_rows(mysqli_query($mysqli, "SELECT client_id FROM clients WHERE client_id = " . intval($value) . " " . clientScopeSql('client_id')))) {
+                $set = "expense_client_id = " . intval($value);
+                $label = "the client to $client_name";
+            }
+        } elseif ($field === 'billable') {
+            $markup = billingNumberInput($_POST['markup'] ?? '');
+            if ($value === 'no') {
+                $set = "expense_billable = 0";
+                $label = "them not to bill on";
+            } elseif ($value === 'yes' && $markup !== null && $markup >= 0 && $markup <= 1000) {
+                $set = "expense_billable = 1, expense_markup = $markup";
+                $label = "them to bill on at " . rtrim(rtrim(number_format($markup, 2, '.', ''), '0'), '.') . "% markup";
+            } elseif ($value === 'yes') {
+                flashAlert('The markup is a percent, from 0 to 1000', 'error');
+                redirect();
+            }
+        } elseif ($field === 'method') {
+            if ($value === BULK_EDIT_NONE) {
+                $set = "expense_payment_method = NULL";
+                $label = "no payment method";
+            } elseif (in_array($value, paymentMethods('out'), true)) {
+                $set = "expense_payment_method = '" . escapeSql($value) . "'";
+                $label = "the payment method to $value";
+            }
         }
-        // Billed ones keep their client and stay billed; only a client's expenses can be billed on
-        if (($row['expense_invoice_id'] && in_array($field, ['client', 'billable'], true))
-            || ($row['expense_reimbursement_id'] && $field === 'account')
-            || ($field === 'billable' && $value === 'yes' && (!intval($row['expense_client_id']) || floatval($row['expense_amount']) <= 0))) {
-            $skipped++;
-            continue;
+        if ($set === '') {
+            flashAlert('That ' . ($field === 'method' ? 'payment method' : $field) . ' can no longer be picked', 'error');
+            redirect();
         }
-        mysqli_query($mysqli, "UPDATE expenses SET $set WHERE expense_id = $expense_id");
-        logAudit("Expense", "Edit", "$session_name set " . escapeSql($label) . " on the expense " . escapeSql(expenseLabel($row)), intval($row['expense_client_id']), $expense_id);
-        $count++;
+        $plans[$field] = [$set, $label, $value];
+    }
+    if (!$plans) {
+        flashAlert('Nothing picked to change.', 'warning');
+        redirect();
     }
 
-    logAudit("Expense", "Bulk Edit", "$session_name set " . escapeSql($label) . " on $count expense" . ($count === 1 ? '' : 's'));
+    // Each field in turn, with its own rules - and a line of the message for each
+    $lines = [];
+    $warning = false;
+    foreach ($plans as $field => [$set, $label, $value]) {
+        $count = 0;
+        $skipped = 0;
+        $cleared = 0;
+        foreach ($expense_ids as $expense_id) {
+            $row = expenseRow($expense_id);
+            if (!$row || $row['transfer_id'] || !intval($row['expense_vendor_id'])) {
+                continue;
+            }
+            // Cleared on a reconciled statement - it stays on its account
+            if ($field === 'account' && !reconcileCheckChange('expense', $expense_id, null, null, intval($value), $cleared_error)) {
+                $cleared++;
+                continue;
+            }
+            // Billed ones keep their client and stay billed; only a client's expenses can be billed on
+            if (($row['expense_invoice_id'] && in_array($field, ['client', 'billable'], true))
+                || ($row['expense_reimbursement_id'] && $field === 'account')
+                || ($field === 'billable' && $value === 'yes' && (!intval($row['expense_client_id']) || floatval($row['expense_amount']) <= 0))) {
+                $skipped++;
+                continue;
+            }
+            mysqli_query($mysqli, "UPDATE expenses SET $set WHERE expense_id = $expense_id");
+            logAudit("Expense", "Edit", "$session_name set " . escapeSql($label) . " on the expense " . escapeSql(expenseLabel($row)), intval($row['expense_client_id']), $expense_id);
+            $count++;
+        }
 
-    flashAlert("Set " . escapeHtml($label) . " on <strong>$count</strong> expense" . ($count === 1 ? '' : 's')
-        . ($skipped ? " - $skipped left as " . ($skipped === 1 ? 'it was' : 'they were') . ($field === 'billable' && $value === 'yes' ? ' (on an invoice already, or not for a client)' : ($field === 'account' ? ' (paid back to an agent already)' : ' (on an invoice already)')) : '')
-        . ($cleared ? " - $cleared left on " . ($cleared === 1 ? 'its account (it' : 'their accounts (they') . ' cleared on a reconciled statement)' : ''),
-        $count && !$cleared ? 'success' : 'warning');
+        logAudit("Expense", "Bulk Edit", "$session_name set " . escapeSql($label) . " on $count expense" . ($count === 1 ? '' : 's'));
+
+        $lines[] = "Set " . escapeHtml($label) . " on <strong>$count</strong> expense" . ($count === 1 ? '' : 's')
+            . ($skipped ? " - $skipped left as " . ($skipped === 1 ? 'it was' : 'they were') . ($field === 'billable' && $value === 'yes' ? ' (on an invoice already, or not for a client)' : ($field === 'account' ? ' (paid back to an agent already)' : ' (on an invoice already)')) : '')
+            . ($cleared ? " - $cleared left on " . ($cleared === 1 ? 'its account (it' : 'their accounts (they') . ' cleared on a reconciled statement)' : '');
+        $warning = $warning || !$count || $cleared;
+    }
+
+    flashAlert(implode('<br>', $lines), $warning ? 'warning' : 'success');
 
     redirect();
 

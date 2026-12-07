@@ -42,19 +42,14 @@ function documentKeepVersion($row) {
     return mysqli_insert_id($mysqli);
 }
 
-if (isset($_POST['add_document'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_support', 2);
-
-    require_once 'document_model.php';
-    $client_id = intval($_POST['client_id']);
-
-    enforceClientAccess();
-
-    // Only the client's own folder, contact, asset, license, location and vendor
-    $folder = folderOwnedId($folder, $client_id);
+/*
+ * A new document's links to the contact, asset, license, location, vendor or service
+ * New Document was opened from - only the client's own. Whether it was opened from one.
+ */
+function documentAddLinks($document_id, $client_id) {
+    global $mysqli, $session_name;
+    $document_id = intval($document_id);
+    $client_id = intval($client_id);
     $contact_id = assetClientOwnedId('contact', $_POST['contact'] ?? 0, $client_id);
     $asset = linkRecord('asset', $_POST['asset'] ?? 0);
     $asset_id = $asset && intval($asset['client_id']) === $client_id ? intval($asset['id']) : 0;
@@ -64,23 +59,6 @@ if (isset($_POST['add_document'])) {
     $vendor_id = assetClientOwnedId('vendor', $_POST['vendor'] ?? 0, $client_id);
     $service = linkRecord('service', $_POST['service'] ?? 0);
     $service_id = $service && intval($service['client_id']) === $client_id && !$service['archived_at'] ? intval($service['id']) : 0;
-    $client_visible = intval($_POST['client_visible'] ?? 0) ? 1 : 0;
-
-    if ($name === '') {
-        flashAlert('A document needs a name.', 'error');
-        redirect();
-    }
-
-    mysqli_query($mysqli, "INSERT INTO documents SET document_name = '$name', document_description = '$description', document_content = '', document_content_raw = '$content_raw',
-        document_client_visible = $client_visible, document_folder_id = $folder, document_created_by = $session_user_id, document_client_id = $client_id");
-
-    $document_id = mysqli_insert_id($mysqli);
-
-    // Pasted images become files under uploads/documents/<id>/, so it needs its id first - written in Markdown, the HTML is made from it
-    [$processed_html, $markdown] = documentPostedContent($document_id);
-    $processed_content = mysqli_real_escape_string($mysqli, $processed_html);
-    mysqli_query($mysqli, "UPDATE documents SET document_content = '$processed_content', document_content_raw = '" . escapeSql(documentContentRaw($_POST['name'] ?? '', $processed_html)) . "'
-        " . documentMarkdownSet($markdown) . " WHERE document_id = $document_id");
 
     if ($contact_id) {
         mysqli_query($mysqli, "INSERT IGNORE INTO contact_documents SET contact_id = $contact_id, document_id = $document_id");
@@ -99,8 +77,44 @@ if (isset($_POST['add_document'])) {
     }
     if ($service_id) {
         mysqli_query($mysqli, "INSERT IGNORE INTO service_documents SET service_id = $service_id, document_id = $document_id");
-        logAudit("Service", "Link", "$session_name linked new document $name to service " . escapeSql($service['name']), $client_id, $service_id);
+        logAudit("Service", "Link", "$session_name linked new document " . escapeSql((string) getFieldById('documents', $document_id, 'document_name')) . " to service " . escapeSql($service['name']), $client_id, $service_id);
     }
+    return $contact_id || $asset_id || $software_id || $location_id || $vendor_id || $service_id;
+}
+
+// New Document started from a template is made from the template (add_document_from_template below)
+if (isset($_POST['add_document']) && !intval($_POST['document_template_id'] ?? 0)) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_support', 2);
+
+    require_once 'document_model.php';
+    $client_id = intval($_POST['client_id']);
+
+    enforceClientAccess();
+
+    // Only the client's own folder - and contact, asset, license, location and vendor (documentAddLinks())
+    $folder = folderOwnedId($folder, $client_id);
+    $client_visible = intval($_POST['client_visible'] ?? 0) ? 1 : 0;
+
+    if ($name === '') {
+        flashAlert('A document needs a name.', 'error');
+        redirect();
+    }
+
+    mysqli_query($mysqli, "INSERT INTO documents SET document_name = '$name', document_description = '$description', document_content = '', document_content_raw = '$content_raw',
+        document_client_visible = $client_visible, document_folder_id = $folder, document_created_by = $session_user_id, document_client_id = $client_id");
+
+    $document_id = mysqli_insert_id($mysqli);
+
+    // Pasted images become files under uploads/documents/<id>/, so it needs its id first - written in Markdown, the HTML is made from it
+    [$processed_html, $markdown] = documentPostedContent($document_id);
+    $processed_content = mysqli_real_escape_string($mysqli, $processed_html);
+    mysqli_query($mysqli, "UPDATE documents SET document_content = '$processed_content', document_content_raw = '" . escapeSql(documentContentRaw($_POST['name'] ?? '', $processed_html)) . "'
+        " . documentMarkdownSet($markdown) . " WHERE document_id = $document_id");
+
+    $linked = documentAddLinks($document_id, $client_id);
 
     tagSetForRecord('document', $document_id, (array) ($_POST['tags'] ?? []));
 
@@ -117,11 +131,12 @@ if (isset($_POST['add_document'])) {
     flashAlert("Document <strong>" . trim($_POST['name']) . "</strong> created");
 
     // From an asset, a contact, a license, a location, a vendor or a service, back to it; otherwise to the new document
-    redirect(!$from_ticket && ($contact_id || $asset_id || $software_id || $location_id || $vendor_id || $service_id) ? null : "document.php?client_id=$client_id&document_id=$document_id");
+    redirect(!$from_ticket && $linked ? null : "document.php?client_id=$client_id&document_id=$document_id");
 
 }
 
-if (isset($_POST['add_document_from_template'])) {
+// New Document started from a template - and the window an older link may still open
+if (isset($_POST['add_document_from_template']) || isset($_POST['add_document'])) {
 
     validateCSRFToken();
 
@@ -156,11 +171,21 @@ if (isset($_POST['add_document_from_template'])) {
         intval($_POST['location_id'] ?? 0), intval($_POST['contact_id'] ?? 0), $answers);
     $document_name = (string) getFieldById('documents', $document_id, 'document_name');
 
+    // What New Document also asks - shown in the portal, its tags, and what it was opened from
+    if (isset($_POST['client_visible'])) {
+        mysqli_query($mysqli, "UPDATE documents SET document_client_visible = " . (intval($_POST['client_visible']) ? 1 : 0) . " WHERE document_id = $document_id");
+    }
+    if (isset($_POST['tags'])) {
+        tagSetForRecord('document', $document_id, (array) $_POST['tags']);
+    }
+    $linked = documentAddLinks($document_id, $client_id);
+
     logAudit("Document", "Create", "$session_name created document " . escapeSql($document_name) . " from template " . escapeSql($template['document_template_name']), $client_id, $document_id);
 
     flashAlert("Document <strong>" . escapeHtml($document_name) . "</strong> created from template <strong>" . escapeHtml($template['document_template_name']) . "</strong>");
 
-    redirect("/agent/document.php?client_id=$client_id&document_id=$document_id");
+    // From an asset, a contact, a license, a location, a vendor or a service, back to it; otherwise to the new document
+    redirect($linked ? null : "/agent/document.php?client_id=$client_id&document_id=$document_id");
 }
 
 if (isset($_POST['edit_document'])) {
@@ -210,31 +235,6 @@ if (isset($_POST['edit_document'])) {
     flashAlert("Document <strong>" . trim($_POST['name']) . "</strong> saved - the previous version is kept");
 
     redirect("document.php?client_id=$client_id&document_id=$document_id");
-
-}
-
-if (isset($_POST['move_document'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_support', 2);
-
-    $row = documentForHandler($_POST['document_id']);
-    $document_id = intval($row['document_id']);
-
-    // Only into one of this client's folders
-    $folder_id = folderOwnedId($_POST['folder'] ?? 0, $client_id);
-    $folder_name = folderDisplayName($folder_id);
-
-    $undo = undoSnapshot('documents', 'document_id', [$document_id], ['document_folder_id'], 'document_client_id'); // for Undo on the message
-    mysqli_query($mysqli, "UPDATE documents SET document_folder_id = $folder_id, document_updated_at = document_updated_at WHERE document_id = $document_id");
-
-    logAudit("Document", "Move", "$session_name moved document " . escapeSql($row['document_name']) . " to folder " . escapeSql($folder_name), $client_id, $document_id);
-
-    flashAlert("Document <strong>{$row['document_name']}</strong> moved to <strong>$folder_name</strong>");
-    undoOfferChanges($undo, "<strong>" . escapeHtml($row['document_name']) . "</strong> moved back", 'module_support');
-
-    redirect();
 
 }
 
@@ -413,22 +413,25 @@ if (isset($_GET['toggle_document_favorite'])) {
 
 }
 
-if (isset($_POST['toggle_document_visibility'])) {
+// Show in the portal or hide from it - straight from the document's menu, as Favorite is
+if (isset($_GET['toggle_document_visibility'])) {
 
     validateCSRFToken();
 
     enforceUserPermission('module_support', 2);
 
-    $row = documentForHandler($_POST['document_id']);
+    $row = documentForHandler($_GET['toggle_document_visibility']);
     $document_id = intval($row['document_id']);
-    $document_visible = intval($_POST['document_visible'] ?? 0) ? 1 : 0;
+    $document_visible = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT document_client_visible FROM documents WHERE document_id = $document_id"))[0]) ? 0 : 1;
     $wording = $document_visible ? 'visible' : 'hidden';
 
+    $undo = undoSnapshot('documents', 'document_id', [$document_id], ['document_client_visible'], 'document_client_id'); // for Undo on the message
     mysqli_query($mysqli, "UPDATE documents SET document_client_visible = $document_visible, document_updated_at = document_updated_at WHERE document_id = $document_id");
 
     logAudit("Document", "Edit", "$session_name made document " . escapeSql($row['document_name']) . " $wording in the client portal", $client_id, $document_id);
 
-    flashAlert("Document <strong>{$row['document_name']}</strong> is now <strong>$wording</strong> in the client portal");
+    flashAlert("<strong>" . escapeHtml($row['document_name']) . "</strong> is " . ($document_visible ? "in the client portal now - their technical contacts can read it" : "no longer in the client portal"));
+    undoOfferChanges($undo, "<strong>" . escapeHtml($row['document_name']) . "</strong> put back as it was in the portal", 'module_support', 2, '');
 
     redirect();
 

@@ -64,11 +64,25 @@ itflowReady(function () {
         return;
     }
 
+    // Internal (0, functions/ticket_internal.php) has no contacts - the field goes, and a line says what it means
+    function showInternal(clientId) {
+        const internal = String(clientId) === '0';
+        const form = clientSelect.closest('form') || document;
+        form.querySelectorAll('[data-client-only]').forEach(function (el) { el.hidden = internal; });
+        form.querySelectorAll('[data-internal-only]').forEach(function (el) { el.hidden = !internal; });
+    }
+
     // Load contacts for the currently selected client when modal opens
-    loadContacts(clientSelect.value);
+    showInternal(clientSelect.value);
+    if (String(clientSelect.value) !== '0') {
+        loadContacts(clientSelect.value);
+    }
 
     // Load contacts when client changes
     clientSelect.addEventListener('change', function () {
-        loadContacts(this.value);
+        showInternal(this.value);
+        if (String(this.value) !== '0') {
+            loadContacts(this.value);
+        }
     });
 });

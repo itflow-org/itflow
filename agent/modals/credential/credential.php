@@ -52,7 +52,7 @@ ob_start();
         <div class="min-w-0">
             <h5 class="modal-title d-flex flex-wrap align-items-center column-gap-2 row-gap-1">
                 <span class="fw-semibold text-break"><?= $credential_name ?></span>
-                <?php if (intval($credential['credential_favorite'])) { ?><i class="fas fa-star text-warning small" title="Starred"></i><?php } ?>
+                <?php if (intval($credential['credential_favorite'])) { ?><i class="fas fa-star text-warning small" title="Favorite"></i><?php } ?>
                 <?php if ($credential_archived) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6">Archived</span><?php } ?>
             </h5>
             <div class="small text-body-secondary d-flex flex-wrap column-gap-3 mt-1">
@@ -228,7 +228,6 @@ ob_start();
         <button type="button" class="btn btn-outline-secondary ajax-modal me-auto" data-modal-url="modals/share/share_add.php?type=Credential&amp;id=<?= $credential_id ?>"><i class="fas fa-share-alt me-2"></i>Share</button>
     <?php } ?>
     <?php if ($can_edit) { ?>
-        <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/credential/credential_rotate.php?id=<?= $credential_id ?>"><i class="fas fa-sync-alt me-2"></i>Change Password</button>
         <button type="button" class="btn btn-primary fw-bold ajax-modal" data-modal-size="lg" data-modal-url="modals/credential/credential_edit.php?id=<?= $credential_id ?>"><i class="fas fa-edit me-2"></i>Edit</button>
     <?php } ?>
     <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button>

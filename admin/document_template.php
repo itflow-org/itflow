@@ -224,7 +224,7 @@ $required_url = "modals/document_template/document_template_required.php?id=$doc
                         <?php } ?>
                     </div>
                 <?php } else { ?>
-                    <div class="small text-secondary">No documents made from it yet - counting started with this version of ITFlow. Agents start one from <strong>Document from Template</strong> in a client's Files.</div>
+                    <div class="small text-secondary">No documents made from it yet - counting started with this version of ITFlow. Agents start one from <strong>New Document</strong> in a client's Files - its template picker.</div>
                 <?php } ?>
             </div>
         </div>

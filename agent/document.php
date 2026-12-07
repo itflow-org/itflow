@@ -178,12 +178,12 @@ $page_title = $row['document_name'];
                     <div class="dropdown-menu dropdown-menu-end">
                         <?php if (!$document_archived) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_rename.php?id=<?= $document_id ?>"><i class="fas fa-fw fa-pen me-2"></i>Rename</a>
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_move.php?id=<?= $document_id ?>"><i class="fas fa-fw fa-folder-open me-2"></i>Move</a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/file/file_move.php?document_ids[]=<?= $document_id ?>"><i class="fas fa-fw fa-folder-open me-2"></i>Move</a>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_copy.php?id=<?= $document_id ?>" title="For this client or another"><i class="far fa-fw fa-copy me-2"></i>Copy</a>
                             <?= linkPickerButton('document', $document_id, '', 'Link', 'dropdown-item', 'fas fa-fw fa-link me-2') ?>
                             <a class="dropdown-item" href="post.php?toggle_document_favorite=<?= $document_id ?>&csrf_token=<?= $csrf ?>" title="Favorites show on the client's overview"><i class="<?= intval($row['document_favorite']) ? 'far' : 'fas' ?> fa-fw fa-star me-2"></i><?= intval($row['document_favorite']) ? 'Unfavorite' : 'Favorite' ?></a>
                             <?php if ($config_client_portal_enable) { ?>
-                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_edit_visibility.php?document_id=<?= $document_id ?>"><i class="fas fa-fw fa-eye<?= $document_visible ? '-slash' : '' ?> me-2"></i><?= $document_visible ? 'Hide from' : 'Show in' ?> client portal</a>
+                                <a class="dropdown-item" href="post.php?toggle_document_visibility=<?= $document_id ?>&csrf_token=<?= $csrf ?>" title="Only the client's technical contacts see documents there, and only to read"><i class="fas fa-fw fa-eye<?= $document_visible ? '-slash' : '' ?> me-2"></i><?= $document_visible ? 'Hide from' : 'Show in' ?> client portal</a>
                             <?php } ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_template_link.php?id=<?= $document_id ?>" title="The template it counts as made from"><i class="fas fa-fw fa-puzzle-piece me-2"></i>Template</a>
                             <?php if (kbCan(2)) { ?>

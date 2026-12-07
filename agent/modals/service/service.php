@@ -48,7 +48,7 @@ ob_start();
         <div class="min-w-0">
             <h5 class="modal-title d-flex flex-wrap align-items-center column-gap-2 row-gap-1">
                 <span class="fw-semibold text-break"><?= escapeHtml($service['service_name']) ?></span>
-                <?php if (intval($service['service_favorite'])) { ?><i class="fas fa-star text-warning small" title="Starred"></i><?php } ?>
+                <?php if (intval($service['service_favorite'])) { ?><i class="fas fa-star text-warning small" title="Favorite"></i><?php } ?>
                 <?php if ($service_archived) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6">Archived</span><?php } ?>
             </h5>
             <div class="small text-body-secondary d-flex flex-wrap column-gap-3 mt-1">

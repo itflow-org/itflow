@@ -7,7 +7,8 @@
  *
  * Tabs like the other add / edit modals: Details (who and how to reach them),
  * Roles (primary, important, billing, technical, and texts once texting is set
- * up), Access (PIN and the client portal) and Notes (photo, notes, tags).
+ * up), Access (PIN and the client portal) and Notes (photo, notes, tags - on
+ * an existing contact Photo & Tags, its notes being the Quick notes on its page).
  *
  * Should not be accessed directly.
  */
@@ -55,7 +56,7 @@ $contact_roles = [
         <a class="nav-link" data-bs-toggle="pill" href="#contactFormAccess"><i class="fas fa-fw fa-lock me-2 d-none d-sm-inline"></i>Access</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#contactFormNotes"><i class="fas fa-fw fa-sticky-note me-2 d-none d-sm-inline"></i>Notes</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#contactFormNotes"><i class="fas fa-fw fa-<?= $contact_form_mode === 'edit' ? 'tags' : 'sticky-note' ?> me-2 d-none d-sm-inline"></i><?= $contact_form_mode === 'edit' ? 'Photo & Tags' : 'Notes' ?></a>
     </li>
 </ul>
 
@@ -259,13 +260,15 @@ $contact_roles = [
     </div>
 </div>
 
-<!-- Photo, notes and tags -->
+<!-- Photo, notes and tags - an existing contact's notes are the Quick notes on their page, which save as you click away -->
 <div class="tab-pane fade" id="contactFormNotes">
     <div class="row g-3">
+        <?php if ($contact_form_mode !== 'edit') { ?>
         <div class="col-12">
             <label class="form-label">Notes</label>
             <textarea class="form-control" rows="6" name="notes" placeholder="Personal tidbits, how they like to be contacted, anything worth knowing"><?= $contact_notes ?></textarea>
         </div>
+        <?php } ?>
         <div class="col-12">
             <label class="form-label">Tags</label>
             <div class="input-group">

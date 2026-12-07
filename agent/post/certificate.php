@@ -174,7 +174,7 @@ if (isset($_GET['favorite_certificate']) || isset($_GET['unfavorite_certificate'
 
     mysqli_query($mysqli, "UPDATE certificates SET certificate_favorite = $favorite WHERE certificate_id = $certificate_id");
 
-    logAudit("Certificate", "Edit", "$session_name " . ($favorite ? 'starred' : 'unstarred') . " certificate " . escapeSql($row['certificate_name']), $client_id, $certificate_id);
+    logAudit("Certificate", "Edit", "$session_name " . ($favorite ? 'favorited' : 'unfavorited') . " certificate " . escapeSql($row['certificate_name']), $client_id, $certificate_id);
 
     redirect();
 
@@ -242,11 +242,11 @@ if (isset($_POST['bulk_favorite_certificates']) || isset($_POST['bulk_unfavorite
     $count = 0;
     foreach (certificatesForBulk(2) as $certificate_id => $row) {
         mysqli_query($mysqli, "UPDATE certificates SET certificate_favorite = $favorite WHERE certificate_id = $certificate_id");
-        logAudit("Certificate", "Edit", "$session_name " . ($favorite ? 'starred' : 'unstarred') . " certificate " . escapeSql($row['certificate_name']), intval($row['certificate_client_id']), $certificate_id);
+        logAudit("Certificate", "Edit", "$session_name " . ($favorite ? 'favorited' : 'unfavorited') . " certificate " . escapeSql($row['certificate_name']), intval($row['certificate_client_id']), $certificate_id);
         $count++;
     }
 
-    flashAlert(($favorite ? 'Starred' : 'Unstarred') . " <strong>$count</strong> certificate" . ($count === 1 ? '' : 's'));
+    flashAlert(($favorite ? 'Favorited' : 'Unfavorited') . " <strong>$count</strong> certificate" . ($count === 1 ? '' : 's'));
 
     redirect();
 

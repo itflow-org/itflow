@@ -68,9 +68,6 @@
         $client_nav_docs = $config_module_enable_itdoc == 1 && lookupUserPermission("module_support") >= 1; // as the menu below shows them
         foreach (array_filter([
             'Calendar' => moduleOn('calendar') ? [$num_calendar_events + intval($num_calendar_bookings ?? 0), ['calendar.php']] : null,
-            'Racks' => $client_nav_docs ? [$num_racks, ['racks.php', 'rack.php']] : null,
-            'Certificates' => $client_nav_docs ? [$num_certificates, ['certificates.php']] : null,
-            'Shared Links' => $client_nav_docs ? [$num_shares ?? 0, ['shares.php']] : null,
             'Services' => $client_nav_docs ? [$num_services, ['services.php']] : null,
             'Trips' => moduleOn('trips') ? [$num_trips, ['trips.php']] : null,
         ]) as $client_nav_label => [$client_nav_count, $client_nav_pages]) {
@@ -92,7 +89,8 @@
             <ul class="nav nav-pills sidebar-menu flex-column" data-lte-toggle="treeview" role="menu" data-accordion="false">
 
                 <li class="nav-item">
-                    <a href="/agent/client_overview.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "client_overview.php") { echo "active"; } ?>">
+                    <?php // The Audit Log opens from Overview's Recent activity, Shared Links from its Shared links ?>
+                    <a href="/agent/client_overview.php?client_id=<?= $client_id ?>" class="nav-link <?= in_array(basename($_SERVER["PHP_SELF"]), ['client_overview.php', 'audit_log.php', 'shares.php'], true) ? 'active' : '' ?>">
                         <i class="nav-icon fas fa-tachometer-alt"></i>
                         <p>Overview</p>
                     </a>
@@ -152,38 +150,18 @@
                     </li>
                 <?php } ?>
 
-                <li class="nav-item">
-                    <a href="/agent/audit_log.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "audit_log.php") { echo "active"; } ?>">
-                        <i class="nav-icon fas fa-history"></i>
-                        <p>Audit Log</p>
-                    </a>
-                </li>
-
                 <?php if ($config_module_enable_ticketing == 1 && lookupUserPermission("module_support") >= 1) { ?>
                     <li class="nav-header mt-3">SUPPORT</li>
 
                     <li class="nav-item">
-                        <a href="/agent/tickets.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "tickets.php" || basename($_SERVER["PHP_SELF"]) == "ticket.php") { echo "active"; } ?>">
+                        <?php // Recurring Tickets is a tab of Tickets (agentNavGroups()) ?>
+                        <a href="/agent/tickets.php?client_id=<?= $client_id ?>" class="nav-link <?= agentNavGroupActive('tickets') ? 'active' : '' ?>">
                             <i class="nav-icon fas fa-life-ring"></i>
                             <p>
                                 Tickets
                                 <?php
                                 if ($num_active_tickets > 0) { ?>
                                     <span class="right badge rounded-pill <?= $num_active_tickets > 0 ? 'text-bg-danger' : 'text-light' ?>"><?= $num_active_tickets ?></span>
-                                <?php } ?>
-
-                            </p>
-                        </a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a href="/agent/recurring_tickets.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "recurring_tickets.php") { echo "active"; } ?>">
-                            <i class="nav-icon fas fa-redo-alt"></i>
-                            <p>
-                                Recurring Tickets
-                                <?php
-                                if ($num_recurring_tickets) { ?>
-                                    <span class="right badge rounded-pill text-light"><?= number_format(intval($num_recurring_tickets)) ?></span>
                                 <?php } ?>
 
                             </p>
@@ -225,7 +203,8 @@
 
                     <?php if (lookupUserPermission("module_support") >= 1) { ?>
                         <li class="nav-item">
-                            <a href="/agent/assets.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "assets.php" || basename($_SERVER["PHP_SELF"]) == "asset.php") { echo "active"; } ?>">
+                            <?php // Racks is a tab of Assets (agentNavGroups()) ?>
+                            <a href="/agent/assets.php?client_id=<?= $client_id ?>" class="nav-link <?= agentNavGroupActive('assets') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-desktop"></i>
                                 <p>
                                     Assets
@@ -250,19 +229,6 @@
                             </a>
                         </li>
 
-                        <li class="nav-item"<?= $client_nav_quiet_attr('Racks') ?>>
-                            <a href="/agent/racks.php?client_id=<?= $client_id ?>" class="nav-link <?php if (in_array(basename($_SERVER["PHP_SELF"]), ["racks.php", "rack.php"])) { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-server"></i>
-                                <p>
-                                    Racks
-                                    <?php
-                                    if ($num_racks > 0) { ?>
-                                        <span class="right badge rounded-pill text-light"><?= number_format(intval($num_racks)) ?></span>
-                                    <?php } ?>
-                                </p>
-                            </a>
-                        </li>
-
                         <li class="nav-header mt-3">WEB & SECURITY</li>
 
                         <?php if (lookupUserPermission("module_credential") >= 1) { ?>
@@ -280,39 +246,16 @@
                             </li>
                         <?php } ?>
 
-                        <li class="nav-item"<?= $client_nav_quiet_attr('Certificates') ?>>
-                            <a href="/agent/certificates.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "certificates.php") { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-lock"></i>
-                                <p>
-                                    Certificates
-                                    <?php
-                                    if ($num_certificates > 0) { ?>
-                                        <span class="right badge rounded-pill <?= $num_certificates_expired > 0 ? 'text-bg-danger' : ($num_certificates_expiring > 0 ? 'text-bg-warning' : 'text-light') ?>"><?= $num_certificates ?></span>
-                                    <?php } ?>
-                                </p>
-                            </a>
-                        </li>
-
                         <li class="nav-item">
-                            <a href="/agent/domains.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "domains.php") { echo "active"; } ?>">
+                            <?php // Certificates is a tab of Domains (agentNavGroups()) ?>
+                            <a href="/agent/domains.php?client_id=<?= $client_id ?>" class="nav-link <?= agentNavGroupActive('domains') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-globe"></i>
                                 <p>
                                     Domains
                                     <?php
-                                    if ($num_domains > 0) { ?>
-                                        <span class="right badge rounded-pill <?= $num_domains_urgent > 0 ? 'text-bg-danger' : ($num_domains_expiring_warning > 0 ? 'text-bg-warning' : 'text-light') ?>"><?= $num_domains ?></span>
-                                    <?php } ?>
-                                </p>
-                            </a>
-                        </li>
-
-                        <li class="nav-item"<?= $client_nav_quiet_attr('Shared Links') ?>>
-                            <a href="/agent/shares.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "shares.php") { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-share-alt"></i>
-                                <p>
-                                    Shared Links
-                                    <?php if (!empty($num_shares)) { ?>
-                                        <span class="right badge rounded-pill <?= !empty($num_shares_received) ? 'text-bg-warning' : 'text-light' ?>" <?= !empty($num_shares_received) ? 'title="A login was sent back - save it"' : '' ?>><?= $num_shares ?></span>
+                                    // Its domains and certificates, coloured by whichever runs out soonest
+                                    if ($num_domains + $num_certificates > 0) { ?>
+                                        <span class="right badge rounded-pill <?= $num_domains_urgent + $num_certificates_expired > 0 ? 'text-bg-danger' : ($num_domains_expiring_warning + $num_certificates_expiring > 0 ? 'text-bg-warning' : 'text-light') ?>"><?= $num_domains + $num_certificates ?></span>
                                     <?php } ?>
                                 </p>
                             </a>
@@ -384,40 +327,14 @@
                         </li>
 
                         <li class="nav-item">
-                            <a href="/agent/invoices.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "invoices.php" || basename($_SERVER["PHP_SELF"]) == "invoice.php") { echo "active"; } ?>">
+                            <?php // Recurring Invoices, Unbilled Time and Income are tabs of Invoices (agentNavGroups()) ?>
+                            <a href="/agent/invoices.php?client_id=<?= $client_id ?>" class="nav-link <?= agentNavGroupActive('invoices') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-file-invoice-dollar"></i>
                                 <p>
                                     Invoices
                                     <?php
                                     if ($num_invoices > 0) { ?>
                                         <span class="right badge rounded-pill <?= $num_invoices_open > 0 ? 'text-bg-danger' : 'text-light' ?>"><?= $num_invoices ?></span>
-                                    <?php } ?>
-                                </p>
-                            </a>
-                        </li>
-
-                        <?php if ($config_module_enable_ticketing == 1 || lookupUserPermission('module_financial') >= 1) { ?>
-                            <li class="nav-item">
-                                <a href="/agent/unbilled_time.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "unbilled_time.php") { echo "active"; } ?>">
-                                    <i class="nav-icon fas fa-user-clock"></i>
-                                    <p>
-                                        Unbilled Time
-                                        <?php if ($num_unbilled_tickets || !empty($num_unbilled_expenses) || !empty($num_unbilled_trips)) { ?>
-                                            <span class="right badge rounded-pill text-light"><?= $num_unbilled_tickets + intval($num_unbilled_expenses ?? 0) + intval($num_unbilled_trips ?? 0) ?></span>
-                                        <?php } ?>
-                                    </p>
-                                </a>
-                            </li>
-                        <?php } ?>
-
-                        <li class="nav-item">
-                            <a href="/agent/recurring_invoices.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "recurring_invoices.php" || basename($_SERVER["PHP_SELF"]) == "recurring_invoice.php") { echo "active"; } ?>">
-                                <i class="nav-icon fas fa-redo-alt"></i>
-                                <p>
-                                    Recurring Invoices
-                                    <?php
-                                    if ($num_recurring_invoices) { ?>
-                                        <span class="right badge rounded-pill text-light"><?= number_format(intval($num_recurring_invoices)) ?></span>
                                     <?php } ?>
                                 </p>
                             </a>
@@ -437,7 +354,8 @@
 
                     <?php } ?>
 
-                    <?php if (lookupUserPermission("module_financial") >= 1) { ?>
+                    <?php // Income is a tab of Invoices - an entry of its own for those who see income but not invoices
+                    if (lookupUserPermission("module_financial") >= 1 && lookupUserPermission("module_sales") < 1) { ?>
                         <li class="nav-item">
                             <a href="/agent/income.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "income.php") { echo "active"; } ?>">
                                 <i class="nav-icon fas fa-hand-holding-usd"></i>

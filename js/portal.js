@@ -3,7 +3,6 @@
  * one file, because the portal's Content-Security-Policy (default-src 'self')
  * turns inline scripts off:
  *
- *  - Dark mode, the contact's own choice, kept in a cookie the header reads
  *  - The editor on any .tinymce textarea, in the light or dark skin - and a
  *    document's (.tinymce-document), with headings and the rest on its toolbar
  *  - Attachment drop zones: drop files on [data-portal-drop] and they go into
@@ -14,24 +13,11 @@
  *  - Tables a page left unwrapped scroll sideways on a phone instead of the page
  *  - New ticket: the Help articles that might answer the subject, as it is typed
  *
+ * Light or dark is js/portal_theme.js, in the head so the first paint has it.
  * Taking a card through Stripe is js/portal_stripe.js, on those pages only.
  */
 (function () {
     'use strict';
-
-    // ---------- Dark mode ----------
-    document.addEventListener('click', function (e) {
-        var toggle = e.target.closest('[data-portal-theme-toggle]');
-        if (!toggle) {
-            return;
-        }
-        e.preventDefault();
-        var dark = document.documentElement.getAttribute('data-bs-theme') !== 'dark';
-        document.cookie = 'itflow_portal_theme=' + (dark ? 'dark' : 'light') + '; path=/; max-age=31536000; SameSite=Lax';
-        // The editor draws its own chrome and content, so a reload is what
-        // brings it round with the page
-        window.location.reload();
-    });
 
     // ---------- The editor ----------
     function editorSkin() {

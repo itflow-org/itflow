@@ -2,7 +2,7 @@
 
 /*
  * Edit a certificate - the host it is served on, its name, what it is for,
- * the star, the domain it belongs to, the certificate itself (or its issuer
+ * the favorite switch, the domain it belongs to, the certificate itself (or its issuer
  * and expiry by hand) and notes. Saving doesn't check the host again unless
  * it changed; Check now does that. Its history is in the quick look.
  */

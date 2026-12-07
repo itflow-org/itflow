@@ -7,8 +7,11 @@
  * published, unarchived articles set to Anyone (kbPublicSql()).
  *
  * Laid out like the client portal, with your logo, so it looks like yours,
- * and an article as on the agent's document page, with the Contents of a long
- * one beside it (documentReadHtml()). An article's own tables and colours are inline styles, already through
+ * light or dark as the visitor's device is set until they pick one (the same
+ * choice as in the portal - portalThemePicked(), js/portal_theme.js), the
+ * categories down the left (kbCategoryNavHtml()), and an article as on the
+ * agent's document page, with the Contents of a long one beside it
+ * (documentReadHtml()). An article's own tables and colours are inline styles, already through
  * HTMLPurifier (documentHtmlPurify()), so styles are let in; scripts are not.
  *
  * Each visit counts as a read (kbCountView()), "Was this helpful?" goes under
@@ -31,7 +34,7 @@ header('Referrer-Policy: strict-origin-when-cross-origin');
 $company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name, company_logo FROM companies WHERE company_id = 1")) ?: ['company_name' => '', 'company_logo' => ''];
 $company_name = (string) $company['company_name'];
 $company_logo = (string) $company['company_logo'];
-$dark = ($_COOKIE['itflow_portal_theme'] ?? '') === 'dark';
+$theme = portalThemePicked();
 
 $open = kbPublicOn();
 $visible = kbPublicSql();
@@ -143,12 +146,13 @@ $title = $article ? $article['kb_article_title'] . ' | ' : '';
 
 ?>
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="<?= $dark ? 'dark' : 'light' ?>" data-lte-color-mode="off" data-lte-print="plain">
+<html lang="en" data-bs-theme="<?= $theme ?? 'light' ?>" data-lte-color-mode="off" data-lte-print="plain">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <meta name="color-scheme" content="<?= $dark ? 'dark' : 'light' ?>">
+    <meta name="color-scheme" content="<?= $theme ?? 'light dark' ?>">
+    <script src="<?= staticFileUrl('/js/portal_theme.js') ?>"></script>
     <title><?= escapeHtml($title . $company_name) ?> | Help Center</title>
     <?php if (file_exists($_SERVER['DOCUMENT_ROOT'] . '/uploads/favicon.ico')) { ?>
         <link rel="icon" href="/uploads/favicon.ico">
@@ -170,10 +174,16 @@ $title = $article ? $article['kb_article_title'] . ' | ' : '';
                 <span class="itflow-portal-brand-name"><?= escapeHtml($company_name) ?></span>
             <?php } ?>
         </a>
-        <span class="text-body-secondary fw-semibold border-start ps-3">Help Center</span>
-        <?php if (intval($config_client_portal_enable) === 1) { ?>
-            <a class="btn btn-sm btn-outline-secondary ms-auto" href="/login.php"><i class="fas fa-sign-in-alt me-2"></i>Sign in</a>
-        <?php } ?>
+        <span class="text-body-secondary fw-semibold border-start ps-3 text-nowrap d-none d-sm-inline">Help Center</span>
+        <div class="ms-auto d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary itflow-kb-theme" data-portal-theme-toggle>
+                <span class="itflow-theme-light-only"><i class="fas fa-fw fa-moon" aria-hidden="true"></i><span class="visually-hidden">Dark mode</span></span>
+                <span class="itflow-theme-dark-only"><i class="fas fa-fw fa-sun" aria-hidden="true"></i><span class="visually-hidden">Light mode</span></span>
+            </button>
+            <?php if (intval($config_client_portal_enable) === 1) { ?>
+                <a class="btn btn-sm btn-outline-secondary text-nowrap" href="/login.php" aria-label="Sign in"><i class="fas fa-sign-in-alt"></i><span class="d-none d-sm-inline ms-2">Sign in</span></a>
+            <?php } ?>
+        </div>
     </div>
 </header>
 
@@ -251,16 +261,13 @@ $title = $article ? $article['kb_article_title'] . ' | ' : '';
         </form>
     </div>
 
-    <?php if (count($categories) > 1) { ?>
-        <nav class="itflow-portal-tabs" aria-label="Categories">
-            <a class="<?= $category === null ? 'active' : '' ?>" href="<?= escapeHtml(kbPublicListUrl(['category' => null, 'page' => null])) ?>"><i class="fas fa-list"></i>All <span class="badge rounded-pill"><?= $all_count ?></span></a>
-            <?php foreach ($categories as $id => $c) { ?>
-                <a class="<?= $category === $id ? 'active' : '' ?>" href="<?= escapeHtml(kbPublicListUrl(['category' => $id, 'page' => null])) ?>"><i class="fas fa-<?= $c['icon'] ?>"></i><?= escapeHtml($c['name']) ?> <span class="badge rounded-pill"><?= $c['count'] ?></span></a>
-            <?php } ?>
-        </nav>
+    <?php $side = count($categories) > 1; ?>
+    <div class="itflow-kb-layout<?= $side ? ' itflow-kb-layout-side' : '' ?>">
+    <?php if ($side) { ?>
+        <?= kbCategoryNavHtml($categories, $category, $all_count, 'kbPublicListUrl') ?>
     <?php } ?>
 
-    <section class="itflow-portal-panel">
+    <section class="itflow-portal-panel min-w-0">
         <?php if (!$total) { ?>
             <?= $q !== ''
                 ? emptyStateHtml(['thing' => 'articles', 'filtered' => true, 'match_text' => 'No article mentions &ldquo;' . escapeHtml($q) . '&rdquo;.', 'clear_url' => kbPublicListUrl(['q' => null, 'page' => null])])
@@ -299,6 +306,7 @@ $title = $article ? $article['kb_article_title'] . ' | ' : '';
             <?php } ?>
         <?php } ?>
     </section>
+    </div>
 
 <?php } ?>
 

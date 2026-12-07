@@ -43,8 +43,8 @@ $sql_contacts = mysqli_query(
 
 $contact_count = mysqli_num_rows($sql_contacts);
 
-// Which boxes open ticked. Read from the same helper Quick Send uses, so the
-// modal and the one-click path can never disagree about who "the defaults" are.
+// Which boxes open ticked - the same helper Bulk Action's Send by Email sends to,
+// so the window and the bulk send can never disagree about who "the defaults" are.
 $default_contact_ids = [];
 $sql_defaults = mysqli_query(
     $mysqli,

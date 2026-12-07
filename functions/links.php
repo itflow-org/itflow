@@ -368,7 +368,7 @@ function linkRowHtml($to, $row, $client_id) {
             $credential = ['credential_name' => $row['name'], 'credential_description' => $row['credential_description'] ?? '', 'credential_uri' => $row['credential_uri'] ?? '', 'credential_username' => $row['credential_username'] ?? ''];
             $lead = credentialTile($credential, 'sm');
             $link = "<a class=\"ajax-modal text-truncate\" href=\"#\" data-modal-url=\"modals/credential/credential.php?id=$id\">$name</a>"
-                . (intval($row['credential_favorite'] ?? 0) ? '<i class="fas fa-star text-warning small ms-1 align-self-center" title="Starred"></i>' : '');
+                . (intval($row['credential_favorite'] ?? 0) ? '<i class="fas fa-star text-warning small ms-1 align-self-center" title="Favorite"></i>' : '');
             $detail = $row['credential_description'] ?: $row['credential_uri'];
             // The login itself - username to copy, the password and 2FA code on asking
             $username = credentialUsername($credential);

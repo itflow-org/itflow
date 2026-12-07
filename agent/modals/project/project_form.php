@@ -47,7 +47,8 @@ $form_manager_id = intval($form['project_manager'] ?? 0);
 <?php if ($is_new) {
     // A template's tickets and tasks, counted, so picking one says what it brings
     $sql_templates = mysqli_query($mysqli, "SELECT project_templates.project_template_id, project_template_name, project_template_description,
-            COUNT(DISTINCT ptt.ticket_template_id) AS ticket_count, COUNT(task_template_id) AS task_count
+            COUNT(DISTINCT ptt.ticket_template_id) AS ticket_count, COUNT(task_template_id) AS task_count"
+            . (projectPhasesReady() ? ", (SELECT COUNT(*) FROM project_template_phases WHERE project_template_phase_template_id = project_templates.project_template_id) AS phase_count" : ', 0 AS phase_count') . "
         FROM project_templates
         LEFT JOIN project_template_ticket_templates ptt ON ptt.project_template_id = project_templates.project_template_id
         LEFT JOIN task_templates ON task_template_ticket_template_id = ptt.ticket_template_id
@@ -64,7 +65,7 @@ $form_manager_id = intval($form['project_manager'] ?? 0);
                     $ticket_count = intval($row['ticket_count']);
                     $task_count = intval($row['task_count']); ?>
                     <option value="<?= intval($row['project_template_id']) ?>" data-icon="fas fa-cubes"
-                        data-description="<?= escapeHtml(trim("$ticket_count ticket" . ($ticket_count === 1 ? '' : 's') . ($task_count ? ", $task_count task" . ($task_count === 1 ? '' : 's') : '') . ($row['project_template_description'] ? ' - ' . $row['project_template_description'] : ''))) ?>"><?= escapeHtml($row['project_template_name']) ?></option>
+                        data-description="<?= escapeHtml(trim((intval($row['phase_count']) ? intval($row['phase_count']) . ' phase' . (intval($row['phase_count']) === 1 ? '' : 's') . ', ' : '') . "$ticket_count ticket" . ($ticket_count === 1 ? '' : 's') . ($task_count ? ", $task_count task" . ($task_count === 1 ? '' : 's') : '') . ($row['project_template_description'] ? ' - ' . $row['project_template_description'] : ''))) ?>"><?= escapeHtml($row['project_template_name']) ?></option>
                 <?php } ?>
             </select>
             </div>

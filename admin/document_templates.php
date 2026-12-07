@@ -247,7 +247,7 @@ $csrf = $_SESSION['csrf_token'];
         'archived' => $show_archived,
         'views' => ['show'],
         'view' => $show === 'required' ? ['title' => 'No required templates', 'text' => 'Set one up from its page - <strong>Who should have one</strong> - to see which clients are missing a document from it.'] : null,
-        'text' => 'A document ready to start a client\'s from - a runbook, a build sheet, a plan. Agents start one from <strong>Document from Template</strong> in a client\'s Files. Maintenance > Starter Content has a set for an MSP.',
+        'text' => 'A document ready to start a client\'s from - a runbook, a build sheet, a plan. Agents start one from <strong>New Document</strong> in a client\'s Files - its template picker. Maintenance > Starter Content has a set for an MSP.',
         'actions' => [['label' => 'New Document Template', 'modal' => $add_url, 'size' => 'xl']],
     ];
     require_once "../includes/filter_footer.php";

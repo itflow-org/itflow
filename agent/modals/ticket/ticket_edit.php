@@ -2,8 +2,9 @@
 
 /*
  * Edit Ticket - tabs like New Ticket's: what it is (with who it is for), when
- * it is due with its tags and billing (Planning - ?tab=planning opens it, for
- * the Due pencil on the ticket), and what it is related to. A ticket with no
+ * it is due with its SLA plan, tags and billing (Planning - ?tab=planning opens
+ * it, for the Due and SLA pencils on the ticket), and what it is related to (Related -
+ * ?tab=related, for the vendor and project on the ticket's Linked card). A ticket with no
  * client is internal work, so it has no contact, asset or site - only our own
  * vendors and internal projects. Whatever it links to now stays on offer even
  * when that has since been archived or completed, so saving doesn't drop it.
@@ -33,11 +34,20 @@ $asset_id = intval($ticket['ticket_asset_id']);
 $location_id = intval($ticket['ticket_location_id']);
 $vendor_id = intval($ticket['ticket_vendor_id']);
 $project_id = intval($ticket['ticket_project_id']);
+$project_phases = $project_id ? projectPhases($project_id) : [];
+$phase_id = isset($project_phases[intval($ticket['ticket_project_phase_id'] ?? 0)]) ? intval($ticket['ticket_project_phase_id']) : 0;
 $ticket_assigned_to = intval($ticket['ticket_assigned_to']);
 $ticket_category = intval($ticket['ticket_category']);
 $ticket_billable = intval($ticket['ticket_billable']);
 $ticket_due_at = $ticket['ticket_due_at'] ? date('Y-m-d\TH:i', strtotime($ticket['ticket_due_at'])) : '';
-$edit_tab = ($_GET['tab'] ?? '') === 'planning' ? 'planning' : 'details';
+// The SLA plans to pick from - the live ones, and the one it has even if archived since; none when no plan is in use
+$ticket_sla_id = intval($ticket['ticket_sla_id']);
+$sla_plans = [];
+$sql_slas = mysqli_query($mysqli, "SELECT sla_id, sla_name FROM slas WHERE sla_archived_at IS NULL OR sla_id = $ticket_sla_id ORDER BY sla_name ASC");
+while ($sla_row = mysqli_fetch_assoc($sql_slas)) {
+    $sla_plans[intval($sla_row['sla_id'])] = $sla_row['sla_name'];
+}
+$edit_tab = in_array($_GET['tab'] ?? '', ['planning', 'related'], true) ? $_GET['tab'] : 'details';
 
 $other_asset_ids = ticketOtherAssetIds($ticket_id, $asset_id);
 
@@ -63,7 +73,7 @@ ob_start();
                 <a class="nav-link <?= $edit_tab === 'planning' ? 'active' : '' ?>" data-bs-toggle="pill" href="#pills-edit-planning"><i class="fas fa-fw fa-calendar-alt me-2"></i>Planning</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" data-bs-toggle="pill" href="#pills-edit-related"><i class="fas fa-fw fa-link me-2"></i>Related</a>
+                <a class="nav-link <?= $edit_tab === 'related' ? 'active' : '' ?>" data-bs-toggle="pill" href="#pills-edit-related"><i class="fas fa-fw fa-link me-2"></i>Related</a>
             </li>
         </ul>
 
@@ -96,8 +106,10 @@ ob_start();
                                 <label class="form-check-label" for="checkNotifyContact<?= $ticket_id ?>">Email the contact a link to this ticket</label>
                             </div>
                         <?php } ?>
+                    <?php } elseif (ticketIsInternal($ticket)) { ?>
+                        <div class="form-control-plaintext text-body-secondary" data-ticket-internal><i class="fas fa-building me-2"></i>Internal - our own work, no client</div>
                     <?php } else { ?>
-                        <div class="form-control-plaintext text-body-secondary"><i class="fas fa-building me-2"></i>Internal - no client</div>
+                        <div class="form-control-plaintext text-body-secondary" data-ticket-no-client><i class="fas fa-question-circle me-2"></i>No client yet - Pick a Client on the ticket gives it one</div>
                     <?php } ?>
                 </div>
 
@@ -178,13 +190,33 @@ ob_start();
                             </div>
                         </div>
                     </div>
+                    <?php if ($sla_plans) { ?>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">SLA plan</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-fw fa-stopwatch"></i></span>
+                                    <select class="form-select select2" name="sla_id">
+                                        <option value="0">- No SLA -</option>
+                                        <?php foreach ($sla_plans as $plan_id => $plan_name) { ?>
+                                            <option value="<?= $plan_id ?>" <?= $plan_id === $ticket_sla_id ? 'selected' : '' ?>><?= escapeHtml($plan_name) ?></option>
+                                        <?php } ?>
+                                    </select>
+                                </div>
+                                <div class="form-text">Changing it works the deadlines out again from when the ticket was opened.</div>
+                            </div>
+                        </div>
+                    <?php } ?>
                 </div>
 
                 <div class="mb-3">
                     <?= tagFormFieldHtml('ticket', tagIdsForRecord('ticket', $ticket_id), 'Onboarding, Hardware, Escalated') ?>
                 </div>
 
-                <?php if ($config_module_enable_accounting && lookupUserPermission("module_sales") >= 2) { ?>
+                <?php if (ticketIsInternal($ticket)) { ?>
+                    <!-- Internal - never billable (functions/ticket_internal.php) -->
+                    <input type="hidden" name="billable" value="0">
+                <?php } elseif ($config_module_enable_accounting && lookupUserPermission("module_sales") >= 2) { ?>
                     <div class="form-check form-switch">
                         <input type="checkbox" class="form-check-input" name="billable" <?= $ticket_billable ? 'checked' : '' ?> value="1" id="billableSwitch<?= $ticket_id ?>">
                         <label class="form-check-label" for="billableSwitch<?= $ticket_id ?>">Billable</label>
@@ -196,7 +228,7 @@ ob_start();
 
             </div>
 
-            <div class="tab-pane fade" id="pills-edit-related">
+            <div class="tab-pane fade <?= $edit_tab === 'related' ? 'show active' : '' ?>" id="pills-edit-related">
 
                 <?php if ($client_id) { ?>
 
@@ -260,20 +292,26 @@ ob_start();
                     <label class="form-label">Project</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-project-diagram"></i></span>
-                        <select class="form-select select2" name="project_id">
+                        <select class="form-select select2" name="project_id" id="editProjectSelect">
                             <option value="0">- None -</option>
-                            <?php
-                            $sql_projects = mysqli_query($mysqli, "SELECT project_id, project_prefix, project_number, project_name, project_client_id, project_completed_at, project_archived_at FROM projects
-                                WHERE project_client_id IN (0, $client_id) AND ((project_completed_at IS NULL AND project_archived_at IS NULL) OR project_id = $project_id)
-                                ORDER BY project_client_id DESC, project_name ASC");
-                            while ($row = mysqli_fetch_assoc($sql_projects)) {
-                                $project_id_select = intval($row['project_id']);
-                                $project_state = $row['project_archived_at'] ? ' (archived)' : ($row['project_completed_at'] ? ' (completed)' : ''); ?>
-                                <option <?= $project_id === $project_id_select ? 'selected' : '' ?> value="<?= $project_id_select ?>" data-icon="fas fa-project-diagram" data-description="<?= escapeHtml($row['project_prefix'] . intval($row['project_number']) . (intval($row['project_client_id']) ? '' : ' - internal')) ?>"><?= escapeHtml($row['project_name']) ?><?= $project_state ?></option>
-                            <?php } ?>
+                            <?= projectTicketPickOptionsHtml(projectTicketPickRows([$client_id], $project_id), $project_id) ?>
                         </select>
                     </div>
                 </div>
+
+                <?php if (projectPhasesReady()) { ?>
+                    <!-- The project's phases - they follow the project picked (agent/js/project_phase_select.js) -->
+                    <div class="mb-3" data-phase-field <?= $project_phases ? '' : 'hidden' ?>>
+                        <label class="form-label">Phase</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                            <select class="form-select select2" name="project_phase_id" data-phase-project="#editProjectSelect" data-selected="<?= $phase_id ?>">
+                                <option value="0">- No phase -</option>
+                                <?= projectPhaseOptionsHtml($project_id, $phase_id) ?>
+                            </select>
+                        </div>
+                    </div>
+                <?php } ?>
 
             </div>
 
@@ -287,6 +325,8 @@ ob_start();
     </div>
 
 </form>
+
+<script src="<?= staticFileUrl('/agent/js/project_phase_select.js') ?>"></script>
 
 <?php
 require_once '../../../includes/modal_footer.php';

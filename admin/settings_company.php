@@ -204,7 +204,8 @@ echo settingsPageStart('company');
 
             <?= settingsSectionStart('language', 'Language, currency and timezone', 'How numbers, money and dates are written - on screen, on invoices and in emails - the currency new clients, invoices and quotes start in, and the clock ITFlow keeps: when tickets are due, when cron runs the nightly jobs, and the times on everything.') ?>
                 <div class="row g-3">
-                    <div class="col-md-6"><?= settingsSelect('company_locale', (string) $company['company_locale'], $locales, ['icon' => 'fa-language', 'required' => true, 'search' => true]) ?></div>
+                    <div class="col-md-6"><?= settingsSelect('company_locale', (string) $company['company_locale'], $locales, ['icon' => 'fa-language', 'required' => true, 'search' => true,
+                        'help' => 'Weeks start on ' . ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][calendarFirstDay()] . ' in this language - on the calendar, Dispatch and project timelines.']) ?></div>
                     <div class="col-md-6"><?= settingsSelect('company_currency', (string) $company['company_currency'], $currencies, ['icon' => 'fa-money-bill', 'required' => true, 'search' => true,
                         'help' => 'What is already entered keeps the currency it was entered in - nothing is converted.']) ?></div>
                 </div>

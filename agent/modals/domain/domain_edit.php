@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Edit a domain - its name, what it is for, the star, the expiry and
+ * Edit a domain - its name, what it is for, the favorite switch, the expiry and
  * auto-renew, the registrar and hosts, tags and notes. Saving doesn't look
  * the domain up again unless its name changed; Look up now does that.
  */

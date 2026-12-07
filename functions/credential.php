@@ -376,7 +376,7 @@ function selectOptionCredential($row, $description = '') {
 /**
  * Credentials to list somewhere - an asset's, a contact's, a vendor's or a
  * license's - each with its client, contact and asset like credentialRow(),
- * starred first then by name, keyed by id. $where is SQL the caller built
+ * favorites first then by name, keyed by id. $where is SQL the caller built
  * from intval'd ids. Archived ones are left out unless asked for.
  */
 function credentialRows($where, $include_archived = false) {
@@ -439,7 +439,7 @@ function credentialTableHtml(array $rows, array $options = []) {
 
         $html .= '<tr><td class="itflow-credential-name-cell"><div class="d-flex align-items-center gap-2">' . credentialTile($row, 'sm') . '<div class="min-w-0">'
             . '<a class="fw-semibold text-body ajax-modal" href="#" data-modal-url="' . $quick . '">' . $name . '</a>'
-            . (intval($row['credential_favorite']) ? '<i class="fas fa-star text-warning small ms-1" title="Starred"></i>' : '')
+            . (intval($row['credential_favorite']) ? '<i class="fas fa-star text-warning small ms-1" title="Favorite"></i>' : '')
             . ($description !== '' ? '<div class="small text-body-secondary text-truncate itflow-asset-desc" title="' . $description . '">' . $description . '</div>' : '');
         $owners = $show_for ? credentialOwnersHtml($row) : [];
         if ($owners) {
@@ -456,26 +456,25 @@ function credentialTableHtml(array $rows, array $options = []) {
 
         $html .= '<td class="text-nowrap">' . (credentialAgePill(credentialAge($row['credential_password_changed_at']), true) ?: '<span class="text-body-secondary">-</span>') . '</td>';
 
-        $actions = '<a class="dropdown-item ajax-modal" href="#" data-modal-url="' . $quick . '"><i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look</a>';
+        // Its name opens the quick look - the menu has the rest, where there is any
+        $actions = '';
         if ($can_edit && !$archived) {
-            $actions .= '<a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/credential/credential_edit.php?id=' . $id . '"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>'
-                . '<a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/credential/credential_rotate.php?id=' . $id . '"><i class="fas fa-fw fa-sync-alt text-secondary me-2"></i>Change Password</a>';
+            $actions .= '<a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/credential/credential_edit.php?id=' . $id . '"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>';
         }
         if ($can_share && !$archived) {
             $actions .= '<a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/share/share_add.php?type=Credential&amp;id=' . $id . '"><i class="fas fa-fw fa-share-alt text-secondary me-2"></i>Share</a>';
         }
         $unlink_url = $unlink ? (string) $unlink($row) : '';
-        if ($unlink_url !== '' || ($can_edit && !$archived)) {
-            $actions .= '<div class="dropdown-divider"></div>';
-        }
+        $tail = '';
         if ($unlink_url !== '') {
-            $actions .= '<a class="dropdown-item" href="' . escapeHtml($unlink_url) . '"><i class="fas fa-fw fa-unlink text-secondary me-2"></i>Unlink</a>';
+            $tail .= '<a class="dropdown-item" href="' . escapeHtml($unlink_url) . '"><i class="fas fa-fw fa-unlink text-secondary me-2"></i>Unlink</a>';
         }
         if ($can_edit && !$archived) {
-            $actions .= '<a class="dropdown-item text-danger" href="post.php?archive_credential=' . $id . '&amp;csrf_token=' . escapeHtml($csrf) . '"><i class="fas fa-fw fa-archive me-2"></i>Archive</a>';
+            $tail .= '<a class="dropdown-item text-danger" href="post.php?archive_credential=' . $id . '&amp;csrf_token=' . escapeHtml($csrf) . '"><i class="fas fa-fw fa-archive me-2"></i>Archive</a>';
         }
-        $html .= '<td class="text-end"><div class="dropdown dropstart"><button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>'
-            . '<div class="dropdown-menu">' . $actions . '</div></div></td></tr>';
+        $actions .= ($actions !== '' && $tail !== '' ? '<div class="dropdown-divider"></div>' : '') . $tail;
+        $html .= '<td class="text-end">' . ($actions !== '' ? '<div class="dropdown dropstart"><button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>'
+            . '<div class="dropdown-menu">' . $actions . '</div></div>' : '') . '</td></tr>';
     }
     return $html . '</tbody></table></div>';
 }

@@ -8,7 +8,7 @@
  * paper, so the PDF follows the page whatever the report puts on it: the dark
  * bar with the report's name and dates, the company and who printed it, the
  * figures along the top, then each section - its heading, its tables with the
- * page's colours, bold and badges, its notes - and the map. The charts are
+ * page's colours, bold and badges, its notes. The charts are
  * drawn only in the browser, so js/reports.js sends them with the request as
  * pictures, in the order they are on the page. What a printed page leaves
  * out (the filters, the buttons) is left out here too, and so are icons,
@@ -200,7 +200,7 @@ class ReportPdfWriter {
         return [hexdec(substr($hex, 0, 2)), hexdec(substr($hex, 2, 2)), hexdec(substr($hex, 4, 2))];
     }
 
-    /** $share of the accent over the plain grey - the map's and the heat grid's shading. */
+    /** $share of the accent over the plain grey - the heat grid's shading. */
     private function heat($share) {
         $a = self::rgb($this->accent);
         $b = self::rgb(self::NONE);
@@ -235,14 +235,6 @@ class ReportPdfWriter {
             }
             if ($child->hasAttribute('data-report-swatch')) {
                 $out .= '<span style="color:' . (self::TONES[$child->getAttribute('data-report-swatch')] ?? $this->accent) . ';">■</span> ';
-                continue;
-            }
-            if (self::has($child, 'itflow-geo-swatch')) {
-                $out .= '<span style="color:' . self::NONE . ';">■</span> ';
-                continue;
-            }
-            if (self::has($child, 'itflow-geo-scale')) {
-                $out .= ' <span style="color:' . $this->heat(0.25) . ';">■</span><span style="color:' . $this->heat(0.6) . ';">■</span><span style="color:' . $this->accent . ';">■</span> ';
                 continue;
             }
             if (self::skipped($child)) {
@@ -325,13 +317,9 @@ class ReportPdfWriter {
         } elseif ($tag === 'canvas') {
             $this->chart($node);
         } elseif ($tag === 'svg') {
-            if (self::has($node, 'itflow-geo-map')) {
-                $this->map($node);
-            }
+            // Drawn on screen only
         } elseif (self::has($node, 'itflow-dash-bars')) {
             $this->bars($node);
-        } elseif (self::has($node, 'itflow-geo-legend')) {
-            $this->paragraph($this->inline($node), self::GREY, $this->size * 0.88, 'C');
         } elseif (self::has($node, 'card')) {
             $this->section($node);
         } elseif (self::has($node, 'card-footer')) {
@@ -664,92 +652,6 @@ class ReportPdfWriter {
         $y = $this->pdf->GetY();
         $this->pdf->Image('@' . $png, $x, $y, $width, $height, 'PNG');
         $this->pdf->SetY($y + $height + 2);
-    }
-
-    /** The geography map, drawn again from its outlines in the page's light colours. */
-    private function map(DOMElement $el) {
-        // The HTML parser keeps attribute names in lower case
-        $box = preg_split('/[\s,]+/', trim($el->getAttribute('viewBox') ?: $el->getAttribute('viewbox')));
-        if (count($box) !== 4 || floatval($box[2]) <= 0 || floatval($box[3]) <= 0) {
-            return;
-        }
-        $shapes = $outline = '';
-        foreach ($el->getElementsByTagName('path') as $path) {
-            $d = self::absolutePath($path->getAttribute('d'));
-            if (self::has($path, 'itflow-geo-current')) {
-                $outline = '<path d="' . $d . '" fill="none" stroke="#212529" stroke-width="1.5"/>';
-                continue;
-            }
-            $fill = self::has($path, 'itflow-geo-on') ? $this->heat(self::heatOf($path)) : self::NONE;
-            $shapes .= '<path d="' . $d . '" fill="' . $fill . '" stroke="#ffffff" stroke-width="0.6"/>';
-        }
-        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' . floatval($box[2]) . ' ' . floatval($box[3]) . '">' . $shapes . $outline . '</svg>';
-        $width = $this->width;
-        $height = $width * floatval($box[3]) / floatval($box[2]);
-        if ($height > 95) {
-            $height = 95;
-            $width = $height * floatval($box[2]) / floatval($box[3]);
-        }
-        $this->room($height + 2);
-        $x = $this->pdf->getMargins()['left'] + ($this->width - $width) / 2;
-        $y = $this->pdf->GetY();
-        $this->pdf->ImageSVG('@' . $svg, $x, $y, $width, $height);
-        $this->pdf->SetY($y + $height + 3);
-    }
-
-    /**
-     * A map outline with every point absolute. The outlines move from one ring
-     * to the next relative to where the last ring started, as SVG allows, but
-     * TCPDF takes such a move from where the last ring ended.
-     */
-    private static function absolutePath($d) {
-        preg_match_all('/[MmLlZzAa]|-?[0-9]*\.?[0-9]+/', (string) $d, $m);
-        $tokens = $m[0];
-        $count = count($tokens);
-        $out = '';
-        $cmd = '';
-        $x = $y = $sx = $sy = 0.0;
-        $i = 0;
-        while ($i < $count) {
-            $token = $tokens[$i];
-            if (ctype_alpha($token)) {
-                $cmd = $token;
-                $i++;
-                if ($cmd === 'z' || $cmd === 'Z') {
-                    $out .= 'Z';
-                    $x = $sx;
-                    $y = $sy;
-                }
-                continue;
-            }
-            $relative = ctype_lower($cmd);
-            if (in_array($cmd, ['M', 'm', 'L', 'l'], true) && $i + 1 < $count) {
-                $nx = floatval($tokens[$i]) + ($relative ? $x : 0);
-                $ny = floatval($tokens[$i + 1]) + ($relative ? $y : 0);
-                $i += 2;
-                if ($cmd === 'M' || $cmd === 'm') {
-                    $out .= "M$nx,$ny";
-                    $sx = $nx;
-                    $sy = $ny;
-                    // Pairs after a move are lines
-                    $cmd = $relative ? 'l' : 'L';
-                } else {
-                    $out .= "L$nx,$ny";
-                }
-                $x = $nx;
-                $y = $ny;
-            } elseif (in_array($cmd, ['A', 'a'], true) && $i + 6 < $count) {
-                $nx = floatval($tokens[$i + 5]) + ($relative ? $x : 0);
-                $ny = floatval($tokens[$i + 6]) + ($relative ? $y : 0);
-                $out .= 'A' . floatval($tokens[$i]) . ',' . floatval($tokens[$i + 1]) . ' ' . floatval($tokens[$i + 2]) . ' ' . intval($tokens[$i + 3]) . ',' . intval($tokens[$i + 4]) . " $nx,$ny";
-                $i += 7;
-                $x = $nx;
-                $y = $ny;
-            } else {
-                $i++;
-            }
-        }
-        return $out;
     }
 
     /** A list of bars (who raised the most tickets): the name, a bar, the number. */

@@ -41,14 +41,9 @@ if ($access['tickets']) {
 if ($access['financial']) {
     $chart_data['cash_flow'] = dashboardCashFlow($period);
     $chart_data['breakdowns'] = dashboardBreakdowns($period);
-    if (moduleOn('trips')) {
-        $chart_data['trips'] = dashboardTrips($period);
-    }
     $chart_data['currency'] = $session_company_currency;
     // The accounts card - with Bookkeeping on (Admin > Settings > Modules)
     $accounts = moduleOn('bookkeeping') ? dashboardAccountBalances() : null;
-    $latest_income = dashboardLatestIncome(5);
-    $latest_expenses = dashboardLatestExpenses(5);
 }
 
 $hour = intval(date('G'));
@@ -197,7 +192,7 @@ if ($getting_started) {
                                     <span class="d-block text-truncate">
                                         <span class="small text-body-secondary me-2"><?= escapeHtml($ticket['ticket_prefix'] . $ticket['ticket_number']) ?></span><?= escapeHtml($ticket['ticket_subject']) ?>
                                     </span>
-                                    <span class="d-block small text-body-secondary text-truncate"><?= escapeHtml($ticket['client_name'] ?: 'No client') ?></span>
+                                    <span class="d-block small text-body-secondary text-truncate"><?= escapeHtml(ticketClientLabel($ticket)) ?></span>
                                 </span>
                                 <span class="itflow-dash-mine-cell"><?php if ($ticket['sla_breached']) { ?><span class="badge rounded-pill text-bg-danger" title="SLA breached"><i class="fas fa-stopwatch me-1" aria-hidden="true"></i>SLA</span><?php } ?></span>
                                 <span class="itflow-dash-mine-cell d-none d-sm-flex"><?= ticketStatusHtml($ticket['ticket_status_name'], $ticket['ticket_status_color'], 'detail') ?></span>
@@ -555,13 +550,12 @@ if ($getting_started) {
 
     <?php if ($access['financial']) { ?>
 
-        <div class="row g-3 mb-3">
+        <div class="row g-3 mb-4">
             <?php foreach ([
                 ['dashIncomeByCategory', 'Income by category', 'income_by_category'],
                 ['dashExpensesByCategory', 'Expenses by category', 'expenses_by_category'],
-                ['dashExpensesByVendor', 'Expenses by vendor', 'expenses_by_vendor'],
             ] as [$canvas_id, $title, $key]) { ?>
-                <div class="col-lg-4">
+                <div class="col-lg-6">
                     <div class="card h-100 mb-0">
                         <div class="card-header d-flex align-items-center">
                             <h3 class="card-title mb-0 me-auto"><?= $title ?></h3>
@@ -583,69 +577,6 @@ if ($getting_started) {
                         </div>
                     </div>
                 </div>
-            <?php } ?>
-        </div>
-
-        <div class="row g-3 mb-4">
-            <div class="col-lg">
-                <div class="card h-100 mb-0">
-                    <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto">Latest income</h3>
-                        <a class="small" href="/agent/income.php">View all income</a>
-                    </div>
-                    <?php if ($latest_income) { ?>
-                        <div class="list-group list-group-flush">
-                            <?php foreach ($latest_income as $row) { ?>
-                                <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-3"
-                                    href="/agent/invoice.php?client_id=<?= intval($row['invoice_client_id']) ?>&invoice_id=<?= intval($row['invoice_id']) ?>">
-                                    <span class="overflow-hidden">
-                                        <span class="d-block text-truncate"><?= escapeHtml($row['client_name']) ?></span>
-                                        <span class="d-block small text-body-secondary"><?= escapeHtml($row['invoice_prefix'] . $row['invoice_number']) ?> · <?= escapeHtml(date('M j', strtotime($row['payment_date']))) ?></span>
-                                    </span>
-                                    <span class="text-nowrap text-success"><?= escapeHtml(dashboardMoney($row['payment_amount'])) ?></span>
-                                </a>
-                            <?php } ?>
-                        </div>
-                    <?php } else { ?>
-                        <div class="card-body text-center text-body-secondary">No payments yet.</div>
-                    <?php } ?>
-                </div>
-            </div>
-            <div class="col-lg">
-                <div class="card h-100 mb-0">
-                    <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto">Latest expenses</h3>
-                        <a class="small" href="/agent/expenses.php">View all expenses</a>
-                    </div>
-                    <?php if ($latest_expenses) { ?>
-                        <ul class="list-group list-group-flush">
-                            <?php foreach ($latest_expenses as $row) { ?>
-                                <li class="list-group-item d-flex justify-content-between align-items-center gap-3">
-                                    <span class="overflow-hidden">
-                                        <span class="d-block text-truncate"><?= escapeHtml($row['vendor_name']) ?></span>
-                                        <span class="d-block small text-body-secondary text-truncate"><?= escapeHtml($row['category_name'] ?: 'Uncategorised') ?> · <?= escapeHtml(date('M j', strtotime($row['expense_date']))) ?></span>
-                                    </span>
-                                    <span class="text-nowrap"><?= escapeHtml(dashboardMoney($row['expense_amount'])) ?></span>
-                                </li>
-                            <?php } ?>
-                        </ul>
-                    <?php } else { ?>
-                        <div class="card-body text-center text-body-secondary">No expenses yet.</div>
-                    <?php } ?>
-                </div>
-            </div>
-            <?php if (isset($chart_data['trips'])) { ?>
-            <div class="col-lg">
-                <div class="card h-100 mb-0">
-                    <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto">Trips</h3>
-                        <span class="small text-body-secondary"><?= number_format($chart_data['trips']['period_total'], 1) ?> <?= tripUnit(true) ?> <?= escapeHtml(strtolower($period['label'])) ?></span>
-                    </div>
-                    <div class="card-body">
-                        <div class="itflow-dash-chart"><canvas id="dashTrips" aria-label="<?= ucfirst(tripUnit()) ?> per month"></canvas></div>
-                    </div>
-                </div>
-            </div>
             <?php } ?>
         </div>
 

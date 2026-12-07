@@ -1051,9 +1051,9 @@ function documentContactFilterSql($document_type) {
  * Which of the offered contacts are selected by default, as a SQL fragment.
  *
  * Two things read this and they must agree: the Send Email picker uses it to
- * decide which boxes open ticked, and Quick Send uses it as the whole
- * recipient list - Quick Send is exactly "send to the ticked ones without
- * opening the modal".
+ * decide which boxes open ticked, and Bulk Action's Send by Email on invoices
+ * uses it as the whole recipient list - "send to the ticked ones without
+ * opening the window".
  *
  *   invoice - primary and billing, which is everyone the picker offers. A bill
  *             has no recipient you would routinely leave out.

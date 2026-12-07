@@ -395,7 +395,7 @@ $total_leads = intval($row['leads']);
                     <div class="d-flex justify-content-sm-end gap-2">
                         <div class="dropdown" id="bulkActionButton" hidden>
                             <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                <i class="fas fa-fw fa-layer-group"></i><span class="d-none d-sm-inline ms-2">Action</span> (<span id="selectedCount">0</span>)
+                                <i class="fas fa-fw fa-layer-group"></i><span class="d-none d-sm-inline ms-2">Bulk Action</span> (<span id="selectedCount">0</span>)
                             </button>
                             <div class="dropdown-menu dropdown-menu-end">
                                 <?php if ($can_add_ticket) { ?>
@@ -413,11 +413,8 @@ $total_leads = intval($row['leads']);
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="client" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
                                     <i class="fas fa-fw fa-tags me-2"></i>Tags
                                 </a>
-                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_bulk_edit_industry.php" data-bulk="true">
-                                    <i class="fas fa-fw fa-briefcase me-2"></i>Set Industry
-                                </a>
-                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_bulk_edit_referral.php" data-bulk="true">
-                                    <i class="fas fa-fw fa-link me-2"></i>Set Referral
+                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_bulk_edit.php" data-bulk="true">
+                                    <i class="fas fa-fw fa-edit me-2"></i>Edit
                                 </a>
                                 <?php if ($can_add_contract) { ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_bulk_add_contract.php" data-bulk="true">
@@ -731,8 +728,8 @@ $total_leads = intval($row['leads']);
                                                 <i class="fas fa-fw fa-redo me-2"></i>Restore
                                             </a>
                                         <?php } else { ?>
-                                            <a class="dropdown-item text-danger" href="post.php?archive_client=<?= $client_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                                <i class="fas fa-fw fa-archive me-2"></i>Archive
+                                            <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/client/client_offboard.php?client_id=<?= $client_id ?>">
+                                                <i class="fas fa-fw fa-archive me-2"></i>Archive...
                                             </a>
                                         <?php } ?>
                                     </div>

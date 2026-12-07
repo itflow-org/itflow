@@ -7,7 +7,7 @@
  * including this. Posts what domainFormSet() (functions/domain.php) reads.
  *
  * Tabs: Domain (the name, checked as it is typed - or several pasted at once
- * when adding - what it is for, the star, the expiry and auto-renew), Who
+ * when adding - what it is for, the favorite switch, the expiry and auto-renew), Who
  * (the registrar and who hosts DNS, the website and email), Details (tags)
  * and Notes. The records themselves are looked up, never typed, and show in
  * the domain's quick look.
@@ -89,7 +89,7 @@ $form_id = 'domainForm' . ($domain_form_mode === 'edit' ? $domain_id : 'New');
         <div class="col-md-4 d-flex align-items-end" data-domain-one>
             <div class="form-check form-switch mb-2">
                 <input type="checkbox" class="form-check-input" name="favorite" value="1" id="<?= $form_id ?>Favorite" <?= $domain_favorite ? 'checked' : '' ?>>
-                <label class="form-check-label" for="<?= $form_id ?>Favorite"><i class="fas fa-star text-warning me-1"></i>Starred</label>
+                <label class="form-check-label" for="<?= $form_id ?>Favorite"><i class="fas fa-star text-warning me-1"></i>Favorite</label>
             </div>
         </div>
         <?php if ($domain_form_mode === 'add') { ?>

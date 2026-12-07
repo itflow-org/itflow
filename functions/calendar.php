@@ -105,6 +105,33 @@ function calendarEventScopeSql() {
         OR EXISTS (SELECT 1 FROM calendar_event_attendees scope_a WHERE scope_a.attendee_event_id = calendar_events.event_id AND scope_a.attendee_user_id = $user_id))";
 }
 
+/**
+ * The day a week starts on - 0 Sunday, 1 Monday ... 6 Saturday - for the
+ * calendar, Dispatch, a project's timeline and the week on the timers panel.
+ * It's the company's language's (Admin > Company, Language): Sunday for
+ * en_US, Monday for en_GB or de_DE. Sunday when the language doesn't say.
+ */
+function calendarFirstDay() {
+    static $first_day = null;
+    if ($first_day !== null) {
+        return $first_day;
+    }
+    global $mysqli, $session_company_locale;
+    $locale = (string) ($session_company_locale ?? '');
+    if ($locale === '') {
+        $locale = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT company_locale FROM companies WHERE company_id = 1"))[0] ?? '');
+    }
+    $first_day = 0;
+    if ($locale !== '' && class_exists('IntlCalendar')) {
+        $calendar = IntlCalendar::createInstance(null, $locale);
+        if ($calendar) {
+            // IntlCalendar counts from 1, Sunday
+            $first_day = (intval($calendar->getFirstDayOfWeek()) + 6) % 7;
+        }
+    }
+    return $first_day;
+}
+
 /** May this agent move scheduled tickets on the calendar? The same as rescheduling one on the ticket. */
 function calendarCanScheduleTickets() {
     return lookupUserPermission('module_support') >= 2;
@@ -1823,7 +1850,7 @@ function calendarLeftBehindTickets($user_id = 0, $client_id = 0, $limit = 50) {
     $user_id = intval($user_id);
     $client_id = intval($client_id);
     $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_onsite, ticket_schedule,
-            ticket_client_id, client_name, user_name
+            ticket_client_id, " . ticketInternalColumnSql() . ", client_name, user_name
         FROM tickets
         LEFT JOIN clients ON client_id = ticket_client_id
         LEFT JOIN users ON user_id = ticket_assigned_to
@@ -1839,7 +1866,7 @@ function calendarLeftBehindTickets($user_id = 0, $client_id = 0, $limit = 50) {
             'id' => intval($row['ticket_id']),
             'reference' => ticketReference($row),
             'subject' => $row['ticket_subject'],
-            'client' => $row['client_name'] ?: 'Internal',
+            'client' => ticketClientLabel($row),
             'priority' => $row['ticket_priority'],
             'onsite' => intval($row['ticket_onsite']),
             'agent' => $row['user_name'] ?: 'Unassigned',

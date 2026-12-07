@@ -31,6 +31,7 @@ $prefill_schedule = preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $prefill_boo
 $prefill_schedule_minutes = $prefill_schedule !== '' ? ticketScheduleMinutesValue($_GET['book_minutes'] ?? $_GET['schedule_minutes'] ?? 0) : CALENDAR_TICKET_MINUTES;
 $return_to = ($_GET['return_to'] ?? '') === 'dispatch' ? 'dispatch' : '';
 $project_id = intval($_GET['project_id'] ?? 0);
+$phase_id = intval($_GET['phase_id'] ?? 0); // from a phase's New Ticket (functions/project_phase.php)
 $asset_id = intval($_GET['asset_id'] ?? 0);
 $location_id = intval($_GET['location_id'] ?? 0);
 $vendor_id = intval($_GET['vendor_id'] ?? 0);
@@ -181,6 +182,10 @@ ob_start();
                                     <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
                                 <select class="form-select select2" name="client_id" id="changeClientSelect" required <?php if ($client_id) { echo "disabled"; } ?>>
                                     <option value="">- Select a client -</option>
+                                    <?php if (!$client_id) {
+                                        // Our own work (functions/ticket_internal.php) - picked already for a copy of an internal ticket
+                                        echo ticketInternalOptionHtml($copy && ticketIsInternal($copy));
+                                    } ?>
                                     <?php
 
                                     // Hide leads from the general list, but include the current client when opening a ticket from a lead page.
@@ -197,7 +202,7 @@ ob_start();
                             </div>
                         </div>
                     </div>
-                    <div class="col">
+                    <div class="col" data-client-only>
                         <div class="mb-3">
                             <label class="form-label">Contact </label>
                             <div class="input-group">
@@ -210,6 +215,9 @@ ob_start();
                         </div>
                     </div>
                 </div>
+
+                <!-- Internal picked - what that means (agent/js/tickets_add_modal.js) -->
+                <div class="form-text mt-n2 mb-3" data-internal-only hidden><i class="fas fa-building me-1"></i>Our own work - no client, contact, assets or site, and not billed.</div>
 
                 <!-- Other open tickets for the contact or asset picked - js/tickets_add_modal.js -->
                 <div id="ticketAlsoOpen"></div>
@@ -343,7 +351,7 @@ ob_start();
                 </div>
 
                 <?php if ($config_module_enable_accounting) { ?>
-                <div class="mb-3">
+                <div class="mb-3" data-client-only>
                     <div class="form-check form-switch">
                         <input type="checkbox" class="form-check-input" name="billable" <?php if ($prefill_billable) { echo "checked"; } ?> value="1" id="billable" data-template-field="billable">
                         <label class="form-check-label" for="billable">Mark Billable</label>
@@ -370,7 +378,19 @@ ob_start();
                     </div>
                 </div>
 
-                <div class="mb-3">
+                <?php if (projectPhasesReady()) { ?>
+                    <div class="mb-3" data-phase-field hidden>
+                        <label class="form-label">Phase</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                            <select class="form-select select2" name="project_phase_id" id="projectPhaseSelect" data-phase-project="#projectSelect" data-selected="<?= $phase_id ?>">
+                                <option value="0">- No phase -</option>
+                            </select>
+                        </div>
+                    </div>
+                <?php } ?>
+
+                <div class="mb-3" data-client-only>
                     <label class="form-label">Assets</label>
                     <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-desktop"></i></span>
@@ -381,7 +401,7 @@ ob_start();
                     <input type="hidden" name="asset_main" id="assetMain" value="<?= $asset_id ?>">
                 </div>
 
-                <div class="mb-3">
+                <div class="mb-3" data-client-only>
                     <label class="form-label">Site</label>
                     <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-map-marker-alt"></i></span>
@@ -446,6 +466,7 @@ ob_start();
 
 
 <!-- Ticket Client/Contact JS -->
+<script src="<?= staticFileUrl('/agent/js/project_phase_select.js') ?>"></script>
 <script src="<?= staticFileUrl('/agent/js/tickets_add_modal.js') ?>"></script>
 
 <script src="<?= staticFileUrl('/agent/js/ticket_tasks_modal.js') ?>"></script>

@@ -4,7 +4,7 @@
  * The fields of a product or service - shared by the New and Edit windows,
  * under the Service / Product switch on tabs: Details (name, category, tax,
  * price and cost), Billing (how it is billed, what the client sees), Ordering
- * (where it comes from, a product's stock, notes) and, for a product, Asset.
+ * (where it comes from, a product's stock, a new one's notes) and, for a product, Asset.
  * Set before including:
  *
  *   $form_product  productRow() when editing, null for a new one
@@ -242,6 +242,8 @@ if ($form_vendor_id && !isset($form_vendors[$form_vendor_id]) && $form_value('ve
                     </div>
                 </div>
 
+                <?php if (!$form_product) {
+                    // A new one's - after that the Notes card on the product's page, which saves as you click away ?>
                 <div class="col-12">
                     <label class="form-label">Notes <span class="text-body-secondary fw-normal small">for agents only</span></label>
                     <div class="input-group">
@@ -249,6 +251,7 @@ if ($form_vendor_id && !isset($form_vendors[$form_vendor_id]) && $form_value('ve
                         <textarea class="form-control" name="notes" rows="2" placeholder="Lead time, where to order it, what to check before quoting"><?= escapeHtml($form_value('product_notes')) ?></textarea>
                     </div>
                 </div>
+                <?php } ?>
             </div>
         </div>
 

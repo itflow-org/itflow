@@ -2,7 +2,8 @@
 
 /*
  * Add ticket templates to a project template - any number at once, at the
- * end of its list in the order picked.
+ * end of its list in the order picked, in one of its phases when it has them
+ * (?phase_id= from a phase's own Add).
  */
 
 require_once '../../includes/modal_header.php';
@@ -20,6 +21,8 @@ $sql = mysqli_query($mysqli, "SELECT ticket_template_id, ticket_template_name, t
     WHERE ticket_template_id NOT IN (SELECT ticket_template_id FROM project_template_ticket_templates WHERE project_template_id = $project_template_id)
     AND ticket_template_archived_at IS NULL
     ORDER BY ticket_template_name ASC");
+$template_phases = projectTemplatePhases($project_template_id);
+$phase_id = intval($_GET['phase_id'] ?? 0);
 
 ob_start();
 
@@ -47,6 +50,20 @@ ob_start();
                 </select>
             </div>
             <div class="form-text">They go at the end, in the order picked - drag them about on the template afterwards.</div>
+            <?php if ($template_phases) { ?>
+                <div class="mt-3">
+                    <label class="form-label">Phase</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                        <select class="form-select select2" name="project_template_phase_id">
+                            <option value="0">- No phase -</option>
+                            <?php foreach ($template_phases as $template_phase_id => $template_phase) { ?>
+                                <option value="<?= intval($template_phase_id) ?>" <?= $template_phase_id === $phase_id ? 'selected' : '' ?> data-icon="fas fa-layer-group"><?= intval($template_phase['number']) ?>. <?= escapeHtml($template_phase['project_template_phase_name']) ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+                </div>
+            <?php } ?>
         <?php } else { ?>
             <div class="text-body-secondary">Every ticket template is in it already. Make more under <a href="ticket_templates.php">Ticket Templates</a>.</div>
         <?php } ?>

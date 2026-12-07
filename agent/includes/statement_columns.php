@@ -3,15 +3,11 @@
  * Which column of a bank or card statement is which - the date, its format,
  * a reference, the description and more of it, and the amount in one column
  * (with which way round it is) or in money out and money in columns. The
- * columns step of Import Statement (expenses) and Import Deposits (income),
- * which keep the same columns on the account, so a statement read on one
- * side reads the same on the other. Set before including:
+ * columns step of Import Statement (agent/statement_import.php), kept on the
+ * account for its next statement. Set before including:
  *
  *   $import           the statement in the session (header, rows, guess)
  *   $account          the account it is for (paymentAccounts() row), or null
- *   $columns_form_id  the form's id
- *   $columns_submit   the submit button's name, the handler that saves them
- *   $columns_side     expense or income, for how the sign is put
  */
 isset($mysqli) || die("Direct file access is not allowed");
 
@@ -26,17 +22,15 @@ $column_select = function ($name, $selected, $optional, $attrs = '') use ($heade
     }
     return $html . '</select>';
 };
-// The sign is kept as which way round a charge is; the income side asks it from the deposit's side
-$sign_options = $columns_side === 'income'
-    ? ['negative' => 'Positive - 25.00 came in', 'positive' => 'Negative - -25.00 came in']
-    : ['positive' => 'Positive - 25.00 is spent', 'negative' => 'Negative - -25.00 is spent'];
+// The sign is kept as which way round money out is
+$sign_options = ['positive' => 'Positive - 25.00 is spent', 'negative' => 'Negative - -25.00 is spent'];
 ?>
 
 <div class="card mb-3">
     <div class="card-header bg-dark py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-columns me-2"></i>Which Column Is Which <span class="fw-normal text-white-50 ms-1"><?= count($import['rows']) ?> lines</span></h3>
     </div>
-    <form action="post.php" method="post" autocomplete="off" id="<?= escapeHtml($columns_form_id) ?>">
+    <form action="post.php" method="post" autocomplete="off" id="statementImportColumns">
         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
         <div class="card-body">
             <div class="row g-3">
@@ -98,7 +92,7 @@ $sign_options = $columns_side === 'income'
                     </div>
                 </div>
                 <div class="col-md-4" data-import-amounts-for="one">
-                    <label class="form-label"><?= $columns_side === 'income' ? 'Money in is' : 'A charge is' ?></label>
+                    <label class="form-label">Money out is</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-balance-scale"></i></span>
                         <select class="form-select" name="sign">
@@ -147,7 +141,7 @@ $sign_options = $columns_side === 'income'
             </table>
         </div>
         <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
-            <button type="submit" name="<?= escapeHtml($columns_submit) ?>" class="btn btn-primary fw-bold"><i class="fas fa-arrow-right me-2"></i>Review the Lines</button>
+            <button type="submit" name="statement_import_columns" class="btn btn-primary fw-bold"><i class="fas fa-arrow-right me-2"></i>Review the Lines</button>
             <span class="small text-body-secondary">The first <?= min(8, count($import['rows'])) ?> of <?= count($import['rows']) ?> lines. These columns are kept for the next statement of <?= escapeHtml($account['account_name'] ?? 'this account') ?>, for expenses and deposits alike.</span>
         </div>
     </form>
@@ -155,7 +149,7 @@ $sign_options = $columns_side === 'income'
 
 <script>
 (function () {
-    var form = document.getElementById(<?= json_encode($columns_form_id) ?>);
+    var form = document.getElementById('statementImportColumns');
     var amounts = form.querySelector('[data-import-amounts]');
     var labels = { date: 'Date', description: 'Description', memo: 'More', amount: 'Amount', debit: 'Out', credit: 'In', reference: 'Reference' };
     function update() {

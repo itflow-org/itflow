@@ -19,7 +19,7 @@
 function invoiceBulkActions() {
     return [
         'sent' => ['Mark Sent', 'fa-check', 'Drafts are marked sent - delivered some other way, so nothing is emailed.', 'btn-primary', 'marked sent'],
-        'email' => ['Send by Email', 'fa-paper-plane', 'Each goes to its client\'s primary and billing contacts, as Quick Send does. A draft becomes Sent.', 'btn-primary', 'emailed'],
+        'email' => ['Send by Email', 'fa-paper-plane', 'Each goes to its client\'s primary and billing contacts - the ones the Send window ticks. A draft becomes Sent.', 'btn-primary', 'emailed'],
         'pay' => ['Mark Paid', 'fa-credit-card', 'Each gets one payment of what is still owed on it, so it is paid in full.', 'btn-success', 'marked paid'],
         'cancel' => ['Cancel', 'fa-times', 'Cancelled invoices stay on record, with nothing more owed on them. What they took off the shelf goes back.', 'btn-danger', 'cancelled'],
         'delete' => ['Delete', 'fa-trash', 'Deleted for good, with their lines, payments and history. Their tickets become unbilled again, and their expenses and trips are to bill again.', 'btn-danger', 'deleted'],
@@ -178,7 +178,7 @@ function invoiceBulkPlan($action, array $invoice_ids) {
     return $plan;
 }
 
-/** Email one invoice as Quick Send does - to its client's primary and billing contacts, the PDF as the reminder settings say. */
+/** Email one invoice to its client's primary and billing contacts - the ones the Send window ticks - the PDF as the reminder settings say. */
 function invoiceBulkEmail(array $row) {
     global $mysqli, $session_name;
     $invoice_id = intval($row['invoice_id']);

@@ -129,10 +129,6 @@ echo agentBannersHtml($client_id);
                         </button>
                         <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More ways to send"></button>
                         <div class="dropdown-menu dropdown-menu-end">
-                            <button type="submit" class="dropdown-item confirm-link" form="quickSendQuote" name="quote_id" value="<?= $quote_id ?>"
-                                data-confirm-title="Send <?= escapeHtml($number) ?> now?" data-confirm-text="It goes to the client's primary contact." data-confirm-button="Send">
-                                <i class="fas fa-fw fa-bolt text-secondary me-2"></i>Quick Send
-                            </button>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/quote/quote_mark_sent.php?quote_id=<?= $quote_id ?>">
                                 <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent<span class="text-body-secondary">...</span>
                             </a>
@@ -183,10 +179,7 @@ echo agentBannersHtml($client_id);
                 </button>
                 <div class="dropdown-menu">
                     <a class="dropdown-item" href="post.php?export_quote_pdf=<?= $quote_id ?>&csrf_token=<?= $csrf ?>" target="_blank" rel="noopener">
-                        <i class="fas fa-fw fa-file-pdf text-secondary me-2"></i>Download PDF
-                    </a>
-                    <a class="dropdown-item" href="#" onclick="window.print(); return false;">
-                        <i class="fas fa-fw fa-print text-secondary me-2"></i>Print
+                        <i class="fas fa-fw fa-file-pdf text-secondary me-2"></i>PDF <span class="small text-body-secondary">to print or save</span>
                     </a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item clipboardjs" href="#" data-clipboard-text="<?= escapeHtml($guest_url) ?>"<?= $guest_expired ? ' title="It was answered or ran out more than ' . guestLinkDays() . ' days ago, so the link has expired - emailing it again makes it work" data-guest-link-expired' : '' ?>>
@@ -341,15 +334,6 @@ echo agentBannersHtml($client_id);
 
     </div>
 </div>
-
-<?php if ($can_edit && $mail_ready) { ?>
-    <!-- Quick Send posts this, the button carrying the quote id as its own name/value -->
-    <form id="quickSendQuote" action="post.php" method="post" class="d-none">
-        <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
-        <input type="hidden" name="email_quote" value="1">
-        <input type="hidden" name="quick_send" value="1">
-    </form>
-<?php } ?>
 
 <script src="<?= staticFileUrl('/js/inline_notes.js') ?>"></script>
 <script src="<?= staticFileUrl('/libs/SortableJS/Sortable.min.js') ?>"></script>

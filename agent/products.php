@@ -269,7 +269,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
                         <?php if ($can_edit) { ?>
                             <div class="dropdown" id="bulkActionButton" hidden>
                                 <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                    <i class="fas fa-fw fa-layer-group me-1"></i>(<span id="selectedCount">0</span>)
+                                    <i class="fas fa-fw fa-layer-group"></i><span class="d-none d-xxl-inline ms-1">Bulk Action</span> (<span id="selectedCount">0</span>)
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/product/product_bulk_edit_category.php" data-bulk="true">
@@ -400,46 +400,46 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
                         </td>
                         <td class="d-none d-sm-table-cell text-end"><?= productMarginPill($row_margin) ?: '<span class="text-body-secondary">-</span>' ?></td>
                         <td class="text-end">
+                            <?php if ($can_edit) {
+                                // Its name opens it - the menu has the rest ?>
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-link text-body-secondary" title="More actions" type="button" data-bs-toggle="dropdown">
                                     <i class="fas fa-fw fa-ellipsis-v"></i>
                                 </button>
                                 <div class="dropdown-menu">
-                                    <a class="dropdown-item" href="<?= $row_url ?>"><i class="fas fa-fw fa-eye text-secondary me-2"></i>Open</a>
-                                    <?php if ($can_edit) { ?>
-                                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/product/product_edit.php?id=<?= $product_id ?>">
-                                            <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/product/product_edit.php?id=<?= $product_id ?>">
+                                        <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
+                                    </a>
+                                    <?php if ($row_tracked && !$row['product_archived_at']) { ?>
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/product/product_stock.php?id=<?= $product_id ?>&mode=receive">
+                                            <i class="fas fa-fw fa-dolly text-secondary me-2"></i>Receive
                                         </a>
-                                        <?php if ($row_tracked && !$row['product_archived_at']) { ?>
-                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/product/product_stock.php?id=<?= $product_id ?>&mode=receive">
-                                                <i class="fas fa-fw fa-dolly text-secondary me-2"></i>Receive
-                                            </a>
-                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/product/product_stock.php?id=<?= $product_id ?>&mode=count">
-                                                <i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>Count
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/product/product_stock.php?id=<?= $product_id ?>&mode=count">
+                                            <i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>Count
+                                        </a>
+                                    <?php } ?>
+                                    <a class="dropdown-item" href="post.php?copy_product=<?= $product_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                        <i class="far fa-fw fa-copy text-secondary me-2"></i>Copy
+                                    </a>
+                                    <div class="dropdown-divider"></div>
+                                    <?php if ($row['product_archived_at']) { ?>
+                                        <a class="dropdown-item" href="post.php?restore_product=<?= $product_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                            <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
+                                        </a>
+                                        <?php if ($can_delete) { ?>
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_product=<?= $product_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                data-confirm-text="<?= escapeHtml($row['product_name']) ?> goes for good, with its stock. Lines it is on keep their text and amounts.">
+                                                <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </a>
                                         <?php } ?>
-                                        <a class="dropdown-item" href="post.php?copy_product=<?= $product_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                            <i class="far fa-fw fa-copy text-secondary me-2"></i>Copy
+                                    <?php } else { ?>
+                                        <a class="dropdown-item text-danger" href="post.php?archive_product=<?= $product_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                            <i class="fas fa-fw fa-archive me-2"></i>Archive
                                         </a>
-                                        <div class="dropdown-divider"></div>
-                                        <?php if ($row['product_archived_at']) { ?>
-                                            <a class="dropdown-item" href="post.php?restore_product=<?= $product_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                                <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
-                                            </a>
-                                            <?php if ($can_delete) { ?>
-                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_product=<?= $product_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
-                                                    data-confirm-text="<?= escapeHtml($row['product_name']) ?> goes for good, with its stock. Lines it is on keep their text and amounts.">
-                                                    <i class="fas fa-fw fa-trash me-2"></i>Delete
-                                                </a>
-                                            <?php } ?>
-                                        <?php } else { ?>
-                                            <a class="dropdown-item text-danger" href="post.php?archive_product=<?= $product_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                                <i class="fas fa-fw fa-archive me-2"></i>Archive
-                                            </a>
-                                        <?php } ?>
                                     <?php } ?>
                                 </div>
                             </div>
+                            <?php } ?>
                         </td>
                     </tr>
                 <?php } ?>

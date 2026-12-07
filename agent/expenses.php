@@ -107,7 +107,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
 
 ?>
 
-<?= expenseTabsHtml('expenses') ?>
+<?= agentNavGroupTabsHtml('expenses') ?>
 
 <!-- The spending -->
 <div class="row g-3 mb-3">
@@ -159,14 +159,13 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if ($can_edit) { ?>
-                        <?php if (moduleOn('bookkeeping')) { ?><a class="dropdown-item" href="expense_import.php"><i class="fas fa-fw fa-file-import text-secondary me-2"></i>Import Statement</a><?php } ?>
+                        <?php if (moduleOn('bookkeeping')) { ?><a class="dropdown-item" href="statement_import.php"><i class="fas fa-fw fa-file-import text-secondary me-2"></i>Import Statement</a><?php } ?>
                         <div class="dropdown-divider"></div>
                     <?php } ?>
                     <a class="dropdown-item ajax-modal" href="#"
                         data-modal-url="<?= buildExportModalUrl('modals/expense/expense_export.php', ['account', 'vendor', 'category', 'client', 'method', 'paid_by', 'recurring_expense_id', 'show', 'q'], ['dtf' => $dtf, 'dtt' => $dtt]) ?>">
                         <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                     </a>
-                    <a class="dropdown-item" href="recurring_expenses.php"><i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Recurring Expenses</a>
                     <?php if (reportCanOpen('expense_summary')) { ?>
                         <a class="dropdown-item" href="reports/expense_summary.php"><i class="fas fa-fw fa-chart-bar text-secondary me-2"></i>Expenses Report</a>
                     <?php } ?>
@@ -233,18 +232,15 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                         <?php if ($can_edit) { ?>
                             <div class="dropdown" id="bulkActionButton" hidden>
                                 <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                    <i class="fas fa-fw fa-layer-group"></i><span class="d-none d-xxl-inline ms-1">Bulk</span> (<span id="selectedCount">0</span>)
+                                    <i class="fas fa-fw fa-layer-group"></i><span class="d-none d-xxl-inline ms-1">Bulk Action</span> (<span id="selectedCount">0</span>)
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/expense/expense_bulk_edit.php?field=category" data-bulk="true"><i class="fas fa-fw fa-list text-secondary me-2"></i>Set Category</a>
-                                    <?php if (moduleOn('bookkeeping')) { ?><a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/expense/expense_bulk_edit.php?field=account" data-bulk="true"><i class="fas fa-fw fa-piggy-bank text-secondary me-2"></i>Set Account</a><?php } ?>
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/expense/expense_bulk_edit.php?field=method" data-bulk="true"><i class="fas fa-fw fa-credit-card text-secondary me-2"></i>Set Payment Method</a>
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/expense/expense_bulk_edit.php?field=client" data-bulk="true"><i class="fas fa-fw fa-user text-secondary me-2"></i>Set Client</a>
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/expense/expense_bulk_edit.php?field=billable" data-bulk="true"><i class="fas fa-fw fa-file-invoice-dollar text-secondary me-2"></i>Set Billable</a>
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/expense/expense_bulk_edit.php" data-bulk="true"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/expense/expense_reimburse.php" data-bulk="true"><i class="fas fa-fw fa-hand-holding-usd text-secondary me-2"></i>Reimburse</a>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger fw-bold ajax-modal" href="#" data-modal-url="modals/expense/expense_bulk_delete.php" data-bulk="true"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_expenses"
+                                            data-confirm-text="The ticked expenses go for good, with their receipts. They come out of the account balances and the reports; stock deliveries that named them stay, unlinked."><i class="fas fa-fw fa-trash me-2"></i>Delete</button>
                                     <?php } ?>
                                 </div>
                             </div>
@@ -326,6 +322,9 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
         </div>
     <?php } ?>
 
+    <!-- The ticked rows, for Bulk Action's Delete (its other items open windows with them) -->
+    <form id="bulkActions" action="post.php" method="post">
+    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0 itflow-billing-table">
             <thead class="<?= $num_rows[0] ? '' : 'd-none' ?> text-nowrap table-light">
@@ -409,15 +408,16 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                         <?php if (floatval($row['expense_tax_amount']) != 0) { ?><div class="small text-body-secondary">incl. <?= escapeHtml(billingMoney(abs(floatval($row['expense_tax_amount'])), $row_currency)) ?> tax</div><?php } ?>
                     </td>
                     <td class="text-end">
+                        <?php if ($row['expense_receipt'] || $can_edit || $can_delete) {
+                            // Its date opens it - the menu has the rest ?>
                         <div class="dropdown dropstart">
                             <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                             <div class="dropdown-menu">
-                                <a class="dropdown-item ajax-modal" href="#" <?= $row_open ?>><i class="fas fa-fw fa-eye text-secondary me-2"></i>Open</a>
                                 <?php if ($row['expense_receipt']) { ?>
                                     <a class="dropdown-item" href="expense_receipt.php?expense_id=<?= $expense_id ?>"><i class="fas fa-fw fa-download text-secondary me-2"></i>Download Receipt</a>
                                 <?php } ?>
                                 <?php if ($can_edit) { ?>
-                                    <div class="dropdown-divider"></div>
+                                    <?php if ($row['expense_receipt']) { ?><div class="dropdown-divider"></div><?php } ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/expense/expense_edit.php?id=<?= $expense_id ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/expense/expense_copy.php?id=<?= $expense_id ?>"><i class="far fa-fw fa-copy text-secondary me-2"></i>Copy</a>
                                     <?php if ($row_amount > 0) { ?>
@@ -425,7 +425,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                                     <?php } ?>
                                 <?php } ?>
                                 <?php if ($can_delete) { ?>
-                                    <div class="dropdown-divider"></div>
+                                    <?php if ($row['expense_receipt'] || $can_edit) { ?><div class="dropdown-divider"></div><?php } ?>
                                     <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_expense=<?= $expense_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                         data-confirm-text="<?= escapeHtml(expenseLabel($row)) ?> goes for good<?= $row['expense_receipt'] ? ', with its receipt' : '' ?>.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
@@ -433,6 +433,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                                 <?php } ?>
                             </div>
                         </div>
+                        <?php } ?>
                     </td>
                 </tr>
             <?php } ?>
@@ -450,6 +451,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
             <?php } ?>
         </table>
     </div>
+    </form>
     <?php
     $empty_state = [
         'thing' => 'expenses',
@@ -460,8 +462,8 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
         'text' => 'What the business spends - enter them as they come, or bring in a bank or card statement.',
         'actions' => $can_edit ? array_values(array_filter([
             ['label' => 'New Expense', 'modal' => 'modals/expense/expense_add.php' . ($vendor_filter ? "?vendor_id=$vendor_filter" : ''), 'size' => 'lg'],
-            ['label' => 'Import Statement', 'href' => 'expense_import.php', 'icon' => 'fa-file-import'],
-        ], function ($action) { return moduleOn('bookkeeping') || ($action['href'] ?? '') !== 'expense_import.php'; })) : [],
+            ['label' => 'Import Statement', 'href' => 'statement_import.php', 'icon' => 'fa-file-import'],
+        ], function ($action) { return moduleOn('bookkeeping') || ($action['href'] ?? '') !== 'statement_import.php'; })) : [],
     ];
     require_once "../includes/filter_footer.php";
     ?>

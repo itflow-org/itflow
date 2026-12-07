@@ -100,7 +100,7 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
 
 ?>
 
-<?= expenseTabsHtml('recurring') ?>
+<?= agentNavGroupTabsHtml('expenses') ?>
 
 <!-- What is committed -->
 <div class="row g-3 mb-3">
@@ -142,13 +142,13 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
                 <?php if ($can_edit) { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/recurring_expense/recurring_expense_add.php<?= $vendor_filter ? "?vendor_id=$vendor_filter" : '' ?>"><i class="fas fa-plus me-2"></i>New Recurring Expense</button>
                 <?php } ?>
-                <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
-                <div class="dropdown-menu dropdown-menu-end">
-                    <a class="dropdown-item" href="expenses.php"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Expenses</a>
-                    <?php if (reportCanOpen('expense_by_vendor')) { ?>
+                <?php if (reportCanOpen('expense_by_vendor')) {
+                    // The expenses themselves are the Expenses tab above ?>
+                    <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
+                    <div class="dropdown-menu dropdown-menu-end">
                         <a class="dropdown-item" href="reports/expense_by_vendor.php"><i class="fas fa-fw fa-chart-bar text-secondary me-2"></i>Spend by Vendor</a>
-                    <?php } ?>
-                </div>
+                    </div>
+                <?php } ?>
             </div>
         </div>
     </div>
@@ -273,7 +273,6 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
                         <div class="dropdown dropstart">
                             <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                             <div class="dropdown-menu">
-                                <a class="dropdown-item ajax-modal" href="#" <?= $row_open ?>><i class="fas fa-fw fa-eye text-secondary me-2"></i>Open</a>
                                 <a class="dropdown-item" href="expenses.php?recurring_expense_id=<?= $id ?>"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Expenses Recorded</a>
                                 <?php if ($can_edit) { ?>
                                     <div class="dropdown-divider"></div>

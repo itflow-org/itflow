@@ -90,28 +90,30 @@ $vendor_can_make = intval(lookupUserPermission('module_client')) >= 2;
 
 $software_type_style = softwareTypeStyle($software_type);
 $form_id = 'softwareForm' . ($software_form_mode === 'edit' ? $software_id : 'New');
+// The tab it opens on - Details, or the one asked for ($software_form_tab: license, seats, notes)
+$software_tab = in_array($software_form_tab ?? '', ['license', 'seats', 'notes'], true) ? $software_form_tab : 'details';
 
 ?>
 
 <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
     <li class="nav-item">
-        <a class="nav-link active" data-bs-toggle="pill" href="#<?= $form_id ?>Details"><i class="fas fa-fw fa-cube me-2 d-none d-lg-inline"></i>Details</a>
+        <a class="nav-link <?= $software_tab === 'details' ? 'active' : '' ?>" data-bs-toggle="pill" href="#<?= $form_id ?>Details"><i class="fas fa-fw fa-cube me-2 d-none d-lg-inline"></i>Details</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#<?= $form_id ?>License"><i class="fas fa-fw fa-key me-2 d-none d-lg-inline"></i>License</a>
+        <a class="nav-link <?= $software_tab === 'license' ? 'active' : '' ?>" data-bs-toggle="pill" href="#<?= $form_id ?>License"><i class="fas fa-fw fa-key me-2 d-none d-lg-inline"></i>License</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#<?= $form_id ?>Seats"><i class="fas fa-fw fa-users me-2 d-none d-lg-inline"></i>Seats <span class="badge rounded-pill text-bg-secondary ms-1" data-seat-badge></span></a>
+        <a class="nav-link <?= $software_tab === 'seats' ? 'active' : '' ?>" data-bs-toggle="pill" href="#<?= $form_id ?>Seats"><i class="fas fa-fw fa-users me-2 d-none d-lg-inline"></i>Seats <span class="badge rounded-pill text-bg-secondary ms-1" data-seat-badge></span></a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#<?= $form_id ?>Notes"><i class="fas fa-fw fa-sticky-note me-2 d-none d-lg-inline"></i>Notes</a>
+        <a class="nav-link <?= $software_tab === 'notes' ? 'active' : '' ?>" data-bs-toggle="pill" href="#<?= $form_id ?>Notes"><i class="fas fa-fw fa-sticky-note me-2 d-none d-lg-inline"></i>Notes</a>
     </li>
 </ul>
 
 <div class="tab-content" id="<?= $form_id ?>">
 
 <!-- What it is -->
-<div class="tab-pane fade show active" id="<?= $form_id ?>Details">
+<div class="tab-pane fade <?= $software_tab === 'details' ? 'show active' : '' ?>" id="<?= $form_id ?>Details">
     <div class="row g-3">
         <?php if (!$client_id) { ?>
             <div class="col-12">
@@ -208,7 +210,7 @@ $form_id = 'softwareForm' . ($software_form_mode === 'edit' ? $software_id : 'Ne
 </div>
 
 <!-- The license: what kind, how many, the key, when it renews -->
-<div class="tab-pane fade" id="<?= $form_id ?>License">
+<div class="tab-pane fade <?= $software_tab === 'license' ? 'show active' : '' ?>" id="<?= $form_id ?>License">
     <div class="row g-3">
         <div class="col-md-6">
             <label class="form-label">License type</label>
@@ -273,7 +275,7 @@ $form_id = 'softwareForm' . ($software_form_mode === 'edit' ? $software_id : 'Ne
 </div>
 
 <!-- Who and what is on it -->
-<div class="tab-pane fade" id="<?= $form_id ?>Seats">
+<div class="tab-pane fade <?= $software_tab === 'seats' ? 'show active' : '' ?>" id="<?= $form_id ?>Seats">
     <?php if ($client_id) { ?>
         <input type="hidden" name="seats_form" value="1">
         <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
@@ -311,7 +313,7 @@ $form_id = 'softwareForm' . ($software_form_mode === 'edit' ? $software_id : 'Ne
     <?php } ?>
 </div>
 
-<div class="tab-pane fade" id="<?= $form_id ?>Notes">
+<div class="tab-pane fade <?= $software_tab === 'notes' ? 'show active' : '' ?>" id="<?= $form_id ?>Notes">
     <textarea class="form-control" rows="12" placeholder="Admin portal, how it is billed, who to call to renew..." name="notes"><?= $software_notes ?></textarea>
 </div>
 

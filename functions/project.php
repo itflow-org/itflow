@@ -7,6 +7,11 @@
  * and its time is the time logged on them, against the hours sold for it
  * when there is a budget. A project with no client is internal work.
  *
+ * A client's project holds that client's tickets. An internal one holds any
+ * client's - work across several clients, a rollout to all of them, say -
+ * each ticket keeping its own client (ticketProjectId(),
+ * projectTicketPickRows()).
+ *
  * Open means neither completed nor archived. A completed project can be
  * reopened, an archived one restored.
  */
@@ -104,6 +109,45 @@ function projectsForBulk($level) {
         $rows[$project_id] = $row;
     }
     return $rows;
+}
+
+/**
+ * The projects a ticket can go on, for its Project picker - the open ones of
+ * $client_ids (the ticket's own client, or the clients of the tickets being
+ * edited), then the internal ones, which take any client's tickets. $keep_id,
+ * the project a ticket is on now, is listed whatever its state or client.
+ */
+function projectTicketPickRows(array $client_ids = [], $keep_id = 0) {
+    global $mysqli;
+    $client_ids = array_values(array_unique(array_filter(array_map('intval', $client_ids))));
+    $keep_id = intval($keep_id);
+    $sql = mysqli_query($mysqli, "SELECT project_id, project_prefix, project_number, project_name, project_client_id, project_completed_at, project_archived_at, client_name
+        FROM projects
+        LEFT JOIN clients ON client_id = project_client_id AND project_client_id > 0
+        WHERE (" . PROJECT_OPEN_SQL . " AND project_client_id IN (" . implode(',', array_merge([0], $client_ids)) . ") " . clientScopeSql('project_client_id') . ") OR project_id = $keep_id
+        ORDER BY project_client_id = 0 ASC, client_name ASC, project_name ASC");
+    $rows = [];
+    while ($row = mysqli_fetch_assoc($sql)) {
+        $rows[] = $row;
+    }
+    return $rows;
+}
+
+/** A project picker's options (projectTicketPickRows()) - its reference and client under each name. */
+function projectTicketPickOptionsHtml(array $rows, $selected = null) {
+    $html = '';
+    foreach ($rows as $row) {
+        $id = intval($row['project_id']);
+        $state = $row['project_archived_at'] ? ' (archived)' : ($row['project_completed_at'] ? ' (completed)' : '');
+        $html .= '<option value="' . $id . '"' . ($selected !== null && intval($selected) === $id ? ' selected' : '') . ' data-icon="fas fa-project-diagram"'
+            . ' data-description="' . escapeHtml(projectTicketPickDescription($row)) . '">' . escapeHtml($row['project_name'] . $state) . '</option>';
+    }
+    return $html;
+}
+
+/** What a project picker says under a project's name - PRJ-12 - Acme Dental, or - internal. */
+function projectTicketPickDescription($row) {
+    return projectReference($row) . ' - ' . (intval($row['project_client_id']) ? (string) $row['client_name'] : 'internal');
 }
 
 /** Its reference - PRJ-12. */
@@ -504,7 +548,9 @@ function projectContactId($contact_id, $client_id) {
  * project's client contact, and to its manager when $assign_to is given (an
  * agent id) - else to the template's agent. The client is not emailed - a
  * project's tickets are planned work, not a request. [Client], [Project] and
- * the like are filled in (ticketTemplateFinish()). How many tickets were raised.
+ * the like are filled in (ticketTemplateFinish()). The template's phases come
+ * first, after any the project has (projectTemplatePhasesApply()), and each
+ * ticket goes in its own. How many tickets were raised.
  */
 function projectApplyTemplate($project, $project_template_id, $assign_to = 0) {
     global $mysqli, $session_user_id, $session_name, $config_ticket_prefix, $config_ticket_default_billable;
@@ -516,13 +562,16 @@ function projectApplyTemplate($project, $project_template_id, $assign_to = 0) {
     $prefix = escapeSql($config_ticket_prefix);
     $template_name = escapeSql((string) getFieldById('project_templates', $project_template_id, 'project_template_name'));
 
-    $sql = mysqli_query($mysqli, "SELECT project_template_ticket_templates.ticket_template_id
+    $phases = projectPhasesReady();
+    $phase_map = $phases ? projectTemplatePhasesApply($project, $project_template_id) : [];
+    $sql = mysqli_query($mysqli, "SELECT project_template_ticket_templates.ticket_template_id, " . ($phases ? 'project_template_phase_id' : '0') . "
         FROM project_template_ticket_templates
         JOIN ticket_templates ON ticket_templates.ticket_template_id = project_template_ticket_templates.ticket_template_id
         WHERE project_template_ticket_templates.project_template_id = $project_template_id
         ORDER BY ticket_template_order ASC, ticket_template_name ASC");
     $raised = 0;
     while ($link = mysqli_fetch_row($sql)) {
+        $phase_sql = $phases ? ', ticket_project_phase_id = ' . intval($phase_map[intval($link[1])] ?? 0) : '';
         $row = ticketTemplateRow($link[0]);
         $subject = trim((string) $row['ticket_template_subject']) !== '' ? $row['ticket_template_subject'] : $row['ticket_template_name'];
         $subject = escapeSql(mb_substr($subject, 0, 500));
@@ -530,6 +579,8 @@ function projectApplyTemplate($project, $project_template_id, $assign_to = 0) {
         $priority = escapeSql(ticketPriority($row['ticket_template_priority'] ?? ''));
         $category_id = ticketCategoryId($row['ticket_template_category_id']);
         $billable = $row['ticket_template_billable'] !== null ? intval($row['ticket_template_billable']) : (intval($config_ticket_default_billable) === 1 ? 1 : 0);
+        // An internal project's are internal - never billable (functions/ticket_internal.php)
+        $billable = $client_id ? $billable : 0;
         $agent = $assign_to ?: ticketAgentId($row['ticket_template_assigned_to']);
         $status = $agent ? TICKET_STATUS_OPEN : TICKET_STATUS_NEW;
         mysqli_query($mysqli, "UPDATE settings SET config_ticket_next_number = LAST_INSERT_ID(config_ticket_next_number), config_ticket_next_number = config_ticket_next_number + 1 WHERE company_id = 1");
@@ -538,7 +589,7 @@ function projectApplyTemplate($project, $project_template_id, $assign_to = 0) {
         mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = '$prefix', ticket_number = $ticket_number, ticket_source = 'Project', ticket_category = $category_id,
             ticket_subject = '$subject', ticket_details = '$details', ticket_priority = '$priority', ticket_billable = $billable, ticket_status = $status,
             ticket_created_by = " . intval($session_user_id) . ", ticket_assigned_to = $agent, ticket_contact_id = $contact_id, ticket_url_key = '$url_key',
-            ticket_client_id = $client_id, ticket_invoice_id = 0, ticket_project_id = $project_id");
+            ticket_client_id = $client_id" . ticketInternalSql($client_id) . ", ticket_invoice_id = 0, ticket_project_id = $project_id$phase_sql");
         $ticket_id = mysqli_insert_id($mysqli);
         applyTicketSla($ticket_id);
         ticketTemplateFinish($ticket_id, $row['ticket_template_id'], true, true);
@@ -551,10 +602,12 @@ function projectApplyTemplate($project, $project_template_id, $assign_to = 0) {
 
 /**
  * Put a ticket on a project, when it may go there: the agent may reach it,
- * and it is the project's client's (an internal project takes any). '' when
- * done (or it was on it already), else why not.
+ * and it is the project's client's (an internal project takes any) - in
+ * $phase_id, one of the project's phases, or none. One coming from another
+ * project leaves that one's phase behind. '' when done (or it was on it
+ * already), else why not.
  */
-function projectAddTicket($project, $ticket) {
+function projectAddTicket($project, $ticket, $phase_id = 0) {
     global $mysqli, $session_name;
     $ticket_id = intval($ticket['ticket_id']);
     $ticket_client_id = intval($ticket['ticket_client_id']);
@@ -566,11 +619,17 @@ function projectAddTicket($project, $ticket) {
         return "another client's";
     }
     if (intval($ticket['ticket_project_id']) === intval($project['project_id'])) {
+        if ($phase_id) {
+            ticketSetPhase($ticket_id, $phase_id);
+        }
         return '';
     }
-    mysqli_query($mysqli, "UPDATE tickets SET ticket_project_id = " . intval($project['project_id']) . ", ticket_updated_at = ticket_updated_at WHERE ticket_id = $ticket_id");
+    mysqli_query($mysqli, "UPDATE tickets SET ticket_project_id = " . intval($project['project_id']) . projectPhaseResetSql() . ", ticket_updated_at = ticket_updated_at WHERE ticket_id = $ticket_id");
     projectTicketMoved($ticket_id, $ticket['ticket_project_id']);
     logTicketHistory($ticket_id, "$session_name added the ticket to project " . escapeSql(projectReference($project) . ' - ' . $project['project_name']));
+    if ($phase_id) {
+        ticketSetPhase($ticket_id, $phase_id);
+    }
     return '';
 }
 
@@ -578,7 +637,7 @@ function projectAddTicket($project, $ticket) {
 function projectRemoveTicket($ticket) {
     global $mysqli, $session_name;
     $ticket_id = intval($ticket['ticket_id']);
-    mysqli_query($mysqli, "UPDATE tickets SET ticket_project_id = 0, ticket_updated_at = ticket_updated_at WHERE ticket_id = $ticket_id");
+    mysqli_query($mysqli, "UPDATE tickets SET ticket_project_id = 0" . projectPhaseResetSql() . ", ticket_updated_at = ticket_updated_at WHERE ticket_id = $ticket_id");
     projectTicketMoved($ticket_id, $ticket['ticket_project_id'] ?? 0);
     logTicketHistory($ticket_id, "$session_name took the ticket out of its project");
 }
@@ -621,7 +680,7 @@ function projectRestore($row) {
     logAudit("Project", "Restore", "$session_name restored project " . escapeSql(projectReference($row) . ' - ' . $row['project_name']), intval($row['project_client_id']), $project_id);
 }
 
-/** Delete it for good. Its tickets stay - just no longer part of a project. */
+/** Delete it for good, with its phases. Its tickets stay - just no longer part of a project. */
 function projectDelete($row) {
     global $mysqli, $session_name;
     $project_id = intval($row['project_id']);
@@ -635,12 +694,15 @@ function projectDelete($row) {
     while ($ticket = mysqli_fetch_row($sql)) {
         $left[] = intval($ticket[0]);
     }
-    mysqli_query($mysqli, "UPDATE tickets SET ticket_project_id = 0, ticket_updated_at = ticket_updated_at WHERE ticket_project_id = $project_id");
+    mysqli_query($mysqli, "UPDATE tickets SET ticket_project_id = 0" . projectPhaseResetSql() . ", ticket_updated_at = ticket_updated_at WHERE ticket_project_id = $project_id");
     // Out of the project - their SLA back, counted from now, while project tickets are kept apart (functions/project_tickets.php)
     foreach ($left as $ticket_id) {
         projectTicketMoved($ticket_id, $project_id);
     }
     mysqli_query($mysqli, "DELETE FROM projects WHERE project_id = $project_id");
+    if (projectPhasesReady()) {
+        mysqli_query($mysqli, "DELETE FROM project_phases WHERE project_phase_project_id = $project_id");
+    }
     logAudit("Project", "Delete", "$session_name deleted project $name", intval($row['project_client_id']), $project_id);
 }
 
@@ -662,12 +724,15 @@ function projectNotifyManager($row, $manager_id) {
  * ticket a bar from its booking's start to its end, on a scale from the
  * project's start (or its first booking) to its due date (or its last one) -
  * by the day up to three weeks, by the week (starting on $first_day, 0 Sunday
- * or 1 Monday) up to twenty, else by the month. An open booking that overlaps
+ * to 6 Saturday - calendarFirstDay()) up to twenty, else by the month. An open booking that overlaps
  * another open one of the same agent's on this project lists it in 'clashes'.
  * Times are on the viewer's clock (functions/user_timezone.php). Open tickets
  * with no booking come back in 'unbooked'. Positions are percentages of the scale.
+ * With its $phases (projectPhases()), each phase with dates is a band in
+ * 'phases' ([phase id => left, width, state]) and widens the scale, and the
+ * rows come in phase order ('phase_id' on each, from the ticket's 'phase_id').
  */
-function projectTimeline($project, array $tickets, $first_day = 0) {
+function projectTimeline($project, array $tickets, $first_day = 0, array $phases = []) {
     $shifted = timezoneShifted();
     $view = function ($value) use ($shifted) {
         return strtotime($shifted ? timezoneToView($value) : $value);
@@ -683,14 +748,27 @@ function projectTimeline($project, array $tickets, $first_day = 0) {
         }
         $start = $view($ticket['ticket_schedule']);
         $end = max($view(ticketScheduleEnd($ticket['ticket_schedule'], $ticket['ticket_schedule_end'] ?? null)), $start + 60);
-        $rows[] = ['ticket' => $ticket, 'start' => $start, 'end' => $end, 'clashes' => []];
+        $rows[] = ['ticket' => $ticket, 'start' => $start, 'end' => $end, 'clashes' => [], 'phase_id' => isset($phases[intval($ticket['phase_id'] ?? 0)]) ? intval($ticket['phase_id']) : 0];
     }
-    $out = ['rows' => [], 'unbooked' => $unbooked, 'ticks' => [], 'markers' => [], 'scale' => '', 'clashes' => 0];
-    if (!$rows) {
+    // The phases with dates - from the start of their first day to the end of their last
+    $bands = [];
+    foreach ($phases as $phase_id => $phase) {
+        $phase_start = !empty($phase['project_phase_start']) ? strtotime($phase['project_phase_start']) : null;
+        $phase_end = !empty($phase['project_phase_due']) ? strtotime($phase['project_phase_due'] . ' +1 day') : null;
+        if ($phase_start || $phase_end) {
+            $bands[$phase_id] = ['start' => $phase_start ?: $phase_end - 86400, 'end' => $phase_end ?: $phase_start + 86400, 'state' => projectPhaseState($phase)];
+        }
+    }
+    $out = ['rows' => [], 'phases' => [], 'unbooked' => $unbooked, 'ticks' => [], 'markers' => [], 'scale' => '', 'clashes' => 0];
+    if (!$rows && !$bands) {
         return $out;
     }
-    usort($rows, function ($a, $b) {
-        return ($a['start'] <=> $b['start']) ?: (intval($a['ticket']['ticket_number']) <=> intval($b['ticket']['ticket_number']));
+    $phase_place = array_flip(array_keys($phases));
+    usort($rows, function ($a, $b) use ($phase_place) {
+        $place = function ($row) use ($phase_place) {
+            return $row['phase_id'] ? $phase_place[$row['phase_id']] : PHP_INT_MAX;
+        };
+        return ($place($a) <=> $place($b)) ?: (($a['start'] <=> $b['start']) ?: (intval($a['ticket']['ticket_number']) <=> intval($b['ticket']['ticket_number'])));
     });
 
     // The same agent booked twice at once
@@ -712,7 +790,9 @@ function projectTimeline($project, array $tickets, $first_day = 0) {
 
     // The scale - whole days, from the earliest of the project's start and its bookings to the latest of its due date and theirs
     $now = $view(date('Y-m-d H:i:s'));
-    $points = array_merge(array_column($rows, 'start'), array_column($rows, 'end'));
+    $points = array_merge(array_column($rows, 'start'), array_column($rows, 'end'), array_column($bands, 'start'), array_map(function ($band) {
+        return $band['end'] - 1;
+    }, $bands));
     $project_start = !empty($project['project_start']) ? strtotime($project['project_start']) : null;
     $project_due = !empty($project['project_due']) ? strtotime($project['project_due']) : null;
     foreach ([$project_start, $project_due] as $point) {
@@ -763,6 +843,10 @@ function projectTimeline($project, array $tickets, $first_day = 0) {
         $out['markers'][] = ['at' => $pct(strtotime(date('Y-m-d', $project_due) . ' +1 day')), 'kind' => 'due', 'label' => 'Due ' . date('M j', $project_due)];
     }
 
+    foreach ($bands as $phase_id => $band) {
+        $left = $pct($band['start']);
+        $out['phases'][$phase_id] = ['left' => $left, 'width' => max(0, $pct($band['end']) - $left), 'state' => $band['state']];
+    }
     foreach ($rows as $row) {
         $open = ticketIsOpen($row['ticket']);
         $row['left'] = $pct($row['start']);

@@ -11,8 +11,7 @@
  * assigns it (ticketChangeAssignee()) and books it (ticketSetSchedule()) as the
  * ticket's own Schedule window does. A booking dragged back onto the queue is
  * taken off the schedule. Workload is each agent's open tickets, SLAs and booked
- * hours, flagged when they fall behind or carry far more than the team; This
- * week is the week's tickets in and closed, SLA results and each agent's share.
+ * hours, flagged when they fall behind or carry far more than the team.
  *
  * Seeing it takes Support at View; booking and moving takes Modify
  * (calendarCanScheduleTickets()). Which agents show, the view and weekends are
@@ -161,7 +160,7 @@ function dispatchQueue($tab, array $filters = []) {
     foreach ($tabs as $key => $condition) {
         $counts[$key] = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM tickets LEFT JOIN clients ON client_id = ticket_client_id WHERE $where AND $condition"))[0]);
     }
-    $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_onsite, ticket_client_id, ticket_created_at,
+    $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_onsite, ticket_client_id, " . ticketInternalColumnSql() . ", ticket_created_at,
             ticket_schedule, " . (ticketScheduleEndReady() ? 'ticket_schedule_end' : 'NULL AS ticket_schedule_end') . ", ticket_assigned_to, client_name, user_name, ticket_status_name
         FROM tickets
         LEFT JOIN clients ON client_id = ticket_client_id
@@ -176,7 +175,7 @@ function dispatchQueue($tab, array $filters = []) {
             'id' => intval($row['ticket_id']),
             'reference' => ticketReference($row),
             'subject' => $row['ticket_subject'],
-            'client' => $row['client_name'] ?: 'Internal',
+            'client' => ticketClientLabel($row),
             'priority' => (string) $row['ticket_priority'],
             'status' => (string) $row['ticket_status_name'],
             'onsite' => intval($row['ticket_onsite']),
@@ -469,7 +468,7 @@ function dispatchEventMove($event_id, $start, $end, $all_day, $from, $to) {
  * ---------- Workload ----------
  */
 
-/** The week $date is in, from the agent's first day - [from, to] as Y-m-d. */
+/** The week $date is in, from $first_day (0 Sunday to 6 Saturday - calendarFirstDay()) - [from, to] as Y-m-d. */
 function dispatchWeek($first_day, $date = null) {
     $ts = $date ? strtotime($date) : time();
     $offset = (intval(date('w', $ts)) - intval($first_day) + 7) % 7;
@@ -482,7 +481,7 @@ function dispatchWeek($first_day, $date = null) {
  * for each, due dates passed, tickets not booked and gone quiet, and the hours
  * booked today and this week against the working hours in Admin > SLA - with
  * flags (dispatchWorkloadFlags()). $first_day 0 is a week from Sunday, 1 from
- * Monday. [agents => [...], team => averages, week => [from, to]].
+ * Monday, 6 from Saturday. [agents => [...], team => averages, week => [from, to]].
  */
 function dispatchWorkload(array $agent_ids, $first_day = 0) {
     global $mysqli;
@@ -521,7 +520,7 @@ function dispatchWorkload(array $agent_ids, $first_day = 0) {
             ticket_sla_id, ticket_response_sla_alert_stage, ticket_resolution_sla_alert_stage, ticket_response_sla_met, ticket_resolution_sla_met,
             ticket_first_response_at, ticket_response_due_at, ticket_resolution_due_at, ticket_due_at, ticket_resolved_at, ticket_closed_at,
             ticket_schedule, " . (ticketScheduleEndReady() ? 'ticket_schedule_end' : 'NULL AS ticket_schedule_end') . ", ticket_onsite, ticket_created_at,
-            ticket_assigned_to, ticket_client_id, client_name, ticket_status_name, ticket_status_pauses_sla,
+            ticket_assigned_to, ticket_client_id, " . ticketInternalColumnSql() . ", client_name, ticket_status_name, ticket_status_pauses_sla,
             " . ($helpers ? 'th.user_id' : '0') . " AS helper_id,
             (SELECT MAX(ticket_reply_created_at) FROM ticket_replies WHERE ticket_reply_ticket_id = tickets.ticket_id AND ticket_reply_type <> 'Client') AS last_reply_at
         FROM tickets
@@ -566,7 +565,7 @@ function dispatchWorkload(array $agent_ids, $first_day = 0) {
                 'id' => intval($row['ticket_id']),
                 'reference' => ticketReference($row),
                 'subject' => (string) $row['ticket_subject'],
-                'client' => $row['client_name'] ?: 'Internal',
+                'client' => ticketClientLabel($row),
                 'priority' => (string) $row['ticket_priority'],
                 'status' => (string) $row['ticket_status_name'],
                 'role' => $role,
@@ -649,123 +648,4 @@ function dispatchWorkloadFlags(array &$rows) {
     }
     unset($r);
     return ['open' => round($avg_open, 1), 'booked_week' => intval(round($avg_booked))];
-}
-
-/*
- * ---------- This week ----------
- */
-
-/** SQL: done between two SQL datetimes - resolved, or closed without resolving. */
-function dispatchDoneIn($from, $to, $to_op = '<=') {
-    return "(tickets.ticket_resolved_at >= $from AND tickets.ticket_resolved_at $to_op $to
-        OR (tickets.ticket_resolved_at IS NULL AND tickets.ticket_closed_at >= $from AND tickets.ticket_closed_at $to_op $to))";
-}
-
-/*
- * The week's numbers: tickets in and closed each day, closed against last week
- * and the four weeks before, the week's SLA results, and for each agent the
- * tickets given to them this week (raised for them, or the ticket's "assigned
- * the ticket to" history) against those they closed. $first_day as Workload's.
- */
-function dispatchWeekStats(array $agent_ids, $first_day = 0) {
-    global $mysqli;
-    [$from, $to] = dispatchWeek($first_day);
-    $start = "'$from 00:00:00'";
-    $end = "'$to 23:59:59'";
-    $scope = "tickets.ticket_archived_at IS NULL" . clientScopeSql('tickets.ticket_client_id');
-    $one = function ($sql) use ($mysqli) {
-        return intval(mysqli_fetch_row(mysqli_query($mysqli, $sql))[0] ?? 0);
-    };
-
-    $days = [];
-    for ($i = 0; $i < 7; $i++) {
-        $date = date('Y-m-d', strtotime("$from +$i days"));
-        $days[$date] = ['date' => $date, 'label' => date('D j', strtotime($date)), 'inbound' => 0, 'closed' => 0, 'future' => $date > date('Y-m-d')];
-    }
-    $sql = mysqli_query($mysqli, "SELECT DATE(ticket_created_at), COUNT(*) FROM tickets WHERE $scope AND ticket_created_at BETWEEN $start AND $end GROUP BY 1");
-    while ($row = mysqli_fetch_row($sql)) {
-        if (isset($days[$row[0]])) {
-            $days[$row[0]]['inbound'] = intval($row[1]);
-        }
-    }
-    $sql = mysqli_query($mysqli, "SELECT DATE(COALESCE(tickets.ticket_resolved_at, tickets.ticket_closed_at)), COUNT(*) FROM tickets WHERE $scope AND " . dispatchDoneIn($start, $end) . " GROUP BY 1");
-    while ($row = mysqli_fetch_row($sql)) {
-        if (isset($days[$row[0]])) {
-            $days[$row[0]]['closed'] = intval($row[1]);
-        }
-    }
-    $inbound = array_sum(array_column($days, 'inbound'));
-    $closed = array_sum(array_column($days, 'closed'));
-
-    $last_from = date('Y-m-d', strtotime("$from -7 days"));
-    $four_from = date('Y-m-d', strtotime("$from -28 days"));
-    $totals = [
-        'inbound' => $inbound,
-        'closed' => $closed,
-        'net' => $inbound - $closed,
-        'open' => $one("SELECT COUNT(*) FROM tickets WHERE $scope AND " . TICKET_OPEN_SQL),
-        'last_inbound' => $one("SELECT COUNT(*) FROM tickets WHERE $scope AND ticket_created_at >= '$last_from' AND ticket_created_at < '$from'"),
-        'last_closed' => $one("SELECT COUNT(*) FROM tickets WHERE $scope AND " . dispatchDoneIn("'$last_from'", "'$from'", '<')),
-        'avg_closed' => round($one("SELECT COUNT(*) FROM tickets WHERE $scope AND " . dispatchDoneIn("'$four_from'", "'$from'", '<')) / 4, 1),
-    ];
-
-    // SLA results: responses due this week, and resolutions due or done this week - the ones judged
-    $response = "tickets.ticket_sla_id > 0 AND tickets.ticket_response_due_at BETWEEN $start AND $end";
-    $done_week = dispatchDoneIn($start, $end);
-    $resolution = "tickets.ticket_sla_id > 0 AND (tickets.ticket_resolution_due_at BETWEEN $start AND $end OR $done_week)";
-    $sla = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT
-            SUM($response AND ticket_response_sla_met = 1) AS response_met,
-            SUM($response AND ticket_response_sla_met = 0) AS response_missed,
-            SUM($resolution AND ticket_resolution_sla_met = 1) AS resolution_met,
-            SUM($resolution AND ticket_resolution_sla_met = 0) AS resolution_missed,
-            SUM(" . TICKET_OPEN_SQL . " AND ticket_sla_id > 0 AND GREATEST(ticket_response_sla_alert_stage, ticket_resolution_sla_alert_stage) = 2) AS breached_now,
-            SUM(" . TICKET_OPEN_SQL . " AND ticket_sla_id > 0 AND GREATEST(ticket_response_sla_alert_stage, ticket_resolution_sla_alert_stage) = 1) AS at_risk_now
-        FROM tickets WHERE $scope AND (tickets.ticket_response_due_at BETWEEN $start AND $end
-            OR tickets.ticket_resolution_due_at BETWEEN $start AND $end OR $done_week OR " . TICKET_OPEN_SQL . ")"));
-    $sla = array_map('intval', $sla ?: []);
-
-    // Given to each agent this week: raised for them, or the history's "assigned the ticket to <name>" - the longest name that fits
-    $agents = dispatchAgents();
-    $ids = array_values(array_filter(array_unique(array_map('intval', $agent_ids)), function ($id) use ($agents) {
-        return isset($agents[$id]);
-    }));
-    $given = array_fill_keys($ids, []);
-    if ($ids) {
-        $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_assigned_to FROM tickets WHERE $scope AND ticket_created_at BETWEEN $start AND $end AND ticket_assigned_to IN (" . implode(',', $ids) . ")");
-        while ($row = mysqli_fetch_row($sql)) {
-            $given[intval($row[1])][intval($row[0])] = true;
-        }
-        $by_name = [];
-        foreach ($ids as $id) {
-            $by_name[$id] = (string) $agents[$id]['name'];
-        }
-        uasort($by_name, function ($a, $b) {
-            return mb_strlen($b) <=> mb_strlen($a);
-        });
-        $sql = mysqli_query($mysqli, "SELECT ticket_history_ticket_id, ticket_history_description FROM ticket_history
-            JOIN tickets ON tickets.ticket_id = ticket_history_ticket_id
-            WHERE $scope AND ticket_history_created_at BETWEEN $start AND $end AND ticket_history_description LIKE '%assigned the ticket to %'");
-        while ($row = mysqli_fetch_row($sql)) {
-            foreach ($by_name as $id => $name) {
-                if ($name !== '' && preg_match('/assigned the ticket to ' . preg_quote($name, '/') . '( |$)/iu', (string) $row[1])) {
-                    $given[$id][intval($row[0])] = true;
-                    break;
-                }
-            }
-        }
-    }
-    $rows = [];
-    foreach ($ids as $id) {
-        $rows[] = [
-            'id' => $id,
-            'name' => $agents[$id]['name'],
-            'color' => $agents[$id]['color'],
-            'assigned' => count($given[$id]),
-            'closed' => $one("SELECT COUNT(*) FROM tickets WHERE $scope AND ticket_assigned_to = $id AND " . dispatchDoneIn($start, $end)),
-            'open' => $one("SELECT COUNT(*) FROM tickets WHERE $scope AND ticket_assigned_to = $id AND " . TICKET_OPEN_SQL),
-            'sla_missed' => $one("SELECT COUNT(*) FROM tickets WHERE $scope AND ticket_assigned_to = $id
-                AND (($response AND ticket_response_sla_met = 0) OR ($resolution AND ticket_resolution_sla_met = 0))"),
-        ];
-    }
-    return ['week' => [$from, $to], 'days' => array_values($days), 'totals' => $totals, 'sla' => $sla, 'agents' => $rows];
 }

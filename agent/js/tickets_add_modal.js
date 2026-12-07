@@ -162,12 +162,16 @@
 
             let client_id = clientSelectDropdown.value;
 
+            showInternal(client_id);
+
             populateLists(client_id);
         }
 
         // Listener for client selection. Populate select lists when a client is selected
         clientSelectDropdown.addEventListener('change', function () {
             let client_id = this.value;
+
+            showInternal(client_id);
 
             // Update the dependent dropdown lists
             populateLists(client_id);
@@ -184,6 +188,19 @@
             populateLists(clientIdHiddenField.value);
         }
 
+    }
+
+    // Internal (the client picker's 0, functions/ticket_internal.php) - our own work: no contact, assets,
+    // site or billing to fill in, and a line saying so. Anything else shows them again.
+    function showInternal(client_id) {
+        const internal = String(client_id) === '0';
+        const scope = clientSelectDropdown.closest('form') || document;
+        scope.querySelectorAll('[data-client-only]').forEach(function (el) {
+            el.hidden = internal;
+        });
+        scope.querySelectorAll('[data-internal-only]').forEach(function (el) {
+            el.hidden = !internal;
+        });
     }
 
     // Populates dropdowns with dynamic content based on the client ID
@@ -532,18 +549,26 @@
                 // Access the data for projects (multiple)
                 const projects = response.projects || [];
 
-                // Projects dropdown
+                // Projects dropdown - what was picked stays picked when the client changes
+                // and it's still there: an internal project takes any client's tickets
+                const picked = document.getElementById("projectSelect").value;
                 const projectSelectDropdown = resetDropdown("projectSelect", '- Select a project -', '0');
 
                 // Populate dropdown - the client's own, then our internal ones
                 projects.forEach(project => {
                     const option = new Option(project.project_name, project.project_id);
                     option.dataset.icon = 'fas fa-fw fa-project-diagram';
-                    option.dataset.description = (project.project_prefix || '') + project.project_number + (project.project_internal == '1' ? ' - internal' : '');
+                    option.dataset.description = project.description || '';
                     projectSelectDropdown[projectSelectDropdown.length] = option;
                 });
 
-                applyPreselection(projectSelectDropdown);
+                if (picked && picked !== '0' && projects.some(project => String(project.project_id) === picked)) {
+                    projectSelectDropdown.value = picked;
+                } else {
+                    applyPreselection(projectSelectDropdown);
+                }
+                // Its Phase picker follows (agent/js/project_phase_select.js)
+                projectSelectDropdown.dispatchEvent(new Event('change', {bubbles: true}));
 
             }
         );

@@ -96,6 +96,8 @@ $provider = smsProvider();
 
 ?>
 
+<?= agentNavGroupTabsHtml('phone') ?>
+
 <div class="card">
     <div class="card-header py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-sms me-2"></i>Texts <span class="small text-body-secondary fw-normal ms-1">to <?= escapeHtml(smsNumberText($provider['sms_provider_number'])) ?></span></h3>

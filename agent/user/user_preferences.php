@@ -2,8 +2,7 @@
 
 /*
  * Your account > Preferences - how ITFlow looks and behaves for you: light
- * or dark, compact rows, the day calendars start on, your time zone, your
- * colour on the calendar, how many rows a list shows, the page you open
+ * or dark, compact rows, your time zone, your colour on the calendar, the page you open
  * ITFlow on and whether a ticket's timer runs from opening it (functions/user.php,
  * once the 4.5.0 update has made them yours), whether you are emailed tickets
  * assigned to you and client replies on tickets you help on (once the 4.5.1
@@ -16,8 +15,6 @@
 require_once "includes/inc_all_user.php";
 
 $me = userRow($session_user_id);
-$calendar_first_day = intval($me['user_config_calendar_first_day']);
-$per_page = intval($me['user_config_records_per_page']) ?: 10;
 $compact_rows = intval($me['user_config_compact_rows'] ?? 0);
 $booking_reminder = isset($me['user_config_booking_reminder']) && $me['user_config_booking_reminder'] !== null ? intval($me['user_config_booking_reminder']) : null;
 $reminder_email = intval($me['user_config_reminder_email'] ?? 0);
@@ -68,30 +65,6 @@ if (!isset($start_pages[$my_moved['start_page']])) {
                         <div class="form-text">Tighter rows on lists, so more fit on screen.</div>
                     </div>
                 <?php } ?>
-
-                <div class="col-md-6">
-                    <label class="form-label">Calendars start on</label>
-                    <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
-                        <select class="form-select select2" name="calendar_first_day">
-                            <option value="0" <?= $calendar_first_day === 0 ? 'selected' : '' ?>>Sunday</option>
-                            <option value="1" <?= $calendar_first_day === 1 ? 'selected' : '' ?>>Monday</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label">Rows on a list</label>
-                    <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-list-ol"></i></span>
-                        <select class="form-select select2" name="records_per_page">
-                            <?php foreach ([5, 10, 20, 50, 100, 500] as $n) { ?>
-                                <option value="<?= $n ?>" <?= $per_page === $n ? 'selected' : '' ?>><?= $n ?></option>
-                            <?php } ?>
-                        </select>
-                    </div>
-                    <div class="form-text">Also changed from the bottom of any list.</div>
-                </div>
 
                 <?php if ($moved_ready) { ?>
                     <div class="col-md-6">

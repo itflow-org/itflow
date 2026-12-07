@@ -71,6 +71,8 @@ if (isset($_GET['ticket_id'])) {
 
         $client_id = intval($ticket['client_id']);
         $client_name = escapeHtml($ticket['client_name']);
+        // Our own work - no client, never billable (functions/ticket_internal.php)
+        $ticket_internal = ticketIsInternal($ticket);
 
         $ticket_prefix = escapeHtml($ticket['ticket_prefix']);
         $ticket_number = intval($ticket['ticket_number']);
@@ -82,7 +84,7 @@ if (isset($_GET['ticket_id'])) {
         // Pictures from other sites held back until Show pictures (functions/ticket_pictures.php)
         $ticket_details = ticketHtmlForAgents($purifier, $ticket['ticket_details']);
         $ticket_priority = escapeHtml($ticket['ticket_priority']);
-        $ticket_billable = intval($ticket['ticket_billable']);
+        $ticket_billable = $ticket_internal ? 0 : intval($ticket['ticket_billable']);
         $ticket_scheduled_for = escapeHtml($ticket['ticket_schedule']);
         $ticket_onsite = intval($ticket['ticket_onsite']);
         if ($ticket_scheduled_for) {
@@ -200,6 +202,11 @@ if (isset($_GET['ticket_id'])) {
         // How far along the project it is part of is - and where its page is
         $project_stats = $project_id ? projectStats([$project_id])[$project_id] : null;
         $project_url = $project_id ? escapeHtml(projectUrl($project_id, $ticket['project_client_id'])) : '';
+        // The phase of it the ticket is in, while it is one of its project's (functions/project_phase.php)
+        $ticket_phase = $project_id && intval($ticket['ticket_project_phase_id'] ?? 0) ? projectPhaseRow($ticket['ticket_project_phase_id']) : null;
+        if ($ticket_phase && intval($ticket_phase['project_phase_project_id']) !== $project_id) {
+            $ticket_phase = null;
+        }
 
         $ticket_created_by_display = '';
         if ($ticket_created_by) {
@@ -307,9 +314,10 @@ if (isset($_GET['ticket_id'])) {
          */
         $ticket_attachments = array();       // attachments on the ticket itself
         $reply_attachments = array();        // attachments keyed by reply id
+        $ticket_has_pictures = false;        // any to open in the previewer
         $sql_all_attachments = mysqli_query(
             $mysqli,
-            "SELECT ticket_attachment_id, ticket_attachment_name, ticket_attachment_reply_id
+            "SELECT ticket_attachment_id, ticket_attachment_name, ticket_attachment_reference_name, ticket_attachment_created_at, ticket_attachment_reply_id, ticket_attachment_ticket_id
             FROM ticket_attachments WHERE ticket_attachment_ticket_id = $ticket_id" . ticketAttachmentsListedSql()
         );
         while ($attachment_row = mysqli_fetch_assoc($sql_all_attachments)) {
@@ -319,7 +327,15 @@ if (isset($_GET['ticket_id'])) {
             } else {
                 $ticket_attachments[] = $attachment_row;
             }
+            $ticket_has_pictures = $ticket_has_pictures || ticketAttachmentIsImage($attachment_row['ticket_attachment_name']);
         }
+        // How each one is listed - in Files already, Save to Files, Delete (functions/ticket_attachment_files.php)
+        $attachment_ctx = [
+            'saved' => ticketAttachmentSavedFiles(array_column(array_merge($ticket_attachments, ...array_values($reply_attachments)), 'ticket_attachment_id'), $client_id),
+            'client_id' => $client_id,
+            'can_save' => lookupUserPermission('module_support') >= 2,
+            'can_delete' => lookupUserPermission('module_support') >= 3,
+        ];
 
         // Get CCs
         $sql_ticket_ccs = mysqli_query($mysqli, "SELECT ticket_cc_email, ticket_cc_id FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id ORDER BY ticket_cc_email DESC");
@@ -563,8 +579,13 @@ if (isset($_GET['ticket_id'])) {
                                         <a class="badge rounded-pill text-bg-danger fw-normal text-decoration-none ms-1 d-print-none" href="invoices.php?client_id=<?= $client_id ?>&amp;status=Overdue" data-client-overdue
                                             title="<?= $client_overdue['count'] ?> invoice<?= $client_overdue['count'] === 1 ? '' : 's' ?> past due, the oldest by <?= $client_overdue['days'] ?> day<?= $client_overdue['days'] === 1 ? '' : 's' ?>"><i class="fas fa-exclamation-circle me-1"></i><?= escapeHtml(billingMoney($client_overdue['amount'], $client_overdue['currency'])) ?> overdue</a>
                                     <?php } ?>
+                                <?php } elseif ($ticket_internal) { ?>
+                                    <span data-ticket-internal title="Our own work - no client"><i class="fas fa-building me-1"></i>Internal</span>
                                 <?php } else { ?>
-                                    No client
+                                    <span data-ticket-no-client title="From someone who isn't a client yet"><i class="fas fa-question-circle me-1"></i>No client</span>
+                                    <?php if ($can_edit_ticket && empty($ticket['ticket_closed_at'])) { ?>
+                                        <a class="ajax-modal ms-1 d-print-none" href="#" data-modal-url="modals/ticket/ticket_change_client.php?ticket_id=<?= $ticket_id ?>" data-ticket-pick-client>Pick a Client</a>
+                                    <?php } ?>
                                 <?php } ?>
                                 <?php if ($contact_id) { ?>
                                     <i class="fas fa-fw fa-angle-right"></i><?= contactLink($contact_client_id, $contact_id, $contact_name, $contact_photo) ?>
@@ -697,7 +718,7 @@ if (isset($_GET['ticket_id'])) {
                                             <?php } ?>
                                         <?php } ?>
                                         <?php if ($can_edit_ticket) { ?>
-                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_merge.php?ticket_id=<?= $ticket_id ?>">
+                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_merge.php?ticket_ids[]=<?= $ticket_id ?>">
                                                 <i class="fas fa-fw fa-clone me-2"></i>Merge into Another Ticket
                                             </a>
                                             <?php if (ticketLinksReady()) { ?>
@@ -714,14 +735,16 @@ if (isset($_GET['ticket_id'])) {
                                                     <i class="fas fa-fw fa-cube me-2"></i>Apply a Template
                                                 </a>
                                             <?php } ?>
-                                            <?php if ($show_quote_button || $show_invoice_button) { ?>
+                                            <?php // Once it's resolved, the Invoice button beside Reopen opens the same window
+                                            $menu_invoice = $show_invoice_button && $ticket_is_open;
+                                            if ($show_quote_button || $menu_invoice) { ?>
                                                 <div class="dropdown-divider"></div>
                                                 <?php if ($show_quote_button) { ?>
                                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_quote_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
                                                         <i class="fas fa-fw fa-comment-dollar me-2"></i>Create Quote
                                                     </a>
                                                 <?php } ?>
-                                                <?php if ($show_invoice_button) { ?>
+                                                <?php if ($menu_invoice) { ?>
                                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_invoice_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
                                                         <i class="fas fa-fw fa-file-invoice-dollar me-2"></i>Create Invoice
                                                     </a>
@@ -807,22 +830,8 @@ if (isset($_GET['ticket_id'])) {
                         <?php if ($ticket_attachments) { ?>
                             <div class="mt-3 pt-2 border-top">
                                 <?php foreach ($ticket_attachments as $ticket_attachment) {
-                                    $ticket_attachment_id = intval($ticket_attachment['ticket_attachment_id']);
-                                    $ticket_attachment_name = escapeHtml($ticket_attachment['ticket_attachment_name']);
-                                    ?>
-                                    <div class="mt-1">
-                                        <span class="me-1 align-middle"><?= fileTypeTile(pathinfo($ticket_attachment['ticket_attachment_name'], PATHINFO_EXTENSION), 'xs') ?></span><?= $ticket_attachment_name ?>
-                                        <?php if (strtolower(pathinfo($ticket_attachment['ticket_attachment_name'], PATHINFO_EXTENSION)) === 'eml') { ?>
-                                            <a class="ms-2 small ajax-modal" href="#" data-modal-url="modals/ticket/ticket_email_source.php?attachment_id=<?= $ticket_attachment_id ?>" data-modal-size="lg">Read</a>
-                                        <?php } else { ?>
-                                            <a target="_blank" rel="noopener" class="ms-2 small" href="ticket_attachment.php?attachment_id=<?= $ticket_attachment_id ?>&action=view">View</a>
-                                        <?php } ?>
-                                        <a class="ms-2 small" href="ticket_attachment.php?attachment_id=<?= $ticket_attachment_id ?>">Download</a>
-                                        <?php if (lookupUserPermission("module_support") >= 3) { ?>
-                                            <a class="confirm-link ms-2 small text-danger" href="post.php?delete_ticket_attachment=<?= $ticket_attachment_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">Delete</a>
-                                        <?php } ?>
-                                    </div>
-                                <?php } ?>
+                                    echo ticketAttachmentRowHtml($ticket_attachment, $attachment_ctx);
+                                } ?>
                             </div>
                         <?php } ?>
                     </div>
@@ -1243,10 +1252,13 @@ if (isset($_GET['ticket_id'])) {
                                                         <i class="fas fa-fw fa-code-branch me-2"></i>Split into a New Ticket
                                                     </a>
                                                 <?php } ?>
-                                                <a href="#" class="dropdown-item ajax-modal" data-modal-size="lg"
-                                                    data-modal-url="modals/ticket/ticket_reply_redact.php?id=<?= $ticket_reply_id ?>">
-                                                    <i class="fas fa-fw fa-user-secret me-2"></i>Redact
-                                                </a>
+                                                <?php if ($ticket_reply_type === "Client" || $ticket_is_closed) {
+                                                    // Your team's own, on an open ticket, Edit changes ?>
+                                                    <a href="#" class="dropdown-item ajax-modal" data-modal-size="lg"
+                                                        data-modal-url="modals/ticket/ticket_reply_redact.php?id=<?= $ticket_reply_id ?>">
+                                                        <i class="fas fa-fw fa-user-secret me-2"></i>Redact
+                                                    </a>
+                                                <?php } ?>
                                                 <?php if ($ticket_reply_type !== "Client" && !$ticket_is_closed) { ?>
                                                     <div class="dropdown-divider"></div>
                                                     <a class="dropdown-item text-danger" href="post.php?archive_ticket_reply=<?= $ticket_reply_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
@@ -1268,22 +1280,8 @@ if (isset($_GET['ticket_id'])) {
                             <?php if (isset($reply_attachments[$ticket_reply_id])) { ?>
                                 <div class="mt-3 pt-2 border-top">
                                     <?php foreach ($reply_attachments[$ticket_reply_id] as $ticket_attachment) {
-                                        $ticket_attachment_id = intval($ticket_attachment['ticket_attachment_id']);
-                                        $ticket_attachment_name = escapeHtml($ticket_attachment['ticket_attachment_name']);
-                                        ?>
-                                        <div class="mt-1">
-                                            <span class="me-1 align-middle"><?= fileTypeTile(pathinfo($ticket_attachment['ticket_attachment_name'], PATHINFO_EXTENSION), 'xs') ?></span><?= $ticket_attachment_name ?>
-                                            <?php if (strtolower(pathinfo($ticket_attachment['ticket_attachment_name'], PATHINFO_EXTENSION)) === 'eml') { ?>
-                                                <a class="ms-2 small ajax-modal" href="#" data-modal-url="modals/ticket/ticket_email_source.php?attachment_id=<?= $ticket_attachment_id ?>" data-modal-size="lg">Read</a>
-                                            <?php } else { ?>
-                                                <a target="_blank" rel="noopener" class="ms-2 small" href="ticket_attachment.php?attachment_id=<?= $ticket_attachment_id ?>&action=view">View</a>
-                                            <?php } ?>
-                                            <a class="ms-2 small" href="ticket_attachment.php?attachment_id=<?= $ticket_attachment_id ?>">Download</a>
-                                            <?php if (lookupUserPermission("module_support") >= 3) { ?>
-                                                <a class="confirm-link ms-2 small text-danger" href="post.php?delete_ticket_attachment=<?= $ticket_attachment_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">Delete</a>
-                                            <?php } ?>
-                                        </div>
-                                    <?php } ?>
+                                        echo ticketAttachmentRowHtml($ticket_attachment, $attachment_ctx);
+                                    } ?>
                                 </div>
                             <?php } ?>
                         </div>
@@ -1396,7 +1394,7 @@ if (isset($_GET['ticket_id'])) {
                                     <dt>SLA</dt>
                                     <dd>
                                         <?php if ($can_change_fields) { ?>
-                                            <a href="#" class="ticket-prop-edit ajax-modal" data-modal-url="modals/ticket/ticket_sla.php?id=<?= $ticket_id ?>" title="Change SLA plan">
+                                            <a href="#" class="ticket-prop-edit ajax-modal" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=planning" title="Change SLA plan">
                                                 <span><?= $sla_value ?><?= $sla_plan_line ?></span>
                                                 <i class="fas fa-pen ticket-prop-edit-icon"></i>
                                             </a>
@@ -1473,6 +1471,8 @@ if (isset($_GET['ticket_id'])) {
                                             <a href="quote.php?quote_id=<?= $quote_id ?>" class="ticket-prop-edit" title="Open the quote">
                                                 <span><i class="fas fa-fw fa-comment-dollar text-secondary me-1"></i>Quoted on <?= $quote_reference ?></span>
                                             </a>
+                                        <?php } elseif ($ticket_internal) { ?>
+                                            <span class="ticket-prop-static text-body-secondary" data-ticket-internal-billing title="Our own work - there's no client to invoice">Internal - not billed</span>
                                         <?php } elseif ($can_edit_ticket && lookupUserPermission("module_sales") >= 2) { ?>
                                             <?= quickPick('billable', $ticket_id, $ticket_billable ? '1' : '0', ticketBillableHtml($ticket_billable, 'detail'), 'detail') ?>
                                         <?php } else { ?>
@@ -1529,7 +1529,7 @@ if (isset($_GET['ticket_id'])) {
                             <h5 class="card-title mt-1"><i class="fas fa-fw fa-user me-2"></i>Contact</h5>
                             <?php if ($can_set_contact) { ?>
                                 <div class="card-tools">
-                                    <a class="btn btn-tool ajax-modal" href="#" data-modal-url="modals/ticket/ticket_contact.php?id=<?= $ticket_id ?>" title="<?= $contact_id ? 'Change contact' : 'Set contact' ?>">
+                                    <a class="btn btn-tool ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>" title="<?= $contact_id ? 'Change contact' : 'Set contact' ?>">
                                         <i class="fas fa-<?= $contact_id ? 'edit' : 'plus' ?>"></i>
                                     </a>
                                 </div>
@@ -1619,7 +1619,7 @@ if (isset($_GET['ticket_id'])) {
                                     </div>
                                     <div class="d-flex align-items-center gap-2 mt-1 text-body-secondary">
                                         <?= ticketStatusHtml($other['ticket_status_name'], $other['ticket_status_color'], 'detail') ?>
-                                        <span class="text-truncate"><?= $other['client_name'] !== null ? escapeHtml($other['client_name']) : 'Internal' ?></span>
+                                        <span class="text-truncate"><?= escapeHtml(ticketClientLabel($other)) ?></span>
                                         <span class="ms-auto text-nowrap"><?= $other['user_name'] !== null ? escapeHtml($other['user_name']) : 'Unassigned' ?></span>
                                     </div>
                                 </div>
@@ -1913,14 +1913,14 @@ if (isset($_GET['ticket_id'])) {
                                         <div class="dropdown-menu">
                                             <?php if ($client_id) { ?>
                                                 <?php if ($ticket_itdoc) { ?>
-                                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_edit_asset.php?id=<?= $ticket_id ?>">
+                                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related">
                                                     <i class="fas fa-fw fa-desktop me-2"></i><?= $ticket_asset_shown ? 'Change assets' : 'Add assets' ?>
                                                 </a>
                                                 <?php } ?>
-                                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_edit_vendor.php?ticket_id=<?= $ticket_id ?>">
+                                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related">
                                                     <i class="fas fa-fw fa-building me-2"></i><?= $vendor_id ? 'Change vendor' : 'Add vendor' ?>
                                                 </a>
-                                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_edit_project.php?id=<?= $ticket_id ?>">
+                                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related">
                                                     <i class="fas fa-fw fa-project-diagram me-2"></i><?= $project_id ? 'Change project' : 'Add to a project' ?>
                                                 </a>
                                                 <?php if ($ticket_itdoc) { ?><?= linkPickerButton('ticket', $ticket_id, 'service', 'Link a service', 'dropdown-item', 'fas fa-fw fa-stream me-2') ?><?php } ?>
@@ -2022,6 +2022,12 @@ if (isset($_GET['ticket_id'])) {
                                     <a class="text-truncate" href="<?= $project_url ?>" title="<?= $project_name ?>"><i class="fas fa-fw fa-project-diagram text-secondary me-2"></i><?= $project_name ?></a>
                                     <a class="ajax-modal ms-auto text-body-secondary" href="#" data-modal-size="lg" data-modal-url="modals/project/project.php?id=<?= $project_id ?>" title="Quick look"><i class="fas fa-fw fa-eye"></i></a>
                                 </div>
+                                <?php if ($ticket_phase) { ?>
+                                    <div class="mt-1 d-flex flex-wrap align-items-center gap-1 small" data-ticket-phase>
+                                        <span class="text-truncate"><i class="fas fa-fw fa-layer-group text-secondary me-2"></i><?= escapeHtml(projectPhaseLabel($ticket_phase)) ?></span>
+                                        <?= projectPhasePill($ticket_phase) ?>
+                                    </div>
+                                <?php } ?>
                                 <?php if ($project_stats && $project_stats['tickets']) { ?>
                                     <div class="mt-1 small text-body-secondary"><?= projectProgressHtml($project_stats) ?></div>
                                 <?php } ?>
@@ -2164,6 +2170,12 @@ if (isset($_GET['ticket_id'])) {
 
         <!-- What prints - the work order, in place of the page (functions/print_sheet.php) -->
         <?= ticketWorkOrderHtml($ticket, $purifier, $ticket_reply_rows) ?>
+
+        <?php if ($ticket_has_pictures) {
+            // Its pictures one at a time, full size (agent/js/ticket_attachment_preview.js)
+            require_once "includes/ticket_attachment_preview.php"; ?>
+            <script src="<?= staticFileUrl('/agent/js/ticket_attachment_preview.js') ?>"></script>
+        <?php } ?>
 
     <?php
     }

@@ -255,11 +255,11 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                 <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
                     <span><?= $vendor_name ?></span>
                     <?php if ($can_edit && !$vendor_archived_at) { ?>
-                        <a class="text-decoration-none fs-6" href="post.php?<?= $vendor_favorite ? 'unfavorite_vendor' : 'favorite_vendor' ?>=<?= $vendor_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="<?= $vendor_favorite ? 'Unstar' : 'Star - starred vendors come first' ?>">
+                        <a class="text-decoration-none fs-6" href="post.php?<?= $vendor_favorite ? 'unfavorite_vendor' : 'favorite_vendor' ?>=<?= $vendor_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="<?= $vendor_favorite ? 'Unfavorite' : 'Favorite - favorite vendors come first' ?>">
                             <i class="<?= $vendor_favorite ? 'fas text-warning' : 'far text-body-secondary' ?> fa-star"></i>
                         </a>
                     <?php } elseif ($vendor_favorite) { ?>
-                        <i class="fas fa-star text-warning fs-6" title="Starred"></i>
+                        <i class="fas fa-star text-warning fs-6" title="Favorite"></i>
                     <?php } ?>
                     <?php if ($is_ours) { ?><span class="badge rounded-pill text-bg-dark fw-normal fs-6">Our vendor</span><?php } ?>
                     <?php if ($vendor_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6">Archived</span><?php } ?>
@@ -345,12 +345,8 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                             <i class="fas fa-fw fa-ellipsis-v"></i>
                         </button>
                         <div class="dropdown-menu">
-                            <?php if ($template_row) { ?>
-                                <?php if ($template_differences) { ?>
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/vendor/vendor_template_update.php?vendor_id=<?= $vendor_id ?>">
-                                        <i class="fas fa-fw fa-sync-alt text-secondary me-2"></i>Update from Template
-                                    </a>
-                                <?php } ?>
+                            <?php if ($template_row) {
+                                // Update from Template is the banner's, while it differs ?>
                                 <a class="dropdown-item confirm-link" href="post.php?unlink_vendor_template=<?= $vendor_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                     data-confirm-title="Unlink from <?= escapeHtml($template_row['vendor_template_name']) ?>?" data-confirm-text="<?= $vendor_name ?> stays as it is, and is no longer kept in step with the template." data-confirm-button="Unlink">
                                     <i class="fas fa-fw fa-unlink text-secondary me-2"></i>Unlink from Template

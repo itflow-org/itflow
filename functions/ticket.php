@@ -153,25 +153,41 @@ function ticketLink($row, $options = []) {
 
 /**
  * A record a ticket of this client may link to - its id when it is the
- * client's own, else 0. $kind is contact, asset, location, vendor or
- * project. A project may also be one with no client (internal work); a
- * ticket with no client may only link to our own vendors and projects.
+ * client's own, else 0. $kind is contact, asset, location or vendor; a
+ * ticket with no client may only link to our own vendors. Its project is
+ * ticketProjectId()'s.
  */
 function ticketClientOwnedId($kind, $id, $client_id) {
-    global $mysqli;
     $id = intval($id);
     $client_id = intval($client_id);
     if (!$id) {
         return 0;
     }
-    if ($kind === 'project') {
-        $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT project_id FROM projects WHERE project_id = $id AND project_client_id IN (0, $client_id) LIMIT 1"));
-        return $row ? $id : 0;
-    }
     if (!$client_id && $kind !== 'vendor') {
         return 0;
     }
     return assetClientOwnedId($kind, $id, $client_id);
+}
+
+/**
+ * The project a ticket of this client may go on - its id when it exists and
+ * is the client's own or internal (no client), else 0. A client's project
+ * holds that client's tickets; an internal one holds any client's - work
+ * across several clients, a rollout to all of them, say. $keep_id, the
+ * project the ticket is on now, stays whatever it is, so saving a form
+ * doesn't take a ticket off a project it was put on before.
+ */
+function ticketProjectId($id, $client_id, $keep_id = 0) {
+    global $mysqli;
+    $id = intval($id);
+    if (!$id) {
+        return 0;
+    }
+    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT project_client_id FROM projects WHERE project_id = $id LIMIT 1"));
+    if (!$row) {
+        return 0;
+    }
+    return $id === intval($keep_id) || in_array(intval($row[0]), [0, intval($client_id)], true) ? $id : 0;
 }
 
 /** The client's own assets out of a list of ids, without the primary one - for "other assets". */
@@ -2450,7 +2466,8 @@ function recurringTicketRaise($recurring_ticket_id, $by = 'Cron') {
     $details = mysqli_real_escape_string($mysqli, (string) $row['recurring_ticket_details']);
     $priority = escapeSql(ticketPriority($row['recurring_ticket_priority']));
     $frequency = strtolower((string) $row['recurring_ticket_frequency']);
-    $billable = intval($row['recurring_ticket_billable']);
+    // An internal one's are internal - our own work, never billable (functions/ticket_internal.php)
+    $billable = $client_id ? intval($row['recurring_ticket_billable']) : 0;
     $created_by = intval($row['recurring_ticket_created_by']);
     $assigned_to = ticketAgentId($row['recurring_ticket_assigned_to']);
     // What it links to has to still be the client's
@@ -2467,7 +2484,7 @@ function recurringTicketRaise($recurring_ticket_id, $by = 'Cron') {
 
     mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = '$prefix', ticket_number = $ticket_number, ticket_source = 'Recurring', ticket_subject = '$subject',
         ticket_details = '$details', ticket_priority = '$priority', ticket_status = $ticket_status, ticket_billable = $billable, ticket_url_key = '$url_key',
-        ticket_created_by = $created_by, ticket_assigned_to = $assigned_to, ticket_contact_id = $contact_id, ticket_client_id = $client_id,
+        ticket_created_by = $created_by, ticket_assigned_to = $assigned_to, ticket_contact_id = $contact_id, ticket_client_id = $client_id" . ticketInternalSql($client_id) . ",
         ticket_asset_id = $asset_id, ticket_category = $category_id, ticket_recurring_ticket_id = $recurring_ticket_id");
     $ticket_id = mysqli_insert_id($mysqli);
     if (!$ticket_id) {

@@ -84,7 +84,8 @@ $num_vendors = $row['num'];
                     <li class="nav-header mt-3">INFRASTRUCTURE</li>
 
                     <li class="nav-item">
-                        <a href="assets.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "assets.php") { echo "active"; } ?>">
+                        <?php // Racks is a tab of Assets (agentNavGroups()) ?>
+                        <a href="assets.php" class="nav-link <?= agentNavGroupActive('assets', false) ? 'active' : '' ?>">
                             <i class="nav-icon fas fa-desktop"></i>
                             <p>
                                 Assets
@@ -109,19 +110,6 @@ $num_vendors = $row['num'];
                         </a>
                     </li>
 
-                    <li class="nav-item">
-                        <a href="racks.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "racks.php") { echo "active"; } ?>">
-                            <i class="nav-icon fas fa-server"></i>
-                            <p>
-                                Racks
-                                <?php
-                                if ($num_racks > 0) { ?>
-                                    <span class="right badge rounded-pill text-light"><?= number_format(intval($num_racks)) ?></span>
-                                <?php } ?>
-                            </p>
-                        </a>
-                    </li>
-
                     <li class="nav-header mt-3">WEB & SECURITY</li>
 
                     <?php if (lookupUserPermission("module_credential") >= 1) { ?>
@@ -140,25 +128,14 @@ $num_vendors = $row['num'];
                     <?php } ?>
                     
                     <li class="nav-item">
-                        <a href="certificates.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "certificates.php") { echo "active"; } ?>">
-                            <i class="nav-icon fas fa-lock"></i>
-                            <p>
-                                Certificates
-                                <?php
-                                if ($num_certificates > 0) { ?>
-                                    <span class="right badge rounded-pill text-light"><?= number_format(intval($num_certificates)) ?></span>
-                                <?php } ?>
-                            </p>
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="domains.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "domains.php") { echo "active"; } ?>">
+                        <?php // Certificates is a tab of Domains (agentNavGroups()) ?>
+                        <a href="domains.php" class="nav-link <?= agentNavGroupActive('domains') ? 'active' : '' ?>">
                             <i class="nav-icon fas fa-globe"></i>
                             <p>
                                 Domains
                                 <?php
-                                if ($num_domains > 0) { ?>
-                                    <span class="right badge rounded-pill text-light"><?= number_format(intval($num_domains)) ?></span>
+                                if ($num_domains + $num_certificates > 0) { ?>
+                                    <span class="right badge rounded-pill text-light" title="Domains and certificates"><?= number_format(intval($num_domains) + intval($num_certificates)) ?></span>
                                 <?php } ?>
                             </p>
                         </a>

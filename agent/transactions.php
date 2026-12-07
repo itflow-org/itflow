@@ -154,6 +154,8 @@ $is_card = $account && $account['type'] === 3;
 
 ?>
 
+<?= agentNavGroupTabsHtml('accounts') ?>
+
 <?php if ($missing_account) { ?>
     <div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-2"></i>That account no longer exists - here is every account's.</div>
 <?php } ?>
@@ -255,11 +257,8 @@ $is_card = $account && $account['type'] === 3;
                     <?php } ?>
                     <?php if ($can_edit) { ?>
                         <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="expense_import.php"><i class="fas fa-fw fa-file-import text-secondary me-2"></i>Import Statement - Expenses</a>
-                        <a class="dropdown-item" href="income_import.php"><i class="fas fa-fw fa-file-import text-secondary me-2"></i>Import Deposits - Income</a>
+                        <a class="dropdown-item" href="statement_import.php"><i class="fas fa-fw fa-file-import text-secondary me-2"></i>Import Statement</a>
                     <?php } ?>
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item" href="accounts.php"><i class="fas fa-fw fa-piggy-bank text-secondary me-2"></i>Accounts</a>
                 </div>
             </div>
         </div>

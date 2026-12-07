@@ -2,7 +2,7 @@
 
 /*
  * Domains - one client's, or every domain the agent can see from All Client
- * Docs. Starred first. Each row has when it expires (and whether it renews
+ * Docs. Favorites first. Each row has when it expires (and whether it renews
  * by itself), who registers it and who hosts DNS, the website and email, and
  * how its email is protected (SPF, DMARC, DKIM). The pills along the top
  * count and filter the ones to act on: expiring soon, expired, email gaps.
@@ -58,7 +58,7 @@ if (isset($_GET['tags']) && is_array($_GET['tags']) && !empty($_GET['tags'])) {
 $soon_days = DOMAIN_SOON_DAYS;
 $shows = [
     '' => ['label' => 'All', 'where' => ''],
-    'starred' => ['label' => 'Starred', 'icon' => 'fa-star', 'where' => 'domains.domain_favorite = 1'],
+    'starred' => ['label' => 'Favorites', 'icon' => 'fa-star', 'where' => 'domains.domain_favorite = 1'],
     'soon' => ['label' => "Expiring in $soon_days days", 'icon' => 'fa-hourglass-half', 'where' => "domains.domain_expire BETWEEN CURDATE() AND CURDATE() + INTERVAL $soon_days DAY"],
     'expired' => ['label' => 'Expired', 'icon' => 'fa-calendar-times', 'where' => 'domains.domain_expire < CURDATE()'],
     'noauto' => ['label' => 'No auto-renew', 'icon' => 'fa-hand-paper', 'where' => 'domains.domain_auto_renew = 0'],
@@ -133,6 +133,8 @@ $sql_vendors_filter = mysqli_query($mysqli, "SELECT DISTINCT vendor_id, vendor_n
 $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id : 0) : [];
 
 ?>
+
+<?= agentNavGroupTabsHtml('domains') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">
@@ -246,17 +248,17 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
                                         <i class="fas fa-fw fa-sync-alt me-2"></i>Look Up Now
                                     </button>
                                     <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#domainBulkVendorModal">
-                                        <i class="fas fa-fw fa-building me-2"></i>Set Registrar or Host
+                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
                                     </a>
                                 <?php } ?>
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="domain" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
                                     <i class="fas fa-fw fa-tags me-2"></i>Tags
                                 </a>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_favorite_domains">
-                                    <i class="fas fa-fw fa-star text-warning me-2"></i>Star
+                                    <i class="fas fa-fw fa-star text-warning me-2"></i>Favorite
                                 </button>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_unfavorite_domains">
-                                    <i class="far fa-fw fa-star me-2"></i>Unstar
+                                    <i class="far fa-fw fa-star me-2"></i>Unfavorite
                                 </button>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($archived) { ?>
@@ -358,7 +360,7 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
                                 <?= domainTile() ?>
                                 <div class="min-w-0">
                                     <a class="fw-semibold text-body ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $quick_url ?>"><?= $domain_name ?></a>
-                                    <?php if ($domain_favorite) { ?><i class="fas fa-star text-warning small ms-1" title="Starred"></i><?php } ?>
+                                    <?php if ($domain_favorite) { ?><i class="fas fa-star text-warning small ms-1" title="Favorite"></i><?php } ?>
                                     <?php if ($domain_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal ms-1">Archived</span><?php } ?>
                                     <?php if ($domain_description) { ?>
                                         <div class="small text-body-secondary text-truncate itflow-asset-desc" title="<?= $domain_description ?>"><?= $domain_description ?></div>
@@ -387,9 +389,6 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $quick_url ?>">
-                                        <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
-                                    </a>
                                     <a class="dropdown-item" href="https://<?= $domain_name ?>" target="_blank" rel="noopener noreferrer">
                                         <i class="fas fa-fw fa-external-link-alt text-secondary me-2"></i>Open the Website
                                     </a>
@@ -402,7 +401,7 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
                                             <i class="fas fa-fw fa-sync-alt text-secondary me-2"></i>Look Up Now
                                         </a>
                                         <a class="dropdown-item" href="post.php?<?= $domain_favorite ? 'unfavorite_domain' : 'favorite_domain' ?>=<?= $domain_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                            <i class="<?= $domain_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $domain_favorite ? 'Unstar' : 'Star' ?>
+                                            <i class="<?= $domain_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $domain_favorite ? 'Unfavorite' : 'Favorite' ?>
                                         </a>
                                     <?php } ?>
                                     <?php if ($can_edit) { ?>
@@ -452,12 +451,12 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
 </div>
 
 <?php if ($can_edit && !$archived) { ?>
-<!-- Bulk: who registers or hosts the domains picked -->
+<!-- Bulk Edit: who registers or hosts the domains picked -->
 <div class="modal fade" id="domainBulkVendorModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header bg-dark">
-                <h5 class="modal-title"><i class="fas fa-fw fa-building me-2"></i>Set Registrar or Host</h5>
+                <h5 class="modal-title"><i class="fas fa-fw fa-edit me-2"></i>Edit Domains</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -469,16 +468,19 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
                     <?php } ?>
                 </div>
                 <label class="form-label">Vendor</label>
-                <select class="form-select select2" form="bulkActions" name="vendor_id">
-                    <option value="0">- Nobody -</option>
-                    <?php foreach ($bulk_vendor_options as $vendor) { ?>
-                        <option value="<?= intval($vendor['vendor_id']) ?>"<?= selectOptionVendor($vendor['vendor_name'], intval($vendor['vendor_client_id']) === 0 ? 'Ours' : $vendor['vendor_description']) ?>><?= escapeHtml($vendor['vendor_name']) ?></option>
-                    <?php } ?>
-                </select>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-fw fa-building"></i></span>
+                    <select class="form-select select2" form="bulkActions" name="vendor_id">
+                        <option value="0">- Nobody -</option>
+                        <?php foreach ($bulk_vendor_options as $vendor) { ?>
+                            <option value="<?= intval($vendor['vendor_id']) ?>"<?= selectOptionVendor($vendor['vendor_name'], intval($vendor['vendor_client_id']) === 0 ? 'Ours' : $vendor['vendor_description']) ?>><?= escapeHtml($vendor['vendor_name']) ?></option>
+                        <?php } ?>
+                    </select>
+                </div>
                 <div class="form-text"><?= $client_url ? "The client's vendors, and ours." : 'Across clients only our own vendors can be set - open a client to use theirs.' ?></div>
             </div>
             <div class="modal-footer">
-                <button type="submit" form="bulkActions" name="bulk_set_domain_vendor" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Set It</button>
+                <button type="submit" form="bulkActions" name="bulk_set_domain_vendor" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Save</button>
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
             </div>
         </div>

@@ -2,7 +2,8 @@
 
 /*
  * Edit a license - the same form as New License (software_form.php), with
- * its devices and users already picked.
+ * its devices and users already picked. ?tab=seats opens it on its Seats tab
+ * (a license's Seats), ?tab=license or ?tab=notes on those.
  */
 
 require_once '../../../includes/modal_header.php';
@@ -20,6 +21,7 @@ $client_id = intval($row['software_client_id']);
 enforceClientAccess();
 
 $software_form_mode = 'edit';
+$software_form_tab = (string) ($_GET['tab'] ?? '');
 $software_name = escapeHtml($row['software_name']);
 $software_version = escapeHtml($row['software_version']);
 $software_type = escapeHtml($row['software_type']);

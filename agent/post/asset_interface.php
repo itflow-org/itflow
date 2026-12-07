@@ -201,56 +201,87 @@ if (isset($_POST['add_asset_multiple_interfaces'])) {
 
 }
 
-if (isset($_POST['bulk_edit_asset_interface_type'])) {
+if (isset($_POST['bulk_edit_asset_interfaces'])) {
 
     validateCSRFToken();
 
-    $type = mb_substr(trim((string) ($_POST['bulk_type'] ?? '')), 0, 50);
-
-    $count = 0;
-    foreach (interfacesForBulk(2) as $interface_id => $row) {
-        mysqli_query($mysqli, "UPDATE asset_interfaces SET interface_type = '" . escapeSql($type) . "' WHERE interface_id = $interface_id");
-        logAudit("Asset Interface", "Edit", "$session_name set the type of interface " . escapeSql($row['interface_name']) . " on asset " . escapeSql($row['asset_name']) . " to " . escapeSql($type ?: 'none'), intval($row['asset_client_id']), intval($row['asset_id']));
-        $count++;
-    }
-
-    flashAlert("Type set to <strong>" . ($type ?: 'none') . "</strong> on <strong>$count</strong> interface" . ($count === 1 ? '' : 's'));
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_asset_interface_network'])) {
-
-    validateCSRFToken();
-
-    $network_id = intval($_POST['bulk_network'] ?? 0);
+    // Each field only when one was picked - "No change" leaves it as it is (functions/bulk_edit.php)
+    $set_network = bulkEditPicked('network_id');
+    $network_id = $set_network ? intval($_POST['network_id']) : 0;
     $network = $network_id ? networkRow($network_id) : null;
     if ($network_id && !$network) {
         flashAlert('That network no longer exists.', 'error');
         redirect();
     }
+    $vlans = bulkEditText('vlans', 200);
+    if ($vlans !== null) {
+        $vlans = interfaceVlansText($vlans);
+    }
+    $set_type = bulkEditPicked('type');
+    $type = $set_type && $_POST['type'] !== BULK_EDIT_NONE ? mb_substr(trim((string) $_POST['type']), 0, 50) : '';
+    if (!$set_network && $vlans === null && !$set_type) {
+        flashAlert('Nothing picked to change.', 'warning');
+        redirect();
+    }
 
     $count = 0;
     $outside = 0;
+    $elsewhere = 0;
+    $networked = 0;
     foreach (interfacesForBulk(2) as $interface_id => $row) {
-        // The network must be the interface's client's
-        if ($network && intval($network['network_client_id']) !== intval($row['asset_client_id'])) {
+        $on = escapeSql($row['interface_name']) . " on asset " . escapeSql($row['asset_name']);
+        $client_id = intval($row['asset_client_id']);
+        $asset_id = intval($row['asset_id']);
+        $sets = [];
+        if ($set_network) {
+            // The network must be the interface's client's
+            if ($network && intval($network['network_client_id']) !== $client_id) {
+                $elsewhere++;
+            } else {
+                $sets[] = "interface_network_id = $network_id";
+                $networked++;
+                $ip = normalizeIpAddress((string) $row['interface_ip']);
+                if ($network && $ip !== false && !isIpInSubnet($ip, $network['network'])) {
+                    $outside++;
+                }
+                logAudit("Asset Interface", "Edit", "$session_name set the network of interface $on to " . escapeSql($network['network_name'] ?? 'none'), $client_id, $asset_id);
+            }
+        }
+        if ($vlans !== null) {
+            $sets[] = "interface_vlans = '" . escapeSql($vlans) . "'";
+            logAudit("Asset Interface", "Edit", "$session_name set the VLANs of interface $on to " . escapeSql($vlans ?: 'none'), $client_id, $asset_id);
+        }
+        if ($set_type) {
+            $sets[] = "interface_type = '" . escapeSql($type) . "'";
+            logAudit("Asset Interface", "Edit", "$session_name set the type of interface $on to " . escapeSql($type ?: 'none'), $client_id, $asset_id);
+        }
+        if (!$sets) {
             continue;
         }
-        mysqli_query($mysqli, "UPDATE asset_interfaces SET interface_network_id = $network_id WHERE interface_id = $interface_id");
-        $ip = normalizeIpAddress((string) $row['interface_ip']);
-        if ($network && $ip !== false && !isIpInSubnet($ip, $network['network'])) {
-            $outside++;
-        }
-        logAudit("Asset Interface", "Edit", "$session_name set the network of interface " . escapeSql($row['interface_name']) . " on asset " . escapeSql($row['asset_name']) . " to " . escapeSql($network['network_name'] ?? 'none'), intval($row['asset_client_id']), intval($row['asset_id']));
+        mysqli_query($mysqli, "UPDATE asset_interfaces SET " . implode(', ', $sets) . " WHERE interface_id = $interface_id");
         $count++;
     }
 
-    // The network is named once an interface took it - one that fits none of them may be a client this agent can't see
-    $network_label = !$network ? 'none' : ($count ? escapeHtml($network['network_name']) : 'that network');
-    flashAlert("Network set to <strong>$network_label</strong> on <strong>$count</strong> interface" . ($count === 1 ? '' : 's')
-        . ($outside ? " - $outside ha" . ($outside === 1 ? 's an address' : 've addresses') . " outside " . escapeHtml($network['network']) : ''), $outside ? 'warning' : 'success');
+    $parts = [];
+    if ($set_network) {
+        // The network is named once an interface took it - one that fits none of them may be a client this agent can't see
+        $parts[] = 'network <strong>' . (!$network ? 'none' : ($networked ? escapeHtml($network['network_name']) : 'that network')) . '</strong>';
+    }
+    if ($vlans !== null) {
+        $parts[] = 'VLANs <strong>' . ($vlans !== '' ? escapeHtml($vlans) : 'none') . '</strong>';
+    }
+    if ($set_type) {
+        $parts[] = 'type <strong>' . ($type !== '' ? escapeHtml($type) : 'none') . '</strong>';
+    }
+    $notes = [];
+    if ($outside) {
+        $notes[] = "<strong>$outside</strong> ha" . ($outside === 1 ? 's an address' : 've addresses') . ' outside ' . escapeHtml($network['network']);
+    }
+    if ($elsewhere) {
+        $notes[] = "<strong>$elsewhere</strong> kept " . ($elsewhere === 1 ? 'its' : 'their') . " network - it isn't their client's";
+    }
+
+    bulkEditFlash($count, 'interface', 'interfaces', $parts, $notes);
 
     redirect();
 
@@ -268,25 +299,6 @@ if (isset($_POST['bulk_edit_asset_interface_ip_dhcp'])) {
     }
 
     flashAlert("Set <strong>$count</strong> interface" . ($count === 1 ? '' : 's') . " to <strong>DHCP</strong>");
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_asset_interface_vlans'])) {
-
-    validateCSRFToken();
-
-    $vlans = interfaceVlansText($_POST['bulk_vlans'] ?? '');
-
-    $count = 0;
-    foreach (interfacesForBulk(2) as $interface_id => $row) {
-        mysqli_query($mysqli, "UPDATE asset_interfaces SET interface_vlans = '" . escapeSql($vlans) . "' WHERE interface_id = $interface_id");
-        logAudit("Asset Interface", "Edit", "$session_name set the VLANs of interface " . escapeSql($row['interface_name']) . " on asset " . escapeSql($row['asset_name']) . " to " . escapeSql($vlans ?: 'none'), intval($row['asset_client_id']), intval($row['asset_id']));
-        $count++;
-    }
-
-    flashAlert("VLANs set to <strong>" . ($vlans ?: 'none') . "</strong> on <strong>$count</strong> interface" . ($count === 1 ? '' : 's'));
 
     redirect();
 

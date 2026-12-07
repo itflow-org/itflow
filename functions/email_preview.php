@@ -153,6 +153,35 @@ function emailPreviewInvoice($invoice_id, array $opts = []) {
 }
 
 /*
+ * Put the sample invoice on autopay - made by a recurring invoice whose autopay
+ * charges the client's saved Visa, through the Stripe set up in Payment
+ * Providers or, with none, one made for the moment. Cron is taken as on, as
+ * autopay needs it. All of it goes with the preview's transaction.
+ */
+function emailPreviewAutopay(array $s) {
+    global $mysqli;
+    $provider_id = intval(billingStripeProvider()['payment_provider_id'] ?? 0);
+    if (!$provider_id) {
+        mysqli_query($mysqli, "INSERT INTO payment_providers SET payment_provider_name = 'Stripe', payment_provider_active = 1, payment_provider_account = 0, payment_provider_created_at = NOW()");
+        $provider_id = intval(mysqli_insert_id($mysqli));
+    }
+    $client_id = intval($s['client_id']);
+    $invoice_id = intval($s['invoice']);
+    $currency = mysqli_real_escape_string($mysqli, (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT invoice_currency_code FROM invoices WHERE invoice_id = $invoice_id"))[0] ?? 'USD'));
+    mysqli_query($mysqli, "INSERT INTO recurring_invoices SET recurring_invoice_prefix = 'REC-', recurring_invoice_number = 1, recurring_invoice_scope = 'Managed IT services',
+        recurring_invoice_frequency = 'month', recurring_invoice_next_date = CURDATE() + INTERVAL 1 MONTH, recurring_invoice_status = 1, recurring_invoice_amount = 1540.00,
+        recurring_invoice_currency_code = '$currency', recurring_invoice_category_id = 0, recurring_invoice_created_at = NOW(), recurring_invoice_client_id = $client_id");
+    $recurring_id = intval(mysqli_insert_id($mysqli));
+    mysqli_query($mysqli, "INSERT INTO client_saved_payment_methods SET saved_payment_provider_method = 'pm_sample', saved_payment_description = 'Visa - 4242 | Exp 12/" . (intval(date('y')) + 3) . "',
+        saved_payment_client_id = $client_id, saved_payment_provider_id = $provider_id, saved_payment_created_at = NOW()");
+    $saved_id = intval(mysqli_insert_id($mysqli));
+    mysqli_query($mysqli, "INSERT INTO recurring_payments SET recurring_payment_currency_code = '$currency', recurring_payment_method = 'Credit Card', recurring_payment_account_id = 0,
+        recurring_payment_recurring_invoice_id = $recurring_id, recurring_payment_saved_payment_id = $saved_id, recurring_payment_created_at = NOW()");
+    mysqli_query($mysqli, "UPDATE invoices SET invoice_recurring_invoice_id = $recurring_id WHERE invoice_id = $invoice_id");
+    mysqli_query($mysqli, "UPDATE settings SET config_enable_cron = 1 WHERE company_id = 1");
+}
+
+/*
  * Every email, by where it goes: key => group, label, to (who gets it), when
  * (what sends it), run (sends it, given the sample) and pick (which address's
  * copy to show, when it goes to more than one).
@@ -287,6 +316,12 @@ function emailPreviewCatalog() {
         // ---- Billing
         'invoice' => ['group' => 'Billing', 'label' => 'Invoice', 'to' => 'The primary and billing contacts, with the PDF', 'when' => 'An invoice is sent, by hand or as it recurs',
             'run' => function ($s) {
+                emailPreviewInvoice($s['invoice']);
+            }],
+        'invoice_autopay' => ['group' => 'Billing', 'label' => 'Invoice - on autopay', 'to' => 'The primary and billing contacts, with the PDF',
+            'when' => 'An invoice is sent that its recurring invoice\'s autopay will pay - it says what is charged and when',
+            'run' => function ($s) {
+                emailPreviewAutopay($s);
                 emailPreviewInvoice($s['invoice']);
             }],
         'invoice_reminder' => ['group' => 'Billing', 'label' => 'Reminder - due soon', 'to' => 'The primary and billing contacts, with the PDF', 'when' => 'Send Reminder, or the nightly reminders (Admin > Settings > Billing)',

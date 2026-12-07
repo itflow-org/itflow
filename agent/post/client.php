@@ -124,21 +124,15 @@ if (isset($_POST['edit_client'])) {
     // A referral typed in that isn't one yet is made one; one that is takes its own spelling
     $referral = escapeSql(categoryEnsure('Referral', $_POST['referral'] ?? ''));
 
-    // Update client
-    mysqli_query($mysqli, "UPDATE clients SET client_name = '$name', client_type = '$type', client_website = '$website', client_referral = '$referral'" . ($reminders !== null ? ", client_reminders = $reminders" : '') . ($card_fee_exempt !== null ? ", client_card_fee_exempt = $card_fee_exempt" : '') . ", client_tax_id_number = '$tax_id_number', client_lead = $lead, client_abbreviation = '$abbreviation', client_notes = '$notes'$tax_set_sql WHERE client_id = $client_id");
+    // Update client - the notes only from a form that has them (Edit Client leaves them to the Overview's Quick notes)
+    mysqli_query($mysqli, "UPDATE clients SET client_name = '$name', client_type = '$type', client_website = '$website', client_referral = '$referral'" . ($reminders !== null ? ", client_reminders = $reminders" : '') . ($card_fee_exempt !== null ? ", client_card_fee_exempt = $card_fee_exempt" : '') . ", client_tax_id_number = '$tax_id_number', client_lead = $lead, client_abbreviation = '$abbreviation'" . (isset($_POST['notes']) ? ", client_notes = '$notes'" : '') . "$tax_set_sql WHERE client_id = $client_id");
 
     // Tags - client tags only, and an admin can type a new one in (functions/tags.php)
     tagSetForRecord('client', $client_id, (array) ($_POST['tags'] ?? []));
 
     logAudit("Client", "Edit", "$session_name edited client $name", $client_id, $client_id);
 
-    // Another contract, started from a template picked on the Billing tab (functions/contract.php)
-    [$contract_id, $contract_name, $contract_error] = contractFromClientForm($client_id, $_POST);
-    if ($contract_error !== '') {
-        flashAlert("Client <strong>" . stripslashes($name) . "</strong> saved - the contract wasn't added: " . escapeHtml($contract_error), 'warning');
-    } else {
-        flashAlert("Client <strong>" . stripslashes($name) . "</strong> saved" . ($contract_id ? ", with new contract <strong>" . escapeHtml($contract_name) . "</strong>" : ''));
-    }
+    flashAlert("Client <strong>" . stripslashes($name) . "</strong> saved");
 
     redirect();
 
@@ -180,38 +174,11 @@ if (isset($_POST['set_client_portal_signup'])) {
 
 }
 
-if (isset($_GET['archive_client'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_client', 2);
-
-    $client_id = intval($_GET['archive_client']);
-
-    enforceClientAccess();
-
-    // Archived, its recurring invoices stopped and contract signing requests withdrawn (functions/client.php)
-    $undo = undoArchiveBefore('client', $client_id); // for Undo on the message
-    $contracts_withdrawn = clientArchiveNow($client_id);
-
-    // Get Client Name
-    $client_name = escapeSql(getFieldById('clients', $client_id, 'client_name'));
-
-    logAudit("Client", "Archive", "$session_name archived client $client_name" . ($contracts_withdrawn ? " - $contracts_withdrawn contract signing request" . ($contracts_withdrawn === 1 ? '' : 's') . " withdrawn" : ''), $client_id, $client_id);
-
-    flashAlert("Client <strong>" . stripslashes($client_name) . "</strong> archived" . ($contracts_withdrawn ? " - contract signing requests to them were withdrawn" : ''), 'error');
-    if (!$contracts_withdrawn) {
-        undoOfferArchive($undo); // a signing request withdrawn can't be put back
-    }
-
-    redirect();
-
-}
-
 /*
  * Offboard a client (agent/modals/client/client_offboard.php) - the steps ticked, together: portal
  * sign-in off and invites cancelled, shared links ended, recurring invoices stopped, recurring
- * tickets paused, and the client archived.
+ * tickets paused, and the client archived. It is also how one client is archived - from its menu
+ * and the clients list - with the other steps unticked it just archives, with Undo.
  */
 if (isset($_POST['offboard_client'])) {
 
@@ -275,7 +242,9 @@ if (isset($_POST['offboard_client'])) {
     }
 
     $archived = false;
+    $withdrawn = 0;
     if (!empty($_POST['archive']) && !$client['client_archived_at']) {
+        $undo = undoArchiveBefore('client', $client_id); // for Undo on the message, when archiving is all it did
         $withdrawn = clientArchiveNow($client_id);
         $archived = true;
         $done[] = 'archived' . ($withdrawn ? " - $withdrawn contract signing request" . ($withdrawn === 1 ? '' : 's') . ' withdrawn' : '');
@@ -284,6 +253,16 @@ if (isset($_POST['offboard_client'])) {
     if (!$done) {
         flashAlert('Nothing to do - nothing was ticked that had anything to stop.', 'warning');
         redirect();
+    }
+
+    // Archived and nothing else - said as an archive, with Undo (a signing request withdrawn can't be put back)
+    if ($archived && count($done) === 1) {
+        logAudit("Client", "Archive", "$session_name archived client $client_name" . ($withdrawn ? " - $withdrawn contract signing request" . ($withdrawn === 1 ? '' : 's') . " withdrawn" : ''), $client_id, $client_id);
+        flashAlert("Client <strong>" . escapeHtml($client['client_name']) . "</strong> archived" . ($withdrawn ? " - contract signing requests to them were withdrawn" : ''), 'error');
+        if (!$withdrawn) {
+            undoOfferArchive($undo);
+        }
+        redirect('clients.php');
     }
 
     logAudit("Client", "Offboard", "$session_name offboarded client $client_name: " . escapeSql(implode('; ', $done)), $client_id, $client_id);
@@ -385,7 +364,16 @@ if (isset($_GET['delete_client'])) {
     // Delete Racks (their items go with them)
     mysqli_query($mysqli, "DELETE FROM racks WHERE rack_client_id = $client_id");
 
-    // Delete Projects - their tickets are the client's, and go below
+    // Delete Projects - their tickets of this client go below, and any other client's (put on one
+    // before a client's project took only its own client's tickets) come off them
+    $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_project_id FROM tickets WHERE ticket_client_id <> $client_id
+        AND ticket_project_id IN (SELECT project_id FROM projects WHERE project_client_id = $client_id)");
+    while ($row = mysqli_fetch_assoc($sql)) {
+        projectRemoveTicket($row);
+    }
+    if (projectPhasesReady()) {
+        mysqli_query($mysqli, "DELETE FROM project_phases WHERE project_phase_project_id IN (SELECT project_id FROM projects WHERE project_client_id = $client_id)");
+    }
     mysqli_query($mysqli, "DELETE FROM projects WHERE project_client_id = $client_id");
 
     // Delete Domains and associated records
@@ -664,7 +652,7 @@ if (isset($_POST['bulk_add_client_ticket'])) {
             $primary = mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_id FROM contacts WHERE contact_client_id = $client_id AND contact_primary = 1 AND contact_archived_at IS NULL LIMIT 1"));
             $contact_id = $primary ? intval($primary[0]) : 0;
         }
-        $ticket_project_id = ticketClientOwnedId('project', $project_id, $client_id);
+        $ticket_project_id = ticketProjectId($project_id, $client_id);
 
         // Atomically increment and get the new ticket number
         mysqli_query($mysqli, "UPDATE settings SET config_ticket_next_number = LAST_INSERT_ID(config_ticket_next_number), config_ticket_next_number = config_ticket_next_number + 1 WHERE company_id = 1");
@@ -710,83 +698,63 @@ if (isset($_POST['bulk_add_client_ticket'])) {
 
 }
 
-if (isset($_POST['bulk_edit_client_industry'])) {
+if (isset($_POST['bulk_edit_clients'])) {
 
     validateCSRFToken();
 
     enforceUserPermission('module_client', 2);
 
-    $industry = escapeSql($_POST['bulk_industry']);
-
-    $undo = undoSnapshot('clients', 'client_id', $_POST['client_ids'] ?? [], ['client_type'], 'client_id'); // for Undo on the message
-    if (isset($_POST['client_ids'])) {
-
-        // Check every selected client before changing any of them
-        foreach ($_POST['client_ids'] as $client_id) {
-            enforceClientAccess(intval($client_id));
-        }
-
-        $count = count($_POST['client_ids']);
-
-        foreach($_POST['client_ids'] as $client_id) {
-            $client_id = intval($client_id);
-
-            $sql = mysqli_query($mysqli,"SELECT client_name FROM clients WHERE client_id = $client_id");
-            $row = mysqli_fetch_assoc($sql);
-            $client_name = escapeSql($row['client_name']);
-
-            mysqli_query($mysqli,"UPDATE clients SET client_type = '$industry' WHERE client_id = $client_id");
-
-            logAudit("Client", "Edit", "$session_name set Industry to $industry for $client_name", $client_id);
-
-        }
-
-        logAudit("Client", "Bulk Edit", "$session_name set the industry $industry for $count client(s)", $client_id);
-
-        flashAlert("Industry set to <strong>" . stripslashes($industry) . "</strong> on <strong>$count</strong> client" . ($count === 1 ? '' : 's'));
-        undoOfferChanges($undo, "Industry put back on <strong>{n}</strong> client{s}", 'module_client');
+    // Each field only when one was picked - "No change" leaves it as it is (functions/bulk_edit.php)
+    $industry = bulkEditText('industry', 200);
+    $referral = null;
+    if (bulkEditPicked('referral')) {
+        $referral = $_POST['referral'] === BULK_EDIT_NONE ? '' : categoryEnsure('Referral', $_POST['referral']);
+    }
+    if ($industry === null && $referral === null) {
+        flashAlert('Nothing picked to change.', 'warning');
+        redirect();
     }
 
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_client_referral'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_client', 2);
-
-    $referral = escapeSql($_POST['bulk_referral']);
-
-    $undo = undoSnapshot('clients', 'client_id', $_POST['client_ids'] ?? [], ['client_referral'], 'client_id'); // for Undo on the message
-    if (isset($_POST['client_ids'])) {
-
-        // Check every selected client before changing any of them
-        foreach ($_POST['client_ids'] as $client_id) {
-            enforceClientAccess(intval($client_id));
-        }
-
-        $count = count($_POST['client_ids']);
-
-        foreach($_POST['client_ids'] as $client_id) {
-            $client_id = intval($client_id);
-
-            $sql = mysqli_query($mysqli,"SELECT client_name FROM clients WHERE client_id = $client_id");
-            $row = mysqli_fetch_assoc($sql);
-            $client_name = escapeSql($row['client_name']);
-
-            mysqli_query($mysqli,"UPDATE clients SET client_referral = '$referral' WHERE client_id = $client_id");
-
-            logAudit("Client", "Edit", "$session_name set Referral to $referral for $client_name", $client_id);
-
-        }
-
-        logAudit("Client", "Bulk Edit", "$session_name set the referral $referral for $count client(s)", $client_id);
-
-        flashAlert("Referral set to <strong>" . stripslashes($referral) . "</strong> on <strong>$count</strong> client" . ($count === 1 ? '' : 's'));
-        undoOfferChanges($undo, "Referral put back on <strong>{n}</strong> client{s}", 'module_client');
+    // Check every selected client before changing any of them
+    $client_ids = array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['client_ids'] ?? [])))));
+    foreach ($client_ids as $client_id) {
+        enforceClientAccess($client_id);
     }
+
+    $columns = array_keys(array_filter(['client_type' => $industry !== null, 'client_referral' => $referral !== null]));
+    $undo = undoSnapshot('clients', 'client_id', $client_ids, $columns, 'client_id'); // for Undo on the message
+
+    $count = 0;
+    foreach ($client_ids as $client_id) {
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name FROM clients WHERE client_id = $client_id"));
+        if (!$row) {
+            continue;
+        }
+        $client_name = escapeSql($row['client_name']);
+        $sets = [];
+        if ($industry !== null) {
+            $sets[] = "client_type = '" . escapeSql($industry) . "'";
+            logAudit("Client", "Edit", "$session_name set Industry to " . escapeSql($industry !== '' ? $industry : 'none') . " for $client_name", $client_id);
+        }
+        if ($referral !== null) {
+            $sets[] = "client_referral = '" . escapeSql($referral) . "'";
+            logAudit("Client", "Edit", "$session_name set Referral to " . escapeSql($referral !== '' ? $referral : 'none') . " for $client_name", $client_id);
+        }
+        mysqli_query($mysqli, "UPDATE clients SET " . implode(', ', $sets) . " WHERE client_id = $client_id");
+        $count++;
+    }
+
+    $parts = [];
+    if ($industry !== null) {
+        $parts[] = 'industry <strong>' . ($industry !== '' ? escapeHtml($industry) : 'cleared') . '</strong>';
+    }
+    if ($referral !== null) {
+        $parts[] = 'referral <strong>' . ($referral !== '' ? escapeHtml($referral) : 'cleared') . '</strong>';
+    }
+    logAudit("Client", "Bulk Edit", "$session_name edited $count client(s) - " . escapeSql(html_entity_decode(strip_tags(implode(', ', $parts)), ENT_QUOTES)));
+
+    bulkEditFlash($count, 'client', 'clients', $parts);
+    undoOfferChanges($undo, "Put back on <strong>{n}</strong> client{s}", 'module_client');
 
     redirect();
 

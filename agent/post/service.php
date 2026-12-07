@@ -135,9 +135,9 @@ if (isset($_GET['favorite_service']) || isset($_GET['unfavorite_service'])) {
 
     mysqli_query($mysqli, "UPDATE services SET service_favorite = $favorite WHERE service_id = " . intval($row['service_id']));
 
-    logAudit("Service", "Edit", "$session_name " . ($favorite ? 'starred' : 'unstarred') . " service " . escapeSql($row['service_name']), $client_id, intval($row['service_id']));
+    logAudit("Service", "Edit", "$session_name " . ($favorite ? 'favorited' : 'unfavorited') . " service " . escapeSql($row['service_name']), $client_id, intval($row['service_id']));
 
-    flashAlert("Service <strong>" . escapeHtml($row['service_name']) . "</strong> " . ($favorite ? 'starred' : 'unstarred'));
+    flashAlert("Service <strong>" . escapeHtml($row['service_name']) . "</strong> " . ($favorite ? 'favorited' : 'unfavorited'));
 
     redirect();
 
@@ -298,7 +298,7 @@ if (isset($_POST['bulk_favorite_services']) || isset($_POST['bulk_unfavorite_ser
         $count++;
     }
 
-    flashAlert(($favorite ? 'Starred' : 'Unstarred') . " <strong>$count</strong> service" . ($count === 1 ? '' : 's'));
+    flashAlert(($favorite ? 'Favorited' : 'Unfavorited') . " <strong>$count</strong> service" . ($count === 1 ? '' : 's'));
 
     redirect();
 

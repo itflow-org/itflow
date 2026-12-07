@@ -1166,7 +1166,7 @@ if (isset($_GET['ticket_pulse'])) {
         $about = [];
         $about_ids = array_slice(array_values(array_filter(array_map('intval', explode(',', (string) $_GET['about'])))), 0, 5);
         if ($about_ids) {
-            $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_client_id, client_name
+            $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_client_id, " . ticketInternalColumnSql() . ", client_name
                 FROM tickets LEFT JOIN clients ON ticket_client_id = client_id
                 WHERE tickets.ticket_id IN (" . implode(',', $about_ids) . ") AND tickets.ticket_closed_at IS NULL AND $pulse_mine $pulse_scope");
             while ($row = mysqli_fetch_assoc($sql)) {
@@ -1174,7 +1174,7 @@ if (isset($_GET['ticket_pulse'])) {
                     'id' => intval($row['ticket_id']),
                     'ref' => ticketReference($row),
                     'subject' => (string) $row['ticket_subject'],
-                    'client' => intval($row['ticket_client_id']) ? (string) $row['client_name'] : 'Internal',
+                    'client' => ticketClientLabel($row),
                     'url' => '/agent/' . ticketUrl($row['ticket_id'], $row['ticket_client_id']),
                 ];
             }
@@ -1712,6 +1712,12 @@ if (isset($_GET['get_client_contacts'])) {
 
     $client_id = intval($_GET['client_id']);
 
+    // An internal ticket's (no client) has none
+    if (!$client_id) {
+        echo json_encode(['contacts' => []]);
+        exit;
+    }
+
     enforceClientAccess();
 
     $contact_sql = mysqli_query(
@@ -1862,7 +1868,7 @@ if (isset($_GET['ticket_timer_search'])) {
 if (isset($_GET['my_time_logged'])) {
     header('Content-Type: application/json');
 
-    $first_day = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_config_calendar_first_day FROM user_settings WHERE user_id = " . intval($session_user_id)))[0] ?? 0) === 1 ? 1 : 0;
+    $first_day = calendarFirstDay();
     $today = date('Y-m-d');
     $week_start = date('Y-m-d', strtotime($today . ' -' . ((intval(date('w')) - $first_day + 7) % 7) . ' days'));
     $day_sql = function_exists('ticketWorkTimesReady') && ticketWorkTimesReady() ? 'DATE(COALESCE(ticket_reply_work_start, ticket_reply_created_at))' : 'DATE(ticket_reply_created_at)';
@@ -1885,6 +1891,12 @@ if (isset($_GET['get_client_assets'])) {
     enforceUserPermission('module_client');
 
     $client_id = intval($_GET['client_id']);
+
+    // An internal ticket's (no client) has none
+    if (!$client_id) {
+        echo json_encode(['assets' => []]);
+        exit;
+    }
 
     enforceClientAccess();
 
@@ -1919,6 +1931,12 @@ if (isset($_GET['get_client_locations'])) {
 
     $client_id = intval($_GET['client_id']);
 
+    // An internal ticket's (no client) has none
+    if (!$client_id) {
+        echo json_encode(['locations' => []]);
+        exit;
+    }
+
     enforceClientAccess();
 
     $locations_sql = mysqli_query(
@@ -1950,7 +1968,10 @@ if (isset($_GET['get_client_vendors'])) {
 
     $client_id = intval($_GET['client_id']);
 
-    enforceClientAccess();
+    // An internal ticket's (no client) - our own vendors
+    if ($client_id) {
+        enforceClientAccess();
+    }
 
     $vendors_sql = mysqli_query(
         $mysqli,
@@ -1976,7 +1997,7 @@ if (isset($_GET['get_client_vendors'])) {
 
 /*
  * Returns the open projects a ticket of this client can go on - the client's
- * own, then our internal ones
+ * own, then our internal ones, which take any client's (projectTicketPickRows())
  */
 if (isset($_GET['get_client_projects'])) {
     header('Content-Type: application/json');
@@ -1985,24 +2006,41 @@ if (isset($_GET['get_client_projects'])) {
 
     $client_id = intval($_GET['client_id']);
 
-    enforceClientAccess();
+    // An internal ticket's (no client) - our own internal projects
+    if ($client_id) {
+        enforceClientAccess();
+    }
 
-    $projects_sql = mysqli_query(
-        $mysqli,
-        "SELECT project_id, project_name, project_prefix, project_number, project_client_id = 0 AS project_internal FROM projects
-        WHERE projects.project_archived_at IS NULL AND projects.project_completed_at IS NULL AND project_client_id IN (0, $client_id)
-        " . clientScopeSql('project_client_id') . "
-        ORDER BY project_client_id = 0, project_name ASC"
-    );
-
-    // Always return the key, so a client with none gives [] rather than null
+    // Always return the key, so none gives [] rather than null
     $response['projects'] = [];
 
-    while ($row = mysqli_fetch_assoc($projects_sql)) {
-        $response['projects'][] = $row;
+    foreach (projectTicketPickRows([$client_id]) as $row) {
+        $response['projects'][] = ['project_id' => $row['project_id'], 'project_name' => $row['project_name'], 'description' => projectTicketPickDescription($row)];
     }
 
     echo json_encode($response);
+}
+
+/*
+ * Returns a project's phases, in order, for a ticket's Phase picker
+ * (agent/js/project_phase_select.js) - a project this agent can reach.
+ */
+if (isset($_GET['get_project_phases'])) {
+    header('Content-Type: application/json');
+
+    enforceUserPermission('module_support');
+
+    $response = ['phases' => []];
+    $project = projectRow($_GET['project_id'] ?? 0);
+    if ($project && (!intval($project['project_client_id']) || hasClientAccess($project['project_client_id']))) {
+        foreach (projectPhases($project['project_id']) as $phase_id => $phase) {
+            $response['phases'][] = ['id' => $phase_id, 'name' => $phase['number'] . '. ' . $phase['project_phase_name'],
+                'description' => trim(projectPhaseDatesText($phase) . (!empty($phase['project_phase_completed_at']) ? ' - done' : ''), ' -')];
+        }
+    }
+
+    echo json_encode($response);
+    exit();
 }
 
 /*
@@ -2230,11 +2268,17 @@ if (isset($_POST['update_project_template_ticket_order'])) {
     $positions = (array) ($_POST['positions'] ?? []);
     $project_template_id = intval($_POST['project_template_id']);
 
+    // Each one's place, and the phase it was dropped in - one of the template's, or none (functions/project_phase.php)
+    $template_phases = projectTemplatePhases($project_template_id);
     foreach ($positions as $position) {
         $id = intval($position['id']);
         $order = intval($position['order']);
+        $phase_sql = '';
+        if (isset($position['phase']) && projectPhasesReady()) {
+            $phase_sql = ', project_template_phase_id = ' . (isset($template_phases[intval($position['phase'])]) ? intval($position['phase']) : 0);
+        }
 
-        mysqli_query($mysqli, "UPDATE project_template_ticket_templates SET ticket_template_order = $order WHERE project_template_id = $project_template_id AND ticket_template_id = $id");
+        mysqli_query($mysqli, "UPDATE project_template_ticket_templates SET ticket_template_order = $order$phase_sql WHERE project_template_id = $project_template_id AND ticket_template_id = $id");
     }
 
     // return a response
@@ -3383,8 +3427,7 @@ if (isset($_POST['calendar_move'])) {
  * Dispatch (functions/dispatch.php, agent/js/dispatch.js) - JSON:
  *   GET  ?dispatch_queue=unassigned|unbooked|left_behind [&client_id &priority &q]  the queue and each tab's count
  *   GET  ?dispatch_items=1&from=Y-m-d&to=Y-m-d&agents=1,2   the board's bookings, events and holidays
- *   GET  ?dispatch_workload=1&agents=1,2&first_day=0|1      each agent's open tickets, SLAs and booked hours
- *   GET  ?dispatch_week=1&agents=1,2&first_day=0|1          this week's tickets in and closed, SLAs, each agent's share
+ *   GET  ?dispatch_workload=1&agents=1,2&first_day=0-6      each agent's open tickets, SLAs and booked hours
  *   POST dispatch_book=1 ticket_id agent_id start minutes onsite tell_client   give it to the agent and book it
  *   POST dispatch_unbook=1 ticket_id                        take its booking off
  *   POST dispatch_assign=1 ticket_id agent_id               give it to the agent, not booked
@@ -3395,7 +3438,7 @@ if (isset($_POST['calendar_move'])) {
  * Times come and go on the viewer's clock (functions/user_timezone.php). Looking takes
  * Support at View; changing anything but your own view takes Modify.
  */
-if (isset($_GET['dispatch_queue']) || isset($_GET['dispatch_items']) || isset($_GET['dispatch_workload']) || isset($_GET['dispatch_week']) || isset($_GET['dispatch_contact_tickets'])
+if (isset($_GET['dispatch_queue']) || isset($_GET['dispatch_items']) || isset($_GET['dispatch_workload']) || isset($_GET['dispatch_contact_tickets'])
     || isset($_POST['dispatch_book']) || isset($_POST['dispatch_unbook']) || isset($_POST['dispatch_assign']) || isset($_POST['dispatch_event_move']) || isset($_POST['dispatch_state'])
     || isset($_POST['dispatch_merge'])) {
 
@@ -3426,11 +3469,7 @@ if (isset($_GET['dispatch_queue']) || isset($_GET['dispatch_items']) || isset($_
         exit;
     }
     if (isset($_GET['dispatch_workload'])) {
-        echo json_encode(dispatchWorkload($agent_list($_GET['agents'] ?? ''), intval($_GET['first_day'] ?? 0) === 1 ? 1 : 0));
-        exit;
-    }
-    if (isset($_GET['dispatch_week'])) {
-        echo json_encode(dispatchWeekStats($agent_list($_GET['agents'] ?? ''), intval($_GET['first_day'] ?? 0) === 1 ? 1 : 0));
+        echo json_encode(dispatchWorkload($agent_list($_GET['agents'] ?? ''), max(0, min(6, intval($_GET['first_day'] ?? 0)))));
         exit;
     }
     if (isset($_GET['dispatch_contact_tickets'])) {
@@ -3501,7 +3540,7 @@ if (isset($_GET['calendar_unscheduled'])) {
         exit;
     }
 
-    $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_onsite, ticket_client_id, client_name, user_name
+    $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_onsite, ticket_client_id, " . ticketInternalColumnSql() . ", client_name, user_name
         FROM tickets
         LEFT JOIN clients ON client_id = ticket_client_id
         LEFT JOIN users ON user_id = ticket_assigned_to
@@ -3517,7 +3556,7 @@ if (isset($_GET['calendar_unscheduled'])) {
             'id' => intval($row['ticket_id']),
             'reference' => ticketReference($row),
             'subject' => $row['ticket_subject'],
-            'client' => $row['client_name'] ?: 'Internal',
+            'client' => ticketClientLabel($row),
             'priority' => $row['ticket_priority'],
             'onsite' => intval($row['ticket_onsite']),
             'agent' => (string) ($row['user_name'] ?? ''),

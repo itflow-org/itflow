@@ -118,6 +118,8 @@ $stat_money = function ($amount) use ($session_company_currency) {
 
 ?>
 
+<?= agentNavGroupTabsHtml('invoices') ?>
+
 <!-- The recurring revenue -->
 <div class="row g-3 mb-3">
     <div class="col-sm-6 col-xl-3">
@@ -228,11 +230,8 @@ $stat_money = function ($amount) use ($session_company_currency) {
                             <i class="fas fa-fw fa-play text-secondary me-2"></i>Resume
                         </button>
                         <div class="dropdown-divider"></div>
-                        <a class="dropdown-item ajax-modal" href="#" data-bulk="true" data-modal-url="modals/recurring_invoice/recurring_invoice_bulk.php?action=next_date">
-                            <i class="fas fa-fw fa-calendar-alt text-secondary me-2"></i>Next Date
-                        </a>
-                        <a class="dropdown-item ajax-modal" href="#" data-bulk="true" data-modal-url="modals/recurring_invoice/recurring_invoice_bulk.php?action=frequency">
-                            <i class="fas fa-fw fa-sync-alt text-secondary me-2"></i>Billed
+                        <a class="dropdown-item ajax-modal" href="#" data-bulk="true" data-modal-url="modals/recurring_invoice/recurring_invoice_bulk.php?action=edit">
+                            <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                         </a>
                     </div>
                 </div>
@@ -311,7 +310,6 @@ $stat_money = function ($amount) use ($session_company_currency) {
                         <div class="dropdown dropstart">
                             <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                             <div class="dropdown-menu">
-                                <a class="dropdown-item" href="<?= $row_url ?>"><i class="fas fa-fw fa-eye text-secondary me-2"></i>Open</a>
                                 <a class="dropdown-item" href="invoices.php?client_id=<?= $row_client_id ?>&recurring_invoice_id=<?= $recurring_invoice_id ?>"><i class="fas fa-fw fa-file-invoice-dollar text-secondary me-2"></i>Invoices Made</a>
                                 <?php if ($can_edit) { ?>
                                     <div class="dropdown-divider"></div>

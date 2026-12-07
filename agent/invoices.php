@@ -8,9 +8,9 @@
  * the invoices behind it. The pills filter by where an invoice stands. Each
  * row has what is still owed on it and, while it is owed, how long until
  * it is due or how late it is, and whether autopay pays it - and a draft
- * left more than a week says so. ?status= takes Draft, StaleDraft (drafts
- * left more than INVOICE_DRAFT_STALE_DAYS), Unpaid, Overdue, Paid and
- * Cancelled - the dashboard, client pages, reports and the nightly
+ * left more than a week says so, and so does the Draft pill. ?status= takes
+ * Draft (StaleDraft, from before 26.12.8, is Draft), Unpaid, Overdue, Paid
+ * and Cancelled - the dashboard, client pages, reports and the nightly
  * notification link with it. ?recurring_invoice_id= shows the invoices a recurring invoice made.
  */
 
@@ -66,14 +66,12 @@ $open_sql = "invoice_status IN ('Sent', 'Viewed', 'Partial')";
 $statuses = [
     '' => ['label' => 'All', 'where' => ''],
     'Draft' => ['label' => 'Draft', 'icon' => 'fa-pencil-ruler', 'where' => "invoice_status = 'Draft'", 'title' => 'Not sent yet - the client can\'t see them'],
-    'StaleDraft' => ['label' => 'Drafts left a week', 'icon' => 'fa-hourglass-half', 'where' => "invoice_status = 'Draft' AND invoice_created_at < NOW() - INTERVAL " . INVOICE_DRAFT_STALE_DAYS . " DAY",
-        'title' => 'Drafts made more than ' . INVOICE_DRAFT_STALE_DAYS . ' days ago and still not sent'],
     'Unpaid' => ['label' => 'Unpaid', 'icon' => 'fa-hand-holding-usd', 'where' => $open_sql, 'title' => 'Sent, and not paid in full'],
     'Overdue' => ['label' => 'Overdue', 'icon' => 'fa-exclamation-circle', 'where' => "$open_sql AND invoice_due < CURDATE()", 'title' => 'Past their due date and not paid in full'],
     'Paid' => ['label' => 'Paid', 'icon' => 'fa-check-circle', 'where' => "invoice_status = 'Paid'"],
     'Cancelled' => ['label' => 'Cancelled', 'icon' => 'fa-ban', 'where' => "invoice_status IN ('Cancelled', 'Non-Billable')", 'title' => 'Cancelled, or closed off as non-billable'],
 ];
-$status = isset($statuses[$_GET['status'] ?? '']) ? ($_GET['status'] ?? '') : '';
+$status = ($_GET['status'] ?? '') === 'StaleDraft' ? 'Draft' : (isset($statuses[$_GET['status'] ?? '']) ? ($_GET['status'] ?? '') : '');
 $status_query = $statuses[$status]['where'] ? 'AND ' . $statuses[$status]['where'] : '';
 
 // Only these sort - filter_header.php hands through any lowercase word
@@ -158,6 +156,8 @@ $stat_money = function ($amount) use ($session_company_currency) {
 
 ?>
 
+<?= agentNavGroupTabsHtml('invoices') ?>
+
 <!-- The money -->
 <div class="row g-3 mb-3">
     <div class="col-sm-6 col-xl-3">
@@ -211,7 +211,8 @@ $stat_money = function ($amount) use ($session_company_currency) {
                             <i class="fas fa-fw fa-file-alt text-secondary me-2"></i>Send Statement
                         </a>
                     <?php } ?>
-                    <?php if ($client_url) { ?>
+                    <?php if ($client_url && !($can_statement && $mail_ready)) {
+                        // Send Statement's window has Download PDF, for the period and options picked - this is the way to it without one ?>
                         <a class="dropdown-item" href="post.php?export_client_statement_pdf=<?= $client_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>" target="_blank" rel="noopener">
                             <i class="fas fa-fw fa-file-pdf text-secondary me-2"></i>Statement PDF
                         </a>
@@ -315,7 +316,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                 $alarm = $key === 'Overdue' && $counts[$key]; ?>
                 <a class="nav-link text-nowrap <?= $status === $key ? 'active' : '' ?>" href="<?= escapeHtml($filter_url(['status' => $key])) ?>"<?= !empty($s['title']) ? ' title="' . escapeHtml($s['title']) . '"' : '' ?>>
                     <?php if (!empty($s['icon'])) { ?><i class="fas fa-fw <?= $s['icon'] ?> me-1"></i><?php } ?><?= $s['label'] ?>
-                    <span class="badge rounded-pill ms-1 <?= $alarm ? 'text-bg-danger' : ($key === 'StaleDraft' && $counts[$key] ? 'text-bg-warning' : '') ?>"><?= $counts[$key] ?></span>
+                    <span class="badge rounded-pill ms-1 <?= $alarm ? 'text-bg-danger' : ($key === 'Draft' && $money['draft_stale'] ? 'text-bg-warning' : '') ?>"><?= $counts[$key] ?></span>
                 </a>
             <?php } ?>
         </nav>
@@ -420,8 +421,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
-                                    <a class="dropdown-item" href="<?= $row_url ?>"><i class="fas fa-fw fa-eye text-secondary me-2"></i>Open</a>
-                                    <a class="dropdown-item" href="post.php?export_invoice_pdf=<?= $invoice_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" target="_blank" rel="noopener"><i class="fas fa-fw fa-file-pdf text-secondary me-2"></i>Download PDF</a>
+                                    <a class="dropdown-item" href="post.php?export_invoice_pdf=<?= $invoice_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" target="_blank" rel="noopener"><i class="fas fa-fw fa-file-pdf text-secondary me-2"></i>PDF <span class="small text-body-secondary">to print or save</span></a>
                                     <?php if ($row_can_pay) { ?>
                                         <div class="dropdown-divider"></div>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/payment/payment_add.php?id=<?= $invoice_id ?>">
@@ -436,10 +436,6 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                     <?php if ($can_edit) { ?>
                                         <div class="dropdown-divider"></div>
                                         <?php if ($mail_ready && !in_array($row_status, ['Cancelled', 'Non-Billable'], true)) { ?>
-                                            <button type="submit" class="dropdown-item confirm-link" form="quickSendInvoice" name="invoice_id" value="<?= $invoice_id ?>"
-                                                data-confirm-title="Send <?= escapeHtml($row_number) ?> now?" data-confirm-text="It goes to the client's primary and billing contacts." data-confirm-button="Send">
-                                                <i class="fas fa-fw fa-bolt text-secondary me-2"></i>Quick Send
-                                            </button>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/invoice/invoice_email.php?invoice_id=<?= $invoice_id ?>">
                                                 <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Email<span class="text-body-secondary">...</span>
                                             </a>
@@ -478,30 +474,13 @@ $stat_money = function ($amount) use ($session_company_currency) {
         'icon' => 'fa-file-invoice-dollar',
         'filtered' => $q || $category_filter || $recurring_filter || $hardware_filter || $dtf !== '1970-01-01',
         'views' => ['status'],
-        'view' => emptyStatePill($statuses, $status, '', ['Unpaid', 'Overdue', 'StaleDraft']),
+        'view' => emptyStatePill($statuses, $status, '', ['Unpaid', 'Overdue']),
         'text' => 'Bill a client by hand, or from an accepted quote or their unbilled time.',
         'actions' => $can_edit ? [['label' => 'New Invoice', 'modal' => "modals/invoice/invoice_add.php?$client_url"]] : [],
     ];
     require_once "../includes/filter_footer.php";
     ?>
 </div>
-
-<?php if ($can_edit && $mail_ready) { ?>
-    <?php
-    /*
-     * One hidden form for the whole page, targeted by the Quick Send buttons via
-     * their form="" attribute. It cannot be a form per button: the table is in
-     * the bulkActions form, and a nested form is invalid HTML - the browser
-     * drops the inner one and the click submits the bulk action instead. The
-     * button carries the id as its own name/value.
-     */
-    ?>
-    <form id="quickSendInvoice" action="post.php" method="post" class="d-none">
-        <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-        <input type="hidden" name="email_invoice" value="1">
-        <input type="hidden" name="quick_send" value="1">
-    </form>
-<?php } ?>
 
 <script src="<?= staticFileUrl('/js/bulk_actions.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/invoice_bulk.js') ?>"></script>

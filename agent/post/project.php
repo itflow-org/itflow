@@ -366,58 +366,72 @@ if (isset($_POST['bulk_delete_projects'])) {
 
 }
 
-if (isset($_POST['bulk_edit_project_manager'])) {
+if (isset($_POST['bulk_edit_projects'])) {
 
     validateCSRFToken();
 
-    $manager_id = ticketAgentId($_POST['project_manager'] ?? 0);
+    // Each field only when one was picked - "No change" leaves it as it is (functions/bulk_edit.php)
+    $set_manager = bulkEditPicked('project_manager');
+    $manager_id = $set_manager ? ticketAgentId($_POST['project_manager']) : 0;
+    if ($set_manager && intval($_POST['project_manager']) && !$manager_id) {
+        flashAlert('Pick an active agent.', 'error');
+        redirect();
+    }
     $manager_name = $manager_id ? escapeSql((string) getFieldById('users', $manager_id, 'user_name')) : 'No One';
-
-    $done = 0;
-    $undo = undoSnapshot('projects', 'project_id', $_POST['project_ids'] ?? [], ['project_manager'], 'project_client_id'); // for Undo on the message
-    foreach (projectsForBulk(2) as $row) {
-        if (!projectIsOpen($row) || intval($row['project_manager']) === $manager_id) {
-            continue;
-        }
-        mysqli_query($mysqli, "UPDATE projects SET project_manager = $manager_id WHERE project_id = " . intval($row['project_id']));
-        projectNotifyManager($row, $manager_id);
-        logAudit("Project", "Edit", "$session_name set the manager of project " . escapeSql(projectReference($row) . ' - ' . $row['project_name']) . " to $manager_name", intval($row['project_client_id']), intval($row['project_id']));
-        $done++;
+    $due_input = bulkEditText('due_date', 10);
+    $due = $due_input === null ? null : projectDateSql($due_input);
+    if ($due_input !== null && $due_input !== '' && $due === 'NULL') {
+        flashAlert('Pick the due date.', 'error');
+        redirect();
+    }
+    if (!$set_manager && $due === null) {
+        flashAlert('Nothing picked to change.', 'warning');
+        redirect();
     }
 
-    flashAlert("Manager of <strong>$done</strong> project" . ($done === 1 ? '' : 's') . " set to <strong>" . escapeHtml(stripslashes($manager_name)) . "</strong>");
-    undoOfferChanges($undo, "Manager put back on <strong>{n}</strong> project{s}", 'module_support');
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_edit_project_due'])) {
-
-    validateCSRFToken();
-
-    $due = projectDateSql($_POST['due_date'] ?? '');
+    $columns = array_keys(array_filter(['project_manager' => $set_manager, 'project_due' => $due !== null]));
+    $undo = undoSnapshot('projects', 'project_id', $_POST['project_ids'] ?? [], $columns, 'project_client_id'); // for Undo on the message
 
     $done = 0;
     $skipped = 0;
-    $undo = undoSnapshot('projects', 'project_id', $_POST['project_ids'] ?? [], ['project_due'], 'project_client_id'); // for Undo on the message
     foreach (projectsForBulk(2) as $row) {
         if (!projectIsOpen($row)) {
             continue;
         }
-        // Not before it starts
-        if ($due !== 'NULL' && !empty($row['project_start']) && trim($due, "'") < $row['project_start']) {
-            $skipped++;
+        $project_id = intval($row['project_id']);
+        $reference = escapeSql(projectReference($row) . ' - ' . $row['project_name']);
+        $sets = [];
+        if ($set_manager && intval($row['project_manager']) !== $manager_id) {
+            $sets[] = "project_manager = $manager_id";
+            projectNotifyManager($row, $manager_id);
+            logAudit("Project", "Edit", "$session_name set the manager of project $reference to $manager_name", intval($row['project_client_id']), $project_id);
+        }
+        if ($due !== null) {
+            // Not before it starts
+            if ($due !== 'NULL' && !empty($row['project_start']) && trim($due, "'") < $row['project_start']) {
+                $skipped++;
+            } else {
+                $sets[] = "project_due = $due";
+                logAudit("Project", "Edit", "$session_name set the due date of project $reference to " . ($due === 'NULL' ? 'none' : formatDate(trim($due, "'"))), intval($row['project_client_id']), $project_id);
+            }
+        }
+        if (!$sets) {
             continue;
         }
-        mysqli_query($mysqli, "UPDATE projects SET project_due = $due WHERE project_id = " . intval($row['project_id']));
-        logAudit("Project", "Edit", "$session_name set the due date of project " . escapeSql(projectReference($row) . ' - ' . $row['project_name']) . " to " . ($due === 'NULL' ? 'none' : formatDate(trim($due, "'"))), intval($row['project_client_id']), intval($row['project_id']));
+        mysqli_query($mysqli, "UPDATE projects SET " . implode(', ', $sets) . " WHERE project_id = $project_id");
         $done++;
     }
 
-    flashAlert("Due date of <strong>$done</strong> project" . ($done === 1 ? '' : 's') . ($due === 'NULL' ? ' cleared' : ' set to <strong>' . escapeHtml(date('M j, Y', strtotime(trim($due, "'")))) . '</strong>')
-        . ($skipped ? ", <strong>$skipped</strong> skipped - they start after it" : ''));
-    undoOfferChanges($undo, "Due date put back on <strong>{n}</strong> project{s}", 'module_support');
+    $parts = [];
+    if ($set_manager) {
+        $parts[] = $manager_id ? 'manager <strong>' . escapeHtml(stripslashes($manager_name)) . '</strong>' : '<strong>no manager</strong>';
+    }
+    if ($due !== null) {
+        $parts[] = 'due date ' . ($due === 'NULL' ? '<strong>cleared</strong>' : '<strong>' . escapeHtml(date('M j, Y', strtotime(trim($due, "'")))) . '</strong>');
+    }
+
+    bulkEditFlash($done, 'project', 'projects', $parts, $skipped ? ["<strong>$skipped</strong> kept " . ($skipped === 1 ? 'its' : 'their') . ' due date - ' . ($skipped === 1 ? 'it starts' : 'they start') . ' after it'] : []);
+    undoOfferChanges($undo, "Put back on <strong>{n}</strong> project{s}", 'module_support');
 
     redirect();
 
