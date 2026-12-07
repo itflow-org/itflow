@@ -195,9 +195,6 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                     <?= $notice >= $today ? 'Notice is due by ' . escapeHtml(date('M j, Y', strtotime($notice))) . '.' : '' ?> Renew it to keep it going.
                 <?php } ?>
             </div>
-            <?php if ($can_edit) { ?>
-                <button type="button" class="btn btn-sm btn-<?= $state['key'] === 'ending' ? 'warning' : 'info' ?> ajax-modal" data-modal-url="modals/contract/contract_renew.php?id=<?= $contract_id ?>">Renew</button>
-            <?php } ?>
         </div>
     <?php } ?>
 

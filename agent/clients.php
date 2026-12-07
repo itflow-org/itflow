@@ -395,7 +395,7 @@ $total_leads = intval($row['leads']);
                     <div class="d-flex justify-content-sm-end gap-2">
                         <div class="dropdown" id="bulkActionButton" hidden>
                             <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                <i class="fas fa-fw fa-layer-group"></i><span class="d-none d-sm-inline ms-2">Action</span> (<span id="selectedCount">0</span>)
+                                <i class="fas fa-fw fa-layer-group"></i><span class="d-none d-sm-inline ms-2">Bulk Action</span> (<span id="selectedCount">0</span>)
                             </button>
                             <div class="dropdown-menu dropdown-menu-end">
                                 <?php if ($can_add_ticket) { ?>

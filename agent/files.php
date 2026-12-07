@@ -483,10 +483,7 @@ $preview = []; // the grid's previewer payload
                 <div class="d-flex align-items-center px-3 pt-3 pb-1">
                     <span class="small fw-semibold text-uppercase text-body-secondary me-auto">Folders</span>
                     <button type="button" class="btn btn-sm btn-link text-body-secondary p-0 me-2" data-folder-expand-all title="Open every folder"><i class="fas fa-angle-double-down"></i></button>
-                    <button type="button" class="btn btn-sm btn-link text-body-secondary p-0 me-2" data-folder-collapse-all title="Close every folder"><i class="fas fa-angle-double-up"></i></button>
-                    <?php if ($can_edit) { ?>
-                        <button type="button" class="btn btn-sm btn-link text-body-secondary p-0 ajax-modal" data-modal-url="modals/folder/folder_add.php?client_id=<?= $client_id ?>&current_folder_id=<?= $folder_id ?>" title="New folder in <?= $folder_name ?>"><i class="fas fa-folder-plus"></i></button>
-                    <?php } ?>
+                    <button type="button" class="btn btn-sm btn-link text-body-secondary p-0" data-folder-collapse-all title="Close every folder"><i class="fas fa-angle-double-up"></i></button>
                 </div>
                 <ul class="list-unstyled mb-0 px-2 pb-3 itflow-folder-tree" data-client-id="<?= $client_id ?>">
                     <li class="itflow-folder is-open">
@@ -529,7 +526,6 @@ $preview = []; // the grid's previewer payload
                             <a class="dropdown-item" href="post.php?download_folder_zip=<?= $folder_id ?>&client_id=<?= $client_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-fw fa-file-archive me-2"></i><?= $folder_id ? 'Download as zip' : 'Download everything as zip' ?></a>
                             <?php if ($folder_id && $can_edit) { ?>
                                 <div class="dropdown-divider"></div>
-                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/folder/folder_add.php?client_id=<?= $client_id ?>&current_folder_id=<?= $folder_id ?>"><i class="fas fa-fw fa-folder-plus me-2"></i>New Folder Inside</a>
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/folder/folder_rename.php?id=<?= $folder_id ?>"><i class="fas fa-fw fa-pen me-2"></i>Rename or Move</a>
                                 <?php if ($can_delete) { ?>
                                     <div class="dropdown-divider"></div>

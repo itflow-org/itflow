@@ -1,6 +1,6 @@
 <?php
 /*
- * The Income list's Bulk menu - shown once rows are ticked (js/bulk_actions.js).
+ * The Income list's Bulk Action menu - shown once rows are ticked (js/bulk_actions.js).
  * Edit the category, account, payment method and client of the ticked rows,
  * or delete the other income among them. A payment's category is its invoice's,
  * its client is the invoice's, and it is deleted from the invoice.
@@ -9,7 +9,7 @@ isset($mysqli) || die("Direct file access is not allowed");
 ?>
 <div class="dropdown" id="bulkActionButton" hidden>
     <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-        <i class="fas fa-fw fa-layer-group"></i><span class="d-none d-xxl-inline ms-1">Bulk</span> (<span id="selectedCount">0</span>)
+        <i class="fas fa-fw fa-layer-group"></i><span class="d-none d-xxl-inline ms-1">Bulk Action</span> (<span id="selectedCount">0</span>)
     </button>
     <div class="dropdown-menu dropdown-menu-end">
         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/income/income_bulk_edit.php" data-bulk="true"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>

@@ -254,9 +254,6 @@ echo agentBannersHtml($project_client_id);
     <div class="alert alert-<?= $flag['tone'] ?> py-2 d-flex align-items-center gap-2 mb-3">
         <i class="fas fa-fw fa-<?= ['overdue' => 'calendar-times', 'over_budget' => 'hourglass-end', 'ready' => 'flag-checkered', 'stalled' => 'hourglass-half'][$flag['key']] ?? 'info-circle' ?>"></i>
         <span class="flex-grow-1"><?= escapeHtml($flag['text']) ?></span>
-        <?php if ($flag['key'] === 'ready' && $can_edit) { ?>
-            <a class="btn btn-sm btn-success confirm-link" href="post.php?complete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $reference ?> is marked complete.">Mark Complete</a>
-        <?php } ?>
     </div>
 <?php } ?>
 

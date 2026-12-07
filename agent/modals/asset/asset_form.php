@@ -8,7 +8,7 @@
  *
  * Tabs like the other add / edit modals: Details, Assignment, Network,
  * Purchase, then Login on a new asset or History on an existing one, and
- * Notes. Every field is always in the form, whatever the asset type: fields
+ * Notes (Photo on an existing one - its notes are the Quick notes on its page). Every field is always in the form, whatever the asset type: fields
  * that came and went with the type used to drop out of the POST entirely,
  * and the handler then saved them as empty - editing an access point wiped
  * its firmware version. So a field its type doesn't have (assetTypes() in
@@ -133,7 +133,7 @@ $asset_form_icons = [
         </li>
     <?php } ?>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#assetFormNotes"><i class="fas fa-fw fa-sticky-note me-2 d-none d-lg-inline"></i>Notes</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#assetFormNotes"><i class="fas fa-fw fa-<?= $asset_form_mode === 'edit' ? 'camera' : 'sticky-note' ?> me-2 d-none d-lg-inline"></i><?= $asset_form_mode === 'edit' ? 'Photo' : 'Notes' ?></a>
     </li>
     <?php if ($asset_form_mode === 'edit') { ?>
         <li class="nav-item">
@@ -543,13 +543,15 @@ $asset_form_icons = [
     </div>
 <?php } ?>
 
-<!-- Notes and a photo -->
+<!-- Notes and a photo - an existing asset's notes are the Quick notes on its page, which save as you click away -->
 <div class="tab-pane fade" id="assetFormNotes">
     <div class="row g-3">
+        <?php if ($asset_form_mode !== 'edit') { ?>
         <div class="col-12">
             <label class="form-label">Notes</label>
             <textarea class="form-control" rows="7" placeholder="Configuration details, quirks, anything worth knowing" name="notes"><?= $asset_notes ?></textarea>
         </div>
+        <?php } ?>
         <div class="col-md-6">
             <label class="form-label d-block">Photo</label>
             <?= pictureField('file', $asset_photo ? 'remove_photo' : '', $asset_photo ? picturePhoto('../uploads/clients/' . intval($client_id) . '/' . html_entity_decode($asset_photo), 'Photo') : picturePhotoEmpty(), picturePhotoEmpty(),

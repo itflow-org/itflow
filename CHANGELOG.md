@@ -124,6 +124,12 @@ Update from Maintenance > Update as usual. This release has six database changes
 - Projects and Accounts lose their **Archived** view - the box button by the search switches to the archived ones, as on every other list. A link with `show=archived` still lists them.
 - **Edit Client** loses its **Notes** tab and **Edit Product** its **Notes** - the Overview's **Quick notes** and the product page's **Notes** card edit them, saving as you click away. New Client and New Product keep their Notes.
 - Bulk **Delete** on Expenses, Income and Trips, and **Delete** on an archived file, ask in the same prompt as every other Delete, in place of a window of their own.
+- A contract's renewing or ending banner and a project's Ready to close banner lose their **Renew** and **Mark Complete** buttons - the same buttons are at the top of the page.
+- A vendor that differs from its template loses **Update from Template** from its menu - the banner saying what differs has it.
+- **Redact** is on a client's replies and on any reply once the ticket is closed. Your team's own replies on an open ticket have **Edit or Change Type**, which changes the words.
+- Files: **New Folder** is in the menu beside **Upload**. The ⋮ beside the folder's path loses **New Folder Inside** and the Folders panel its **+**; a folder's own ⋮ in the panel keeps New Folder Inside.
+- **Edit Asset** and **Edit Contact** lose their **Notes** - the **Quick notes** on the page edit them, saving as you click away. Their tab is **Photo** and **Photo & Tags**; New Asset and New Contact keep their Notes.
+- The button for ticked rows is **Bulk Action** on Expenses, Income, Trips, Products and Clients, as on every other list.
 
 ### Bug Fixes
 
@@ -224,6 +230,11 @@ Update from Maintenance > Update as usual. This release has six database changes
 - `agent/recurring_expenses.php` drops its `expenses.php` menu item (the menu shows only with Spend by Vendor), and `agent/accounts.php` its `transactions.php?show=transfers` item (the menu only for `$can_edit`).
 - `agent/modals/client/client_edit.php` loses the Notes pane and `client_notes`; `edit_client` sets `client_notes` only when `notes` is posted. `agent/modals/product/product_form.php` shows Notes only when `$form_product` is null - `productSave()` already left an edit's notes alone when not posted.
 - `agent/modals/expense/expense_bulk_delete.php`, `agent/modals/income/income_bulk_delete.php`, `agent/modals/trip/trip_bulk_delete.php` and `agent/modals/file/file_delete.php` are gone. Expenses, Income and Trips wrap their table in `<form id="bulkActions">` and Bulk Action's Delete is a `confirm-link` submit (`bulk_delete_expenses`, `bulk_delete_income`, `bulk_delete_trips`); the data-bulk windows work as before. `delete_file` is a GET with `csrf_token` (`post.php?delete_file=<id>`), as `delete_document` is.
+- `agent/contract.php` (the `data-contract-notice` banner) and `agent/project.php` (the `ready` flag) drop their `contract_renew.php` and `complete_project` buttons; `agent/vendor.php` drops the menu's `vendor_template_update.php` item.
+- `agent/ticket.php`: a reply's Redact (`ticket_reply_redact.php`) shows when `$ticket_reply_type === "Client" || $ticket_is_closed`; `redact_ticket_reply` is unchanged.
+- `agent/files.php`: the path ⋮'s `folder_add.php` item and the Folders panel's `folder_add.php` button are gone; the Upload split menu's New Folder and `filesFolderTree()`'s per-folder item remain.
+- `agent/modals/asset/asset_form.php` and `agent/modals/contact/contact_form.php` leave out `notes` when `$asset_form_mode` / `$contact_form_mode` is `edit` (tab labels Photo, Photo & Tags); `edit_asset` and `edit_contact` set `asset_notes` / `contact_notes` only when `notes` is posted.
+- `agent/clients.php`, `agent/expenses.php`, `agent/products.php`, `agent/includes/income_bulk_menu.php` and `agent/includes/trip_bulk_menu.php`: the bulk toggle reads Bulk Action.
 
 ## [26.12.6]
 

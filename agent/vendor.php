@@ -345,12 +345,8 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                             <i class="fas fa-fw fa-ellipsis-v"></i>
                         </button>
                         <div class="dropdown-menu">
-                            <?php if ($template_row) { ?>
-                                <?php if ($template_differences) { ?>
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/vendor/vendor_template_update.php?vendor_id=<?= $vendor_id ?>">
-                                        <i class="fas fa-fw fa-sync-alt text-secondary me-2"></i>Update from Template
-                                    </a>
-                                <?php } ?>
+                            <?php if ($template_row) {
+                                // Update from Template is the banner's, while it differs ?>
                                 <a class="dropdown-item confirm-link" href="post.php?unlink_vendor_template=<?= $vendor_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                     data-confirm-title="Unlink from <?= escapeHtml($template_row['vendor_template_name']) ?>?" data-confirm-text="<?= $vendor_name ?> stays as it is, and is no longer kept in step with the template." data-confirm-button="Unlink">
                                     <i class="fas fa-fw fa-unlink text-secondary me-2"></i>Unlink from Template

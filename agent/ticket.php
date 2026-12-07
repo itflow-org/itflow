@@ -1245,10 +1245,13 @@ if (isset($_GET['ticket_id'])) {
                                                         <i class="fas fa-fw fa-code-branch me-2"></i>Split into a New Ticket
                                                     </a>
                                                 <?php } ?>
-                                                <a href="#" class="dropdown-item ajax-modal" data-modal-size="lg"
-                                                    data-modal-url="modals/ticket/ticket_reply_redact.php?id=<?= $ticket_reply_id ?>">
-                                                    <i class="fas fa-fw fa-user-secret me-2"></i>Redact
-                                                </a>
+                                                <?php if ($ticket_reply_type === "Client" || $ticket_is_closed) {
+                                                    // Your team's own, on an open ticket, Edit changes ?>
+                                                    <a href="#" class="dropdown-item ajax-modal" data-modal-size="lg"
+                                                        data-modal-url="modals/ticket/ticket_reply_redact.php?id=<?= $ticket_reply_id ?>">
+                                                        <i class="fas fa-fw fa-user-secret me-2"></i>Redact
+                                                    </a>
+                                                <?php } ?>
                                                 <?php if ($ticket_reply_type !== "Client" && !$ticket_is_closed) { ?>
                                                     <div class="dropdown-divider"></div>
                                                     <a class="dropdown-item text-danger" href="post.php?archive_ticket_reply=<?= $ticket_reply_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
