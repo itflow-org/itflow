@@ -8912,6 +8912,128 @@ a.itflow-billing-stat:hover {
     color: var(--bs-warning-text-emphasis);
 }
 
+/* A help center's list with its categories (kbCategoryNavHtml()) - the client
+   portal's Help and the public help center. Down the left on a wide screen, as
+   far down as they go, staying in view; on a phone, one line saying which is
+   open, that opens to the rest */
+.itflow-kb-layout {
+    display: grid;
+    gap: 1rem;
+}
+@media (min-width: 992px) {
+    .itflow-kb-layout-side {
+        grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+        gap: 1.5rem;
+        align-items: start;
+    }
+    .itflow-kb-cats-side {
+        position: sticky;
+        top: calc(var(--itflow-portal-header-height, 4rem) + 1rem);
+    }
+}
+.itflow-kb-cats-side,
+.itflow-kb-cats-pick {
+    border: 1px solid var(--bs-border-color-translucent);
+    border-radius: var(--bs-border-radius-lg);
+    background-color: var(--bs-body-bg);
+}
+.itflow-kb-cats-side {
+    padding: .5rem;
+    font-size: .9375rem;
+}
+.itflow-kb-cats-head {
+    padding: .45rem .65rem .35rem;
+    color: var(--bs-secondary-color);
+    font-size: .75rem;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+.itflow-kb-cats-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.itflow-kb-cat {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .5rem .65rem;
+    border-radius: var(--bs-border-radius);
+    color: var(--bs-body-color);
+    text-decoration: none;
+}
+.itflow-kb-cat > i {
+    color: var(--bs-secondary-color);
+}
+.itflow-kb-cat-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.itflow-kb-cats .badge {
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-secondary-color);
+    font-weight: 600;
+}
+.itflow-kb-cat:hover {
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-emphasis-color);
+}
+.itflow-kb-cat.active {
+    background-color: color-mix(in srgb, var(--itflow-accent, #007bff) 12%, transparent);
+    color: var(--itflow-accent, #007bff);
+    font-weight: 600;
+}
+.itflow-kb-cat.active > i {
+    color: inherit;
+}
+.itflow-kb-cat.active .badge {
+    background-color: color-mix(in srgb, var(--itflow-accent, #007bff) 18%, transparent);
+    color: inherit;
+}
+.itflow-kb-cats-pick > summary {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .7rem .9rem;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+}
+.itflow-kb-cats-pick > summary::-webkit-details-marker {
+    display: none;
+}
+.itflow-kb-cats-pick > summary .itflow-kb-cat-name {
+    flex: 0 1 auto;
+}
+.itflow-kb-cats-pick > summary .text-body-secondary {
+    font-weight: 500;
+}
+.itflow-kb-cats-caret {
+    margin-left: auto;
+    color: var(--bs-secondary-color);
+    transition: transform .15s ease;
+}
+.itflow-kb-cats-pick[open] .itflow-kb-cats-caret {
+    transform: rotate(180deg);
+}
+.itflow-kb-cats-pick .itflow-kb-cats-list {
+    padding: .5rem;
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+/* What a light/dark toggle says (portalThemePicked(), js/portal_theme.js) - the one
+   for the other colour, as only the browser knows the device's own */
+.itflow-theme-light-only,
+.itflow-theme-dark-only {
+    display: contents;
+}
+html[data-bs-theme="dark"] .itflow-theme-light-only,
+html:not([data-bs-theme="dark"]) .itflow-theme-dark-only {
+    display: none !important;
+}
+
 /* A list of tickets */
 .itflow-portal-list {
     margin: 0;

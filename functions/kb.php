@@ -597,6 +597,44 @@ function kbArticleExcerpt(array $row, $length = 160) {
     return mb_strlen($text) > $length ? rtrim(mb_substr($text, 0, $length - 1)) . '…' : $text;
 }
 
+/**
+ * The categories of a help center's list (the client portal's Help, the public
+ * help center) - down the left on a wide screen, as far down as they go; on a
+ * phone, one line saying which is open that opens to the rest. $categories as
+ * the pages build them (id => name, icon, count; 0 is in none), $category the
+ * one open (null: All), $url(changes) the list's address with some of its
+ * settings changed.
+ */
+function kbCategoryNavHtml(array $categories, $category, $all_count, callable $url) {
+    $links = '';
+    $current = ['name' => 'All', 'icon' => 'list', 'count' => $all_count];
+    foreach (['' => ['name' => 'All', 'icon' => 'list', 'count' => $all_count]] + $categories as $id => $c) {
+        $active = $id === '' ? $category === null : $category === intval($id);
+        if ($active) {
+            $current = $c;
+        }
+        $links .= '<a class="itflow-kb-cat' . ($active ? ' active' : '') . '" href="' . escapeHtml($url(['category' => $id === '' ? null : intval($id), 'page' => null])) . '"'
+            . ($active ? ' aria-current="page"' : '') . '>'
+            . '<i class="fas fa-fw fa-' . escapeHtml($c['icon']) . '" aria-hidden="true"></i>'
+            . '<span class="itflow-kb-cat-name">' . escapeHtml($c['name']) . '</span>'
+            . '<span class="badge rounded-pill">' . number_format(intval($c['count'])) . '</span></a>';
+    }
+    return '<nav class="itflow-kb-cats" aria-label="Categories">'
+        . '<details class="itflow-kb-cats-pick d-lg-none">'
+        . '<summary><span class="text-body-secondary">Category</span>'
+        . '<i class="fas fa-fw fa-' . escapeHtml($current['icon']) . '" aria-hidden="true"></i>'
+        . '<span class="itflow-kb-cat-name">' . escapeHtml($current['name']) . '</span>'
+        . '<span class="badge rounded-pill">' . number_format(intval($current['count'])) . '</span>'
+        . '<i class="fas fa-chevron-down itflow-kb-cats-caret" aria-hidden="true"></i></summary>'
+        . '<div class="itflow-kb-cats-list">' . $links . '</div>'
+        . '</details>'
+        . '<div class="itflow-kb-cats-side d-none d-lg-block">'
+        . '<div class="itflow-kb-cats-head">Categories</div>'
+        . '<div class="itflow-kb-cats-list">' . $links . '</div>'
+        . '</div>'
+        . '</nav>';
+}
+
 /** An article's square icon - in its category's icon and colour, or a book in the accent colour. */
 function kbArticleTile(array $row, $size = '') {
     $icon = categoryIcon($row['category_icon'] ?? '') ?: 'book';

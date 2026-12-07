@@ -45,15 +45,16 @@ if (!empty($portal_stripe)) {
 $portal_page = basename($_SERVER['PHP_SELF']);
 $portal_nav = portalNav();
 
-// Dark mode is the contact's own choice, kept in a cookie by js/portal.js -
-// read here so the first paint is already the right colour
-$portal_dark = ($_COOKIE['itflow_portal_theme'] ?? '') === 'dark';
+// Light or dark: the contact's own choice, kept in a cookie by js/portal_theme.js
+// and read here so the first paint is already the right colour - or, with none,
+// the device's own setting, which that script (in the head) puts on the page
+$portal_theme = portalThemePicked();
 
 $portal_contact_name = (string) ($contact['contact_name'] ?? '');
 ?>
 
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="<?= $portal_dark ? 'dark' : 'light' ?>" data-lte-color-mode="off" data-lte-print="plain">
+<html lang="en" data-bs-theme="<?= $portal_theme ?? 'light' ?>" data-lte-color-mode="off" data-lte-print="plain">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -62,7 +63,8 @@ $portal_contact_name = (string) ($contact['contact_name'] ?? '');
     <!-- Tell the browser to be responsive to screen width -->
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <meta name="color-scheme" content="<?= $portal_dark ? 'dark' : 'light' ?>">
+    <meta name="color-scheme" content="<?= $portal_theme ?? 'light dark' ?>">
+    <script src="<?= staticFileUrl('/js/portal_theme.js') ?>"></script>
 
     <!-- Favicon: If Fav Icon exists, else use the default one -->
     <?php if(file_exists($_SERVER['DOCUMENT_ROOT'] . '/uploads/favicon.ico')) { ?>
@@ -180,9 +182,7 @@ $portal_contact_name = (string) ($contact['contact_name'] ?? '');
                     <a class="dropdown-item<?= $portal_page === 'profile.php' ? ' active' : '' ?>" href="/client/profile.php"><i class="fas fa-fw fa-user me-2"></i>Your Account</a>
                     <a class="dropdown-item<?= $portal_page === 'activity.php' ? ' active' : '' ?>" href="/client/activity.php"><i class="fas fa-fw fa-list me-2"></i>Activity</a>
                     <a class="dropdown-item d-xl-none<?= $portal_page === 'search.php' ? ' active' : '' ?>" href="/client/search.php"><i class="fas fa-fw fa-search me-2"></i>Search</a>
-                    <button type="button" class="dropdown-item" data-portal-theme-toggle>
-                        <i class="fas fa-fw <?= $portal_dark ? 'fa-sun' : 'fa-moon' ?> me-2"></i><?= $portal_dark ? 'Light mode' : 'Dark mode' ?>
-                    </button>
+                    <button type="button" class="dropdown-item" data-portal-theme-toggle><?= portalThemeToggleLabel('me-2') ?></button>
                     <div class="dropdown-divider"></div>
                     <?php if ($portal_view_as) { ?>
                         <a class="dropdown-item" href="/client/post.php?exit_view_as"><i class="fas fa-fw fa-times me-2"></i>Exit View</a>
@@ -238,7 +238,7 @@ $portal_contact_name = (string) ($contact['contact_name'] ?? '');
         <div class="itflow-portal-menu-heading">Your Account</div>
         <a class="itflow-portal-menu-link<?= $portal_page === 'profile.php' ? ' active' : '' ?>" href="/client/profile.php"><i class="fas fa-fw fa-user"></i>Your Account</a>
         <a class="itflow-portal-menu-link<?= $portal_page === 'activity.php' ? ' active' : '' ?>" href="/client/activity.php"><i class="fas fa-fw fa-list"></i>Activity</a>
-        <button type="button" class="itflow-portal-menu-link" data-portal-theme-toggle><i class="fas fa-fw <?= $portal_dark ? 'fa-sun' : 'fa-moon' ?>"></i><?= $portal_dark ? 'Light mode' : 'Dark mode' ?></button>
+        <button type="button" class="itflow-portal-menu-link" data-portal-theme-toggle><?= portalThemeToggleLabel() ?></button>
         <?php if ($portal_view_as) { ?>
             <a class="itflow-portal-menu-link" href="/client/post.php?exit_view_as"><i class="fas fa-fw fa-times"></i>Exit View</a>
         <?php } else { ?>

@@ -2,8 +2,9 @@
 /*
  * Client Portal
  * Help - the Knowledge Base articles shared with this client: every client's,
- * their tags', their own and the ones anyone can read. In tabs by category,
- * searchable by title, summary and what they say, 25 a page.
+ * their tags', their own and the ones anyone can read. By category, down the
+ * left (kbCategoryNavHtml()), searchable by title, summary and what they say,
+ * 25 a page.
  *
  * SCOPING: any contact who can sign in; only published articles kbClientSql()
  * lets $session_client_id read.
@@ -84,16 +85,13 @@ function kbPortalUrl(array $changes) {
     </div>
 </div>
 
-<?php if (count($categories) > 1) { ?>
-    <nav class="itflow-portal-tabs" aria-label="Categories">
-        <a class="<?= $category === null ? 'active' : '' ?>" href="<?= escapeHtml(kbPortalUrl(['category' => null, 'page' => null])) ?>"><i class="fas fa-list"></i>All <span class="badge rounded-pill"><?= number_format(intval($all_count)) ?></span></a>
-        <?php foreach ($categories as $id => $c) { ?>
-            <a class="<?= $category === $id ? 'active' : '' ?>" href="<?= escapeHtml(kbPortalUrl(['category' => $id, 'page' => null])) ?>"><i class="fas fa-<?= $c['icon'] ?>"></i><?= escapeHtml($c['name']) ?> <span class="badge rounded-pill"><?= number_format(intval($c['count'])) ?></span></a>
-        <?php } ?>
-    </nav>
+<?php $side = count($categories) > 1; ?>
+<div class="itflow-kb-layout<?= $side ? ' itflow-kb-layout-side' : '' ?>">
+<?php if ($side) { ?>
+    <?= kbCategoryNavHtml($categories, $category, $all_count, 'kbPortalUrl') ?>
 <?php } ?>
 
-<section class="itflow-portal-panel">
+<section class="itflow-portal-panel min-w-0">
     <?php if (!$total) { ?>
         <?php if ($q !== '') { ?>
             <?= emptyStateHtml(['thing' => 'articles', 'filtered' => true, 'match_text' => 'No article mentions &ldquo;' . escapeHtml($q) . '&rdquo;.', 'clear_url' => kbPortalUrl(['q' => null, 'page' => null]),
@@ -135,6 +133,7 @@ function kbPortalUrl(array $changes) {
         <?php } ?>
     <?php } ?>
 </section>
+</div>
 
 <?php
 require_once "includes/footer.php";
