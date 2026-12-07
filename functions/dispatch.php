@@ -160,7 +160,7 @@ function dispatchQueue($tab, array $filters = []) {
     foreach ($tabs as $key => $condition) {
         $counts[$key] = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM tickets LEFT JOIN clients ON client_id = ticket_client_id WHERE $where AND $condition"))[0]);
     }
-    $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_onsite, ticket_client_id, ticket_created_at,
+    $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_onsite, ticket_client_id, " . ticketInternalColumnSql() . ", ticket_created_at,
             ticket_schedule, " . (ticketScheduleEndReady() ? 'ticket_schedule_end' : 'NULL AS ticket_schedule_end') . ", ticket_assigned_to, client_name, user_name, ticket_status_name
         FROM tickets
         LEFT JOIN clients ON client_id = ticket_client_id
@@ -175,7 +175,7 @@ function dispatchQueue($tab, array $filters = []) {
             'id' => intval($row['ticket_id']),
             'reference' => ticketReference($row),
             'subject' => $row['ticket_subject'],
-            'client' => $row['client_name'] ?: 'Internal',
+            'client' => ticketClientLabel($row),
             'priority' => (string) $row['ticket_priority'],
             'status' => (string) $row['ticket_status_name'],
             'onsite' => intval($row['ticket_onsite']),
@@ -520,7 +520,7 @@ function dispatchWorkload(array $agent_ids, $first_day = 0) {
             ticket_sla_id, ticket_response_sla_alert_stage, ticket_resolution_sla_alert_stage, ticket_response_sla_met, ticket_resolution_sla_met,
             ticket_first_response_at, ticket_response_due_at, ticket_resolution_due_at, ticket_due_at, ticket_resolved_at, ticket_closed_at,
             ticket_schedule, " . (ticketScheduleEndReady() ? 'ticket_schedule_end' : 'NULL AS ticket_schedule_end') . ", ticket_onsite, ticket_created_at,
-            ticket_assigned_to, ticket_client_id, client_name, ticket_status_name, ticket_status_pauses_sla,
+            ticket_assigned_to, ticket_client_id, " . ticketInternalColumnSql() . ", client_name, ticket_status_name, ticket_status_pauses_sla,
             " . ($helpers ? 'th.user_id' : '0') . " AS helper_id,
             (SELECT MAX(ticket_reply_created_at) FROM ticket_replies WHERE ticket_reply_ticket_id = tickets.ticket_id AND ticket_reply_type <> 'Client') AS last_reply_at
         FROM tickets
@@ -565,7 +565,7 @@ function dispatchWorkload(array $agent_ids, $first_day = 0) {
                 'id' => intval($row['ticket_id']),
                 'reference' => ticketReference($row),
                 'subject' => (string) $row['ticket_subject'],
-                'client' => $row['client_name'] ?: 'Internal',
+                'client' => ticketClientLabel($row),
                 'priority' => (string) $row['ticket_priority'],
                 'status' => (string) $row['ticket_status_name'],
                 'role' => $role,

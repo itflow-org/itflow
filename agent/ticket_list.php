@@ -206,7 +206,7 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                             <?php if ($row_client_id) { ?>
                                 <a data-client-card="<?= $row_client_id ?>" class="d-block text-truncate text-body fw-semibold small" href="tickets.php?client_id=<?= $row_client_id ?>"><?= escapeHtml($row['client_name']) ?></a>
                             <?php } else { ?>
-                                <div class="small text-body-secondary"><i class="fas fa-building me-1"></i>Internal</div>
+                                <div><?= ticketNoClientHtml($row) /* Internal, or No client (functions/ticket_internal.php) */ ?></div>
                             <?php } ?>
                         <?php } ?>
                         <?php if (intval($row['contact_id'])) { ?>
@@ -270,6 +270,8 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                                 <a href="invoice.php?invoice_id=<?= $ticket_invoice_id ?>"><span class="badge rounded-pill text-bg-success">Invoiced</span></a>
                             <?php } elseif ($ticket_quote_id) { ?>
                                 <a href="quote.php?quote_id=<?= $ticket_quote_id ?>"><span class="badge rounded-pill text-bg-primary">Quoted</span></a>
+                            <?php } elseif (ticketIsInternal($row)) { ?>
+                                <span class="small text-body-secondary" title="Our own work - never billable" data-ticket-internal-billing>Internal</span>
                             <?php } else { ?>
                                 <?= quickPick('billable', $ticket_id, intval($row['ticket_billable']) ? '1' : '0', ticketBillableHtml(intval($row['ticket_billable']), 'list')) ?>
                             <?php } ?>

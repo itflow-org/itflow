@@ -579,6 +579,8 @@ function projectApplyTemplate($project, $project_template_id, $assign_to = 0) {
         $priority = escapeSql(ticketPriority($row['ticket_template_priority'] ?? ''));
         $category_id = ticketCategoryId($row['ticket_template_category_id']);
         $billable = $row['ticket_template_billable'] !== null ? intval($row['ticket_template_billable']) : (intval($config_ticket_default_billable) === 1 ? 1 : 0);
+        // An internal project's are internal - never billable (functions/ticket_internal.php)
+        $billable = $client_id ? $billable : 0;
         $agent = $assign_to ?: ticketAgentId($row['ticket_template_assigned_to']);
         $status = $agent ? TICKET_STATUS_OPEN : TICKET_STATUS_NEW;
         mysqli_query($mysqli, "UPDATE settings SET config_ticket_next_number = LAST_INSERT_ID(config_ticket_next_number), config_ticket_next_number = config_ticket_next_number + 1 WHERE company_id = 1");
@@ -587,7 +589,7 @@ function projectApplyTemplate($project, $project_template_id, $assign_to = 0) {
         mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = '$prefix', ticket_number = $ticket_number, ticket_source = 'Project', ticket_category = $category_id,
             ticket_subject = '$subject', ticket_details = '$details', ticket_priority = '$priority', ticket_billable = $billable, ticket_status = $status,
             ticket_created_by = " . intval($session_user_id) . ", ticket_assigned_to = $agent, ticket_contact_id = $contact_id, ticket_url_key = '$url_key',
-            ticket_client_id = $client_id, ticket_invoice_id = 0, ticket_project_id = $project_id$phase_sql");
+            ticket_client_id = $client_id" . ticketInternalSql($client_id) . ", ticket_invoice_id = 0, ticket_project_id = $project_id$phase_sql");
         $ticket_id = mysqli_insert_id($mysqli);
         applyTicketSla($ticket_id);
         ticketTemplateFinish($ticket_id, $row['ticket_template_id'], true, true);

@@ -5345,6 +5345,7 @@ CREATE TABLE `tickets` (
   `ticket_closed_by` int(11) NOT NULL DEFAULT 0,
   `ticket_vendor_id` int(11) NOT NULL DEFAULT 0,
   `ticket_client_id` int(11) NOT NULL DEFAULT 0,
+  `ticket_internal` tinyint(1) NOT NULL DEFAULT 0,
   `ticket_contact_id` int(11) NOT NULL DEFAULT 0,
   `ticket_location_id` int(11) NOT NULL DEFAULT 0,
   `ticket_asset_id` int(11) NOT NULL DEFAULT 0,

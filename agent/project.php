@@ -71,7 +71,7 @@ $page_title = $project['project_name'];
 // Its tickets this agent may reach - open first, then newest
 $ticket_scope = clientScopeSql('ticket_client_id');
 $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_status, ticket_source,
-        ticket_assigned_to, ticket_billable, ticket_invoice_id, ticket_created_at, ticket_updated_at, ticket_resolved_at, ticket_closed_at, ticket_client_id,
+        ticket_assigned_to, ticket_billable, ticket_invoice_id, ticket_created_at, ticket_updated_at, ticket_resolved_at, ticket_closed_at, ticket_client_id, " . ticketInternalColumnSql() . ",
         ticket_schedule, " . (ticketScheduleEndReady() ? 'ticket_schedule_end' : 'NULL AS ticket_schedule_end') . ", ticket_onsite,
         ticket_due_at, ticket_sla_id, ticket_first_response_at, ticket_response_due_at, ticket_resolution_due_at,
         ticket_response_sla_alert_stage, ticket_resolution_sla_alert_stage, ticket_response_sla_met, ticket_resolution_sla_met,
@@ -510,7 +510,7 @@ echo agentBannersHtml($project_client_id);
                                                 </div>
                                             </td>
                                             <?php if ($show_client) { ?>
-                                                <td class="small text-truncate itflow-ticket-who-cell"><?= intval($row['ticket_client_id']) ? escapeHtml($row['client_name']) : '<span class="text-body-secondary">Internal</span>' ?></td>
+                                                <td class="small text-truncate itflow-ticket-who-cell"><?= intval($row['ticket_client_id']) ? escapeHtml($row['client_name']) : ticketNoClientHtml($row, 'text-body-secondary') ?></td>
                                             <?php } ?>
                                             <td class="text-nowrap">
                                                 <?php if ($can_edit && $ticket_open) { ?>

@@ -22,8 +22,9 @@ if (!in_array($state_filter, array('open', 'closed', 'all'), true)) {
     $state_filter = (isset($_GET['status']) && !is_array($_GET['status']) && strtolower($_GET['status']) === 'closed') ? 'closed' : 'open';
 }
 
-// Client Filter
+// Client Filter - or Internal, or No client (functions/ticket_internal.php)
 $client_filter = intval($_GET['client'] ?? 0);
+$client_filter_special = internalTicketsReady() && in_array($_GET['client'] ?? '', ['internal', 'none'], true) ? $_GET['client'] : '';
 
 // Category Filter
 $category_filter = intval($_GET['category'] ?? 0);
@@ -123,6 +124,10 @@ ob_start();
                     <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
                 <select class="form-select select2" name="client">
                     <option value="">- Any client -</option>
+                    <?php if (internalTicketsReady()) { ?>
+                        <option value="internal" <?= $client_filter_special === 'internal' ? 'selected' : '' ?> data-icon="fas fa-building">Internal</option>
+                        <option value="none" <?= $client_filter_special === 'none' ? 'selected' : '' ?> data-icon="fas fa-question-circle">No client</option>
+                    <?php } ?>
                     <?php
                     $sql_clients_filter = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients WHERE EXISTS (SELECT 1 FROM tickets WHERE ticket_client_id = client_id)" . clientScopeSql('client_id') . " ORDER BY client_name ASC");
                     while ($row = mysqli_fetch_assoc($sql_clients_filter)) {

@@ -11,6 +11,8 @@ $ticket_id = intval($row['ticket_id']);
 $ticket_prefix = escapeHtml($row['ticket_prefix']);
 $ticket_number = intval($row['ticket_number']);
 $client_id = intval($row['ticket_client_id']);
+// Internal already, or no client yet - from someone who isn't a client (functions/ticket_internal.php)
+$is_internal = ticketIsInternal($row);
 
 ob_start();
 
@@ -18,7 +20,7 @@ ob_start();
 
 <div class="modal-header bg-dark">
     <h5 class="modal-title">
-        <i class="fas fa-fw fa-people-carry me-2"></i>Move to Another Client <small class="ms-1 opacity-75"><?= "$ticket_prefix$ticket_number" ?></small>
+        <i class="fas fa-fw fa-people-carry me-2"></i><?= !$client_id && !$is_internal ? 'Pick a Client' : 'Move to Another Client' ?> <small class="ms-1 opacity-75"><?= "$ticket_prefix$ticket_number" ?></small>
     </h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
@@ -39,6 +41,10 @@ ob_start();
             <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-users"></i></span>
                 <select class="form-select select2" name="new_client_id" id="client_select" required>
+                    <?php if (!$client_id && !$is_internal) { ?>
+                        <option value="">- Select a client -</option>
+                    <?php } ?>
+                    <?= ticketInternalOptionHtml($is_internal) ?>
                     <?php
                     $sql_clients = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients WHERE client_lead = 0 AND client_archived_at IS NULL " . clientScopeSql('clients.client_id') . " ORDER BY client_name ASC");
                     while ($row = mysqli_fetch_assoc($sql_clients)) {
@@ -53,7 +59,11 @@ ob_start();
             </div>
         </div>
 
-        <div class="mb-3">
+        <div class="form-text mb-3" data-internal-only hidden>
+            <i class="fas fa-building me-1"></i>Our own work - no client or contact, and not billed. Our own vendor and an internal project stay with it.
+        </div>
+
+        <div class="mb-3" data-client-only>
             <label class="form-label">Contact</label>
             <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>

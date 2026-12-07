@@ -162,12 +162,16 @@
 
             let client_id = clientSelectDropdown.value;
 
+            showInternal(client_id);
+
             populateLists(client_id);
         }
 
         // Listener for client selection. Populate select lists when a client is selected
         clientSelectDropdown.addEventListener('change', function () {
             let client_id = this.value;
+
+            showInternal(client_id);
 
             // Update the dependent dropdown lists
             populateLists(client_id);
@@ -184,6 +188,19 @@
             populateLists(clientIdHiddenField.value);
         }
 
+    }
+
+    // Internal (the client picker's 0, functions/ticket_internal.php) - our own work: no contact, assets,
+    // site or billing to fill in, and a line saying so. Anything else shows them again.
+    function showInternal(client_id) {
+        const internal = String(client_id) === '0';
+        const scope = clientSelectDropdown.closest('form') || document;
+        scope.querySelectorAll('[data-client-only]').forEach(function (el) {
+            el.hidden = internal;
+        });
+        scope.querySelectorAll('[data-internal-only]').forEach(function (el) {
+            el.hidden = !internal;
+        });
     }
 
     // Populates dropdowns with dynamic content based on the client ID

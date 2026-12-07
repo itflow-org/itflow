@@ -124,7 +124,7 @@ $tickets_tags = tagsForRecords('ticket', $board_ids);
 
                         <div class="small text-body-secondary text-truncate">
                             <?php if (!$client_url) { ?>
-                                <?= $row_client_id ? escapeHtml($row['client_name']) : '<i class="fas fa-building me-1"></i>Internal' ?>
+                                <?= $row_client_id ? escapeHtml($row['client_name']) : ticketNoClientHtml($row, '') ?>
                                 <?php if (intval($row['contact_id'])) { ?><span class="mx-1">&middot;</span><?php } ?>
                             <?php } ?>
                             <?php if (intval($row['contact_id'])) { ?>

@@ -414,7 +414,7 @@ function dashboardMyTickets($limit = 8) {
     $where = ticketAssignedSql($user_id) . " AND ticket_resolved_at IS NULL " . clientScopeSql('ticket_client_id');
 
     $sql = mysqli_query($mysqli, "
-        SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_client_id,
+        SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_client_id, " . ticketInternalColumnSql() . ",
             ticket_created_at, ticket_updated_at, ticket_status_name, ticket_status_color, client_name,
             " . dashboardSlaBreachedSql() . " AS sla_breached
         FROM tickets

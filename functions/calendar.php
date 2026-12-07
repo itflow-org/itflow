@@ -1850,7 +1850,7 @@ function calendarLeftBehindTickets($user_id = 0, $client_id = 0, $limit = 50) {
     $user_id = intval($user_id);
     $client_id = intval($client_id);
     $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_onsite, ticket_schedule,
-            ticket_client_id, client_name, user_name
+            ticket_client_id, " . ticketInternalColumnSql() . ", client_name, user_name
         FROM tickets
         LEFT JOIN clients ON client_id = ticket_client_id
         LEFT JOIN users ON user_id = ticket_assigned_to
@@ -1866,7 +1866,7 @@ function calendarLeftBehindTickets($user_id = 0, $client_id = 0, $limit = 50) {
             'id' => intval($row['ticket_id']),
             'reference' => ticketReference($row),
             'subject' => $row['ticket_subject'],
-            'client' => $row['client_name'] ?: 'Internal',
+            'client' => ticketClientLabel($row),
             'priority' => $row['ticket_priority'],
             'onsite' => intval($row['ticket_onsite']),
             'agent' => $row['user_name'] ?: 'Unassigned',

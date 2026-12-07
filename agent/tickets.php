@@ -93,7 +93,11 @@ $hidden_filter_count = 0; // how many of those are set - on the More filters but
 
 // Client (all clients)
 $client_filter = 0;
-if (!$client_url && !empty($_GET['client'])) {
+// Internal - our own work - or No client, from someone who isn't a client yet (functions/ticket_internal.php)
+$client_filter_special = !$client_url && internalTicketsReady() && in_array($_GET['client'] ?? '', ['internal', 'none'], true) ? $_GET['client'] : '';
+if ($client_filter_special !== '') {
+    $filter_sql[] = "AND ticket_client_id = 0 AND tickets.ticket_internal = " . ($client_filter_special === 'internal' ? 1 : 0);
+} elseif (!$client_url && !empty($_GET['client'])) {
     $client_filter = intval($_GET['client']);
     $filter_sql[] = "AND ticket_client_id = $client_filter";
 }
@@ -244,7 +248,7 @@ $ticket_select_columns =
     "tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_source,
     ticket_status, ticket_billable, ticket_schedule, ticket_onsite, ticket_order, ticket_due_at,
     ticket_created_at, ticket_updated_at, ticket_resolved_at, ticket_closed_at,
-    ticket_client_id, ticket_contact_id, ticket_assigned_to, ticket_project_id, ticket_asset_id,
+    ticket_client_id, " . ticketInternalColumnSql() . ", ticket_contact_id, ticket_assigned_to, ticket_project_id, ticket_asset_id,
     ticket_invoice_id, ticket_quote_id, ticket_sla_id, ticket_vendor_ticket_number,
     ticket_first_response_at, ticket_response_due_at, ticket_resolution_due_at,
     ticket_response_sla_met, ticket_resolution_sla_met,
@@ -373,6 +377,10 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                     <div class="col-lg-3 col-md-6">
                         <select class="form-select select2" name="client" onchange="this.form.submit()">
                             <option value="">- Any client -</option>
+                            <?php if (internalTicketsReady()) { ?>
+                                <option value="internal" <?= $client_filter_special === 'internal' ? 'selected' : '' ?> data-icon="fas fa-building" data-description="Our own work">Internal</option>
+                                <option value="none" <?= $client_filter_special === 'none' ? 'selected' : '' ?> data-icon="fas fa-question-circle" data-description="From someone who isn't a client yet">No client</option>
+                            <?php } ?>
                             <?php
                             $sql_clients_filter = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients
                                 WHERE client_archived_at IS NULL " . clientScopeSql('clients.client_id') . "

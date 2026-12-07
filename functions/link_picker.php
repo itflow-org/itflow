@@ -238,7 +238,7 @@ function linkPickerOptions($from, $id, $to) {
             $project_id = intval($source['id']);
             $client_sql = $client_id ? "AND ticket_client_id = $client_id" : clientScopeSql('ticket_client_id');
             $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_resolved_at, ticket_closed_at, ticket_project_id,
-                    ticket_status_name, client_name, project_prefix, project_number
+                    ticket_client_id, " . ticketInternalColumnSql() . ", ticket_status_name, client_name, project_prefix, project_number
                 FROM tickets
                 LEFT JOIN ticket_statuses ON ticket_status_id = ticket_status
                 LEFT JOIN clients ON client_id = ticket_client_id
@@ -252,7 +252,7 @@ function linkPickerOptions($from, $id, $to) {
                 $elsewhere = !$on_this && intval($row['ticket_project_id']) ? 'On ' . $row['project_prefix'] . $row['project_number'] . ' - moves here' : '';
                 $add($row['ticket_id'], ticketReference($row) . ' ' . $row['ticket_subject'], $on_this, selectOptionData([
                     'icon' => 'fas fa-' . (ticketIsOpen($row) ? 'life-ring' : 'check-circle'),
-                    'description' => implode(' · ', array_filter([$client_id ? '' : ($row['client_name'] ?? 'Internal'), $row['ticket_status_name'], $elsewhere])),
+                    'description' => implode(' · ', array_filter([$client_id ? '' : ticketClientLabel($row), $row['ticket_status_name'], $elsewhere])),
                     'keywords' => $row['client_name'] ?? '',
                 ]));
             }
@@ -264,7 +264,7 @@ function linkPickerOptions($from, $id, $to) {
             $project_id = intval($source['project']['project_id']);
             $client_sql = $client_id ? "AND ticket_client_id = $client_id" : clientScopeSql('ticket_client_id');
             $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_resolved_at, ticket_closed_at, ticket_project_id,
-                    ticket_status_name, client_name, projects.project_prefix, projects.project_number, COALESCE(ph.project_phase_id, 0) AS phase_id, ph.project_phase_name
+                    ticket_client_id, " . ticketInternalColumnSql() . ", ticket_status_name, client_name, projects.project_prefix, projects.project_number, COALESCE(ph.project_phase_id, 0) AS phase_id, ph.project_phase_name
                 FROM tickets
                 LEFT JOIN ticket_statuses ON ticket_status_id = ticket_status
                 LEFT JOIN clients ON client_id = ticket_client_id
@@ -281,7 +281,7 @@ function linkPickerOptions($from, $id, $to) {
                     : (intval($row['ticket_project_id']) ? 'On ' . $row['project_prefix'] . $row['project_number'] . ' - moves here' : ''));
                 $add($row['ticket_id'], ticketReference($row) . ' ' . $row['ticket_subject'], $in_this, selectOptionData([
                     'icon' => 'fas fa-' . (ticketIsOpen($row) ? 'life-ring' : 'check-circle'),
-                    'description' => implode(' · ', array_filter([$client_id ? '' : ($row['client_name'] ?? 'Internal'), $row['ticket_status_name'], $where])),
+                    'description' => implode(' · ', array_filter([$client_id ? '' : ticketClientLabel($row), $row['ticket_status_name'], $where])),
                     'keywords' => $row['client_name'] ?? '',
                 ]));
             }

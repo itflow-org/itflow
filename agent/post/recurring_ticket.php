@@ -49,8 +49,9 @@ function recurringTicketFromPost($client_id, $current = null) {
             redirect();
         }
     }
-    // Billing is the sales module's to change - without it a schedule keeps what it has
+    // Billing is the sales module's to change - without it a schedule keeps what it has. Internal (no client) - never billable
     $billable = lookupUserPermission('module_sales') >= 2 ? (intval($_POST['billable'] ?? 0) ? 1 : 0) : intval($current['recurring_ticket_billable'] ?? 0);
+    $billable = intval($client_id) ? $billable : 0;
 
     // Booked at a time, and made ahead (functions/ticket.php) - before the 1st of the month for month-based repeats only
     $ahead = '';
@@ -128,11 +129,15 @@ if (isset($_POST['add_recurring_ticket'])) {
     enforceUserPermission('module_support', 2);
 
     $client_id = intval($_POST['client_id'] ?? 0);
-    if (!$client_id || !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id"))) {
+    // Internal - our own work, its tickets internal (functions/ticket_internal.php)
+    $internal = !$client_id && ticketInternalPicked($_POST['client_id'] ?? '');
+    if (!$internal && (!$client_id || !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id")))) {
         flashAlert('Pick the client it is for.', 'error');
         redirect();
     }
-    enforceClientAccess();
+    if ($client_id) {
+        enforceClientAccess();
+    }
 
     $start_date = recurringTicketDate($_POST['start_date'] ?? '');
     if (!$start_date || $start_date < date('Y-m-d')) {
@@ -417,7 +422,8 @@ if (isset($_POST['bulk_edit_recurring_tickets'])) {
             $sets[] = "recurring_ticket_category = $category_id";
             logAudit("Recurring Ticket", "Edit", "$session_name set the category of recurring ticket $subject to " . escapeSql($category_name), $client_id, $recurring_ticket_id);
         }
-        if ($set_billable) {
+        // An internal one's tickets are never billable (functions/ticket_internal.php)
+        if ($set_billable && ($client_id || !$billable)) {
             $sets[] = "recurring_ticket_billable = $billable";
             logAudit("Recurring Ticket", "Edit", "$session_name marked recurring ticket $subject $billable_wording", $client_id, $recurring_ticket_id);
         }
@@ -428,6 +434,9 @@ if (isset($_POST['bulk_edit_recurring_tickets'])) {
                 $sets[] = "recurring_ticket_by_day = " . recurringTicketByDaySql($row['recurring_ticket_frequency'], $next_run, null, $row['recurring_ticket_by_day'] ?? '');
             }
             logAudit("Recurring Ticket", "Edit", "$session_name moved the next run of recurring ticket $subject from " . escapeSql($row['recurring_ticket_next_run']) . " to $next_run", $client_id, $recurring_ticket_id);
+        }
+        if (!$sets) {
+            continue; // an internal one asked to be billable, and nothing else
         }
         mysqli_query($mysqli, "UPDATE recurring_tickets SET " . implode(', ', $sets) . " WHERE recurring_ticket_id = $recurring_ticket_id");
         triggerCustomAction('recurring_ticket_update', $recurring_ticket_id);

@@ -106,8 +106,10 @@ ob_start();
                                 <label class="form-check-label" for="checkNotifyContact<?= $ticket_id ?>">Email the contact a link to this ticket</label>
                             </div>
                         <?php } ?>
+                    <?php } elseif (ticketIsInternal($ticket)) { ?>
+                        <div class="form-control-plaintext text-body-secondary" data-ticket-internal><i class="fas fa-building me-2"></i>Internal - our own work, no client</div>
                     <?php } else { ?>
-                        <div class="form-control-plaintext text-body-secondary"><i class="fas fa-building me-2"></i>Internal - no client</div>
+                        <div class="form-control-plaintext text-body-secondary" data-ticket-no-client><i class="fas fa-question-circle me-2"></i>No client yet - Pick a Client on the ticket gives it one</div>
                     <?php } ?>
                 </div>
 
@@ -211,7 +213,10 @@ ob_start();
                     <?= tagFormFieldHtml('ticket', tagIdsForRecord('ticket', $ticket_id), 'Onboarding, Hardware, Escalated') ?>
                 </div>
 
-                <?php if ($config_module_enable_accounting && lookupUserPermission("module_sales") >= 2) { ?>
+                <?php if (ticketIsInternal($ticket)) { ?>
+                    <!-- Internal - never billable (functions/ticket_internal.php) -->
+                    <input type="hidden" name="billable" value="0">
+                <?php } elseif ($config_module_enable_accounting && lookupUserPermission("module_sales") >= 2) { ?>
                     <div class="form-check form-switch">
                         <input type="checkbox" class="form-check-input" name="billable" <?= $ticket_billable ? 'checked' : '' ?> value="1" id="billableSwitch<?= $ticket_id ?>">
                         <label class="form-check-label" for="billableSwitch<?= $ticket_id ?>">Billable</label>

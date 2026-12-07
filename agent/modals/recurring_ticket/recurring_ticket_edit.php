@@ -51,7 +51,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-redo-alt me-2"></i>Edit Recurring Ticket <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($recurring['client_name']) ?></span></h5>
+    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-redo-alt me-2"></i>Edit Recurring Ticket <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($client_id ? $recurring['client_name'] : 'Internal') ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">
@@ -87,6 +87,11 @@ ob_start();
 
             <div class="tab-pane fade show active" id="pills-recurring-details">
 
+                <?php if (!$client_id) { ?>
+                    <!-- Internal - our own work: its tickets have no client, contact or assets, and aren't billed (functions/ticket_internal.php) -->
+                    <div class="form-text mb-3" data-internal-only><i class="fas fa-building me-1"></i>Internal - the tickets it raises are our own work, with no client, contact or assets, and not billed.</div>
+                    <input type="hidden" name="contact_id" value="0">
+                <?php } else { ?>
                 <div class="mb-3">
                     <label class="form-label">For</label>
                     <div class="input-group">
@@ -104,6 +109,7 @@ ob_start();
                         </select>
                     </div>
                 </div>
+                <?php } ?>
 
                 <?php
                 $selected_ticket_template_id = intval($recurring['recurring_ticket_ticket_template_id']);
@@ -218,7 +224,7 @@ ob_start();
                     </div>
                 </div>
 
-                <?php if ($config_module_enable_accounting && lookupUserPermission('module_sales') >= 2) { ?>
+                <?php if ($config_module_enable_accounting && lookupUserPermission('module_sales') >= 2 && $client_id) { ?>
                     <div class="form-check form-switch">
                         <input type="checkbox" class="form-check-input" id="recurringBillable<?= $recurring_ticket_id ?>" name="billable" <?= $billable ? 'checked' : '' ?> value="1" data-template-field="billable">
                         <label class="form-check-label" for="recurringBillable<?= $recurring_ticket_id ?>">The tickets it raises are billable</label>
@@ -229,9 +235,13 @@ ob_start();
 
             <div class="tab-pane fade" id="pills-recurring-related">
 
-                <div class="mb-3">
-                    <?= ticketAssetsFieldHtml($client_id, $asset_id, $other_asset_ids) ?>
-                </div>
+                <?php if ($client_id) { ?>
+                    <div class="mb-3">
+                        <?= ticketAssetsFieldHtml($client_id, $asset_id, $other_asset_ids) ?>
+                    </div>
+                <?php } else { ?>
+                    <p class="text-body-secondary small mb-0">An internal recurring ticket has no assets.</p>
+                <?php } ?>
 
             </div>
 

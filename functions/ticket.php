@@ -2466,7 +2466,8 @@ function recurringTicketRaise($recurring_ticket_id, $by = 'Cron') {
     $details = mysqli_real_escape_string($mysqli, (string) $row['recurring_ticket_details']);
     $priority = escapeSql(ticketPriority($row['recurring_ticket_priority']));
     $frequency = strtolower((string) $row['recurring_ticket_frequency']);
-    $billable = intval($row['recurring_ticket_billable']);
+    // An internal one's are internal - our own work, never billable (functions/ticket_internal.php)
+    $billable = $client_id ? intval($row['recurring_ticket_billable']) : 0;
     $created_by = intval($row['recurring_ticket_created_by']);
     $assigned_to = ticketAgentId($row['recurring_ticket_assigned_to']);
     // What it links to has to still be the client's
@@ -2483,7 +2484,7 @@ function recurringTicketRaise($recurring_ticket_id, $by = 'Cron') {
 
     mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = '$prefix', ticket_number = $ticket_number, ticket_source = 'Recurring', ticket_subject = '$subject',
         ticket_details = '$details', ticket_priority = '$priority', ticket_status = $ticket_status, ticket_billable = $billable, ticket_url_key = '$url_key',
-        ticket_created_by = $created_by, ticket_assigned_to = $assigned_to, ticket_contact_id = $contact_id, ticket_client_id = $client_id,
+        ticket_created_by = $created_by, ticket_assigned_to = $assigned_to, ticket_contact_id = $contact_id, ticket_client_id = $client_id" . ticketInternalSql($client_id) . ",
         ticket_asset_id = $asset_id, ticket_category = $category_id, ticket_recurring_ticket_id = $recurring_ticket_id");
     $ticket_id = mysqli_insert_id($mysqli);
     if (!$ticket_id) {

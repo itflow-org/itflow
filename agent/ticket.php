@@ -71,6 +71,8 @@ if (isset($_GET['ticket_id'])) {
 
         $client_id = intval($ticket['client_id']);
         $client_name = escapeHtml($ticket['client_name']);
+        // Our own work - no client, never billable (functions/ticket_internal.php)
+        $ticket_internal = ticketIsInternal($ticket);
 
         $ticket_prefix = escapeHtml($ticket['ticket_prefix']);
         $ticket_number = intval($ticket['ticket_number']);
@@ -82,7 +84,7 @@ if (isset($_GET['ticket_id'])) {
         // Pictures from other sites held back until Show pictures (functions/ticket_pictures.php)
         $ticket_details = ticketHtmlForAgents($purifier, $ticket['ticket_details']);
         $ticket_priority = escapeHtml($ticket['ticket_priority']);
-        $ticket_billable = intval($ticket['ticket_billable']);
+        $ticket_billable = $ticket_internal ? 0 : intval($ticket['ticket_billable']);
         $ticket_scheduled_for = escapeHtml($ticket['ticket_schedule']);
         $ticket_onsite = intval($ticket['ticket_onsite']);
         if ($ticket_scheduled_for) {
@@ -577,8 +579,13 @@ if (isset($_GET['ticket_id'])) {
                                         <a class="badge rounded-pill text-bg-danger fw-normal text-decoration-none ms-1 d-print-none" href="invoices.php?client_id=<?= $client_id ?>&amp;status=Overdue" data-client-overdue
                                             title="<?= $client_overdue['count'] ?> invoice<?= $client_overdue['count'] === 1 ? '' : 's' ?> past due, the oldest by <?= $client_overdue['days'] ?> day<?= $client_overdue['days'] === 1 ? '' : 's' ?>"><i class="fas fa-exclamation-circle me-1"></i><?= escapeHtml(billingMoney($client_overdue['amount'], $client_overdue['currency'])) ?> overdue</a>
                                     <?php } ?>
+                                <?php } elseif ($ticket_internal) { ?>
+                                    <span data-ticket-internal title="Our own work - no client"><i class="fas fa-building me-1"></i>Internal</span>
                                 <?php } else { ?>
-                                    No client
+                                    <span data-ticket-no-client title="From someone who isn't a client yet"><i class="fas fa-question-circle me-1"></i>No client</span>
+                                    <?php if ($can_edit_ticket && empty($ticket['ticket_closed_at'])) { ?>
+                                        <a class="ajax-modal ms-1 d-print-none" href="#" data-modal-url="modals/ticket/ticket_change_client.php?ticket_id=<?= $ticket_id ?>" data-ticket-pick-client>Pick a Client</a>
+                                    <?php } ?>
                                 <?php } ?>
                                 <?php if ($contact_id) { ?>
                                     <i class="fas fa-fw fa-angle-right"></i><?= contactLink($contact_client_id, $contact_id, $contact_name, $contact_photo) ?>
@@ -1464,6 +1471,8 @@ if (isset($_GET['ticket_id'])) {
                                             <a href="quote.php?quote_id=<?= $quote_id ?>" class="ticket-prop-edit" title="Open the quote">
                                                 <span><i class="fas fa-fw fa-comment-dollar text-secondary me-1"></i>Quoted on <?= $quote_reference ?></span>
                                             </a>
+                                        <?php } elseif ($ticket_internal) { ?>
+                                            <span class="ticket-prop-static text-body-secondary" data-ticket-internal-billing title="Our own work - there's no client to invoice">Internal - not billed</span>
                                         <?php } elseif ($can_edit_ticket && lookupUserPermission("module_sales") >= 2) { ?>
                                             <?= quickPick('billable', $ticket_id, $ticket_billable ? '1' : '0', ticketBillableHtml($ticket_billable, 'detail'), 'detail') ?>
                                         <?php } else { ?>
@@ -1610,7 +1619,7 @@ if (isset($_GET['ticket_id'])) {
                                     </div>
                                     <div class="d-flex align-items-center gap-2 mt-1 text-body-secondary">
                                         <?= ticketStatusHtml($other['ticket_status_name'], $other['ticket_status_color'], 'detail') ?>
-                                        <span class="text-truncate"><?= $other['client_name'] !== null ? escapeHtml($other['client_name']) : 'Internal' ?></span>
+                                        <span class="text-truncate"><?= escapeHtml(ticketClientLabel($other)) ?></span>
                                         <span class="ms-auto text-nowrap"><?= $other['user_name'] !== null ? escapeHtml($other['user_name']) : 'Unassigned' ?></span>
                                     </div>
                                 </div>

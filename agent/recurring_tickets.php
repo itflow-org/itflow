@@ -39,7 +39,11 @@ unset($_GET['assigned']);
 
 // Client (all clients)
 $client = 0;
-if (!$client_url && !empty($_GET['client'])) {
+// Internal - our own work, no client (functions/ticket_internal.php)
+$client_internal = !$client_url && ($_GET['client'] ?? '') === 'internal';
+if ($client_internal) {
+    $client_query = "AND recurring_ticket_client_id = 0";
+} elseif (!$client_url && !empty($_GET['client'])) {
     $client = intval($_GET['client']);
     $client_query = "AND recurring_ticket_client_id = $client";
 }
@@ -188,6 +192,7 @@ $filter_url = function ($changes) {
                     <div class="col-lg-3 col-md-6">
                         <select class="form-select select2" name="client" onchange="this.form.submit()">
                             <option value="">- Any client -</option>
+                            <option value="internal" <?= $client_internal ? 'selected' : '' ?> data-icon="fas fa-building" data-description="Our own work - no client">Internal</option>
                             <?php
                             $sql_clients_filter = mysqli_query($mysqli, "SELECT DISTINCT client_id, client_name, client_abbreviation FROM clients
                                 JOIN recurring_tickets ON recurring_ticket_client_id = client_id
@@ -313,8 +318,10 @@ $filter_url = function ($changes) {
                             </div>
                         </td>
                         <td class="itflow-ticket-who-cell">
-                            <?php if (!$client_url) { ?>
+                            <?php if (!$client_url && intval($row['recurring_ticket_client_id'])) { ?>
                                 <a class="d-block text-truncate text-body fw-semibold small" href="recurring_tickets.php?client_id=<?= intval($row['recurring_ticket_client_id']) ?>"><?= escapeHtml($row['client_name']) ?></a>
+                            <?php } elseif (!$client_url) { ?>
+                                <div class="small text-body-secondary" data-recurring-internal><i class="fas fa-building me-1"></i>Internal</div>
                             <?php } ?>
                             <?php if (intval($row['recurring_ticket_contact_id']) && $row['contact_name'] !== null) { ?>
                                 <div class="small text-truncate"><?= contactLink($row['recurring_ticket_client_id'], $row['recurring_ticket_contact_id'], $row['contact_name'], $row['contact_photo'] ?? '') ?></div>

@@ -92,6 +92,7 @@ require_once __DIR__ . '/functions/ticket_helpers.php';
 require_once __DIR__ . '/functions/ticket_link.php';
 require_once __DIR__ . '/functions/ticket_pictures.php';
 require_once __DIR__ . '/functions/ticket_attachment_files.php';
+require_once __DIR__ . '/functions/ticket_internal.php';
 require_once __DIR__ . '/functions/ticket_mail_thread.php';
 require_once __DIR__ . '/functions/ticket_mail_forward.php';
 require_once __DIR__ . '/functions/ticket_mail_decide.php';

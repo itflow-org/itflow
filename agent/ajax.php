@@ -1166,7 +1166,7 @@ if (isset($_GET['ticket_pulse'])) {
         $about = [];
         $about_ids = array_slice(array_values(array_filter(array_map('intval', explode(',', (string) $_GET['about'])))), 0, 5);
         if ($about_ids) {
-            $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_client_id, client_name
+            $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_client_id, " . ticketInternalColumnSql() . ", client_name
                 FROM tickets LEFT JOIN clients ON ticket_client_id = client_id
                 WHERE tickets.ticket_id IN (" . implode(',', $about_ids) . ") AND tickets.ticket_closed_at IS NULL AND $pulse_mine $pulse_scope");
             while ($row = mysqli_fetch_assoc($sql)) {
@@ -1174,7 +1174,7 @@ if (isset($_GET['ticket_pulse'])) {
                     'id' => intval($row['ticket_id']),
                     'ref' => ticketReference($row),
                     'subject' => (string) $row['ticket_subject'],
-                    'client' => intval($row['ticket_client_id']) ? (string) $row['client_name'] : 'Internal',
+                    'client' => ticketClientLabel($row),
                     'url' => '/agent/' . ticketUrl($row['ticket_id'], $row['ticket_client_id']),
                 ];
             }
@@ -1712,6 +1712,12 @@ if (isset($_GET['get_client_contacts'])) {
 
     $client_id = intval($_GET['client_id']);
 
+    // An internal ticket's (no client) has none
+    if (!$client_id) {
+        echo json_encode(['contacts' => []]);
+        exit;
+    }
+
     enforceClientAccess();
 
     $contact_sql = mysqli_query(
@@ -1886,6 +1892,12 @@ if (isset($_GET['get_client_assets'])) {
 
     $client_id = intval($_GET['client_id']);
 
+    // An internal ticket's (no client) has none
+    if (!$client_id) {
+        echo json_encode(['assets' => []]);
+        exit;
+    }
+
     enforceClientAccess();
 
     $asset_sql = mysqli_query(
@@ -1919,6 +1931,12 @@ if (isset($_GET['get_client_locations'])) {
 
     $client_id = intval($_GET['client_id']);
 
+    // An internal ticket's (no client) has none
+    if (!$client_id) {
+        echo json_encode(['locations' => []]);
+        exit;
+    }
+
     enforceClientAccess();
 
     $locations_sql = mysqli_query(
@@ -1950,7 +1968,10 @@ if (isset($_GET['get_client_vendors'])) {
 
     $client_id = intval($_GET['client_id']);
 
-    enforceClientAccess();
+    // An internal ticket's (no client) - our own vendors
+    if ($client_id) {
+        enforceClientAccess();
+    }
 
     $vendors_sql = mysqli_query(
         $mysqli,
@@ -1985,7 +2006,10 @@ if (isset($_GET['get_client_projects'])) {
 
     $client_id = intval($_GET['client_id']);
 
-    enforceClientAccess();
+    // An internal ticket's (no client) - our own internal projects
+    if ($client_id) {
+        enforceClientAccess();
+    }
 
     // Always return the key, so none gives [] rather than null
     $response['projects'] = [];
@@ -3516,7 +3540,7 @@ if (isset($_GET['calendar_unscheduled'])) {
         exit;
     }
 
-    $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_onsite, ticket_client_id, client_name, user_name
+    $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_onsite, ticket_client_id, " . ticketInternalColumnSql() . ", client_name, user_name
         FROM tickets
         LEFT JOIN clients ON client_id = ticket_client_id
         LEFT JOIN users ON user_id = ticket_assigned_to
@@ -3532,7 +3556,7 @@ if (isset($_GET['calendar_unscheduled'])) {
             'id' => intval($row['ticket_id']),
             'reference' => ticketReference($row),
             'subject' => $row['ticket_subject'],
-            'client' => $row['client_name'] ?: 'Internal',
+            'client' => ticketClientLabel($row),
             'priority' => $row['ticket_priority'],
             'onsite' => intval($row['ticket_onsite']),
             'agent' => (string) ($row['user_name'] ?? ''),

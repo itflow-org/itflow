@@ -91,6 +91,10 @@ if (isset($_POST['ticket_billable'])) {
 } else {
     $billable = 0;
 }
+// Internal - our own work, as a new ticket with no client is - is never billable (functions/ticket_internal.php)
+if ($ticket_row ? ticketIsInternal($ticket_row) : !intval($client_id)) {
+    $billable = 0;
+}
 
 // The project it is part of - one of its client's, or an internal one, as the
 // ticket's Project field allows (ticketProjectId()). 0 takes it off. Any

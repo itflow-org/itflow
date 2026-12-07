@@ -30,7 +30,7 @@ function ticketFieldsRow($ticket_id) {
     $ticket_id = intval($ticket_id);
     return mysqli_fetch_assoc(mysqli_query($mysqli,
         "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_assigned_to,
-            ticket_status, ticket_billable, ticket_client_id, ticket_resolved_at, ticket_closed_at, ticket_status_name, client_name
+            ticket_status, ticket_billable, ticket_client_id, " . ticketInternalColumnSql() . ", ticket_resolved_at, ticket_closed_at, ticket_status_name, client_name
         FROM tickets
         LEFT JOIN ticket_statuses ON ticket_status = ticket_status_id
         LEFT JOIN clients ON client_id = ticket_client_id
@@ -226,6 +226,10 @@ function ticketChangeBillable($ticket_id, $billable) {
     $row = ticketFieldsRow($ticket_id);
     if (!$row) {
         return [false, 'That ticket no longer exists.'];
+    }
+    // No client to invoice (functions/ticket_internal.php)
+    if ($billable && ticketIsInternal($row)) {
+        return [false, 'Ticket <strong>' . escapeHtml(ticketReference($row)) . '</strong> is internal - our own work is never billable.'];
     }
 
     $billable_wording = $billable ? '' : 'Not';
