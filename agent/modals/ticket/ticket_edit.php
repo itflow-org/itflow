@@ -287,15 +287,7 @@ ob_start();
                         <span class="input-group-text"><i class="fas fa-fw fa-project-diagram"></i></span>
                         <select class="form-select select2" name="project_id">
                             <option value="0">- None -</option>
-                            <?php
-                            $sql_projects = mysqli_query($mysqli, "SELECT project_id, project_prefix, project_number, project_name, project_client_id, project_completed_at, project_archived_at FROM projects
-                                WHERE project_client_id IN (0, $client_id) AND ((project_completed_at IS NULL AND project_archived_at IS NULL) OR project_id = $project_id)
-                                ORDER BY project_client_id DESC, project_name ASC");
-                            while ($row = mysqli_fetch_assoc($sql_projects)) {
-                                $project_id_select = intval($row['project_id']);
-                                $project_state = $row['project_archived_at'] ? ' (archived)' : ($row['project_completed_at'] ? ' (completed)' : ''); ?>
-                                <option <?= $project_id === $project_id_select ? 'selected' : '' ?> value="<?= $project_id_select ?>" data-icon="fas fa-project-diagram" data-description="<?= escapeHtml($row['project_prefix'] . intval($row['project_number']) . (intval($row['project_client_id']) ? '' : ' - internal')) ?>"><?= escapeHtml($row['project_name']) ?><?= $project_state ?></option>
-                            <?php } ?>
+                            <?= projectTicketPickOptionsHtml(projectTicketPickRows([$client_id], $project_id), $project_id) ?>
                         </select>
                     </div>
                 </div>

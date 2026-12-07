@@ -6,9 +6,10 @@
  * Every handler loads the ticket through ticketForRequest() (it exists, the
  * agent has the support module at the level asked, and may reach its client
  * - a ticket with no client is internal work any agent can reach). Whatever
- * a form links a ticket to - contact, asset and other assets, site, vendor,
- * project - must be the ticket's own client's (ticketClientOwnedId() in
- * functions/ticket.php); anything else is dropped, not saved. Priority,
+ * a form links a ticket to - contact, asset and other assets, site, vendor -
+ * must be the ticket's own client's (ticketClientOwnedId() in
+ * functions/ticket.php); anything else is dropped, not saved. Its project can
+ * be any client's the agent can reach (ticketProjectId()). Priority,
  * category, agent and status are checked against what exists.
  */
 
@@ -98,7 +99,7 @@ if (isset($_POST['add_ticket'])) {
     [$asset_id, $other_asset_ids] = ticketAssetsPosted($client_id) ?? [0, []];
     $location_id = ticketClientOwnedId('location', $_POST['location_id'] ?? 0, $client_id);
     $vendor_id = ticketClientOwnedId('vendor', $_POST['vendor_id'] ?? 0, $client_id);
-    $project_id = ticketClientOwnedId('project', $_POST['project_id'] ?? 0, $client_id);
+    $project_id = ticketProjectId($_POST['project_id'] ?? 0);
 
     // Atomically increment and get the new ticket number
     mysqli_query($mysqli, "UPDATE settings SET config_ticket_next_number = LAST_INSERT_ID(config_ticket_next_number), config_ticket_next_number = config_ticket_next_number + 1 WHERE company_id = 1");
@@ -336,7 +337,7 @@ if (isset($_POST['edit_ticket'])) {
         $set .= ", ticket_vendor_ticket_number = '" . escapeSql(mb_substr(trim((string) $_POST['vendor_ticket_number']), 0, 255)) . "'";
     }
     if (isset($_POST['project_id'])) {
-        $set .= ", ticket_project_id = " . ticketClientOwnedId('project', $_POST['project_id'], $client_id);
+        $set .= ", ticket_project_id = " . ticketProjectId($_POST['project_id'], $row['ticket_project_id']);
     }
 
     mysqli_query($mysqli, "UPDATE tickets SET $set WHERE ticket_id = $ticket_id");
@@ -585,9 +586,13 @@ if (isset($_POST['bulk_edit_tickets'])) {
     }
     $set_category = bulkEditPicked('category');
     $category_id = $set_category ? ticketCategoryId($_POST['category']) : 0;
-    // A project goes on the tickets of its own client, or on any for an internal one - the others are skipped
+    // The project they all go on - any client's, as a project can gather several clients' tickets
     $set_project = bulkEditPicked('project_id');
     $project_input = $set_project ? intval($_POST['project_id']) : 0;
+    if ($project_input && !ticketProjectId($project_input)) {
+        flashAlert('That project is not one you can reach.', 'error');
+        redirect();
+    }
     $project_name = $project_input ? (string) getFieldById('projects', $project_input, 'project_name') : '';
     if (!$set_agent && !$set_priority && !$set_category && !$set_project) {
         flashAlert('Nothing picked to change.', 'warning');
@@ -610,7 +615,7 @@ if (isset($_POST['bulk_edit_tickets'])) {
         $undo[] = [undoSnapshot('tickets', 'ticket_id', $_POST['ticket_ids'] ?? [], ['ticket_project_id'], 'ticket_client_id'), 'ticket_project'];
     }
 
-    $count = $closed = $skipped = 0;
+    $count = $closed = 0;
     $assigned_ids = [];
     foreach (ticketsForBulk(2) as $ticket_id => $row) {
         $changed = false;
@@ -663,10 +668,8 @@ if (isset($_POST['bulk_edit_tickets'])) {
         }
 
         if ($set_project) {
-            $project_id = ticketClientOwnedId('project', $project_input, $row['ticket_client_id']);
-            if ($project_input && !$project_id) {
-                $skipped++;
-            } elseif (intval($row['ticket_project_id']) !== $project_id) {
+            $project_id = $project_input;
+            if (intval($row['ticket_project_id']) !== $project_id) {
                 mysqli_query($mysqli, "UPDATE tickets SET ticket_project_id = $project_id WHERE ticket_id = $ticket_id");
                 projectTicketMoved($ticket_id, $row['ticket_project_id']);
                 logTicketHistory($ticket_id, $project_id ? "$session_name added the ticket to project " . escapeSql($project_name) : "$session_name took the ticket out of its project");
@@ -705,9 +708,6 @@ if (isset($_POST['bulk_edit_tickets'])) {
     $notes = [];
     if ($closed) {
         $notes[] = "<strong>$closed</strong> closed " . ($closed === 1 ? 'one keeps its' : 'ones keep their') . ' agent';
-    }
-    if ($skipped) {
-        $notes[] = "<strong>$skipped</strong> skipped for the project - it is another client's";
     }
     bulkEditFlash($count, 'ticket', 'tickets', $parts, $notes);
     $undo_names = array_keys(array_filter(['priority' => $set_priority, 'category' => $set_category, 'project' => $set_project]));
@@ -943,7 +943,7 @@ if (isset($_POST['bulk_add_asset_ticket'])) {
         // The person using it and where it is
         $contact_id = ticketClientOwnedId('contact', $asset['asset_contact_id'], $client_id);
         $location_id = ticketClientOwnedId('location', $asset['asset_location_id'], $client_id);
-        $project_id = ticketClientOwnedId('project', $project_input, $client_id);
+        $project_id = ticketProjectId($project_input);
         // The asset's name goes in front - unless the subject says where, with [Asset]
         $subject = escapeSql(mb_substr(stripos($subject_input, '[asset]') !== false ? $subject_input : $asset['asset_name'] . ' - ' . $subject_input, 0, 500));
 
@@ -1619,9 +1619,9 @@ if (isset($_POST['change_client_ticket'])) {
     enforceClientAccess();
 
     $contact_id = ticketClientOwnedId('contact', $_POST['new_contact_id'] ?? 0, $client_id);
-    // What was the old client's can't come along - our own vendor and an internal project can
+    // What was the old client's can't come along - our own vendor can, and its project stays, whichever client's it is
     $vendor_id = ticketClientOwnedId('vendor', $row['ticket_vendor_id'], 0) ?: ticketClientOwnedId('vendor', $row['ticket_vendor_id'], $client_id);
-    $project_id = ticketClientOwnedId('project', $row['ticket_project_id'], $client_id);
+    $project_id = ticketProjectId($row['ticket_project_id'], $row['ticket_project_id']);
 
     // The old client's contact saw the public replies - nobody at the new one should
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_type = 'Internal' WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_type = 'Public'");

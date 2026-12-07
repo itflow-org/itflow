@@ -92,15 +92,16 @@ if (isset($_POST['ticket_billable'])) {
     $billable = 0;
 }
 
-// The project it is part of - one of its client's, or an internal one, as the
-// ticket's Project field allows (ticketClientOwnedId()). 0 takes it off. Any
-// other is turned down, so a wrong id doesn't take it off the one it's on.
+// The project it is part of - any client's the key's agent can reach, or an
+// internal one, as the ticket's Project field allows (ticketProjectId()). 0
+// takes it off. Any other is turned down, so a wrong id doesn't take it off
+// the one it's on.
 if (isset($_POST['ticket_project_id'])) {
-    $ticket_project_id = ticketClientOwnedId('project', $_POST['ticket_project_id'], $client_id);
+    $ticket_project_id = ticketProjectId($_POST['ticket_project_id'], $ticket_row['ticket_project_id'] ?? 0);
     if (intval($_POST['ticket_project_id']) && !$ticket_project_id) {
         header("HTTP/1.1 400 Bad Request");
         $return_arr['success'] = "False";
-        $return_arr['message'] = "ticket_project_id " . intval($_POST['ticket_project_id']) . " isn't one of the client's projects or an internal one.";
+        $return_arr['message'] = "ticket_project_id " . intval($_POST['ticket_project_id']) . " isn't a project the key's agent can reach.";
         echo json_encode($return_arr);
         exit();
     }

@@ -227,25 +227,27 @@ function linkPickerOptions($from, $id, $to) {
             return ['title' => 'Credentials of ' . $source['name'], 'options' => $options, 'count' => $count, 'linked' => $linked];
 
         case 'project|ticket':
-            // Its tickets, then its client's open ones and those closed in the last 90 days - any client's for an internal project
+            // Its tickets, then any client's open ones, and those closed in the last 90 days of its own client
+            // (any client's for an internal project) - its own client's first, as a project can gather several clients'
             $project_id = intval($source['id']);
-            $client_sql = $client_id ? "AND ticket_client_id = $client_id" : clientScopeSql('ticket_client_id');
+            $recent = "COALESCE(ticket_closed_at, ticket_resolved_at) > NOW() - INTERVAL 90 DAY" . ($client_id ? " AND ticket_client_id = $client_id" : '');
             $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_resolved_at, ticket_closed_at, ticket_project_id,
-                    ticket_status_name, client_name, project_prefix, project_number
+                    ticket_client_id, ticket_status_name, client_name, project_prefix, project_number
                 FROM tickets
                 LEFT JOIN ticket_statuses ON ticket_status_id = ticket_status
                 LEFT JOIN clients ON client_id = ticket_client_id
                 LEFT JOIN projects ON project_id = ticket_project_id AND ticket_project_id > 0
-                WHERE ticket_archived_at IS NULL $client_sql
-                AND (ticket_project_id = $project_id OR " . TICKET_OPEN_SQL . " OR COALESCE(ticket_closed_at, ticket_resolved_at) > NOW() - INTERVAL 90 DAY)
-                ORDER BY ticket_project_id = $project_id DESC, " . TICKET_OPEN_SQL . " DESC, ticket_number DESC
+                WHERE ticket_archived_at IS NULL " . clientScopeSql('ticket_client_id') . "
+                AND (ticket_project_id = $project_id OR " . TICKET_OPEN_SQL . " OR ($recent))
+                ORDER BY ticket_project_id = $project_id DESC, ticket_client_id = $client_id DESC, " . TICKET_OPEN_SQL . " DESC, ticket_number DESC
                 LIMIT 600");
             while ($row = mysqli_fetch_assoc($sql)) {
                 $on_this = intval($row['ticket_project_id']) === $project_id;
                 $elsewhere = !$on_this && intval($row['ticket_project_id']) ? 'On ' . $row['project_prefix'] . $row['project_number'] . ' - moves here' : '';
+                $other_client = !$client_id || intval($row['ticket_client_id']) !== $client_id;
                 $add($row['ticket_id'], ticketReference($row) . ' ' . $row['ticket_subject'], $on_this, selectOptionData([
                     'icon' => 'fas fa-' . (ticketIsOpen($row) ? 'life-ring' : 'check-circle'),
-                    'description' => implode(' · ', array_filter([$client_id ? '' : ($row['client_name'] ?? 'Internal'), $row['ticket_status_name'], $elsewhere])),
+                    'description' => implode(' · ', array_filter([$other_client ? ($row['client_name'] ?? 'Internal') : '', $row['ticket_status_name'], $elsewhere])),
                     'keywords' => $row['client_name'] ?? '',
                 ]));
             }

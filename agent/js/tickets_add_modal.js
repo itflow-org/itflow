@@ -532,18 +532,24 @@
                 // Access the data for projects (multiple)
                 const projects = response.projects || [];
 
-                // Projects dropdown
+                // Projects dropdown - what was picked stays picked when the client changes,
+                // as a project can have any client's tickets
+                const picked = document.getElementById("projectSelect").value;
                 const projectSelectDropdown = resetDropdown("projectSelect", '- Select a project -', '0');
 
-                // Populate dropdown - the client's own, then our internal ones
+                // Populate dropdown - the client's own, then our internal ones, then other clients'
                 projects.forEach(project => {
                     const option = new Option(project.project_name, project.project_id);
                     option.dataset.icon = 'fas fa-fw fa-project-diagram';
-                    option.dataset.description = (project.project_prefix || '') + project.project_number + (project.project_internal == '1' ? ' - internal' : '');
+                    option.dataset.description = project.description || '';
                     projectSelectDropdown[projectSelectDropdown.length] = option;
                 });
 
-                applyPreselection(projectSelectDropdown);
+                if (picked && picked !== '0' && projects.some(project => String(project.project_id) === picked)) {
+                    projectSelectDropdown.value = picked;
+                } else {
+                    applyPreselection(projectSelectDropdown);
+                }
 
             }
         );

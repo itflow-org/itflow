@@ -87,21 +87,18 @@ ob_start();
                     <?= bulkEditNoChangeOption() ?>
                     <option value="0" data-icon="fas fa-times">- No project -</option>
                     <?php
+                    // Any client's open project - the tickets' own clients' first
                     $bulk_ticket_ids = implode(',', array_merge([0], $ticket_ids));
-                    $sql_projects_select = mysqli_query($mysqli, "SELECT project_id, project_name, project_prefix, project_number, client_name FROM projects
-                        LEFT JOIN clients ON client_id = project_client_id
-                        WHERE project_archived_at IS NULL
-                        AND project_completed_at IS NULL
-                        AND (project_client_id = 0 OR project_client_id IN (SELECT ticket_client_id FROM tickets WHERE ticket_id IN ($bulk_ticket_ids)))
-                        " . clientScopeSql('project_client_id') . "
-                        ORDER BY project_client_id = 0, client_name, project_name"
-                    );
-                    while ($row = mysqli_fetch_assoc($sql_projects_select)) { ?>
-                        <option value="<?= intval($row['project_id']) ?>" data-icon="fas fa-project-diagram" data-description="<?= escapeHtml($row['project_prefix'] . intval($row['project_number']) . ' - ' . ($row['client_name'] !== null ? $row['client_name'] : 'internal')) ?>"><?= escapeHtml($row['project_name']) ?></option>
-                    <?php } ?>
+                    $bulk_client_ids = [];
+                    $sql_bulk_clients = mysqli_query($mysqli, "SELECT DISTINCT ticket_client_id FROM tickets WHERE ticket_id IN ($bulk_ticket_ids)");
+                    while ($row = mysqli_fetch_row($sql_bulk_clients)) {
+                        $bulk_client_ids[] = intval($row[0]);
+                    }
+                    ?>
+                    <?= projectTicketPickOptionsHtml(projectTicketPickRows($bulk_client_ids)) ?>
                 </select>
             </div>
-            <div class="form-text">A ticket only goes on its own client's project or an internal one - the others are skipped.</div>
+            <div class="form-text">Any client's project - each ticket keeps its own client.</div>
         </div>
 
     </div>

@@ -1975,8 +1975,9 @@ if (isset($_GET['get_client_vendors'])) {
 }
 
 /*
- * Returns the open projects a ticket of this client can go on - the client's
- * own, then our internal ones
+ * Returns the open projects a ticket of this client can go on - any client's
+ * this agent can reach: the client's own first, then our internal ones, then
+ * the rest by client (projectTicketPickRows())
  */
 if (isset($_GET['get_client_projects'])) {
     header('Content-Type: application/json');
@@ -1987,19 +1988,11 @@ if (isset($_GET['get_client_projects'])) {
 
     enforceClientAccess();
 
-    $projects_sql = mysqli_query(
-        $mysqli,
-        "SELECT project_id, project_name, project_prefix, project_number, project_client_id = 0 AS project_internal FROM projects
-        WHERE projects.project_archived_at IS NULL AND projects.project_completed_at IS NULL AND project_client_id IN (0, $client_id)
-        " . clientScopeSql('project_client_id') . "
-        ORDER BY project_client_id = 0, project_name ASC"
-    );
-
-    // Always return the key, so a client with none gives [] rather than null
+    // Always return the key, so none gives [] rather than null
     $response['projects'] = [];
 
-    while ($row = mysqli_fetch_assoc($projects_sql)) {
-        $response['projects'][] = $row;
+    foreach (projectTicketPickRows([$client_id]) as $row) {
+        $response['projects'][] = ['project_id' => $row['project_id'], 'project_name' => $row['project_name'], 'description' => projectTicketPickDescription($row)];
     }
 
     echo json_encode($response);

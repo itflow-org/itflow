@@ -89,6 +89,11 @@ while ($row = mysqli_fetch_assoc($sql)) {
     $tickets[intval($row['ticket_id'])] = $row;
 }
 $ticket_ids = array_keys($tickets);
+// Each ticket's client shows when they aren't all the project's own - an internal project, or one gathering other clients' tickets
+$show_client = !$project_client_id;
+foreach ($tickets as $row) {
+    $show_client = $show_client || intval($row['ticket_client_id']) !== $project_client_id;
+}
 $last_replies = ticketLastReplies($ticket_ids);
 $task_counts = ticketTaskCounts($ticket_ids);
 $hidden_tickets = $stats['tickets'] - count($tickets);
@@ -410,7 +415,7 @@ echo agentBannersHtml($project_client_id);
                                             </th>
                                         <?php } ?>
                                         <th>Ticket</th>
-                                        <?php if (!$project_client_id) { ?><th>Client</th><?php } ?>
+                                        <?php if ($show_client) { ?><th>Client</th><?php } ?>
                                         <th>Status</th>
                                         <th>Assigned</th>
                                         <th>Due</th>
@@ -456,7 +461,7 @@ echo agentBannersHtml($project_client_id);
                                                     </div>
                                                 </div>
                                             </td>
-                                            <?php if (!$project_client_id) { ?>
+                                            <?php if ($show_client) { ?>
                                                 <td class="small text-truncate itflow-ticket-who-cell"><?= intval($row['ticket_client_id']) ? escapeHtml($row['client_name']) : '<span class="text-body-secondary">Internal</span>' ?></td>
                                             <?php } ?>
                                             <td class="text-nowrap">

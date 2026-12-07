@@ -364,7 +364,12 @@ if (isset($_GET['delete_client'])) {
     // Delete Racks (their items go with them)
     mysqli_query($mysqli, "DELETE FROM racks WHERE rack_client_id = $client_id");
 
-    // Delete Projects - their tickets are the client's, and go below
+    // Delete Projects - their tickets of this client go below, and other clients' come off them
+    $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_project_id FROM tickets WHERE ticket_client_id <> $client_id
+        AND ticket_project_id IN (SELECT project_id FROM projects WHERE project_client_id = $client_id)");
+    while ($row = mysqli_fetch_assoc($sql)) {
+        projectRemoveTicket($row);
+    }
     mysqli_query($mysqli, "DELETE FROM projects WHERE project_client_id = $client_id");
 
     // Delete Domains and associated records
@@ -637,13 +642,13 @@ if (isset($_POST['bulk_add_client_ticket'])) {
             continue;
         }
 
-        // Each client's primary contact, when asked; a shared project only when it is internal
+        // Each client's primary contact, when asked; the project they all go on can be any client's
         $contact_id = 0;
         if ($use_primary_contact) {
             $primary = mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_id FROM contacts WHERE contact_client_id = $client_id AND contact_primary = 1 AND contact_archived_at IS NULL LIMIT 1"));
             $contact_id = $primary ? intval($primary[0]) : 0;
         }
-        $ticket_project_id = ticketClientOwnedId('project', $project_id, $client_id);
+        $ticket_project_id = ticketProjectId($project_id);
 
         // Atomically increment and get the new ticket number
         mysqli_query($mysqli, "UPDATE settings SET config_ticket_next_number = LAST_INSERT_ID(config_ticket_next_number), config_ticket_next_number = config_ticket_next_number + 1 WHERE company_id = 1");

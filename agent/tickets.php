@@ -496,7 +496,7 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                             <?php
                             $sql_projects = mysqli_query($mysqli, "SELECT project_id, project_prefix, project_number, project_name FROM projects
                                 WHERE ((project_completed_at IS NULL AND project_archived_at IS NULL) OR project_id = $project_filter)
-                                " . ($client_url ? "AND project_client_id IN (0, $client_id)" : clientScopeSql('project_client_id')) . "
+                                " . ($client_url ? "AND (project_client_id IN (0, $client_id) OR project_id IN (SELECT ticket_project_id FROM tickets WHERE ticket_client_id = $client_id))" : clientScopeSql('project_client_id')) . "
                                 ORDER BY project_name ASC");
                             while ($row = mysqli_fetch_assoc($sql_projects)) {
                                 $filter_project_id = intval($row['project_id']); ?>

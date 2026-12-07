@@ -153,25 +153,40 @@ function ticketLink($row, $options = []) {
 
 /**
  * A record a ticket of this client may link to - its id when it is the
- * client's own, else 0. $kind is contact, asset, location, vendor or
- * project. A project may also be one with no client (internal work); a
- * ticket with no client may only link to our own vendors and projects.
+ * client's own, else 0. $kind is contact, asset, location or vendor; a
+ * ticket with no client may only link to our own vendors. Its project is
+ * ticketProjectId()'s, as it can be any client's.
  */
 function ticketClientOwnedId($kind, $id, $client_id) {
-    global $mysqli;
     $id = intval($id);
     $client_id = intval($client_id);
     if (!$id) {
         return 0;
     }
-    if ($kind === 'project') {
-        $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT project_id FROM projects WHERE project_id = $id AND project_client_id IN (0, $client_id) LIMIT 1"));
-        return $row ? $id : 0;
-    }
     if (!$client_id && $kind !== 'vendor') {
         return 0;
     }
     return assetClientOwnedId($kind, $id, $client_id);
+}
+
+/**
+ * The project a ticket may go on - its id when it exists and is internal or
+ * for a client this agent can reach, else 0. Any client's: one project can
+ * gather tickets from several clients, each ticket keeping its own client.
+ * $keep_id, the project the ticket is on now, stays even where its client
+ * isn't one this agent can reach.
+ */
+function ticketProjectId($id, $keep_id = 0) {
+    global $mysqli;
+    $id = intval($id);
+    if (!$id) {
+        return 0;
+    }
+    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT project_client_id FROM projects WHERE project_id = $id LIMIT 1"));
+    if (!$row) {
+        return 0;
+    }
+    return $id === intval($keep_id) || !intval($row[0]) || hasClientAccess($row[0]) ? $id : 0;
 }
 
 /** The client's own assets out of a list of ids, without the primary one - for "other assets". */
