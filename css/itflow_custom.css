@@ -2575,6 +2575,81 @@ body {
     background: none;
     border-left: 2px dashed var(--bs-secondary-color);
 }
+/* A phase's band on the project Timeline - its dates, under its tickets' bars */
+.itflow-timeline-band {
+    position: absolute;
+    top: 50%;
+    height: 1.4rem;
+    min-width: 6px;
+    transform: translateY(-50%);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--bs-info) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--bs-info) 55%, transparent);
+    z-index: 1;
+}
+.itflow-timeline-band.is-overdue {
+    background: color-mix(in srgb, var(--bs-danger) 18%, transparent);
+    border-color: color-mix(in srgb, var(--bs-danger) 55%, transparent);
+}
+.itflow-timeline-band.is-done {
+    background: color-mix(in srgb, var(--bs-success) 16%, transparent);
+    border-color: color-mix(in srgb, var(--bs-success) 45%, transparent);
+}
+.itflow-timeline-phase {
+    background: var(--bs-tertiary-bg);
+}
+.itflow-timeline-swatch.is-phase {
+    background: color-mix(in srgb, var(--bs-info) 22%, transparent);
+    border: 1px solid color-mix(in srgb, var(--bs-info) 55%, transparent);
+}
+
+/* A project's phases (agent/includes/project_phases_card.php) - each a numbered step */
+.itflow-project-phase-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    border: 2px solid var(--itflow-accent, var(--bs-primary));
+    color: var(--itflow-accent, var(--bs-primary));
+    font-weight: 600;
+    font-size: .85rem;
+}
+.itflow-project-phase.is-done .itflow-project-phase-step {
+    border-color: var(--bs-success);
+    background: var(--bs-success);
+    color: #fff;
+}
+.itflow-project-phase.is-overdue .itflow-project-phase-step {
+    border-color: var(--bs-danger);
+    color: var(--bs-danger);
+}
+.itflow-project-phase.is-upcoming .itflow-project-phase-step {
+    border-color: var(--bs-border-color);
+    color: var(--bs-secondary-color);
+}
+.itflow-project-phase-progress {
+    flex: 0 0 9rem;
+    width: 9rem;
+}
+.itflow-project-phase-progress .progress {
+    height: .45rem;
+}
+/* A project template's ticket templates under its phases - a phase with none says so, and takes a drop */
+.itflow-pt-list {
+    min-height: 2.5rem;
+}
+.itflow-pt-list:has([data-ticket-template-id]) .itflow-pt-empty {
+    display: none;
+}
+/* The Tickets tab's line above each phase's tickets */
+.itflow-project-phase-head > td {
+    background: var(--bs-tertiary-bg) !important;
+    border-top: 1px solid var(--bs-border-color);
+}
+
 /* Quick ticket's list of the contact's open tickets - a long one scrolls in place */
 .itflow-also-open-list {
     max-height: 15rem;

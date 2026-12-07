@@ -127,6 +127,8 @@ while ($row = mysqli_fetch_assoc($sql)) {
     $projects[intval($row['project_id'])] = $row;
 }
 $stats = projectStats(array_keys($projects));
+// The phase each is at, when it has phases (functions/project_phase.php)
+$current_phases = projectCurrentPhases(array_keys($projects));
 
 // How many of each, for the pills - over what the filters leave
 $count_sql = [];
@@ -355,6 +357,10 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                                 <?php } ?>
                                 <?php if (in_array('stalled', $flag_keys, true)) { ?>
                                     <span class="text-warning-emphasis text-nowrap"><i class="fas fa-hourglass-half me-1"></i>Stalled</span>
+                                <?php } ?>
+                                <?php if ($is_open && isset($current_phases[$project_id])) {
+                                    $current_phase = $current_phases[$project_id]; ?>
+                                    <span class="text-nowrap text-truncate" title="The first of its phases not yet complete" data-current-phase><i class="fas fa-layer-group me-1"></i>Phase <?= intval($current_phase['number']) ?>/<?= intval($current_phase['count']) ?>: <?= escapeHtml($current_phase['name']) ?></span>
                                 <?php } ?>
                             </div>
                             <?php if ($description !== '') { ?>

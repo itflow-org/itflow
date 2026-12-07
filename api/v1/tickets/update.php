@@ -23,7 +23,7 @@ if (!empty($ticket_id)) {
         $ticket_prefix = escapeSql($ticket_row['ticket_prefix']);
         $ticket_number = intval($ticket_row['ticket_number']);
 
-        $update_sql = mysqli_query($mysqli, "UPDATE tickets SET ticket_subject = '$subject', ticket_details = '$details', ticket_priority = '$priority', ticket_billable = $billable, ticket_vendor_ticket_number = '$vendor_ticket_number', ticket_vendor_id = $vendor_id, ticket_assigned_to = $assigned_to, ticket_contact_id = $contact, ticket_asset_id = $asset, ticket_project_id = $ticket_project_id WHERE ticket_id = $ticket_id AND ticket_client_id = $client_id LIMIT 1");
+        $update_sql = mysqli_query($mysqli, "UPDATE tickets SET ticket_subject = '$subject', ticket_details = '$details', ticket_priority = '$priority', ticket_billable = $billable, ticket_vendor_ticket_number = '$vendor_ticket_number', ticket_vendor_id = $vendor_id, ticket_assigned_to = $assigned_to, ticket_contact_id = $contact, ticket_asset_id = $asset, ticket_project_id = $ticket_project_id$ticket_project_phase_sql WHERE ticket_id = $ticket_id AND ticket_client_id = $client_id LIMIT 1");
 
         if ($update_sql) {
             $update_count = mysqli_affected_rows($mysqli);

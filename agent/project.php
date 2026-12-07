@@ -76,12 +76,13 @@ $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_nu
         ticket_due_at, ticket_sla_id, ticket_first_response_at, ticket_response_due_at, ticket_resolution_due_at,
         ticket_response_sla_alert_stage, ticket_resolution_sla_alert_stage, ticket_response_sla_met, ticket_resolution_sla_met,
         ticket_status_name, ticket_status_color, ticket_status_pauses_sla, client_name, user_name, user_avatar, asset_name,
-        " . ticketLastSpokeSql() . " AS ticket_last_spoke
+        " . ticketLastSpokeSql() . " AS ticket_last_spoke, " . (projectPhasesReady() ? 'COALESCE(ph.project_phase_id, 0)' : '0') . " AS phase_id
     FROM tickets
     LEFT JOIN ticket_statuses ON ticket_status = ticket_status_id
     LEFT JOIN clients ON ticket_client_id = client_id
     LEFT JOIN users ON ticket_assigned_to = user_id
     LEFT JOIN assets ON ticket_asset_id = asset_id
+    " . (projectPhasesReady() ? PROJECT_PHASE_TICKET_JOIN : '') . "
     WHERE ticket_project_id = $project_id AND ticket_archived_at IS NULL $ticket_scope
     ORDER BY " . TICKET_OPEN_SQL . " DESC, ticket_number DESC");
 $tickets = [];
@@ -89,6 +90,23 @@ while ($row = mysqli_fetch_assoc($sql)) {
     $tickets[intval($row['ticket_id'])] = $row;
 }
 $ticket_ids = array_keys($tickets);
+
+// Its phases in order, with their numbers - and the tickets under each, those in none last (functions/project_phase.php)
+$phases = projectPhases($project_id);
+$phase_stats = $phases ? projectPhaseStats($project_id) : [];
+$current_phase = null;
+foreach ($phases as $phase) {
+    if (empty($phase['project_phase_completed_at'])) {
+        $current_phase = $phase;
+        break;
+    }
+}
+$ticket_groups = $phases ? array_fill_keys(array_merge(array_keys($phases), [0]), []) : [0 => []];
+foreach ($tickets as $ticket_id => $row) {
+    $ticket_groups[isset($phases[intval($row['phase_id'])]) ? intval($row['phase_id']) : 0][$ticket_id] = $row;
+}
+$can_change_phases = $can_edit && empty($project['project_archived_at']) && projectPhasesReady();
+$can_bill = projectPhaseCanBill();
 // Each ticket's client shows when they aren't all the project's own - an internal project's, or another client's put on it before
 $show_client = !$project_client_id;
 foreach ($tickets as $row) {
@@ -121,7 +139,7 @@ if ($ticket_ids) {
 }
 
 // Its booked tickets in time - weeks starting on the company language's first day (calendarFirstDay())
-$timeline = projectTimeline($project, $tickets, calendarFirstDay());
+$timeline = projectTimeline($project, $tickets, calendarFirstDay(), $phases);
 
 $activity = projectActivity($project_id, 25);
 $team = projectTeam($project_id);
@@ -173,6 +191,11 @@ echo agentBannersHtml($project_client_id);
                     <a class="text-body-secondary" href="client_overview.php?client_id=<?= $project_client_id ?>"><i class="fas fa-fw fa-users me-1"></i><?= escapeHtml($project['client_name']) ?></a>
                 <?php } else { ?>
                     <span><i class="fas fa-fw fa-building me-1"></i>Internal</span>
+                <?php } ?>
+                <?php if ($current_phase) { ?>
+                    <a class="text-body-secondary" href="#projectPhases" title="The first phase not yet complete"><i class="fas fa-fw fa-layer-group me-1"></i>Phase <?= intval($current_phase['number']) ?> of <?= count($phases) ?>: <?= escapeHtml($current_phase['project_phase_name']) ?></a>
+                <?php } elseif ($phases) { ?>
+                    <span class="text-success-emphasis"><i class="fas fa-fw fa-layer-group me-1"></i>All <?= count($phases) ?> phases done</span>
                 <?php } ?>
                 <span class="d-inline-flex align-items-center" title="Project manager"><i class="fas fa-fw fa-user-tie me-1"></i>
                     <?= $can_edit && $is_open ? quickPick('project_manager', $project_id, (string) intval($project['project_manager']), $manager, 'detail') : $manager ?>
@@ -347,6 +370,9 @@ echo agentBannersHtml($project_client_id);
 
     <!-- Its work -->
     <div class="col-xl-8 col-lg-7">
+        <?php if ($phases || $can_change_phases) {
+            require 'includes/project_phases_card.php';
+        } ?>
         <div class="card mb-3 itflow-asset-related">
             <div class="card-header py-2">
                 <ul class="nav nav-pills itflow-asset-pills" role="tablist">
@@ -424,7 +450,29 @@ echo agentBannersHtml($project_client_id);
                                     </tr>
                                     </thead>
                                     <tbody>
-                                    <?php foreach ($tickets as $ticket_id => $row) {
+                                    <?php foreach ($ticket_groups as $group_phase_id => $group_tickets) {
+                                        if (!$group_tickets) {
+                                            continue;
+                                        }
+                                        if ($phases) {
+                                            $group_phase = $phases[$group_phase_id] ?? null;
+                                            $group_stats = $phase_stats[$group_phase_id] ?? ['tickets' => 0, 'done' => 0]; ?>
+                                            <tr class="itflow-project-phase-head" data-phase-group="<?= intval($group_phase_id) ?>">
+                                                <td colspan="<?= 6 + ($can_edit ? 1 : 0) + ($show_client ? 1 : 0) ?>">
+                                                    <div class="d-flex flex-wrap align-items-center column-gap-2 row-gap-1">
+                                                        <?php if ($group_phase) { ?>
+                                                            <span class="fw-semibold"><i class="fas fa-fw fa-layer-group text-body-secondary me-1"></i><?= escapeHtml(projectPhaseLabel($group_phase)) ?></span>
+                                                            <?= projectPhasePill($group_phase) ?>
+                                                            <span class="small text-body-secondary"><?= escapeHtml(projectPhaseDatesText($group_phase)) ?></span>
+                                                        <?php } else { ?>
+                                                            <span class="fw-semibold text-body-secondary"><i class="fas fa-fw fa-inbox me-1"></i>In no phase</span>
+                                                        <?php } ?>
+                                                        <span class="small text-body-secondary ms-auto"><?= intval($group_stats['done']) ?>/<?= intval($group_stats['tickets']) ?> done</span>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        <?php }
+                                        foreach ($group_tickets as $ticket_id => $row) {
                                         $ticket_open = ticketIsOpen($row);
                                         $ticket_closed = !empty($row['ticket_closed_at']);
                                         $ticket_url = escapeHtml(ticketUrl($ticket_id, $row['ticket_client_id']));
@@ -483,7 +531,8 @@ echo agentBannersHtml($project_client_id);
                                             <td class="text-nowrap small"><?= !empty($ticket_seconds[$ticket_id]) ? projectHoursText($ticket_seconds[$ticket_id]) : '<span class="text-body-secondary">-</span>' ?></td>
                                             <td class="small itflow-ticket-activity"><?= ticketActivityHtml($last_replies[$ticket_id] ?? null, $row) ?></td>
                                         </tr>
-                                    <?php } ?>
+                                    <?php }
+                                    } ?>
                                     </tbody>
                                 </table>
                             </div>
@@ -553,10 +602,10 @@ echo agentBannersHtml($project_client_id);
 
                 <!-- Its booked tickets in time (projectTimeline()) -->
                 <div class="tab-pane fade" id="project-pane-timeline" role="tabpanel">
-                    <?php if ($timeline['rows']) { ?>
+                    <?php if ($timeline['rows'] || $timeline['phases']) { ?>
                         <div class="itflow-asset-pane-bar">
                             <span class="text-body-secondary small">
-                                Its booked tickets, by the <?= $timeline['scale'] ?><?= timezoneShifted() ? ', on your clock' : '' ?>.
+                                Its <?= $timeline['phases'] ? 'phases and ' : '' ?>booked tickets, by the <?= $timeline['scale'] ?><?= timezoneShifted() ? ', on your clock' : '' ?>.
                                 <?php if ($timeline['clashes']) { ?>
                                     <span data-timeline-clashes><i class="fas fa-exclamation-triangle text-danger me-1"></i><?= $timeline['clashes'] ?> booked at the same time as another of the same agent's.</span>
                                 <?php } ?>
@@ -582,7 +631,32 @@ echo agentBannersHtml($project_client_id);
                                     <?php } ?>
                                 </div>
                             </div>
-                            <?php foreach ($timeline['rows'] as $line) {
+                            <?php
+                            // Each phase with its band, then its booked tickets - those in no phase last
+                            $timeline_groups = [];
+                            foreach ($timeline['rows'] as $line) {
+                                $timeline_groups[$line['phase_id']][] = $line;
+                            }
+                            $timeline_order = array_values(array_unique(array_merge(array_keys(array_filter($phases, function ($phase_id) use ($timeline, $timeline_groups) {
+                                return isset($timeline['phases'][$phase_id]) || isset($timeline_groups[$phase_id]);
+                            }, ARRAY_FILTER_USE_KEY)), isset($timeline_groups[0]) ? [0] : [])));
+                            foreach ($timeline_order as $group_phase_id) {
+                                if ($phases) {
+                                    $group_phase = $phases[$group_phase_id] ?? null;
+                                    $band = $timeline['phases'][$group_phase_id] ?? null; ?>
+                                    <div class="itflow-timeline-row itflow-timeline-phase" data-timeline-phase="<?= intval($group_phase_id) ?>">
+                                        <div class="itflow-timeline-label">
+                                            <div class="text-truncate fw-semibold"><i class="fas fa-fw fa-layer-group text-body-secondary me-1"></i><?= $group_phase ? escapeHtml(projectPhaseLabel($group_phase)) : 'In no phase' ?></div>
+                                            <?php if ($group_phase) { ?><div class="small text-body-secondary text-truncate"><?= escapeHtml(projectPhaseDatesText($group_phase) ?: 'No dates') ?></div><?php } ?>
+                                        </div>
+                                        <div class="itflow-timeline-track">
+                                            <?php if ($band) { ?>
+                                                <span class="itflow-timeline-band is-<?= $band['state'] ?>" style="left: <?= $band['left'] ?>%; width: <?= $band['width'] ?>%" title="<?= escapeHtml(projectPhaseLabel($group_phase) . ' - ' . projectPhaseDatesText($group_phase)) ?>"></span>
+                                            <?php } ?>
+                                        </div>
+                                    </div>
+                                <?php }
+                                foreach ($timeline_groups[$group_phase_id] ?? [] as $line) {
                                 $row = $line['ticket'];
                                 $when = ticketScheduleShortText($row['ticket_schedule'], $row['ticket_schedule_end'] ?? null);
                                 $state_text = ['done' => ticketIsOpen($row) ? '' : ($row['ticket_status_name'] ?? 'Closed'), 'late' => 'Its booking has passed and it is still open', 'open' => 'Open'][$line['state']]; ?>
@@ -602,13 +676,15 @@ echo agentBannersHtml($project_client_id);
                                             aria-label="<?= escapeHtml(ticketReference($row) . ', ' . $when) ?>"></a>
                                     </div>
                                 </div>
-                            <?php } ?>
+                            <?php }
+                            } ?>
                         </div>
                         <div class="itflow-asset-pane-bar small text-body-secondary justify-content-start column-gap-3 row-gap-1 border-top border-bottom-0 itflow-timeline-key">
                             <span><span class="itflow-timeline-swatch is-open"></span>Open</span>
                             <span><span class="itflow-timeline-swatch is-late"></span>Booking passed, still open</span>
                             <span><span class="itflow-timeline-swatch is-done"></span>Resolved or closed</span>
                             <?php if ($timeline['clashes']) { ?><span><span class="itflow-timeline-swatch is-open is-clash"></span>Same agent, same time</span><?php } ?>
+                            <?php if ($timeline['phases']) { ?><span><span class="itflow-timeline-swatch is-phase"></span>A phase's dates</span><?php } ?>
                             <span><span class="itflow-timeline-swatch is-today"></span>Now</span>
                             <?php if (!empty($project['project_start']) || !empty($project['project_due'])) { ?><span><span class="itflow-timeline-swatch is-dates"></span>Its start and due dates</span><?php } ?>
                         </div>

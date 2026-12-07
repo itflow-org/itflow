@@ -14,8 +14,9 @@
  *   - a contact's assets and credentials, and an asset's credentials - the one
  *     person or device each belongs to (asset_contact_id, credential_contact_id,
  *     credential_asset_id). One that is someone else's moves;
- *   - a project's tickets, a service's tickets, a ticket's services, and a
- *     ticket's related tickets;
+ *   - a project's tickets, a phase's tickets (ones on its project, or that
+ *     come onto it with the phase), a service's tickets, a ticket's services,
+ *     and a ticket's related tickets;
  *   - an asset's linked assets - a printer and the knife unit on it - linked
  *     both ways (functions/asset_link.php).
  * Each goes through the same code as the windows it replaces did.
@@ -27,6 +28,7 @@ const LINK_PICKER_OWN = [
     'contact|credential' => ['module_client' => 2, 'module_credential' => 2],
     'asset|credential' => ['module_support' => 2, 'module_credential' => 2],
     'project|ticket' => ['module_support' => 2],
+    'project_phase|ticket' => ['module_support' => 2],
     'service|ticket' => ['module_support' => 2],
     'ticket|service' => ['module_support' => 2],
     'ticket|ticket' => ['module_support' => 2],
@@ -96,7 +98,7 @@ function linkPickerSource($from, $id, $to) {
     if ($client_id && !hasClientAccess($client_id)) {
         return [null, "You don't have access to that client."];
     }
-    if ($from === 'project' && !projectIsOpen($row['project'])) {
+    if (($from === 'project' || $from === 'project_phase') && !projectIsOpen($row['project'])) {
         return [null, 'Project ' . projectReference($row['project']) . ' is ' . (!empty($row['project']['project_archived_at']) ? 'archived' : 'completed') . ' - reopen it first.'];
     }
     if ($from === 'ticket' && $to === 'service' && !$client_id) {
@@ -122,6 +124,11 @@ function linkPickerOwnSource($from, $id) {
         case 'project':
             $project = projectRow($id);
             return $project ? ['id' => $id, 'name' => projectReference($project) . ' - ' . $project['project_name'], 'client_id' => intval($project['project_client_id']), 'archived_at' => null, 'project' => $project] : null;
+        case 'project_phase':
+            $phase = projectPhaseRow($id);
+            $project = $phase ? projectRow($phase['project_phase_project_id']) : null;
+            return $project ? ['id' => $id, 'name' => projectPhaseLabel($phase) . ' of ' . projectReference($project), 'client_id' => intval($project['project_client_id']), 'archived_at' => null,
+                'project' => $project, 'phase' => $phase] : null;
         case 'service':
             $service = serviceRow($id);
             return $service ? ['id' => $id, 'name' => $service['service_name'], 'client_id' => intval($service['service_client_id']), 'archived_at' => $service['service_archived_at'], 'service' => $service] : null;
@@ -250,6 +257,35 @@ function linkPickerOptions($from, $id, $to) {
                 ]));
             }
             return ['title' => 'Tickets on ' . $source['name'], 'options' => $options, 'count' => $count, 'linked' => $linked];
+
+        case 'project_phase|ticket':
+            // Its tickets, then the project's other tickets, then its client's open ones and those closed in the last 90 days - any client's for an internal project
+            $phase_id = intval($source['id']);
+            $project_id = intval($source['project']['project_id']);
+            $client_sql = $client_id ? "AND ticket_client_id = $client_id" : clientScopeSql('ticket_client_id');
+            $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_resolved_at, ticket_closed_at, ticket_project_id,
+                    ticket_status_name, client_name, projects.project_prefix, projects.project_number, COALESCE(ph.project_phase_id, 0) AS phase_id, ph.project_phase_name
+                FROM tickets
+                LEFT JOIN ticket_statuses ON ticket_status_id = ticket_status
+                LEFT JOIN clients ON client_id = ticket_client_id
+                LEFT JOIN projects ON projects.project_id = ticket_project_id AND ticket_project_id > 0
+                " . PROJECT_PHASE_TICKET_JOIN . "
+                WHERE ticket_archived_at IS NULL $client_sql
+                AND (ticket_project_id = $project_id OR " . TICKET_OPEN_SQL . " OR COALESCE(ticket_closed_at, ticket_resolved_at) > NOW() - INTERVAL 90 DAY)
+                ORDER BY COALESCE(ph.project_phase_id, 0) = $phase_id DESC, ticket_project_id = $project_id DESC, " . TICKET_OPEN_SQL . " DESC, ticket_number DESC
+                LIMIT 600");
+            while ($row = mysqli_fetch_assoc($sql)) {
+                $in_this = intval($row['phase_id']) === $phase_id;
+                $on_project = intval($row['ticket_project_id']) === $project_id;
+                $where = $in_this ? '' : ($on_project ? ($row['phase_id'] ? 'In ' . $row['project_phase_name'] . ' - moves here' : 'On the project, in no phase')
+                    : (intval($row['ticket_project_id']) ? 'On ' . $row['project_prefix'] . $row['project_number'] . ' - moves here' : ''));
+                $add($row['ticket_id'], ticketReference($row) . ' ' . $row['ticket_subject'], $in_this, selectOptionData([
+                    'icon' => 'fas fa-' . (ticketIsOpen($row) ? 'life-ring' : 'check-circle'),
+                    'description' => implode(' · ', array_filter([$client_id ? '' : ($row['client_name'] ?? 'Internal'), $row['ticket_status_name'], $where])),
+                    'keywords' => $row['client_name'] ?? '',
+                ]));
+            }
+            return ['title' => 'Tickets in ' . $source['name'], 'options' => $options, 'count' => $count, 'linked' => $linked];
 
         case 'service|ticket':
             // Its tickets, then the client's open ones and those from the last year
@@ -408,6 +444,41 @@ function linkPickerSave($from, $id, $to, array $add, array $remove) {
                     $linked ? 'added ' . count($linked) . ' ticket(s) to' : '',
                     $unlinked ? 'took ' . count($unlinked) . ' ticket(s) out of' : '',
                 ])) . " project " . escapeSql($source['name']), $client_id, $source_id);
+            }
+            if ($skipped) {
+                $warning = ' - skipped ' . escapeHtml(implode(', ', $skipped));
+            }
+            break;
+
+        case 'project_phase|ticket':
+            $project = $source['project'];
+            $phase_id = intval($source['id']);
+            $skipped = [];
+            foreach ($ids($add) as $ticket_id) {
+                $ticket = ticketRow($ticket_id);
+                if (!$ticket) {
+                    continue;
+                }
+                $why = projectAddTicket($project, $ticket, $phase_id);
+                if ($why === '') {
+                    $linked[] = ticketReference($ticket);
+                } else {
+                    $skipped[] = ticketReference($ticket) . " ($why)";
+                }
+            }
+            foreach ($ids($remove) as $ticket_id) {
+                $ticket = ticketRow($ticket_id);
+                if ($ticket && intval($ticket['ticket_project_id']) === intval($project['project_id']) && intval($ticket['ticket_project_phase_id'] ?? 0) === $phase_id
+                    && (!intval($ticket['ticket_client_id']) || hasClientAccess($ticket['ticket_client_id']))) {
+                    ticketSetPhase($ticket_id, 0);
+                    $unlinked[] = ticketReference($ticket);
+                }
+            }
+            if ($linked || $unlinked) {
+                logAudit("Project", "Edit", "$session_name " . implode(' and ', array_filter([
+                    $linked ? 'put ' . count($linked) . ' ticket(s) in' : '',
+                    $unlinked ? 'took ' . count($unlinked) . ' ticket(s) out of' : '',
+                ])) . " " . escapeSql($source['name']), $client_id, intval($project['project_id']));
             }
             if ($skipped) {
                 $warning = ' - skipped ' . escapeHtml(implode(', ', $skipped));

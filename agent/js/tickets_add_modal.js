@@ -550,6 +550,8 @@
                 } else {
                     applyPreselection(projectSelectDropdown);
                 }
+                // Its Phase picker follows (agent/js/project_phase_select.js)
+                projectSelectDropdown.dispatchEvent(new Event('change', {bubbles: true}));
 
             }
         );

@@ -3196,6 +3196,49 @@ CREATE TABLE `products` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `project_phases`
+--
+
+DROP TABLE IF EXISTS `project_phases`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `project_phases` (
+  `project_phase_id` int(11) NOT NULL AUTO_INCREMENT,
+  `project_phase_project_id` int(11) NOT NULL,
+  `project_phase_name` varchar(200) NOT NULL,
+  `project_phase_order` int(11) NOT NULL DEFAULT 0,
+  `project_phase_start` date DEFAULT NULL,
+  `project_phase_due` date DEFAULT NULL,
+  `project_phase_budget_hours` decimal(8,2) DEFAULT NULL,
+  `project_phase_completed_at` datetime DEFAULT NULL,
+  `project_phase_completed_by` int(11) NOT NULL DEFAULT 0,
+  `project_phase_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `project_phase_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
+  PRIMARY KEY (`project_phase_id`),
+  KEY `project_phase_project_id` (`project_phase_project_id`,`project_phase_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `project_template_phases`
+--
+
+DROP TABLE IF EXISTS `project_template_phases`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `project_template_phases` (
+  `project_template_phase_id` int(11) NOT NULL AUTO_INCREMENT,
+  `project_template_phase_template_id` int(11) NOT NULL,
+  `project_template_phase_name` varchar(200) NOT NULL,
+  `project_template_phase_order` int(11) NOT NULL DEFAULT 0,
+  `project_template_phase_days` int(11) NOT NULL DEFAULT 0,
+  `project_template_phase_budget_hours` decimal(8,2) DEFAULT NULL,
+  PRIMARY KEY (`project_template_phase_id`),
+  KEY `project_template_phase_template_id` (`project_template_phase_template_id`,`project_template_phase_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `project_template_ticket_templates`
 --
 
@@ -3206,6 +3249,7 @@ CREATE TABLE `project_template_ticket_templates` (
   `ticket_template_id` int(11) NOT NULL,
   `project_template_id` int(11) NOT NULL,
   `ticket_template_order` int(11) NOT NULL DEFAULT 0,
+  `project_template_phase_id` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`ticket_template_id`,`project_template_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -5304,6 +5348,7 @@ CREATE TABLE `tickets` (
   `ticket_quote_id` int(11) NOT NULL DEFAULT 0,
   `ticket_invoice_id` int(11) NOT NULL DEFAULT 0,
   `ticket_project_id` int(11) NOT NULL DEFAULT 0,
+  `ticket_project_phase_id` int(11) NOT NULL DEFAULT 0,
   `ticket_recurring_ticket_id` int(11) DEFAULT 0,
   `ticket_template_id` int(11) NOT NULL DEFAULT 0,
   `ticket_order` int(11) NOT NULL DEFAULT 0,

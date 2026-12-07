@@ -101,6 +101,7 @@ if (isset($_POST['add_ticket'])) {
     $location_id = ticketClientOwnedId('location', $_POST['location_id'] ?? 0, $client_id);
     $vendor_id = ticketClientOwnedId('vendor', $_POST['vendor_id'] ?? 0, $client_id);
     $project_id = ticketProjectId($_POST['project_id'] ?? 0, $client_id);
+    $phase_sql = projectPhasesReady() ? ', ticket_project_phase_id = ' . ticketPhaseId($_POST['project_phase_id'] ?? 0, $project_id) : '';
 
     // Atomically increment and get the new ticket number
     mysqli_query($mysqli, "UPDATE settings SET config_ticket_next_number = LAST_INSERT_ID(config_ticket_next_number), config_ticket_next_number = config_ticket_next_number + 1 WHERE company_id = 1");
@@ -114,7 +115,7 @@ if (isset($_POST['add_ticket'])) {
         ticket_subject = '$subject', ticket_details = '$details', ticket_priority = '$priority', ticket_billable = $billable, ticket_status = $ticket_status,
         ticket_vendor_ticket_number = '$vendor_ticket_number', ticket_vendor_id = $vendor_id, ticket_location_id = $location_id, ticket_asset_id = $asset_id,
         ticket_created_by = $session_user_id, ticket_assigned_to = $assigned_to, ticket_contact_id = $contact_id, ticket_url_key = '$url_key', ticket_due_at = $due,
-        ticket_client_id = $client_id, ticket_invoice_id = 0, ticket_project_id = $project_id");
+        ticket_client_id = $client_id, ticket_invoice_id = 0, ticket_project_id = $project_id$phase_sql");
 
     $ticket_id = mysqli_insert_id($mysqli);
     applyTicketSla($ticket_id);
@@ -401,6 +402,10 @@ if (isset($_POST['edit_ticket'])) {
         logTicketHistory($ticket_id, "$session_name changed SLA from " . escapeSql($sla_before) . " to " . escapeSql($sla_after));
     }
     $project_now = intval(getFieldById('tickets', $ticket_id, 'ticket_project_id'));
+    // Its phase - one of its project's, or none; moved to another project, it leaves its old one's (functions/project_phase.php)
+    if (projectPhasesReady() && (isset($_POST['project_phase_id']) || $project_now !== intval($row['ticket_project_id']))) {
+        ticketSetPhase($ticket_id, $project_now ? intval($_POST['project_phase_id'] ?? 0) : 0);
+    }
     if ($project_now !== intval($row['ticket_project_id'])) {
         logTicketHistory($ticket_id, $project_now ? "$session_name added the ticket to project " . escapeSql((string) getFieldById('projects', $project_now, 'project_name')) : "$session_name took the ticket out of its project");
     }
@@ -591,7 +596,15 @@ if (isset($_POST['bulk_edit_tickets'])) {
     $set_project = bulkEditPicked('project_id');
     $project_input = $set_project ? intval($_POST['project_id']) : 0;
     $project_name = $project_input ? (string) getFieldById('projects', $project_input, 'project_name') : '';
-    if (!$set_agent && !$set_priority && !$set_category && !$set_project) {
+    // A phase of the project they're on - a ticket moved to another project leaves its old one's
+    $set_phase = projectPhasesReady() && bulkEditPicked('project_phase_id');
+    $phase_input = $set_phase ? intval($_POST['project_phase_id']) : 0;
+    $phase_row = $phase_input ? projectPhaseRow($phase_input) : null;
+    if ($set_phase && $phase_input && !$phase_row) {
+        flashAlert('That phase no longer exists.', 'error');
+        redirect();
+    }
+    if (!$set_agent && !$set_priority && !$set_category && !$set_project && !$set_phase) {
         flashAlert('Nothing picked to change.', 'warning');
         redirect();
     }
@@ -612,7 +625,7 @@ if (isset($_POST['bulk_edit_tickets'])) {
         $undo[] = [undoSnapshot('tickets', 'ticket_id', $_POST['ticket_ids'] ?? [], ['ticket_project_id'], 'ticket_client_id'), 'ticket_project'];
     }
 
-    $count = $closed = $skipped = 0;
+    $count = $closed = $skipped = $phase_skipped = 0;
     $assigned_ids = [];
     foreach (ticketsForBulk(2) as $ticket_id => $row) {
         $changed = false;
@@ -674,6 +687,18 @@ if (isset($_POST['bulk_edit_tickets'])) {
                 logTicketHistory($ticket_id, $project_id ? "$session_name added the ticket to project " . escapeSql($project_name) : "$session_name took the ticket out of its project");
                 logAudit("Ticket", "Edit", "$session_name " . ($project_id ? "added ticket " . escapeSql(ticketReference($row)) . " to project " . escapeSql($project_name) : "took ticket " . escapeSql(ticketReference($row)) . " out of its project"), intval($row['ticket_client_id']), $ticket_id);
                 $changed = true;
+                if (projectPhasesReady() && !$set_phase) {
+                    ticketSetPhase($ticket_id, 0);
+                }
+            }
+        }
+
+        if ($set_phase) {
+            $project_now = intval(getFieldById('tickets', $ticket_id, 'ticket_project_id'));
+            if ($phase_input && !ticketPhaseId($phase_input, $project_now)) {
+                $phase_skipped++;
+            } elseif (ticketSetPhase($ticket_id, $phase_input)) {
+                $changed = true;
             }
         }
 
@@ -702,6 +727,9 @@ if (isset($_POST['bulk_edit_tickets'])) {
     if ($set_project) {
         $parts[] = $project_input ? 'project <strong>' . escapeHtml($project_name) . '</strong>' : '<strong>no project</strong>';
     }
+    if ($set_phase) {
+        $parts[] = $phase_row ? 'phase <strong>' . escapeHtml($phase_row['project_phase_name']) . '</strong>' : '<strong>no phase</strong>';
+    }
     logAudit("Ticket", "Bulk Edit", "$session_name edited $count ticket(s) - " . escapeSql(strip_tags(implode(', ', $parts))));
 
     $notes = [];
@@ -710,6 +738,9 @@ if (isset($_POST['bulk_edit_tickets'])) {
     }
     if ($skipped) {
         $notes[] = "<strong>$skipped</strong> skipped for the project - it is another client's";
+    }
+    if ($phase_skipped) {
+        $notes[] = "<strong>$phase_skipped</strong> skipped for the phase - not on its project";
     }
     bulkEditFlash($count, 'ticket', 'tickets', $parts, $notes);
     $undo_names = array_keys(array_filter(['priority' => $set_priority, 'category' => $set_category, 'project' => $set_project]));
@@ -1629,7 +1660,7 @@ if (isset($_POST['change_client_ticket'])) {
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_type = 'Internal' WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_type = 'Public'");
 
     mysqli_query($mysqli, "UPDATE tickets SET ticket_client_id = $client_id, ticket_contact_id = $contact_id, ticket_asset_id = 0, ticket_location_id = 0,
-        ticket_vendor_id = $vendor_id, ticket_project_id = $project_id WHERE ticket_id = $ticket_id LIMIT 1");
+        ticket_vendor_id = $vendor_id, ticket_project_id = $project_id" . ($project_id !== intval($row['ticket_project_id']) ? projectPhaseResetSql() : '') . " WHERE ticket_id = $ticket_id LIMIT 1");
     mysqli_query($mysqli, "DELETE FROM ticket_assets WHERE ticket_id = $ticket_id");
     // The links emailed to the old client stop working - the ticket's own and its tasks' approvals
     if ($client_id !== $old_client_id) {

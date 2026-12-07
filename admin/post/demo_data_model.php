@@ -972,6 +972,9 @@ function demoDataRemove($mysqli) {
         mysqli_query($mysqli, "DELETE FROM certificates WHERE certificate_client_id = $client_id");
         mysqli_query($mysqli, "DELETE FROM domains WHERE domain_client_id = $client_id");
         mysqli_query($mysqli, "DELETE FROM networks WHERE network_client_id = $client_id");
+        if (projectPhasesReady()) {
+            mysqli_query($mysqli, "DELETE FROM project_phases WHERE project_phase_project_id IN (SELECT project_id FROM projects WHERE project_client_id = $client_id)");
+        }
         mysqli_query($mysqli, "DELETE FROM projects WHERE project_client_id = $client_id");
         mysqli_query($mysqli, "DELETE FROM contracts WHERE contract_client_id = $client_id");
         mysqli_query($mysqli, "DELETE FROM client_notes WHERE client_note_client_id = $client_id");

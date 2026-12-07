@@ -109,3 +109,25 @@ if (isset($_POST['ticket_project_id'])) {
 } else {
     $ticket_project_id = 0;
 }
+
+// Its phase - one of its project's (ticketPhaseId()), or none. 0 takes it out;
+// one that isn't the project's is turned down. Moved to another project, it
+// leaves its old one's. Database 4.5.4 (functions/project_phase.php).
+$ticket_project_phase_sql = '';
+if (projectPhasesReady()) {
+    if (isset($_POST['ticket_project_phase_id'])) {
+        $ticket_project_phase_id = ticketPhaseId($_POST['ticket_project_phase_id'], $ticket_project_id);
+        if (intval($_POST['ticket_project_phase_id']) && !$ticket_project_phase_id) {
+            header("HTTP/1.1 400 Bad Request");
+            $return_arr['success'] = "False";
+            $return_arr['message'] = "ticket_project_phase_id " . intval($_POST['ticket_project_phase_id']) . " isn't one of the project's phases.";
+            echo json_encode($return_arr);
+            exit();
+        }
+    } elseif ($ticket_row && $ticket_project_id === intval($ticket_row['ticket_project_id'])) {
+        $ticket_project_phase_id = intval($ticket_row['ticket_project_phase_id'] ?? 0);
+    } else {
+        $ticket_project_phase_id = 0;
+    }
+    $ticket_project_phase_sql = ", ticket_project_phase_id = $ticket_project_phase_id";
+}

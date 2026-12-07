@@ -34,6 +34,8 @@ $asset_id = intval($ticket['ticket_asset_id']);
 $location_id = intval($ticket['ticket_location_id']);
 $vendor_id = intval($ticket['ticket_vendor_id']);
 $project_id = intval($ticket['ticket_project_id']);
+$project_phases = $project_id ? projectPhases($project_id) : [];
+$phase_id = isset($project_phases[intval($ticket['ticket_project_phase_id'] ?? 0)]) ? intval($ticket['ticket_project_phase_id']) : 0;
 $ticket_assigned_to = intval($ticket['ticket_assigned_to']);
 $ticket_category = intval($ticket['ticket_category']);
 $ticket_billable = intval($ticket['ticket_billable']);
@@ -285,12 +287,26 @@ ob_start();
                     <label class="form-label">Project</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-project-diagram"></i></span>
-                        <select class="form-select select2" name="project_id">
+                        <select class="form-select select2" name="project_id" id="editProjectSelect">
                             <option value="0">- None -</option>
                             <?= projectTicketPickOptionsHtml(projectTicketPickRows([$client_id], $project_id), $project_id) ?>
                         </select>
                     </div>
                 </div>
+
+                <?php if (projectPhasesReady()) { ?>
+                    <!-- The project's phases - they follow the project picked (agent/js/project_phase_select.js) -->
+                    <div class="mb-3" data-phase-field <?= $project_phases ? '' : 'hidden' ?>>
+                        <label class="form-label">Phase</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                            <select class="form-select select2" name="project_phase_id" data-phase-project="#editProjectSelect" data-selected="<?= $phase_id ?>">
+                                <option value="0">- No phase -</option>
+                                <?= projectPhaseOptionsHtml($project_id, $phase_id) ?>
+                            </select>
+                        </div>
+                    </div>
+                <?php } ?>
 
             </div>
 
@@ -304,6 +320,8 @@ ob_start();
     </div>
 
 </form>
+
+<script src="<?= staticFileUrl('/agent/js/project_phase_select.js') ?>"></script>
 
 <?php
 require_once '../../../includes/modal_footer.php';

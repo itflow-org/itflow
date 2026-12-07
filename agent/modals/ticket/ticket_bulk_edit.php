@@ -101,6 +101,29 @@ ob_start();
             <div class="form-text">A ticket only goes on its own client's project or an internal one - the others are skipped.</div>
         </div>
 
+        <?php
+        // When they are all on one project with phases - which of its phases they are in
+        $bulk_project_ids = [];
+        $sql_bulk_projects = mysqli_query($mysqli, "SELECT DISTINCT ticket_project_id FROM tickets WHERE ticket_id IN ($bulk_ticket_ids)");
+        while ($row = mysqli_fetch_row($sql_bulk_projects)) {
+            $bulk_project_ids[] = intval($row[0]);
+        }
+        $bulk_project = count($bulk_project_ids) === 1 && $bulk_project_ids[0] ? projectRow($bulk_project_ids[0]) : null;
+        if ($bulk_project && projectPhases($bulk_project['project_id'])) { ?>
+            <div class="mb-3">
+                <label class="form-label">Phase</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                    <select class="form-select select2" name="project_phase_id">
+                        <?= bulkEditNoChangeOption() ?>
+                        <option value="0" data-icon="fas fa-times">- No phase -</option>
+                        <?= projectPhaseOptionsHtml($bulk_project['project_id']) ?>
+                    </select>
+                </div>
+                <div class="form-text">The phases of <?= escapeHtml(projectReference($bulk_project) . ' - ' . $bulk_project['project_name']) ?>, the project they're on.</div>
+            </div>
+        <?php } ?>
+
     </div>
 
     <div class="modal-footer">

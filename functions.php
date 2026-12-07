@@ -110,6 +110,7 @@ require_once __DIR__ . '/functions/document_template_transfer.php';
 require_once __DIR__ . '/functions/software_template_transfer.php';
 require_once __DIR__ . '/functions/vendor_template_transfer.php';
 require_once __DIR__ . '/functions/project.php';
+require_once __DIR__ . '/functions/project_phase.php';
 require_once __DIR__ . '/functions/service.php';
 require_once __DIR__ . '/functions/client_export.php';
 require_once __DIR__ . '/functions/share.php';

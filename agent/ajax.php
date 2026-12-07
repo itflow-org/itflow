@@ -1998,6 +1998,28 @@ if (isset($_GET['get_client_projects'])) {
 }
 
 /*
+ * Returns a project's phases, in order, for a ticket's Phase picker
+ * (agent/js/project_phase_select.js) - a project this agent can reach.
+ */
+if (isset($_GET['get_project_phases'])) {
+    header('Content-Type: application/json');
+
+    enforceUserPermission('module_support');
+
+    $response = ['phases' => []];
+    $project = projectRow($_GET['project_id'] ?? 0);
+    if ($project && (!intval($project['project_client_id']) || hasClientAccess($project['project_client_id']))) {
+        foreach (projectPhases($project['project_id']) as $phase_id => $phase) {
+            $response['phases'][] = ['id' => $phase_id, 'name' => $phase['number'] . '. ' . $phase['project_phase_name'],
+                'description' => trim(projectPhaseDatesText($phase) . (!empty($phase['project_phase_completed_at']) ? ' - done' : ''), ' -')];
+        }
+    }
+
+    echo json_encode($response);
+    exit();
+}
+
+/*
  * NEW TOTP getter for client login/passwords page
  * When provided with a login ID, checks permissions and returns the 6-digit code
  */
@@ -2222,11 +2244,17 @@ if (isset($_POST['update_project_template_ticket_order'])) {
     $positions = (array) ($_POST['positions'] ?? []);
     $project_template_id = intval($_POST['project_template_id']);
 
+    // Each one's place, and the phase it was dropped in - one of the template's, or none (functions/project_phase.php)
+    $template_phases = projectTemplatePhases($project_template_id);
     foreach ($positions as $position) {
         $id = intval($position['id']);
         $order = intval($position['order']);
+        $phase_sql = '';
+        if (isset($position['phase']) && projectPhasesReady()) {
+            $phase_sql = ', project_template_phase_id = ' . (isset($template_phases[intval($position['phase'])]) ? intval($position['phase']) : 0);
+        }
 
-        mysqli_query($mysqli, "UPDATE project_template_ticket_templates SET ticket_template_order = $order WHERE project_template_id = $project_template_id AND ticket_template_id = $id");
+        mysqli_query($mysqli, "UPDATE project_template_ticket_templates SET ticket_template_order = $order$phase_sql WHERE project_template_id = $project_template_id AND ticket_template_id = $id");
     }
 
     // return a response

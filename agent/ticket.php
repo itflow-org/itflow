@@ -200,6 +200,11 @@ if (isset($_GET['ticket_id'])) {
         // How far along the project it is part of is - and where its page is
         $project_stats = $project_id ? projectStats([$project_id])[$project_id] : null;
         $project_url = $project_id ? escapeHtml(projectUrl($project_id, $ticket['project_client_id'])) : '';
+        // The phase of it the ticket is in, while it is one of its project's (functions/project_phase.php)
+        $ticket_phase = $project_id && intval($ticket['ticket_project_phase_id'] ?? 0) ? projectPhaseRow($ticket['ticket_project_phase_id']) : null;
+        if ($ticket_phase && intval($ticket_phase['project_phase_project_id']) !== $project_id) {
+            $ticket_phase = null;
+        }
 
         $ticket_created_by_display = '';
         if ($ticket_created_by) {
@@ -2027,6 +2032,12 @@ if (isset($_GET['ticket_id'])) {
                                     <a class="text-truncate" href="<?= $project_url ?>" title="<?= $project_name ?>"><i class="fas fa-fw fa-project-diagram text-secondary me-2"></i><?= $project_name ?></a>
                                     <a class="ajax-modal ms-auto text-body-secondary" href="#" data-modal-size="lg" data-modal-url="modals/project/project.php?id=<?= $project_id ?>" title="Quick look"><i class="fas fa-fw fa-eye"></i></a>
                                 </div>
+                                <?php if ($ticket_phase) { ?>
+                                    <div class="mt-1 d-flex flex-wrap align-items-center gap-1 small" data-ticket-phase>
+                                        <span class="text-truncate"><i class="fas fa-fw fa-layer-group text-secondary me-2"></i><?= escapeHtml(projectPhaseLabel($ticket_phase)) ?></span>
+                                        <?= projectPhasePill($ticket_phase) ?>
+                                    </div>
+                                <?php } ?>
                                 <?php if ($project_stats && $project_stats['tickets']) { ?>
                                     <div class="mt-1 small text-body-secondary"><?= projectProgressHtml($project_stats) ?></div>
                                 <?php } ?>

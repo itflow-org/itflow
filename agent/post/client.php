@@ -371,6 +371,9 @@ if (isset($_GET['delete_client'])) {
     while ($row = mysqli_fetch_assoc($sql)) {
         projectRemoveTicket($row);
     }
+    if (projectPhasesReady()) {
+        mysqli_query($mysqli, "DELETE FROM project_phases WHERE project_phase_project_id IN (SELECT project_id FROM projects WHERE project_client_id = $client_id)");
+    }
     mysqli_query($mysqli, "DELETE FROM projects WHERE project_client_id = $client_id");
 
     // Delete Domains and associated records
