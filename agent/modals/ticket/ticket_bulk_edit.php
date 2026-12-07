@@ -1,9 +1,11 @@
 <?php
 
 /*
- * Bulk - the agent, priority and category of the tickets ticked, on the
- * tickets list or a project's tickets. Each field left on "No change" stays as
- * it is (functions/bulk_edit.php). Posts bulk_edit_tickets.
+ * Bulk - the agent, priority, category and project of the tickets ticked, on
+ * the tickets list or a project's tickets. Each field left on "No change" stays
+ * as it is (functions/bulk_edit.php). The projects are the internal ones and
+ * those of the ticked tickets' clients - a ticket only goes on its own client's
+ * or an internal one. Posts bulk_edit_tickets.
  */
 
 require_once '../../../includes/modal_header.php';
@@ -64,7 +66,7 @@ ob_start();
             </div>
         </div>
 
-        <div class="mb-0">
+        <div class="mb-3">
             <label class="form-label">Category</label>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
@@ -75,6 +77,31 @@ ob_start();
                 </select>
                 <?= categoryAddButtonHtml('Ticket') ?>
             </div>
+        </div>
+
+        <div class="mb-0">
+            <label class="form-label">Project</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-fw fa-project-diagram"></i></span>
+                <select class="form-select select2" name="project_id">
+                    <?= bulkEditNoChangeOption() ?>
+                    <option value="0" data-icon="fas fa-times">- No project -</option>
+                    <?php
+                    $bulk_ticket_ids = implode(',', array_merge([0], $ticket_ids));
+                    $sql_projects_select = mysqli_query($mysqli, "SELECT project_id, project_name, project_prefix, project_number, client_name FROM projects
+                        LEFT JOIN clients ON client_id = project_client_id
+                        WHERE project_archived_at IS NULL
+                        AND project_completed_at IS NULL
+                        AND (project_client_id = 0 OR project_client_id IN (SELECT ticket_client_id FROM tickets WHERE ticket_id IN ($bulk_ticket_ids)))
+                        " . clientScopeSql('project_client_id') . "
+                        ORDER BY project_client_id = 0, client_name, project_name"
+                    );
+                    while ($row = mysqli_fetch_assoc($sql_projects_select)) { ?>
+                        <option value="<?= intval($row['project_id']) ?>" data-icon="fas fa-project-diagram" data-description="<?= escapeHtml($row['project_prefix'] . intval($row['project_number']) . ' - ' . ($row['client_name'] !== null ? $row['client_name'] : 'internal')) ?>"><?= escapeHtml($row['project_name']) ?></option>
+                    <?php } ?>
+                </select>
+            </div>
+            <div class="form-text">A ticket only goes on its own client's project or an internal one - the others are skipped.</div>
         </div>
 
     </div>

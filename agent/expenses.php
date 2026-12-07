@@ -166,7 +166,6 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                         data-modal-url="<?= buildExportModalUrl('modals/expense/expense_export.php', ['account', 'vendor', 'category', 'client', 'method', 'paid_by', 'recurring_expense_id', 'show', 'q'], ['dtf' => $dtf, 'dtt' => $dtt]) ?>">
                         <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                     </a>
-                    <a class="dropdown-item" href="recurring_expenses.php"><i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Recurring Expenses</a>
                     <?php if (reportCanOpen('expense_summary')) { ?>
                         <a class="dropdown-item" href="reports/expense_summary.php"><i class="fas fa-fw fa-chart-bar text-secondary me-2"></i>Expenses Report</a>
                     <?php } ?>

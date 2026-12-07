@@ -66,7 +66,7 @@ $form_id = 'vendorForm' . ($vendor_form_mode === 'edit' ? $vendor_id : 'New');
                 <label class="form-label">Start from a template</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-puzzle-piece"></i></span>
-                    <select class="form-select select2" name="vendor_template_id" data-vendor-template <?= !empty($vendor_template_focus) ? 'autofocus' : '' ?>>
+                    <select class="form-select select2" name="vendor_template_id" data-vendor-template>
                         <option value="0">- Blank vendor -</option>
                         <?php foreach ($template_options as $template_option) {
                             $template_option_id = intval($template_option['vendor_template_id']); ?>

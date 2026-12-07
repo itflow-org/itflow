@@ -328,62 +328,6 @@ if (isset($_POST['rename_file'])) {
 
 }
 
-if (isset($_GET['archive_file'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_support', 2);
-
-    $file_id = intval($_GET['archive_file']);
-
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT file_name, file_client_id FROM files WHERE file_id = $file_id"));
-    if (!$row) {
-        flashAlert('That file no longer exists.', 'error');
-        redirect();
-    }
-    $client_id = intval($row['file_client_id']);
-
-    enforceClientAccess();
-
-    $undo = undoArchiveBefore('file', $file_id); // for Undo on the message
-    mysqli_query($mysqli, "UPDATE files SET file_archived_at = NOW() WHERE file_id = $file_id");
-
-    logAudit("File", "Archive", "$session_name archived file " . escapeSql($row['file_name']), $client_id, $file_id);
-
-    flashAlert("File <strong>{$row['file_name']}</strong> archived", 'error');
-    undoOfferArchive($undo);
-
-    redirect();
-
-}
-
-if (isset($_GET['restore_file'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_support', 2);
-
-    $file_id = intval($_GET['restore_file']);
-
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT file_name, file_client_id FROM files WHERE file_id = $file_id"));
-    if (!$row) {
-        flashAlert('That file no longer exists.', 'error');
-        redirect();
-    }
-    $client_id = intval($row['file_client_id']);
-
-    enforceClientAccess();
-
-    mysqli_query($mysqli, "UPDATE files SET file_archived_at = NULL WHERE file_id = $file_id");
-
-    logAudit("File", "Restore", "$session_name restored file " . escapeSql($row['file_name']), $client_id, $file_id);
-
-    flashAlert("File <strong>{$row['file_name']}</strong> restored");
-
-    redirect();
-
-}
-
 if (isset($_POST['delete_file'])) {
 
     validateCSRFToken();

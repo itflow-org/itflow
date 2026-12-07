@@ -3,8 +3,7 @@
 /*
  * New vendor - the client's it was opened from (?client_id=), one of ours
  * (no client), or for a client picked here (?view=clients, the all-clients
- * list). ?template_id= starts it from that template; ?from_template=1 (New
- * from Template) opens on the template picker.
+ * list). ?template_id= starts it from that template - or pick one at the top.
  */
 
 require_once '../../../includes/modal_header.php';
@@ -26,7 +25,6 @@ $vendor_hours = $vendor_sla = $vendor_notes = '';
 $vendor_favorite = 0;
 $vendor_template_id = 0;
 $vendor_tag_ids = [];
-$vendor_template_focus = !empty($_GET['from_template']);
 
 // Opened by the + beside a vendor picker in another window (quickAddButton()) - js/quick_add.js
 // saves it in the background and picks it there

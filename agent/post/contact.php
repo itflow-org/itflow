@@ -276,43 +276,17 @@ if (isset($_GET['archive_contact_note'])) {
 
     enforceClientAccess();
 
+    $undo = undoSnapshot('contact_notes', 'contact_note_id', [$contact_note_id], ['contact_note_archived_at']); // for Undo on the message
     mysqli_query($mysqli,"UPDATE contact_notes SET contact_note_archived_at = NOW() WHERE contact_note_id = $contact_note_id");
 
     logAudit("Contact", "Edit", "$session_name archived note $contact_note_type for $contact_name", $client_id, $contact_id);
 
-    flashAlert("Note <strong>$contact_note_type</strong> archived", 'error');
-
-    redirect();
-
-}
-
-if (isset($_GET['restore_contact_note'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_client', 2);
-
-    $contact_note_id = intval($_GET['restore_contact_note']);
-
-    // Get Contact Name and Client ID for logging and alert message
-    $sql = mysqli_query($mysqli,"SELECT contact_note_type, contact_id, contact_name, contact_client_id FROM contact_notes LEFT JOIN contacts ON contact_id = contact_note_contact_id WHERE contact_note_id = $contact_note_id");
-    $row = mysqli_fetch_assoc($sql);
-    if (!$row) {
-        flashAlert('That note no longer exists.', 'error');
-        redirect();
-    }
-    $contact_note_type = escapeSql($row['contact_note_type']);
-    $contact_name = escapeSql($row['contact_name']);
-    $client_id = intval($row['contact_client_id']);
-    $contact_id = intval($row['contact_id']);
-
-    enforceClientAccess();
-
-    mysqli_query($mysqli,"UPDATE contact_notes SET contact_note_archived_at = NULL WHERE contact_note_id = $contact_note_id");
-
-    logAudit("Contact", "Edit", "$session_name restored note $contact_note_type for $contact_name", $client_id, $contact_id);
-
-    flashAlert("Note <strong>$contact_note_type</strong> restored");
+    flashAlert("Note <strong>" . escapeHtml($row['contact_note_type']) . "</strong> archived", 'error');
+    // Archived notes aren't listed anywhere - Undo is the way back, for the contact's client
+    undoOffer("Note <strong>" . escapeHtml($row['contact_note_type']) . "</strong> back on the contact", array_map(function ($step) use ($client_id) {
+        $step[6] = $client_id;
+        return $step;
+    }, undoChangedSteps($undo)), 'module_client', 2);
 
     redirect();
 

@@ -399,9 +399,6 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                                     <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="ticket" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
                                         <i class="fas fa-fw fa-tags me-2"></i>Tags
                                     </a>
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_bulk_add_project.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-project-diagram me-2"></i>Add to a Project
-                                    </a>
                                     <?php if (ticketLinksReady()) { ?>
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_link_tickets">
                                             <i class="fas fa-fw fa-link me-2"></i>Link Together

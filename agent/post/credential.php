@@ -123,44 +123,6 @@ if (isset($_POST['edit_credential'])) {
 }
 
 // A new password and nothing else - the rotation
-if (isset($_POST['rotate_credential'])) {
-
-    validateCSRFToken();
-
-    $row = credentialForRequest($_POST['credential_id'] ?? 0, 2);
-    $credential_id = intval($row['credential_id']);
-
-    $password = trim((string) ($_POST['password'] ?? ''));
-    if ($password === '') {
-        flashAlert('Type or make up the new password.', 'error');
-        redirect();
-    }
-    if (checkCredentialLengths(['password' => $password])) {
-        flashAlert('That password is too long to store.', 'error');
-        redirect();
-    }
-    $encrypted = encryptCredentialEntry($password);
-    if ($encrypted === false) {
-        flashAlert('Your vault session has expired, so the password could not be encrypted - sign out and back in, then try again.', 'error');
-        redirect();
-    }
-
-    // The one it had goes under Earlier passwords
-    $old_password = (string) decryptCredentialEntry($row['credential_password']);
-    if ($old_password !== '' && $old_password !== $password) {
-        credentialPasswordKeep($row);
-    }
-
-    mysqli_query($mysqli, "UPDATE credentials SET credential_password = '" . escapeSql($encrypted) . "', credential_password_changed_at = NOW() WHERE credential_id = $credential_id");
-
-    logAudit("Credential", "Rotate", "$session_name changed the password on credential " . escapeSql($row['credential_name']), $client_id, $credential_id);
-
-    flashAlert("Password changed on <strong>{$row['credential_name']}</strong>");
-
-    redirect();
-
-}
-
 // An earlier password made the password again - when a change broke something.
 // The one it has now goes under Earlier passwords in its place
 if (isset($_GET['restore_credential_password'])) {

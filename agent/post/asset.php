@@ -459,43 +459,17 @@ if (isset($_GET['archive_asset_note'])) {
 
     enforceClientAccess();
 
+    $undo = undoSnapshot('asset_notes', 'asset_note_id', [$asset_note_id], ['asset_note_archived_at']); // for Undo on the message
     mysqli_query($mysqli,"UPDATE asset_notes SET asset_note_archived_at = NOW() WHERE asset_note_id = $asset_note_id");
 
     logAudit("Asset", "Edit", "$session_name archived note $asset_note_type for $asset_name", $client_id, $asset_id);
 
-    flashAlert("Note <strong>$asset_note_type</strong> archived", 'error');
-
-    redirect();
-
-}
-
-if (isset($_GET['restore_asset_note'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_support', 2);
-
-    $asset_note_id = intval($_GET['restore_asset_note']);
-
-    // Get Asset Name and Client ID for logging and alert message
-    $sql = mysqli_query($mysqli,"SELECT asset_note_type, asset_id, asset_name, asset_client_id FROM asset_notes LEFT JOIN assets ON asset_id = asset_note_asset_id WHERE asset_note_id = $asset_note_id");
-    $row = mysqli_fetch_assoc($sql);
-    if (!$row) {
-        flashAlert('That note no longer exists.', 'error');
-        redirect();
-    }
-    $asset_note_type = escapeSql($row['asset_note_type']);
-    $asset_name = escapeSql($row['asset_name']);
-    $client_id = intval($row['asset_client_id']);
-    $asset_id = intval($row['asset_id']);
-
-    enforceClientAccess();
-
-    mysqli_query($mysqli,"UPDATE asset_notes SET asset_note_archived_at = NULL WHERE asset_note_id = $asset_note_id");
-
-    logAudit("Asset", "Edit", "$session_name restored note $asset_note_type for $asset_name", $client_id, $asset_id);
-
-    flashAlert("Note <strong>$asset_note_type</strong> restored");
+    flashAlert("Note <strong>" . escapeHtml($row['asset_note_type']) . "</strong> archived", 'error');
+    // Archived notes aren't listed anywhere - Undo is the way back, for the asset's client
+    undoOffer("Note <strong>" . escapeHtml($row['asset_note_type']) . "</strong> back on the asset", array_map(function ($step) use ($client_id) {
+        $step[6] = $client_id;
+        return $step;
+    }, undoChangedSteps($undo)), 'module_support', 2);
 
     redirect();
 

@@ -714,14 +714,16 @@ if (isset($_GET['ticket_id'])) {
                                                     <i class="fas fa-fw fa-cube me-2"></i>Apply a Template
                                                 </a>
                                             <?php } ?>
-                                            <?php if ($show_quote_button || $show_invoice_button) { ?>
+                                            <?php // Once it's resolved, the Invoice button beside Reopen opens the same window
+                                            $menu_invoice = $show_invoice_button && $ticket_is_open;
+                                            if ($show_quote_button || $menu_invoice) { ?>
                                                 <div class="dropdown-divider"></div>
                                                 <?php if ($show_quote_button) { ?>
                                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_quote_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
                                                         <i class="fas fa-fw fa-comment-dollar me-2"></i>Create Quote
                                                     </a>
                                                 <?php } ?>
-                                                <?php if ($show_invoice_button) { ?>
+                                                <?php if ($menu_invoice) { ?>
                                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_invoice_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
                                                         <i class="fas fa-fw fa-file-invoice-dollar me-2"></i>Create Invoice
                                                     </a>
@@ -1913,7 +1915,7 @@ if (isset($_GET['ticket_id'])) {
                                         <div class="dropdown-menu">
                                             <?php if ($client_id) { ?>
                                                 <?php if ($ticket_itdoc) { ?>
-                                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_edit_asset.php?id=<?= $ticket_id ?>">
+                                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related">
                                                     <i class="fas fa-fw fa-desktop me-2"></i><?= $ticket_asset_shown ? 'Change assets' : 'Add assets' ?>
                                                 </a>
                                                 <?php } ?>

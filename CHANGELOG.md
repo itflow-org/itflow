@@ -99,6 +99,18 @@ Update from Maintenance > Update as usual. This release has six database changes
 - Invoices have no **Drafts left a week** tab: the **Draft** tab's count is amber while a draft has waited more than a week, and an old link to the tab opens Draft. The nightly Draft Invoices notice opens the Draft tab.
 - The dashboard's **To pay back** is one tile for the expenses paid personally and the mileage to pay back, in place of two, opening the one with more.
 - A client's overview has one **Expiring** tile (expired and in the next 45 days, red while any have expired), one **Missing** (the documents, licenses and vendors it should have), one **Reviews due** (services and documents) and one **Contracts ending or renewing**, in place of nine - each saying how many of each, and opening the page of the kind with the most.
+- **Edit Ticket** sets a ticket's assets, in place of a window of their own: the Linked card's **Add assets** / **Change assets** opens it on its **Related** tab.
+- The tickets' bulk **Edit** window has **Project** beside agent, priority and category, in place of Bulk Action's **Add to a Project**. A ticket only goes on its own client's project or an internal one - the others are skipped, and the message says how many. Undo puts the project back with the rest.
+- A resolved or closed ticket's menu no longer has **Create Invoice** - the **Invoice** button beside Reopen opens the same window. An open ticket keeps it in the menu.
+- **Offboard & Archive** is how one client is archived, from its menu and from its row on the clients list (**Archive...**), in place of Archive Client. Archiving leaves recurring tickets raising tickets and shared links working, so the window stops those, and turns off portal sign-in and stops recurring invoices, ticked where there's something to do. With only **Archive the client** ticked the button reads **Archive**, and the message has Undo as before. Bulk Action's Archive on the clients list is unchanged.
+- **Edit Client** no longer starts a contract from a template - **New Contract** on the client's Contracts does. New Client keeps its **Contract**.
+- **Change Password** is gone from credentials - **Edit**, beside it in the row's menu and the quick look, opens on **Login** with the generator, dates the change and keeps the earlier password as Change Password did.
+- A license's **Seats** (its menu, **Manage Seats**, the quick look and the list's row menu) open **Edit License** on its **Seats** tab, in place of a window with the same two pickers.
+- Vendors' **New from Template** is gone - New Vendor's template picker is at its top. The Expenses menu loses **Recurring Expenses**, the Recurring tab above the list.
+- An invoice's and a quote's menu have one **PDF** item - it opens in a new tab, to print or save as the client gets it - in place of Download PDF and Print.
+- The tickets list, the board, Projects, Services and Networks lose **Open in a New Tab** from a row's menu - Ctrl-click or middle-click the name, as on every other list.
+- Import Statement's remembered merchants and payers are in one **Remembered** window, with a **Money out** and a **Money in** tab, behind one **See them**.
+- Archiving a note on an asset or a contact has Undo on the message - archived notes aren't listed anywhere to restore them from.
 
 ### Bug Fixes
 
@@ -176,6 +188,17 @@ Update from Maintenance > Update as usual. This release has six database changes
 - `agent/invoices.php` has no `StaleDraft` status - `?status=StaleDraft` is read as `Draft` - and the Draft pill's badge is `text-bg-warning` while `$money['draft_stale']`; `cron/nightly_tasks.php` links to `?status=Draft`.
 - `dashboardAttention()`: `To pay back` (`expenseToReimburseCount()` and `tripToClaimCount()`, detail `dashboardMoney()` and `dashboardCountsText()`) replaces `Expenses to reimburse` and `Mileage to pay back`. `clientOverviewAttention()`: `Contracts ending or renewing` (one query, ending/renewing in the detail), `Reviews due` (`service`, `document`), `Missing` (`document`, `license`, `vendor`, each under its own permission) and `Expiring` (from `$renewals`) replace nine items.
 - Gone as unused: `agent/modals/contact/contact_archive.php` and `agent/js/generate_password.js`.
+- `agent/modals/ticket/ticket_edit_asset.php` and the `edit_ticket_asset` handler are gone - the Linked card's assets item opens `ticket_edit.php?id=&tab=related`, whose `edit_ticket` saves the assets through `ticketAssetsPosted()` and `ticketAssetsSave()`.
+- `bulk_edit_tickets` takes `project_id` (`bulkEditPicked()`; `ticketClientOwnedId('project', ...)` per ticket, skipped ones counted), with `projectTicketMoved()`, the history line and an `undoOfferChangesOf()` part of type `ticket_project`; `agent/modals/ticket/ticket_bulk_add_project.php` and `bulk_add_ticket_project` are gone.
+- `agent/ticket.php`: `$menu_invoice` (`$show_invoice_button && $ticket_is_open`) gates the menu's Create Invoice.
+- The `archive_client` GET handler is gone: `agent/includes/client_actions_menu.php` (Offboard & Archive) and `agent/clients.php` (a row's Archive...) open `modals/client/client_offboard.php`. `offboard_client` with only `archive` done logs an Archive, says "archived" and offers `undoOfferArchive()` (`undoArchiveBefore()` taken first) unless a signing request was withdrawn; `client_offboard.php` has `data-offboard-form` / `data-offboard-button` and an inline script for the button's label.
+- `edit_client` no longer calls `contractFromClientForm()`; `agent/modals/client/client_contract_pick.php` is New Client's only and loses `$contract_pick_edit`.
+- `agent/modals/credential/credential_rotate.php` and the `rotate_credential` handler are gone, and Change Password from `agent/credentials.php`, `modals/credential/credential.php` and `credentialTableHtml()` (`functions/credential.php`).
+- `agent/modals/software/software_edit.php` takes `?tab=license|seats|notes` (`$software_form_tab`, read as `$software_tab` in `software_form.php`); `agent/modals/software/software_seats.php` and `set_software_seats` are gone.
+- `agent/modals/vendor/vendor_add.php` no longer takes `?from_template=` (`$vendor_template_focus` gone from `vendor_form.php`).
+- `agent/modals/statement/statement_remembered.php` (new, `?tab=in`) replaces `agent/modals/expense/expense_import_rules.php` and `agent/modals/income/income_import_rules.php`; `modulePaths()`' `bookkeeping` lists `agent/modals/statement/`. The forget handlers are as before.
+- `archive_asset_note` and `archive_contact_note` offer `undoOffer()` with a `set` step (the client id put on it); `restore_asset_note`, `restore_contact_note`, and the GET `archive_file` and `restore_file` handlers (Files uses `bulk_archive_files` / `bulk_restore_files`) are gone.
+- Gone as unused: `agent/modals/top_nav_tickets_modal.php` (and its `modulePaths()` entry) and `agent/css/quote_dropdowns_fix.css`.
 
 ## [26.12.6]
 

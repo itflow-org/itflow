@@ -511,32 +511,6 @@ if (isset($_GET['remove_ticket_asset']) || isset($_GET['delete_ticket_additional
 
 }
 
-if (isset($_POST['edit_ticket_asset'])) {
-
-    validateCSRFToken();
-
-    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
-    $ticket_id = intval($row['ticket_id']);
-    $reference = escapeSql(ticketReference($row));
-    $main_asset_id = intval($row['ticket_asset_id']);
-    $before = [$main_asset_id, ticketOtherAssetIds($ticket_id, $main_asset_id)];
-
-    // One field for one or many (a form from before has the main one as asset, and additional_assets[])
-    [$asset_id, $other_asset_ids] = ticketAssetsPosted($client_id, 'asset') ?? $before;
-    $all_ids = array_merge(array_filter([$asset_id]), $other_asset_ids);
-    $names = $all_ids ? array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT asset_name FROM assets WHERE asset_id IN (" . implode(',', $all_ids) . ") ORDER BY asset_id = $asset_id DESC, asset_name ASC")), 0) : [];
-
-    ticketAssetsSave($ticket_id, $asset_id, $other_asset_ids, $before);
-
-    $names_text = implode(', ', $names);
-    logAudit("Ticket", "Edit", "$session_name " . ($names ? "set the assets to " . escapeSql($names_text) : "removed the assets") . " for ticket $reference", $client_id, $ticket_id);
-
-    flashAlert($names ? "Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> assets: <strong>" . escapeHtml($names_text) . "</strong>" : "Removed the assets from ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong>");
-
-    redirect();
-
-}
-
 // Closed tickets are the record of work done - kept, not deleted
 if (isset($_GET['delete_ticket'])) {
 
@@ -621,7 +595,11 @@ if (isset($_POST['bulk_edit_tickets'])) {
     }
     $set_category = bulkEditPicked('category');
     $category_id = $set_category ? ticketCategoryId($_POST['category']) : 0;
-    if (!$set_agent && !$set_priority && !$set_category) {
+    // A project goes on the tickets of its own client, or on any for an internal one - the others are skipped
+    $set_project = bulkEditPicked('project_id');
+    $project_input = $set_project ? intval($_POST['project_id']) : 0;
+    $project_name = $project_input ? (string) getFieldById('projects', $project_input, 'project_name') : '';
+    if (!$set_agent && !$set_priority && !$set_category && !$set_project) {
         flashAlert('Nothing picked to change.', 'warning');
         redirect();
     }
@@ -638,8 +616,11 @@ if (isset($_POST['bulk_edit_tickets'])) {
     if ($set_category) {
         $undo[] = [undoSnapshot('tickets', 'ticket_id', $_POST['ticket_ids'] ?? [], ['ticket_category'], 'ticket_client_id'), 'ticket_category'];
     }
+    if ($set_project) {
+        $undo[] = [undoSnapshot('tickets', 'ticket_id', $_POST['ticket_ids'] ?? [], ['ticket_project_id'], 'ticket_client_id'), 'ticket_project'];
+    }
 
-    $count = $closed = 0;
+    $count = $closed = $skipped = 0;
     $assigned_ids = [];
     foreach (ticketsForBulk(2) as $ticket_id => $row) {
         $changed = false;
@@ -691,6 +672,19 @@ if (isset($_POST['bulk_edit_tickets'])) {
             $changed = true;
         }
 
+        if ($set_project) {
+            $project_id = ticketClientOwnedId('project', $project_input, $row['ticket_client_id']);
+            if ($project_input && !$project_id) {
+                $skipped++;
+            } elseif (intval($row['ticket_project_id']) !== $project_id) {
+                mysqli_query($mysqli, "UPDATE tickets SET ticket_project_id = $project_id WHERE ticket_id = $ticket_id");
+                projectTicketMoved($ticket_id, $row['ticket_project_id']);
+                logTicketHistory($ticket_id, $project_id ? "$session_name added the ticket to project " . escapeSql($project_name) : "$session_name took the ticket out of its project");
+                logAudit("Ticket", "Edit", "$session_name " . ($project_id ? "added ticket " . escapeSql(ticketReference($row)) . " to project " . escapeSql($project_name) : "took ticket " . escapeSql(ticketReference($row)) . " out of its project"), intval($row['ticket_client_id']), $ticket_id);
+                $changed = true;
+            }
+        }
+
         $count += $changed ? 1 : 0;
     }
 
@@ -713,10 +707,24 @@ if (isset($_POST['bulk_edit_tickets'])) {
     if ($set_category) {
         $parts[] = 'category <strong>' . escapeHtml($category_name) . '</strong>';
     }
+    if ($set_project) {
+        $parts[] = $project_input ? 'project <strong>' . escapeHtml($project_name) . '</strong>' : '<strong>no project</strong>';
+    }
     logAudit("Ticket", "Bulk Edit", "$session_name edited $count ticket(s) - " . escapeSql(strip_tags(implode(', ', $parts))));
 
-    bulkEditFlash($count, 'ticket', 'tickets', $parts, $closed ? ["<strong>$closed</strong> closed " . ($closed === 1 ? 'one keeps its' : 'ones keep their') . ' agent'] : []);
-    undoOfferChangesOf($undo, ($set_priority && $set_category ? 'Priority and category' : ($set_priority ? 'Priority' : 'Category')) . " put back on <strong>{n}</strong> ticket{s}", 'module_support');
+    $notes = [];
+    if ($closed) {
+        $notes[] = "<strong>$closed</strong> closed " . ($closed === 1 ? 'one keeps its' : 'ones keep their') . ' agent';
+    }
+    if ($skipped) {
+        $notes[] = "<strong>$skipped</strong> skipped for the project - it is another client's";
+    }
+    bulkEditFlash($count, 'ticket', 'tickets', $parts, $notes);
+    $undo_names = array_keys(array_filter(['priority' => $set_priority, 'category' => $set_category, 'project' => $set_project]));
+    if ($undo_names) {
+        $undo_label = count($undo_names) > 1 ? implode(', ', array_slice($undo_names, 0, -1)) . ' and ' . end($undo_names) : $undo_names[0];
+        undoOfferChangesOf($undo, ucfirst($undo_label) . " put back on <strong>{n}</strong> ticket{s}", 'module_support');
+    }
 
     redirect();
 
@@ -897,40 +905,6 @@ if (isset($_POST['bulk_ticket_reply'])) {
     }
 
     flashAlert("Updated <strong>$count</strong> ticket" . ($count === 1 ? '' : 's') . ($skipped ? ", <strong>$skipped</strong> closed left as they were" : ''));
-
-    redirect();
-
-}
-
-if (isset($_POST['bulk_add_ticket_project'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_support', 2);
-
-    $project_input = intval($_POST['project_id'] ?? 0);
-    $project_name = $project_input ? (string) getFieldById('projects', $project_input, 'project_name') : '';
-
-    $count = $skipped = 0;
-    $undo = undoSnapshot('tickets', 'ticket_id', $_POST['ticket_ids'] ?? [], ['ticket_project_id'], 'ticket_client_id'); // for Undo on the message
-    foreach (ticketsForBulk(2) as $ticket_id => $row) {
-        // The project has to be the ticket's client's, or an internal one
-        $project_id = ticketClientOwnedId('project', $project_input, $row['ticket_client_id']);
-        if ($project_input && !$project_id) {
-            $skipped++;
-            continue;
-        }
-        mysqli_query($mysqli, "UPDATE tickets SET ticket_project_id = $project_id WHERE ticket_id = $ticket_id");
-        projectTicketMoved($ticket_id, $row['ticket_project_id']);
-        logTicketHistory($ticket_id, $project_id ? "$session_name added the ticket to project " . escapeSql($project_name) : "$session_name took the ticket out of its project");
-        logAudit("Ticket", "Edit", "$session_name " . ($project_id ? "added ticket " . escapeSql(ticketReference($row)) . " to project " . escapeSql($project_name) : "took ticket " . escapeSql(ticketReference($row)) . " out of its project"), intval($row['ticket_client_id']), $ticket_id);
-        $count++;
-    }
-
-    // The project is named once a ticket went into it - one that fits none of them may be a client this agent can't see
-    flashAlert(($project_input ? "<strong>$count</strong> ticket" . ($count === 1 ? '' : 's') . " added to " . ($count ? "project <strong>" . escapeHtml($project_name) . "</strong>" : 'the project') : "<strong>$count</strong> ticket" . ($count === 1 ? '' : 's') . " taken out of their project")
-        . ($skipped ? ", <strong>$skipped</strong> skipped - the project is another client's" : ''));
-    undoOfferChanges($undo, "Project put back on <strong>{n}</strong> ticket{s}", 'module_support', 2, 's', 'ticket_project');
 
     redirect();
 

@@ -422,9 +422,6 @@ $filter_url = function ($changes) use ($client_url) {
                                             <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                         </a>
                                         <?= tagMenuItem('credential', $credential_id) ?>
-                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/credential/credential_rotate.php?id=<?= $credential_id ?>">
-                                            <i class="fas fa-fw fa-sync-alt text-secondary me-2"></i>Change Password
-                                        </a>
                                     <?php } ?>
                                     <?php if ($can_share && !$credential_archived_at) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/share/share_add.php?type=Credential&amp;id=<?= $credential_id ?>">

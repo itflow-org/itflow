@@ -132,13 +132,7 @@ if (isset($_POST['edit_client'])) {
 
     logAudit("Client", "Edit", "$session_name edited client $name", $client_id, $client_id);
 
-    // Another contract, started from a template picked on the Billing tab (functions/contract.php)
-    [$contract_id, $contract_name, $contract_error] = contractFromClientForm($client_id, $_POST);
-    if ($contract_error !== '') {
-        flashAlert("Client <strong>" . stripslashes($name) . "</strong> saved - the contract wasn't added: " . escapeHtml($contract_error), 'warning');
-    } else {
-        flashAlert("Client <strong>" . stripslashes($name) . "</strong> saved" . ($contract_id ? ", with new contract <strong>" . escapeHtml($contract_name) . "</strong>" : ''));
-    }
+    flashAlert("Client <strong>" . stripslashes($name) . "</strong> saved");
 
     redirect();
 
@@ -180,38 +174,11 @@ if (isset($_POST['set_client_portal_signup'])) {
 
 }
 
-if (isset($_GET['archive_client'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_client', 2);
-
-    $client_id = intval($_GET['archive_client']);
-
-    enforceClientAccess();
-
-    // Archived, its recurring invoices stopped and contract signing requests withdrawn (functions/client.php)
-    $undo = undoArchiveBefore('client', $client_id); // for Undo on the message
-    $contracts_withdrawn = clientArchiveNow($client_id);
-
-    // Get Client Name
-    $client_name = escapeSql(getFieldById('clients', $client_id, 'client_name'));
-
-    logAudit("Client", "Archive", "$session_name archived client $client_name" . ($contracts_withdrawn ? " - $contracts_withdrawn contract signing request" . ($contracts_withdrawn === 1 ? '' : 's') . " withdrawn" : ''), $client_id, $client_id);
-
-    flashAlert("Client <strong>" . stripslashes($client_name) . "</strong> archived" . ($contracts_withdrawn ? " - contract signing requests to them were withdrawn" : ''), 'error');
-    if (!$contracts_withdrawn) {
-        undoOfferArchive($undo); // a signing request withdrawn can't be put back
-    }
-
-    redirect();
-
-}
-
 /*
  * Offboard a client (agent/modals/client/client_offboard.php) - the steps ticked, together: portal
  * sign-in off and invites cancelled, shared links ended, recurring invoices stopped, recurring
- * tickets paused, and the client archived.
+ * tickets paused, and the client archived. It is also how one client is archived - from its menu
+ * and the clients list - with the other steps unticked it just archives, with Undo.
  */
 if (isset($_POST['offboard_client'])) {
 
@@ -275,7 +242,9 @@ if (isset($_POST['offboard_client'])) {
     }
 
     $archived = false;
+    $withdrawn = 0;
     if (!empty($_POST['archive']) && !$client['client_archived_at']) {
+        $undo = undoArchiveBefore('client', $client_id); // for Undo on the message, when archiving is all it did
         $withdrawn = clientArchiveNow($client_id);
         $archived = true;
         $done[] = 'archived' . ($withdrawn ? " - $withdrawn contract signing request" . ($withdrawn === 1 ? '' : 's') . ' withdrawn' : '');
@@ -284,6 +253,16 @@ if (isset($_POST['offboard_client'])) {
     if (!$done) {
         flashAlert('Nothing to do - nothing was ticked that had anything to stop.', 'warning');
         redirect();
+    }
+
+    // Archived and nothing else - said as an archive, with Undo (a signing request withdrawn can't be put back)
+    if ($archived && count($done) === 1) {
+        logAudit("Client", "Archive", "$session_name archived client $client_name" . ($withdrawn ? " - $withdrawn contract signing request" . ($withdrawn === 1 ? '' : 's') . " withdrawn" : ''), $client_id, $client_id);
+        flashAlert("Client <strong>" . escapeHtml($client['client_name']) . "</strong> archived" . ($withdrawn ? " - contract signing requests to them were withdrawn" : ''), 'error');
+        if (!$withdrawn) {
+            undoOfferArchive($undo);
+        }
+        redirect('clients.php');
     }
 
     logAudit("Client", "Offboard", "$session_name offboarded client $client_name: " . escapeSql(implode('; ', $done)), $client_id, $client_id);

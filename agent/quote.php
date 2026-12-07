@@ -179,10 +179,7 @@ echo agentBannersHtml($client_id);
                 </button>
                 <div class="dropdown-menu">
                     <a class="dropdown-item" href="post.php?export_quote_pdf=<?= $quote_id ?>&csrf_token=<?= $csrf ?>" target="_blank" rel="noopener">
-                        <i class="fas fa-fw fa-file-pdf text-secondary me-2"></i>Download PDF
-                    </a>
-                    <a class="dropdown-item" href="#" onclick="window.print(); return false;">
-                        <i class="fas fa-fw fa-print text-secondary me-2"></i>Print
+                        <i class="fas fa-fw fa-file-pdf text-secondary me-2"></i>PDF <span class="small text-body-secondary">to print or save</span>
                     </a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item clipboardjs" href="#" data-clipboard-text="<?= escapeHtml($guest_url) ?>"<?= $guest_expired ? ' title="It was answered or ran out more than ' . guestLinkDays() . ' days ago, so the link has expired - emailing it again makes it work" data-guest-link-expired' : '' ?>>

@@ -163,13 +163,9 @@ $steps = ['upload' => 'Statement', 'columns' => 'Columns', 'review' => 'Review']
                         <li>Nothing is imported until you press Import on a tab.</li>
                     </ul>
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <span class="text-body-secondary"><i class="fas fa-magic me-1"></i><?= $merchants_remembered ?> merchant<?= $merchants_remembered === 1 ? '' : 's' ?> remembered</span>
-                        <?php if ($merchants_remembered) { ?>
-                            <a href="#" class="ajax-modal" data-modal-size="lg" data-modal-url="modals/expense/expense_import_rules.php">See them</a>
-                        <?php } ?>
-                        <span class="text-body-secondary ms-2"><i class="fas fa-magic me-1"></i><?= $payers_remembered ?> payer<?= $payers_remembered === 1 ? '' : 's' ?> remembered</span>
-                        <?php if ($payers_remembered) { ?>
-                            <a href="#" class="ajax-modal" data-modal-size="lg" data-modal-url="modals/income/income_import_rules.php">See them</a>
+                        <span class="text-body-secondary"><i class="fas fa-magic me-1"></i><?= $merchants_remembered ?> merchant<?= $merchants_remembered === 1 ? '' : 's' ?> and <?= $payers_remembered ?> payer<?= $payers_remembered === 1 ? '' : 's' ?> remembered</span>
+                        <?php if ($merchants_remembered || $payers_remembered) { ?>
+                            <a href="#" class="ajax-modal" data-modal-size="lg" data-modal-url="modals/statement/statement_remembered.php">See them</a>
                         <?php } ?>
                     </div>
                 </div>

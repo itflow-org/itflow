@@ -4,7 +4,9 @@
  * Offboard a client - the steps that are otherwise on a page each, in one window: portal sign-ins
  * off (and invites waiting cancelled), shared links ended, recurring invoices stopped, recurring
  * tickets paused, and the client archived. Each is ticked when there is something for it to do,
- * and says how much. Export first, from the link at the top - it opens Export Data.
+ * and says how much. Export first, from the link at the top - it opens Export Data. It is how
+ * one client is archived too - the client's Offboard & Archive and the clients list's Archive:
+ * with the other steps unticked, the button reads Archive and only that is done.
  */
 
 require_once '../../../includes/modal_header.php';
@@ -40,10 +42,10 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-sign-out-alt me-2"></i>Offboard <strong><?= escapeHtml($client['client_name']) ?></strong></h5>
+    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-sign-out-alt me-2"></i>Offboard &amp; Archive <strong><?= escapeHtml($client['client_name']) ?></strong></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
-<form action="post.php" method="post" autocomplete="off">
+<form action="post.php" method="post" autocomplete="off" data-offboard-form>
     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
     <input type="hidden" name="client_id" value="<?= $client_id ?>">
     <div class="modal-body">
@@ -54,7 +56,7 @@ ob_start();
             <a class="btn btn-sm btn-outline-primary ajax-modal" href="#" data-modal-url="modals/client/client_export_data.php?client_id=<?= $client_id ?>" data-modal-size="lg">Export Data</a>
         </div>
 
-        <p class="text-body-secondary small">Ticked steps run together when you click <strong>Offboard</strong>. Nothing is deleted, and all but ended links can be turned back on from where they live.</p>
+        <p class="text-body-secondary small">Ticked steps run together. Untick the rest to only archive. Nothing is deleted, and all but ended links can be turned back on from where they live.</p>
 
         <div class="list-group mb-2">
             <?php foreach ($steps as [$name, $icon, $label, $detail, $count, $allowed]) { ?>
@@ -83,10 +85,25 @@ ob_start();
 
     </div>
     <div class="modal-footer">
-        <button type="submit" name="offboard_client" class="btn btn-danger fw-bold"><i class="fas fa-sign-out-alt me-2"></i>Offboard</button>
+        <button type="submit" name="offboard_client" class="btn btn-danger fw-bold" data-offboard-button><i class="fas fa-sign-out-alt me-2"></i><span>Offboard</span></button>
         <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
     </div>
 </form>
+
+<script>
+    // The button says what it will do - Archive when that is all that's ticked
+    (function () {
+        var form = document.querySelector('[data-offboard-form]');
+        if (!form) return;
+        var label = form.querySelector('[data-offboard-button] span');
+        function update() {
+            var ticked = Array.prototype.filter.call(form.querySelectorAll('input[type=checkbox]'), function (box) { return box.checked; });
+            label.textContent = ticked.length === 1 && ticked[0].name === 'archive' ? 'Archive' : 'Offboard';
+        }
+        form.addEventListener('change', update);
+        update();
+    })();
+</script>
 
 <?php
 require_once '../../../includes/modal_footer.php';

@@ -728,8 +728,8 @@ $total_leads = intval($row['leads']);
                                                 <i class="fas fa-fw fa-redo me-2"></i>Restore
                                             </a>
                                         <?php } else { ?>
-                                            <a class="dropdown-item text-danger" href="post.php?archive_client=<?= $client_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                                <i class="fas fa-fw fa-archive me-2"></i>Archive
+                                            <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/client/client_offboard.php?client_id=<?= $client_id ?>">
+                                                <i class="fas fa-fw fa-archive me-2"></i>Archive...
                                             </a>
                                         <?php } ?>
                                     </div>
