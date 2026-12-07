@@ -1267,6 +1267,50 @@ if (isset($_GET['delete_ticket_attachment'])) {
 
 }
 
+/*
+ * Save to Files - a copy of an attachment in the client's Files (modals/ticket/ticket_attachment_save.php,
+ * functions/ticket_attachment_files.php). Files need Support at Modify, as uploading does.
+ */
+if (isset($_POST['save_ticket_attachment_file'])) {
+
+    validateCSRFToken();
+
+    $attachment_id = intval($_POST['attachment_id'] ?? 0);
+    $attachment = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_attachment_id, ticket_attachment_name, ticket_attachment_reference_name, ticket_attachment_ticket_id
+        FROM ticket_attachments WHERE ticket_attachment_id = $attachment_id LIMIT 1"));
+    if (!$attachment) {
+        flashAlert('That attachment no longer exists.', 'error');
+        redirect();
+    }
+
+    $row = ticketForRequest($attachment['ticket_attachment_ticket_id'], 2);
+    $client_id = intval($row['ticket_client_id']);
+    $folder_id = folderOwnedId($_POST['folder_id'] ?? 0, $client_id);
+
+    $error = '';
+    $file_id = ticketAttachmentSaveToFiles($attachment, $row, [
+        'name' => $_POST['file_name'] ?? '',
+        'folder_id' => $folder_id,
+        'description' => $_POST['file_description'] ?? '',
+        'contact_id' => $_POST['contact_id'] ?? 0,
+        'asset_ids' => (array) ($_POST['asset_ids'] ?? []),
+    ], $error);
+
+    if (!$file_id) {
+        flashAlert(escapeHtml($error), 'error');
+        redirect();
+    }
+
+    // The next one starts in the same folder
+    $_SESSION['ticket_attachment_folder'][$client_id] = $folder_id;
+
+    $file_name = (string) getFieldById('files', $file_id, 'file_name');
+    flashAlert('Saved <strong>' . escapeHtml($file_name) . '</strong> to Files, in <strong>' . escapeHtml(folderDisplayName($folder_id)) . '</strong>');
+
+    redirect();
+
+}
+
 /** The reply a request names and its ticket, after the checks - [reply, ticket]. */
 function ticketReplyForRequest($ticket_reply_id, $level) {
     global $mysqli;

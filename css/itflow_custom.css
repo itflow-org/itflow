@@ -11842,3 +11842,23 @@ input.itflow-filter-on {
         color: var(--print-muted);
     }
 }
+
+/* A picture attached to a ticket - its thumbnail in the ticket's list of files, which opens the previewer (functions/ticket_attachment_files.php) */
+.itflow-attachment-thumb {
+    width: 2.5rem;
+    height: 2.5rem;
+    object-fit: cover;
+    border-radius: .375rem;
+    border: 1px solid var(--bs-border-color);
+    background: var(--bs-tertiary-bg);
+    vertical-align: middle;
+    cursor: zoom-in;
+}
+.itflow-attachment-thumb-lg {
+    width: 4rem;
+    height: 4rem;
+    cursor: default;
+}
+.itflow-ticket-attachment > a:has(> .itflow-attachment-thumb) {
+    line-height: 0;
+}

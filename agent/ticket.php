@@ -312,9 +312,10 @@ if (isset($_GET['ticket_id'])) {
          */
         $ticket_attachments = array();       // attachments on the ticket itself
         $reply_attachments = array();        // attachments keyed by reply id
+        $ticket_has_pictures = false;        // any to open in the previewer
         $sql_all_attachments = mysqli_query(
             $mysqli,
-            "SELECT ticket_attachment_id, ticket_attachment_name, ticket_attachment_reply_id
+            "SELECT ticket_attachment_id, ticket_attachment_name, ticket_attachment_reference_name, ticket_attachment_created_at, ticket_attachment_reply_id, ticket_attachment_ticket_id
             FROM ticket_attachments WHERE ticket_attachment_ticket_id = $ticket_id" . ticketAttachmentsListedSql()
         );
         while ($attachment_row = mysqli_fetch_assoc($sql_all_attachments)) {
@@ -324,7 +325,15 @@ if (isset($_GET['ticket_id'])) {
             } else {
                 $ticket_attachments[] = $attachment_row;
             }
+            $ticket_has_pictures = $ticket_has_pictures || ticketAttachmentIsImage($attachment_row['ticket_attachment_name']);
         }
+        // How each one is listed - in Files already, Save to Files, Delete (functions/ticket_attachment_files.php)
+        $attachment_ctx = [
+            'saved' => ticketAttachmentSavedFiles(array_column(array_merge($ticket_attachments, ...array_values($reply_attachments)), 'ticket_attachment_id'), $client_id),
+            'client_id' => $client_id,
+            'can_save' => lookupUserPermission('module_support') >= 2,
+            'can_delete' => lookupUserPermission('module_support') >= 3,
+        ];
 
         // Get CCs
         $sql_ticket_ccs = mysqli_query($mysqli, "SELECT ticket_cc_email, ticket_cc_id FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id ORDER BY ticket_cc_email DESC");
@@ -814,22 +823,8 @@ if (isset($_GET['ticket_id'])) {
                         <?php if ($ticket_attachments) { ?>
                             <div class="mt-3 pt-2 border-top">
                                 <?php foreach ($ticket_attachments as $ticket_attachment) {
-                                    $ticket_attachment_id = intval($ticket_attachment['ticket_attachment_id']);
-                                    $ticket_attachment_name = escapeHtml($ticket_attachment['ticket_attachment_name']);
-                                    ?>
-                                    <div class="mt-1">
-                                        <span class="me-1 align-middle"><?= fileTypeTile(pathinfo($ticket_attachment['ticket_attachment_name'], PATHINFO_EXTENSION), 'xs') ?></span><?= $ticket_attachment_name ?>
-                                        <?php if (strtolower(pathinfo($ticket_attachment['ticket_attachment_name'], PATHINFO_EXTENSION)) === 'eml') { ?>
-                                            <a class="ms-2 small ajax-modal" href="#" data-modal-url="modals/ticket/ticket_email_source.php?attachment_id=<?= $ticket_attachment_id ?>" data-modal-size="lg">Read</a>
-                                        <?php } else { ?>
-                                            <a target="_blank" rel="noopener" class="ms-2 small" href="ticket_attachment.php?attachment_id=<?= $ticket_attachment_id ?>&action=view">View</a>
-                                        <?php } ?>
-                                        <a class="ms-2 small" href="ticket_attachment.php?attachment_id=<?= $ticket_attachment_id ?>">Download</a>
-                                        <?php if (lookupUserPermission("module_support") >= 3) { ?>
-                                            <a class="confirm-link ms-2 small text-danger" href="post.php?delete_ticket_attachment=<?= $ticket_attachment_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">Delete</a>
-                                        <?php } ?>
-                                    </div>
-                                <?php } ?>
+                                    echo ticketAttachmentRowHtml($ticket_attachment, $attachment_ctx);
+                                } ?>
                             </div>
                         <?php } ?>
                     </div>
@@ -1278,22 +1273,8 @@ if (isset($_GET['ticket_id'])) {
                             <?php if (isset($reply_attachments[$ticket_reply_id])) { ?>
                                 <div class="mt-3 pt-2 border-top">
                                     <?php foreach ($reply_attachments[$ticket_reply_id] as $ticket_attachment) {
-                                        $ticket_attachment_id = intval($ticket_attachment['ticket_attachment_id']);
-                                        $ticket_attachment_name = escapeHtml($ticket_attachment['ticket_attachment_name']);
-                                        ?>
-                                        <div class="mt-1">
-                                            <span class="me-1 align-middle"><?= fileTypeTile(pathinfo($ticket_attachment['ticket_attachment_name'], PATHINFO_EXTENSION), 'xs') ?></span><?= $ticket_attachment_name ?>
-                                            <?php if (strtolower(pathinfo($ticket_attachment['ticket_attachment_name'], PATHINFO_EXTENSION)) === 'eml') { ?>
-                                                <a class="ms-2 small ajax-modal" href="#" data-modal-url="modals/ticket/ticket_email_source.php?attachment_id=<?= $ticket_attachment_id ?>" data-modal-size="lg">Read</a>
-                                            <?php } else { ?>
-                                                <a target="_blank" rel="noopener" class="ms-2 small" href="ticket_attachment.php?attachment_id=<?= $ticket_attachment_id ?>&action=view">View</a>
-                                            <?php } ?>
-                                            <a class="ms-2 small" href="ticket_attachment.php?attachment_id=<?= $ticket_attachment_id ?>">Download</a>
-                                            <?php if (lookupUserPermission("module_support") >= 3) { ?>
-                                                <a class="confirm-link ms-2 small text-danger" href="post.php?delete_ticket_attachment=<?= $ticket_attachment_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">Delete</a>
-                                            <?php } ?>
-                                        </div>
-                                    <?php } ?>
+                                        echo ticketAttachmentRowHtml($ticket_attachment, $attachment_ctx);
+                                    } ?>
                                 </div>
                             <?php } ?>
                         </div>
@@ -2180,6 +2161,12 @@ if (isset($_GET['ticket_id'])) {
 
         <!-- What prints - the work order, in place of the page (functions/print_sheet.php) -->
         <?= ticketWorkOrderHtml($ticket, $purifier, $ticket_reply_rows) ?>
+
+        <?php if ($ticket_has_pictures) {
+            // Its pictures one at a time, full size (agent/js/ticket_attachment_preview.js)
+            require_once "includes/ticket_attachment_preview.php"; ?>
+            <script src="<?= staticFileUrl('/agent/js/ticket_attachment_preview.js') ?>"></script>
+        <?php } ?>
 
     <?php
     }

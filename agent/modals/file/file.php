@@ -53,6 +53,16 @@ $folder_tree = folderTree($client_id);
 $folder_id = isset($folder_tree[intval($row['file_folder_id'])]) ? intval($row['file_folder_id']) : 0;
 $folder_label = $folder_id ? implode(' / ', array_column(folderPath($folder_tree, $folder_id), 'folder_name')) : 'Top level';
 
+// The ticket it was saved from (Save to Files on a ticket's attachment - functions/ticket_attachment_files.php)
+$from_ticket = null;
+if (ticketAttachmentFilesReady()) {
+    // The attachment's ticket now - a merge or split takes it along - or the one it was saved from
+    $from_ticket = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject FROM files
+        LEFT JOIN ticket_attachments ON ticket_attachment_id = file_ticket_attachment_id AND file_ticket_attachment_id > 0
+        JOIN tickets ON ticket_id = COALESCE(ticket_attachment_ticket_id, file_ticket_id) AND ticket_client_id = file_client_id
+        WHERE file_id = $file_id AND file_ticket_id > 0 LIMIT 1"));
+}
+
 $share = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT item_recipient, item_expire_at FROM shared_items
     WHERE item_client_id = $client_id AND item_type = 'File' AND item_related_id = $file_id AND " . shareOpenSql() . "
     ORDER BY item_expire_at DESC LIMIT 1"));
@@ -107,6 +117,19 @@ ob_start();
                 <i class="fas fa-fw fa-cloud-upload-alt"></i>
                 <span><span title="<?= formatDateTime($row['file_created_at']) ?>"><?= timeAgo($row['file_created_at']) ?></span><?php if ($row['user_name']) { ?> <span class="text-body-secondary">by <?= escapeHtml($row['user_name']) ?></span><?php } ?></span>
             </div>
+            <?php if ($from_ticket) { ?>
+                <div class="itflow-glance-item" title="Saved from a ticket's attachments" data-file-from-ticket>
+                    <i class="fas fa-fw fa-life-ring"></i>
+                    <span class="text-truncate">From
+                        <?php if (lookupUserPermission('module_support') >= 1) { ?>
+                            <a href="ticket.php?client_id=<?= $client_id ?>&amp;ticket_id=<?= intval($from_ticket['ticket_id']) ?>"><?= escapeHtml(ticketReference($from_ticket)) ?></a>
+                        <?php } else { ?>
+                            <?= escapeHtml(ticketReference($from_ticket)) ?>
+                        <?php } ?>
+                        <span class="text-body-secondary"><?= escapeHtml($from_ticket['ticket_subject']) ?></span>
+                    </span>
+                </div>
+            <?php } ?>
         </div>
         <div class="col-sm-6">
             <?php if ($row['file_description']) { ?>
