@@ -75,7 +75,7 @@ const DEMO_MODE_LOCKS = [
     ],
     [
         'message' => "Backups and updates are turned off in the demo.",
-        'keys' => ['backup_master_key', 'delete_backup', 'edit_backup_settings', 'edit_dev_mode', 'queue_backup', 'restore_backup', 'cancel_restore', 'backup_upload', 'backup_upload_start', 'backup_upload_chunk', 'backup_upload_finish', 'check_update', 'queue_update'],
+        'keys' => ['backup_master_key', 'vault_rekey', 'retire_old_vault_copies', 'delete_backup', 'edit_backup_settings', 'edit_dev_mode', 'queue_backup', 'restore_backup', 'cancel_restore', 'backup_upload', 'backup_upload_start', 'backup_upload_chunk', 'backup_upload_finish', 'check_update', 'queue_update'],
     ],
     [
         'message' => "Cron can't be changed in the demo - it runs the nightly reset.",
@@ -446,7 +446,7 @@ function demoModeReset($mysqli): array
     }
 
     // The demo accounts, each with the vault's new key under the demo password
-    $master_key = randomString();
+    $master_key = vaultNewKey();
     $user_ids = [];
     foreach (DEMO_MODE_ACCOUNTS as $account => $details) {
         $name = escapeSql($details['name']);
@@ -477,10 +477,8 @@ function demoModeReset($mysqli): array
     $config_recurring_invoice_prefix = (string) ($settings['config_recurring_invoice_prefix'] ?? '');
     $config_project_prefix = (string) ($settings['config_project_prefix'] ?? '');
 
-    $vault_key = random_bytes(16);
-    $vault_iv = random_bytes(16);
-    $_SESSION['user_encryption_session_ciphertext'] = openssl_encrypt($master_key, 'aes-128-cbc', $vault_key, 0, $vault_iv);
-    $_SESSION['user_encryption_session_iv'] = base64_encode($vault_iv);
+    $vault_key = random_bytes(32);
+    vaultSessionStore($master_key, $vault_key);
     $_COOKIE['user_encryption_session_key'] = base64_encode($vault_key);
 
     try {
@@ -489,7 +487,7 @@ function demoModeReset($mysqli): array
         }
         $counts = demoDataLoad($mysqli);
     } finally {
-        unset($_SESSION['user_encryption_session_ciphertext'], $_SESSION['user_encryption_session_iv'], $_COOKIE['user_encryption_session_key']);
+        unset($_SESSION['user_encryption_session_ciphertext'], $_COOKIE['user_encryption_session_key']);
     }
 
     // A portal sign-in for the first demo client's primary contact

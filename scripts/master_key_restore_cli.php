@@ -11,9 +11,11 @@
  * Usage:
  *   php scripts/master_key_restore_cli.php
  *
- * Asks for the agent's email and password, then the master key. The key is
- * tried on the saved credentials before anything is written - with none saved
- * it can't be checked, and you are asked to confirm it instead.
+ * Asks for the agent's email and password, then the master key - 44 characters,
+ * or the 16 of one exported before the vault was re-keyed, which still works
+ * while the old key is kept (functions/security.php). The key is tried on the
+ * saved credentials before anything is written - with none saved it can't be
+ * checked, and you are asked to confirm it instead.
  */
 
 chdir(dirname(__FILE__));
@@ -58,10 +60,22 @@ if (!password_verify($password, $agent['user_password'])) {
     exit(1);
 }
 
-$key = masterKeyPrompt("Master key");
-if (strlen($key) !== 16) {
-    fwrite(STDERR, "A master key is 16 characters - that is " . strlen($key) . ". Nothing changed.\n");
+$typed = masterKeyPrompt("Master key");
+$typed_key = vaultKeyFromText($typed);
+if ($typed_key === false) {
+    fwrite(STDERR, "A master key is 44 characters - 16 for one exported before the vault was re-keyed. That is " . strlen($typed) . ". Nothing changed.\n");
     exit(1);
+}
+
+// One exported before the vault was re-keyed gives the new key, while copies of the old one are kept
+$key = vaultKeyCurrent($typed_key);
+if ($key === false) {
+    fwrite(STDERR, vaultOldKeyKept() ? "That is not this install's master key. Nothing changed.\n"
+        : "That key is from before the vault was re-keyed, and the old key is gone since - it opens nothing now. Use the key exported after the re-key. Nothing changed.\n");
+    exit(1);
+}
+if ($key !== $typed_key) {
+    echo "That key is from before the vault was re-keyed - it gives the vault's key now, which is what {$agent['user_name']} would get.\n";
 }
 
 // A copy that still opens already says what the key is
@@ -81,8 +95,8 @@ $opened = 0;
 $sql = mysqli_query($mysqli, "SELECT credential_password FROM credentials WHERE credential_password <> '' ORDER BY credential_id DESC LIMIT 20");
 while ($row = mysqli_fetch_assoc($sql)) {
     $tried++;
-    $plain = openssl_decrypt(substr($row['credential_password'], 16), 'aes-128-cbc', $key, 0, substr($row['credential_password'], 0, 16));
-    if ($plain !== false && mb_check_encoding($plain, 'UTF-8')) {
+    $plain = vaultEntryOpen($row['credential_password'], $key);
+    if (is_string($plain) && mb_check_encoding($plain, 'UTF-8')) {
         $opened++;
     }
 }

@@ -38,35 +38,133 @@ if (isset($_GET['queue_backup'])) {
 }
 
 /*
- * Retire the copies of the vault's key still sealed the old, weaker way (functions/security.php) - for
- * agents who haven't signed in, and API keys not used, since. Only by an admin whose own copy is
- * current, so a copy that opens the vault is always left.
+ * Re-key the vault (functions/security.php, vaultRekey()): a new 256-bit master key, and every
+ * credential encrypted again under it with AES-256-GCM. Only after a backup from the last hour, and
+ * with the admin's own password - their copy of the key is what opens the old one.
+ */
+if (isset($_POST['vault_rekey'])) {
+
+    validateCSRFToken();
+
+    if (vaultRekeyed()) {
+        flashAlert("The vault has been re-keyed already.", 'error');
+        redirect("backup.php#vault");
+    }
+
+    if (!vaultRekeyBackup()) {
+        flashAlert("Take a backup first - the vault is re-keyed only after a Full or Database Only backup from the last hour.", 'error');
+        redirect("backup.php#vault");
+    }
+
+    if (backupRestoreInProgress() || backupRestoreRequest()) {
+        flashAlert("A restore is waiting or under way - re-key the vault once it's done.", 'error');
+        redirect("backup.php#vault");
+    }
+
+    $password = (string) ($_POST['password'] ?? '');
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_password, user_specific_encryption_ciphertext FROM users WHERE user_id = $session_user_id"));
+
+    if (!$row || !password_verify($password, $row['user_password'])) {
+        logAudit("Master Key", "Re-key", ($session_name ?? 'Unknown User') . " typed a wrong password to re-key the credential vault");
+        flashAlert("Incorrect password - the vault was not re-keyed.", 'error');
+        redirect("backup.php#vault");
+    }
+
+    $old = decryptUserSpecificKey($row['user_specific_encryption_ciphertext'], $password);
+    if ($old === false) {
+        flashAlert("Your password is correct but your copy of the vault key did not open - the vault was not re-keyed.", 'error');
+        redirect("backup.php#vault");
+    }
+
+    // Every credential is read and written again - let it finish, whatever the browser does
+    @set_time_limit(0);
+    ignore_user_abort(true);
+
+    $error = '';
+    $report = [];
+    $new = vaultRekey($old, $session_user_id, $password, $report, $error);
+    if ($new === false) {
+        logAudit("Master Key", "Re-key", escapeSql(($session_name ?? 'Unknown User') . " could not re-key the credential vault: $error"));
+        flashAlert("The vault was not re-keyed. " . escapeHtml($error), 'error');
+        redirect("backup.php#vault");
+    }
+
+    // Their session moves to the new key now; everyone else's at its next page
+    generateUserSessionKey($new);
+
+    $values = $report['credentials'] + $report['history'] + $report['requests'];
+    $what = "$values value" . ($values === 1 ? '' : 's') . " - {$report['credentials']} in credentials, {$report['history']} past password" . ($report['history'] === 1 ? '' : 's') . ", {$report['requests']} in request links";
+    logAudit("Master Key", "Re-key", escapeSql(($session_name ?? 'Unknown User') . " re-keyed the credential vault: a new 256-bit key, with $what encrypted again with AES-256-GCM"
+        . ($report['unreadable'] ? " ({$report['unreadable']} that didn't open with the old key left as they were)" : '')));
+    appNotify("Master Key", ($session_name ?? 'Unknown User') . " re-keyed the credential vault", "/admin/backup.php");
+
+    // No one else has a copy of the old key - the re-key is done with straight away
+    vaultRekeyFinishIfDone($new);
+
+    flashAlert("The vault is re-keyed - <strong>$values</strong> value" . ($values === 1 ? '' : 's') . " encrypted again with its new 256-bit key."
+        . ($report['unreadable'] ? " <strong>{$report['unreadable']}</strong> didn't open with the old key either and " . ($report['unreadable'] === 1 ? 'was' : 'were') . " left as " . ($report['unreadable'] === 1 ? 'it was' : 'they were') . "." : '')
+        . " Export the master key again - one exported before stops working once the old key is gone.");
+
+    redirect("backup.php#vault");
+}
+
+/*
+ * Retire the old copies of the vault's key (vaultCopies()) - sealed the weaker way from before
+ * 26.12.2, or since the re-key holding the old key - for agents who haven't signed in, API keys
+ * not used, passkeys not used and invites not accepted since. Only by an admin whose own copy is
+ * current, so a copy that opens the vault is always left. Once the vault is re-keyed, the old key
+ * goes with them (vaultRekeyFinish()) - which needs this admin's credentials open.
  */
 if (isset($_GET['retire_old_vault_copies'])) {
 
     validateCSRFToken();
 
-    if (vaultWrapIsLegacy(getFieldById('users', $session_user_id, 'user_specific_encryption_ciphertext'))) {
-        flashAlert("Sign out and back in first, so your own copy of the key is sealed the current way.", 'error');
-        redirect("backup.php");
+    if (vaultWrapIsOld(getFieldById('users', $session_user_id, 'user_specific_encryption_ciphertext'))) {
+        flashAlert("Sign out and back in first, so your own copy of the key is current.", 'error');
+        redirect("backup.php#vault");
+    }
+
+    $master = vaultSessionMaster();
+    if (vaultOldKeyKept() && !vaultKeyIsNew($master)) {
+        flashAlert("Your credentials are locked in this session - unlock them, then retire the old copies.", 'error');
+        redirect("backup.php#vault");
     }
 
     $vault = vaultCopies();
+    $wrap = escapeSql(vaultRekeyed() ? VAULT_WRAP_FORMAT : VAULT_WRAP_FORMAT_V2);
     foreach ($vault['users'] as $vault_user) {
-        mysqli_query($mysqli, "UPDATE users SET user_specific_encryption_ciphertext = '' WHERE user_id = " . intval($vault_user['user_id']) . " AND user_specific_encryption_ciphertext NOT LIKE '" . escapeSql(VAULT_WRAP_FORMAT) . "%'");
+        mysqli_query($mysqli, "UPDATE users SET user_specific_encryption_ciphertext = '' WHERE user_id = " . intval($vault_user['user_id']) . " AND user_specific_encryption_ciphertext NOT LIKE '$wrap%'");
     }
     foreach ($vault['keys'] as $vault_key) {
-        mysqli_query($mysqli, "UPDATE api_keys SET api_key_decrypt_hash = '' WHERE api_key_id = " . intval($vault_key['api_key_id']) . " AND api_key_decrypt_hash NOT LIKE '" . escapeSql(VAULT_WRAP_FORMAT) . "%'");
+        mysqli_query($mysqli, "UPDATE api_keys SET api_key_decrypt_hash = '' WHERE api_key_id = " . intval($vault_key['api_key_id']) . " AND api_key_decrypt_hash NOT LIKE '$wrap%'");
     }
-    $names = array_merge(array_column($vault['users'], 'user_name'), array_map(function ($key) {
-        return $key['api_key_name'] . ' (API key)';
-    }, $vault['keys']));
+    foreach ($vault['passkeys'] as $vault_passkey) {
+        mysqli_query($mysqli, "UPDATE user_passkeys SET passkey_vault = '' WHERE passkey_id = " . intval($vault_passkey['passkey_id']) . " AND passkey_vault NOT LIKE '" . escapeSql(PASSKEY_VAULT_FORMAT) . "%'");
+    }
+    foreach ($vault['invites'] as $vault_invite) {
+        mysqli_query($mysqli, "UPDATE user_invites SET invite_vault = '' WHERE invite_id = " . intval($vault_invite['invite_id']) . " AND invite_vault NOT LIKE '$wrap%'");
+    }
+    $names = array_merge(
+        array_column($vault['users'], 'user_name'),
+        array_map(function ($key) { return $key['api_key_name'] . ' (API key)'; }, $vault['keys']),
+        array_map(function ($passkey) { return $passkey['user_name'] . "'s passkey " . $passkey['passkey_name']; }, $vault['passkeys']),
+        array_map(function ($invite) { return 'the invite for ' . $invite['invite_email']; }, $vault['invites'])
+    );
     $count = count($names);
+    if ($count) {
+        logAudit("Master Key", "Retire", escapeSql(($session_name ?? 'Unknown User') . " retired $count old cop" . ($count === 1 ? 'y' : 'ies') . " of the vault key: " . implode(', ', $names)));
+    }
 
-    logAudit("Master Key", "Retire", escapeSql(($session_name ?? 'Unknown User') . " retired $count old cop" . ($count === 1 ? 'y' : 'ies') . " of the vault key: " . implode(', ', $names)));
-    flashAlert("Retired <strong>$count</strong> old cop" . ($count === 1 ? 'y' : 'ies') . " of the vault key.");
+    // With none left, the key from before the re-key goes too
+    $finished = vaultOldKeyKept() ? vaultRekeyFinish($master) : false;
 
-    redirect("backup.php");
+    if ($count) {
+        flashAlert("Retired <strong>$count</strong> old cop" . ($count === 1 ? 'y' : 'ies') . " of the vault key." . ($finished ? " The key from before the re-key is gone." : ''));
+    } else {
+        flashAlert($finished ? "The key from before the re-key is gone." : "There were no old copies to retire.");
+    }
+
+    redirect("backup.php#vault");
 }
 
 if (isset($_GET['delete_backup'])) {
@@ -135,7 +233,7 @@ if (isset($_POST['backup_master_key'])) {
 
     $site_encryption_master_key = decryptUserSpecificKey($row['user_specific_encryption_ciphertext'], $password);
 
-    if (empty($site_encryption_master_key)) {
+    if ($site_encryption_master_key === false) {
         logAudit("Master Key", "Download", ($session_name ?? 'Unknown User') . " could not unwrap the master encryption key");
         flashAlert("Your password is correct but the master key could not be unwrapped from your account.", 'error');
         redirect("backup.php");
@@ -147,9 +245,9 @@ if (isset($_POST['backup_master_key'])) {
     // Written as an encrypted archive too, so it can be filed with the other backups.
     // This is the one type cron can never produce - the key only exists inside a session.
     $error = null;
-    backupCreate($mysqli, BACKUP_TYPE_MASTER_KEY, $session_name ?? 'Unknown User', 'Manual', $error, ['master_key' => $site_encryption_master_key]);
+    backupCreate($mysqli, BACKUP_TYPE_MASTER_KEY, $session_name ?? 'Unknown User', 'Manual', $error, ['master_key' => vaultKeyText($site_encryption_master_key)]);
 
-    $_SESSION['backup_master_key_reveal'] = $site_encryption_master_key;
+    $_SESSION['backup_master_key_reveal'] = vaultKeyText($site_encryption_master_key);
 
     if ($error) {
         flashAlert("Master key shown below, but the encrypted copy could not be written: $error", 'error');

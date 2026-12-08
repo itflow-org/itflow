@@ -153,8 +153,8 @@ function credentialOtpSeed($input) {
 }
 
 /*
- * A 2FA key is kept encrypted with the vault, as the username and password are: this, then the
- * IV and ciphertext encryptCredentialEntry() gives. A key without it was saved before they were
+ * A 2FA key is kept encrypted with the vault, as the username and password are: this, then what
+ * encryptCredentialEntry() gives. A key without it was saved before they were
  * encrypted - it still works, and credentialOtpVaultStored() encrypts it. Nothing a key can be
  * (base32, or an otpauth:// link) starts with this.
  */

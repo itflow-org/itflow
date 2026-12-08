@@ -133,7 +133,7 @@ if (intval($user['user_type']) === 1) {
     $agent_vault = false;
     $prf = passkeyFromB64url($_POST['prf'] ?? '');
     if ($passkey['passkey_vault'] !== '' && $prf !== false) {
-        $master = passkeyOpenVault($passkey['passkey_vault'], $prf, $passkey['passkey_credential_hash']);
+        $master = passkeyVaultOpen($passkey, $prf);
         if ($master !== false) {
             generateUserSessionKey($master);
             $agent_vault = true;

@@ -1404,8 +1404,8 @@ CREATE TABLE `credentials` (
   `credential_category` varchar(200) DEFAULT NULL,
   `credential_uri` varchar(500) DEFAULT NULL,
   `credential_uri_2` varchar(500) DEFAULT NULL,
-  `credential_username` varchar(500) DEFAULT NULL,
-  `credential_password` varchar(500) DEFAULT NULL,
+  `credential_username` varchar(600) DEFAULT NULL,
+  `credential_password` varchar(600) DEFAULT NULL,
   `credential_otp_secret` varchar(500) DEFAULT NULL,
   `credential_note` text DEFAULT NULL,
   `credential_favorite` tinyint(1) NOT NULL DEFAULT 0,
@@ -2760,7 +2760,7 @@ DROP TABLE IF EXISTS `password_history`;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `password_history` (
   `password_history_id` int(11) NOT NULL AUTO_INCREMENT,
-  `password_history_password` varchar(500) NOT NULL,
+  `password_history_password` varchar(600) NOT NULL,
   `password_history_set_at` datetime DEFAULT NULL,
   `password_history_replaced_at` datetime NOT NULL DEFAULT current_timestamp(),
   `password_history_user_id` int(11) NOT NULL DEFAULT 0,
@@ -4355,6 +4355,10 @@ CREATE TABLE `settings` (
   `config_warranty_dell_client_secret` text DEFAULT NULL,
   `config_warranty_hp_client_id` varchar(200) DEFAULT NULL,
   `config_warranty_hp_client_secret` text DEFAULT NULL,
+  `config_vault_key_version` tinyint(1) NOT NULL DEFAULT 2,
+  `config_vault_new_key` varchar(255) NOT NULL DEFAULT '',
+  `config_vault_old_key` varchar(255) NOT NULL DEFAULT '',
+  `config_vault_key_check` varchar(64) NOT NULL DEFAULT '',
   PRIMARY KEY (`company_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;

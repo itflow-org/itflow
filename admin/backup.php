@@ -41,10 +41,12 @@ $schedule_on = !empty($backup_job) && intval($backup_job['cron_job_enabled']) ==
 $schedule_time = substr((string) ($backup_job['cron_job_daily_at'] ?? ''), 0, 5);
 $backup_job_id = intval($backup_job['cron_job_id'] ?? 0);
 
-// The copies of the vault's key - each agent's and API key's - and which are still in the old format (functions/security.php)
+// The vault's key, and its copies - each agent's, API key's, passkey's and invite's - and which are old (functions/security.php)
 $vault = vaultCopies();
-$vault_old = count($vault['users']) + count($vault['keys']);
-$vault_own_current = !vaultWrapIsLegacy(getFieldById('users', $session_user_id, 'user_specific_encryption_ciphertext'));
+$vault_old = $vault['old'];
+$vault_own_current = !vaultWrapIsOld(getFieldById('users', $session_user_id, 'user_specific_encryption_ciphertext'));
+$vault_rekeyed = vaultRekeyed();
+$vault_old_key_kept = vaultOldKeyKept();
 
 // The newest finished backup of each kind cron can make - the vault's key isn't a backup
 $latest = [];
@@ -661,7 +663,7 @@ $config_dev_mail_to = '<?= escapeHtml($dev_mail_to !== '' ? $dev_mail_to : 'dev@
         </div>
 
         <!-- The credential vault's own key - not part of a backup, and rarely needed -->
-        <div class="card mb-3">
+        <div class="card mb-3" id="vault">
             <div class="card-header py-3">
                 <h3 class="card-title"><i class="fas fa-fw fa-key me-2"></i>Credential vault key</h3>
             </div>
@@ -672,10 +674,29 @@ $config_dev_mail_to = '<?= escapeHtml($dev_mail_to !== '' ? $dev_mail_to : 'dev@
                 </button>
 
                 <hr>
+                <h4 class="h6 mb-2"><i class="fas fa-fw fa-shield-alt me-1 text-body-secondary"></i>The key</h4>
+                <?php if ($vault_rekeyed) { ?>
+                    <p class="text-body-secondary mb-0" data-vault-key="256">A 256-bit key, with every credential encrypted with AES-256-GCM.
+                        <?php if ($vault_old_key_kept) { ?>The key from before the re-key is kept too, sealed under the new one, until the last copy of it below has moved on - then it goes by itself.<?php } ?>
+                    </p>
+                <?php } else { ?>
+                    <p class="text-body-secondary mb-2" data-vault-key="96">The key ITFlow made when it was set up: 96 bits, with credentials encrypted with AES-128. <strong class="text-body">Re-key the Vault</strong> makes a new 256-bit key and encrypts every saved credential again with AES-256-GCM.</p>
+                    <button type="button" class="btn btn-sm btn-light border ajax-modal" data-modal-url="modals/backup/backup_vault_rekey.php" data-vault-rekey>
+                        <i class="fas fa-fw fa-sync-alt me-2"></i>Re-key the Vault
+                    </button>
+                <?php } ?>
+
+                <hr>
                 <h4 class="h6 mb-2"><i class="fas fa-fw fa-user-lock me-1 text-body-secondary"></i>Copies of the key</h4>
-                <p class="text-body-secondary mb-2">Each agent and each API key with access to credentials has its own copy, sealed under its password with AES-256.
-                    <strong><?= $vault['current'] ?> of <?= $vault['total'] ?></strong> <?= $vault['total'] === 1 ? 'is' : 'are' ?> sealed the current way.
-                    <?php if ($vault_old) { ?>The rest are sealed the weaker way from before, and move on by themselves - an agent's the next time they sign in, an API key's on its next call that reads credentials.<?php } ?>
+                <p class="text-body-secondary mb-2">Each agent and API key with access to credentials has its own copy, sealed under its password with AES-256<?= $vault_rekeyed ? ', and so does each passkey that opens them, and each invite not yet accepted' : '' ?>.
+                    <strong class="text-body"><?= $vault['current'] ?> of <?= $vault['total'] ?></strong> <?= $vault['total'] === 1 ? 'is' : 'are' ?> current.
+                    <?php if ($vault_old) { ?>
+                        <?php if ($vault_old_key_kept) { ?>
+                            The rest hold the key from before the re-key, and move to the new one by themselves - an agent's the next time they sign in, an API key's on its next call that reads credentials, a passkey's the next time it opens them, an invite's when it's accepted.
+                        <?php } else { ?>
+                            The rest are sealed the weaker way from before, and move on by themselves - an agent's the next time they sign in, an API key's on its next call that reads credentials.
+                        <?php } ?>
+                    <?php } ?>
                 </p>
                 <?php if ($vault_old) { ?>
                     <ul class="list-unstyled mb-2" data-vault-old>
@@ -685,13 +706,27 @@ $config_dev_mail_to = '<?= escapeHtml($dev_mail_to !== '' ? $dev_mail_to : 'dev@
                         <?php foreach ($vault['keys'] as $vault_key) { ?>
                             <li><i class="fas fa-fw fa-key text-body-secondary me-1"></i><?= escapeHtml($vault_key['api_key_name']) ?> <span class="text-body-secondary">API key</span></li>
                         <?php } ?>
+                        <?php foreach ($vault['passkeys'] as $vault_passkey) { ?>
+                            <li><i class="fas fa-fw fa-fingerprint text-body-secondary me-1"></i><?= escapeHtml($vault_passkey['passkey_name']) ?> <span class="text-body-secondary"><?= escapeHtml($vault_passkey['user_name']) ?>'s passkey</span></li>
+                        <?php } ?>
+                        <?php foreach ($vault['invites'] as $vault_invite) { ?>
+                            <li><i class="fas fa-fw fa-envelope text-body-secondary me-1"></i><?= escapeHtml($vault_invite['invite_email']) ?> <span class="text-body-secondary">invite</span></li>
+                        <?php } ?>
                     </ul>
-                    <?php if ($vault_own_current) { ?>
+                    <?php if ($vault_own_current) {
+                        $vault_retire_text = $vault_old . ' old cop' . ($vault_old === 1 ? 'y stops' : 'ies stop') . ' opening the vault. An agent gets it back when an admin resets their password; an API key has to be made again to read credentials'
+                            . ($vault_old_key_kept ? '; a passkey opens them again once its agent has typed their password; an invite has to be sent again. The key from before the re-key goes with them.' : '.'); ?>
                         <a class="btn btn-sm btn-outline-danger confirm-link" href="post.php?retire_old_vault_copies=1&amp;csrf_token=<?= $csrf ?>" data-confirm-title="Retire the old copies?"
-                            data-confirm-text="<?= $vault_old ?> old cop<?= $vault_old === 1 ? 'y stops' : 'ies stop' ?> opening the vault. An agent gets it back when an admin resets their password; an API key has to be made again to read credentials." data-confirm-button="Retire them">
+                            data-confirm-text="<?= escapeHtml($vault_retire_text) ?>" data-confirm-button="Retire them">
                             <i class="fas fa-fw fa-user-slash me-1"></i>Retire the Old Copies
                         </a>
                     <?php } ?>
+                <?php } elseif ($vault_old_key_kept && $vault_own_current) { ?>
+                    <!-- None left, but the old key is still kept - a value written with it while the re-key ran is moved on as it goes -->
+                    <p class="text-body-secondary mb-2">No copy of the key from before the re-key is left.</p>
+                    <a class="btn btn-sm btn-outline-secondary" href="post.php?retire_old_vault_copies=1&amp;csrf_token=<?= $csrf ?>" data-vault-drop-old-key>
+                        <i class="fas fa-fw fa-trash-alt me-1"></i>Let the Old Key Go
+                    </a>
                 <?php } ?>
             </div>
         </div>
