@@ -201,10 +201,12 @@ if (isset($_POST['add_holiday'])) {
 
     getBusinessHolidays(true);
     $restamped = restampOpenSlaTickets();
+    // Filled into open timesheets now, when it has been and gone (functions/timesheets.php)
+    $timesheets_note = timesheetClosuresChanged();
 
     logAudit("Settings", "Create", "$session_name added SLA closure day " . formatDate($holiday_date) . " - $holiday_name");
 
-    flashAlert("Closure day added" . ($restamped ? " - targets worked out again on " . $sla_open_tickets_text($restamped) : ''));
+    flashAlert("Closure day added" . ($restamped ? " - targets worked out again on " . $sla_open_tickets_text($restamped) : '') . escapeHtml($timesheets_note));
 
     redirect();
 
@@ -228,10 +230,12 @@ if (isset($_POST['delete_holiday'])) {
 
     getBusinessHolidays(true);
     $restamped = restampOpenSlaTickets();
+    // Its hours come off open timesheets (functions/timesheets.php)
+    $timesheets_note = timesheetClosuresChanged($row['holiday_date'], $row['holiday_name']);
 
     logAudit("Settings", "Delete", "$session_name removed SLA closure day " . formatDate($holiday_date) . " - $holiday_name");
 
-    flashAlert("Closure day removed" . ($restamped ? " - targets worked out again on " . $sla_open_tickets_text($restamped) : ''), 'error');
+    flashAlert("Closure day removed" . ($restamped ? " - targets worked out again on " . $sla_open_tickets_text($restamped) : '') . escapeHtml($timesheets_note), 'error');
 
     redirect();
 
@@ -260,11 +264,12 @@ if (isset($_POST['generate_holidays'])) {
 
     getBusinessHolidays(true);
     $restamped = restampOpenSlaTickets();
+    $timesheets_note = $added ? timesheetClosuresChanged() : '';
 
     logAudit("Settings", "Create", "$session_name generated $added US federal holiday closure day(s) for $holiday_year");
 
     flashAlert($added
-        ? "Added $added US federal holiday" . ($added === 1 ? '' : 's') . " for $holiday_year" . ($restamped ? " - targets worked out again on " . $sla_open_tickets_text($restamped) : '')
+        ? "Added $added US federal holiday" . ($added === 1 ? '' : 's') . " for $holiday_year" . ($restamped ? " - targets worked out again on " . $sla_open_tickets_text($restamped) : '') . escapeHtml($timesheets_note)
         : "Every US federal holiday for $holiday_year is on the list already");
 
     redirect();

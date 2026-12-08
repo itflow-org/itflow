@@ -872,6 +872,30 @@ CREATE TABLE `certificates` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `charge_codes`
+--
+
+DROP TABLE IF EXISTS `charge_codes`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `charge_codes` (
+  `charge_code_id` int(11) NOT NULL AUTO_INCREMENT,
+  `charge_code_name` varchar(100) NOT NULL,
+  `charge_code_kind` varchar(10) NOT NULL DEFAULT 'work',
+  `charge_code_paid` tinyint(1) NOT NULL DEFAULT 1,
+  `charge_code_color` varchar(7) DEFAULT NULL,
+  `charge_code_roles` varchar(255) DEFAULT NULL,
+  `charge_code_note_required` tinyint(1) NOT NULL DEFAULT 0,
+  `charge_code_daily_max` int(11) DEFAULT NULL,
+  `charge_code_closure_fill` tinyint(1) NOT NULL DEFAULT 0,
+  `charge_code_order` int(11) NOT NULL DEFAULT 0,
+  `charge_code_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `charge_code_archived_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`charge_code_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `client_notes`
 --
 
@@ -2344,6 +2368,76 @@ CREATE TABLE `kb_search_misses` (
   PRIMARY KEY (`kb_search_miss_id`),
   UNIQUE KEY `kb_search_miss_query` (`kb_search_miss_query`,`kb_search_miss_source`,`kb_search_miss_client_id`),
   KEY `kb_search_miss_last_at` (`kb_search_miss_last_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `leave_banks`
+--
+
+DROP TABLE IF EXISTS `leave_banks`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `leave_banks` (
+  `leave_bank_id` int(11) NOT NULL AUTO_INCREMENT,
+  `leave_bank_name` varchar(100) NOT NULL,
+  `leave_bank_charge_codes` varchar(255) DEFAULT NULL,
+  `leave_bank_method` varchar(10) NOT NULL DEFAULT 'none',
+  `leave_bank_rate` int(11) NOT NULL DEFAULT 0,
+  `leave_bank_per_worked` int(11) NOT NULL DEFAULT 0,
+  `leave_bank_max` int(11) DEFAULT NULL,
+  `leave_bank_carryover_max` int(11) DEFAULT NULL,
+  `leave_bank_year_start` varchar(10) NOT NULL DEFAULT 'jan1',
+  `leave_bank_waiting_days` int(11) NOT NULL DEFAULT 0,
+  `leave_bank_allow_negative` tinyint(1) NOT NULL DEFAULT 0,
+  `leave_bank_order` int(11) NOT NULL DEFAULT 0,
+  `leave_bank_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `leave_bank_archived_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`leave_bank_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `leave_ledger`
+--
+
+DROP TABLE IF EXISTS `leave_ledger`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `leave_ledger` (
+  `leave_ledger_id` int(11) NOT NULL AUTO_INCREMENT,
+  `leave_ledger_user_id` int(11) NOT NULL,
+  `leave_ledger_bank_id` int(11) NOT NULL,
+  `leave_ledger_date` date NOT NULL,
+  `leave_ledger_minutes` int(11) NOT NULL,
+  `leave_ledger_kind` varchar(10) NOT NULL,
+  `leave_ledger_ref` varchar(10) DEFAULT NULL,
+  `leave_ledger_note` varchar(255) DEFAULT NULL,
+  `leave_ledger_created_by` int(11) NOT NULL DEFAULT 0,
+  `leave_ledger_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`leave_ledger_id`),
+  UNIQUE KEY `leave_ledger_auto` (`leave_ledger_user_id`,`leave_ledger_bank_id`,`leave_ledger_kind`,`leave_ledger_ref`),
+  KEY `leave_ledger_bank_id` (`leave_ledger_bank_id`),
+  KEY `leave_ledger_user_id` (`leave_ledger_user_id`,`leave_ledger_bank_id`,`leave_ledger_date`),
+  CONSTRAINT `leave_ledger_bank` FOREIGN KEY (`leave_ledger_bank_id`) REFERENCES `leave_banks` (`leave_bank_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `leave_rates`
+--
+
+DROP TABLE IF EXISTS `leave_rates`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `leave_rates` (
+  `leave_rate_user_id` int(11) NOT NULL,
+  `leave_rate_bank_id` int(11) NOT NULL,
+  `leave_rate_minutes` int(11) DEFAULT NULL,
+  `leave_rate_excluded` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`leave_rate_user_id`,`leave_rate_bank_id`),
+  KEY `leave_rate_bank_id` (`leave_rate_bank_id`),
+  CONSTRAINT `leave_rate_bank` FOREIGN KEY (`leave_rate_bank_id`) REFERENCES `leave_banks` (`leave_bank_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -4324,6 +4418,7 @@ CREATE TABLE `settings` (
   `config_module_enable_trips` tinyint(1) NOT NULL DEFAULT 1,
   `config_module_enable_calendar` tinyint(1) NOT NULL DEFAULT 1,
   `config_module_enable_kb` tinyint(1) NOT NULL DEFAULT 1,
+  `config_module_enable_timesheets` tinyint(1) NOT NULL DEFAULT 0,
   `config_kb_public_enable` tinyint(1) NOT NULL DEFAULT 0,
   `config_theme` varchar(200) DEFAULT 'blue',
   `config_telemetry` tinyint(1) DEFAULT 0,
@@ -4369,6 +4464,24 @@ CREATE TABLE `settings` (
   `config_vault_new_key` varchar(255) NOT NULL DEFAULT '',
   `config_vault_old_key` varchar(255) NOT NULL DEFAULT '',
   `config_vault_key_check` varchar(64) NOT NULL DEFAULT '',
+  `config_timesheet_period` varchar(20) NOT NULL DEFAULT 'semi_monthly',
+  `config_timesheet_period_anchor` date DEFAULT NULL,
+  `config_timesheet_week_start` tinyint(1) NOT NULL DEFAULT 1,
+  `config_timesheet_approval` tinyint(1) NOT NULL DEFAULT 1,
+  `config_timesheet_future` varchar(10) NOT NULL DEFAULT 'all',
+  `config_timesheet_lock_days` int(11) NOT NULL DEFAULT 0,
+  `config_timesheet_remind_due` tinyint(1) NOT NULL DEFAULT 0,
+  `config_timesheet_remind_late_days` int(11) NOT NULL DEFAULT 0,
+  `config_timesheet_hours_format` varchar(10) NOT NULL DEFAULT 'decimal',
+  `config_timesheet_rounding` int(11) NOT NULL DEFAULT 0,
+  `config_timesheet_ticket_time` tinyint(1) NOT NULL DEFAULT 1,
+  `config_timesheet_billable` varchar(10) NOT NULL DEFAULT 'all',
+  `config_timesheet_schedule` varchar(100) DEFAULT NULL,
+  `config_timesheet_overtime_day` int(11) NOT NULL DEFAULT 0,
+  `config_timesheet_overtime_week` int(11) NOT NULL DEFAULT 0,
+  `config_timesheet_auto_lost` tinyint(1) NOT NULL DEFAULT 0,
+  `config_timesheet_auto_lost_paid` tinyint(1) NOT NULL DEFAULT 0,
+  `config_timesheet_unallocated_code_id` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`company_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -5131,7 +5244,8 @@ CREATE TABLE `ticket_replies` (
   `ticket_reply_ticket_id` int(11) NOT NULL,
   PRIMARY KEY (`ticket_reply_id`),
   KEY `ticket_reply_ticket_id` (`ticket_reply_ticket_id`,`ticket_reply_archived_at`),
-  KEY `ticket_reply_by` (`ticket_reply_by`,`ticket_reply_created_at`)
+  KEY `ticket_reply_by` (`ticket_reply_by`,`ticket_reply_created_at`),
+  KEY `ticket_reply_work_start` (`ticket_reply_work_start`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -5386,6 +5500,170 @@ CREATE TABLE `tickets` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `timesheet_attestations`
+--
+
+DROP TABLE IF EXISTS `timesheet_attestations`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `timesheet_attestations` (
+  `attestation_id` int(11) NOT NULL AUTO_INCREMENT,
+  `attestation_timesheet_id` int(11) NOT NULL,
+  `attestation_user_id` int(11) NOT NULL,
+  `attestation_period_start` date NOT NULL,
+  `attestation_period_end` date NOT NULL,
+  `attestation_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `attestation_signature_name` varchar(200) NOT NULL,
+  `attestation_ip` varchar(64) NOT NULL DEFAULT '',
+  `attestation_user_agent` varchar(255) NOT NULL DEFAULT '',
+  `attestation_text_version` varchar(20) NOT NULL,
+  `attestation_statement` text NOT NULL,
+  `attestation_breaks_ok` tinyint(1) NOT NULL DEFAULT 0,
+  `attestation_exceptions` text DEFAULT NULL,
+  `attestation_snapshot` mediumtext NOT NULL,
+  `attestation_superseded_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`attestation_id`),
+  KEY `attestation_timesheet_id` (`attestation_timesheet_id`),
+  KEY `attestation_user_id` (`attestation_user_id`,`attestation_period_start`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `timesheet_days`
+--
+
+DROP TABLE IF EXISTS `timesheet_days`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `timesheet_days` (
+  `timesheet_day_user_id` int(11) NOT NULL,
+  `timesheet_day_date` date NOT NULL,
+  `timesheet_day_meal1` varchar(20) DEFAULT NULL,
+  `timesheet_day_meal2` varchar(20) DEFAULT NULL,
+  `timesheet_day_rest_missed` tinyint(1) NOT NULL DEFAULT 0,
+  `timesheet_day_updated_by` int(11) NOT NULL DEFAULT 0,
+  `timesheet_day_updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`timesheet_day_user_id`,`timesheet_day_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `timesheet_entries`
+--
+
+DROP TABLE IF EXISTS `timesheet_entries`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `timesheet_entries` (
+  `timesheet_entry_id` int(11) NOT NULL AUTO_INCREMENT,
+  `timesheet_entry_user_id` int(11) NOT NULL,
+  `timesheet_entry_date` date NOT NULL,
+  `timesheet_entry_charge_code_id` int(11) NOT NULL DEFAULT 0,
+  `timesheet_entry_source` varchar(20) NOT NULL DEFAULT 'manual',
+  `timesheet_entry_minutes` int(11) NOT NULL DEFAULT 0,
+  `timesheet_entry_note` varchar(255) DEFAULT NULL,
+  `timesheet_entry_updated_by` int(11) NOT NULL DEFAULT 0,
+  `timesheet_entry_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `timesheet_entry_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
+  PRIMARY KEY (`timesheet_entry_id`),
+  UNIQUE KEY `timesheet_entry_cell` (`timesheet_entry_user_id`,`timesheet_entry_date`,`timesheet_entry_charge_code_id`,`timesheet_entry_source`),
+  KEY `timesheet_entry_date` (`timesheet_entry_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `timesheet_people`
+--
+
+DROP TABLE IF EXISTS `timesheet_people`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `timesheet_people` (
+  `timesheet_person_user_id` int(11) NOT NULL,
+  `timesheet_person_keeps` tinyint(1) NOT NULL DEFAULT 1,
+  `timesheet_person_schedule` varchar(100) DEFAULT NULL,
+  `timesheet_person_approver_id` int(11) NOT NULL DEFAULT 0,
+  `timesheet_person_employee_id` varchar(50) DEFAULT NULL,
+  `timesheet_person_pay_type` varchar(10) NOT NULL DEFAULT 'hourly',
+  `timesheet_person_hire_date` date DEFAULT NULL,
+  `timesheet_person_california_from` date DEFAULT NULL,
+  `timesheet_person_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
+  PRIMARY KEY (`timesheet_person_user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `timesheet_time_changes`
+--
+
+DROP TABLE IF EXISTS `timesheet_time_changes`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `timesheet_time_changes` (
+  `time_change_id` int(11) NOT NULL AUTO_INCREMENT,
+  `time_change_user_id` int(11) NOT NULL,
+  `time_change_date` date NOT NULL,
+  `time_change_by` int(11) NOT NULL,
+  `time_change_by_name` varchar(200) NOT NULL DEFAULT '',
+  `time_change_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `time_change_before` varchar(500) NOT NULL DEFAULT '',
+  `time_change_after` varchar(500) NOT NULL DEFAULT '',
+  `time_change_reason` varchar(255) DEFAULT NULL,
+  `time_change_acknowledged_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`time_change_id`),
+  KEY `time_change_user_id` (`time_change_user_id`,`time_change_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `timesheet_work_periods`
+--
+
+DROP TABLE IF EXISTS `timesheet_work_periods`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `timesheet_work_periods` (
+  `work_period_id` int(11) NOT NULL AUTO_INCREMENT,
+  `work_period_user_id` int(11) NOT NULL,
+  `work_period_date` date NOT NULL,
+  `work_period_start_at` datetime NOT NULL,
+  `work_period_end_at` datetime NOT NULL,
+  `work_period_gap_before` varchar(10) DEFAULT NULL,
+  `work_period_updated_by` int(11) NOT NULL DEFAULT 0,
+  `work_period_updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`work_period_id`),
+  KEY `work_period_user_id` (`work_period_user_id`,`work_period_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `timesheets`
+--
+
+DROP TABLE IF EXISTS `timesheets`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `timesheets` (
+  `timesheet_id` int(11) NOT NULL AUTO_INCREMENT,
+  `timesheet_user_id` int(11) NOT NULL,
+  `timesheet_period_start` date NOT NULL,
+  `timesheet_period_end` date NOT NULL,
+  `timesheet_status` varchar(10) NOT NULL DEFAULT 'open',
+  `timesheet_submitted_at` datetime DEFAULT NULL,
+  `timesheet_decided_by` int(11) NOT NULL DEFAULT 0,
+  `timesheet_decided_at` datetime DEFAULT NULL,
+  `timesheet_decision_note` varchar(255) DEFAULT NULL,
+  `timesheet_reminded_due_at` datetime DEFAULT NULL,
+  `timesheet_reminded_late_at` datetime DEFAULT NULL,
+  `timesheet_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `timesheet_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
+  PRIMARY KEY (`timesheet_id`),
+  UNIQUE KEY `timesheet_user_id` (`timesheet_user_id`,`timesheet_period_start`),
+  KEY `timesheet_status` (`timesheet_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `transfers`
 --
 
@@ -5624,6 +5902,7 @@ CREATE TABLE `user_settings` (
   `user_config_notify_helper_replies` tinyint(1) NOT NULL DEFAULT 1,
   `user_config_board_by_hand` tinyint(1) NOT NULL DEFAULT 0,
   `user_config_weekly_summary` tinyint(1) NOT NULL DEFAULT 0,
+  `user_config_timesheet_reminders` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;

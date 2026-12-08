@@ -96,6 +96,7 @@ function seedDefaultData($mysqli)
     mysqli_query($mysqli, "INSERT INTO modules SET module_name = 'module_ai', module_description = 'Using AI - rewording, summaries and drafts'");
     mysqli_query($mysqli, "INSERT INTO modules SET module_name = 'module_procurement', module_description = 'Access to purchasing - items to order, purchase orders and receiving'");
     mysqli_query($mysqli, "INSERT INTO modules SET module_name = 'module_vendor', module_description = 'Our own vendors - suppliers, distributors, the colo - with their numbers, accounts and contacts'"); // 9
+    mysqli_query($mysqli, "INSERT INTO modules SET module_name = 'module_timesheets', module_description = 'Access to everyone''s timesheets and the payroll report - everyone keeps their own'"); // 10
 
     // Add default roles
     mysqli_query($mysqli, "INSERT INTO user_roles SET role_id = 1, role_name = 'Accountant', role_description = 'Built-in - Limited access to financial-focused modules'");
@@ -116,6 +117,13 @@ function seedDefaultData($mysqli)
     mysqli_query($mysqli, "INSERT INTO user_role_permissions SET user_role_id = 2, module_id = 9, user_role_permission_level = 1"); // Read vendors (ours)
 
     mysqli_query($mysqli, "INSERT INTO user_roles SET role_id = 3, role_name = 'Administrator', role_description = 'Built-in - Full administrative access to all modules (including user management)', role_is_admin = 1");
+
+    // Timesheets (switched off until wanted) - charge codes to start with, and PTO and Sick leave banks earning nothing until they are set up
+    mysqli_query($mysqli, "INSERT INTO charge_codes (charge_code_name, charge_code_kind, charge_code_paid, charge_code_color, charge_code_closure_fill, charge_code_order) VALUES
+        ('Admin', 'work', 1, '#0d6efd', 0, 1), ('Training', 'work', 1, '#6610f2', 0, 2), ('Travel', 'work', 1, '#20c997', 0, 3), ('Lost time', 'lost', 1, '#dc3545', 0, 4),
+        ('PTO', 'leave', 1, '#fd7e14', 0, 5), ('Holiday', 'leave', 1, '#198754', 1, 6), ('Sick leave', 'leave', 1, '#d63384', 0, 7), ('Unpaid leave', 'leave', 0, '#6c757d', 0, 8),
+        ('Lunch', 'break', 0, '#adb5bd', 0, 9)");
+    mysqli_query($mysqli, "INSERT INTO leave_banks (leave_bank_name, leave_bank_charge_codes, leave_bank_order) VALUES ('PTO', '5', 1), ('Sick', '7', 2)");
 
     // Custom Links
     mysqli_query($mysqli,"INSERT INTO custom_links SET custom_link_name = 'Docs', custom_link_uri = 'https://docs.itflow.org', custom_link_new_tab = 1, custom_link_icon = 'question-circle'");

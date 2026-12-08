@@ -85,6 +85,12 @@ function agentNavGroups() {
             moduleOn('calendar') ? ['file' => 'calendar.php', 'icon' => 'fa-calendar-alt', 'label' => 'Calendar'] : null,
             dispatchCan() ? ['file' => 'dispatch.php', 'icon' => 'fa-people-arrows', 'label' => 'Dispatch', 'main' => true] : null,
         ]))],
+        // Timesheets - your own, and everyone's for Timesheets Read and people's own approvers, with those waiting for you
+        'timesheets' => ['pages' => moduleOn('timesheets') ? array_values(array_filter([
+            timesheetPerson($GLOBALS['session_user_id'] ?? 0)['keeps'] ? ['file' => 'timesheet.php', 'icon' => 'fa-business-time', 'label' => 'My Timesheet'] : null,
+            timesheetLevel() >= 1 || timesheetMyReports() ? ['file' => 'timesheets.php', 'icon' => 'fa-users', 'label' => 'Team', 'main' => true, 'tone' => 'text-bg-warning',
+                'title' => 'Waiting for your approval', 'count' => function () { return timesheetWaitingCount(); }] : null,
+        ])) : []],
         'domains' => ['pages' => array_values(array_filter([
             $docs ? ['file' => 'domains.php', 'icon' => 'fa-globe', 'label' => 'Domains'] : null,
             $docs ? ['file' => 'certificates.php', 'icon' => 'fa-lock', 'label' => 'Certificates', 'count' => intval($num_certificates ?? 0),

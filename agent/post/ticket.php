@@ -527,6 +527,11 @@ if (isset($_GET['delete_ticket'])) {
         flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed - closed tickets are kept, not deleted.", 'error');
         redirect();
     }
+    // Not while its time is on a timesheet waiting for approval (functions/timesheets.php)
+    if (($timesheet_held = timesheetDeleteBlocked($ticket_id)) !== '') {
+        flashAlert(escapeHtml($timesheet_held), 'error');
+        redirect();
+    }
 
     ticketDeleteForGood($ticket_id);
 
@@ -544,10 +549,15 @@ if (isset($_POST['bulk_delete_tickets'])) {
 
     validateCSRFToken();
 
-    $count = $kept = 0;
+    $count = $kept = $held = 0;
     foreach (ticketsForBulk(3) as $ticket_id => $row) {
         if (!empty($row['ticket_closed_at'])) {
             $kept++;
+            continue;
+        }
+        // Its time is on a timesheet waiting for approval (functions/timesheets.php)
+        if (timesheetDeleteBlocked($ticket_id) !== '') {
+            $held++;
             continue;
         }
         ticketDeleteForGood($ticket_id);
@@ -558,7 +568,8 @@ if (isset($_POST['bulk_delete_tickets'])) {
 
     logAudit("Ticket", "Bulk Delete", "$session_name deleted $count ticket(s)");
 
-    flashAlert("Deleted <strong>$count</strong> ticket" . ($count === 1 ? '' : 's') . ($kept ? ", kept <strong>$kept</strong> closed - closed tickets are not deleted" : ''), 'error');
+    flashAlert("Deleted <strong>$count</strong> ticket" . ($count === 1 ? '' : 's') . ($kept ? ", kept <strong>$kept</strong> closed - closed tickets are not deleted" : '')
+        . ($held ? ", kept <strong>$held</strong> with time on a timesheet waiting for approval" : ''), 'error');
 
     redirect();
 
@@ -1410,6 +1421,13 @@ if (isset($_POST['edit_ticket_reply'])) {
         }
     }
 
+    // Its time stays as it was once its day is on a timesheet that is handed in (functions/timesheets.php)
+    $timesheet_lock = timesheetReplyTimeLock($ticket_reply_id, $ticket_reply_time_worked, isset($work) ? ($work[0] ?? null) : null);
+    if ($timesheet_lock !== '') {
+        flashAlert(escapeHtml($timesheet_lock), 'error');
+        redirect();
+    }
+
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply = '$ticket_reply', ticket_reply_type = '$ticket_reply_type', ticket_reply_time_worked = '$ticket_reply_time_worked' $work_sql WHERE ticket_reply_id = $ticket_reply_id");
     // Pictures pasted in kept as the ticket's files, and any taken out deleted (functions/ticket_pictures.php)
     if (ticketPicturesSaveReply($ticket_reply_id, ['adopt' => 'client', 'prune' => true])) {
@@ -1511,6 +1529,13 @@ if (isset($_GET['archive_ticket_reply'])) {
 
     [$reply, $row] = ticketReplyForRequest($_GET['archive_ticket_reply'], 2);
     $ticket_reply_id = intval($reply['ticket_reply_id']);
+
+    // Not while its time is on a timesheet that is handed in (functions/timesheets.php)
+    $timesheet_lock = timesheetReplyTimeLock($ticket_reply_id, '00:00:00');
+    if ($timesheet_lock !== '') {
+        flashAlert(escapeHtml($timesheet_lock), 'error');
+        redirect();
+    }
 
     $undo = undoArchivedBefore('ticket_replies', 'ticket_reply_id', [$ticket_reply_id]); // for Undo on the message
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_archived_at = NOW() WHERE ticket_reply_id = $ticket_reply_id");

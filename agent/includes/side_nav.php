@@ -254,8 +254,24 @@
                 // Your own links (Admin > Lists > Custom Links) go under Tools too - with its heading even when Reports isn't shown
                 $custom_links = customLinksFor(1);
                 $archived_can = archivedCan();
-                if (lookupUserPermission("module_reporting") >= 1 || $archived_can || $custom_links) { ?>
+                $nav_timesheets = agentNavGroupEntry('timesheets', false);
+                if (lookupUserPermission("module_reporting") >= 1 || $archived_can || $custom_links || $nav_timesheets) { ?>
                     <li class="nav-header mt-3">TOOLS</li>
+                <?php } ?>
+                <?php if ($nav_timesheets) {
+                    // Timesheets, with Team as its tab (agentNavGroups()) - the badge is what waits for this agent's approval
+                    $nav_timesheets_waiting = timesheetLevel() >= 1 || timesheetMyReports() ? timesheetWaitingCount() : 0; ?>
+                    <li class="nav-item">
+                        <a href="/agent/<?= $nav_timesheets['file'] ?>" class="nav-link <?= agentNavGroupActive('timesheets', false) ? 'active' : '' ?>">
+                            <i class="nav-icon fas fa-business-time"></i>
+                            <p>
+                                Timesheets
+                                <?php if ($nav_timesheets_waiting) { ?>
+                                    <span class="right badge rounded-pill text-bg-warning" title="Waiting for your approval"><?= intval($nav_timesheets_waiting) ?></span>
+                                <?php } ?>
+                            </p>
+                        </a>
+                    </li>
                 <?php } ?>
                 <?php if (lookupUserPermission("module_reporting") >= 1) { ?>
                     <li class="nav-item">

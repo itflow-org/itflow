@@ -350,6 +350,12 @@ if (isset($_GET['delete_client'])) {
         redirect();
     }
 
+    // Not while their tickets' time is on a timesheet waiting for approval (functions/timesheets.php)
+    if (($timesheet_held = timesheetDeleteBlocked(0, $client_id)) !== '') {
+        flashAlert(escapeHtml($timesheet_held), 'error');
+        redirect();
+    }
+
     // Everything that was only theirs goes with them (functions/client.php)
     clientDeleteForGood($client_id);
 

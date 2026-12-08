@@ -194,6 +194,18 @@ function cronJobRegistry(): array
             'interval_minutes' => 1,
         ],
         [
+            'name' => 'timesheets',
+            'label' => 'Timesheets',
+            'icon' => 'fa-business-time',
+            'script' => 'timesheets.php',
+            'description' => 'Fills closure days into the pay period that just ended, sends the timesheet reminders set in Admin > Settings > Timesheets, adds the leave earned when timesheets aren\'t approved, and at the start of each leave year takes off what is over the carry-over limit and adds the yearly grant.',
+            'schedule' => 'Interval',
+            'interval_minutes' => 60,
+            'not_in_use' => function () {
+                return intval(cronJobSettings()['config_module_enable_timesheets'] ?? 0) === 1 ? '' : 'Timesheets are turned off in Settings > Modules';
+            },
+        ],
+        [
             'name' => 'ai_triage',
             'label' => 'AI Triage',
             'icon' => 'fa-robot',

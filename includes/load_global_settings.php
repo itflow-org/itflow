@@ -148,6 +148,10 @@ if (version_compare((string) ($row['config_current_database_version'] ?? '0'), '
 if (version_compare((string) ($row['config_current_database_version'] ?? '0'), '3.9.6', '>=')) {
     $config_kb_public_enable = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_kb_public_enable FROM settings WHERE company_id = 1"))[0] ?? 0);
 }
+// Timesheets - from database 4.5.9 (their rules are read by timesheetSettings())
+if (version_compare((string) ($row['config_current_database_version'] ?? '0'), '4.5.9', '>=')) {
+    $config_module_enable_timesheets = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_module_enable_timesheets FROM settings WHERE company_id = 1"))[0] ?? 0);
+}
 $config_client_portal_require_mfa = intval($row['config_client_portal_require_mfa']);
 // A start page whose module is switched off (Admin > Settings > Modules) opens the dashboard instead
 if (function_exists('modulePathOff') && modulePathOff('agent/' . strtok((string) $config_start_page, '?'))) {

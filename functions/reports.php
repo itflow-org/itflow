@@ -90,6 +90,10 @@ function reportCatalog() {
                     'title' => 'Mileage', 'icon' => 'fa-route', 'module' => 'module_financial', 'feature' => ['accounting', 'trips'],
                     'description' => 'Distance driven by agent and client, with what it comes to at your mileage rate.',
                 ],
+                'payroll' => [
+                    'title' => 'Payroll', 'icon' => 'fa-business-time', 'module' => 'module_timesheets', 'feature' => ['timesheets'],
+                    'description' => 'Each person\'s hours from their timesheets - by charge code, regular and overtime, paid and unpaid, leave balances - and what they paid for themselves.',
+                ],
             ],
         ],
         'billing' => [
@@ -233,7 +237,7 @@ function reportPermission($module) {
 
 /** Is that part of ITFlow turned on - accounting, ticketing or itdoc? */
 function reportFeatureOn($feature) {
-    return in_array($feature, ['accounting', 'ticketing', 'itdoc', 'trips', 'bookkeeping', 'calendar', 'dispatch', 'purchasing'], true) && moduleOn($feature);
+    return in_array($feature, ['accounting', 'ticketing', 'itdoc', 'trips', 'bookkeeping', 'calendar', 'dispatch', 'purchasing', 'timesheets'], true) && moduleOn($feature);
 }
 
 /** May this user open this report? One that only holds tabs (Template Usage), if they may open any of them. */
