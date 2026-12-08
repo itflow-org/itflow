@@ -205,7 +205,7 @@ $terms = [
                                             <span class="text-body-secondary">Ticket <?= escapeHtml($use['ticket_prefix'] . $use['ticket_number']) ?></span>
                                         <?php } ?>
                                     </span>
-                                    <span class="text-nowrap fw-semibold"><?= escapeHtml(contractHoursText($use['hours'])) ?></span>
+                                    <span class="text-nowrap fw-semibold"><?= $use['hours'] > 0 ? escapeHtml(contractHoursText($use['hours'])) : '<span class="text-body-secondary fw-normal">No time</span>' ?></span>
                                 </li>
                             <?php } ?>
                         </ul>

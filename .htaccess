@@ -9,3 +9,15 @@ RedirectMatch 401 ^/(\.git|\.github|config\.php)
   Header always set Referrer-Policy "same-origin"
   Header always set Content-Security-Policy "frame-ancestors 'self'"
 </IfModule>
+
+# Browser caching for ITFlow's own scripts, styles, fonts and pictures. A script or style linked with ?v= and the
+# file's change time (staticFileUrl()) gets a new address whenever it changes, so it is kept for a year; one without
+# it is left as it is. Fonts and pictures are kept for a week. Uploads are left alone.
+<IfModule mod_headers.c>
+  <If "%{REQUEST_URI} !~ m#/uploads/# && %{REQUEST_URI} =~ m#\.(js|css)$# && %{QUERY_STRING} =~ m#^v=[0-9]+$#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+  <ElseIf "%{REQUEST_URI} !~ m#/uploads/# && %{REQUEST_URI} =~ m#\.(woff2?|ttf|eot|svg|png|jpe?g|gif|webp|ico)$#i">
+    Header set Cache-Control "max-age=604800"
+  </ElseIf>
+</IfModule>

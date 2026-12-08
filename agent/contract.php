@@ -561,10 +561,10 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                                 <?= intval($use['ticket_invoice_id']) ? ' &middot; invoiced' : '' ?>
                                             </div>
                                         </div>
-                                        <span class="fw-semibold text-nowrap"><?= escapeHtml(contractHoursText($use['hours'])) ?></span>
+                                        <span class="fw-semibold text-nowrap"><?= $use['hours'] > 0 ? escapeHtml(contractHoursText($use['hours'])) : '<span class="text-body-secondary fw-normal" title="Covered - no time to bill">No time</span>' ?></span>
                                         <?php if ($can_edit && !intval($use['ticket_invoice_id'])) { ?>
                                             <a class="btn btn-sm btn-outline-secondary confirm-link" href="post.php?put_back_contract_hours=<?= intval($use['ticket_id']) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Put the hours back"
-                                                data-confirm-title="Put <?= escapeHtml($reference) ?> back?" data-confirm-text="Its <?= escapeHtml(contractHoursText($use['hours'])) ?> go back on the prepaid hours, and the ticket goes to Unbilled Time to bill as usual. Tonight's draw leaves it alone." data-confirm-button="Put back"><i class="fas fa-fw fa-undo"></i></a>
+                                                data-confirm-title="Put <?= escapeHtml($reference) ?> back?" data-confirm-text="<?= $use['hours'] > 0 ? 'Its ' . escapeHtml(contractHoursText($use['hours'])) . ' go back on the prepaid hours, and the ticket goes' : 'It had no time to bill, and goes' ?> to Unbilled Time to bill as usual. Tonight's draw leaves it alone." data-confirm-button="Put back"><i class="fas fa-fw fa-undo"></i></a>
                                         <?php } ?>
                                     </li>
                                 <?php } ?>

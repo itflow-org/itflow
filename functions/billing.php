@@ -1711,7 +1711,7 @@ function quoteConvert($quote_id, array $opts, &$error = '') {
     };
     $date = $valid_date($opts['date'] ?? '') ?: date('Y-m-d');
     $first_period = !empty($opts['first_period']);
-    if (!$groups['']['items'] && !quoteHasRecurring($groups) && floatval($groups['']['discount'] ?? 0) == 0) {
+    if (empty($groups['']['items']) && !quoteHasRecurring($groups) && floatval($groups['']['discount'] ?? 0) == 0) {
         $error = "$number has nothing on it to invoice.";
         return null;
     }

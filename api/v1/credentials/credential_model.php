@@ -95,12 +95,21 @@ if (isset($_POST['credential_password'])) {
 if (isset($_POST['credential_otp_secret'])) {
     // Stored the way the agent side stores it - spaces and dashes out, an otpauth:// link down to its secret - and encrypted
     $otp_seed = credentialOtpSeed($_POST['credential_otp_secret']);
-    $otp_secret = escapeSql(apiCredentialOtpEncrypt($otp_seed === false ? trim((string) $_POST['credential_otp_secret']) : $otp_seed, $api_key_decrypt_hash, $api_key_decrypt_password));
+    $otp_secret = apiCredentialOtpEncrypt($otp_seed === false ? trim((string) $_POST['credential_otp_secret']) : $otp_seed, $api_key_decrypt_hash, $api_key_decrypt_password);
 } elseif (isset($credential_row) && isset($credential_row['credential_otp_secret'])) {
-    $otp_secret = mysqli_real_escape_string($mysqli, $credential_row['credential_otp_secret']);
+    $otp_secret = $credential_row['credential_otp_secret'];
 } else {
     $otp_secret = '';
 }
+
+// Sent without the decrypt password, or the vault won't open with it - saving would blank them, so nothing is saved
+if ($username === false || $password === false || $otp_secret === false) {
+    $return_arr['success'] = "False";
+    $return_arr['message'] = "The username, password or 2FA key could not be encrypted - send api_key_decrypt_password, the one set for this API key. Nothing was saved.";
+    echo json_encode($return_arr);
+    exit();
+}
+$otp_secret = escapeSql($otp_secret);
 
 if (isset($_POST['credential_note'])) {
     $note = escapeSql($_POST['credential_note']);

@@ -170,10 +170,14 @@ function credentialOtpEncrypt($seed) {
     return $ciphertext === false ? false : CREDENTIAL_OTP_VAULT . $ciphertext;
 }
 
-/** The same with an API key's decrypt password (api/v1/credentials). */
+/** The same with an API key's decrypt password (api/v1/credentials) - false when that doesn't open the vault. */
 function apiCredentialOtpEncrypt($seed, $api_key_decrypt_hash, #[\SensitiveParameter]$api_key_decrypt_password) {
     $seed = (string) $seed;
-    return $seed === '' ? '' : CREDENTIAL_OTP_VAULT . apiEncryptCredentialEntry($seed, $api_key_decrypt_hash, $api_key_decrypt_password);
+    if ($seed === '') {
+        return '';
+    }
+    $ciphertext = apiEncryptCredentialEntry($seed, $api_key_decrypt_hash, $api_key_decrypt_password);
+    return $ciphertext === false ? false : CREDENTIAL_OTP_VAULT . $ciphertext;
 }
 
 /**

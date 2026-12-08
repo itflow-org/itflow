@@ -1,8 +1,9 @@
 <?php
 
 /*
- * ITFlow - client-wide actions: archiving a client (Archive Client and Offboard), and what
- * offboarding one stops (agent/modals/client/client_offboard.php, offboard_client).
+ * ITFlow - client-wide actions: archiving a client (Archive Client and Offboard), what
+ * offboarding one stops (agent/modals/client/client_offboard.php, offboard_client), merging two,
+ * and deleting one for good (clientDeleteForGood()).
  */
 /*
  * ---------- offboarding (agent/modals/client/client_offboard.php, offboard_client) ----------
@@ -232,4 +233,133 @@ function clientMerge($from_id, $into_id) {
         client_archived_at = COALESCE(client_archived_at, NOW()) WHERE client_id = $from");
 
     return $notes;
+}
+
+/*
+ * ---------- deleting a client for good (agent/post/client.php delete_client, api/v1/clients/delete.php) ----------
+ * Everything that was only theirs goes, each kind the way it goes when deleted on its own: tickets with their replies,
+ * tasks, attachments and history (ticketDeleteForGood()), invoices, quotes and recurring invoices with their lines,
+ * payments and history, documents with their versions and pictures, domains with their DNS records, contacts with their
+ * portal sign-ins, and every link between their records. Other clients' tickets come off their projects. The company's
+ * own records that only named them - expenses, purchasing lines, import rules, RMM, phone system domains, managed
+ * instances, AI usage - stay, with no client. Stock isn't put back: what was invoiced went out. The caller checks rights
+ * and reconciled money (reconcileClientLock()) first, and logs it. How many clients were deleted - 1, or 0.
+ */
+function clientDeleteForGood($client_id) {
+    global $mysqli;
+    $client_id = intval($client_id);
+    if (!$client_id) {
+        return 0;
+    }
+    // What this database has - a table or column an older one lacks is left out
+    $have = [];
+    $sql = mysqli_query($mysqli, "SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()");
+    while ($row = mysqli_fetch_row($sql)) {
+        $have[$row[0] . '.' . $row[1]] = true;
+    }
+    $has = function ($table, $column) use ($have) {
+        return isset($have["$table.$column"]);
+    };
+    $ids = function ($query) use ($mysqli) {
+        return array_map('intval', array_column(mysqli_fetch_all(mysqli_query($mysqli, $query)), 0));
+    };
+
+    // Tickets, each as one is deleted - RMM alerts that opened them no longer point at them
+    if ($has('rmm_alerts', 'rmm_alert_ticket_id')) {
+        mysqli_query($mysqli, "UPDATE rmm_alerts SET rmm_alert_ticket_id = 0 WHERE rmm_alert_ticket_id IN (SELECT ticket_id FROM tickets WHERE ticket_client_id = $client_id)");
+    }
+    foreach ($ids("SELECT ticket_id FROM tickets WHERE ticket_client_id = $client_id") as $ticket_id) {
+        ticketDeleteForGood($ticket_id);
+    }
+    // Their projects - another client's tickets (put on one before a client's project took only its own) come off them
+    $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_project_id FROM tickets WHERE ticket_client_id <> $client_id
+        AND ticket_project_id IN (SELECT project_id FROM projects WHERE project_client_id = $client_id)");
+    while ($row = mysqli_fetch_assoc($sql)) {
+        projectRemoveTicket($row);
+    }
+    if (projectPhasesReady()) {
+        mysqli_query($mysqli, "DELETE FROM project_phases WHERE project_phase_project_id IN (SELECT project_id FROM projects WHERE project_client_id = $client_id)");
+    }
+
+    // Invoices, quotes and recurring invoices with their lines, payments and history
+    $invoices = "SELECT invoice_id FROM invoices WHERE invoice_client_id = $client_id";
+    mysqli_query($mysqli, "DELETE FROM invoice_items WHERE item_invoice_id IN ($invoices)");
+    mysqli_query($mysqli, "DELETE FROM payments WHERE payment_invoice_id IN ($invoices)");
+    mysqli_query($mysqli, "DELETE FROM history WHERE history_invoice_id > 0 AND history_invoice_id IN ($invoices)");
+    // Expenses billed on them stay, with the company's records, to bill no more
+    mysqli_query($mysqli, "UPDATE expenses SET expense_invoice_id = NULL, expense_invoice_item_id = NULL WHERE expense_invoice_id IN ($invoices)");
+    foreach ($ids("SELECT quote_id FROM quotes WHERE quote_client_id = $client_id") as $quote_id) {
+        quoteImagesDeleteFor("item_quote_id = $quote_id");
+    }
+    $quotes = "SELECT quote_id FROM quotes WHERE quote_client_id = $client_id";
+    mysqli_query($mysqli, "DELETE FROM quote_items WHERE item_quote_id IN ($quotes)");
+    mysqli_query($mysqli, "DELETE FROM history WHERE history_quote_id > 0 AND history_quote_id IN ($quotes)");
+    $recurring = "SELECT recurring_invoice_id FROM recurring_invoices WHERE recurring_invoice_client_id = $client_id";
+    mysqli_query($mysqli, "DELETE FROM recurring_invoice_items WHERE item_recurring_invoice_id IN ($recurring)");
+    mysqli_query($mysqli, "DELETE FROM history WHERE history_recurring_invoice_id > 0 AND history_recurring_invoice_id IN ($recurring)");
+    mysqli_query($mysqli, "DELETE FROM recurring_payments WHERE recurring_payment_recurring_invoice_id IN ($recurring)");
+    mysqli_query($mysqli, "UPDATE recurring_expenses SET recurring_expense_recurring_invoice_id = NULL WHERE recurring_expense_recurring_invoice_id IN ($recurring)");
+
+    // Every link between their records - most go with the records, but not on a database made before the links were tied to them
+    foreach (LINK_RELATIONS as $pair => $relation) {
+        foreach (array_unique(explode('|', $pair)) as $type) {
+            $entity = LINK_ENTITIES[$type];
+            mysqli_query($mysqli, "DELETE FROM {$relation['table']} WHERE {$entity['id']} IN (SELECT {$entity['id']} FROM {$entity['table']} WHERE {$entity['client']} = $client_id)");
+        }
+    }
+    // Documents' earlier versions and the pictures in them, domains' DNS records and the services naming them
+    foreach ($ids("SELECT document_id FROM documents WHERE document_client_id = $client_id") as $document_id) {
+        removeDirectory(dirname(__DIR__) . "/uploads/documents/$document_id");
+    }
+    mysqli_query($mysqli, "DELETE FROM document_versions WHERE document_version_document_id IN (SELECT document_id FROM documents WHERE document_client_id = $client_id)");
+    $domains = "SELECT domain_id FROM domains WHERE domain_client_id = $client_id";
+    mysqli_query($mysqli, "DELETE FROM records WHERE record_domain_id IN ($domains)");
+    mysqli_query($mysqli, "DELETE FROM service_domains WHERE domain_id IN ($domains)");
+    // Their assets come out of racks, and the RMM's devices and alerts no longer point at them
+    $assets = "SELECT asset_id FROM assets WHERE asset_client_id = $client_id";
+    mysqli_query($mysqli, "DELETE FROM rack_units WHERE unit_asset_id IN ($assets)");
+    if ($has('rmm_devices', 'rmm_device_asset_id')) {
+        mysqli_query($mysqli, "UPDATE rmm_devices SET rmm_device_asset_id = 0 WHERE rmm_device_asset_id IN ($assets)");
+    }
+    if ($has('rmm_alerts', 'rmm_alert_asset_id')) {
+        mysqli_query($mysqli, "UPDATE rmm_alerts SET rmm_alert_asset_id = 0 WHERE rmm_alert_asset_id IN ($assets)");
+    }
+    // Their contacts' portal sign-ins, as a contact deleted on its own loses its own
+    foreach ($ids("SELECT contact_user_id FROM contacts WHERE contact_client_id = $client_id AND contact_user_id > 0") as $user_id) {
+        mysqli_query($mysqli, "DELETE FROM users WHERE user_id = $user_id AND user_type = 2");
+        if (passkeysReady()) {
+            passkeysForget($user_id);
+        }
+    }
+    mysqli_query($mysqli, "DELETE calendar_event_attendees FROM calendar_event_attendees JOIN calendar_events ON event_id = attendee_event_id WHERE event_client_id = $client_id");
+
+    // The records themselves - the company's own that only named them stay, with no client; logs and notifications last
+    $keep = ['expenses', 'recurring_expenses', 'order_items', 'po_items', 'expense_import_rules', 'income_import_rules',
+        'rmm_clients', 'rmm_devices', 'rmm_alerts', 'rmm_networks', 'rmm_seen', 'phone_domains', 'managed_instances', 'ai_usage'];
+    $last = ['logs', 'notifications'];
+    foreach (clientMergeTables() as [$table, $column]) {
+        if (!in_array($table, $last, true)) {
+            mysqli_query($mysqli, in_array($table, $keep, true) ? "UPDATE `$table` SET `$column` = 0 WHERE `$column` = $client_id" : "DELETE FROM `$table` WHERE `$column` = $client_id");
+        }
+    }
+    // What hangs off the client alone (most of it goes with it, but not on every database), and mail rules and choices naming it
+    foreach ([['sla_assignments', 'sla_assignment_client_id'], ['kb_search_misses', 'kb_search_miss_client_id'], ['client_onboardings', 'onboarding_client_id'],
+        ['client_tags', 'client_id'], ['kb_article_clients', 'client_id'], ['ticket_template_portal_clients', 'client_id'], ['user_client_permissions', 'client_id'],
+        ['client_saved_payment_methods', 'saved_payment_client_id'], ['client_payment_provider', 'client_id'], ['email_routing_rules', 'routing_rule_client_id']] as [$table, $column]) {
+        if ($has($table, $column)) {
+            mysqli_query($mysqli, "DELETE FROM `$table` WHERE `$column` = $client_id");
+        }
+    }
+    if ($has('email_unprocessed', 'email_unprocessed_action_client_id')) {
+        mysqli_query($mysqli, "UPDATE email_unprocessed SET email_unprocessed_action_client_id = 0, email_unprocessed_action_contact_id = 0, email_unprocessed_action_ticket_id = 0 WHERE email_unprocessed_action_client_id = $client_id");
+    }
+
+    removeDirectory(dirname(__DIR__) . "/uploads/clients/$client_id");
+    mysqli_query($mysqli, "DELETE FROM clients WHERE client_id = $client_id");
+    $deleted = mysqli_affected_rows($mysqli) > 0 ? 1 : 0;
+    mysqli_query($mysqli, "DELETE FROM logs WHERE log_client_id = $client_id");
+    mysqli_query($mysqli, "DELETE FROM notifications WHERE notification_client_id = $client_id");
+    // The company's own-client setting doesn't point at a client that is gone
+    mysqli_query($mysqli, "UPDATE settings SET config_internal_client_id = 0 WHERE config_internal_client_id = $client_id");
+    return $deleted;
 }
