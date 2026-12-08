@@ -22,6 +22,9 @@ function productFormInput() {
     if (array_key_exists('type', $_POST)) {
         $in['track_stock'] = !empty($_POST['track_stock']);
     }
+    if (array_key_exists('never_discounted_set', $_POST)) {
+        $in['never_discounted'] = !empty($_POST['never_discounted']);
+    }
     return $in;
 }
 

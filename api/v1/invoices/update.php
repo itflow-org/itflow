@@ -9,7 +9,7 @@
  *
  * Parameters (POST, JSON body):
  *   api_key, invoice_id, client_id (the invoice's client)
- *   date, due (Y-m-d), scope, category_id, discount, note
+ *   date, due (Y-m-d), scope, category_id, discount, discount_percent (a percentage of the lines, 0 for none), note
  */
 
 require_once '../validate_api_key.php';

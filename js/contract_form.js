@@ -5,7 +5,8 @@
 // pick; anywhere else the form comes with the client's contacts already.
 // The end date follows the start and the term - a term's length less a day -
 // until it is changed by hand, and the line under the term says when notice
-// is due. The server checks it all again.
+// is due. Unlimited support hours hide the hours each month. The server
+// checks it all again.
 //
 // Wrapped in an IIFE because a modal can be opened, closed and opened again
 // in one page load, which re-runs this file.
@@ -156,7 +157,7 @@
                     setValue('name', t.name);
                 }
                 ['type', 'auto_renew', 'notice_days', 'rate_standard', 'rate_after_hours', 'net_terms', 'support_hours', 'details',
-                    'sla_low', 'sla_medium', 'sla_high', 'sla_urgent', 'monthly_hours', 'hours_alert'].forEach(function (name) {
+                    'sla_low', 'sla_medium', 'sla_high', 'sla_urgent', 'monthly_hours', 'hours_alert', 'unlimited_hours'].forEach(function (name) {
                     if (name in t) {
                         setValue(name, t[name]);
                     }
@@ -183,4 +184,23 @@
 
         drawNotice();
     });
+
+    // Unlimited support hours take the place of hours each month - on a contract and a template
+    // (admin/modals/contract_template/contract_template_form.php) alike, a template filling it in too
+    if (!window.itflowContractUnlimited) {
+        window.itflowContractUnlimited = true;
+        document.addEventListener('change', function (e) {
+            const unlimited = e.target.closest('[data-contract-unlimited]');
+            const pane = unlimited && unlimited.closest('.tab-pane');
+            if (!pane) {
+                return;
+            }
+            pane.querySelectorAll('[data-contract-hours-fields]').forEach(function (fields) {
+                fields.hidden = unlimited.checked;
+            });
+            pane.querySelectorAll('[data-contract-unlimited-on]').forEach(function (note) {
+                note.hidden = !unlimited.checked;
+            });
+        });
+    }
 })();

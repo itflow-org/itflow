@@ -1,7 +1,8 @@
 <?php
 
-// An invoice's own fields from POST - date, due, scope, category_id, discount and
-// note - as columns to set, each only when sent. $invoice_model_error says what was wrong.
+// An invoice's own fields from POST - date, due, scope, category_id, discount or
+// discount_percent, and note - as columns to set, each only when sent. $invoice_model_error
+// says what was wrong.
 
 $invoice_set = [];
 $invoice_model_error = '';
@@ -38,6 +39,18 @@ if (array_key_exists('discount', $_POST)) {
         $invoice_model_error = 'discount is an amount off the invoice, 0 or more.';
     }
     $invoice_set['invoice_discount_amount'] = round(floatval($discount), 2);
+    if (billingRulesReady()) {
+        $invoice_set['invoice_discount_percent'] = 'NULL';
+    }
+}
+// Or a percentage of the lines in its place (functions/billing_rules.php) - 0 for none
+if (array_key_exists('discount_percent', $_POST) && billingRulesReady()) {
+    $percent = billingNumberInput(str_replace('%', '', is_scalar($_POST['discount_percent']) ? (string) $_POST['discount_percent'] : ''));
+    if ($percent === null || $percent < 0 || $percent > 100) {
+        $invoice_model_error = 'discount_percent is a percentage of the lines, over 0 and up to 100 - or 0 for none.';
+    }
+    $invoice_set['invoice_discount_percent'] = $percent > 0 ? sprintf('%.3f', $percent) : 'NULL';
+    $invoice_set['invoice_discount_amount'] = 0;
 }
 if (array_key_exists('note', $_POST)) {
     $invoice_set['invoice_note'] = "'" . mysqli_real_escape_string($mysqli, (string) $_POST['note']) . "'";

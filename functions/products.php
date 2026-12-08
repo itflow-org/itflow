@@ -111,7 +111,8 @@ function productVendors() {
  *   code, vendor (one of our vendors), vendor_part, track_stock (products
  *   only), reorder_level and reorder_qty (when to buy more, how many),
  *   asset_type (products only - one of the asset types, '' for none), make,
- *   model, warranty_months, location, description, notes.
+ *   model, warranty_months, location, description, notes, never_discounted
+ *   (left out of a percentage discount - functions/billing_rules.php).
  * A change to an existing product's price or cost goes in its price history,
  * from $source - edit, import or receive.
  * Returns the product id, or 0 with $error.
@@ -204,6 +205,11 @@ function productSave(array $in, $product_id = 0, &$error = '', $source = 'edit')
             $seat = '';
         }
         $set[] = 'product_seat_source = ' . ($seat === '' ? 'NULL' : "'$seat'");
+    }
+
+    // Left out of a percentage discount
+    if (array_key_exists('never_discounted', $in) && billingRulesReady()) {
+        $set[] = 'product_never_discounted = ' . (!empty($in['never_discounted']) ? 1 : 0);
     }
 
     // Stock is tracked for products only

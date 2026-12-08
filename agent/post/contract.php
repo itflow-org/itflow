@@ -415,7 +415,7 @@ if (isset($_POST['draw_contract_hours'])) {
     $timed = $count - $no_time;
     $no_time_text = "$no_time ticket" . ($no_time === 1 ? '' : 's') . " with no time to bill covered";
     flashAlert(($timed ? "<strong>" . escapeHtml(contractHoursWords($result['hours'])) . "</strong> drawn from prepaid hours for $timed ticket" . ($timed === 1 ? '' : 's') . ($no_time ? ", and $no_time_text" : '') : ucfirst($no_time_text) . " by prepaid hours")
-        . " - " . escapeHtml(contractHoursText($result['left'])) . " left" . ($over > 0 ? ". <strong>" . escapeHtml(contractHoursText($over)) . "</strong> went over and is left to bill" : ''), $over > 0 ? 'warning' : 'success');
+        . " - " . ($result['unlimited'] ? 'unlimited hours this month' : escapeHtml(contractHoursText($result['left'])) . " left") . ($over > 0 ? ". <strong>" . escapeHtml(contractHoursText($over)) . "</strong> went over and is left to bill" : ''), $over > 0 ? 'warning' : 'success');
 
     redirect();
 

@@ -16,7 +16,7 @@
  *   contract_contact_id, contract_owner_id, contract_template_id, contract_details, contract_notes,
  *   contract_net_terms, contract_rate_standard, contract_rate_after_hours, contract_support_hours,
  *   contract_sla_low_id, contract_sla_medium_id, contract_sla_high_id, contract_sla_urgent_id,
- *   contract_monthly_hours, contract_hours_alert   optional
+ *   contract_monthly_hours, contract_hours_alert, contract_unlimited_hours (1 for unlimited support hours)   optional
  */
 
 require_once '../validate_api_key.php';

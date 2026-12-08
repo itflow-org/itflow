@@ -10,7 +10,9 @@
  * recurring invoice, the quantity can come from the client instead - their
  * users, devices or a license's seats, counted again for each invoice. On a
  * quote, what the line costs you and how its price comes from that - a
- * markup, a margin or a set price (functions/quote_pricing.php).
+ * markup, a margin or a set price (functions/quote_pricing.php). A line can be
+ * a minimum commit, topping the document up to a minimum
+ * (functions/billing_rules.php).
  */
 
 require_once '../../../includes/modal_header.php';
@@ -50,6 +52,9 @@ $product_name = $line_product ? $line_product['product_name'] : '';
 $product_type = $line_product ? $line_product['product_type'] : '';
 $quantity = billingQuantity($item['item_quantity']);
 $price = number_format(floatval($item['item_price']), 2, '.', '');
+// A minimum commit line - what the other lines come to, and what it tops up now
+$minimum = billingRulesReady() ? ($item['item_minimum'] ?? null) : false;
+$minimum_figure = $minimum ? (billingMinimumFigures($type, billingItems($type, $doc_id))[$item_id] ?? null) : null;
 
 ob_start();
 
@@ -287,6 +292,30 @@ ob_start();
                 </div>
             </div>
         </div>
+        <?php if ($minimum !== false) { ?>
+            <div class="mt-3 pt-3 border-top" data-line-minimum>
+                <input type="hidden" name="minimum_set" value="1">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" name="minimum_on" value="1" id="lineMinimum<?= $item_id ?>"<?= $minimum ? ' checked' : '' ?>>
+                    <label class="form-check-label" for="lineMinimum<?= $item_id ?>">Minimum commit - this line tops the <?= ['invoice' => 'invoice', 'quote' => 'quote', 'recurring' => 'recurring invoice'][$type] ?> up to a minimum</label>
+                </div>
+                <div class="row g-3 mt-0" data-line-minimum-amount<?= $minimum ? '' : ' hidden' ?>>
+                    <div class="col-sm-4">
+                        <label class="form-label">Minimum <strong class="text-danger">*</strong></label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-arrow-up"></i></span>
+                            <input type="text" class="form-control text-end" name="minimum" inputmode="decimal" placeholder="300.00" value="<?= $minimum ? number_format(floatval($minimum), 2, '.', '') : '' ?>">
+                        </div>
+                    </div>
+                    <div class="col-sm-8 small text-body-secondary">
+                        Its price is the minimum less every other line<?= $type === 'quote' ? ' billed as often as it is' : '' ?>, before tax and discount - never below <?= escapeHtml(billingMoney(0, $currency)) ?>, worked out again as the lines change<?= $type === 'recurring' ? ' and on each invoice it makes' : '' ?>. Its quantity is 1, and a percentage discount leaves it out.
+                        <?php if ($minimum_figure) { ?>
+                            <div class="fw-semibold text-body mt-1">The other lines come to <?= escapeHtml(billingMoney($minimum_figure['others'], $currency)) ?> - <?= $minimum_figure['top_up'] > 0 ? 'it tops them up by ' . escapeHtml(billingMoney($minimum_figure['top_up'], $currency)) : 'the minimum is met' ?>.</div>
+                        <?php } ?>
+                    </div>
+                </div>
+            </div>
+        <?php } ?>
         <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
             <span class="text-body-secondary">The line comes to</span>
             <span class="fs-5 fw-semibold itflow-money" data-line-preview><?= escapeHtml(billingMoney($item['item_total'], $currency)) ?></span>
@@ -313,6 +342,22 @@ ob_start();
     }
     if (typeof itflowBillingPricingForm === 'function') {
         itflowBillingPricingForm(form, { currency: <?= json_encode($currency) ?>, locale: <?= json_encode(str_replace('_', '-', (string) $session_company_locale)) ?> });
+    }
+    // A minimum commit: its quantity is 1 and its price is worked out, so neither is typed
+    var minimum = form.querySelector('[name="minimum_on"]');
+    if (minimum) {
+        var qty = form.querySelector('[data-line-qty]'), price = form.querySelector('[data-line-price]');
+        var sync = function () {
+            form.querySelector('[data-line-minimum-amount]').hidden = !minimum.checked;
+            form.querySelector('[name="minimum"]').required = minimum.checked;
+            qty.readOnly = price.readOnly = minimum.checked;
+            if (minimum.checked) {
+                qty.value = '1';
+                qty.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        };
+        minimum.addEventListener('change', sync);
+        sync();
     }
 })();
 </script>

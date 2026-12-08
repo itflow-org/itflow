@@ -251,8 +251,8 @@ $csrf = $_SESSION['csrf_token'];
                                     <?php } ?>
                                     <?php if (isset($hours_left[$contract_id])) {
                                         $left = $hours_left[$contract_id]['left'];
-                                        $low = $row['contract_status'] === 'Active' && ($left <= 0 || $left < floatval($row['contract_hours_alert'] ?? 0)); ?>
-                                        · <span class="<?= $low ? 'text-warning-emphasis' : '' ?>" title="Prepaid hours left, of <?= escapeHtml(contractHoursText($hours_left[$contract_id]['bought'])) ?>" data-contract-hours-chip><i class="fas fa-fw fa-hourglass-half"></i><?= escapeHtml(contractHoursText($left)) ?> left</span>
+                                        $low = $row['contract_status'] === 'Active' && !$hours_left[$contract_id]['unlimited'] && ($left <= 0 || $left < floatval($row['contract_hours_alert'] ?? 0)); ?>
+                                        · <span class="<?= $low ? 'text-warning-emphasis' : '' ?>" title="<?= $hours_left[$contract_id]['unlimited'] ? 'Unlimited support hours this month' : 'Prepaid hours left, of ' . escapeHtml(contractHoursText($hours_left[$contract_id]['bought'])) ?>" data-contract-hours-chip><i class="fas fa-fw fa-hourglass-half"></i><?= escapeHtml(contractHoursLeftText($hours_left[$contract_id])) ?><?= $hours_left[$contract_id]['unlimited'] ? ' hours' : ' left' ?></span>
                                     <?php } ?>
                                 </div>
                             </div>
