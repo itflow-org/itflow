@@ -70,7 +70,7 @@ function settingsPages() {
         'security' => ['title' => 'Security', 'icon' => 'fa-shield-alt', 'url' => 'settings_security.php',
             'about' => 'The sign-in page, two-step sign-in for agents and client contacts, passkeys, failed sign-ins and shared links.'],
         'module' => ['title' => 'Modules', 'icon' => 'fa-cube', 'url' => 'settings_module.php',
-            'about' => 'The parts of ITFlow in use - IT documentation, ticketing, invoicing, the calendar, the Knowledge Base and its public help center, and the client portal and signing up to it.'],
+            'about' => 'The parts of ITFlow in use - IT documentation, ticketing, invoicing, the calendar, the Knowledge Base and its public help center, timesheets, and the client portal and signing up to it.'],
         'text' => ['title' => 'Text Messaging', 'icon' => 'fa-sms', 'url' => 'text_messaging.php', 'under' => 'integrations',
             'about' => 'The texting service ITFlow texts through, and what it texts clients by itself.'],
         'logs' => ['title' => 'Log Settings', 'icon' => 'fa-scroll', 'url' => 'settings_logs.php', 'under' => 'logs',
