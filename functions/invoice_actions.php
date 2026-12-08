@@ -8,11 +8,9 @@
  * invoice does, and only to those that button would be offered for: the rest
  * are left alone, and the window and the message after say which and why.
  *
- * The ticked invoices are kept in the session under a short key
- * (invoiceBulkRemember(), agent/ajax.php?invoice_bulk_set) - 500 ids in a
- * window's address are more than a web server takes, and a form of that many
- * fields more than PHP reads. The window is agent/modals/invoice/invoice_bulk.php,
- * saved by invoice_bulk in agent/post/invoice.php.
+ * The window is agent/modals/invoice/invoice_bulk.php, opened with the ticked
+ * invoices posted as every bulk window is (js/bulk_actions.js), and saved by
+ * invoice_bulk in agent/post/invoice.php.
  */
 
 /** The bulk actions - key => [label, icon, what the window says, button class, done]. */
@@ -98,22 +96,6 @@ function invoiceBulkCan($action) {
             return $sales >= 3;
     }
     return false;
-}
-
-/** Keep the ticked invoices for the window - a short key to them in the session. The newest 5 sets are kept. */
-function invoiceBulkRemember(array $invoice_ids) {
-    $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', $invoice_ids)))), 0, INVOICE_BULK_MAX);
-    $key = bin2hex(random_bytes(8));
-    $sets = (array) ($_SESSION['invoice_bulk'] ?? []);
-    $sets[$key] = $ids;
-    $_SESSION['invoice_bulk'] = array_slice($sets, -5, null, true);
-    return $key;
-}
-
-/** The invoices kept under a key - [] when it isn't this session's. */
-function invoiceBulkRecall($key) {
-    $key = (string) $key;
-    return preg_match('/^[a-f0-9]{16}$/', $key) ? array_map('intval', (array) ($_SESSION['invoice_bulk'][$key] ?? [])) : [];
 }
 
 /** The invoices, with what has been paid and what is owed on each in cents, by number. */

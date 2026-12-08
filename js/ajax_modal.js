@@ -79,10 +79,13 @@ document.addEventListener('click', function (e) {
         }
     }
 
+    // A bulk window's ticked rows (js/bulk_actions.js) are posted - too many for its address
+    const ticked = trigger.dataset.modalPost || '';
     fetch(modalUrl, {
-        method: 'GET',
+        method: ticked ? 'POST' : 'GET',
         headers: { 'Accept': 'application/json' },
-        credentials: 'same-origin'
+        credentials: 'same-origin',
+        body: ticked ? new URLSearchParams(ticked) : undefined
     })
         .then(function (res) {
             if (!res.ok) {

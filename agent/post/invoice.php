@@ -850,9 +850,9 @@ if (isset($_POST['invoice_bulk'])) {
         flashAlert("That bulk action isn't one your role can use", 'error');
         redirect();
     }
-    $invoice_ids = invoiceBulkRecall($_POST['set'] ?? '');
+    $invoice_ids = array_slice(array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['invoice_ids'] ?? []))))), 0, INVOICE_BULK_MAX);
     if (!$invoice_ids) {
-        flashAlert('The invoices ticked have been forgotten - tick them again', 'error');
+        flashAlert('Tick the invoices to do it to', 'error');
         redirect();
     }
 

@@ -277,7 +277,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                 <div class="<?= $client_url ? 'col-lg-3' : 'col-lg-2' ?> col-md-6">
                     <div class="d-flex justify-content-end gap-2">
                         <?php if ($can_bulk) { ?>
-                            <div class="dropdown" id="bulkActionButton" data-csrf="<?= escapeHtml($_SESSION['csrf_token']) ?>" hidden>
+                            <div class="dropdown" id="bulkActionButton" hidden>
                                 <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
                                     <i class="fas fa-fw fa-layer-group me-2"></i>Bulk Action (<span id="selectedCount">0</span>)
                                 </button>
@@ -287,7 +287,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                     $bulk_items = function ($danger) {
                                         foreach (invoiceBulkActions() as $bulk_key => [$bulk_label, $bulk_icon]) {
                                             if (in_array($bulk_key, ['cancel', 'delete'], true) === $danger && invoiceBulkCan($bulk_key)) { ?>
-                                                <a class="dropdown-item<?= $danger ? ' text-danger' : '' ?>" href="#" data-invoice-bulk="<?= $bulk_key ?>">
+                                                <a class="dropdown-item ajax-modal<?= $danger ? ' text-danger' : '' ?>" href="#" data-modal-url="modals/invoice/invoice_bulk.php?action=<?= $bulk_key ?>" data-bulk="true">
                                                     <i class="fas fa-fw <?= $bulk_icon ?> me-2"></i><?= escapeHtml($bulk_label) ?><span class="text-body-secondary">...</span>
                                                 </a>
                                             <?php }
@@ -483,6 +483,5 @@ $stat_money = function ($amount) use ($session_company_currency) {
 </div>
 
 <script src="<?= staticFileUrl('/js/bulk_actions.js') ?>"></script>
-<script src="<?= staticFileUrl('/js/invoice_bulk.js') ?>"></script>
 
 <?php require_once "../includes/footer.php";

@@ -1,5 +1,5 @@
 // bulk_actions.js
-// Shared bulk helper: selection count + simple URL enrichment for bulk actions
+// Shared bulk helper: selection count, and the ticked rows handed to a bulk window
 
 // --- Helpers ---
 function getBulkCheckboxes() {
@@ -75,71 +75,22 @@ document.addEventListener('DOMContentLoaded', function () {
         updateSelectedCount();
     });
 
-    // ------------------------------------------------------
-    // Generic bulk handler
-    //
-    // For ANY element with data-bulk="true":
-    //   - Reads base URL from data-modal-url or href
-    //   - Collects ALL checked .bulk-select checkboxes
-    //   - Appends:
-    //        <cb.name> = cb.value
-    //     e.g. file_ids[]=12, document_ids[]=27, client_ids[]=3, etc.
-    //   - Writes URL back to data-modal-url or href
-    //   - DOES NOT prevent default, so ajax-modal / normal links still work
-    // ------------------------------------------------------
+    // A bulk window - any element with data-bulk="true" (an ajax-modal): the ticked boxes go with it as
+    // each one's name=value (file_ids[]=12, client_ids[]=3...), for js/ajax_modal.js to post - in the
+    // window's address a few hundred passed the 8 KB a web server takes, and the window didn't open.
+    // Captured, so it is set before the window is opened.
     document.addEventListener('click', function (e) {
         const trigger = e.target.closest('[data-bulk="true"]');
         if (!trigger) return;
 
-        const base = trigger.getAttribute('data-modal-url') || trigger.getAttribute('href');
-        if (!base || base === '#') return;
-
-        let url;
-        try {
-            url = new URL(base, window.location.href);
-        } catch (err) {
-            // Invalid URL, bail
-            return;
-        }
-
-        const params = url.searchParams;
-        const checked = getBulkCheckboxes().filter(cb => cb.checked);
-
-        if (!checked.length) {
-            // Nothing selected; do nothing (no ids appended)
-            return;
-        }
-
-        // Collect all unique names (file_ids[], document_ids[], client_ids[], etc.)
-        const namesToClear = new Set();
-        checked.forEach(cb => {
-            if (cb.name) {
-                namesToClear.add(cb.name);
+        const ticked = new URLSearchParams();
+        getBulkCheckboxes().forEach(cb => {
+            if (cb.checked && cb.name) {
+                ticked.append(cb.name, cb.value);
             }
         });
-
-        // Clear any existing values for those names
-        namesToClear.forEach(name => params.delete(name));
-
-        // Append each checked checkbox as name=value
-        checked.forEach(cb => {
-            if (!cb.name) return;
-            params.append(cb.name, cb.value);
-        });
-
-        const finalUrl = url.pathname + '?' + params.toString();
-
-        if (trigger.hasAttribute('data-modal-url')) {
-            trigger.setAttribute('data-modal-url', finalUrl);
-        } else {
-            trigger.setAttribute('href', finalUrl);
-        }
-
-        // IMPORTANT:
-        // We do NOT call preventDefault().
-        // Your existing ajax-modal handler / normal link click will continue normally,
-        // now using the updated URL.
-    }, true); // capture so we run before other click handlers
+        trigger.dataset.modalPost = ticked.toString();
+    }, true);
 });
 
 // An Edit window's Clear switch (functions/bulk_edit.php): while it is on, the box
