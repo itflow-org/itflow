@@ -1,9 +1,9 @@
 /*
  * Quick pickers - a ticket's status, priority, assignee and billable, a
- * project's manager, a recurring ticket's assignee, an asset's status and
- * location, and a contact's location, changed where you see them
+ * project's manager, a recurring ticket's assignee, and an asset's status
+ * and location, changed where you see them
  * (ticket list and page, projects and project page, recurring tickets, the
- * assets and contacts lists and their pages and quick looks) instead of in a modal.
+ * assets list and asset pages and quick looks) instead of in a modal.
  *
  * Click the value and a small menu opens under it (a sheet from the bottom
  * on a phone): statuses and priorities with their colours, agents and
@@ -38,10 +38,10 @@
     var finePointer = window.matchMedia('(pointer: fine)');
     var titles = {
         priority: 'Priority', assignee: 'Assign to', billable: 'Billing', status: 'Status', project_manager: 'Project manager', recurring_assignee: 'Assign to',
-        asset_status: 'Status', asset_location: 'Location', contact_location: 'Location'
+        asset_status: 'Status', asset_location: 'Location'
     };
     // People and places get a wider menu
-    var wideFields = ['assignee', 'project_manager', 'recurring_assignee', 'asset_location', 'contact_location'];
+    var wideFields = ['assignee', 'project_manager', 'recurring_assignee', 'asset_location'];
     var cache = {};
     var open = null;
     var tones = ['primary', 'success', 'info', 'warning', 'secondary'];

@@ -448,7 +448,7 @@ function ticketHelperFeedItems(array $feed, $from, $to) {
         JOIN users helper ON helper.user_id = th.user_id
         LEFT JOIN clients ON client_id = ticket_client_id
         LEFT JOIN contacts ON contact_id = ticket_contact_id AND ticket_contact_id > 0
-        LEFT JOIN locations ON location_id = IF(ticket_location_id > 0, ticket_location_id, contacts.contact_location_id)
+        LEFT JOIN locations ON location_id = IF(ticket_location_id > 0, ticket_location_id, " . contactOnlyLocationSql() . ")
         WHERE $start BETWEEN '$from' AND '$to' AND ticket_archived_at IS NULL AND th.user_id <> ticket_assigned_to
         " . ($everyone ? '' : "AND th.user_id = $user_id") . "
         " . clientScopeSql('ticket_client_id'));

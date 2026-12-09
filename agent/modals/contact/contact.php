@@ -19,11 +19,10 @@ enforceUserPermission('module_client');
 $contact_id = intval($_GET['id'] ?? 0);
 
 $contact_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_archived_at, contact_billing, contact_client_id, contact_department,
-    contact_email, " . contactEmailAltColumn() . ", " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . ", contact_extension, contact_id, contact_important, contact_location_id, contact_mobile, contact_mobile_country_code,
+    contact_email, " . contactEmailAltColumn() . ", " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . ", contact_extension, contact_id, contact_important, contact_mobile, contact_mobile_country_code,
     contact_name, contact_notes, contact_phone, contact_phone_country_code, contact_photo, contact_pin, contact_primary, contact_technical,
-    contact_title, contact_user_id, location_archived_at, location_name, user_auth_method
+    contact_title, contact_user_id, user_auth_method
     FROM contacts
-    LEFT JOIN locations ON location_id = contact_location_id
     LEFT JOIN users ON user_id = contact_user_id
     WHERE contact_id = $contact_id
     LIMIT 1
@@ -214,14 +213,10 @@ ob_start();
             </div>
         <?php } ?>
         <div class="col-sm-6">
-            <div class="itflow-glance-item" title="Location">
+            <div class="itflow-glance-item" title="Works at">
                 <i class="fas fa-fw fa-map-marker-alt"></i>
                 <div class="flex-grow-1 min-w-0">
-                    <?php if ($can_edit && !$contact_archived) { ?>
-                        <?= quickPick('contact_location', $contact_id, (string) intval($contact_row['contact_location_id']), contactLocationHtml($contact_row, 'detail'), 'detail', 0, $client_id) ?>
-                    <?php } else { ?>
-                        <?= contactLocationHtml($contact_row, 'detail') ?>
-                    <?php } ?>
+                    <?= contactLocationsHtml($contact_id, $client_id, contactLocations([$contact_id])[$contact_id], 'detail', $can_edit && !$contact_archived) ?>
                 </div>
             </div>
             <?php if ($contact_pin) { ?>

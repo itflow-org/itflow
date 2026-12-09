@@ -1377,7 +1377,7 @@ function calendarUserFeedItems(array $feed, $from, $to) {
             LEFT JOIN clients ON client_id = ticket_client_id
             LEFT JOIN users ON user_id = ticket_assigned_to
             LEFT JOIN contacts ON contact_id = ticket_contact_id AND ticket_contact_id > 0
-            LEFT JOIN locations ON location_id = IF(ticket_location_id > 0, ticket_location_id, contacts.contact_location_id)
+            LEFT JOIN locations ON location_id = IF(ticket_location_id > 0, ticket_location_id, " . contactOnlyLocationSql() . ")
             WHERE " . ticketScheduleOverlapSql($from, $to) . " AND ticket_archived_at IS NULL
             " . ($everyone ? '' : "AND ticket_assigned_to = $user_id") . "
             " . clientScopeSql('ticket_client_id'));

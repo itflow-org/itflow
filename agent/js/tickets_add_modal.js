@@ -355,7 +355,8 @@
 
                 // Populate dropdown - the name, with title and role on the line under it
                 contacts.forEach(contact => {
-                    contactLocations[contact.contact_id] = contact.contact_location_id;
+                    // Where they work, when it is just the one
+                    contactLocations[contact.contact_id] = contact.location_id;
                     const details = [];
                     if (contact.contact_title) {
                         details.push(contact.contact_title);

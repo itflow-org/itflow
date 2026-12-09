@@ -100,7 +100,7 @@ function importKinds() {
                 'phone' => $f('Phone', ['Office Phone', 'Work Phone', 'Phone Number'], ['example' => '412-555-0100']),
                 'extension' => $f('Ext', ['Extension', 'Office Extension']),
                 'mobile' => $f('Mobile', ['Mobile Phone', 'Cell', 'Cell Phone']),
-                'location' => $f('Location', ['Office Location', 'Office', 'Site'], ['about' => 'One of the client\'s locations, by name']),
+                'location' => $f('Location', ['Office Location', 'Office', 'Site', 'Works At'], ['about' => 'The client\'s locations, by name, separated by commas - added to where they work']),
                 'primary' => $f('Primary', ['Primary Contact'], ['about' => $yes]),
                 'important' => $f('Important', [], ['about' => $yes]),
                 'billing' => $f('Billing', [], ['about' => $yes]),
@@ -646,14 +646,6 @@ function importContactRow(array $row, $client_id, $existing_id, $write) {
     if (($value = $give('extension')) !== null) {
         $set[] = "contact_extension = '" . substr(preg_replace('/\D/', '', $value), 0, 10) . "'";
     }
-    if (($value = $give('location')) !== null) {
-        $location_id = importClientRecordId('location', $value, $client_id);
-        if ($value !== '' && !$location_id) {
-            $notes[] = importLeftNote('Location', $value, "isn't one of the client's locations", $up);
-        } else {
-            $set[] = "contact_location_id = $location_id";
-        }
-    }
     foreach (['important', 'billing', 'technical'] as $key) {
         if (($value = $give($key)) !== null) {
             $set[] = "contact_$key = " . (importYes($value) ? 1 : 0);
@@ -674,6 +666,15 @@ function importContactRow(array $row, $client_id, $existing_id, $write) {
         mysqli_query($mysqli, "UPDATE contacts SET contact_primary = 1, contact_important = 1 WHERE contact_id = $id");
     }
     importTagsSet('contact', $id, $row, 'tags');
+
+    // Where they work - added to where they work already, the client's own locations only (linkAdd())
+    if (($row['location'] ?? '') !== '') {
+        [$location_ids, $missing] = importClientRecordIds('location', $row['location'], $client_id);
+        linkAdd('contact', $id, 'location', $location_ids);
+        if ($missing) {
+            $notes[] = "Location not the client's, left off: " . implode(', ', $missing);
+        }
+    }
     return ['notes' => $notes];
 }
 

@@ -28,13 +28,12 @@ enforceUserPermission('module_client');
 $contact_id = intval($_GET['contact_id'] ?? 0);
 
 $sql = mysqli_query($mysqli, "SELECT client_id, client_name, contact_archived_at, contact_billing, contact_client_id, contact_created_at,
-    contact_department, contact_email, " . contactEmailAltColumn() . ", " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . ", contact_extension, contact_id, contact_important, contact_location_id, contact_mobile,
+    contact_department, contact_email, " . contactEmailAltColumn() . ", " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . ", contact_extension, contact_id, contact_important, contact_mobile,
     contact_mobile_country_code, contact_name, contact_notes, contact_phone, contact_phone_country_code, contact_photo, contact_pin,
     contact_primary, contact_technical, contact_title, contact_updated_at, contact_user_id,
-    contact_ticket_emails, contact_company_ticket_emails, location_archived_at, location_city, location_name, location_state, user_auth_method, user_token
+    contact_ticket_emails, contact_company_ticket_emails, user_auth_method, user_token
     FROM contacts
     LEFT JOIN clients ON client_id = contact_client_id
-    LEFT JOIN locations ON location_id = contact_location_id
     LEFT JOIN users ON user_id = contact_user_id
     WHERE contact_id = $contact_id
     " . clientScopeSql('contact_client_id') . "
@@ -422,13 +421,9 @@ if (!$contact_ticketing) {
             </div>
             <div class="card-body">
                 <dl class="itflow-asset-dl mb-0">
-                    <dt>Location</dt>
+                    <dt>Works at</dt>
                     <dd>
-                        <?php if ($can_edit && !$contact_archived_at) { ?>
-                            <?= quickPick('contact_location', $contact_id, (string) intval($contact_row['contact_location_id']), contactLocationHtml($contact_row, 'detail'), 'detail', 0, $client_id) ?>
-                        <?php } else { ?>
-                            <?= contactLocationHtml($contact_row, 'detail') ?>
-                        <?php } ?>
+                        <?= contactLocationsHtml($contact_id, $client_id, contactLocations([$contact_id])[$contact_id], 'detail', $can_edit && !$contact_archived_at) ?>
                     </dd>
                     <?php if ($contact_pin) { ?>
                         <dt>PIN</dt>

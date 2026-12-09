@@ -909,6 +909,7 @@ function demoDataRemove($mysqli) {
             mysqli_query($mysqli, "DELETE FROM contact_credentials WHERE contact_id = $contact_id");
             mysqli_query($mysqli, "DELETE FROM contact_documents WHERE contact_id = $contact_id");
             mysqli_query($mysqli, "DELETE FROM contact_files WHERE contact_id = $contact_id");
+            mysqli_query($mysqli, "DELETE FROM contact_locations WHERE contact_id = $contact_id");
             mysqli_query($mysqli, "DELETE FROM service_contacts WHERE contact_id = $contact_id");
             mysqli_query($mysqli, "DELETE FROM software_contacts WHERE contact_id = $contact_id");
         }
@@ -1336,12 +1337,12 @@ function demoBuildClient($mysqli, $profile, $index, $context, &$counts) {
             'contact_billing' => $person[4],
             'contact_technical' => $person[5],
             'contact_notes' => $person[6],
-            'contact_location_id' => $primary_location_id,
             'contact_client_id' => $client_id,
             'contact_created_at' => demoMonthDateTime($months, 3 + $person_index, 10, 5),
             'contact_accessed_at' => demoDateTime(($index + $person_index) % 9, 14, 30),
         ]);
         $contact_ids[] = $contact_id;
+        demoLink($mysqli, 'contact_locations', 'contact_id', $contact_id, 'location_id', $primary_location_id);
         demoAttachTags($mysqli, 'contact_tags', 'contact_id', 'tag_id', $contact_id, 3, $person[7]);
         $counts['contacts']++;
     }

@@ -264,7 +264,7 @@ function clientExportDatasets() {
         ]],
         'contacts' => ['section' => 'contacts', 'label' => 'Contacts', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'title' => 'Title', 'department' => 'Department', 'email' => 'Email', 'phone' => 'Phone', 'mobile' => 'Mobile',
-            'location' => 'Location', 'primary' => 'Primary', 'billing' => 'Billing', 'technical' => 'Technical', 'important' => 'Important',
+            'location' => 'Works at', 'primary' => 'Primary', 'billing' => 'Billing', 'technical' => 'Technical', 'important' => 'Important',
             'portal' => 'Client portal', 'tags' => 'Tags', 'notes' => 'Notes',
         ] + $archived],
         'contact_notes' => ['section' => 'contacts', 'label' => 'Contact notes', 'columns' => [
@@ -494,13 +494,14 @@ function clientExportRows($dataset, $client_id, $options) {
             break;
 
         case 'contacts':
-            $list = $fetch("SELECT * FROM contacts WHERE contact_client_id = $client_id" . $live('contact_archived_at') . " ORDER BY contact_primary DESC, contact_name");
+            $list = $fetch("SELECT contacts.*, " . contactLocationNamesSql() . " AS location_names FROM contacts
+                WHERE contact_client_id = $client_id" . $live('contact_archived_at') . " ORDER BY contact_primary DESC, contact_name");
             $tags = clientExportTags('contact_tags', 'contact_id', array_column($list, 'contact_id'));
             foreach ($list as $row) {
                 $id = intval($row['contact_id']);
                 $rows[] = ['id' => $id, 'name' => $row['contact_name'], 'title' => $row['contact_title'], 'department' => $row['contact_department'], 'email' => $row['contact_email'],
                     'phone' => clientExportPhone($row['contact_phone'], $row['contact_phone_country_code'], $row['contact_extension']),
-                    'mobile' => clientExportPhone($row['contact_mobile'], $row['contact_mobile_country_code']), 'location' => $name('location', $row['contact_location_id']),
+                    'mobile' => clientExportPhone($row['contact_mobile'], $row['contact_mobile_country_code']), 'location' => (string) $row['location_names'],
                     'primary' => clientExportYes($row['contact_primary']), 'billing' => clientExportYes($row['contact_billing']), 'technical' => clientExportYes($row['contact_technical']),
                     'important' => clientExportYes($row['contact_important']), 'portal' => clientExportYes(intval($row['contact_user_id']) > 0), 'tags' => $tags[$id] ?? '',
                     'notes' => $row['contact_notes'], 'created' => $row['contact_created_at'], 'archived' => clientExportDate($row['contact_archived_at']), '_photo' => $row['contact_photo']];
@@ -1281,7 +1282,7 @@ function clientExportPdf($client_id, $options) {
      */
     if ($has('contacts') && $contacts) {
         $chapter('Contacts', $count(count($contacts), 'contact'), 0, true);
-        $write(clientExportPdfTable(['Name' => 24, 'Email' => 25, 'Phone' => 17, 'Mobile' => 15, 'Location' => 19], array_map(function ($c) use ($e) {
+        $write(clientExportPdfTable(['Name' => 24, 'Email' => 25, 'Phone' => 17, 'Mobile' => 15, 'Works at' => 19], array_map(function ($c) use ($e) {
             $roles = implode(', ', array_keys(array_filter(['Primary' => $c['primary'] === 'Yes', 'Billing' => $c['billing'] === 'Yes', 'Technical' => $c['technical'] === 'Yes'])));
             return ['<b>' . $e($c['name']) . '</b>' . clientExportPdfSub(trim($c['title'] . ($c['department'] ? ' · ' . $c['department'] : ''), ' ·')) . clientExportPdfSub($roles),
                 $e($c['email']), $e($c['phone']), $e($c['mobile']), $e($c['location'])];

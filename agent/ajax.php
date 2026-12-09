@@ -393,15 +393,14 @@ if (isset($_POST['tag_picker_set']) || isset($_POST['tag_picker_create'])) {
 /*
  * Quick pickers (js/quick_pick.js) - a ticket's status, priority, assignee
  * and billable, a project's manager, a recurring ticket's assignee, a
- * service's importance and an asset's status, location and contact, changed in place instead of through a modal. GET lists the choices; POST makes the change through the same
+ * service's importance and an asset's status and location, changed in place instead of through a modal. GET lists the choices; POST makes the change through the same
  * functions the post.php handlers use (functions/ticket_fields.php) and sends
  * back the redrawn values.
  */
 if (isset($_GET['quick_pick_options'])) {
 
     header('Content-Type: application/json');
-    // A contact's location is the clients module's; everything else here is support's
-    enforceUserPermission(($_GET['field'] ?? '') === 'contact_location' ? 'module_client' : 'module_support', 2);
+    enforceUserPermission('module_support', 2);
 
     $field = (string) ($_GET['field'] ?? '');
     $options = [];
@@ -434,9 +433,9 @@ if (isset($_GET['quick_pick_options'])) {
         foreach (NETWORK_TYPES as $type => [$icon, $tone, $hint]) {
             $options[] = ['value' => $type, 'label' => $type, 'icon' => "fas $icon", 'color' => networkToneColor($tone), 'description' => $hint];
         }
-    } elseif (in_array($field, ASSET_QUICK_FIELDS, true) || $field === 'contact_location') {
-        // Locations and contacts are the client's own - functions/asset.php
-        $options = assetQuickOptions($field === 'contact_location' ? 'asset_location' : $field, intval($_GET['scope'] ?? 0));
+    } elseif (in_array($field, ASSET_QUICK_FIELDS, true)) {
+        // Locations are the client's own - functions/asset.php
+        $options = assetQuickOptions($field, intval($_GET['scope'] ?? 0));
         if ($options === null) {
             http_response_code(403);
             echo json_encode(['error' => 'You cannot see that client.']);
@@ -492,40 +491,6 @@ if (isset($_POST['quick_pick_set'])) {
             $response['records'][$id] = assetQuickRecord($id, $field);
         }
         $response['message'] = count($asset_ids) === 1 ? $message : 'Updated ' . count($asset_ids) . ' assets';
-        echo json_encode($response);
-        exit();
-    }
-
-    // A contact's location - contacts of clients this agent can reach, with
-    // the same permission as Edit Contact (functions/contact.php)
-    if ($field === 'contact_location') {
-        $contact_ids = $ticket_ids;
-        $allowed = lookupUserPermission('module_client') >= 2 && $contact_ids;
-        foreach ($allowed ? $contact_ids : [] as $id) {
-            $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_client_id FROM contacts WHERE contact_id = $id"));
-            if (!$row || !hasClientAccess($row['contact_client_id'])) {
-                $allowed = false;
-                break;
-            }
-        }
-        if (!$allowed) {
-            http_response_code(403);
-            echo json_encode(['error' => 'You cannot change that on these contacts.']);
-            exit();
-        }
-
-        $message = '';
-        $response = ['records' => []];
-        foreach ($contact_ids as $id) {
-            [$ok, $message] = contactQuickSetLocation($id, $value);
-            if (!$ok) {
-                http_response_code(422);
-                echo json_encode(['error' => $message]);
-                exit();
-            }
-            $response['records'][$id] = contactQuickRecord($id);
-        }
-        $response['message'] = count($contact_ids) === 1 ? $message : 'Updated ' . count($contact_ids) . ' contacts';
         echo json_encode($response);
         exit();
     }
@@ -1758,7 +1723,8 @@ if (isset($_GET['get_client_contacts'])) {
 
     $contact_sql = mysqli_query(
         $mysqli,
-        "SELECT contact_id, contact_name, contact_title, contact_email, contact_phone, contact_mobile, contact_photo, contact_primary, contact_important, contact_technical, contact_location_id FROM contacts
+        "SELECT contact_id, contact_name, contact_title, contact_email, contact_phone, contact_mobile, contact_photo, contact_primary, contact_important, contact_technical,
+            " . contactOnlyLocationSql() . " AS location_id FROM contacts
         LEFT JOIN clients on contact_client_id = client_id
         WHERE contacts.contact_archived_at IS NULL AND contact_client_id = $client_id
         " . clientScopeSql('contact_client_id') . "

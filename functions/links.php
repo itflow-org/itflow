@@ -8,7 +8,8 @@
  * go with it, the documents and files about a location (a floor plan, a
  * site runbook), and a vendor's portal logins, documents and files (the
  * contract, the escalation sheet), the devices and people a login is for,
- * the people a device is assigned to, and what a service depends on - its assets, logins, domains, certificates,
+ * the people a device is assigned to, the sites a person works at, and what
+ * a service depends on - its assets, logins, domains, certificates,
  * people, vendors and documents.
  *
  * Every link is a row in a two-column table (asset_documents, document_files,
@@ -64,6 +65,8 @@ const LINK_RELATIONS = [
     'asset|credential' => ['table' => 'asset_credentials', 'module' => 'module_credential'],
     // Who uses a device - one person, or everyone at a shared one
     'asset|contact' => ['table' => 'contact_assets', 'module' => 'module_support'],
+    // The sites someone works at - one, or each office they cover
+    'contact|location' => ['table' => 'contact_locations', 'module' => 'module_client'],
     'contact|credential' => ['table' => 'contact_credentials', 'module' => 'module_credential'],
     'file|software' => ['table' => 'software_files', 'module' => 'module_support'],
     'document|location' => ['table' => 'location_documents', 'module' => 'module_support'],

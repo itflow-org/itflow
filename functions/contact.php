@@ -126,66 +126,74 @@ function contactPhoneLink($phone, $country_code, $extension = '', $class = '') {
         . ($extension ? ' <span class="text-body-secondary">x' . $extension . '</span>' : '');
 }
 
-/*
- * Quick picker (js/quick_pick.js) for a contact's location - the same picker
- * the assets use, with the contact's client as the scope.
+/**
+ * The locations each contact works at, for a page of contacts at once: [contact_id => [location
+ * rows]] - id, name, whether it is the primary, its client - primary first, then by name.
+ * Archived locations are left out, as linked records are everywhere (linkedRecords()).
  */
-
-/** The contact and their location, by id. */
-function contactQuickRow($contact_id) {
+function contactLocations(array $contact_ids) {
     global $mysqli;
-    return mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id, contact_location_id,
-            location_name, location_archived_at
-        FROM contacts
-        LEFT JOIN locations ON location_id = contact_location_id
-        WHERE contact_id = " . intval($contact_id))) ?: null;
+    $contact_ids = array_values(array_unique(array_filter(array_map('intval', $contact_ids))));
+    $locations = array_fill_keys($contact_ids, []);
+    if (!$contact_ids) {
+        return $locations;
+    }
+    $sql = mysqli_query($mysqli, "SELECT l.contact_id, locations.location_id, location_name, location_primary, location_client_id
+        FROM contact_locations l
+        JOIN locations ON locations.location_id = l.location_id AND location_archived_at IS NULL
+        WHERE l.contact_id IN (" . implode(',', $contact_ids) . ")
+        ORDER BY location_primary DESC, location_name ASC");
+    while ($row = mysqli_fetch_assoc($sql)) {
+        $locations[intval($row['contact_id'])][] = $row;
+    }
+    return $locations;
 }
 
-/** What the location picker shows - the asset location pill, fed the contact's row. */
-function contactLocationHtml($row, $style = 'list') {
-    return assetQuickHtml('asset_location', [
-        'asset_client_id' => $row['contact_client_id'] ?? 0,
-        'asset_location_id' => $row['contact_location_id'] ?? 0,
-        'location_name' => $row['location_name'] ?? '',
-        'location_archived_at' => $row['location_archived_at'] ?? null,
-    ], $style);
+/* API read rows with the ids of the locations each contact works at added as "contact_location_ids". */
+function contactLocationsApiAttach(array $rows) {
+    $locations = contactLocations(array_column($rows, 'contact_id'));
+    foreach ($rows as &$row) {
+        $ids = array_map('intval', array_column($locations[intval($row['contact_id'] ?? 0)] ?? [], 'location_id'));
+        sort($ids);
+        $row['contact_location_ids'] = $ids;
+    }
+    unset($row);
+    return $rows;
 }
 
-/** Move a contact to one of their client's locations (0 for none), as Edit Contact would. Returns [ok, plain-text message]. */
-function contactQuickSetLocation($contact_id, $value) {
-    global $mysqli, $session_name;
-
-    $row = contactQuickRow($contact_id);
-    if (!$row) {
-        return [false, 'That contact no longer exists.'];
-    }
-    $contact_id = intval($row['contact_id']);
-    $client_id = intval($row['contact_client_id']);
-    $location_id = assetClientOwnedId('location', $value, $client_id);
-    if (intval($value) && !$location_id) {
-        return [false, 'That location is not one of this client\'s.'];
-    }
-    if ($location_id === intval($row['contact_location_id'])) {
-        return [true, ''];
-    }
-    $location_name = $location_id ? (string) mysqli_fetch_row(mysqli_query($mysqli, "SELECT location_name FROM locations WHERE location_id = $location_id"))[0] : '';
-    mysqli_query($mysqli, "UPDATE contacts SET contact_location_id = $location_id WHERE contact_id = $contact_id");
-
-    $contact_name = escapeSql($row['contact_name']);
-    logAudit("Contact", "Edit", $location_id
-        ? "$session_name set the location of contact $contact_name to " . escapeSql($location_name)
-        : "$session_name removed the location of contact $contact_name", $client_id, $contact_id);
-
-    return [true, $location_id ? "Moved to $location_name" : 'Location removed'];
+/** SQL: the names of the locations a contact works at - "Main Office, Warehouse" - or NULL, as a column. */
+function contactLocationNamesSql($contact_column = 'contacts.contact_id') {
+    return "(SELECT GROUP_CONCAT(l.location_name ORDER BY l.location_primary DESC, l.location_name SEPARATOR ', ') FROM contact_locations cl
+        JOIN locations l ON l.location_id = cl.location_id AND l.location_archived_at IS NULL WHERE cl.contact_id = $contact_column)";
 }
 
-/** What quick_pick.js redraws after a change. */
-function contactQuickRecord($contact_id) {
-    $row = contactQuickRow($contact_id);
-    return [
-        'current' => (string) intval($row['contact_location_id']),
-        'html' => ['list' => contactLocationHtml($row, 'list'), 'detail' => contactLocationHtml($row, 'detail')],
-    ];
+/** SQL: the one location a contact works at - its id, or 0 when they work at none or at several - as a column. */
+function contactOnlyLocationSql($contact_column = 'contacts.contact_id') {
+    return "(SELECT IF(COUNT(*) = 1, MIN(cl.location_id), 0) FROM contact_locations cl
+        JOIN locations l ON l.location_id = cl.location_id AND l.location_archived_at IS NULL WHERE cl.contact_id = $contact_column)";
+}
+
+/**
+ * Where a contact works (contactLocations() rows), each as the location pill, with the Link picker
+ * to change it for an agent who may. $style 'list' (the contacts list) or 'detail' (their page
+ * and quick look).
+ */
+function contactLocationsHtml($contact_id, $client_id, array $locations, $style = 'list', $can_edit = false) {
+    $html = '';
+    foreach ($locations as $location) {
+        $html .= '<div class="min-w-0">' . assetQuickHtml('asset_location', ['asset_client_id' => $client_id, 'asset_location_id' => $location['location_id'],
+            'location_name' => $location['location_name'], 'location_archived_at' => null], $style) . '</div>';
+    }
+    if (!$locations) {
+        $html .= '<div>' . assetQuickHtml('asset_location', ['asset_client_id' => $client_id, 'asset_location_id' => 0], $style) . '</div>';
+    }
+    $html = '<div class="d-flex flex-column row-gap-1 min-w-0">' . $html . '</div>';
+    if (!$can_edit) {
+        return $html;
+    }
+    return $style === 'list'
+        ? '<div class="d-flex align-items-start gap-2 min-w-0">' . $html . linkPickerButton('contact', $contact_id, 'location', '', 'small text-body-secondary', 'fas fa-map-marker-alt', 'Change where they work') . '</div>'
+        : '<div class="d-flex flex-column row-gap-1 min-w-0">' . $html . linkPickerButton('contact', $contact_id, 'location', 'Change', 'small text-body-secondary', 'fas fa-map-marker-alt me-1', 'Change where they work') . '</div>';
 }
 
 /**

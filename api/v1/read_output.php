@@ -30,6 +30,11 @@ if ($sql && mysqli_num_rows($sql) > 0) {
         $return_arr['data'] = assetContactsApiAttach($return_arr['data']);
     }
 
+    // Where each contact works, as contact_location_ids ($api_contact_locations, set by api/v1/contacts/read.php)
+    if (!empty($api_contact_locations)) {
+        $return_arr['data'] = contactLocationsApiAttach($return_arr['data']);
+    }
+
     // Each asset's devices in an RMM, as asset_rmm ($api_asset_rmm, set by api/v1/assets/read.php)
     if (!empty($api_asset_rmm)) {
         $return_arr['data'] = rmmApiAttach($return_arr['data']);

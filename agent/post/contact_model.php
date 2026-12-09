@@ -18,7 +18,6 @@ $contact_primary = intval($_POST['contact_primary'] ?? 0);
 $contact_important = intval($_POST['contact_important'] ?? 0);
 $contact_billing = intval($_POST['contact_billing'] ?? 0);
 $contact_technical = intval($_POST['contact_technical'] ?? 0);
-$location_id = intval($_POST['location'] ?? 0);
 $pin = escapeSql($_POST['pin'] ?? '');
 // The portal login is only on the form when the client portal is on - when it
 // isn't posted, leave whatever access the contact has alone

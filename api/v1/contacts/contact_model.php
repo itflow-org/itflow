@@ -108,13 +108,8 @@ if (isset($_POST['contact_technical'])) {
     $technical = '0';
 }
 
-if (isset($_POST['contact_location_id'])) {
-    $location_id = intval($_POST['contact_location_id']);
-} elseif ($contact_row) {
-    $location_id = $contact_row['contact_location_id'];
-} else {
-    $location_id = '0';
-}
-
-// Only one of the client's own sites, as in the contact form
-$location_id = assetClientOwnedId('location', $location_id, $client_id);
+// Where they work, when sent - an array, or ids separated by commas - is the whole list: create.php
+// and update.php link exactly these (linkSet()), the client's own only. Left out, an update leaves them.
+$location_ids = array_key_exists('contact_location_ids', $_POST)
+    ? array_values(array_filter(array_map('intval', is_array($_POST['contact_location_ids']) ? $_POST['contact_location_ids'] : explode(',', (string) $_POST['contact_location_ids']))))
+    : null;

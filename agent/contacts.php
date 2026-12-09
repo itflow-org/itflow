@@ -87,7 +87,7 @@ if (!$client_url) {
 if ($client_url && !empty($_GET['location'])) {
     // Location Filter
     $location_filter = intval($_GET['location']);
-    $location_query = "AND contact_location_id = $location_filter";
+    $location_query = "AND contacts.contact_id IN (SELECT contact_id FROM contact_locations WHERE location_id = $location_filter)";
 } else {
     // Default - any
     $location_query = '';
@@ -153,17 +153,17 @@ if ($invites_view) {
     }
 } else {
     $sql = mysqli_query($mysqli, "SELECT SQL_CALC_FOUND_ROWS contacts.contact_id, contact_archived_at, contact_billing, contact_client_id,
-            contact_department, contact_email, " . contactEmailAltColumn() . ", " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . ", contact_extension, contact_important, contact_location_id, contact_mobile,
+            contact_department, contact_email, " . contactEmailAltColumn() . ", " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . ", contact_extension, contact_important, contact_mobile,
             contact_mobile_country_code, contact_name, contact_phone, contact_phone_country_code, contact_photo, contact_primary,
-            contact_technical, contact_title, contact_user_id, client_id, client_name, location_archived_at, location_name, user_auth_method
+            contact_technical, contact_title, contact_user_id, client_id, client_name, " . contactLocationNamesSql() . " AS location_name, user_auth_method
         FROM contacts
         LEFT JOIN clients ON client_id = contact_client_id
-        LEFT JOIN locations ON location_id = contact_location_id
         LEFT JOIN users ON user_id = contact_user_id
         WHERE $archive_query
         $tag_query
         AND ($role_query)
-        AND (contact_name LIKE '%$q%' OR contact_title LIKE '%$q%' OR location_name LIKE '%$q%' OR contact_email LIKE '%$q%'" . contactEmailAltLikeSql($q) . " OR contact_department LIKE '%$q%'
+        AND (contact_name LIKE '%$q%' OR contact_title LIKE '%$q%' OR contact_email LIKE '%$q%'
+            OR contacts.contact_id IN (SELECT contact_id FROM contact_locations JOIN locations USING (location_id) WHERE location_name LIKE '%$q%')" . contactEmailAltLikeSql($q) . " OR contact_department LIKE '%$q%'
             OR contact_phone LIKE '%$phone_query%' OR contact_extension LIKE '%$q%' OR contact_mobile LIKE '%$phone_query%' OR client_name LIKE '%$q%'
             OR contacts.contact_id IN (SELECT contact_tags.contact_id FROM contact_tags JOIN tags ON tags.tag_id = contact_tags.tag_id WHERE tag_name LIKE '%$q%'))
         " . clientScopeSql('contact_client_id') . "
@@ -193,6 +193,7 @@ if ($invites_view && $client_url) {
 // Tags and what is linked to each contact, for the whole page in a handful of
 // queries rather than five per row
 $contacts_tags = tagsForRecords('contact', array_keys($contacts));
+$contacts_locations = contactLocations(array_keys($contacts));
 $linked = ['assets' => [], 'credentials' => [], 'licenses' => [], 'tickets' => [], 'open_tickets' => []];
 if ($contacts) {
     $ids = implode(',', array_keys($contacts));
@@ -343,7 +344,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                             SELECT location_id, location_name
                             FROM locations
                             WHERE location_client_id = $client_id
-                            AND (EXISTS (SELECT 1 FROM contacts WHERE contact_location_id = location_id AND $archive_query) OR location_id = $location_filter)
+                            AND (EXISTS (SELECT 1 FROM contact_locations JOIN contacts USING (contact_id) WHERE contact_locations.location_id = locations.location_id AND $archive_query) OR location_id = $location_filter)
                             ORDER BY location_name ASC
                         ");
                         while ($row = mysqli_fetch_assoc($sql_locations_filter)) {
@@ -629,10 +630,8 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                             <?php } ?>
                         </td>
                         <td data-label="Location">
-                            <?php if ($can_edit && !$contact_archived_at) { ?>
-                                <?= quickPick('contact_location', $contact_id, (string) intval($row['contact_location_id']), contactLocationHtml($row), 'list', 0, $client_id) ?>
-                            <?php } elseif ($row['location_name']) { ?>
-                                <span class="<?= $row['location_archived_at'] ? 'text-danger text-decoration-line-through' : '' ?>"><?= escapeHtml($row['location_name']) ?></span>
+                            <?php if (($can_edit && !$contact_archived_at) || $contacts_locations[$contact_id]) { ?>
+                                <?= contactLocationsHtml($contact_id, $row['contact_client_id'], $contacts_locations[$contact_id], 'list', $can_edit && !$contact_archived_at) ?>
                             <?php } else { ?>
                                 <span class="text-body-secondary">-</span>
                             <?php } ?>

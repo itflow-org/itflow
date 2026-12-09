@@ -1,7 +1,8 @@
 <?php
 
 /*
- * Move people, assets, networks or racks to a location (?id=&kind=asset).
+ * Move assets, networks or racks to a location (?id=&kind=asset). People are
+ * linked from the location page's People tab instead - they can work at more than one.
  * Pills switch between the kinds this agent may move; each lists the client's
  * own records that are somewhere else, with where they are now, so a whole
  * floor can be moved in one go after an office move.
@@ -33,7 +34,6 @@ function locationAssignCandidates($kind, $client_id, $location_id) {
     global $mysqli;
     $k = LOCATION_KINDS[$kind];
     $extra = [
-        'contact' => 'contact_title AS detail, contact_photo, contact_client_id',
         'asset' => "asset_type, TRIM(CONCAT(IFNULL(asset_make, ''), ' ', IFNULL(asset_model, ''))) AS detail",
         'network' => "CONCAT(network, IF(network_vlan > 0, CONCAT(' · VLAN ', network_vlan), '')) AS detail",
         'rack' => "CONCAT(rack_units, 'U') AS detail",
@@ -90,9 +90,7 @@ ob_start();
                                 <?php foreach ($candidates as $row) {
                                     $where = $row['current_location'] ? 'At ' . $row['current_location'] : 'No location';
                                     $description = implode(' · ', array_filter([$row['detail'], $where]));
-                                    if ($kind_key === 'contact') {
-                                        $data = selectOptionContact($row['contact_client_id'], $row['name'], $row['contact_photo'], $description, $row['id']);
-                                    } elseif ($kind_key === 'asset') {
+                                    if ($kind_key === 'asset') {
                                         $data = selectOptionAsset($row['asset_type'], $description);
                                     } else {
                                         $data = selectOptionData(['icon' => 'fas ' . $k['icon'], 'description' => $description]);

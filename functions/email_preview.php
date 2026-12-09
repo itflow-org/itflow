@@ -63,9 +63,10 @@ function emailPreviewSample() {
     $alex_user = $insert("INSERT INTO users SET user_name = '" . $e($alex_name) . "', user_email = '" . $e($alex_email) . "', user_password = '$hash', user_auth_method = 'local', user_type = 2, user_status = 1");
     $jamie_user = $insert("INSERT INTO users SET user_name = '" . $e($jamie_name) . "', user_email = '" . $e($jamie_email) . "', user_password = '$hash', user_auth_method = 'local', user_type = 2, user_status = 1");
     $alex = $insert("INSERT INTO contacts SET contact_name = '" . $e($alex_name) . "', contact_title = '" . $e($alex_title) . "', contact_email = '" . $e($alex_email) . "',
-        contact_primary = 1, contact_important = 1, contact_billing = 1, contact_location_id = $location_id, contact_user_id = $alex_user, contact_client_id = $client_id");
+        contact_primary = 1, contact_important = 1, contact_billing = 1, contact_user_id = $alex_user, contact_client_id = $client_id");
     $jamie = $insert("INSERT INTO contacts SET contact_name = '" . $e($jamie_name) . "', contact_title = '" . $e($jamie_title) . "', contact_email = '" . $e($jamie_email) . "',
-        contact_technical = 1, contact_company_ticket_emails = 'new', contact_location_id = $location_id, contact_user_id = $jamie_user, contact_client_id = $client_id");
+        contact_technical = 1, contact_company_ticket_emails = 'new', contact_user_id = $jamie_user, contact_client_id = $client_id");
+    mysqli_query($mysqli, "INSERT INTO contact_locations (contact_id, location_id) VALUES ($alex, $location_id), ($jamie, $location_id)");
     [$agent_name, $agent_email] = $people['agent'];
     $agent = $insert("INSERT INTO users SET user_name = '" . $e($agent_name) . "', user_email = '" . $e($agent_email) . "', user_password = '$hash', user_auth_method = 'local',
         user_type = 1, user_status = 1, user_role_id = $role_id");

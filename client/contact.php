@@ -28,10 +28,9 @@ if (!$new) {
     $contact_id = intval($_GET['id'] ?? 0);
     $contact = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_title, contact_email, contact_phone, contact_phone_country_code,
             contact_extension, contact_mobile, contact_mobile_country_code, contact_photo, contact_primary, contact_billing, contact_technical,
-            contact_department, contact_created_at, location_name, user_id, user_auth_method, user_status, user_archived_at
+            contact_department, contact_created_at, " . contactLocationNamesSql() . " AS location_name, user_id, user_auth_method, user_status, user_archived_at
         FROM contacts
         LEFT JOIN users ON user_id = contact_user_id
-        LEFT JOIN locations ON location_id = contact_location_id AND location_archived_at IS NULL
         WHERE contact_id = $contact_id AND contact_client_id = $session_client_id AND contact_archived_at IS NULL LIMIT 1"));
     if (!$contact) { ?>
         <a class="itflow-portal-back" href="contacts.php"><i class="fas fa-chevron-left"></i>Contacts</a>
@@ -118,7 +117,7 @@ $value = function ($field, $fallback = '') use ($form, $contact) {
                     'Mobile' => $mobile !== '' ? '<a href="tel:' . escapeHtml(phoneDialNumber($contact['contact_mobile'], $contact['contact_mobile_country_code'])) . '">' . escapeHtml($mobile) . '</a>' : '',
                     'Title' => escapeHtml($contact['contact_title']),
                     'Department' => escapeHtml($contact['contact_department']),
-                    'Location' => escapeHtml($contact['location_name'] ?? ''),
+                    'Works at' => escapeHtml($contact['location_name'] ?? ''),
                     'Roles' => escapeHtml(implode(', ', $roles)),
                 ], function ($v) { return trim((string) $v) !== ''; }); ?>
                 <section class="itflow-portal-panel">

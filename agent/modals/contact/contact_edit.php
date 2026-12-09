@@ -7,7 +7,7 @@ enforceUserPermission('module_client', 2);
 $contact_id = intval($_GET['id'] ?? 0);
 
 $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_billing, contact_client_id, contact_department, contact_email, " . (contactEmailAltReady() ? 'contact_email_alt' : "'' AS contact_email_alt") . ",
-    contact_extension, contact_important, contact_location_id, contact_mobile, contact_mobile_country_code, contact_name,
+    contact_extension, contact_important, contact_mobile, contact_mobile_country_code, contact_name,
     contact_notes, contact_phone, contact_phone_country_code, contact_photo, contact_pin, contact_primary, contact_technical,
     contact_title, contact_user_id, user_auth_method FROM contacts
     LEFT JOIN users ON user_id = contact_user_id
@@ -51,7 +51,7 @@ $contact_primary = intval($row['contact_primary']);
 $contact_important = intval($row['contact_important']);
 $contact_billing = intval($row['contact_billing']);
 $contact_technical = intval($row['contact_technical']);
-$contact_location_id = intval($row['contact_location_id']);
+$contact_location_ids = array_map('intval', array_column(linkedRecords('contact', $contact_id, 'location'), 'id'));
 $auth_method = intval($row['contact_user_id']) ? (string) $row['user_auth_method'] : '';
 
 // Tags

@@ -2809,7 +2809,7 @@ function ticketScheduleRow($ticket_id) {
         FROM tickets
         LEFT JOIN clients ON ticket_client_id = client_id
         LEFT JOIN contacts ON ticket_contact_id = contact_id
-        LEFT JOIN locations ON location_id = IF(ticket_location_id > 0, ticket_location_id, contact_location_id)
+        LEFT JOIN locations ON location_id = IF(ticket_location_id > 0, ticket_location_id, " . contactOnlyLocationSql() . ")
         LEFT JOIN users ON ticket_assigned_to = user_id
         WHERE tickets.ticket_id = " . intval($ticket_id))) ?: [];
 }
