@@ -1938,9 +1938,9 @@ if (isset($_GET['get_client_assets'])) {
 
     $asset_sql = mysqli_query(
         $mysqli,
-        "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_contact_id, asset_location_id, contact_name FROM assets
+        "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_location_id, " . assetContactNamesSql() . " AS contact_name,
+            (SELECT IF(COUNT(*) = 1, MIN(ca.contact_id), 0) FROM contact_assets ca JOIN contacts c ON c.contact_id = ca.contact_id AND c.contact_archived_at IS NULL WHERE ca.asset_id = assets.asset_id) AS contact_id FROM assets
         LEFT JOIN clients on asset_client_id = client_id
-        LEFT JOIN contacts ON contact_id = asset_contact_id
         WHERE assets.asset_archived_at IS NULL AND asset_client_id = $client_id
         " . clientScopeSql('asset_client_id') . "
         ORDER BY asset_type ASC, asset_favorite DESC, asset_name"

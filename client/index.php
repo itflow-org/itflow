@@ -150,7 +150,7 @@ if ($can_it) {
 // The devices this contact uses
 $devices = [];
 $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_warranty_expire, asset_uri_client FROM assets
-    WHERE asset_contact_id = $session_contact_id AND asset_client_id = $session_client_id AND asset_archived_at IS NULL ORDER BY asset_name ASC LIMIT 6");
+    WHERE " . assetsOfContactSql($session_contact_id) . " AND asset_client_id = $session_client_id AND asset_archived_at IS NULL ORDER BY asset_name ASC LIMIT 6");
 while ($config_module_enable_itdoc && $row = mysqli_fetch_assoc($sql)) {
     $devices[] = $row;
 }

@@ -285,7 +285,7 @@ function quickPick($field, $id, $current, $inner, $style = 'list', $status_id = 
     $labels = [
         'priority' => 'Change priority', 'assignee' => 'Change who it is assigned to', 'billable' => 'Change billing', 'status' => 'Change status',
         'project_manager' => 'Change the project manager', 'recurring_assignee' => 'Change who it is assigned to',
-        'asset_status' => 'Change status', 'asset_location' => 'Change location', 'asset_contact' => 'Change who it is assigned to',
+        'asset_status' => 'Change status', 'asset_location' => 'Change location',
         'contact_location' => 'Change location', 'service_importance' => 'Change importance', 'network_type' => 'Change type'
     ];
     // On the ticket page it looks like the other editable properties there (agent/css/ticket.css)

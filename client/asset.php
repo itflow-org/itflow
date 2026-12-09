@@ -17,9 +17,8 @@ $back = $can_it ? ['assets.php', 'Devices'] : ['index.php', 'Home'];
 
 $asset_id = intval($_GET['id'] ?? 0);
 $asset = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_description, asset_type, asset_make, asset_model, asset_serial, asset_os,
-        asset_status, asset_purchase_date, asset_warranty_expire, asset_install_date, asset_uri_client, asset_contact_id, contact_name, location_name
+        asset_status, asset_purchase_date, asset_warranty_expire, asset_install_date, asset_uri_client, location_name
     FROM assets
-    LEFT JOIN contacts ON contact_id = asset_contact_id AND contact_archived_at IS NULL
     LEFT JOIN locations ON location_id = asset_location_id AND location_archived_at IS NULL
     WHERE asset_id = $asset_id AND " . portalAssetScopeSql() . " LIMIT 1"));
 
@@ -51,7 +50,7 @@ $facts = array_filter([
     'Make and model' => escapeHtml($what),
     'Serial number' => $asset['asset_serial'] !== '' && $asset['asset_serial'] !== null ? '<span class="font-monospace">' . escapeHtml($asset['asset_serial']) . '</span>' : '',
     'Operating system' => escapeHtml($asset['asset_os']),
-    'Used by' => !empty($asset['contact_name']) ? escapeHtml($asset['contact_name']) . (intval($asset['asset_contact_id']) === $session_contact_id ? ' (you)' : '') : '',
+    'Used by' => portalAssetUsers(assetContacts([$asset_id])[$asset_id]),
     'Location' => escapeHtml($asset['location_name'] ?? ''),
     'Purchased' => !empty($asset['asset_purchase_date']) ? escapeHtml(date('M j, Y', strtotime($asset['asset_purchase_date']))) . (assetAge($asset['asset_purchase_date']) !== '' ? ' <span class="text-body-secondary">(' . escapeHtml(assetAge($asset['asset_purchase_date'])) . ')</span>' : '') : '',
     'Warranty' => $warranty ? portalStateBadge(['label' => $warranty['text'], 'icon' => 'fa-shield-alt', 'class' => ['danger' => 'itflow-portal-state-late', 'warning' => 'itflow-portal-state-you', 'success' => 'itflow-portal-state-resolved'][$warranty['tone']]]) : '',

@@ -144,7 +144,7 @@ if (isset($_POST['credential_software_id'])) {
 }
 
 // The assets and contacts it is for, when sent - an array, or ids separated by commas - are the
-// whole list: create.php and update.php link exactly these (credentialSetLinks()). Left out, an
+// whole list: create.php and update.php link exactly these (linkSet()). Left out, an
 // update leaves them as they are.
 $credential_ids_sent = function ($key) {
     if (!array_key_exists($key, $_POST)) {

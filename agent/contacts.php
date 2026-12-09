@@ -196,7 +196,9 @@ $contacts_tags = tagsForRecords('contact', array_keys($contacts));
 $linked = ['assets' => [], 'credentials' => [], 'licenses' => [], 'tickets' => [], 'open_tickets' => []];
 if ($contacts) {
     $ids = implode(',', array_keys($contacts));
-    $sql_linked = mysqli_query($mysqli, "SELECT asset_contact_id AS id, COUNT(*) AS n FROM assets WHERE asset_contact_id IN ($ids) AND asset_archived_at IS NULL GROUP BY asset_contact_id");
+    $sql_linked = mysqli_query($mysqli, "SELECT contact_assets.contact_id AS id, COUNT(*) AS n FROM contact_assets
+        JOIN assets ON assets.asset_id = contact_assets.asset_id
+        WHERE contact_assets.contact_id IN ($ids) AND asset_archived_at IS NULL GROUP BY contact_assets.contact_id");
     while ($row = mysqli_fetch_assoc($sql_linked)) {
         $linked['assets'][intval($row['id'])] = intval($row['n']);
     }

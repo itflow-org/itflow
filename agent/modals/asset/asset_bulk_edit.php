@@ -1,9 +1,10 @@
 <?php
 
 /*
- * Bulk - the contact, location, physical location and status of the assets
- * ticked. Each field left on "No change" stays as it is
- * (functions/bulk_edit.php). A contact and a location belong to a client, so
+ * Bulk - who the assets ticked are assigned to, and their location, physical
+ * location and status. Each field left on "No change" stays as it is
+ * (functions/bulk_edit.php); a contact picked is assigned them as well as
+ * whoever has them already. A contact and a location belong to a client, so
  * they are offered inside one client's assets only. Posts bulk_edit_assets.
  */
 
@@ -36,7 +37,7 @@ ob_start();
 
         <?php if ($client_id) { ?>
             <div class="mb-3">
-                <label class="form-label">Contact</label>
+                <label class="form-label">Assign to</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
                     <select class="form-select select2" name="contact_id">
@@ -48,6 +49,7 @@ ob_start();
                         <?php } ?>
                     </select>
                 </div>
+                <div class="form-text">Added to whoever each one is assigned to already.</div>
             </div>
 
             <div class="mb-3">

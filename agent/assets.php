@@ -173,19 +173,19 @@ foreach ($asset_type_tabs as $tab_key => $tab) {
 
 $sql = mysqli_query(
     $mysqli,
-    "SELECT SQL_CALC_FOUND_ROWS asset_archived_at, asset_client_id, asset_contact_id, asset_description, asset_favorite,
+    "SELECT SQL_CALC_FOUND_ROWS asset_archived_at, asset_client_id, asset_description, asset_favorite,
         asset_id, asset_install_date, asset_location_id, asset_make, asset_model, asset_name, asset_os, asset_physical_location,
         asset_purchase_date, asset_serial, asset_status, asset_type, asset_uri, asset_uri_2,
         asset_uri_client, asset_warranty_expire, client_id, client_name,
-        contact_archived_at, contact_name, contact_photo, interface_ip, interface_ipv6, interface_mac,
+        " . assetContactNamesSql() . " AS contact_name, interface_ip, interface_ipv6, interface_mac,
         location_archived_at, location_name FROM assets
     LEFT JOIN clients ON asset_client_id = client_id
-    LEFT JOIN contacts ON asset_contact_id = contact_id
     LEFT JOIN locations ON asset_location_id = location_id
     LEFT JOIN asset_interfaces ON interface_asset_id = asset_id AND interface_primary = 1
     WHERE $archive_query
     $tag_query
-    AND (asset_name LIKE '%$q%' OR asset_description LIKE '%$q%' OR asset_type LIKE '%$q%' OR interface_ip LIKE '%$q%' OR interface_ipv6 LIKE '%$q%' OR interface_mac LIKE '%$q%' OR asset_make LIKE '%$q%' OR asset_model LIKE '%$q%' OR asset_serial LIKE '%$q%' OR asset_os LIKE '%$q%' OR contact_name LIKE '%$q%' OR location_name LIKE '%$q%' OR client_name LIKE '%$q%'
+    AND (asset_name LIKE '%$q%' OR asset_description LIKE '%$q%' OR asset_type LIKE '%$q%' OR interface_ip LIKE '%$q%' OR interface_ipv6 LIKE '%$q%' OR interface_mac LIKE '%$q%' OR asset_make LIKE '%$q%' OR asset_model LIKE '%$q%' OR asset_serial LIKE '%$q%' OR asset_os LIKE '%$q%' OR location_name LIKE '%$q%' OR client_name LIKE '%$q%'
+        OR asset_id IN (SELECT asset_id FROM contact_assets JOIN contacts USING (contact_id) WHERE contact_name LIKE '%$q%')
         OR asset_id IN (SELECT asset_tag_asset_id FROM asset_tags JOIN tags ON tag_id = asset_tag_tag_id WHERE tag_name LIKE '%$q%'))
     AND ($type_query)
     " . clientScopeSql('asset_client_id') . "
@@ -209,6 +209,7 @@ $asset_list_specs = assetSpecsFor(array_keys($assets));
 
 // Tags, rack positions and what its RMM says of each for the whole page in three queries, not three per row
 $assets_tags = tagsForRecords('asset', array_keys($assets));
+$assets_contacts = assetContacts(array_keys($assets));
 $assets_linked = assetLinkedNames(array_keys($assets)); // what each is linked to - a printer's knife unit
 $assets_rmm = $rmm_set_up ? rmmDevicesForAssets(array_keys($assets)) : [];
 $assets_racked = [];
@@ -571,7 +572,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                     $asset_physical_location = escapeHtml($row['asset_physical_location']);
                     $asset_favorite = intval($row['asset_favorite']);
                     $asset_archived_at = escapeHtml($row['asset_archived_at']);
-                    $asset_contact_id = intval($row['asset_contact_id']);
+                    $asset_contacts = $assets_contacts[$asset_id] ?? [];
                     $asset_tone = assetTypeTone($row['asset_type']);
                     $device_icon = getAssetIcon($row['asset_type']);
                     $asset_spec_rows = assetSpecRows($row['asset_type'], $asset_list_specs[$asset_id] ?? [], $client_id);
@@ -580,8 +581,6 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                         return $spec_row['flag'] && $spec_row['flag']['tone'] !== 'success';
                     });
 
-                    $contact_name = escapeHtml($row['contact_name']);
-                    $contact_archived = !empty($row['contact_archived_at']);
                     $location_name = escapeHtml($row['location_name']);
                     $location_archived = !empty($row['location_archived_at']);
 
@@ -709,10 +708,8 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                         <?php } ?>
                         <?php if ($show_contact) { ?>
                             <td data-label="Assigned">
-                                <?php if ($can_edit && ($asset_contact_id || assetTypeHasField($row['asset_type'], 'contact'))) { // a type that is assigned to someone (functions/asset_type.php) ?>
-                                    <?= quickPick('asset_contact', $asset_id, (string) $asset_contact_id, assetQuickHtml('asset_contact', $row), 'list', 0, $client_id) ?>
-                                <?php } elseif ($contact_name) { ?>
-                                    <?= contactLink($client_id, $asset_contact_id, $row['contact_name'], $row['contact_photo'], ['archived' => $contact_archived]) ?>
+                                <?php if ($asset_contacts || ($can_edit && assetTypeHasField($row['asset_type'], 'contact'))) { // a type that is assigned to someone (functions/asset_type.php) ?>
+                                    <?= assetContactsHtml($asset_id, $client_id, $asset_contacts, 'list', $can_edit) ?>
                                 <?php } else { ?>
                                     <span class="text-body-secondary">-</span>
                                 <?php } ?>

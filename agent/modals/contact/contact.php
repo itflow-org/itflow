@@ -59,7 +59,7 @@ $contact_tags_display = tagPills('contact', $contact_id, tagsForRecord('contact'
 $sql_related_assets = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_status, interface_ip
     FROM assets
     LEFT JOIN asset_interfaces ON interface_asset_id = asset_id AND interface_primary = 1
-    WHERE asset_contact_id = $contact_id
+    WHERE " . assetsOfContactSql($contact_id) . "
       AND asset_archived_at IS NULL
     ORDER BY asset_name ASC"
 );

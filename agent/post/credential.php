@@ -69,8 +69,8 @@ if (isset($_POST['add_credential'])) {
     $credential_id = mysqli_insert_id($mysqli);
 
     credentialSetTags($credential_id, $_POST['tags'] ?? []);
-    credentialSetLinks($credential_id, 'asset', $_POST['assets'] ?? []);
-    credentialSetLinks($credential_id, 'contact', $_POST['contacts'] ?? []);
+    linkSet('credential', $credential_id, 'asset', $_POST['assets'] ?? []);
+    linkSet('credential', $credential_id, 'contact', $_POST['contacts'] ?? []);
 
     // Made from a vendor's page - linked to that vendor, if it is the same client's
     $vendor_id = assetClientOwnedId('vendor', $_POST['vendor_id'] ?? 0, $client_id);
@@ -115,8 +115,8 @@ if (isset($_POST['edit_credential'])) {
         credentialSetTags($credential_id, $_POST['tags'] ?? []);
     }
     if (isset($_POST['links_form'])) {
-        credentialSetLinks($credential_id, 'asset', $_POST['assets'] ?? []);
-        credentialSetLinks($credential_id, 'contact', $_POST['contacts'] ?? []);
+        linkSet('credential', $credential_id, 'asset', $_POST['assets'] ?? []);
+        linkSet('credential', $credential_id, 'contact', $_POST['contacts'] ?? []);
     }
 
     $name = trim($_POST['name']);

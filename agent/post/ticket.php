@@ -983,15 +983,16 @@ if (isset($_POST['bulk_add_asset_ticket'])) {
 
     $ticket_ids = [];
     foreach (array_unique(array_map('intval', (array) ($_POST['asset_ids'] ?? []))) as $asset_id) {
-        $asset = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT asset_client_id, asset_name, asset_contact_id, asset_location_id FROM assets WHERE asset_id = $asset_id"));
+        $asset = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT asset_client_id, asset_name, asset_location_id,
+            (SELECT IF(COUNT(*) = 1, MIN(ca.contact_id), 0) FROM contact_assets ca JOIN contacts c ON c.contact_id = ca.contact_id AND c.contact_archived_at IS NULL WHERE ca.asset_id = assets.asset_id) AS contact_id FROM assets WHERE asset_id = $asset_id"));
         if (!$asset) {
             continue;
         }
         $client_id = intval($asset['asset_client_id']);
         enforceClientAccess();
 
-        // The person using it and where it is
-        $contact_id = ticketClientOwnedId('contact', $asset['asset_contact_id'], $client_id);
+        // The person using it - when it is just one - and where it is
+        $contact_id = ticketClientOwnedId('contact', $asset['contact_id'], $client_id);
         $location_id = ticketClientOwnedId('location', $asset['asset_location_id'], $client_id);
         $project_id = ticketProjectId($project_input, $client_id);
         // The asset's name goes in front - unless the subject says where, with [Asset]

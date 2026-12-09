@@ -61,13 +61,12 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
     // What it runs on - each with its address, network, site and warranty
     $assets = [];
     $sql = mysqli_query($mysqli, "SELECT assets.asset_id, asset_name, asset_type, asset_make, asset_model, asset_status, asset_warranty_expire, asset_archived_at,
-            asset_contact_id, asset_location_id, interface_ip, interface_network_id, network_name, network_type, network_vlan, location_name, contact_name, contact_photo
+            asset_location_id, interface_ip, interface_network_id, network_name, network_type, network_vlan, location_name
         FROM service_assets
         JOIN assets ON assets.asset_id = service_assets.asset_id
         LEFT JOIN asset_interfaces ON interface_asset_id = assets.asset_id AND interface_primary = 1
         LEFT JOIN networks ON network_id = interface_network_id AND interface_network_id > 0
         LEFT JOIN locations ON location_id = asset_location_id
-        LEFT JOIN contacts ON contact_id = asset_contact_id
         WHERE service_assets.service_id = $service_id
         ORDER BY asset_archived_at IS NOT NULL, asset_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {

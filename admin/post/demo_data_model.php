@@ -2035,7 +2035,6 @@ function demoBuildAssets($mysqli, $profile, $index, $client_id, $location_id, $c
                 'asset_favorite' => in_array($asset_type, ['Firewall/Router', 'Server']) && $number === 1 ? 1 : 0,
                 'asset_vendor_id' => $vendor_id,
                 'asset_location_id' => $location_id,
-                'asset_contact_id' => $contact_id,
                 'asset_client_id' => $client_id,
                 'asset_created_at' => demoMonthDateTime(min($months, $purchase_months), 15, 12, 0),
                 'asset_accessed_at' => demoDateTime(($index + $seed) % 20, 9, 30),

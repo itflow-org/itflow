@@ -14,6 +14,7 @@
  *   ['restore', kind, id]                                   archivedRestore() (functions/archived.php)
  *   ['set', table, id column, id, before, after, client id] the columns back to before - if they are still after
  *   ['rows', table, rows]                                   rows the change deleted, back (a document's links)
+ *   ['unlink', from, id, to, other id]                      a link the change made, taken off again (linkRemove())
  *   ['recurring_on', recurring invoice id]                  a recurring invoice the change stopped, running again
  *   ['folder', folder id, parent before, parent after, client id]  a folder back under its parent
  *   ['rack', unit id, start, end, face, start after, face after]   a rack item back where it was, if that's free
@@ -135,10 +136,11 @@ function undoOfferChanges(array $snapshot, string $done, string $module, int $le
 /*
  * undoOfferChanges() for a bulk Edit window that changed several things at once
  * (functions/bulk_edit.php): $parts is [snapshot, as] pairs, as '' for a plain
- * 'set'. Each row counts once in {n}, however many of its things are put back.
+ * 'set', and $extra more steps by row id (a link it made). Each row counts once
+ * in {n}, however many of its things are put back.
  */
-function undoOfferChangesOf(array $parts, string $done, string $module, int $level = 2, string $plural = 's'): string {
-    $rows = [];
+function undoOfferChangesOf(array $parts, string $done, string $module, int $level = 2, string $plural = 's', array $extra = []): string {
+    $rows = $extra;
     foreach ($parts as [$snapshot, $as]) {
         $steps = undoChangedSteps($snapshot);
         if ($as !== '') {
@@ -376,6 +378,10 @@ function undoStep(array $step) {
                 $any = undoStep($part) || $any;
             }
             return $any;
+
+        case 'unlink':
+            [, $from, $id, $to, $other] = $step;
+            return linkRemove($from, $id, $to, $other) !== '';
 
         case 'rows':
             [, $table, $rows] = $step;

@@ -898,12 +898,15 @@ function productSaleAssets($invoice_id, array $lines, array $units, array $share
             $contact_id = intval($unit['contact']);
             mysqli_query($mysqli, "INSERT INTO assets SET asset_type = '$type', asset_name = '$name', asset_description = $description, asset_make = '$make', asset_model = $model,
                 asset_serial = $serial, asset_status = '$status_sql', asset_purchase_reference = '$ref', asset_purchase_date = '$date', asset_warranty_expire = $warranty,
-                asset_location_id = $location_id, asset_contact_id = $contact_id, asset_client_id = $client_id,
+                asset_location_id = $location_id, asset_client_id = $client_id,
                 asset_product_id = $product_id, asset_invoice_id = $invoice_id, asset_invoice_item_id = $item_id");
             $asset_id = intval(mysqli_insert_id($mysqli));
             mysqli_query($mysqli, "INSERT INTO asset_interfaces SET interface_name = '01', interface_primary = 1, interface_asset_id = $asset_id");
             $history = escapeSql(mb_substr("$by created {$unit['name']} from $number", 0, 255));
             mysqli_query($mysqli, "INSERT INTO asset_history SET asset_history_status = '$status_sql', asset_history_description = '$history', asset_history_asset_id = $asset_id");
+            if ($contact_id) {
+                mysqli_query($mysqli, "INSERT IGNORE INTO contact_assets SET contact_id = $contact_id, asset_id = $asset_id");
+            }
             logAudit("Asset", "Create", "$session_name created asset $name from invoice $number_sql", $client_id, $asset_id);
             $done['added']++;
         }

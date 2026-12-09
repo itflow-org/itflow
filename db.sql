@@ -536,7 +536,6 @@ CREATE TABLE `assets` (
   `asset_accessed_at` datetime DEFAULT NULL,
   `asset_vendor_id` int(11) NOT NULL DEFAULT 0,
   `asset_location_id` int(11) NOT NULL DEFAULT 0,
-  `asset_contact_id` int(11) NOT NULL DEFAULT 0,
   `asset_client_id` int(11) NOT NULL DEFAULT 0,
   `asset_product_id` int(11) NOT NULL DEFAULT 0,
   `asset_invoice_id` int(11) NOT NULL DEFAULT 0,

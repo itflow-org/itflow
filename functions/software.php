@@ -229,8 +229,9 @@ function softwareRow($software_id) {
 }
 
 /**
- * The devices and users on a license, each with the keys handed to them.
- * Archived ones are left out - they do not use a seat.
+ * The devices and users on a license, each with the keys handed to them - a
+ * device with who uses it (asset_contacts, assetContacts() rows). Archived
+ * ones are left out - they do not use a seat.
  */
 function softwareSeatHolders($software_id) {
     global $mysqli;
@@ -239,19 +240,23 @@ function softwareSeatHolders($software_id) {
     $holders = ['assets' => [], 'contacts' => []];
 
     $sql = mysqli_query($mysqli, "SELECT assets.asset_id, asset_name, asset_type, asset_make, asset_model, asset_client_id,
-            asset_contact_id, contacts.contact_name AS asset_contact_name, contacts.contact_photo AS asset_contact_photo,
             (SELECT GROUP_CONCAT(k.software_key ORDER BY k.software_key_id SEPARATOR '\n') FROM software_keys AS k
                 JOIN software_key_asset_assignments AS ka ON ka.software_key_id = k.software_key_id
                 WHERE k.software_key_software_id = $software_id AND ka.asset_id = assets.asset_id) AS held_keys
         FROM software_assets
         JOIN assets ON assets.asset_id = software_assets.asset_id
-        LEFT JOIN contacts ON contacts.contact_id = asset_contact_id
         WHERE software_assets.software_id = $software_id AND asset_archived_at IS NULL
         ORDER BY asset_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $row['held_keys'] = $row['held_keys'] !== null ? explode("\n", $row['held_keys']) : [];
         $holders['assets'][] = $row;
     }
+    // Who uses each device
+    $contacts = assetContacts(array_column($holders['assets'], 'asset_id'));
+    foreach ($holders['assets'] as &$row) {
+        $row['asset_contacts'] = $contacts[intval($row['asset_id'])] ?? [];
+    }
+    unset($row);
 
     $sql = mysqli_query($mysqli, "SELECT contacts.contact_id, contact_name, contact_title, contact_email, contact_photo, contact_client_id,
             (SELECT GROUP_CONCAT(k.software_key ORDER BY k.software_key_id SEPARATOR '\n') FROM software_keys AS k

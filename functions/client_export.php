@@ -562,7 +562,7 @@ function clientExportRows($dataset, $client_id, $options) {
             break;
 
         case 'assets':
-            $list = $fetch("SELECT assets.*, interface_ip, interface_mac FROM assets
+            $list = $fetch("SELECT assets.*, interface_ip, interface_mac, " . assetContactNamesSql() . " AS used_by FROM assets
                 LEFT JOIN asset_interfaces ON interface_asset_id = asset_id AND interface_primary = 1 AND interface_archived_at IS NULL
                 WHERE asset_client_id = $client_id" . $live('asset_archived_at') . " GROUP BY asset_id ORDER BY asset_type, asset_name");
             $tags = clientExportTags('asset_tags', 'asset_tag_asset_id', array_column($list, 'asset_id'), 'asset_tag_tag_id');
@@ -572,7 +572,7 @@ function clientExportRows($dataset, $client_id, $options) {
                     'model' => $row['asset_model'], 'serial' => $row['asset_serial'], 'os' => $row['asset_os'], 'status' => $row['asset_status'],
                     'ip' => $row['interface_ip'] ?? '', 'mac' => $row['interface_mac'] ?? '', 'uri' => $row['asset_uri'], 'uri_2' => $row['asset_uri_2'],
                     'uri_client' => $row['asset_uri_client'], 'location' => $name('location', $row['asset_location_id']), 'physical_location' => $row['asset_physical_location'],
-                    'used_by' => $name('contact', $row['asset_contact_id']), 'vendor' => $name('vendor', $row['asset_vendor_id']),
+                    'used_by' => (string) $row['used_by'], 'vendor' => $name('vendor', $row['asset_vendor_id']),
                     'purchase_reference' => $row['asset_purchase_reference'], 'purchase_date' => clientExportDate($row['asset_purchase_date']),
                     'install_date' => clientExportDate($row['asset_install_date']), 'warranty_expire' => clientExportDate($row['asset_warranty_expire']),
                     'tags' => $tags[$id] ?? '', 'notes' => $row['asset_notes'], 'created' => $row['asset_created_at'], 'archived' => clientExportDate($row['asset_archived_at']),

@@ -8,7 +8,7 @@
  * go with it, the documents and files about a location (a floor plan, a
  * site runbook), and a vendor's portal logins, documents and files (the
  * contract, the escalation sheet), the devices and people a login is for,
- * and what a service depends on - its assets, logins, domains, certificates,
+ * the people a device is assigned to, and what a service depends on - its assets, logins, domains, certificates,
  * people, vendors and documents.
  *
  * Every link is a row in a two-column table (asset_documents, document_files,
@@ -62,6 +62,8 @@ const LINK_RELATIONS = [
     'credential|software' => ['table' => 'software_credentials', 'module' => 'module_credential'],
     // The devices and people a login is for - as many of each as share it
     'asset|credential' => ['table' => 'asset_credentials', 'module' => 'module_credential'],
+    // Who uses a device - one person, or everyone at a shared one
+    'asset|contact' => ['table' => 'contact_assets', 'module' => 'module_support'],
     'contact|credential' => ['table' => 'contact_credentials', 'module' => 'module_credential'],
     'file|software' => ['table' => 'software_files', 'module' => 'module_support'],
     'document|location' => ['table' => 'location_documents', 'module' => 'module_support'],
@@ -237,6 +239,7 @@ function linkAdd($from, $id, $to, $ids) {
             continue;
         }
         $added[] = $other['name'];
+        linkAssetHistory($from, $source, $to, $other, 'assigned it to');
         [$log_type, $log_id, $log_is_from] = linkLogSide($from, intval($source['id']), $to, $other_id);
         $log_from = $log_is_from ? $source['name'] : $other['name'];
         $log_other = $log_is_from ? $other['name'] : $source['name'];
@@ -244,6 +247,21 @@ function linkAdd($from, $id, $to, $ids) {
         logAudit($log_type, "Link", "$session_name linked $log_other_label " . escapeSql($log_other) . " to " . strtolower($log_type) . " " . escapeSql($log_from), $client_id, $log_id);
     }
     return $added;
+}
+
+/**
+ * Link one $from record to exactly these $to records - the client's own, not archived (linkAdd())
+ * - and unlink the rest. Archived ones it is linked to stay, as they aren't offered to pick.
+ * Returns how many links it made or took away.
+ */
+function linkSet($from, $id, $to, $ids) {
+    $ids = array_values(array_unique(array_filter(array_map('intval', (array) $ids))));
+    $have = array_map('intval', array_column(linkedRecords($from, $id, $to), 'id'));
+    $changed = 0;
+    foreach (array_diff($have, $ids) as $other_id) {
+        $changed += linkRemove($from, $id, $to, $other_id) !== '' ? 1 : 0;
+    }
+    return $changed + count(linkAdd($from, $id, $to, array_diff($ids, $have)));
 }
 
 /** Unlink one $to record from a $from record. Returns its name, or '' if there was no such link. */
@@ -261,6 +279,7 @@ function linkRemove($from, $id, $to, $other_id) {
     if (mysqli_affected_rows($mysqli) < 1) {
         return '';
     }
+    linkAssetHistory($from, $source, $to, $other, 'unassigned it from');
     // A device or user off a license gives back any of its keys they had
     foreach (['asset', 'contact'] as $holder) {
         if ([$from, $to] === ['software', $holder]) {
@@ -275,6 +294,15 @@ function linkRemove($from, $id, $to, $other_id) {
     $log_other_label = $log_is_from ? $to_entity['label'] : $from_entity['label'];
     logAudit($log_type, "Unlink", "$session_name unlinked $log_other_label " . escapeSql($log_other) . " from " . strtolower($log_type) . " " . escapeSql($log_from), intval($source['client_id']), $log_id);
     return $other['name'];
+}
+
+/** An asset assigned to a contact, or no longer - a line in its History, as Edit Asset writes. linkRecord() rows. */
+function linkAssetHistory($from, $source, $to, $other, $did) {
+    global $session_name;
+    if ([$from, $to] === ['asset', 'contact'] || [$from, $to] === ['contact', 'asset']) {
+        [$asset, $contact] = $from === 'asset' ? [$source, $other] : [$other, $source];
+        assetLinkHistory($asset['id'], "$session_name $did {$contact['name']}");
+    }
 }
 
 /** Drop every link a record has - for when it is deleted for good. */

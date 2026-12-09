@@ -1,7 +1,7 @@
 /*
  * Quick pickers - a ticket's status, priority, assignee and billable, a
- * project's manager, a recurring ticket's assignee, an asset's status,
- * location and contact, and a contact's location, changed where you see them
+ * project's manager, a recurring ticket's assignee, an asset's status and
+ * location, and a contact's location, changed where you see them
  * (ticket list and page, projects and project page, recurring tickets, the
  * assets and contacts lists and their pages and quick looks) instead of in a modal.
  *
@@ -16,11 +16,9 @@
  * ticket's status redraws too, wherever it is marked with
  * data-ticket-status-for="<ticket id>".
  *
- * Where the choices depend on the client (an asset's location and contact)
- * the button carries data-quick-scope="<client id>", and the choices are
- * fetched and kept per client. Anything else on the page that shows the
- * value comes back as "related" HTML for [data-quick-related="<key>"] - the
- * asset page's contact details under its Assigned picker.
+ * Where the choices depend on the client (an asset's location) the button
+ * carries data-quick-scope="<client id>", and the choices are fetched and
+ * kept per client.
  *
  * Cancel, at the top, Escape or a click anywhere else closes it without
  * changing anything - a click into a reply box too (itflowDismissPopups(),
@@ -40,10 +38,10 @@
     var finePointer = window.matchMedia('(pointer: fine)');
     var titles = {
         priority: 'Priority', assignee: 'Assign to', billable: 'Billing', status: 'Status', project_manager: 'Project manager', recurring_assignee: 'Assign to',
-        asset_status: 'Status', asset_location: 'Location', asset_contact: 'Assign to', contact_location: 'Location'
+        asset_status: 'Status', asset_location: 'Location', contact_location: 'Location'
     };
     // People and places get a wider menu
-    var wideFields = ['assignee', 'project_manager', 'recurring_assignee', 'asset_location', 'asset_contact', 'contact_location'];
+    var wideFields = ['assignee', 'project_manager', 'recurring_assignee', 'asset_location', 'contact_location'];
     var cache = {};
     var open = null;
     var tones = ['primary', 'success', 'info', 'warning', 'secondary'];
@@ -415,11 +413,6 @@
                     setTimeout(function () {
                         spot.classList.remove('is-saved');
                     }, 900);
-                });
-                Object.keys(record.related || {}).forEach(function (key) {
-                    document.querySelectorAll('[data-quick-related="' + key + '"]').forEach(function (spot) {
-                        spot.innerHTML = record.related[key];
-                    });
                 });
                 if (record.status_id === undefined) {
                     return; // not a ticket

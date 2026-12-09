@@ -243,11 +243,11 @@ function credentialOtpVaultStored($limit = 500) {
 
 /**
  * The credential fields a New / Edit form posts, as a SQL SET list - the
- * username, password and 2FA seed encrypted (the seed tidied first). The assets
- * and contacts it is for are links, set after (credentialSetLinks()). Null with $error set when it cannot be saved: no
- * name, a field too long, a 2FA seed that is not one, or a vault that did
- * not open with this session (encrypting would otherwise write nothing over
- * the password).
+ * username, password and 2FA seed encrypted (the seed tidied first). The
+ * assets and contacts it is for are links, set after (linkSet()). Null with
+ * $error set when it cannot be saved: no name, a field too long, a 2FA seed
+ * that is not one, or a vault that did not open with this session
+ * (encrypting would otherwise write nothing over the password).
  */
 function credentialFormSet($post, $client_id, &$error = '') {
     $error = '';
@@ -291,22 +291,6 @@ function credentialFormSet($post, $client_id, &$error = '') {
         $set[] = "$column = $value";
     }
     return implode(', ', $set);
-}
-
-/**
- * Link a credential to exactly these assets or contacts ($type) - the
- * client's own, not archived (linkAdd()) - and unlink the rest. Archived ones
- * it is linked to stay, as they aren't offered to pick. Returns how many
- * links it made or took away.
- */
-function credentialSetLinks($credential_id, $type, $ids) {
-    $ids = array_values(array_unique(array_filter(array_map('intval', (array) $ids))));
-    $have = array_map('intval', array_column(linkedRecords('credential', $credential_id, $type), 'id'));
-    $changed = 0;
-    foreach (array_diff($have, $ids) as $other_id) {
-        $changed += linkRemove('credential', $credential_id, $type, $other_id) !== '' ? 1 : 0;
-    }
-    return $changed + count(linkAdd('credential', $credential_id, $type, array_diff($ids, $have)));
 }
 
 /** Replace a credential's tags with these - credential tags only, and an admin can type a new one in (tagSetForRecord()). */

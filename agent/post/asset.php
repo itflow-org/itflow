@@ -20,7 +20,6 @@ if (isset($_POST['add_asset'])) {
 
     // The picks have to be this client's own
     $location = assetClientOwnedId('location', $location, $client_id);
-    $contact = assetClientOwnedId('contact', $contact, $client_id);
     $vendor = assetClientOwnedId('vendor', $vendor, $client_id);
     $network = assetClientOwnedId('network', $network, $client_id);
 
@@ -39,7 +38,7 @@ if (isset($_POST['add_asset'])) {
 
     $alert_extended = "";
 
-    mysqli_query($mysqli,"INSERT INTO assets SET asset_name = '$name', asset_description = '$description', asset_type = '$type', asset_make = '$make', asset_model = '$model', asset_serial = '$serial', asset_os = '$os', asset_uri = '$uri', asset_uri_2 = '$uri_2', asset_uri_client = '$uri_client', asset_location_id = $location, asset_vendor_id = $vendor, asset_contact_id = $contact, asset_status = '$status', asset_purchase_reference = '$purchase_reference', asset_purchase_date = $purchase_date, asset_warranty_expire = $warranty_expire, asset_install_date = $install_date, asset_physical_location = '$physical_location', asset_notes = '$notes', asset_favorite = $favorite, asset_client_id = $client_id");
+    mysqli_query($mysqli,"INSERT INTO assets SET asset_name = '$name', asset_description = '$description', asset_type = '$type', asset_make = '$make', asset_model = '$model', asset_serial = '$serial', asset_os = '$os', asset_uri = '$uri', asset_uri_2 = '$uri_2', asset_uri_client = '$uri_client', asset_location_id = $location, asset_vendor_id = $vendor, asset_status = '$status', asset_purchase_reference = '$purchase_reference', asset_purchase_date = $purchase_date, asset_warranty_expire = $warranty_expire, asset_install_date = $install_date, asset_physical_location = '$physical_location', asset_notes = '$notes', asset_favorite = $favorite, asset_client_id = $client_id");
 
     $asset_id = mysqli_insert_id($mysqli);
 
@@ -100,6 +99,9 @@ if (isset($_POST['add_asset'])) {
 
     logAudit("Asset", "Create", "$session_name created asset $name", $client_id, $asset_id);
 
+    // Who uses it - the client's own contacts
+    linkSet('asset', $asset_id, 'contact', $_POST['contacts'] ?? []);
+
     flashAlert("Asset <strong>" . stripslashes($name) . "</strong> created$alert_extended" . ($spec_problems ? ' - not kept: ' . escapeHtml(implode('; ', $spec_problems)) : ''), $spec_problems ? 'warning' : 'success');
 
     redirect();
@@ -130,11 +132,10 @@ if (isset($_POST['edit_asset'])) {
 
     // The picks have to be this client's own
     $location = assetClientOwnedId('location', $location, $client_id);
-    $contact = assetClientOwnedId('contact', $contact, $client_id);
     $vendor = assetClientOwnedId('vendor', $vendor, $client_id);
     $network = assetClientOwnedId('network', $network, $client_id);
 
-    mysqli_query($mysqli,"UPDATE assets SET asset_name = '$name', asset_description = '$description', asset_type = '$type', asset_make = '$make', asset_model = '$model', asset_serial = '$serial', asset_os = '$os', asset_uri = '$uri', asset_uri_2 = '$uri_2', asset_uri_client = '$uri_client', asset_location_id = $location, asset_vendor_id = $vendor, asset_contact_id = $contact, asset_status = '$status', asset_purchase_reference = '$purchase_reference', asset_purchase_date = $purchase_date, asset_warranty_expire = $warranty_expire, asset_install_date = $install_date, asset_physical_location = '$physical_location'" . (isset($_POST['notes']) ? ", asset_notes = '$notes'" : '') . ", asset_favorite = $favorite WHERE asset_id = $asset_id");
+    mysqli_query($mysqli,"UPDATE assets SET asset_name = '$name', asset_description = '$description', asset_type = '$type', asset_make = '$make', asset_model = '$model', asset_serial = '$serial', asset_os = '$os', asset_uri = '$uri', asset_uri_2 = '$uri_2', asset_uri_client = '$uri_client', asset_location_id = $location, asset_vendor_id = $vendor, asset_status = '$status', asset_purchase_reference = '$purchase_reference', asset_purchase_date = $purchase_date, asset_warranty_expire = $warranty_expire, asset_install_date = $install_date, asset_physical_location = '$physical_location'" . (isset($_POST['notes']) ? ", asset_notes = '$notes'" : '') . ", asset_favorite = $favorite WHERE asset_id = $asset_id");
 
     $sql_interfaces = mysqli_query($mysqli, "SELECT 1 FROM asset_interfaces WHERE interface_asset_id = $asset_id AND interface_primary = 1");
 
@@ -177,6 +178,11 @@ if (isset($_POST['edit_asset'])) {
     mysqli_query($mysqli,"INSERT INTO asset_history SET asset_history_status = '$status', asset_history_description = '$session_name updated $name', asset_history_asset_id = $asset_id");
 
     logAudit("Asset", "Edit", "$session_name edited asset $name", $client_id, $asset_id);
+
+    // Who uses it - only a form that showed them changes them
+    if (isset($_POST['contacts_form'])) {
+        linkSet('asset', $asset_id, 'contact', $_POST['contacts'] ?? []);
+    }
 
     flashAlert("Asset <strong>" . stripslashes($name) . "</strong> saved$spec_note" . ($spec_problems ? ' - not kept: ' . escapeHtml(implode('; ', $spec_problems)) : ''), $spec_problems ? 'warning' : 'success');
 
@@ -345,7 +351,7 @@ if (isset($_POST['rmm_link_asset'])) {
 
 }
 
-// An asset's contact from who is signed in to its device in an RMM (the card on the asset page)
+// Someone an asset is assigned to, from who is signed in to its device in an RMM (the card on the asset page)
 if (isset($_POST['rmm_assign_contact'])) {
 
     validateCSRFToken();
@@ -362,8 +368,8 @@ if (isset($_POST['rmm_assign_contact'])) {
 
     enforceClientAccess();
 
-    [$ok, $message] = assetQuickSet($asset_id, 'asset_contact', (string) $contact_id);
-    flashAlert(escapeHtml($message !== '' ? $message : 'Assigned'), $ok ? 'success' : 'error');
+    $added = linkAdd('asset', $asset_id, 'contact', [$contact_id]);
+    flashAlert($added ? 'Assigned to <strong>' . escapeHtml($added[0]) . '</strong>' : 'That contact is not one of this client\'s, or has it already.', $added ? 'success' : 'warning');
 
     redirect();
 
@@ -535,8 +541,8 @@ if (isset($_POST['bulk_edit_assets'])) {
         redirect();
     }
 
-    // for Undo on the message - the status goes back with its history line
-    $columns = array_keys(array_filter(['asset_contact_id' => $contact, 'asset_location_id' => $location, 'asset_physical_location' => $physical_location !== null]));
+    // for Undo on the message - the status goes back with its history line, and a contact assigned is unassigned again
+    $columns = array_keys(array_filter(['asset_location_id' => $location, 'asset_physical_location' => $physical_location !== null]));
     $undo = [];
     if ($columns) {
         $undo[] = [undoSnapshot('assets', 'asset_id', $_POST['asset_ids'] ?? [], $columns, 'asset_client_id'), ''];
@@ -547,6 +553,7 @@ if (isset($_POST['bulk_edit_assets'])) {
 
     $count = 0;
     $other_client = 0;
+    $assigned = [];
     foreach (array_unique(array_map('intval', (array) ($_POST['asset_ids'] ?? []))) as $asset_id) {
         $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT asset_name, asset_client_id FROM assets WHERE asset_id = $asset_id"));
         if (!$row || !hasClientAccess($row['asset_client_id'])) {
@@ -556,11 +563,15 @@ if (isset($_POST['bulk_edit_assets'])) {
         $client_id = intval($row['asset_client_id']);
 
         $sets = [];
-        // A contact and a location are the client's - only that client's assets take them
+        // A contact and a location are the client's - only that client's assets take them. The contact is
+        // assigned it as well as whoever has it already (linkAdd() writes the history and the audit log)
         $skipped = false;
+        $added = false;
         if ($contact && intval($contact['contact_client_id']) === $client_id) {
-            $sets[] = "asset_contact_id = " . intval($contact['contact_id']);
-            logAudit("Asset", "Edit", "$session_name assigned asset $asset_name to contact " . escapeSql($contact['contact_name']), $client_id, $asset_id);
+            if (linkAdd('asset', $asset_id, 'contact', [intval($contact['contact_id'])])) {
+                $added = true;
+                $assigned[$asset_id][] = ['unlink', 'asset', $asset_id, 'contact', intval($contact['contact_id'])];
+            }
         } elseif ($contact) {
             $skipped = true;
         }
@@ -581,16 +592,15 @@ if (isset($_POST['bulk_edit_assets'])) {
             mysqli_query($mysqli, "INSERT INTO asset_history SET asset_history_status = '" . escapeSql($status) . "', asset_history_description = '$session_name updated $asset_name', asset_history_asset_id = $asset_id");
         }
         $other_client += $skipped ? 1 : 0;
-        if (!$sets) {
-            continue;
+        if ($sets) {
+            mysqli_query($mysqli, "UPDATE assets SET " . implode(', ', $sets) . " WHERE asset_id = $asset_id");
         }
-        mysqli_query($mysqli, "UPDATE assets SET " . implode(', ', $sets) . " WHERE asset_id = $asset_id");
-        $count++;
+        $count += $sets || $added ? 1 : 0;
     }
 
     $parts = [];
     if ($contact) {
-        $parts[] = 'contact <strong>' . escapeHtml($contact['contact_name']) . '</strong>';
+        $parts[] = 'assigned to <strong>' . escapeHtml($contact['contact_name']) . '</strong>';
     }
     if ($location) {
         $parts[] = 'location <strong>' . escapeHtml($location['location_name']) . '</strong>';
@@ -604,7 +614,7 @@ if (isset($_POST['bulk_edit_assets'])) {
     logAudit("Asset", "Bulk Edit", "$session_name edited $count asset(s) - " . escapeSql(html_entity_decode(strip_tags(implode(', ', $parts)), ENT_QUOTES)));
 
     bulkEditFlash($count, 'asset', 'assets', $parts, $other_client ? ["<strong>$other_client</strong> of another client kept " . ($other_client === 1 ? 'its' : 'their') . ' contact and location'] : []);
-    undoOfferChangesOf($undo, "Put back on <strong>{n}</strong> asset{s}", 'module_support');
+    undoOfferChangesOf($undo, "Put back on <strong>{n}</strong> asset{s}", 'module_support', 2, 's', $assigned);
 
     redirect();
 
@@ -1099,16 +1109,16 @@ if (isExportRequest('export_assets')) {
     // Get records from database - same shape as the assets page list query
     $sql = mysqli_query(
         $mysqli,
-        "SELECT * FROM assets
+        "SELECT *, " . assetContactNamesSql() . " AS contact_name FROM assets
         LEFT JOIN clients ON asset_client_id = client_id
-        LEFT JOIN contacts ON asset_contact_id = contact_id
         LEFT JOIN locations ON asset_location_id = location_id
         LEFT JOIN asset_interfaces ON interface_asset_id = asset_id AND interface_primary = 1
         LEFT JOIN asset_tags ON asset_tag_asset_id = asset_id
         LEFT JOIN tags ON tag_id = asset_tag_tag_id
         WHERE $archive_query
         $tag_query
-        AND (asset_name LIKE '%$q%' OR asset_description LIKE '%$q%' OR asset_type LIKE '%$q%' OR interface_ip LIKE '%$q%' OR interface_ipv6 LIKE '%$q%' OR interface_mac LIKE '%$q%' OR asset_make LIKE '%$q%' OR asset_model LIKE '%$q%' OR asset_serial LIKE '%$q%' OR asset_os LIKE '%$q%' OR contact_name LIKE '%$q%' OR location_name LIKE '%$q%' OR client_name LIKE '%$q%' OR tag_name LIKE '%$q%')
+        AND (asset_name LIKE '%$q%' OR asset_description LIKE '%$q%' OR asset_type LIKE '%$q%' OR interface_ip LIKE '%$q%' OR interface_ipv6 LIKE '%$q%' OR interface_mac LIKE '%$q%' OR asset_make LIKE '%$q%' OR asset_model LIKE '%$q%' OR asset_serial LIKE '%$q%' OR asset_os LIKE '%$q%' OR location_name LIKE '%$q%' OR client_name LIKE '%$q%' OR tag_name LIKE '%$q%'
+            OR assets.asset_id IN (SELECT asset_id FROM contact_assets JOIN contacts USING (contact_id) WHERE contact_name LIKE '%$q%'))
         AND ($type_query)
         " . clientScopeSql('asset_client_id') . "
         $status_query

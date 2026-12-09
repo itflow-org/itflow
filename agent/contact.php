@@ -96,7 +96,7 @@ $sql_related_assets = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_
         asset_status, asset_favorite, interface_ip
     FROM assets
     LEFT JOIN asset_interfaces ON interface_asset_id = asset_id AND interface_primary = 1
-    WHERE asset_contact_id = $contact_id
+    WHERE " . assetsOfContactSql($contact_id) . "
       AND asset_archived_at IS NULL
     ORDER BY asset_name ASC"
 );
@@ -317,7 +317,9 @@ if (!$contact_ticketing) {
                 <div class="dropdown">
                     <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-link me-2"></i>Link</button>
                     <div class="dropdown-menu dropdown-menu-end">
-                        <?= linkPickerButton('contact', $contact_id, 'asset', 'Asset', 'dropdown-item', 'fas fa-fw fa-desktop text-secondary me-2') ?>
+                        <?php if ($can_support_edit) { ?>
+                            <?= linkPickerButton('contact', $contact_id, 'asset', 'Asset', 'dropdown-item', 'fas fa-fw fa-desktop text-secondary me-2') ?>
+                        <?php } ?>
                         <?php if ($can_credentials_edit) { ?>
                             <?= linkPickerButton('contact', $contact_id, 'credential', 'Credential', 'dropdown-item', 'fas fa-fw fa-key text-secondary me-2') ?>
                         <?php } ?>
@@ -547,14 +549,12 @@ if (!$contact_ticketing) {
                 <div class="tab-pane fade" id="contact-pane-assets" role="tabpanel">
                     <div class="itflow-asset-pane-bar">
                         <span class="text-body-secondary small">Assets assigned to <?= $contact_name ?>.</span>
-                        <?php if ($can_edit) { ?>
+                        <?php if ($can_support_edit) { ?>
                             <div class="d-flex gap-2">
                                 <?= linkPickerButton('contact', $contact_id, 'asset', 'Link', 'btn btn-sm btn-outline-secondary', 'fas fa-link me-2') ?>
-                                <?php if ($can_support_edit) { ?>
-                                    <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/asset/asset_add.php?<?= $client_url ?>&contact_id=<?= $contact_id ?>">
-                                        <i class="fas fa-plus me-2"></i>New Asset
-                                    </button>
-                                <?php } ?>
+                                <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/asset/asset_add.php?<?= $client_url ?>&contact_id=<?= $contact_id ?>">
+                                    <i class="fas fa-plus me-2"></i>New Asset
+                                </button>
                             </div>
                         <?php } ?>
                     </div>
@@ -601,9 +601,9 @@ if (!$contact_ticketing) {
                                                             <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                                         </a>
                                                     <?php } ?>
-                                                    <?php if ($can_edit) { ?>
+                                                    <?php if ($can_support_edit) { ?>
                                                         <div class="dropdown-divider"></div>
-                                                        <a class="dropdown-item" href="post.php?unlink_asset_from_contact&contact_id=<?= $contact_id ?>&asset_id=<?= $asset_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                        <a class="dropdown-item" href="post.php?unlink_item&from=contact&id=<?= $contact_id ?>&to=asset&other=<?= $asset_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                             <i class="fas fa-fw fa-unlink text-secondary me-2"></i>Unlink
                                                         </a>
                                                     <?php } ?>

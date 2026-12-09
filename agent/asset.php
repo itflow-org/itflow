@@ -29,18 +29,15 @@ enforceUserPermission('module_support');
 
 $asset_id = intval($_GET['asset_id'] ?? 0);
 
-$sql = mysqli_query($mysqli, "SELECT asset_archived_at, asset_client_id, asset_contact_id, asset_created_at, asset_description, asset_favorite, asset_id,
+$sql = mysqli_query($mysqli, "SELECT asset_archived_at, asset_client_id, asset_created_at, asset_description, asset_favorite, asset_id,
     asset_install_date, asset_location_id, asset_make, asset_model, asset_name, asset_notes,
     asset_os, asset_photo, asset_physical_location, asset_purchase_date,
     asset_purchase_reference, asset_serial, asset_status, asset_type, asset_uri, asset_uri_2,
     asset_uri_client, asset_vendor_id, asset_warranty_expire, client_id, client_name,
-    contact_archived_at, contact_email, contact_extension, contact_mobile,
-    contact_mobile_country_code, contact_name, contact_phone, contact_phone_country_code, contact_photo,
     interface_ip, interface_ipv6, interface_mac, interface_nat_ip, interface_network_id,
     location_archived_at, location_name, network_name, network_type, network_description, vendor_name,
     asset_product_id, asset_invoice_id, invoice_prefix, invoice_number, invoice_date, product_name FROM assets
     LEFT JOIN clients ON client_id = asset_client_id
-    LEFT JOIN contacts ON asset_contact_id = contact_id
     LEFT JOIN locations ON asset_location_id = location_id
     LEFT JOIN vendors ON asset_vendor_id = vendor_id
     LEFT JOIN asset_interfaces ON interface_asset_id = asset_id AND interface_primary = 1
@@ -86,7 +83,8 @@ if (mysqli_num_rows($sql) == 0) {
     $asset_created_at = escapeHtml($row['asset_created_at']);
     $asset_archived_at = escapeHtml($row['asset_archived_at']);
     $asset_vendor_id = intval($row['asset_vendor_id']);
-    $asset_contact_id = intval($row['asset_contact_id']);
+    // Who it is assigned to - everyone who uses it
+    $asset_contacts = assetContacts([intval($row['asset_id'])])[intval($row['asset_id'])];
     $asset_tone = assetTypeTone($row['asset_type']);
     // Its type's details, what its OS field is called on it, and the fields it has (functions/asset_type.php)
     $asset_spec_rows = assetSpecRows($row['asset_type'], assetSpecs($asset_id), intval($row['asset_client_id']));
@@ -113,8 +111,6 @@ if (mysqli_num_rows($sql) == 0) {
     $network_name = escapeHtml($row['network_name']);
     $vendor_name = escapeHtml($row['vendor_name']);
 
-    $contact_name = escapeHtml($row['contact_name']);
-    $contact_archived = !empty($row['contact_archived_at']);
     $location_name = escapeHtml($row['location_name']);
     $location_archived = !empty($row['location_archived_at']);
 
@@ -433,9 +429,12 @@ if (mysqli_num_rows($sql) == 0) {
                 $rmm_each_kind = rmmKind($rmm_each);
                 $rmm_each_urls = $rmm_each !== $rmm_device && $rmm_state['key'] !== 'removed' ? rmmDeviceUrls($rmm_each) : [];
                 $rmm_elsewhere = intval($rmm_each['rmm_client_client_id'] ?? 0) && intval($rmm_each['rmm_client_client_id']) !== $client_id;
-                // Who is signed in, when they are one of the client's contacts and the asset has nobody yet - offered once
-                $rmm_user_contact = $can_edit && !$asset_contact_id && empty($rmm_suggested) && $rmm_state['key'] !== 'removed'
+                // Who is signed in, when they are one of the client's contacts and not assigned to it yet - offered once
+                $rmm_user_contact = $can_edit && empty($rmm_suggested) && $rmm_state['key'] !== 'removed'
                     ? rmmUserContact($client_id, (string) $rmm_each['rmm_device_logged_user']) : null;
+                if ($rmm_user_contact && in_array(intval($rmm_user_contact['contact_id']), array_map('intval', array_column($asset_contacts, 'contact_id')), true)) {
+                    $rmm_user_contact = null;
+                }
                 $rmm_suggested = !empty($rmm_suggested) || $rmm_user_contact; ?>
                 <div class="card mb-3" data-rmm-card="<?= escapeHtml($rmm_state['key']) ?>">
                     <div class="card-header d-flex align-items-center">
@@ -473,7 +472,7 @@ if (mysqli_num_rows($sql) == 0) {
                                                 <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                                                 <input type="hidden" name="asset_id" value="<?= $asset_id ?>">
                                                 <input type="hidden" name="contact_id" value="<?= intval($rmm_user_contact['contact_id']) ?>">
-                                                <button type="submit" name="rmm_assign_contact" class="btn btn-link btn-sm p-0 ms-1 align-baseline" data-rmm-assign-contact title="Make <?= escapeHtml($rmm_user_contact['contact_name']) ?> this asset's contact"><i class="fas fa-user-check me-1"></i>Assign <?= escapeHtml($rmm_user_contact['contact_name']) ?></button>
+                                                <button type="submit" name="rmm_assign_contact" class="btn btn-link btn-sm p-0 ms-1 align-baseline" data-rmm-assign-contact title="Assign it to <?= escapeHtml($rmm_user_contact['contact_name']) ?>"><i class="fas fa-user-check me-1"></i>Assign <?= escapeHtml($rmm_user_contact['contact_name']) ?></button>
                                             </form>
                                         <?php } ?>
                                     </dd>
@@ -754,19 +753,9 @@ if (mysqli_num_rows($sql) == 0) {
                                 <?php } ?>
                             </dd>
                         <?php } ?>
-                        <?php if ($asset_has_contact || $asset_contact_id) { ?>
+                        <?php if ($asset_has_contact || $asset_contacts) { ?>
                         <dt>Assigned</dt>
-                        <dd>
-                            <?php if ($can_edit) { ?>
-                                <?= quickPick('asset_contact', $asset_id, (string) $asset_contact_id, assetQuickHtml('asset_contact', $asset_row, 'detail'), 'detail', 0, $client_id) ?>
-                            <?php } elseif ($contact_name) { ?>
-                                <?= contactLink($client_id, $asset_contact_id, $asset_row['contact_name'], $asset_row['contact_photo'], ['page' => true, 'archived' => $contact_archived]) ?>
-                            <?php } else { ?>
-                                <span class="text-body-secondary">Nobody</span>
-                            <?php } ?>
-                            <!-- How to reach them - redrawn when the contact changes -->
-                            <div data-quick-related="asset-contact-<?= $asset_id ?>"><?= assetContactDetails($asset_row) ?></div>
-                        </dd>
+                        <dd><?= assetContactsHtml($asset_id, $client_id, $asset_contacts, 'detail', $can_edit, true) ?></dd>
                         <?php } ?>
                     </dl>
                 </div>

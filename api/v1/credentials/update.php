@@ -35,10 +35,10 @@ if (!empty($_POST['api_key_decrypt_password']) && !empty($credential_id)) {
 
         // The assets, contacts, vendor and license it is for, when sent - a change of links alone is an update too
         if ($asset_ids !== null) {
-            $update_count += credentialSetLinks($credential_id, 'asset', $asset_ids);
+            $update_count += linkSet('credential', $credential_id, 'asset', $asset_ids);
         }
         if ($contact_ids !== null) {
-            $update_count += credentialSetLinks($credential_id, 'contact', $contact_ids);
+            $update_count += linkSet('credential', $credential_id, 'contact', $contact_ids);
         }
         if ($vendor_id) {
             mysqli_query($mysqli, "INSERT IGNORE INTO vendor_credentials SET vendor_id = $vendor_id, credential_id = $credential_id");

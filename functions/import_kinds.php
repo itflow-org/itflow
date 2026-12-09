@@ -278,7 +278,7 @@ function importKinds() {
                 'asset_uri' => $f('Link', ['URI', 'URL']),
                 'asset_uri_2' => $f('Second Link', ['URI 2']),
                 'asset_uri_client' => $f('Client Link'),
-                'contact_name' => $f('Assigned To', ['Contact', 'User'], ['about' => 'One of the client\'s contacts, by name or email']),
+                'contact_name' => $f('Assigned To', ['Contact', 'User', 'Users'], ['about' => 'The client\'s contacts, by name or email, separated by commas - added to who it is assigned to']),
                 'location_name' => $f('Location', ['Site'], ['about' => 'One of the client\'s locations, by name']),
                 'asset_physical_location' => $f('Physical Location', ['Room']),
                 'vendor_name' => $f('Vendor', [], ['about' => 'One of the client\'s vendors, by name']),
@@ -1029,9 +1029,9 @@ function importAssetRow(array $row, $client_id, $existing_id, $write) {
             }
         }
     }
-    // The client's own records, by name - a contact by its email too
+    // The client's own records, by name
     $ids = [];
-    foreach (['contact' => ['contact_name', 'Assigned To'], 'location' => ['location_name', 'Location'], 'vendor' => ['vendor_name', 'Vendor'], 'network' => ['network_name', 'Network']] as $kind => [$key, $label]) {
+    foreach (['location' => ['location_name', 'Location'], 'vendor' => ['vendor_name', 'Vendor'], 'network' => ['network_name', 'Network']] as $kind => [$key, $label]) {
         if (($value = $give($key)) !== null) {
             $record_id = importClientRecordId($kind, $value, $client_id);
             if ($value !== '' && !$record_id) {
@@ -1041,7 +1041,7 @@ function importAssetRow(array $row, $client_id, $existing_id, $write) {
             }
         }
     }
-    foreach (['contact', 'location', 'vendor'] as $kind) {
+    foreach (['location', 'vendor'] as $kind) {
         if (isset($ids[$kind])) {
             $set[] = "asset_{$kind}_id = " . $ids[$kind];
         }
@@ -1079,6 +1079,15 @@ function importAssetRow(array $row, $client_id, $existing_id, $write) {
     }
 
     importTagsSet('asset', $id, $row, 'asset_tags');
+
+    // Who it is assigned to - added to who has it, the client's own contacts only (linkAdd())
+    if (($row['contact_name'] ?? '') !== '') {
+        [$contact_ids, $missing] = importClientRecordIds('contact', $row['contact_name'], $client_id);
+        linkAdd('asset', $id, 'contact', $contact_ids);
+        if ($missing) {
+            $notes[] = "Assigned To not the client's, left off: " . implode(', ', $missing);
+        }
+    }
 
     // Its details - on top of the ones it has
     $specs = [];

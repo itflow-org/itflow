@@ -77,16 +77,15 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
     $assets = $networks = $racks = $tickets = [];
     $ticket_count = $ticket_open_count = 0;
     if ($can_support) {
-        $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_status, asset_physical_location,
-                interface_ip, contact_id, contact_name, contact_photo, contact_archived_at
+        $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_status, asset_physical_location, interface_ip
             FROM assets
             LEFT JOIN asset_interfaces ON interface_asset_id = asset_id AND interface_primary = 1
-            LEFT JOIN contacts ON contact_id = asset_contact_id
             WHERE asset_location_id = $location_id AND asset_archived_at IS NULL
             ORDER BY asset_type ASC, asset_name ASC");
         while ($row = mysqli_fetch_assoc($sql)) {
             $assets[] = $row;
         }
+        $assets_contacts = assetContacts(array_column($assets, 'asset_id'));
         $sql = mysqli_query($mysqli, "SELECT network_id, network_name, network_description, network_type, network, network_vlan, network_gateway, network_dhcp_range
             FROM networks WHERE network_location_id = $location_id AND network_archived_at IS NULL ORDER BY network_name ASC");
         while ($row = mysqli_fetch_assoc($sql)) {
@@ -471,7 +470,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                                                 </div>
                                             </td>
                                             <td class="text-nowrap"><?php if ($asset_ip) { ?><span class="font-monospace"><?= $asset_ip ?></span><?php if ($asset_ip !== 'DHCP') { ?><button type="button" class="itflow-copy clipboardjs" title="Copy IP" data-clipboard-text="<?= $asset_ip ?>"><i class="far fa-copy"></i></button><?php } ?><?php } else { ?><span class="text-body-secondary">-</span><?php } ?></td>
-                                            <td><?= $asset['contact_name'] ? contactLink($client_id, $asset['contact_id'], $asset['contact_name'], $asset['contact_photo'], ['archived' => !empty($asset['contact_archived_at'])]) : '<span class="text-body-secondary">-</span>' ?></td>
+                                            <td><?= $assets_contacts[intval($asset['asset_id'])] ? assetContactsHtml(intval($asset['asset_id']), $client_id, $assets_contacts[intval($asset['asset_id'])]) : '<span class="text-body-secondary">-</span>' ?></td>
                                             <td><?= assetStatusPill($asset['asset_status']) ?: '<span class="text-body-secondary">-</span>' ?></td>
                                             <td class="text-end">
                                                 <?php if ($can_support_edit) { ?>

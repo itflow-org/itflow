@@ -18,13 +18,11 @@ enforceUserPermission('module_support');
 
 $asset_id = intval($_GET['id'] ?? 0);
 
-$sql = mysqli_query($mysqli, "SELECT asset_archived_at, asset_client_id, asset_contact_id, asset_description, asset_favorite, asset_id,
+$sql = mysqli_query($mysqli, "SELECT asset_archived_at, asset_client_id, asset_description, asset_favorite, asset_id,
     asset_location_id, asset_make, asset_model, asset_name, asset_notes, asset_os, asset_photo, asset_physical_location,
     asset_serial, asset_status, asset_type, asset_uri, asset_uri_2, asset_uri_client, asset_warranty_expire,
-    contact_archived_at, contact_name, contact_photo,
     interface_ip, interface_mac,
     location_archived_at, location_name FROM assets
-    LEFT JOIN contacts ON asset_contact_id = contact_id
     LEFT JOIN locations ON asset_location_id = location_id
     LEFT JOIN asset_interfaces ON interface_asset_id = asset_id AND interface_primary = 1
     WHERE asset_id = $asset_id
@@ -64,7 +62,7 @@ $asset_physical_location = escapeHtml($asset_row['asset_physical_location']);
 $asset_notes = escapeHtml($asset_row['asset_notes']);
 $asset_favorite = intval($asset_row['asset_favorite']);
 $asset_archived = !empty($asset_row['asset_archived_at']);
-$asset_contact_id = intval($asset_row['asset_contact_id']);
+$asset_contacts = assetContacts([$asset_id])[$asset_id];
 $asset_tone = assetTypeTone($asset_row['asset_type']);
 $device_icon = getAssetIcon($asset_row['asset_type']);
 $asset_tags_display = tagPills('asset', $asset_id, tagsForRecord('asset', $asset_id), "assets.php?client_id=$client_id&");
@@ -164,12 +162,12 @@ $first_tab = array_key_first($quick_tabs);
 
 // Its type's details (functions/asset_type.php) - and Assigned only on a type someone is given, or one that has someone
 $asset_spec_rows = assetSpecRows($asset_row['asset_type'], assetSpecs($asset_id), $client_id);
-$asset_has_contact = assetTypeHasField($asset_row['asset_type'], 'contact') || $asset_row['contact_name'];
+$asset_has_contact = assetTypeHasField($asset_row['asset_type'], 'contact') || $asset_contacts;
 
 $has_left = $asset_ip || $asset_mac || $asset_serial || $asset_warranty || $asset_spec_rows;
 // The assets it's linked to - a part on it, or what it's fitted to (functions/asset_link.php)
 $asset_linked = assetLinked($asset_id);
-$has_right = $can_edit || $asset_row['location_name'] || $asset_row['contact_name'] || $asset_rack || $asset_linked;
+$has_right = $can_edit || $asset_row['location_name'] || $asset_contacts || $asset_rack || $asset_linked;
 
 ob_start();
 
@@ -286,16 +284,10 @@ ob_start();
                             </div>
                         </div>
                     <?php } ?>
-                    <?php if ($asset_has_contact && ($can_edit || $asset_row['contact_name'])) { ?>
+                    <?php if ($asset_has_contact && ($can_edit || $asset_contacts)) { ?>
                         <div class="itflow-glance-item" title="Assigned to">
                             <i class="fas fa-fw fa-user"></i>
-                            <div class="flex-grow-1 min-w-0">
-                                <?php if ($can_edit) { ?>
-                                    <?= quickPick('asset_contact', $asset_id, (string) $asset_contact_id, assetQuickHtml('asset_contact', $asset_row, 'detail'), 'detail', 0, $client_id) ?>
-                                <?php } else { ?>
-                                    <?= assetQuickHtml('asset_contact', $asset_row, 'detail') ?>
-                                <?php } ?>
-                            </div>
+                            <div class="flex-grow-1 min-w-0"><?= assetContactsHtml($asset_id, $client_id, $asset_contacts, 'detail', $can_edit) ?></div>
                         </div>
                     <?php } ?>
                     <?php if ($asset_rack) { ?>

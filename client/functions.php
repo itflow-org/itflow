@@ -580,9 +580,17 @@ function portalAssetScopeSql() {
     global $session_client_id, $session_contact_id, $config_module_enable_itdoc;
     $sql = "asset_client_id = " . intval($session_client_id) . " AND asset_archived_at IS NULL";
     if (!($config_module_enable_itdoc && contactCan('itdoc'))) {
-        $sql .= " AND asset_contact_id = " . intval($session_contact_id);
+        $sql .= " AND " . assetsOfContactSql($session_contact_id);
     }
     return $sql;
+}
+
+/** Who uses a device (assetContacts() rows), as the portal says it - "Dana Prescott, Owen Castellano (you)" - escaped, or ''. */
+function portalAssetUsers(array $contacts) {
+    global $session_contact_id;
+    return implode(', ', array_map(function ($contact) use ($session_contact_id) {
+        return escapeHtml($contact['contact_name']) . (intval($contact['contact_id']) === intval($session_contact_id) ? ' (you)' : '');
+    }, $contacts));
 }
 
 /** The tabs on Devices - each kind with its label, icon and SQL on asset_type; Other is whatever the rest don't take. */

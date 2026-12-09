@@ -20,8 +20,8 @@ if (!empty($api_key_decrypt_password) && !empty($name) && !(empty($password))) {
         $insert_id = mysqli_insert_id($mysqli);
 
         // The assets, contacts, vendor and license it is for, when sent
-        credentialSetLinks($insert_id, 'asset', $asset_ids ?? []);
-        credentialSetLinks($insert_id, 'contact', $contact_ids ?? []);
+        linkSet('credential', $insert_id, 'asset', $asset_ids ?? []);
+        linkSet('credential', $insert_id, 'contact', $contact_ids ?? []);
         if ($vendor_id) {
             mysqli_query($mysqli, "INSERT IGNORE INTO vendor_credentials SET vendor_id = $vendor_id, credential_id = $insert_id");
         }

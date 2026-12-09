@@ -86,7 +86,7 @@ $value = function ($field, $fallback = '') use ($form, $contact) {
     $devices = [];
     if ($config_module_enable_itdoc && contactCan('itdoc')) {
         $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model FROM assets
-            WHERE asset_contact_id = " . intval($contact['contact_id']) . " AND asset_client_id = $session_client_id AND asset_archived_at IS NULL ORDER BY asset_name ASC");
+            WHERE " . assetsOfContactSql($contact['contact_id']) . " AND asset_client_id = $session_client_id AND asset_archived_at IS NULL ORDER BY asset_name ASC");
         while ($row = mysqli_fetch_assoc($sql)) {
             $devices[] = $row;
         }

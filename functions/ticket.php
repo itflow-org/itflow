@@ -250,8 +250,7 @@ function ticketAssetsFieldHtml($client_id, $main_asset_id, array $other_ids) {
     $client_id = intval($client_id);
     $main_asset_id = intval($main_asset_id);
     $picked = array_values(array_filter(array_merge([$main_asset_id], array_map('intval', $other_ids))));
-    $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_archived_at, contact_name FROM assets
-        LEFT JOIN contacts ON contact_id = asset_contact_id
+    $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_archived_at, " . assetContactNamesSql() . " AS contact_name FROM assets
         WHERE asset_client_id = $client_id AND (asset_archived_at IS NULL OR asset_id IN (" . implode(',', array_merge([0], $picked)) . "))
         ORDER BY asset_name ASC");
     $options = '';

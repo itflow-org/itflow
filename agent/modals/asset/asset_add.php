@@ -30,7 +30,8 @@ $asset_network_id = 0;
 $asset_vendor_id = $client_id ? assetClientOwnedId('vendor', $_GET['vendor_id'] ?? 0, $client_id) : 0;
 // Opened from a location's page - start at that location
 $asset_location_id = $client_id ? assetClientOwnedId('location', $_GET['location_id'] ?? 0, $client_id) : 0;
-$asset_contact_id = intval($_GET['contact_id'] ?? 0);
+// Opened from a contact's page - assigned to them
+$asset_contact_ids = array_filter([intval($_GET['contact_id'] ?? 0)]);
 $asset_tag_id_array = [];
 $asset_specs = [];
 

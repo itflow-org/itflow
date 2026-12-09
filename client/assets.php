@@ -20,12 +20,13 @@ $groups = portalAssetGroups();
 $q = trim((string) ($_GET['q'] ?? ''));
 $mine = ($_GET['scope'] ?? '') === 'mine';
 
-$where = portalAssetScopeSql() . ($mine ? " AND asset_contact_id = $session_contact_id" : '');
+$where = portalAssetScopeSql() . ($mine ? ' AND ' . assetsOfContactSql($session_contact_id) : '');
 if ($q !== '') {
     $q_sql = escapeSql($q);
-    $where .= " AND (asset_name LIKE '%$q_sql%' OR asset_make LIKE '%$q_sql%' OR asset_model LIKE '%$q_sql%' OR asset_serial LIKE '%$q_sql%' OR contact_name LIKE '%$q_sql%')";
+    $where .= " AND (asset_name LIKE '%$q_sql%' OR asset_make LIKE '%$q_sql%' OR asset_model LIKE '%$q_sql%' OR asset_serial LIKE '%$q_sql%'
+        OR asset_id IN (SELECT asset_id FROM contact_assets JOIN contacts USING (contact_id) WHERE contact_name LIKE '%$q_sql%'))";
 }
-$from = "FROM assets LEFT JOIN contacts ON contact_id = asset_contact_id LEFT JOIN locations ON location_id = asset_location_id WHERE $where";
+$from = "FROM assets LEFT JOIN locations ON location_id = asset_location_id WHERE $where";
 
 $count_sql = [];
 foreach ($groups as $key => $group) {
@@ -39,10 +40,11 @@ $pages = max(1, intval(ceil($total / $per_page)));
 $page = min(max(1, intval($_GET['page'] ?? 1)), $pages);
 $offset = ($page - 1) * $per_page;
 
-$assets = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_status, asset_warranty_expire, asset_contact_id, contact_name, location_name
+$assets = mysqli_fetch_all(mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_status, asset_warranty_expire, location_name
     $from AND {$groups[$tab]['where']}
     ORDER BY asset_name ASC
-    LIMIT $per_page OFFSET $offset");
+    LIMIT $per_page OFFSET $offset"), MYSQLI_ASSOC);
+$assets_contacts = assetContacts(array_column($assets, 'asset_id'));
 
 /** This page's address with some of its settings changed. */
 function assetsUrl(array $changes) {
@@ -97,7 +99,7 @@ function assetsUrl(array $changes) {
         <?php } ?>
     <?php } else { ?>
         <ul class="itflow-portal-list">
-            <?php while ($row = mysqli_fetch_assoc($assets)) {
+            <?php foreach ($assets as $row) {
                 $warranty = assetWarranty($row['asset_warranty_expire']);
                 $what = trim($row['asset_make'] . ' ' . $row['asset_model']); ?>
                 <li>
@@ -107,7 +109,7 @@ function assetsUrl(array $changes) {
                             <span class="itflow-portal-ticket-subject d-block"><?= escapeHtml($row['asset_name']) ?></span>
                             <span class="itflow-portal-ticket-meta">
                                 <span><?= escapeHtml($what !== '' ? $what : $row['asset_type']) ?></span>
-                                <?php if (!empty($row['contact_name'])) { ?><span><i class="fas fa-user me-1"></i><?= escapeHtml($row['contact_name']) ?><?= intval($row['asset_contact_id']) === $session_contact_id ? ' (you)' : '' ?></span><?php } ?>
+                                <?php if ($users = portalAssetUsers($assets_contacts[intval($row['asset_id'])] ?? [])) { ?><span><i class="fas fa-user me-1"></i><?= $users ?></span><?php } ?>
                                 <?php if (!empty($row['location_name'])) { ?><span><i class="fas fa-map-marker-alt me-1"></i><?= escapeHtml($row['location_name']) ?></span><?php } ?>
                                 <?php if ((string) $row['asset_status'] !== '' && $row['asset_status'] !== 'Deployed') { ?><span><?= escapeHtml($row['asset_status']) ?></span><?php } ?>
                             </span>

@@ -1032,41 +1032,6 @@ if (isset($_GET['delete_contact'])) {
 
 }
 
-if (isset($_GET['unlink_asset_from_contact'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_client', 2);
-
-    $contact_id = intval($_GET['contact_id'] ?? 0);
-    $asset_id = intval($_GET['asset_id'] ?? 0);
-
-    // Get asset Name and Client ID for logging
-    $sql_asset = mysqli_query($mysqli,"SELECT asset_name, asset_client_id FROM assets WHERE asset_id = $asset_id");
-    $row = mysqli_fetch_assoc($sql_asset);
-    if (!$row) {
-        flashAlert('That asset no longer exists.', 'error');
-        redirect();
-    }
-    $asset_name = escapeSql($row['asset_name']);
-    $client_id = intval($row['asset_client_id']);
-
-    enforceClientAccess();
-
-    // Get Contact Name for logging
-    $contact_name = escapeSql(assetClientOwnedId('contact', $contact_id, $client_id) ? getFieldById('contacts', $contact_id, 'contact_name') : 'its contact');
-
-    // Only if it is this contact's - an old link can't unpick a newer one
-    mysqli_query($mysqli,"UPDATE assets SET asset_contact_id = 0 WHERE asset_id = $asset_id AND asset_contact_id = $contact_id");
-
-    logAudit("Asset", "Unlink", "$session_name unlinked contact $contact_name from asset $asset_name", $client_id, $asset_id);
-
-    flashAlert("Asset <strong>" . stripslashes($asset_name) . "</strong> unlinked from contact <strong>" . stripslashes($contact_name) . "</strong>", 'error');
-
-    redirect();
-
-}
-
 // Licenses are linked in post/link.php (link_software_to_contact)
 
 if (isExportRequest('export_contacts')) {

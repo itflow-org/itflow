@@ -437,7 +437,8 @@
                         assetGroup = appendOptionGroup(assetSelectDropdown, assetType);
                     }
 
-                    assetLinks[asset.asset_id] = {contact: asset.asset_contact_id, location: asset.asset_location_id};
+                    // The person who uses it, when it is just one
+                    assetLinks[asset.asset_id] = {contact: asset.contact_id, location: asset.asset_location_id};
 
                     const assetLabel = buildAssetLabel(asset);
 
