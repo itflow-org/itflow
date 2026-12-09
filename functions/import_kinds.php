@@ -376,7 +376,7 @@ function importKinds() {
                 'issued_by' => $f('Issuer', ['Issued By', 'CA'], ['about' => 'With no certificate pasted']),
                 'expire' => $f('Expiration Date', ['Expires', 'Expiry', 'Valid To'], ['about' => 'A date, YYYY-MM-DD - with no certificate pasted']),
                 'public_key' => $f('Certificate', ['PEM', 'Public Key'], ['about' => 'The PEM, -----BEGIN CERTIFICATE----- and all - its issuer, dates and names are read from it']),
-                'domain_id' => $f('Domain', [], ['about' => 'One of the client\'s domains, by name - the one the host is under when left empty']),
+                'domains' => $f('Domains', ['Domain'], ['about' => 'The client\'s domains it covers, by name, separated by commas - added to the ones it has. A new one left empty covers the ones its host and names are under']),
                 'favorite' => $f('Favorite', ['Starred'], ['about' => $yes]),
                 'notes' => $f('Notes'),
                 'last_check' => $f('Last Check') + $skip,
@@ -1251,10 +1251,10 @@ function importCertificateRow(array $row, $client_id, $existing_id, $write) {
     $post = [];
     if ($up) {
         $current = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT certificate_name, certificate_description, certificate_domain, certificate_issued_by, certificate_expire,
-            certificate_public_key, certificate_domain_id, certificate_favorite, certificate_notes FROM certificates WHERE certificate_id = $existing_id"));
+            certificate_public_key, certificate_favorite, certificate_notes FROM certificates WHERE certificate_id = $existing_id"));
         $post = ['name' => $current['certificate_name'], 'description' => $current['certificate_description'], 'domain' => $current['certificate_domain'],
             'issued_by' => $current['certificate_issued_by'], 'expire' => (string) $current['certificate_expire'], 'public_key' => $current['certificate_public_key'],
-            'domain_id' => $current['certificate_domain_id'], 'favorite' => $current['certificate_favorite'], 'notes' => $current['certificate_notes']];
+            'favorite' => $current['certificate_favorite'], 'notes' => $current['certificate_notes']];
     }
     $post = importPostFields($row, ['description', 'domain', 'issued_by', 'public_key', 'notes'], $up, $post);
     if (($row['name'] ?? '') !== '') {
@@ -1271,19 +1271,11 @@ function importCertificateRow(array $row, $client_id, $existing_id, $write) {
             $post['expire'] = $date;
         }
     }
-    if (($value = importGiven($row, 'domain_id', $up)) !== null) {
-        $domain_id = importClientRecordId('domain', $value, $client_id);
-        if ($value !== '' && !$domain_id) {
-            $notes[] = importLeftNote('Domain', $value, "isn't one of the client's domains", $up);
-        } else {
-            $post['domain_id'] = $domain_id;
-        }
-    }
     if (($value = importGiven($row, 'favorite', $up)) !== null) {
         $post['favorite'] = importYes($value) ? 1 : 0;
     }
     $error = '';
-    $form = certificateFormSet($post, $client_id, $error);
+    $form = certificateFormSet($post, $error);
     if ($form === null) {
         return ['error' => $error];
     }
@@ -1298,6 +1290,18 @@ function importCertificateRow(array $row, $client_id, $existing_id, $write) {
         }
     } else {
         mysqli_query($mysqli, "INSERT INTO certificates SET {$form['set']}, certificate_client_id = $client_id");
+        $id = intval(mysqli_insert_id($mysqli));
+    }
+
+    // The domains it covers - added to the ones it has, the client's own only (linkAdd()); a new one with none, those its host and names are under
+    [$domain_ids, $missing] = importClientRecordIds('domain', $row['domains'] ?? '', $client_id);
+    if ($missing) {
+        $notes[] = "Domains not the client's, left off: " . implode(', ', $missing);
+    }
+    if ($up) {
+        linkAdd('certificate', $id, 'domain', $domain_ids);
+    } else {
+        certificateDomainsSet($id, $domain_ids);
     }
     return ['notes' => $notes];
 }

@@ -27,6 +27,6 @@ if (isset($_GET['contact_id'])) {
 
 // Output
 $api_tag_entity = 'contact'; // each one's tags
-$api_contact_locations = true; // and where they work
+$api_links = [['contact', 'location', 'contact_location_ids']]; // and where they work
 require_once "../read_output.php";
 

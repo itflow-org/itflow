@@ -149,18 +149,6 @@ function contactLocations(array $contact_ids) {
     return $locations;
 }
 
-/* API read rows with the ids of the locations each contact works at added as "contact_location_ids". */
-function contactLocationsApiAttach(array $rows) {
-    $locations = contactLocations(array_column($rows, 'contact_id'));
-    foreach ($rows as &$row) {
-        $ids = array_map('intval', array_column($locations[intval($row['contact_id'] ?? 0)] ?? [], 'location_id'));
-        sort($ids);
-        $row['contact_location_ids'] = $ids;
-    }
-    unset($row);
-    return $rows;
-}
-
 /** SQL: the names of the locations a contact works at - "Main Office, Warehouse" - or NULL, as a column. */
 function contactLocationNamesSql($contact_column = 'contacts.contact_id') {
     return "(SELECT GROUP_CONCAT(l.location_name ORDER BY l.location_primary DESC, l.location_name SEPARATOR ', ') FROM contact_locations cl

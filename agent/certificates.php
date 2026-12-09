@@ -3,7 +3,7 @@
 /*
  * Certificates - one client's, or every certificate the agent can see from
  * Across clients. Favorites first. Each row has the host it is served on and
- * the domain it belongs to, who issued it, when it expires (and whether it
+ * the domains it covers, who issued it, when it expires (and whether it
  * renews itself), and what the last check of the host found. The pills along
  * the top count and filter the ones to act on: expiring soon, expired,
  * problems the check found, and the ones nobody is checking.
@@ -83,7 +83,8 @@ $sort_sql = (in_array($sort, ['certificate_expire', 'certificate_checked_at'], t
 [$certificate_columns, $certificate_joins] = certificateSelectSql();
 $search_query = "AND (certificates.certificate_name LIKE '%$q%' OR certificates.certificate_domain LIKE '%$q%' OR certificates.certificate_description LIKE '%$q%'
     OR certificates.certificate_issued_by LIKE '%$q%' OR certificates.certificate_names LIKE '%$q%' OR certificates.certificate_fingerprint LIKE '%$q%'
-    OR certificates.certificate_notes LIKE '%$q%' OR domains.domain_name LIKE '%$q%' OR client_name LIKE '%$q%')";
+    OR certificates.certificate_notes LIKE '%$q%' OR client_name LIKE '%$q%'
+    OR certificates.certificate_id IN (SELECT certificate_id FROM certificate_domains JOIN domains USING (domain_id) WHERE domain_name LIKE '%$q%'))";
 $scope_query = clientScopeSql('certificate_client_id');
 $filters = "$archive_query $issuer_query $search_query $expire_query $scope_query $client_query";
 
@@ -98,6 +99,7 @@ $certificates = [];
 while ($row = mysqli_fetch_assoc($sql)) {
     $certificates[intval($row['certificate_id'])] = $row;
 }
+$certificates_domains = certificateDomains(array_keys($certificates));
 
 // How many of each, for the pills - everything in scope, before the pill itself
 $count_sql = [];
@@ -361,9 +363,7 @@ $export_extra = [
                                     <?= count($other_names) === 1 ? 'Also ' . escapeHtml($other_names[0]) : 'Also covers ' . count($other_names) . ' names' ?>
                                 </div>
                             <?php } ?>
-                            <?php if (intval($row['certificate_domain_id']) && $row['domain_name'] !== null) { ?>
-                                <div class="small mt-1"><?= domainLink($row['certificate_domain_id'], $row['domain_name'], ['archived' => !empty($row['domain_archived_at'])]) ?></div>
-                            <?php } ?>
+                            <?= certificateDomainsHtml($certificate_id, $certificates_domains[$certificate_id], $can_edit && !$certificate_archived_at) ?>
                         </td>
                         <td class="small">
                             <?php if ($row['certificate_issued_by'] !== '') { ?>

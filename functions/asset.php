@@ -374,18 +374,6 @@ function assetContactDetails($contact) {
     return $html;
 }
 
-/* API read rows with the ids of the contacts each asset is assigned to added as "asset_contact_ids". */
-function assetContactsApiAttach(array $rows) {
-    $contacts = assetContacts(array_column($rows, 'asset_id'));
-    foreach ($rows as &$row) {
-        $ids = array_map('intval', array_column($contacts[intval($row['asset_id'] ?? 0)] ?? [], 'contact_id'));
-        sort($ids);
-        $row['asset_contact_ids'] = $ids;
-    }
-    unset($row);
-    return $rows;
-}
-
 /**
  * The choices a picker offers, in js/quick_pick.js's option shape. Locations
  * and contacts are the client's own (null if the agent can't reach that client).

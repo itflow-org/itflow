@@ -329,7 +329,7 @@ function clientExportDatasets() {
         ] + $archived],
         'certificates' => ['section' => 'certificates', 'label' => 'Certificates', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'description' => 'Description', 'host' => 'Host', 'names' => 'Names covered', 'issued_by' => 'Issued by', 'issued' => 'Issued',
-            'expires' => 'Expires', 'fingerprint' => 'Fingerprint', 'check' => 'Last check result', 'checked' => 'Last checked', 'domain' => 'Domain', 'notes' => 'Notes',
+            'expires' => 'Expires', 'fingerprint' => 'Fingerprint', 'check' => 'Last check result', 'checked' => 'Last checked', 'domain' => 'Domains', 'notes' => 'Notes',
             'public_key' => 'Certificate (PEM)',
         ] + $archived],
         'services' => ['section' => 'services', 'label' => 'Services', 'columns' => [
@@ -676,7 +676,8 @@ function clientExportRows($dataset, $client_id, $options) {
             break;
 
         case 'certificates':
-            foreach ($fetch("SELECT certificates.*, domain_name FROM certificates LEFT JOIN domains ON domain_id = certificate_domain_id AND domain_client_id = $client_id
+            [$certificate_columns] = certificateSelectSql();
+            foreach ($fetch("SELECT $certificate_columns FROM certificates LEFT JOIN clients ON client_id = certificate_client_id
                 WHERE certificate_client_id = $client_id" . $live('certificate_archived_at') . " ORDER BY certificate_name") as $row) {
                 $rows[] = ['id' => intval($row['certificate_id']), 'name' => $row['certificate_name'], 'description' => $row['certificate_description'], 'host' => $row['certificate_domain'],
                     'names' => $row['certificate_names'], 'issued_by' => $row['certificate_issued_by'], 'issued' => clientExportDate($row['certificate_issued_at']),

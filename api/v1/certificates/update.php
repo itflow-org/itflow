@@ -7,7 +7,9 @@ require_once '../require_post_method.php';
  * Update a certificate - only the fields you send change. The same rules as
  * the Edit Certificate form (certificateFormSet()): a PEM in
  * certificate_public_key is the last word on the issuer, dates, names and
- * fingerprint, and a new host is checked as it is saved.
+ * fingerprint, and a new host is checked as it is saved. certificate_domain_ids,
+ * when sent, is the whole list of the client's domains it covers - empty, the
+ * ones its host and names are under.
  */
 
 // Parse ID
@@ -24,14 +26,14 @@ if (!empty($certificate_id)) {
 
         // What was sent, and what the certificate has for the rest
         $post = [];
-        foreach (['name', 'description', 'domain', 'issued_by', 'expire', 'public_key', 'notes', 'domain_id', 'favorite'] as $field) {
+        foreach (['name', 'description', 'domain', 'issued_by', 'expire', 'public_key', 'notes', 'favorite'] as $field) {
             $post[$field] = array_key_exists("certificate_$field", $_POST) ? $_POST["certificate_$field"] : ($row["certificate_$field"] ?? '');
         }
         if (!array_key_exists('certificate_expire', $_POST)) {
             $post['expire'] = $row['certificate_expire'] ? substr($row['certificate_expire'], 0, 10) : '';
         }
 
-        $form = certificateFormSet($post, $client_id, $error);
+        $form = certificateFormSet($post, $error);
         if ($form === null) {
             http_response_code(400);
             $return_arr['success'] = "False";
@@ -46,7 +48,6 @@ if (!empty($certificate_id)) {
         if ($update_sql) {
             // A certificate saved as it was still counts as updated
             $update_count = 1;
-            certificateWriteHistory($certificate_id, $before, certificateHistorySnapshot($certificate_id));
 
             // A new host is a new place to check - a certificate newly pasted is kept over what it serves
             $host_changed = $form['host'] && $form['host']['display'] !== (string) $row['certificate_domain'];
@@ -54,7 +55,13 @@ if (!empty($certificate_id)) {
             if (!$form['host']) {
                 mysqli_query($mysqli, "UPDATE certificates SET certificate_check_status = NULL, certificate_checked_at = NULL WHERE certificate_id = $certificate_id");
             } elseif ($host_changed) {
-                certificateCheckAndSave($certificate_id, $pasted_new ? $form['parsed']['pem'] : '');
+                certificateCheckAndSave($certificate_id, $pasted_new ? $form['parsed']['pem'] : '', false);
+            }
+            certificateWriteHistory($certificate_id, $before, certificateHistorySnapshot($certificate_id));
+
+            // The domains it covers, when sent
+            if (array_key_exists('certificate_domain_ids', $_POST)) {
+                certificateDomainsSet($certificate_id, is_array($_POST['certificate_domain_ids']) ? $_POST['certificate_domain_ids'] : explode(',', (string) $_POST['certificate_domain_ids']));
             }
 
             $name = escapeSql($form['name']);

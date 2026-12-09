@@ -155,13 +155,13 @@ if (isset($_GET['certificate_check'])) {
         exit;
     }
 
-    $response = ['host' => $host['display'], 'domain_id' => 0, 'html' => ''];
+    $response = ['host' => $host['display'], 'domain_ids' => [], 'html' => ''];
     $notes = [];
     if (strcasecmp($input, $host['display']) !== 0) {
         $notes[] = "Saved as {$host['display']}.";
     }
 
-    // Already on this client? Which of its domains is it under?
+    // Already on this client?
     if ($check_client_id) {
         $client_id = $check_client_id;
         enforceClientAccess();
@@ -170,10 +170,13 @@ if (isset($_GET['certificate_check'])) {
         if ($existing) {
             $notes[] = 'This client already has it, as ' . $existing['certificate_name'] . '.';
         }
-        $response['domain_id'] = certificateDomainFor($host['host'], $check_client_id);
     }
 
+    // Which of the client's domains it covers - the host's, and those of the names it serves
     $check = certificateCheck($host);
+    if ($check_client_id) {
+        $response['domain_ids'] = certificateDomainsFor(array_merge([$host['host']], $check['names'] ?? []), $check_client_id);
+    }
     if (empty($check['reachable'])) {
         $response['state'] = 'bad';
         $response['message'] = trim(implode(' ', $notes) . " Nothing answered on {$host['display']} - check the host and port. If ITFlow can't reach it, paste the certificate instead.");

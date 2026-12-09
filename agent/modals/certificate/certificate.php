@@ -142,10 +142,8 @@ ob_start();
                         <span class="text-body-secondary">None<?= $can_edit ? ' - Edit to add the host, so it can be checked' : '' ?></span>
                     <?php } ?>
                 </dd>
-                <dt>Domain</dt>
-                <dd class="min-w-0"><?= intval($certificate['certificate_domain_id']) && $certificate['domain_name'] !== null
-                    ? domainLink($certificate['certificate_domain_id'], $certificate['domain_name'], ['archived' => !empty($certificate['domain_archived_at'])])
-                    : '<span class="text-body-secondary">None</span>' ?></dd>
+                <dt>Domains</dt>
+                <dd class="min-w-0"><?= certificateDomainsHtml($certificate_id, certificateDomains([$certificate_id])[$certificate_id], $can_edit, 'detail') ?></dd>
                 <dt>Covers</dt>
                 <dd class="min-w-0">
                     <?php if ($names) { ?>

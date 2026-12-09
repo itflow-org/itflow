@@ -883,17 +883,18 @@ function domainRegistrationFacts($whois) {
     return $facts;
 }
 
-/** The certificates for a domain - linked to it, or for it or one of its subdomains on the same client. */
+/** The certificates for a domain - linked to it (linked is 1), or for it or one of its subdomains on the same client. */
 function domainCertificates($row) {
     global $mysqli;
     $domain_id = intval($row['domain_id']);
     $client_id = intval($row['domain_client_id']);
     $name = escapeSql($row['domain_name']);
     $name_like = escapeSql(str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $row['domain_name']));
+    $linked = "certificate_id IN (SELECT certificate_id FROM certificate_domains WHERE domain_id = $domain_id)";
     $sql = mysqli_query($mysqli, "SELECT certificate_id, certificate_name, certificate_domain, certificate_issued_by, certificate_issued_at, certificate_expire,
-        certificate_check_status, certificate_checked_at FROM certificates
+        certificate_check_status, certificate_checked_at, $linked AS linked FROM certificates
         WHERE certificate_archived_at IS NULL AND certificate_client_id = $client_id
-        AND (certificate_domain_id = $domain_id OR certificate_domain = '$name' OR certificate_domain LIKE '%.$name_like')
+        AND ($linked OR certificate_domain = '$name' OR certificate_domain LIKE '%.$name_like')
         ORDER BY certificate_expire IS NULL, certificate_expire ASC");
     $rows = [];
     while ($cert = mysqli_fetch_assoc($sql)) {
@@ -912,12 +913,12 @@ function domainLogins($row) {
     return credentialRows("credential_client_id = $client_id AND credential_id IN (SELECT credential_id FROM vendor_credentials WHERE vendor_id IN (" . implode(',', array_map('intval', $vendor_ids)) . "))");
 }
 
-/** Deleting a domain for good - services stop listing it and certificates stop pointing at it. History and tags cascade. */
+/** Deleting a domain for good - services stop listing it and certificates stop covering it. History and tags cascade. */
 function domainDeleteForGood($domain_id) {
     global $mysqli;
     $domain_id = intval($domain_id);
     mysqli_query($mysqli, "DELETE FROM service_domains WHERE domain_id = $domain_id");
-    mysqli_query($mysqli, "UPDATE certificates SET certificate_domain_id = 0 WHERE certificate_domain_id = $domain_id");
+    mysqli_query($mysqli, "DELETE FROM certificate_domains WHERE domain_id = $domain_id");
     mysqli_query($mysqli, "DELETE FROM domains WHERE domain_id = $domain_id");
 }
 
@@ -938,7 +939,9 @@ function domainAddCertificate($domain_id, $name, $client_id) {
         return false;
     }
     mysqli_query($mysqli, "INSERT INTO certificates SET certificate_name = '$name_sql', certificate_domain = '$name_sql', certificate_issued_by = '',
-        certificate_domain_id = $domain_id, certificate_client_id = $client_id");
-    certificateApplyCheck(mysqli_insert_id($mysqli), $check);
+        certificate_client_id = $client_id");
+    $certificate_id = intval(mysqli_insert_id($mysqli));
+    mysqli_query($mysqli, "INSERT INTO certificate_domains SET certificate_id = $certificate_id, domain_id = $domain_id");
+    certificateApplyCheck($certificate_id, $check);
     return true;
 }

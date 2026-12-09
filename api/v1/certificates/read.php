@@ -21,5 +21,6 @@ if (isset($_GET['certificate_id'])) {
 }
 
 // Output
+$api_links = [['certificate', 'domain', 'certificate_domain_ids']]; // with the domains each covers
 require_once "../read_output.php";
 

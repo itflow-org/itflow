@@ -13,14 +13,14 @@ require_once '../../../includes/modal_header.php';
 enforceUserPermission('module_support', 2);
 
 $client_id = intval($_GET['client_id'] ?? 0);
-$certificate_domain_id = 0;
+$certificate_domain_ids = [];
 $certificate_domain = '';
 
 // From a domain - its client, the domain, and the domain as the host
 $from_domain = domainRow($_GET['domain_id'] ?? 0);
 if ($from_domain) {
     $client_id = intval($from_domain['domain_client_id']);
-    $certificate_domain_id = intval($from_domain['domain_id']);
+    $certificate_domain_ids = [intval($from_domain['domain_id'])];
     $certificate_domain = escapeHtml($from_domain['domain_name']);
 }
 if ($client_id) {

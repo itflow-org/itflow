@@ -1878,10 +1878,10 @@ function demoBuildCertificates($mysqli, $profile, $index, $client_id, $domain_id
         'certificate_check_status' => 'ok',
         'certificate_checked_at' => demoDateTime(1 + $index % 3, 3, 30),
         'certificate_notes' => $short_lived ? 'Issued and renewed by the reverse proxy over HTTP-01 - port 80 has to stay open to it.' : 'Renewed by us at expiry - the CSR is generated on the web server and the key never leaves it.',
-        'certificate_domain_id' => $domain_id,
         'certificate_client_id' => $client_id,
         'certificate_created_at' => demoMonthDateTime($months, 7, 9, 50),
     ]);
+    demoLink($mysqli, 'certificate_domains', 'certificate_id', $website_id, 'domain_id', $domain_id);
     starterInsert($mysqli, 'certificate_history', [
         'certificate_history_column' => 'certificate_expire',
         'certificate_history_old_value' => date('Y-m-d', strtotime($expire . ($short_lived ? ' -60 days' : ' -365 days'))),
@@ -1914,7 +1914,7 @@ function demoBuildCertificates($mysqli, $profile, $index, $client_id, $domain_id
 
     // A remote access portal renamed in the spring, still serving the old name's certificate
     if ($index % 4 === 2) {
-        starterInsert($mysqli, 'certificates', [
+        $portal_id = starterInsert($mysqli, 'certificates', [
             'certificate_name' => 'Remote access portal',
             'certificate_description' => 'SSL VPN portal for staff working from home',
             'certificate_domain' => 'remote.' . $domain,
@@ -1926,10 +1926,10 @@ function demoBuildCertificates($mysqli, $profile, $index, $client_id, $domain_id
             'certificate_check_status' => 'mismatch',
             'certificate_checked_at' => demoDateTime(1 + $index % 3, 3, 40),
             'certificate_notes' => 'The portal moved from vpn. to remote. - the new certificate is bought but not installed yet.',
-            'certificate_domain_id' => $domain_id,
             'certificate_client_id' => $client_id,
             'certificate_created_at' => demoMonthDateTime($months, 7, 10, 20),
         ]);
+        demoLink($mysqli, 'certificate_domains', 'certificate_id', $portal_id, 'domain_id', $domain_id);
         $counts['documentation']++;
     }
 

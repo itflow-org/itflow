@@ -818,6 +818,23 @@ CREATE TABLE `categories` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `certificate_domains`
+--
+
+DROP TABLE IF EXISTS `certificate_domains`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `certificate_domains` (
+  `certificate_id` int(11) NOT NULL,
+  `domain_id` int(11) NOT NULL,
+  PRIMARY KEY (`certificate_id`,`domain_id`),
+  KEY `domain_id` (`domain_id`),
+  CONSTRAINT `certificate_domains_ibfk_1` FOREIGN KEY (`certificate_id`) REFERENCES `certificates` (`certificate_id`) ON DELETE CASCADE,
+  CONSTRAINT `certificate_domains_ibfk_2` FOREIGN KEY (`domain_id`) REFERENCES `domains` (`domain_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `certificate_history`
 --
 
@@ -863,7 +880,6 @@ CREATE TABLE `certificates` (
   `certificate_archived_at` datetime DEFAULT NULL,
   `certificate_accessed_at` datetime DEFAULT NULL,
   `certificate_checked_at` datetime DEFAULT NULL,
-  `certificate_domain_id` int(11) NOT NULL DEFAULT 0,
   `certificate_client_id` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`certificate_id`),
   KEY `certificate_client_id` (`certificate_client_id`,`certificate_archived_at`)
