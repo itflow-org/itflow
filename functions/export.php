@@ -230,7 +230,8 @@ function getExportColumns($export_type) {
         ],
 
         // Defaults match what this export has always emitted, secrets included.
-        // The handler decrypts into credential_username / credential_password.
+        // The handler decrypts into credential_username / credential_password, and its
+        // query builds credential_assets / credential_contacts.
         'credentials' => [
             'credential_name'        => ['label' => 'Name', 'weight' => 2],
             'credential_description' => ['label' => 'Description', 'weight' => 3],
@@ -240,8 +241,8 @@ function getExportColumns($export_type) {
             'credential_uri'         => ['label' => 'URI', 'weight' => 2],
             'credential_uri_2'       => ['label' => 'URI 2', 'default' => false],
             'credential_tags'        => ['label' => 'Tags', 'default' => false],
-            'asset_name'             => ['label' => 'Asset', 'default' => false],
-            'contact_name'           => ['label' => 'Contact', 'default' => false],
+            'credential_assets'      => ['label' => 'Assets', 'default' => false],
+            'credential_contacts'    => ['label' => 'Contacts', 'default' => false],
             'credential_password_changed' => ['label' => 'Password Changed', 'default' => false],
             'credential_note'        => ['label' => 'Notes', 'weight' => 3, 'default' => false],
             'client_name'            => ['label' => 'Client', 'default' => false],

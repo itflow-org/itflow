@@ -45,11 +45,23 @@ if ($sql && mysqli_num_rows($sql) > 0) {
     $return_arr['success'] = "True";
     $return_arr['count'] = mysqli_num_rows($sql);
 
-    $row = array();
-    while ($row = mysqli_fetch_assoc($sql)) {
+    $rows = mysqli_fetch_all($sql, MYSQLI_ASSOC);
+    // The assets and contacts each is for, as lists of ids
+    $links = credentialLinks(array_column($rows, 'credential_id'));
+    foreach ($rows as $row) {
         $row['credential_username'] = apiDecryptCredentialEntry($row['credential_username'], $api_key_decrypt_hash, $api_key_decrypt_password);
         $row['credential_password'] = apiDecryptCredentialEntry($row['credential_password'], $api_key_decrypt_hash, $api_key_decrypt_password);
         $row['credential_otp_secret'] = apiCredentialOtpSecret($row['credential_otp_secret'], $api_key_decrypt_hash, $api_key_decrypt_password);
+        foreach (['asset', 'contact'] as $type) {
+            $ids = [];
+            foreach ($links[intval($row['credential_id'])] ?? [] as $link) {
+                if ($link[0] === $type) {
+                    $ids[] = $link[1];
+                }
+            }
+            sort($ids);
+            $row["credential_{$type}_ids"] = $ids;
+        }
         $return_arr['data'][] = $row;
     }
     $return_arr['data'] = tagApiAttach($return_arr['data'], 'credential');

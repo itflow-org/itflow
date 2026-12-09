@@ -11,8 +11,8 @@
  * the module and the client and log the view - the HTML these helpers draw
  * carries the credential id, never the secret.
  *
- * A credential belongs to one asset and/or one contact (columns on the
- * credential), and is linked to vendors, licenses and services through link
+ * A credential is linked to the assets and contacts it is for - as many of
+ * each as share it - and to vendors, licenses and services, through link
  * tables (functions/links.php).
  */
 
@@ -30,20 +30,16 @@ function credentialCan($level) {
     return lookupUserPermission('module_credential') >= $level;
 }
 
-/** One credential by id with its client, contact and asset - raw, or null. */
+/** One credential by id with its client's name - raw, or null. */
 function credentialRow($credential_id) {
     global $mysqli;
     $credential_id = intval($credential_id);
     if (!$credential_id) {
         return null;
     }
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT credentials.*, client_name,
-            contact_id, contact_name, contact_title, contact_photo, contact_archived_at,
-            asset_id, asset_name, asset_type, asset_archived_at
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT credentials.*, client_name
         FROM credentials
         LEFT JOIN clients ON client_id = credential_client_id
-        LEFT JOIN contacts ON contact_id = credential_contact_id AND contact_client_id = credential_client_id
-        LEFT JOIN assets ON asset_id = credential_asset_id AND asset_client_id = credential_client_id
         WHERE credential_id = $credential_id
         LIMIT 1"));
     return $row ?: null;
@@ -247,8 +243,8 @@ function credentialOtpVaultStored($limit = 500) {
 
 /**
  * The credential fields a New / Edit form posts, as a SQL SET list - the
- * username, password and 2FA seed encrypted (the seed tidied first), only the client's
- * own contact and asset. Null with $error set when it cannot be saved: no
+ * username, password and 2FA seed encrypted (the seed tidied first). The assets
+ * and contacts it is for are links, set after (credentialSetLinks()). Null with $error set when it cannot be saved: no
  * name, a field too long, a 2FA seed that is not one, or a vault that did
  * not open with this session (encrypting would otherwise write nothing over
  * the password).
@@ -289,14 +285,28 @@ function credentialFormSet($post, $client_id, &$error = '') {
         'credential_otp_secret' => "'" . escapeSql($otp) . "'",
         'credential_note' => "'" . escapeSql(trim((string) ($post['note'] ?? ''))) . "'",
         'credential_favorite' => intval($post['favorite'] ?? 0) ? 1 : 0,
-        'credential_contact_id' => assetClientOwnedId('contact', $post['contact'] ?? 0, $client_id),
-        'credential_asset_id' => assetClientOwnedId('asset', $post['asset'] ?? 0, $client_id),
     ];
     $set = [];
     foreach ($fields as $column => $value) {
         $set[] = "$column = $value";
     }
     return implode(', ', $set);
+}
+
+/**
+ * Link a credential to exactly these assets or contacts ($type) - the
+ * client's own, not archived (linkAdd()) - and unlink the rest. Archived ones
+ * it is linked to stay, as they aren't offered to pick. Returns how many
+ * links it made or took away.
+ */
+function credentialSetLinks($credential_id, $type, $ids) {
+    $ids = array_values(array_unique(array_filter(array_map('intval', (array) $ids))));
+    $have = array_map('intval', array_column(linkedRecords('credential', $credential_id, $type), 'id'));
+    $changed = 0;
+    foreach (array_diff($have, $ids) as $other_id) {
+        $changed += linkRemove('credential', $credential_id, $type, $other_id) !== '' ? 1 : 0;
+    }
+    return $changed + count(linkAdd('credential', $credential_id, $type, array_diff($ids, $have)));
 }
 
 /** Replace a credential's tags with these - credential tags only, and an admin can type a new one in (tagSetForRecord()). */
@@ -379,19 +389,15 @@ function selectOptionCredential($row, $description = '') {
 
 /**
  * Credentials to list somewhere - an asset's, a contact's, a vendor's or a
- * license's - each with its client, contact and asset like credentialRow(),
+ * license's - each with its client's name like credentialRow(),
  * favorites first then by name, keyed by id. $where is SQL the caller built
  * from intval'd ids. Archived ones are left out unless asked for.
  */
 function credentialRows($where, $include_archived = false) {
     global $mysqli;
-    $sql = mysqli_query($mysqli, "SELECT credentials.*, client_name,
-            contact_id, contact_name, contact_title, contact_photo, contact_archived_at,
-            asset_id, asset_name, asset_type, asset_archived_at
+    $sql = mysqli_query($mysqli, "SELECT credentials.*, client_name
         FROM credentials
         LEFT JOIN clients ON client_id = credential_client_id
-        LEFT JOIN contacts ON contact_id = credential_contact_id AND contact_client_id = credential_client_id
-        LEFT JOIN assets ON asset_id = credential_asset_id AND asset_client_id = credential_client_id
         WHERE ($where)" . ($include_archived ? '' : ' AND credential_archived_at IS NULL') . "
         ORDER BY credential_favorite DESC, credential_name ASC
         LIMIT 500");
@@ -402,17 +408,31 @@ function credentialRows($where, $include_archived = false) {
     return $rows;
 }
 
-/** The asset and contact a credential belongs to, each as a small link - HTML pieces, maybe none. */
-function credentialOwnersHtml($row) {
-    $pieces = [];
-    if (!empty($row['asset_id'])) {
-        $pieces[] = '<span class="itflow-contact-ref"><span class="itflow-asset-icon itflow-asset-icon-sm itflow-vendor-tile-xs itflow-asset-tone-' . assetTypeTone($row['asset_type']) . '" aria-hidden="true"><i class="fas fa-fw fa-' . getAssetIcon($row['asset_type']) . '"></i></span>'
-            . '<a class="ajax-modal text-truncate" href="#" data-modal-size="lg" data-modal-url="modals/asset/asset.php?id=' . intval($row['asset_id']) . '">' . escapeHtml($row['asset_name']) . '</a></span>';
+/**
+ * What a credential is linked to (credentialLinks()), each as a small link,
+ * the first $show of them and "+N more" opening its quick look - HTML, or ''
+ * when there is nothing.
+ */
+function credentialLinksHtml(array $links, $credential_id, $show = 3) {
+    $html = '';
+    foreach (array_slice($links, 0, $show) as [$type, $id, $name, $extra]) {
+        $open = function ($modal, $size = 'lg') use ($id, $name) {
+            return '<a class="ajax-modal text-truncate" href="#" data-modal-size="' . $size . '" data-modal-url="modals/' . $modal . '.php?id=' . intval($id) . '">' . escapeHtml($name) . '</a>';
+        };
+        if ($type === 'asset') {
+            $html .= '<span class="itflow-contact-ref"><span class="itflow-asset-icon itflow-asset-icon-sm itflow-vendor-tile-xs itflow-asset-tone-' . assetTypeTone($extra['asset_type']) . '" aria-hidden="true"><i class="fas fa-fw fa-' . getAssetIcon($extra['asset_type']) . '"></i></span>' . $open('asset/asset') . '</span>';
+        } elseif ($type === 'contact') {
+            $html .= contactLink(intval($extra['contact_client_id']), $id, $name, $extra['contact_photo']);
+        } elseif ($type === 'vendor') {
+            $html .= vendorLink($id, $name);
+        } else {
+            $html .= '<span class="itflow-contact-ref"><i class="fas fa-fw fa-' . ($type === 'software' ? 'cube' : 'stream') . ' text-body-secondary"></i>' . $open($type === 'software' ? 'software/software' : 'service/service') . '</span>';
+        }
     }
-    if (!empty($row['contact_id'])) {
-        $pieces[] = contactLink(intval($row['credential_client_id']), $row['contact_id'], $row['contact_name'], $row['contact_photo'], ['archived' => !empty($row['contact_archived_at'])]);
+    if (count($links) > $show) {
+        $html .= '<a class="ajax-modal text-body-secondary" href="#" data-modal-url="modals/credential/credential.php?id=' . intval($credential_id) . '">+' . (count($links) - $show) . ' more</a>';
     }
-    return $pieces;
+    return $html;
 }
 
 /**
@@ -420,7 +440,7 @@ function credentialOwnersHtml($row) {
  * credentials page - an asset's or contact's tab, a vendor's logins, a
  * license's: the credential (opening its quick look), the login with the
  * password and 2FA code on asking, how old the password is, and the actions.
- * Options: 'for' adds the asset and contact it belongs to under its name
+ * Options: 'for' adds the assets and contacts it is for under its name
  * (on a vendor's or license's list, where that differs); 'unlink' is a function
  * of the row giving the URL that unlinks it from this page's record ('' for
  * none).
@@ -431,6 +451,7 @@ function credentialTableHtml(array $rows, array $options = []) {
     $show_for = !empty($options['for']);
     $unlink = $options['unlink'] ?? null;
     $csrf = $_SESSION['csrf_token'] ?? '';
+    $links = $show_for ? credentialLinks(array_keys($rows)) : [];
     $html = '<div class="table-responsive"><table class="table table-hover align-middle mb-0 itflow-credential-table">'
         . '<thead class="text-nowrap table-light"><tr><th>Credential</th><th>Login</th><th>Changed</th><th></th></tr></thead><tbody>';
     foreach ($rows as $row) {
@@ -445,9 +466,11 @@ function credentialTableHtml(array $rows, array $options = []) {
             . '<a class="fw-semibold text-body ajax-modal" href="#" data-modal-url="' . $quick . '">' . $name . '</a>'
             . (intval($row['credential_favorite']) ? '<i class="fas fa-star text-warning small ms-1" title="Favorite"></i>' : '')
             . ($description !== '' ? '<div class="small text-body-secondary text-truncate itflow-asset-desc" title="' . $description . '">' . $description . '</div>' : '');
-        $owners = $show_for ? credentialOwnersHtml($row) : [];
-        if ($owners) {
-            $html .= '<div class="small d-flex flex-wrap column-gap-3 row-gap-1 mt-1 itflow-credential-owners">' . implode('', $owners) . '</div>';
+        $owners = $show_for ? credentialLinksHtml(array_values(array_filter($links[$id] ?? [], function ($link) {
+            return in_array($link[0], ['asset', 'contact'], true);
+        })), $id) : '';
+        if ($owners !== '') {
+            $html .= '<div class="small d-flex flex-wrap column-gap-3 row-gap-1 mt-1 itflow-credential-owners">' . $owners . '</div>';
         }
         $html .= '</div></div></td>';
 
@@ -500,9 +523,10 @@ function credentialListHtml(array $rows) {
 }
 
 /**
- * What each credential is linked to beyond its own asset and contact -
- * vendors, licenses and services - for the whole page at once:
- * [credential_id => [['type', 'id', 'name'], ...]].
+ * What each credential is linked to - assets, contacts, vendors, licenses and
+ * services, in that order, leaving out archived ones - for the whole page at
+ * once: [credential_id => [['type', 'id', 'name', extra], ...]], extra being
+ * what draws an asset's icon or a contact's avatar.
  */
 function credentialLinks(array $credential_ids) {
     global $mysqli;
@@ -513,14 +537,17 @@ function credentialLinks(array $credential_ids) {
     }
     $in = implode(',', $credential_ids);
     $sources = [
+        'asset' => "SELECT l.credential_id, a.asset_id, a.asset_name, a.asset_type FROM asset_credentials l JOIN assets a ON a.asset_id = l.asset_id AND a.asset_archived_at IS NULL WHERE l.credential_id IN ($in) ORDER BY a.asset_name",
+        'contact' => "SELECT l.credential_id, c.contact_id, c.contact_name, c.contact_title, c.contact_photo, c.contact_client_id FROM contact_credentials l JOIN contacts c ON c.contact_id = l.contact_id AND c.contact_archived_at IS NULL WHERE l.credential_id IN ($in) ORDER BY c.contact_name",
         'vendor' => "SELECT l.credential_id, v.vendor_id, v.vendor_name FROM vendor_credentials l JOIN vendors v ON v.vendor_id = l.vendor_id AND v.vendor_archived_at IS NULL WHERE l.credential_id IN ($in) ORDER BY v.vendor_name",
         'software' => "SELECT l.credential_id, s.software_id, s.software_name FROM software_credentials l JOIN software s ON s.software_id = l.software_id AND s.software_archived_at IS NULL WHERE l.credential_id IN ($in) ORDER BY s.software_name",
         'service' => "SELECT l.credential_id, s.service_id, s.service_name FROM service_credentials l JOIN services s ON s.service_id = l.service_id AND s.service_archived_at IS NULL WHERE l.credential_id IN ($in) ORDER BY s.service_name",
     ];
     foreach ($sources as $type => $query) {
         $sql = mysqli_query($mysqli, $query);
-        while ($row = mysqli_fetch_row($sql)) {
-            $links[intval($row[0])][] = [$type, intval($row[1]), $row[2]];
+        while ($row = mysqli_fetch_assoc($sql)) {
+            $values = array_values($row);
+            $links[intval($values[0])][] = [$type, intval($values[1]), $values[2], array_slice($row, 3)];
         }
     }
     return $links;
@@ -573,20 +600,6 @@ function credentialLastViewed($credential_id) {
         WHERE log_type = 'Credential' AND log_entity_id = $credential_id AND log_action IN ('View', 'View TOTP')
         ORDER BY log_id DESC LIMIT 1"));
     return $row ?: null;
-}
-
-/**
- * An asset or contact is going for good - its credentials stay, for no asset
- * or no contact, rather than pointing at an id that no longer exists.
- */
-function credentialsForget($kind, $id) {
-    global $mysqli;
-    $column = ['asset' => 'credential_asset_id', 'contact' => 'credential_contact_id'][$kind] ?? null;
-    $id = intval($id);
-    if (!$column || !$id) {
-        return;
-    }
-    mysqli_query($mysqli, "UPDATE credentials SET $column = 0 WHERE $column = $id");
 }
 
 /** Deleting a credential for good - its open share links go with it. Links and tags cascade. */

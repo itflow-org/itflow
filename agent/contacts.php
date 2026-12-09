@@ -201,7 +201,9 @@ if ($contacts) {
         $linked['assets'][intval($row['id'])] = intval($row['n']);
     }
     if ($can_credentials) {
-        $sql_linked = mysqli_query($mysqli, "SELECT credential_contact_id AS id, COUNT(*) AS n FROM credentials WHERE credential_contact_id IN ($ids) AND credential_archived_at IS NULL GROUP BY credential_contact_id");
+        $sql_linked = mysqli_query($mysqli, "SELECT contact_credentials.contact_id AS id, COUNT(*) AS n FROM contact_credentials
+            JOIN credentials ON credentials.credential_id = contact_credentials.credential_id
+            WHERE contact_credentials.contact_id IN ($ids) AND credential_archived_at IS NULL GROUP BY contact_credentials.contact_id");
         while ($row = mysqli_fetch_assoc($sql_linked)) {
             $linked['credentials'][intval($row['id'])] = intval($row['n']);
         }

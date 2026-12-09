@@ -83,9 +83,10 @@ if (isset($_POST['add_asset'])) {
             $username = escapeSql($username);
             $password = escapeSql($password);
 
-            mysqli_query($mysqli,"INSERT INTO credentials SET credential_name = '$name', credential_username = '$username', credential_password = '$password', credential_password_changed_at = NOW(), credential_asset_id = $asset_id, credential_client_id = $client_id");
+            mysqli_query($mysqli,"INSERT INTO credentials SET credential_name = '$name', credential_username = '$username', credential_password = '$password', credential_password_changed_at = NOW(), credential_client_id = $client_id");
 
             $credential_id = mysqli_insert_id($mysqli);
+            mysqli_query($mysqli, "INSERT INTO asset_credentials SET asset_id = $asset_id, credential_id = $credential_id");
 
             logAudit("Credential", "Create", "$session_name created login credential for asset $name", $client_id, $credential_id);
 
@@ -275,9 +276,6 @@ if (isset($_GET['delete_asset'])) {
 
     // Out of whatever rack it was in - an item pointing at a deleted asset draws as nothing
     mysqli_query($mysqli,"DELETE FROM rack_units WHERE unit_asset_id = $asset_id");
-
-    // Its logins stay with the client, no longer pointing at an asset that is gone
-    credentialsForget('asset', $asset_id);
 
     // Its device in an RMM keeps no asset - Bring back on its client's row brings it in again (functions/rmm.php)
     $in_rmm = rmmAssetsDeleted([$asset_id]);
@@ -913,7 +911,6 @@ if (isset($_POST['bulk_delete_assets'])) {
 
             mysqli_query($mysqli,"DELETE FROM assets WHERE asset_id = $asset_id");
             mysqli_query($mysqli,"DELETE FROM rack_units WHERE unit_asset_id = $asset_id");
-            credentialsForget('asset', $asset_id);
 
             logAudit("Asset", "Delete", "$session_name deleted asset $asset_name", $client_id, $asset_id);
         }
@@ -981,42 +978,6 @@ if (isset($_GET['move_linked_asset'])) {
 
     [$ok, $message] = assetQuickSet($move_id, 'asset_location', intval($with['asset_location_id']));
     flashAlert($ok ? '<strong>' . escapeHtml($move['asset_name']) . '</strong>: ' . escapeHtml($message ?: 'already there') : escapeHtml($message), $ok ? 'success' : 'error');
-    redirect();
-
-}
-
-if (isset($_GET['unlink_credential_from_asset'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_support', 2);
-    enforceUserPermission('module_credential', 2);
-
-    $asset_id = intval($_GET['asset_id'] ?? 0);
-    $credential_id = intval($_GET['credential_id'] ?? 0);
-
-    // Get credential Name and Client ID for logging
-    $sql_credential = mysqli_query($mysqli,"SELECT credential_name, credential_client_id FROM credentials WHERE credential_id = $credential_id");
-    $row = mysqli_fetch_assoc($sql_credential);
-    if (!$row) {
-        flashAlert('That credential no longer exists.', 'error');
-        redirect();
-    }
-    $credential_name = escapeSql($row['credential_name']);
-    $client_id = intval($row['credential_client_id']);
-
-    enforceClientAccess();
-
-    // Get Asset Name for logging
-    $asset_name = escapeSql(assetClientOwnedId('asset', $asset_id, $client_id) ? getFieldById('assets', $asset_id, 'asset_name') : 'its asset');
-
-    // Only if it is this asset's - an old link can't unpick a newer one
-    mysqli_query($mysqli,"UPDATE credentials SET credential_asset_id = 0 WHERE credential_id = $credential_id AND credential_asset_id = $asset_id");
-
-    logAudit("Credential", "Unlink", "$session_name unlinked asset $asset_name from credential $credential_name", $client_id, $credential_id);
-
-    flashAlert("Credential <strong>" . stripslashes($credential_name) . "</strong> unlinked from asset <strong>" . stripslashes($asset_name) . "</strong>", 'error');
-
     redirect();
 
 }

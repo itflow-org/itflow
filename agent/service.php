@@ -84,7 +84,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
 
     // Its logins, and the ones on the assets it runs on
     $credentials = $can_credentials ? credentialRows("credential_id IN (SELECT credential_id FROM service_credentials WHERE service_id = $service_id)") : [];
-    $asset_credentials = $can_credentials ? credentialRows("credential_client_id = $client_id AND credential_asset_id IN (SELECT asset_id FROM service_assets WHERE service_id = $service_id)
+    $asset_credentials = $can_credentials ? credentialRows("credential_client_id = $client_id AND credential_id IN (SELECT credential_id FROM asset_credentials WHERE asset_id IN (SELECT asset_id FROM service_assets WHERE service_id = $service_id))
         AND credential_id NOT IN (SELECT credential_id FROM service_credentials WHERE service_id = $service_id)") : [];
 
     $domains = serviceLinked($service_id, 'domain');

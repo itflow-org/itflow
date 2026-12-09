@@ -97,7 +97,7 @@ $sql_related_interfaces = mysqli_query($mysqli, "
 $interface_count = mysqli_num_rows($sql_related_interfaces);
 
 // Credentials - only for agents who may see them
-$related_credentials = $can_credentials ? credentialRows("credential_asset_id = $asset_id AND credential_client_id = $client_id") : [];
+$related_credentials = $can_credentials ? credentialRows("credential_client_id = $client_id AND credential_id IN (SELECT credential_id FROM asset_credentials WHERE asset_id = $asset_id)") : [];
 $credential_count = count($related_credentials);
 
 // Tickets - open ones first; the most recent few here, the rest on the asset page

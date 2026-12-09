@@ -1701,8 +1701,6 @@ function demoBuildClient($mysqli, $profile, $index, $context, &$counts) {
         foreach ($assets as $asset) {
             if (!empty($asset['credential']) && $asset['credential'] === $credential_name) {
                 demoLink($mysqli, 'asset_credentials', 'credential_id', $credential_id, 'asset_id', $asset['id']);
-                // The credential's own asset - what the asset's Credentials tab and the credential show
-                mysqli_query($mysqli, "UPDATE credentials SET credential_asset_id = " . intval($asset['id']) . " WHERE credential_id = " . intval($credential_id) . " AND credential_asset_id = 0");
             }
         }
     }

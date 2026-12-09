@@ -127,28 +127,12 @@ if (isset($_POST['credential_favorite'])) {
     $favorite = 0;
 }
 
-if (isset($_POST['credential_contact_id'])) {
-    $contact_id = intval($_POST['credential_contact_id']);
-} elseif (isset($credential_row) && isset($credential_row['credential_contact_id'])) {
-    $contact_id = $credential_row['credential_contact_id'];
-} else {
-    $contact_id = 0;
-}
-
 if (isset($_POST['credential_vendor_id'])) {
     $vendor_id = intval($_POST['credential_vendor_id']);
 } elseif (isset($credential_row) && isset($credential_row['credential_vendor_id'])) {
     $vendor_id = $credential_row['credential_vendor_id'];
 } else {
     $vendor_id = 0;
-}
-
-if (isset($_POST['credential_asset_id'])) {
-    $asset_id = intval($_POST['credential_asset_id']);
-} elseif (isset($credential_row) && isset($credential_row['credential_asset_id'])) {
-    $asset_id = $credential_row['credential_asset_id'];
-} else {
-    $asset_id = 0;
 }
 
 if (isset($_POST['credential_software_id'])) {
@@ -159,11 +143,21 @@ if (isset($_POST['credential_software_id'])) {
     $software_id = 0;
 }
 
-// The contact, asset, vendor and license have to be the credential's client's, as on the
+// The assets and contacts it is for, when sent - an array, or ids separated by commas - are the
+// whole list: create.php and update.php link exactly these (credentialSetLinks()). Left out, an
+// update leaves them as they are.
+$credential_ids_sent = function ($key) {
+    if (!array_key_exists($key, $_POST)) {
+        return null;
+    }
+    return array_values(array_filter(array_map('intval', is_array($_POST[$key]) ? $_POST[$key] : explode(',', (string) $_POST[$key]))));
+};
+$asset_ids = $credential_ids_sent('credential_asset_ids');
+$contact_ids = $credential_ids_sent('credential_contact_ids');
+
+// The assets, contacts, vendor and license have to be the credential's client's, as on the
 // form - another client's is dropped. The vendor and license are links (vendor_credentials,
 // software_credentials) that create.php and update.php add.
-$contact_id = assetClientOwnedId('contact', $contact_id, $client_id);
-$asset_id = assetClientOwnedId('asset', $asset_id, $client_id);
 $vendor_id = assetClientOwnedId('vendor', $vendor_id, $client_id);
 $software_id = intval($software_id);
 if ($software_id && !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM software WHERE software_id = $software_id AND software_client_id = " . intval($client_id) . " LIMIT 1"))) {

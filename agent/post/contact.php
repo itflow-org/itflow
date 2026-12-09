@@ -579,7 +579,6 @@ if (isset($_POST['bulk_delete_contacts'])) {
             }
 
             mysqli_query($mysqli, "DELETE FROM contacts WHERE contact_id = $contact_id AND contact_client_id = $client_id");
-            credentialsForget('contact', $contact_id);
 
             logAudit("Contact", "Delete", "$session_name deleted $contact_name", $client_id);
 
@@ -1025,9 +1024,6 @@ if (isset($_GET['delete_contact'])) {
 
     mysqli_query($mysqli,"DELETE FROM contacts WHERE contact_id = $contact_id");
 
-    // Their logins stay with the client, no longer pointing at a contact that is gone
-    credentialsForget('contact', $contact_id);
-
     logAudit("Contact", "Delete", "$session_name deleted contact $contact_name", $client_id);
 
     flashAlert("Contact <strong>" . stripslashes($contact_name) . "</strong> deleted", 'error');
@@ -1072,42 +1068,6 @@ if (isset($_GET['unlink_asset_from_contact'])) {
 }
 
 // Licenses are linked in post/link.php (link_software_to_contact)
-
-if (isset($_GET['unlink_credential_from_contact'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_client', 2);
-    enforceUserPermission('module_credential', 2);
-
-    $contact_id = intval($_GET['contact_id'] ?? 0);
-    $credential_id = intval($_GET['credential_id'] ?? 0);
-
-    // Get credential Name and Client ID for logging
-    $sql_credential = mysqli_query($mysqli,"SELECT credential_name, credential_client_id FROM credentials WHERE credential_id = $credential_id");
-    $row = mysqli_fetch_assoc($sql_credential);
-    if (!$row) {
-        flashAlert('That credential no longer exists.', 'error');
-        redirect();
-    }
-    $credential_name = escapeSql($row['credential_name']);
-    $client_id = intval($row['credential_client_id']);
-
-    enforceClientAccess();
-
-    // Get Contact Name for logging
-    $contact_name = escapeSql(assetClientOwnedId('contact', $contact_id, $client_id) ? getFieldById('contacts', $contact_id, 'contact_name') : 'its contact');
-
-    // Only if it is this contact's - an old link can't unpick a newer one
-    mysqli_query($mysqli,"UPDATE credentials SET credential_contact_id = 0 WHERE credential_id = $credential_id AND credential_contact_id = $contact_id");
-
-    logAudit("Credential", "Unlink", "$session_name unlinked contact $contact_name from credential $credential_name", $client_id, $credential_id);
-
-    flashAlert("Credential <strong>" . stripslashes($credential_name) . "</strong> unlinked from contact <strong>" . stripslashes($contact_name) . "</strong>", 'error');
-
-    redirect();
-
-}
 
 if (isExportRequest('export_contacts')) {
 

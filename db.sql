@@ -1442,8 +1442,6 @@ CREATE TABLE `credentials` (
   `credential_accessed_at` datetime DEFAULT NULL,
   `credential_password_changed_at` datetime DEFAULT current_timestamp(),
   `credential_folder_id` int(11) NOT NULL DEFAULT 0,
-  `credential_contact_id` int(11) NOT NULL DEFAULT 0,
-  `credential_asset_id` int(11) NOT NULL DEFAULT 0,
   `credential_client_id` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`credential_id`),
   KEY `credential_client_id` (`credential_client_id`,`credential_archived_at`)

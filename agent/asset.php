@@ -206,7 +206,7 @@ if (mysqli_num_rows($sql) == 0) {
     $document_count = mysqli_num_rows($sql_related_documents);
 
     // Credentials
-    $related_credentials = $can_credentials ? credentialRows("credential_asset_id = $asset_id AND credential_client_id = $client_id") : [];
+    $related_credentials = $can_credentials ? credentialRows("credential_client_id = $client_id AND credential_id IN (SELECT credential_id FROM asset_credentials WHERE asset_id = $asset_id)") : [];
     $credential_count = count($related_credentials);
 
     // Licenses it holds a seat on, with each one's seats in use and the key it was given
@@ -1090,7 +1090,7 @@ if (mysqli_num_rows($sql) == 0) {
                             <?= credentialTableHtml($related_credentials, [
                                 'for' => false,
                                 'unlink' => function ($row) use ($asset_id, $can_edit) {
-                                    return $can_edit && credentialCan(2) ? "post.php?unlink_credential_from_asset&asset_id=$asset_id&credential_id=" . intval($row['credential_id']) . "&csrf_token=" . $_SESSION['csrf_token'] : '';
+                                    return $can_edit && credentialCan(2) ? "post.php?unlink_item&from=asset&id=$asset_id&to=credential&other=" . intval($row['credential_id']) . "&csrf_token=" . $_SESSION['csrf_token'] : '';
                                 },
                             ]) ?>
                         <?php } else { ?>

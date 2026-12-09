@@ -66,7 +66,7 @@ $sql_related_assets = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_
 $asset_count = mysqli_num_rows($sql_related_assets);
 
 // Credentials - only for agents who may see them
-$related_credentials = $can_credentials ? credentialRows("credential_contact_id = $contact_id AND credential_client_id = $client_id") : [];
+$related_credentials = $can_credentials ? credentialRows("credential_client_id = $client_id AND credential_id IN (SELECT credential_id FROM contact_credentials WHERE contact_id = $contact_id)") : [];
 $credential_count = count($related_credentials);
 
 // Tickets - open ones first; the most recent few here, the rest on the contact page

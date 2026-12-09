@@ -5,9 +5,9 @@
  * contacts, vendors, licenses, the client overview and search. The login
  * (username, the password on asking, the 2FA code, where it opens), how old
  * the password is and who last looked at it, whether another of the client's
- * logins has the same password, what it belongs to and is linked to, the
- * notes, the share links still open, its earlier passwords (still
- * encrypted, shown on asking) and its history.
+ * logins has the same password, the assets, contacts, vendors, licenses
+ * and services it is for, the notes, the share links still open, its
+ * earlier passwords (still encrypted, shown on asking) and its history.
  * Anyone who may see credentials gets this; changing one takes edit rights.
  */
 
@@ -108,30 +108,24 @@ ob_start();
         </div>
     <?php } ?>
 
-    <!-- What it belongs to and is linked to -->
-    <?php if ($credential['asset_id'] || $credential['contact_id'] || $links || ($can_edit && $link_types)) { ?>
+    <!-- What it is for - the devices and people, and the vendors, licenses and services -->
+    <?php if ($links || ($can_edit && $link_types)) { ?>
         <div class="d-flex align-items-center mt-3 mb-1">
             <span class="small text-body-secondary fw-semibold text-uppercase me-auto">For</span>
             <?php if ($can_edit && $link_types) { ?>
-                <?= linkPickerButton('credential', $credential_id, '', 'Link a vendor, license or service', 'small', 'fas fa-link me-1') ?>
+                <?= linkPickerButton('credential', $credential_id, '', 'Link', 'small', 'fas fa-link me-1', 'Link an asset, contact, vendor, license or service') ?>
             <?php } ?>
         </div>
         <ul class="list-unstyled mb-0 itflow-links">
-            <?php if ($credential['asset_id']) { ?>
+            <?php foreach ($links as [$type, $id, $name, $extra]) { ?>
                 <li class="itflow-link-row">
-                    <span class="itflow-asset-icon itflow-asset-icon-sm itflow-asset-tone-<?= assetTypeTone($credential['asset_type']) ?>" aria-hidden="true"><i class="fas fa-fw fa-<?= getAssetIcon($credential['asset_type']) ?>"></i></span>
-                    <div class="min-w-0 flex-grow-1"><div class="d-flex"><a class="ajax-modal text-truncate" href="#" data-modal-size="lg" data-modal-url="modals/asset/asset.php?id=<?= intval($credential['asset_id']) ?>"><?= escapeHtml($credential['asset_name']) ?></a></div><div class="small text-body-secondary">Asset</div></div>
-                </li>
-            <?php } ?>
-            <?php if ($credential['contact_id']) { ?>
-                <li class="itflow-link-row">
-                    <?= contactAvatar($client_id, $credential['contact_id'], $credential['contact_name'], $credential['contact_photo'], 'sm') ?>
-                    <div class="min-w-0 flex-grow-1"><div class="d-flex"><a class="ajax-modal text-truncate" href="#" data-modal-size="lg" data-modal-url="modals/contact/contact.php?id=<?= intval($credential['contact_id']) ?>"><?= escapeHtml($credential['contact_name']) ?></a></div><div class="small text-body-secondary">Contact<?= $credential['contact_title'] ? ' · ' . escapeHtml($credential['contact_title']) : '' ?></div></div>
-                </li>
-            <?php } ?>
-            <?php foreach ($links as [$type, $id, $name]) { ?>
-                <li class="itflow-link-row">
-                    <?php if ($type === 'vendor') { ?>
+                    <?php if ($type === 'asset') { ?>
+                        <span class="itflow-asset-icon itflow-asset-icon-sm itflow-asset-tone-<?= assetTypeTone($extra['asset_type']) ?>" aria-hidden="true"><i class="fas fa-fw fa-<?= getAssetIcon($extra['asset_type']) ?>"></i></span>
+                        <div class="min-w-0 flex-grow-1"><div class="d-flex"><a class="ajax-modal text-truncate" href="#" data-modal-size="lg" data-modal-url="modals/asset/asset.php?id=<?= $id ?>"><?= escapeHtml($name) ?></a></div><div class="small text-body-secondary">Asset</div></div>
+                    <?php } elseif ($type === 'contact') { ?>
+                        <?= contactAvatar($client_id, $id, $name, $extra['contact_photo'], 'sm') ?>
+                        <div class="min-w-0 flex-grow-1"><div class="d-flex"><a class="ajax-modal text-truncate" href="#" data-modal-size="lg" data-modal-url="modals/contact/contact.php?id=<?= $id ?>"><?= escapeHtml($name) ?></a></div><div class="small text-body-secondary">Contact<?= $extra['contact_title'] ? ' · ' . escapeHtml($extra['contact_title']) : '' ?></div></div>
+                    <?php } elseif ($type === 'vendor') { ?>
                         <?= vendorTile($name, 'sm') ?>
                         <div class="min-w-0 flex-grow-1"><div class="d-flex"><?= vendorCanOpen($id) ? '<a class="ajax-modal text-truncate" href="#" data-modal-size="lg" data-modal-url="modals/vendor/vendor.php?id=' . intval($id) . '">' . escapeHtml($name) . '</a>' : '<span class="text-truncate">' . escapeHtml($name) . '</span>' ?></div><div class="small text-body-secondary">Vendor</div></div>
                     <?php } elseif ($type === 'software') { ?>
@@ -146,7 +140,7 @@ ob_start();
                     <?php } ?>
                 </li>
             <?php } ?>
-            <?php if (!$credential['asset_id'] && !$credential['contact_id'] && !$links) { ?>
+            <?php if (!$links) { ?>
                 <li class="small text-body-secondary">Not linked to anything yet.</li>
             <?php } ?>
         </ul>

@@ -7,8 +7,9 @@
  * license (the devices and users on it) and the credentials and files that
  * go with it, the documents and files about a location (a floor plan, a
  * site runbook), and a vendor's portal logins, documents and files (the
- * contract, the escalation sheet), and what a service depends on - its
- * assets, logins, domains, certificates, people, vendors and documents.
+ * contract, the escalation sheet), the devices and people a login is for,
+ * and what a service depends on - its assets, logins, domains, certificates,
+ * people, vendors and documents.
  *
  * Every link is a row in a two-column table (asset_documents, document_files,
  * contact_files...) and they all work the same way, so they are described once
@@ -44,7 +45,7 @@ const LINK_ENTITIES = [
 /**
  * Which pairs can be linked, keyed by the two types in alphabetical order, and
  * the permission it takes. Linking a contact to a file has always been a
- * contacts permission, a credential to a license a credentials one;
+ * contacts permission, a credential to anything a credentials one;
  * everything else is documentation, a support one. A device or user linked
  * to a license holds a seat on it.
  */
@@ -59,6 +60,9 @@ const LINK_RELATIONS = [
     'asset|software' => ['table' => 'software_assets', 'module' => 'module_support'],
     'contact|software' => ['table' => 'software_contacts', 'module' => 'module_support'],
     'credential|software' => ['table' => 'software_credentials', 'module' => 'module_credential'],
+    // The devices and people a login is for - as many of each as share it
+    'asset|credential' => ['table' => 'asset_credentials', 'module' => 'module_credential'],
+    'contact|credential' => ['table' => 'contact_credentials', 'module' => 'module_credential'],
     'file|software' => ['table' => 'software_files', 'module' => 'module_support'],
     'document|location' => ['table' => 'location_documents', 'module' => 'module_support'],
     'file|location' => ['table' => 'location_files', 'module' => 'module_support'],

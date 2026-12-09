@@ -338,7 +338,7 @@ function clientExportDatasets() {
         ] + $archived],
         'credentials' => ['section' => 'credentials', 'label' => 'Credentials', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'description' => 'Description', 'uri' => 'Link', 'uri_2' => 'Link 2', 'username' => 'Username', 'password' => 'Password',
-            'otp_secret' => '2FA secret', 'has_2fa' => '2FA', 'contact' => 'Contact', 'asset' => 'Asset', 'password_changed' => 'Password changed', 'tags' => 'Tags', 'note' => 'Notes',
+            'otp_secret' => '2FA secret', 'has_2fa' => '2FA', 'password_changed' => 'Password changed', 'tags' => 'Tags', 'note' => 'Notes',
         ] + $archived],
         'documents' => ['section' => 'documents', 'label' => 'Documents', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'description' => 'Description', 'folder' => 'Folder', 'client_visible' => 'In client portal', 'created_by' => 'Created by',
@@ -709,7 +709,6 @@ function clientExportRows($dataset, $client_id, $options) {
                 $rows[] = ['id' => $id, 'name' => $row['credential_name'], 'description' => $row['credential_description'], 'uri' => $row['credential_uri'],
                     'uri_2' => $row['credential_uri_2'], 'username' => credentialUsername($row), 'password' => $password,
                     'otp_secret' => $options['secrets'] ? credentialOtpSecret($row['credential_otp_secret']) : '', 'has_2fa' => clientExportYes(trim((string) $row['credential_otp_secret']) !== ''),
-                    'contact' => $name('contact', $row['credential_contact_id']), 'asset' => $name('asset', $row['credential_asset_id']),
                     'password_changed' => clientExportDate($row['credential_password_changed_at']), 'tags' => $tags[$id] ?? '', 'note' => $row['credential_note'],
                     'created' => $row['credential_created_at'], 'archived' => clientExportDate($row['credential_archived_at'])];
             }

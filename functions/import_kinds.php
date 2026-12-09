@@ -168,8 +168,8 @@ function importKinds() {
                 'uri' => $f('URI', ['URL', 'Link', 'Website', 'Login URL'], ['example' => 'https://192.168.1.1']),
                 'uri_2' => $f('URI 2', ['URL 2', 'Second URL']),
                 'favorite' => $f('Favorite', [], ['about' => $yes]),
-                'asset' => $f('Asset', [], ['about' => 'One of the client\'s assets, by name']),
-                'contact' => $f('Contact', [], ['about' => 'One of the client\'s contacts, by name or email']),
+                'assets' => $f('Assets', ['Asset', 'Devices'], ['about' => 'The client\'s assets, by name, separated by commas - added to the ones it is on']),
+                'contacts' => $f('Contacts', ['Contact', 'Users'], ['about' => 'The client\'s contacts, by name or email, separated by commas - added to the ones it is for']),
                 'tags' => $tags,
                 'note' => $f('Notes', ['Note']),
                 'password_changed' => $f('Password Changed') + $skip,
@@ -741,16 +741,6 @@ function importCredentialRow(array $row, $client_id, $existing_id, $write) {
     if (($value = $give('favorite')) !== null) {
         $post['favorite'] = importYes($value) ? 1 : 0;
     }
-    foreach (['asset' => 'Asset', 'contact' => 'Contact'] as $key => $label) {
-        if (($value = $give($key)) !== null) {
-            $record_id = importClientRecordId($key, $value, $client_id);
-            if ($value !== '' && !$record_id) {
-                $notes[] = importLeftNote($label, $value, "isn't one of the client's " . $key . 's', $up);
-            } else {
-                $post[$key] = $record_id;
-            }
-        }
-    }
 
     if (!$up) {
         // As New Credential saves one - checked, encrypted, the 2FA seed tidied (functions/credential.php)
@@ -804,13 +794,22 @@ function importCredentialRow(array $row, $client_id, $existing_id, $write) {
                 }
             }
         }
-        foreach (['favorite', 'asset', 'contact'] as $key) {
-            if (isset($post[$key])) {
-                $set[] = "credential_" . ($key === 'favorite' ? 'favorite' : $key . '_id') . " = " . intval($post[$key]);
-            }
+        if (isset($post['favorite'])) {
+            $set[] = "credential_favorite = " . intval($post['favorite']);
         }
         if ($set) {
             mysqli_query($mysqli, "UPDATE credentials SET " . implode(', ', $set) . " WHERE credential_id = $id");
+        }
+    }
+    // The devices and people it is for - added to what it has, the client's own records only (linkAdd())
+    foreach (['assets' => ['asset', 'Assets'], 'contacts' => ['contact', 'Contacts']] as $key => [$type, $label]) {
+        if (($row[$key] ?? '') === '') {
+            continue;
+        }
+        [$ids, $missing] = importClientRecordIds($type, $row[$key], $client_id);
+        linkAdd('credential', $id, $type, $ids);
+        if ($missing) {
+            $notes[] = "$label not the client's, left off: " . implode(', ', $missing);
         }
     }
     importTagsSet('credential', $id, $row, 'tags');

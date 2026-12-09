@@ -1182,7 +1182,6 @@ function poUndoReceipt($po_receipt_id, &$error = '') {
             mysqli_query($mysqli, "DELETE FROM assets WHERE asset_id = $asset_id");
             mysqli_query($mysqli, "DELETE FROM rack_units WHERE unit_asset_id = $asset_id");
             mysqli_query($mysqli, "DELETE FROM ticket_assets WHERE asset_id = $asset_id");
-            credentialsForget('asset', $asset_id);
             logAudit('Asset', 'Delete', escapeSql(poWho() . " deleted asset $asset_id - its receipt on $number was undone"), intval($receipt['po_item_client_id']), $asset_id);
         }
         if ($asset_ids) {

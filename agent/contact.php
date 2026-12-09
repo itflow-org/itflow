@@ -103,7 +103,7 @@ $sql_related_assets = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_
 $asset_count = mysqli_num_rows($sql_related_assets);
 
 // Credentials - only for agents who may see them
-$related_credentials = $can_credentials ? credentialRows("credential_contact_id = $contact_id AND credential_client_id = $client_id") : [];
+$related_credentials = $can_credentials ? credentialRows("credential_client_id = $client_id AND credential_id IN (SELECT credential_id FROM contact_credentials WHERE contact_id = $contact_id)") : [];
 $credential_count = count($related_credentials);
 
 // Tickets they raised or are the contact on - open ones first
@@ -640,7 +640,7 @@ if (!$contact_ticketing) {
                     <?php if ($related_credentials) { ?>
                         <?= credentialTableHtml($related_credentials, [
                             'unlink' => function ($row) use ($contact_id, $can_edit) {
-                                return $can_edit && credentialCan(2) ? "post.php?unlink_credential_from_contact&contact_id=$contact_id&credential_id=" . intval($row['credential_id']) . "&csrf_token=" . $_SESSION['csrf_token'] : '';
+                                return $can_edit && credentialCan(2) ? "post.php?unlink_item&from=contact&id=$contact_id&to=credential&other=" . intval($row['credential_id']) . "&csrf_token=" . $_SESSION['csrf_token'] : '';
                             },
                         ]) ?>
                     <?php } else { ?>
