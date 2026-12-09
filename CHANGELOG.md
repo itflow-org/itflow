@@ -30,6 +30,7 @@ Update from Maintenance > Update as usual. This release has three database chang
 - **Mileage and purchases on timesheets.** A timesheet shows the trips in the agent's own vehicle and the expenses they paid for themselves in its period, and whether each has been paid back. They're in the Payroll report's detail too. From Mountaineer IT's build.
 - **California rules.** Switched on for a person from a date (People tab), never for contractors: they type their start, meal and end times each day, say why a meal period was missed, late or short, and sign their timesheet before submitting it. California overtime, double time and meal and rest break premium pay are worked out, and they acknowledge any change someone else makes to their times. From Mountaineer IT's build.
 - With timesheets on, the time on a ticket note stays as it is once its day is on a submitted or approved timesheet - editing its time or archiving it says why - and a ticket or client whose time is on a timesheet waiting for approval isn't deleted until it is approved or sent back, in the app and through the API.
+- The client portal's ticket page has a **Reply** button at the top, beside the ticket's status, that takes the contact straight down to the reply box under the conversation.
 
 ### Bug Fixes
 

@@ -8896,6 +8896,10 @@ a.itflow-billing-stat:hover {
     border-radius: var(--bs-border-radius-lg);
     background-color: var(--bs-body-bg);
 }
+/* A panel a link jumps to (Reply on a ticket) stops clear of the sticky header */
+.itflow-portal-panel[id] {
+    scroll-margin-top: calc(var(--itflow-portal-header-height) + 1rem);
+}
 .itflow-portal-panel-head {
     display: flex;
     align-items: center;

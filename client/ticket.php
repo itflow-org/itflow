@@ -135,6 +135,9 @@ $reply_by = portalTicketReplyBy($ticket_id);
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
         <?= portalTicketStateHtml($ticket) ?>
+        <?php if (!$resolved && !$closed) { ?>
+            <a href="#reply" class="btn btn-primary"><i class="fas fa-reply me-2"></i>Reply</a>
+        <?php } ?>
         <?php if (!$resolved && !$closed && $task_count === $task_done) { ?>
             <a href="post.php?resolve_ticket=<?= $ticket_id ?>&csrf_token=<?= $csrf ?>" class="btn btn-outline-success confirm-link" data-confirm-title="Is it fixed?" data-confirm-text="We will mark it resolved - you can reopen it if it comes back." data-confirm-button="Yes, it is fixed" data-confirm-icon="question"><i class="fas fa-check me-2"></i>It's Fixed</a>
         <?php } ?>
