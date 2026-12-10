@@ -767,6 +767,7 @@ function settingsFields() {
         'config_module_enable_kb' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Knowledge Base', 'words' => 'module knowledge base kb articles how-to help'] + $on_off,
         'config_module_enable_timesheets' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Timesheets', 'words' => 'module timesheets payroll hours leave pto overtime'] + $on_off,
         'config_kb_public_enable' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Public help center', 'words' => 'knowledge base kb public help center articles guest anyone'] + $on_off,
+        'config_kb_public_search' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Let search engines list it', 'words' => 'knowledge base kb public help center search engines google bing index seo robots.txt'] + $on_off,
         'config_client_portal_enable' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Client portal', 'words' => 'module portal clients'] + $on_off,
         'config_client_portal_signup' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Let people sign up', 'words' => 'client portal sign up register registration self create account domain'] + $on_off,
         'config_whitelabel_key' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'White-label key', 'kind' => 'secret', 'words' => 'whitelabel white label powered by banner'],

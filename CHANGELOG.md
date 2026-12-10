@@ -6,7 +6,11 @@ This file documents all notable changes made to ITFlow.
 
 ### Upgrading to 26.12.10
 
-Update from Maintenance > Update as usual. This release has no database changes.
+Update from Maintenance > Update as usual - its one database change (4.6.8) adds the switch that lets search engines list the public help center, off. If you changed ITFlow's `robots.txt` to let search engines into the help center, the update puts back ITFlow's own, which lets them in already - switch on **Let search engines list it** as well, or they still leave its pages out.
+
+### New Features & Updates
+
+- Knowledge Base: the public help center can be in Google's search results, and the other search engines'. **Let search engines list it**, under **Public help center** in Admin > Settings > Modules, is off to start with; on, search engines can find its articles and show them with their summaries. A search on the help center is never listed, and search engines can't reach any other part of ITFlow either way.
 
 ### Bug Fixes
 
@@ -14,6 +18,7 @@ Update from Maintenance > Update as usual. This release has no database changes.
 
 ### Developer Updates
 
+- Public help center and search engines: database 4.6.8 adds `settings.config_kb_public_search` (tinyint, 0), read with `settingsCurrent()` and saved with the module settings (`admin/post/settings_module.php`). `robots.txt` now has `Allow: /guest/kb` before `Disallow: /`, so crawlers can reach `guest/kb.php` and `guest/kb_file.php` and nothing else - a static file, as nginx (Hestia's included) serves it from disk without PHP. `guest/kb.php` sends `X-Robots-Tag: noindex` and its robots meta only when the help center isn't listed, or for a search (`?q=`); listed, an article page has a `<link rel="canonical">` to its `kbPublicArticleUrl()` address and its summary as the meta description. `guest/kb_file.php` keeps its `noindex`.
 - `agent/post/file.php` has its `archive_file` and `restore_file` handlers back, as they were before 26.12.8. That release's clean-up took them for unused because `agent/files.php` builds the link as `archive_$archive_name` and `restore_$archive_name`, and `agent/archived.php` as `restore_<kind>`, so a search for the names found nothing. Every other link and button whose action name is built the same way was checked against the handlers removed in the December clean-up rounds, and they all still have one.
 
 ## [26.12.9]

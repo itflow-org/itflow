@@ -4516,6 +4516,7 @@ CREATE TABLE `settings` (
   `config_module_enable_kb` tinyint(1) NOT NULL DEFAULT 1,
   `config_module_enable_timesheets` tinyint(1) NOT NULL DEFAULT 0,
   `config_kb_public_enable` tinyint(1) NOT NULL DEFAULT 0,
+  `config_kb_public_search` tinyint(1) NOT NULL DEFAULT 0,
   `config_theme` varchar(200) DEFAULT 'blue',
   `config_telemetry` tinyint(1) DEFAULT 0,
   `config_timezone` varchar(200) NOT NULL DEFAULT 'America/New_York',
