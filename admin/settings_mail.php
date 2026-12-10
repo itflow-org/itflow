@@ -105,6 +105,7 @@ $secret_placeholder = function ($saved, $empty) {
 // The OAuth app, as far as it is set up - and what to say about it where a provider uses it
 $oauth_app_set = !empty($config_mail_oauth_client_id) && !empty($config_mail_oauth_client_secret);
 $oauth_connected = $oauth_app_set && !empty($config_mail_oauth_refresh_token);
+$config_mail_oauth_permissions = settingsCurrent(['config_mail_oauth_permissions'])['config_mail_oauth_permissions'];
 $oauth_pointer = function ($server) use ($oauth_connected) {
     ob_start(); ?>
     <div class="itflow-settings-field" id="<?= $server ?>_oauth_pointer" style="display:none;">
@@ -380,11 +381,8 @@ if (!$config_module_enable_ticketing) {
                             </div>
                             <div class="form-text">Under Authentication in the app registration, as a Web platform.</div>
                             <div class="mt-3">
-                                <?= settingsSelect('oauth_connect_way', mailMicrosoftConnectWay($oauth_connected), [
-                                    'graph' => 'Microsoft Graph\'s Mail.Send and Mail.ReadWrite',
-                                    'exchange' => 'Exchange\'s SMTP.Send and IMAP.AccessAsUser.All',
-                                ], ['id' => 'oauthConnectWay', 'icon' => 'fa-shield-alt', 'label' => 'Connect asks for', 'data' => ['settings-untracked' => '1'],
-                                    'help' => 'The permissions you gave the app in Microsoft Entra, so there\'s nothing new to approve. Picked for Connect Microsoft 365 only - Save doesn\'t keep it.']) ?>
+                                <?= settingsSelect('config_mail_oauth_permissions', $config_mail_oauth_permissions, settingsFields()['config_mail_oauth_permissions']['options'], ['icon' => 'fa-shield-alt',
+                                    'help' => 'The permissions you gave it in Microsoft Entra - Connect asks Microsoft for just those, so there\'s nothing new to approve.']) ?>
                             </div>
                             <button type="submit" name="oauth_connect_microsoft_mail" class="btn btn-outline-primary mt-3">
                                 <i class="fab fa-fw fa-microsoft me-2"></i>Connect Microsoft 365

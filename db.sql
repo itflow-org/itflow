@@ -4348,6 +4348,7 @@ CREATE TABLE `settings` (
   `config_mail_oauth_client_id` varchar(255) DEFAULT NULL,
   `config_mail_oauth_client_secret` varchar(500) DEFAULT NULL,
   `config_mail_oauth_tenant_id` varchar(255) DEFAULT NULL,
+  `config_mail_oauth_permissions` varchar(10) NOT NULL DEFAULT 'graph',
   `config_mail_oauth_refresh_token` text DEFAULT NULL,
   `config_mail_oauth_access_token` text DEFAULT NULL,
   `config_mail_oauth_access_token_expires_at` datetime DEFAULT NULL,

@@ -21,13 +21,15 @@
  * later - or straight away after the OAuth tab is saved or connected
  * (mailGraphForget()), or the sign-in is tested.
  *
- * Connect Microsoft 365 asks Microsoft for the permissions the app was given -
- * Graph's, as https://graph.microsoft.com/.default (exactly what it was granted,
- * so nothing new for anyone to approve), or Exchange's - and doesn't force the
- * consent screen, which a mailbox that may not approve apps can't get past even
- * once an admin has (mailMicrosoftConnectScope()). Coming back, and on Test OAuth
- * Token Refresh, mailMicrosoftCheck() signs in through Graph first, and to SMTP
- * and IMAP only for what Graph hasn't the permission for.
+ * Connect Microsoft 365 asks Microsoft for the permissions the app was given, as
+ * The app has on the OAuth tab says (config_mail_oauth_permissions, database
+ * 4.6.5) - Graph's, as https://graph.microsoft.com/.default (exactly what it
+ * was granted, so nothing new for anyone to approve), or Exchange's - and
+ * doesn't force the consent screen, which a mailbox that may not approve apps
+ * can't get past even once an admin has (mailMicrosoftConnectScope()). Coming
+ * back, and on Test OAuth Token Refresh, mailMicrosoftCheck() signs in through
+ * Graph first, and to SMTP and IMAP only for what Graph hasn't the permission
+ * for.
  */
 
 defined('MAIL_GRAPH_URL') || define('MAIL_GRAPH_URL', 'https://graph.microsoft.com/v1.0');
@@ -160,15 +162,6 @@ function mailGraphToken($permission, $fresh = false) {
 /* What Connect Microsoft 365 asks Microsoft for - $way 'graph' or 'exchange', the permissions the app was given */
 function mailMicrosoftConnectScope($way) {
     return 'openid profile ' . ($way === 'graph' ? MAIL_GRAPH_SCOPE : MAIL_MICROSOFT_EXCHANGE_SCOPE);
-}
-
-/* Which permissions the OAuth tab takes the app to have - Graph's for a mailbox not connected yet, then Graph's when Graph last said it has one of its mail permissions */
-function mailMicrosoftConnectWay($connected) {
-    if (!$connected) {
-        return 'graph';
-    }
-    $state = mailGraphState();
-    return $state && ($state['send'] || $state['read']) ? 'graph' : 'exchange';
 }
 
 /*

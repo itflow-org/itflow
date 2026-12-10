@@ -102,21 +102,21 @@ if (isset($_POST['edit_mail_smtp_settings']) || isset($_POST['edit_mail_imap_set
 }
 
 /*
- * The OAuth app - its ID, secret and tenant (Microsoft only; kept as saved
- * while Microsoft isn't picked), and the refresh token. No ID forgets the app:
- * its secret and token go too. A changed app or token makes what ITFlow last
- * signed in with useless, so that is fetched afresh when next needed. Another
- * app's ID needs its secret too - the one saved is the old app's.
+ * The OAuth app - its ID, secret and tenant and the permissions it has
+ * (Microsoft only; kept as saved while Microsoft isn't picked), and the refresh
+ * token. No ID forgets the app: its secret and token go too. A changed app or
+ * token makes what ITFlow last signed in with useless, so that is fetched
+ * afresh when next needed. Another app's ID needs its secret too - the one
+ * saved is the old app's.
  * Connect Microsoft 365 saves the same way, then goes to Microsoft to sign in,
- * asking for the permissions picked in Connect asks for (functions/mail_graph.php) -
- * posted with Connect, never saved.
+ * asking for the permissions The app has says (functions/mail_graph.php).
  */
 if (isset($_POST['edit_mail_oauth_settings']) || isset($_POST['oauth_connect_microsoft_mail'])) {
 
     validateCSRFToken();
 
     $before = settingsCurrent(['config_mail_oauth_client_id', 'config_mail_oauth_client_secret', 'config_mail_oauth_tenant_id', 'config_mail_oauth_refresh_token',
-        'config_mail_oauth_access_token', 'config_mail_oauth_access_token_expires_at']);
+        'config_mail_oauth_access_token', 'config_mail_oauth_access_token_expires_at', 'config_mail_oauth_permissions']);
 
     $client_id = trim((string) ($_POST['config_mail_oauth_client_id'] ?? $before['config_mail_oauth_client_id']));
     $secret = trim((string) ($_POST['config_mail_oauth_client_secret'] ?? ''));
@@ -161,6 +161,8 @@ if (isset($_POST['edit_mail_oauth_settings']) || isset($_POST['oauth_connect_mic
             break;
         }
     }
+    // What Connect asks Microsoft for - changing it changes nothing ITFlow signs in with
+    $after['config_mail_oauth_permissions'] = ($_POST['config_mail_oauth_permissions'] ?? $before['config_mail_oauth_permissions']) === 'exchange' ? 'exchange' : 'graph';
 
     $changed = settingsWrite('settings', $before, $after);
     // Graph is asked again too - the app may now have its permissions, or be another app (functions/mail_graph.php)
@@ -210,7 +212,7 @@ if (isset($_POST['edit_mail_oauth_settings']) || isset($_POST['oauth_connect_mic
     }
 
     // Graph's permissions or Exchange's, as the app was given - the callback redeems the sign-in for the same
-    $way = ($_POST['oauth_connect_way'] ?? '') === 'exchange' ? 'exchange' : 'graph';
+    $way = $after['config_mail_oauth_permissions'];
 
     $_SESSION['mail_oauth_state'] = $state;
     $_SESSION['mail_oauth_state_expires_at'] = time() + 600;
