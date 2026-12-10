@@ -1246,7 +1246,6 @@ CREATE TABLE `contacts` (
   `contact_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
   `contact_archived_at` datetime DEFAULT NULL,
   `contact_accessed_at` datetime DEFAULT NULL,
-  `contact_vendor_id` int(11) NOT NULL DEFAULT 0,
   `contact_user_id` int(11) NOT NULL DEFAULT 0,
   `contact_department` varchar(200) DEFAULT NULL,
   `contact_client_id` int(11) NOT NULL DEFAULT 0,
@@ -5970,6 +5969,33 @@ CREATE TABLE `users` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `vendor_contacts`
+--
+
+DROP TABLE IF EXISTS `vendor_contacts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `vendor_contacts` (
+  `vendor_contact_id` int(11) NOT NULL AUTO_INCREMENT,
+  `vendor_contact_name` varchar(200) NOT NULL,
+  `vendor_contact_title` varchar(200) DEFAULT NULL,
+  `vendor_contact_phone_country_code` varchar(10) DEFAULT NULL,
+  `vendor_contact_phone` varchar(200) DEFAULT NULL,
+  `vendor_contact_extension` varchar(200) DEFAULT NULL,
+  `vendor_contact_mobile_country_code` varchar(10) DEFAULT NULL,
+  `vendor_contact_mobile` varchar(200) DEFAULT NULL,
+  `vendor_contact_email` varchar(200) DEFAULT NULL,
+  `vendor_contact_primary` tinyint(1) NOT NULL DEFAULT 0,
+  `vendor_contact_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `vendor_contact_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
+  `vendor_contact_vendor_id` int(11) NOT NULL,
+  PRIMARY KEY (`vendor_contact_id`),
+  KEY `vendor_contact_vendor_id` (`vendor_contact_vendor_id`,`vendor_contact_primary`),
+  CONSTRAINT `vendor_contacts_ibfk_1` FOREIGN KEY (`vendor_contact_vendor_id`) REFERENCES `vendors` (`vendor_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `vendor_credentials`
 --
 
@@ -6102,10 +6128,6 @@ CREATE TABLE `vendors` (
   `vendor_id` int(11) NOT NULL AUTO_INCREMENT,
   `vendor_name` varchar(200) NOT NULL,
   `vendor_description` varchar(200) DEFAULT NULL,
-  `vendor_contact_name` varchar(200) DEFAULT NULL,
-  `vendor_contact_phone_country_code` varchar(10) DEFAULT NULL,
-  `vendor_contact_phone` varchar(200) DEFAULT NULL,
-  `vendor_contact_email` varchar(200) DEFAULT NULL,
   `vendor_phone_country_code` varchar(10) DEFAULT NULL,
   `vendor_phone` varchar(200) DEFAULT NULL,
   `vendor_extension` varchar(200) DEFAULT NULL,

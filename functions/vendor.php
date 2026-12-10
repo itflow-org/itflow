@@ -249,11 +249,164 @@ function vendorRow($vendor_id) {
     return $row ?: null;
 }
 
+/*
+ * The people at a vendor (vendor_contacts, database 4.6.4) - the account
+ * manager, the support engineer who knows the client's setup, billing - each
+ * with a title, phone and extension, mobile and email. One is the vendor's
+ * main contact (vendor_contact_primary): the first one added, until another
+ * is made it. Purchase orders go to them, and lists show them.
+ */
+
+/** A vendor's people - the main contact first, then by name. Raw rows. */
+function vendorContacts($vendor_id) {
+    global $mysqli;
+    $vendor_id = intval($vendor_id);
+    return mysqli_fetch_all(mysqli_query($mysqli, "SELECT * FROM vendor_contacts WHERE vendor_contact_vendor_id = $vendor_id
+        ORDER BY vendor_contact_primary DESC, vendor_contact_name ASC"), MYSQLI_ASSOC);
+}
+
+/** One person at a vendor by id - raw, or null. */
+function vendorContactRow($vendor_contact_id) {
+    global $mysqli;
+    $vendor_contact_id = intval($vendor_contact_id);
+    $row = $vendor_contact_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM vendor_contacts WHERE vendor_contact_id = $vendor_contact_id LIMIT 1")) : null;
+    return $row ?: null;
+}
+
+/**
+ * A contact at a vendor (a vendorContacts() row) as it reads on the vendor's
+ * page and quick look - their name with a star when they are the main
+ * contact, their title, then each way to reach them.
+ */
+function vendorContactHtml(array $row) {
+    $email = escapeHtml($row['vendor_contact_email']);
+    $lines = [];
+    if ($row['vendor_contact_phone']) {
+        $lines[] = '<i class="fas fa-fw fa-phone text-body-secondary me-1 flex-shrink-0"></i><span>' . contactPhoneLink($row['vendor_contact_phone'], $row['vendor_contact_phone_country_code'], $row['vendor_contact_extension']) . '</span>';
+    }
+    if ($row['vendor_contact_mobile']) {
+        $lines[] = '<i class="fas fa-fw fa-mobile-alt text-body-secondary me-1 flex-shrink-0"></i><span>' . contactPhoneLink($row['vendor_contact_mobile'], $row['vendor_contact_mobile_country_code']) . '</span>';
+    }
+    if ($email !== '') {
+        $lines[] = '<i class="fas fa-fw fa-envelope text-body-secondary me-1 flex-shrink-0"></i><a class="text-truncate" href="mailto:' . $email . '" title="' . $email . '">' . $email . '</a>'
+            . '<button type="button" class="itflow-copy clipboardjs flex-shrink-0" title="Copy email" data-clipboard-text="' . $email . '"><i class="far fa-copy"></i></button>';
+    }
+    return '<div class="fw-semibold text-truncate">' . escapeHtml($row['vendor_contact_name'])
+        . (intval($row['vendor_contact_primary']) ? '<i class="fas fa-star text-warning small ms-1" title="Main contact"></i>' : '') . '</div>'
+        . ($row['vendor_contact_title'] ? '<div class="small text-body-secondary text-truncate">' . escapeHtml($row['vendor_contact_title']) . '</div>' : '')
+        . implode('', array_map(function ($line) {
+            return '<div class="d-flex align-items-baseline min-w-0">' . $line . '</div>';
+        }, $lines));
+}
+
+/** SQL: the join that adds a vendor's main contact - its vendor_contact_* columns - to a query with vendors in it. */
+function vendorMainContactJoin($vendor_column = 'vendors.vendor_id') {
+    return "LEFT JOIN vendor_contacts ON vendor_contact_vendor_id = $vendor_column AND vendor_contact_primary = 1";
+}
+
+/**
+ * The fields a person's window posts - name, title, phone and mobile with
+ * their country codes (digits), extension and email - as a SQL SET list. Null
+ * without a name.
+ */
+function vendorContactFormSet($post) {
+    $text = function ($field) use ($post) {
+        return "'" . escapeSql(mb_substr(trim(is_scalar($post[$field] ?? null) ? (string) $post[$field] : ''), 0, 200)) . "'";
+    };
+    $digits = function ($field, $length = 200) use ($post) {
+        return "'" . substr(preg_replace('/[^0-9]/', '', is_scalar($post[$field] ?? null) ? (string) $post[$field] : ''), 0, $length) . "'";
+    };
+    if (trim(is_scalar($post['name'] ?? null) ? (string) $post['name'] : '') === '') {
+        return null;
+    }
+    $set = [];
+    foreach ([
+        'vendor_contact_name' => $text('name'),
+        'vendor_contact_title' => $text('title'),
+        'vendor_contact_phone_country_code' => $digits('phone_country_code', 10),
+        'vendor_contact_phone' => $digits('phone'),
+        'vendor_contact_extension' => $digits('extension'),
+        'vendor_contact_mobile_country_code' => $digits('mobile_country_code', 10),
+        'vendor_contact_mobile' => $digits('mobile'),
+        'vendor_contact_email' => $text('email'),
+    ] as $column => $value) {
+        $set[] = "$column = $value";
+    }
+    return implode(', ', $set);
+}
+
+/** Add a person to a vendor (vendorContactFormSet() fields) - the first one is its main contact. Their id, or 0 without a name. */
+function vendorContactAdd($vendor_id, $post) {
+    global $mysqli;
+    $vendor_id = intval($vendor_id);
+    $set = vendorContactFormSet($post);
+    if ($set === null || !$vendor_id) {
+        return 0;
+    }
+    $first = !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM vendor_contacts WHERE vendor_contact_vendor_id = $vendor_id LIMIT 1"));
+    mysqli_query($mysqli, "INSERT INTO vendor_contacts SET $set, vendor_contact_primary = " . ($first ? 1 : 0) . ", vendor_contact_vendor_id = $vendor_id");
+    return intval(mysqli_insert_id($mysqli));
+}
+
+/** Make this person their vendor's main contact - and nobody else. */
+function vendorContactMakeMain($vendor_contact_id) {
+    global $mysqli;
+    $row = vendorContactRow($vendor_contact_id);
+    if ($row) {
+        mysqli_query($mysqli, "UPDATE vendor_contacts SET vendor_contact_primary = (vendor_contact_id = " . intval($row['vendor_contact_id']) . ")
+            WHERE vendor_contact_vendor_id = " . intval($row['vendor_contact_vendor_id']));
+    }
+}
+
+/** After one goes: a vendor with people still has a main contact - the earliest added. */
+function vendorContactsKeepMain($vendor_id) {
+    global $mysqli;
+    $vendor_id = intval($vendor_id);
+    if (!mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM vendor_contacts WHERE vendor_contact_vendor_id = $vendor_id AND vendor_contact_primary = 1 LIMIT 1"))) {
+        mysqli_query($mysqli, "UPDATE vendor_contacts SET vendor_contact_primary = 1 WHERE vendor_contact_vendor_id = $vendor_id ORDER BY vendor_contact_id ASC LIMIT 1");
+    }
+}
+
+/**
+ * The account manager a New vendor form, a template or an import gives -
+ * contact_name, contact_phone_country_code, contact_phone and contact_email -
+ * onto the vendor's main contact, or as one titled Account manager when it
+ * has none. Nothing given changes nothing.
+ */
+function vendorAccountManagerSave($vendor_id, $fields) {
+    global $mysqli;
+    $vendor_id = intval($vendor_id);
+    $given = function ($key) use ($fields) {
+        return trim(is_scalar($fields[$key] ?? null) ? (string) $fields[$key] : '');
+    };
+    if (!$vendor_id || ($given('contact_name') === '' && $given('contact_phone') === '' && $given('contact_email') === '')) {
+        return;
+    }
+    $main = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM vendor_contacts WHERE vendor_contact_vendor_id = $vendor_id AND vendor_contact_primary = 1 LIMIT 1"));
+    $post = [
+        'name' => $given('contact_name') ?: ($main['vendor_contact_name'] ?? '') ?: ($given('contact_email') ?: 'Account manager'),
+        'title' => $main ? $main['vendor_contact_title'] : 'Account manager',
+        'phone_country_code' => $given('contact_phone_country_code'),
+        'phone' => $given('contact_phone'),
+        'extension' => $main['vendor_contact_extension'] ?? '',
+        'mobile_country_code' => $main['vendor_contact_mobile_country_code'] ?? '',
+        'mobile' => $main['vendor_contact_mobile'] ?? '',
+        'email' => $given('contact_email'),
+    ];
+    if ($main) {
+        mysqli_query($mysqli, "UPDATE vendor_contacts SET " . vendorContactFormSet($post) . " WHERE vendor_contact_id = " . intval($main['vendor_contact_id']));
+    } else {
+        vendorContactAdd($vendor_id, $post);
+    }
+}
+
 /**
  * The vendor fields a New / Edit form posts, as a SQL SET list - phone
  * numbers as digits, the website, status page and portal without their
  * scheme or a trailing slash, only a template that
  * exists. Null when there is no name. Fields missing from the post are blank.
+ * The account manager a New form gives goes on as its main contact
+ * (vendorAccountManagerSave()).
  */
 function vendorFormSet($post) {
     global $mysqli;
@@ -282,10 +435,6 @@ function vendorFormSet($post) {
         'vendor_description' => $text('description'),
         'vendor_account_number' => $text('account_number'),
         'vendor_code' => $text('code'),
-        'vendor_contact_name' => $text('contact_name'),
-        'vendor_contact_phone_country_code' => $digits('contact_phone_country_code', 10),
-        'vendor_contact_phone' => $digits('contact_phone'),
-        'vendor_contact_email' => $text('contact_email'),
         'vendor_phone_country_code' => $digits('phone_country_code', 10),
         'vendor_phone' => $digits('phone'),
         'vendor_extension' => $digits('extension'),

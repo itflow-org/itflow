@@ -169,7 +169,6 @@ if (isset($_GET['ticket_id'])) {
 
         $vendor_id = intval($ticket['ticket_vendor_id']);
         $vendor_name = escapeHtml($ticket['vendor_name']);
-        $vendor_contact_name = escapeHtml($ticket['vendor_contact_name']);
         $vendor_phone_country_code = escapeHtml($ticket['vendor_phone_country_code']);
         $vendor_phone = escapeHtml(formatPhoneNumber($ticket['vendor_phone'], $vendor_phone_country_code));
         $vendor_email = escapeHtml($ticket['vendor_email']);

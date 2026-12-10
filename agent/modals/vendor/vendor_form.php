@@ -10,8 +10,9 @@
  * Tabs: Details (name, favorite, what they are, tags, template), Support (the
  * number to ring, hours, SLA, support email and site, the status page and
  * the portal cases are opened in), Account (the account
- * number and PIN they ask for, the account manager) and Notes. A new vendor
- * can start from a template, which fills every field in.
+ * number and PIN they ask for, and on a new vendor its account manager - the
+ * first of its contacts, added to on its page) and Notes. A new vendor can
+ * start from a template, which fills every field in.
  *
  * Should not be accessed directly.
  */
@@ -231,6 +232,7 @@ $form_id = 'vendorForm' . ($vendor_form_mode === 'edit' ? $vendor_id : 'New');
         <div class="col-12">
             <div class="form-text mt-0">What support asks for to check it's you.</div>
         </div>
+        <?php if ($vendor_form_mode === 'add') { ?>
         <div class="col-12">
             <label class="form-label">Account manager</label>
             <div class="input-group">
@@ -253,6 +255,14 @@ $form_id = 'vendorForm' . ($vendor_form_mode === 'edit' ? $vendor_id : 'New');
                 <input type="email" class="form-control" name="contact_email" placeholder="name@vendor.com" maxlength="200" value="<?= $vendor_contact_email ?>">
             </div>
         </div>
+        <div class="col-12">
+            <div class="form-text mt-0">Their main contact. Add support engineers, billing and anyone else on the vendor's page, under Contacts.</div>
+        </div>
+        <?php } else { ?>
+        <div class="col-12">
+            <div class="form-text mt-0"><i class="fas fa-address-book me-1"></i>The account manager and anyone else there are on the vendor's page, under Contacts.</div>
+        </div>
+        <?php } ?>
     </div>
 </div>
 

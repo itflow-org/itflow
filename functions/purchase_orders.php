@@ -145,6 +145,7 @@ function poRow($po_id) {
             creator.user_name AS created_by_name, approver.user_name AS approved_by_name, orderer.user_name AS ordered_by_name
         FROM purchase_orders
         LEFT JOIN vendors ON vendors.vendor_id = po_vendor_id
+        " . vendorMainContactJoin() . "
         LEFT JOIN users creator ON creator.user_id = po_created_by
         LEFT JOIN users approver ON approver.user_id = po_approved_by AND po_approved_by > 0
         LEFT JOIN users orderer ON orderer.user_id = po_ordered_by AND po_ordered_by > 0

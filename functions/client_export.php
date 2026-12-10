@@ -276,8 +276,8 @@ function clientExportDatasets() {
         ] + $archived],
         'vendors' => ['section' => 'vendors', 'label' => 'Vendors', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'description' => 'Description', 'account_number' => 'Account number', 'code' => 'Code / PIN', 'phone' => 'Phone',
-            'email' => 'Email', 'website' => 'Website', 'status_page' => 'Status page', 'portal' => 'Support portal', 'hours' => 'Hours', 'sla' => 'SLA', 'contact_name' => 'Account manager', 'contact_phone' => 'Account manager phone',
-            'contact_email' => 'Account manager email', 'tags' => 'Tags', 'notes' => 'Notes',
+            'email' => 'Email', 'website' => 'Website', 'status_page' => 'Status page', 'portal' => 'Support portal', 'hours' => 'Hours', 'sla' => 'SLA', 'contacts' => 'Contacts',
+            'tags' => 'Tags', 'notes' => 'Notes',
         ] + $archived],
         'networks' => ['section' => 'networks', 'label' => 'Networks', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'type' => 'Type', 'description' => 'Description', 'vlan' => 'VLAN', 'network' => 'Network', 'subnet' => 'Subnet mask',
@@ -533,13 +533,25 @@ function clientExportRows($dataset, $client_id, $options) {
         case 'vendors':
             $list = $fetch("SELECT * FROM vendors WHERE vendor_client_id = $client_id" . $live('vendor_archived_at') . " ORDER BY vendor_name");
             $tags = clientExportTags('vendor_tags', 'vendor_id', array_column($list, 'vendor_id'));
+            // The people at each - the main contact first, one a line: name (title), phone, mobile, email
+            $people = [];
+            if ($list) {
+                foreach ($fetch("SELECT * FROM vendor_contacts WHERE vendor_contact_vendor_id IN (" . implode(',', array_map('intval', array_column($list, 'vendor_id'))) . ")
+                    ORDER BY vendor_contact_primary DESC, vendor_contact_name") as $person) {
+                    $people[intval($person['vendor_contact_vendor_id'])][] = implode(', ', array_filter([
+                        $person['vendor_contact_name'] . ($person['vendor_contact_title'] ? " ({$person['vendor_contact_title']})" : ''),
+                        clientExportPhone($person['vendor_contact_phone'], $person['vendor_contact_phone_country_code'], $person['vendor_contact_extension']),
+                        clientExportPhone($person['vendor_contact_mobile'], $person['vendor_contact_mobile_country_code']),
+                        $person['vendor_contact_email'],
+                    ], 'strlen'));
+                }
+            }
             foreach ($list as $row) {
                 $id = intval($row['vendor_id']);
                 $rows[] = ['id' => $id, 'name' => $row['vendor_name'], 'description' => $row['vendor_description'], 'account_number' => $row['vendor_account_number'],
                     'code' => $row['vendor_code'], 'phone' => clientExportPhone($row['vendor_phone'], $row['vendor_phone_country_code'], $row['vendor_extension']),
                     'email' => $row['vendor_email'], 'website' => $row['vendor_website'], 'status_page' => $row['vendor_status_page'], 'portal' => $row['vendor_portal'], 'hours' => $row['vendor_hours'], 'sla' => $row['vendor_sla'],
-                    'contact_name' => $row['vendor_contact_name'], 'contact_phone' => clientExportPhone($row['vendor_contact_phone'], $row['vendor_contact_phone_country_code']),
-                    'contact_email' => $row['vendor_contact_email'], 'tags' => $tags[$id] ?? '', 'notes' => $row['vendor_notes'], 'created' => $row['vendor_created_at'],
+                    'contacts' => implode("\n", $people[$id] ?? []), 'tags' => $tags[$id] ?? '', 'notes' => $row['vendor_notes'], 'created' => $row['vendor_created_at'],
                     'archived' => clientExportDate($row['vendor_archived_at'])];
             }
             break;
@@ -1482,10 +1494,10 @@ function clientExportPdf($client_id, $options) {
     $vendors = $has('vendors') ? $data('vendors') : [];
     if ($vendors) {
         $chapter('Vendors', $count(count($vendors), 'vendor'), 0, true);
-        $write(clientExportPdfTable(['Vendor' => 22, 'Account' => 15, 'Support' => 22, 'Hours and SLA' => 18, 'Account manager' => 23], array_map(function ($v) use ($e) {
+        $write(clientExportPdfTable(['Vendor' => 22, 'Account' => 15, 'Support' => 22, 'Hours and SLA' => 18, 'Contacts' => 23], array_map(function ($v) use ($e) {
             return ['<b>' . $e($v['name']) . '</b>' . clientExportPdfSub($v['description']), $e($v['account_number']) . clientExportPdfSub($v['code'] !== '' ? 'PIN ' . $v['code'] : ''),
                 $e(trim($v['phone'] . "\n" . $v['email'] . "\n" . $v['website'])), $e(trim($v['hours'] . "\n" . $v['sla'])),
-                $e(trim($v['contact_name'] . "\n" . $v['contact_phone'] . "\n" . $v['contact_email']))];
+                $e($v['contacts'])];
         }, $vendors)));
     }
 

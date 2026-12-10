@@ -295,6 +295,7 @@ if ($show_1099) {
             SUM(CASE WHEN LOWER(COALESCE(expense_payment_method, '')) LIKE '%card%' THEN expense_amount ELSE 0 END) AS by_card
         FROM expenses
         LEFT JOIN vendors ON vendor_id = expense_vendor_id
+        " . vendorMainContactJoin() . "
         WHERE expense_vendor_id > 0 AND expense_date BETWEEN '$from' AND '$to'
         GROUP BY expense_vendor_id, vendor_name, vendor_email, vendor_phone, vendor_phone_country_code, vendor_contact_name
         HAVING total >= $threshold

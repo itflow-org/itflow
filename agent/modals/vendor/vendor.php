@@ -4,7 +4,7 @@
  * Vendor quick look - the vendor page in a modal, opened from the vendors
  * list, tickets, licenses, assets, domains and search. Everything for the
  * call to them (support line, hours, SLA, the account number and PIN they ask
- * for, the account manager), the notes, then what is open with them and what
+ * for, the people there), the notes, then what is open with them and what
  * came from them, in tabs - only those with something in them.
  */
 
@@ -35,8 +35,7 @@ $vendor_portal_url = vendorWebsiteUrl($vendor['vendor_portal']);
 $vendor_account = escapeHtml($vendor['vendor_account_number']);
 $vendor_pin = vendorSecretHtml($vendor['vendor_code']);
 $vendor_notes = escapeHtml($vendor['vendor_notes']);
-$manager_phone = contactPhoneLink($vendor['vendor_contact_phone'], $vendor['vendor_contact_phone_country_code']);
-$manager_email = escapeHtml($vendor['vendor_contact_email']);
+$vendor_contacts = vendorContacts($vendor_id);
 
 $can_edit = vendorCan($client_id, 2) && !$vendor_archived;
 $can_support = lookupUserPermission('module_support') >= 1;
@@ -160,13 +159,17 @@ ob_start();
                     <span><?= $vendor_pin ?></span>
                 </div>
             <?php } ?>
-            <?php if ($vendor['vendor_contact_name'] || $manager_phone || $manager_email) { ?>
-                <div class="itflow-glance-item" title="Account manager">
+            <?php foreach ($vendor_contacts as $vendor_contact) {
+                $contact_email = escapeHtml($vendor_contact['vendor_contact_email']);
+                $contact_phones = array_filter([contactPhoneLink($vendor_contact['vendor_contact_phone'], $vendor_contact['vendor_contact_phone_country_code'], $vendor_contact['vendor_contact_extension']),
+                    contactPhoneLink($vendor_contact['vendor_contact_mobile'], $vendor_contact['vendor_contact_mobile_country_code'])]); ?>
+                <div class="itflow-glance-item" title="<?= intval($vendor_contact['vendor_contact_primary']) ? 'Main contact' : 'Contact' ?>">
                     <i class="fas fa-fw fa-user-tie"></i>
                     <span class="min-w-0">
-                        <?= escapeHtml($vendor['vendor_contact_name'] ?: 'Account manager') ?>
-                        <?php if ($manager_phone) { ?><span class="text-body-secondary">&middot;</span> <?= $manager_phone ?><?php } ?>
-                        <?php if ($manager_email) { ?><div class="text-truncate"><a href="mailto:<?= $manager_email ?>"><?= $manager_email ?></a></div><?php } ?>
+                        <?= escapeHtml($vendor_contact['vendor_contact_name']) ?><?php if (intval($vendor_contact['vendor_contact_primary']) && count($vendor_contacts) > 1) { ?><i class="fas fa-star text-warning small ms-1"></i><?php } ?>
+                        <?php if ($vendor_contact['vendor_contact_title']) { ?><span class="text-body-secondary">&middot; <?= escapeHtml($vendor_contact['vendor_contact_title']) ?></span><?php } ?>
+                        <?php if ($contact_phones) { ?><div><?= implode(' <span class="text-body-secondary">&middot;</span> ', $contact_phones) ?></div><?php } ?>
+                        <?php if ($contact_email) { ?><div class="text-truncate"><a href="mailto:<?= $contact_email ?>"><?= $contact_email ?></a></div><?php } ?>
                     </span>
                 </div>
             <?php } ?>

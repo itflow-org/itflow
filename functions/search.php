@@ -631,13 +631,15 @@ function globalSearchGroups($terms, $deep) {
     ];
 
     $vendor_phone_match = $phone ? "OR REGEXP_REPLACE(vendor_phone, '[^0-9]', '') LIKE '%$phone%'" : '';
+    $vendor_contact_phone_match = $phone ? "OR vendor_contact_phone LIKE '%$phone%' OR vendor_contact_mobile LIKE '%$phone%'" : '';
     $groups[] = [
         'key' => 'vendors', 'label' => 'Vendors', 'icon' => 'building', 'module' => 'module_client',
         'select' => 'vendor_id, vendor_name, vendor_description, vendor_phone, vendor_phone_country_code, vendor_client_id, client_name',
         'from' => 'vendors LEFT JOIN clients ON vendor_client_id = client_id',
         'where' => "vendor_archived_at IS NULL" . (vendorCan(0, 1) ? '' : ' AND vendor_client_id > 0') . "
             AND (vendor_name LIKE '%$like%' OR vendor_description LIKE '%$like%' OR vendor_account_number LIKE '%$like%'
-                OR vendor_contact_name LIKE '%$like%' OR vendor_email LIKE '%$like%' OR vendor_contact_email LIKE '%$like%' $vendor_phone_match
+                OR vendor_email LIKE '%$like%' $vendor_phone_match
+                OR vendor_id IN (SELECT vendor_contact_vendor_id FROM vendor_contacts WHERE vendor_contact_name LIKE '%$like%' OR vendor_contact_email LIKE '%$like%' $vendor_contact_phone_match)
                 " . tagSearchSql('vendor', $like, 'vendors.vendor_id') . ")",
         'scope' => 'vendor_client_id',
         'tags' => ['vendor', 'vendors.vendor_id'],

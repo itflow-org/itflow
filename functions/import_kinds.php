@@ -319,9 +319,9 @@ function importKinds() {
                 'sla' => $f('SLA'),
                 'account_number' => $f('Account Number', ['Account', 'Account No', 'Customer Number'], ['example' => '8495 10 123 4567890']),
                 'code' => $f('PIN / Code', ['PIN', 'Code', 'Support PIN']),
-                'contact_name' => $f('Account Manager', ['Contact', 'Contact Name', 'Rep']),
-                'contact_phone' => $f('Account Manager Phone', ['Contact Phone']),
-                'contact_email' => $f('Account Manager Email', ['Contact Email']),
+                'contact_name' => $f('Main Contact', ['Account Manager', 'Contact', 'Contact Name', 'Rep'], ['about' => 'Their main contact - the account manager, say. Anyone else there is added on the vendor\'s page']),
+                'contact_phone' => $f('Main Contact Phone', ['Account Manager Phone', 'Contact Phone']),
+                'contact_email' => $f('Main Contact Email', ['Account Manager Email', 'Contact Email']),
                 'favorite' => $f('Favorite', ['Starred'], ['about' => $yes]),
                 'tags' => $tags,
                 'notes' => $f('Notes'),
@@ -1122,17 +1122,17 @@ function importPostFields(array $row, array $keys, $updating, array $post = []) 
     return $post;
 }
 
-/** Vendors - a client's, or your own - saved as the vendor form saves them (functions/vendor.php). */
+/** Vendors - a client's, or your own - saved as the vendor form saves them (functions/vendor.php), the main contact on as its main contact. */
 function importVendorRow(array $row, $client_id, $existing_id, $write) {
     global $mysqli;
     $up = $existing_id > 0;
     $notes = [];
-    // Updating, what the file leaves out is what the vendor has
+    // Updating, what the file leaves out is what the vendor - and its main contact - has
     $post = [];
     if ($up) {
         $keys = ['name', 'description', 'account_number', 'code', 'contact_name', 'contact_phone_country_code', 'contact_phone', 'contact_email', 'phone_country_code',
             'phone', 'extension', 'email', 'website', 'status_page', 'portal', 'hours', 'sla', 'notes', 'favorite', 'template_id'];
-        $current = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT vendor_" . implode(', vendor_', $keys) . " FROM vendors WHERE vendor_id = $existing_id"));
+        $current = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT vendor_" . implode(', vendor_', $keys) . " FROM vendors " . vendorMainContactJoin() . " WHERE vendor_id = $existing_id"));
         foreach ($keys as $key) {
             $post[$key === 'template_id' ? 'vendor_template_id' : $key] = (string) $current["vendor_$key"];
         }
@@ -1141,7 +1141,7 @@ function importVendorRow(array $row, $client_id, $existing_id, $write) {
     if (($row['name'] ?? '') !== '') {
         $post['name'] = $row['name'];
     }
-    foreach (['email' => 'Support Email', 'contact_email' => 'Account Manager Email'] as $key => $label) {
+    foreach (['email' => 'Support Email', 'contact_email' => 'Main Contact Email'] as $key => $label) {
         if (($value = importGiven($row, $key, $up)) !== null) {
             if ($value !== '' && !filter_var($value, FILTER_VALIDATE_EMAIL)) {
                 $notes[] = importLeftNote($label, $value, "isn't an email address", $up);
@@ -1169,6 +1169,7 @@ function importVendorRow(array $row, $client_id, $existing_id, $write) {
         mysqli_query($mysqli, "INSERT INTO vendors SET $set, vendor_client_id = $client_id");
         $id = intval(mysqli_insert_id($mysqli));
     }
+    vendorAccountManagerSave($id, $post);
     importTagsSet('vendor', $id, $row, 'tags');
     return ['notes' => $notes];
 }

@@ -226,13 +226,16 @@ function softwareVendorFromTemplate($vendor_template_id, $client_id, $make = tru
     if (!$make) {
         return 0;
     }
-    $set = vendorFormSet(vendorTemplateFormFields($template));
+    $fields = vendorTemplateFormFields($template);
+    $set = vendorFormSet($fields);
     if ($set === null) {
         return 0;
     }
     mysqli_query($mysqli, "INSERT INTO vendors SET $set, vendor_client_id = $client_id");
     $made = true;
-    return intval(mysqli_insert_id($mysqli));
+    $vendor_id = intval(mysqli_insert_id($mysqli));
+    vendorAccountManagerSave($vendor_id, $fields);
+    return $vendor_id;
 }
 
 /*

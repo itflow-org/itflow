@@ -505,10 +505,11 @@ function demoAttachTags($mysqli, $join_table, $join_column, $tag_column, $row_id
 }
 
 // ------------------------------
-// demoVendorTags / demoVendorManager
+// demoVendorTags / demoVendorContacts
 // What kind of vendor each demo vendor is, as Tags starter pack vendor tags,
-// and the account manager who looks after the account - a name, a direct
-// line and an email at the vendor's domain, the same every time it is seeded.
+// and the people there - the account manager who looks after the account (a
+// name, a direct line and an email at the vendor's domain) and, for some, a
+// support engineer who knows the setup - the same every time it is seeded.
 // ------------------------------
 function demoVendorTags($name, $description, $notes = '', $ours = false) {
     if ($ours) {
@@ -542,17 +543,31 @@ function demoVendorTags($name, $description, $notes = '', $ours = false) {
     return $tags;
 }
 
-function demoVendorManager($name, $phone, $domain) {
+function demoVendorContacts($mysqli, $vendor_id, $name, $phone, $domain) {
     $people = ['Dana Whitlock', 'Marcus Feld', 'Priya Raman', 'Owen Castell', 'Jolene Avery', 'Theo Marsh', 'Rosa Delgado', 'Ian Kowalski', 'Hannah Pryce', 'Victor Lund'];
-    $person = $people[crc32($name) % count($people)];
+    $hash = crc32($name);
     $digits = preg_replace('/[^0-9]/', '', (string) $phone);
-    $direct = $digits !== '' ? substr($digits, 0, -2) . str_pad((string) ((intval(substr($digits, -2)) + 37) % 100), 2, '0', STR_PAD_LEFT) : '';
-    return [
-        'vendor_contact_name' => $person,
-        'vendor_contact_phone_country_code' => '1',
-        'vendor_contact_phone' => $direct,
-        'vendor_contact_email' => strtolower(str_replace(' ', '.', $person)) . '@' . $domain,
-    ];
+    $line = function ($add) use ($digits) {
+        return $digits !== '' ? substr($digits, 0, -2) . str_pad((string) ((intval(substr($digits, -2)) + $add) % 100), 2, '0', STR_PAD_LEFT) : '';
+    };
+    $person = $people[$hash % count($people)];
+    $contacts = [[$person, 'Account manager', $line(37), '', 1]];
+    if ($hash % 3 === 0) {
+        $engineer = $people[($hash + 3) % count($people)];
+        $contacts[] = [$engineer, 'Support engineer', $digits, (string) (400 + $hash % 90), 0];
+    }
+    foreach ($contacts as [$who, $title, $direct, $extension, $primary]) {
+        starterInsert($mysqli, 'vendor_contacts', [
+            'vendor_contact_name' => $who,
+            'vendor_contact_title' => $title,
+            'vendor_contact_phone_country_code' => '1',
+            'vendor_contact_phone' => $direct,
+            'vendor_contact_extension' => $extension,
+            'vendor_contact_email' => strtolower(str_replace(' ', '.', $who)) . '@' . $domain,
+            'vendor_contact_primary' => $primary,
+            'vendor_contact_vendor_id' => intval($vendor_id),
+        ]);
+    }
 }
 
 // ------------------------------
@@ -621,7 +636,7 @@ function demoEnsureOrgVendors($mysqli) {
             $vendors[$vendor[0]] = intval($row['vendor_id']);
             continue;
         }
-        $vendors[$vendor[0]] = starterInsert($mysqli, 'vendors', demoVendorManager($vendor[0], $vendor[2], $vendor[3]) + [
+        $vendors[$vendor[0]] = starterInsert($mysqli, 'vendors', [
             'vendor_name' => $vendor[0],
             'vendor_description' => $vendor[1],
             'vendor_phone_country_code' => '1',
@@ -637,6 +652,7 @@ function demoEnsureOrgVendors($mysqli) {
             'vendor_client_id' => 0,
             'vendor_created_at' => demoMonthDateTime(24, 2, 9, 0),
         ]);
+        demoVendorContacts($mysqli, $vendors[$vendor[0]], $vendor[0], $vendor[2], $vendor[3]);
         demoAttachTags($mysqli, 'vendor_tags', 'vendor_id', 'tag_id', $vendors[$vendor[0]], 6, demoVendorTags($vendor[0], $vendor[1], '', true));
     }
 
@@ -1382,7 +1398,7 @@ function demoBuildClient($mysqli, $profile, $index, $context, &$counts) {
     // The client's own vendors - who they buy their line of business kit from
     $vendor_ids = [];
     foreach ($profile['vendors'] as $vendor_index => $vendor) {
-        $vendor_id = starterInsert($mysqli, 'vendors', demoVendorManager($vendor[0], $vendor[2], $vendor[3]) + [
+        $vendor_id = starterInsert($mysqli, 'vendors', [
             'vendor_name' => $vendor[0],
             'vendor_description' => $vendor[1],
             'vendor_phone_country_code' => '1',
@@ -1398,6 +1414,7 @@ function demoBuildClient($mysqli, $profile, $index, $context, &$counts) {
             'vendor_client_id' => $client_id,
             'vendor_created_at' => demoMonthDateTime($months, 5, 13, 0),
         ]);
+        demoVendorContacts($mysqli, $vendor_id, $vendor[0], $vendor[2], $vendor[3]);
         demoAttachTags($mysqli, 'vendor_tags', 'vendor_id', 'tag_id', $vendor_id, 6, demoVendorTags($vendor[0], $vendor[1], $vendor[5]));
         $vendor_ids[] = $vendor_id;
         $counts['documentation']++;

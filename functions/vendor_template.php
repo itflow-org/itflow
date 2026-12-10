@@ -15,7 +15,8 @@
  *
  * From database 3.3.6 on a template - and a vendor - has a status page and
  * the support portal cases are opened in, and a template the account
- * manager's line and email, as a vendor has them. Templates go to and from a
+ * manager's line and email - a vendor made from it takes them as its main
+ * contact. Templates go to and from a
  * file in functions/vendor_template_transfer.php.
  *
  * From database 3.3.5 on a template says who should have it - every client,
@@ -64,7 +65,8 @@ function vendorTemplateFieldLabels() {
 /*
  * Each field's columns - on the template, and on a vendor made from it. The
  * support line is three: country code, number and extension; the account
- * manager's line two.
+ * manager's line two. The account manager has no column on a vendor: one made
+ * from the template takes them as its main contact (vendorAccountManagerSave()).
  */
 function vendorTemplateColumns() {
     return [
@@ -79,9 +81,9 @@ function vendorTemplateColumns() {
         'portal' => [['vendor_template_portal', 'vendor_portal']],
         'account_number' => [['vendor_template_account_number', 'vendor_account_number']],
         'code' => [['vendor_template_code', 'vendor_code']],
-        'contact_name' => [['vendor_template_contact_name', 'vendor_contact_name']],
-        'contact_phone' => [['vendor_template_contact_phone_country_code', 'vendor_contact_phone_country_code'], ['vendor_template_contact_phone', 'vendor_contact_phone']],
-        'contact_email' => [['vendor_template_contact_email', 'vendor_contact_email']],
+        'contact_name' => [['vendor_template_contact_name', null]],
+        'contact_phone' => [['vendor_template_contact_phone_country_code', null], ['vendor_template_contact_phone', null]],
+        'contact_email' => [['vendor_template_contact_email', null]],
         'notes' => [['vendor_template_notes', 'vendor_notes']],
     ];
 }

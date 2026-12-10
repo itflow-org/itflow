@@ -171,6 +171,8 @@ $resource_module = [
     'locations'     => 'module_client',
     'portal_invites' => 'module_client',
     'vendors'       => 'module_client',
+    // A vendor's contacts follow the vendor - a client's the client module, ours Vendors (vendorModule()); api/v1/vendor_contacts/ checks
+    'vendor_contacts' => '',
     'invoices'      => 'module_sales',
     'recurring_invoices' => 'module_sales',
     'invoice_items' => 'module_sales',
@@ -255,6 +257,8 @@ if (!isset($resource_module[$resource])) {
 // ticket, at Modify, as the x beside them on its page does, not a delete at Full
 $resource_operation_level = [
     'ticket_ccs' => ['delete.php' => 2],
+    // A vendor's contact comes off as an edit of the vendor, as on its page
+    'vendor_contacts' => ['delete.php' => 2],
 ];
 
 // The part of ITFlow a resource belongs to - switched off in Admin > Settings > Modules, its calls are refused
