@@ -2,6 +2,20 @@
 
 This file documents all notable changes made to ITFlow.
 
+## [26.12.10]
+
+### Upgrading to 26.12.10
+
+Update from Maintenance > Update as usual. This release has no database changes.
+
+### Bug Fixes
+
+- Files: **Archive** in a file's menu, and **Restore** on an archived file there or on the Archived page, work again - since 26.12.8 they opened a blank page and left the file as it was. Archiving or restoring files ticked with **Bulk Action** was not affected.
+
+### Developer Updates
+
+- `agent/post/file.php` has its `archive_file` and `restore_file` handlers back, as they were before 26.12.8. That release's clean-up took them for unused because `agent/files.php` builds the link as `archive_$archive_name` and `restore_$archive_name`, and `agent/archived.php` as `restore_<kind>`, so a search for the names found nothing. Every other link and button whose action name is built the same way was checked against the handlers removed in the December clean-up rounds, and they all still have one.
+
 ## [26.12.9]
 
 ### Upgrading to 26.12.9
