@@ -174,6 +174,13 @@ if (isset($_POST['edit_your_user_preferences'])) {
             ON DUPLICATE KEY UPDATE user_config_weekly_summary = $weekly_summary");
     }
 
+    // Reminders to fill in your timesheet (functions/timesheets.php)
+    if (moduleOn('timesheets') && array_key_exists('timesheet_reminders', $_POST)) {
+        $timesheet_reminders = intval($_POST['timesheet_reminders']) === 1 ? 1 : 0;
+        mysqli_query($mysqli, "INSERT INTO user_settings (user_id, user_config_timesheet_reminders) VALUES ($session_user_id, $timesheet_reminders)
+            ON DUPLICATE KEY UPDATE user_config_timesheet_reminders = $timesheet_reminders");
+    }
+
     // Your desk phone - its calls pop up (functions/phone.php)
     if (phoneTablesReady() && array_key_exists('phone_line', $_POST)) {
         $phone_line = phoneLineValue($_POST['phone_line']);

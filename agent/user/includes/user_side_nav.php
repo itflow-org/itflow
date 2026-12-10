@@ -34,6 +34,10 @@
                 if (intval(lookupUserPermission('module_support')) >= 2) {
                     $account_pages = array_slice($account_pages, 0, 3, true) + ['user_canned_responses.php' => ['fa-comment-dots', 'Canned Responses']] + $account_pages;
                 }
+                // Your own calendar, kept in step with your work (functions/calendar_sync.php)
+                if (moduleOn('calendar')) {
+                    $account_pages = array_slice($account_pages, 0, 3, true) + ['user_calendar.php' => ['fa-calendar-check', 'Calendar']] + $account_pages;
+                }
                 foreach ($account_pages as $page => [$icon, $label]) { ?>
                     <li class="nav-item">
                         <a href="/agent/user/<?= $page ?>" class="nav-link <?= basename($_SERVER["PHP_SELF"]) === $page ? 'active' : '' ?>">

@@ -12,22 +12,6 @@ require_once "../includes/check_login.php";
 require_once "../libs/totp/totp.php";
 
 /*
- * The invoices ticked on the invoices list, kept in the session for a bulk
- * action's window (functions/invoice_actions.php): POST invoice_bulk_set=1,2,3
- * answers {set} - the key the window is opened with.
- */
-if (isset($_POST['invoice_bulk_set'])) {
-    validateCSRFToken();
-    header('Content-Type: application/json');
-    if (lookupUserPermission('module_sales') < 2 && !invoiceBulkCan('pay')) {
-        http_response_code(403);
-        exit(json_encode(['error' => 'Bulk actions on invoices take Sales at Modify in your role.']));
-    }
-    echo json_encode(['set' => invoiceBulkRemember(explode(',', (string) $_POST['invoice_bulk_set']))]);
-    exit;
-}
-
-/*
  * Adding a passkey in Your account > Security (js/passkey.js, functions/passkey.php): their password
  * checked first, so a typo doesn't leave a passkey on their device that doesn't work here - then
  * what to ask the browser for. The passkey itself comes back with the form, to add_your_passkey.
@@ -44,6 +28,56 @@ if (isset($_POST['passkey_create_options'])) {
         exit(json_encode(['error' => $password_message]));
     }
     echo json_encode(passkeyCreateOptions($session_user_id, $me['user_email'], $me['user_name']));
+    exit;
+}
+
+/*
+ * A timesheet's day, saved as it is typed (agent/js/timesheet.js, functions/timesheets.php): its hours on charge codes and
+ * notes, and on California rules its blocks of work, the person's answers about their breaks and why someone else
+ * changed them - the same checks as the timesheet itself. Sends back the day again, the figures along the top, leave
+ * left, the changes made by others and what still stops it being submitted. Always 200 - the reason in 'error'.
+ */
+if (isset($_POST['timesheet_save_day'])) {
+    validateCSRFToken();
+    header('Content-Type: application/json');
+    $user_id = intval($_POST['user_id'] ?? 0);
+    $period = timesheetPeriodFromRequest($_POST['start'] ?? '');
+    $date = (string) ($_POST['date'] ?? '');
+    if (!moduleOn('timesheets') || !timesheetMaySee($user_id) || !(timesheetUsers([$user_id])[$user_id] ?? null)) {
+        exit(json_encode(['error' => "That timesheet isn't yours."]));
+    }
+    if (!in_array($date, timesheetDates($period), true)) {
+        exit(json_encode(['error' => "That day isn't in this pay period."]));
+    }
+    // One at a time with a submit or an approval - and checked again once it has the timesheet, so a save can't land after one
+    $lock = timesheetLock($user_id, $period['start'], 10);
+    if ($lock === '') {
+        exit(json_encode(['error' => 'The timesheet is being submitted or approved right now - try again in a moment.']));
+    }
+    $sheet = timesheetSheet($user_id, $period);
+    if (($locked = timesheetWhyLocked($sheet)) !== '') {
+        timesheetUnlock($lock);
+        exit(json_encode(['error' => $locked]));
+    }
+    [$ok, $message] = [true, ''];
+    if (timesheetCaOn($user_id, $period['end']) && isset($_POST['blocks'])) {
+        [$ok, $message] = timesheetCaSave($sheet, $period, $date, (array) $_POST['blocks'], (array) ($_POST['answers'] ?? []), $_POST['reason'] ?? '');
+    } elseif (isset($_POST['answers']['rest_missed'])) {
+        timesheetRestMissedSave($user_id, $date, !empty($_POST['answers']['rest_missed']));
+    }
+    if ($ok) {
+        [$ok, $message] = timesheetSaveCells(timesheetSheet($user_id, $period), $period, [$date => (array) ($_POST['cells'] ?? [])], [$date => (array) ($_POST['notes'] ?? [])]);
+    }
+    timesheetUnlock($lock);
+    $ca = timesheetCaOn($user_id, $period['end']);
+    echo json_encode([
+        'ok' => $ok, 'message' => $message,
+        'day' => timesheetViewDays($user_id, $period, [$date])[$date] ?? null,
+        'summary' => timesheetViewSummary($user_id, $period),
+        'leave' => leaveTimesheetBox($user_id),
+        'problems' => $ca ? timesheetCaProblems($user_id, $period) : [],
+        'changes' => $ca ? timesheetCaChangesBox($user_id, $period, $user_id === intval($session_user_id)) : '',
+    ]);
     exit;
 }
 
@@ -121,13 +155,13 @@ if (isset($_GET['certificate_check'])) {
         exit;
     }
 
-    $response = ['host' => $host['display'], 'domain_id' => 0, 'html' => ''];
+    $response = ['host' => $host['display'], 'domain_ids' => [], 'html' => ''];
     $notes = [];
     if (strcasecmp($input, $host['display']) !== 0) {
         $notes[] = "Saved as {$host['display']}.";
     }
 
-    // Already on this client? Which of its domains is it under?
+    // Already on this client?
     if ($check_client_id) {
         $client_id = $check_client_id;
         enforceClientAccess();
@@ -136,10 +170,13 @@ if (isset($_GET['certificate_check'])) {
         if ($existing) {
             $notes[] = 'This client already has it, as ' . $existing['certificate_name'] . '.';
         }
-        $response['domain_id'] = certificateDomainFor($host['host'], $check_client_id);
     }
 
+    // Which of the client's domains it covers - the host's, and those of the names it serves
     $check = certificateCheck($host);
+    if ($check_client_id) {
+        $response['domain_ids'] = certificateDomainsFor(array_merge([$host['host']], $check['names'] ?? []), $check_client_id);
+    }
     if (empty($check['reachable'])) {
         $response['state'] = 'bad';
         $response['message'] = trim(implode(' ', $notes) . " Nothing answered on {$host['display']} - check the host and port. If ITFlow can't reach it, paste the certificate instead.");
@@ -199,21 +236,23 @@ if (isset($_POST['link_picker_save'])) {
 /*
  * Tag picker (js/tag_picker.js) - replaces the "Assign Tags" modals.
  *
- * GET lists the tags one record, or a bulk selection of records, can have and
- * how many of them have each. POST ticks a tag on or off for all of them -
+ * tag_picker lists the tags one record, or a bulk selection of records, can
+ * have and how many of them have each - posted, as a few hundred ticked are
+ * more than an address takes. tag_picker_set ticks a tag on or off for all of them -
  * or, for an admin, makes a new tag and ticks it on - and sends back the
  * redrawn pills for every record, so the page updates in place.
  *
  * Same checks the modals' post handlers made: edit rights on the module and
  * access to each record's client. tagRecordsEditable() does both.
  */
-if (isset($_GET['tag_picker'])) {
+if (isset($_POST['tag_picker'])) {
 
+    validateCSRFToken();
     header('Content-Type: application/json');
 
-    $entity = (string) ($_GET['entity'] ?? '');
+    $entity = (string) ($_POST['entity'] ?? '');
     $config = tagEntity($entity);
-    $records = $config ? tagRecordsEditable($entity, (array) ($_GET['ids'] ?? [])) : false;
+    $records = $config ? tagRecordsEditable($entity, (array) ($_POST['ids'] ?? [])) : false;
 
     if ($records === false) {
         http_response_code(403);
@@ -357,15 +396,14 @@ if (isset($_POST['tag_picker_set']) || isset($_POST['tag_picker_create'])) {
 /*
  * Quick pickers (js/quick_pick.js) - a ticket's status, priority, assignee
  * and billable, a project's manager, a recurring ticket's assignee, a
- * service's importance and an asset's status, location and contact, changed in place instead of through a modal. GET lists the choices; POST makes the change through the same
+ * service's importance and an asset's status and location, changed in place instead of through a modal. GET lists the choices; POST makes the change through the same
  * functions the post.php handlers use (functions/ticket_fields.php) and sends
  * back the redrawn values.
  */
 if (isset($_GET['quick_pick_options'])) {
 
     header('Content-Type: application/json');
-    // A contact's location is the clients module's; everything else here is support's
-    enforceUserPermission(($_GET['field'] ?? '') === 'contact_location' ? 'module_client' : 'module_support', 2);
+    enforceUserPermission('module_support', 2);
 
     $field = (string) ($_GET['field'] ?? '');
     $options = [];
@@ -398,9 +436,9 @@ if (isset($_GET['quick_pick_options'])) {
         foreach (NETWORK_TYPES as $type => [$icon, $tone, $hint]) {
             $options[] = ['value' => $type, 'label' => $type, 'icon' => "fas $icon", 'color' => networkToneColor($tone), 'description' => $hint];
         }
-    } elseif (in_array($field, ASSET_QUICK_FIELDS, true) || $field === 'contact_location') {
-        // Locations and contacts are the client's own - functions/asset.php
-        $options = assetQuickOptions($field === 'contact_location' ? 'asset_location' : $field, intval($_GET['scope'] ?? 0));
+    } elseif (in_array($field, ASSET_QUICK_FIELDS, true)) {
+        // Locations are the client's own - functions/asset.php
+        $options = assetQuickOptions($field, intval($_GET['scope'] ?? 0));
         if ($options === null) {
             http_response_code(403);
             echo json_encode(['error' => 'You cannot see that client.']);
@@ -456,40 +494,6 @@ if (isset($_POST['quick_pick_set'])) {
             $response['records'][$id] = assetQuickRecord($id, $field);
         }
         $response['message'] = count($asset_ids) === 1 ? $message : 'Updated ' . count($asset_ids) . ' assets';
-        echo json_encode($response);
-        exit();
-    }
-
-    // A contact's location - contacts of clients this agent can reach, with
-    // the same permission as Edit Contact (functions/contact.php)
-    if ($field === 'contact_location') {
-        $contact_ids = $ticket_ids;
-        $allowed = lookupUserPermission('module_client') >= 2 && $contact_ids;
-        foreach ($allowed ? $contact_ids : [] as $id) {
-            $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_client_id FROM contacts WHERE contact_id = $id"));
-            if (!$row || !hasClientAccess($row['contact_client_id'])) {
-                $allowed = false;
-                break;
-            }
-        }
-        if (!$allowed) {
-            http_response_code(403);
-            echo json_encode(['error' => 'You cannot change that on these contacts.']);
-            exit();
-        }
-
-        $message = '';
-        $response = ['records' => []];
-        foreach ($contact_ids as $id) {
-            [$ok, $message] = contactQuickSetLocation($id, $value);
-            if (!$ok) {
-                http_response_code(422);
-                echo json_encode(['error' => $message]);
-                exit();
-            }
-            $response['records'][$id] = contactQuickRecord($id);
-        }
-        $response['message'] = count($contact_ids) === 1 ? $message : 'Updated ' . count($contact_ids) . ' contacts';
         echo json_encode($response);
         exit();
     }
@@ -1722,7 +1726,8 @@ if (isset($_GET['get_client_contacts'])) {
 
     $contact_sql = mysqli_query(
         $mysqli,
-        "SELECT contact_id, contact_name, contact_title, contact_email, contact_phone, contact_mobile, contact_photo, contact_primary, contact_important, contact_technical, contact_location_id FROM contacts
+        "SELECT contact_id, contact_name, contact_title, contact_email, contact_phone, contact_mobile, contact_photo, contact_primary, contact_important, contact_technical,
+            " . contactOnlyLocationSql() . " AS location_id FROM contacts
         LEFT JOIN clients on contact_client_id = client_id
         WHERE contacts.contact_archived_at IS NULL AND contact_client_id = $client_id
         " . clientScopeSql('contact_client_id') . "
@@ -1902,9 +1907,9 @@ if (isset($_GET['get_client_assets'])) {
 
     $asset_sql = mysqli_query(
         $mysqli,
-        "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_contact_id, asset_location_id, contact_name FROM assets
+        "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_location_id, " . assetContactNamesSql() . " AS contact_name,
+            (SELECT IF(COUNT(*) = 1, MIN(ca.contact_id), 0) FROM contact_assets ca JOIN contacts c ON c.contact_id = ca.contact_id AND c.contact_archived_at IS NULL WHERE ca.asset_id = assets.asset_id) AS contact_id FROM assets
         LEFT JOIN clients on asset_client_id = client_id
-        LEFT JOIN contacts ON contact_id = asset_contact_id
         WHERE assets.asset_archived_at IS NULL AND asset_client_id = $client_id
         " . clientScopeSql('asset_client_id') . "
         ORDER BY asset_type ASC, asset_favorite DESC, asset_name"
@@ -3607,8 +3612,9 @@ if (isset($_POST['calendar_state'])) {
 }
 
 /*
- * One agent's day - their scheduled tickets and the events they are on - for
- * the ticket's Schedule dialog, so a visit is not booked on top of another.
+ * One agent's day - their scheduled tickets, the events they are on and the
+ * appointments in their own calendar, when it is synced - for the ticket's
+ * Schedule dialog, so a visit is not booked on top of another.
  * $_GET: date, user_id, ticket_id (the ticket being scheduled, left out).
  */
 if (isset($_GET['calendar_day'])) {
@@ -3629,7 +3635,8 @@ if (isset($_GET['calendar_day'])) {
     $opts = ['user_id' => $user_id];
     $items = timezoneItems(array_merge(
         calendarSourceItems('tickets', $from, $to, $opts),
-        calendarEventItems(array_keys(calendarList()), $from, $to, $opts)
+        calendarEventItems(array_keys(calendarList()), $from, $to, $opts),
+        calendarSyncBusyItems($from, $to, $opts)
     ));
 
     $day = [];

@@ -469,16 +469,17 @@ class Email extends Message
             $htmlPart = new TextPart($html, $this->htmlCharset, 'html');
             $html = $htmlPart->getBody();
 
+            // (*SKIP) resumes at the end of a tag that has no reference, instead of scanning the tag again from each tag opener inside it
             $regexes = [
-                '<img\s+[^>]*src\s*=\s*(?:([\'"])cid:(.+?)\\1|cid:([^>\s]+))',
-                '<\w+\s+[^>]*background\s*=\s*(?:([\'"])cid:(.+?)\\1|cid:([^>\s]+))',
+                '<img\s++(?:[^>]*src\s*=\s*(?:([\'"])cid:(.+?)\\1|cid:([^>\s]+))|[^>]*+(*SKIP)(*F))',
+                '<\w+\s++(?:[^>]*background\s*=\s*(?:([\'"])cid:(.+?)\\1|cid:([^>\s]+))|[^>]*+(*SKIP)(*F))',
             ];
             $tmpMatches = [];
             foreach ($regexes as $regex) {
                 preg_match_all('/'.$regex.'/i', $html, $tmpMatches);
                 $names = array_merge($names, $tmpMatches[2], $tmpMatches[3]);
             }
-            $names = array_filter(array_unique($names));
+            $names = array_filter(array_unique($names), 'strlen');
         }
 
         $otherParts = $relatedParts = [];
@@ -573,7 +574,7 @@ class Email extends Message
      */
     public function __unserialize(array $data): void
     {
-        if (($data[1] ?? null) instanceof \Stringable || ($data[3] ?? null) instanceof \Stringable) {
+        if (!\is_string($data[1] ?? '') || !\is_string($data[3] ?? '')) {
             throw new \BadMethodCallException('Cannot unserialize '.self::class);
         }
 

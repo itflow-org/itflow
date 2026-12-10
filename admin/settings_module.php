@@ -3,7 +3,7 @@
 /*
  * Admin > Settings > Modules - the parts of ITFlow in use: IT documentation,
  * ticketing with Dispatch, invoicing with Bookkeeping, Purchasing and Trips,
- * the calendar, the Knowledge Base with its public help center, and the client
+ * the calendar, the Knowledge Base with its public help center, timesheets, and the client
  * portal with whether people can sign up themselves (functions/portal_invite.php)
  * - each switched off hiding it (nothing is deleted; moduleOn() in
  * functions/settings.php). Saved by edit_module_settings
@@ -25,6 +25,7 @@ $modules = [
     'config_module_enable_trips' => [$config_module_enable_trips ?? 1, 'fa-route', 'Trips and mileage - logged, billed to clients and claimed back.', 'config_module_enable_accounting'],
     'config_module_enable_calendar' => [$config_module_enable_calendar ?? 1, 'fa-calendar-alt', 'The calendar, its events and the calendar feeds. Tickets are still booked, and show on Dispatch.', ''],
     'config_module_enable_kb' => [$config_module_enable_kb ?? 1, 'fa-book', 'Knowledge Base articles - how-tos and fixes written once, for every client, with their categories, versions and reviews.', ''],
+    'config_module_enable_timesheets' => [$config_module_enable_timesheets ?? 0, 'fa-business-time', 'Everyone\'s hours each pay period - ticket time filled in by itself, hours on charge codes, leave balances, overtime - submitted, approved and added up in the Payroll report.', ''],
     'config_client_portal_enable' => [$config_client_portal_enable, 'fa-user-shield', 'Where your clients\' contacts sign in to raise tickets, see their invoices and pay.', ''],
 ];
 // Before database 3.9.4 adds them, only the first four are there to switch - and the Knowledge Base comes with 3.9.5
@@ -33,6 +34,10 @@ if (!isset($config_module_enable_calendar)) {
 }
 if (!isset($config_module_enable_kb)) {
     unset($modules['config_module_enable_kb']);
+}
+// Timesheets come with database 4.5.9
+if (!isset($config_module_enable_timesheets)) {
+    unset($modules['config_module_enable_timesheets']);
 }
 
 // Under the Knowledge Base - its public help center (functions/kb.php), from database 3.9.6

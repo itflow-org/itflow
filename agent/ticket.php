@@ -169,7 +169,6 @@ if (isset($_GET['ticket_id'])) {
 
         $vendor_id = intval($ticket['ticket_vendor_id']);
         $vendor_name = escapeHtml($ticket['vendor_name']);
-        $vendor_contact_name = escapeHtml($ticket['vendor_contact_name']);
         $vendor_phone_country_code = escapeHtml($ticket['vendor_phone_country_code']);
         $vendor_phone = escapeHtml(formatPhoneNumber($ticket['vendor_phone'], $vendor_phone_country_code));
         $vendor_email = escapeHtml($ticket['vendor_email']);
@@ -1487,7 +1486,7 @@ if (isset($_GET['ticket_id'])) {
                                         <dd>
                                             <?php if ($prepaid_contract) { ?>
                                                 <a href="contract.php?client_id=<?= intval($prepaid_contract['contract_client_id']) ?>&contract_id=<?= intval($prepaid_contract['contract_id']) ?>" class="ticket-prop-edit" title="Open the contract">
-                                                    <span><i class="fas fa-fw fa-hourglass-half text-secondary me-1"></i><?= escapeHtml(contractHoursText($ticket_prepaid_hours)) ?> from <?= escapeHtml($prepaid_contract['contract_name']) ?><?= $ticket_prepaid_full ? '' : ' - the rest is billed' ?></span>
+                                                    <span><i class="fas fa-fw fa-hourglass-half text-secondary me-1"></i><?php if ($ticket_prepaid_hours > 0) { ?><?= escapeHtml(contractHoursText($ticket_prepaid_hours)) ?> from <?= escapeHtml($prepaid_contract['contract_name']) ?><?= $ticket_prepaid_full ? '' : ' - the rest is billed' ?><?php } else { ?>Covered by <?= escapeHtml($prepaid_contract['contract_name']) ?> - no time to bill<?php } ?></span>
                                                 </a>
                                             <?php } else { ?>
                                                 <span class="ticket-prop-static">

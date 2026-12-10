@@ -7,8 +7,8 @@
  * this. Posts what certificateFormSet() (functions/certificate.php) reads.
  *
  * Tabs: Certificate (the host it is served on, with Check to see what it
- * serves now; the name, the favorite switch, what it is for and the client's domain it
- * belongs to), Details (paste the certificate, or type the issuer and expiry
+ * serves now; the name, the favorite switch, what it is for and the client's domains it
+ * covers), Details (paste the certificate, or type the issuer and expiry
  * when there is nothing to paste) and Notes. What a check finds - the
  * issuer, dates, names and fingerprint - is saved, never typed.
  *
@@ -20,7 +20,7 @@ isset($mysqli) || die("Direct file access is not allowed");
 $client_options = $domain_options = [];
 if ($client_id) {
     $sql = mysqli_query($mysqli, "SELECT domain_id, domain_name FROM domains
-        WHERE domain_client_id = $client_id AND (domain_archived_at IS NULL OR domain_id = " . intval($certificate_domain_id) . ")
+        WHERE domain_client_id = $client_id AND domain_archived_at IS NULL
         ORDER BY domain_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $domain_options[] = $row;
@@ -100,21 +100,21 @@ $has_pem = trim(html_entity_decode($certificate_public_key, ENT_QUOTES, 'UTF-8')
             </div>
         </div>
         <div class="col-12">
-            <label class="form-label">Domain</label>
+            <label class="form-label">Domains</label>
             <?php if ($client_id) { ?>
+                <input type="hidden" name="domains_form" value="1">
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-globe"></i></span>
-                    <select class="form-select select2" name="domain_id" data-certificate-domain>
-                        <option value="0">- Matched from the host -</option>
+                    <select class="form-select select2" name="domains[]" data-placeholder="Matched from the host and the names it covers" multiple data-certificate-domain>
                         <?php foreach ($domain_options as $domain_option) {
                             $domain_option_id = intval($domain_option['domain_id']); ?>
-                            <option value="<?= $domain_option_id ?>" <?= intval($certificate_domain_id) === $domain_option_id ? 'selected' : '' ?> data-icon="fas fa-globe"><?= escapeHtml($domain_option['domain_name']) ?></option>
+                            <option value="<?= $domain_option_id ?>" <?= in_array($domain_option_id, $certificate_domain_ids, true) ? 'selected' : '' ?> data-icon="fas fa-globe"><?= escapeHtml($domain_option['domain_name']) ?></option>
                         <?php } ?>
                     </select>
                 </div>
-                <div class="form-text">The client's domain it is for. Left blank, it is the domain the host is under.</div>
+                <div class="form-text">The client's domains it covers. Left empty, the ones its host and the names it covers are under.</div>
             <?php } else { ?>
-                <div class="form-text mt-0">Matched to the client's domain the host is under when it's saved.</div>
+                <div class="form-text mt-0">Matched to the client's domains its host and names are under when it's saved.</div>
             <?php } ?>
         </div>
     </div>
@@ -245,12 +245,13 @@ $has_pem = trim(html_entity_decode($certificate_public_key, ENT_QUOTES, 'UTF-8')
                     result.innerHTML = response.html;
                     result.classList.remove('d-none');
                 }
-                // The client's domain it is under, unless one is picked already
-                if (domainSelect && response.domain_id && (domainSelect.value === '0' || domainSelect.value === '')) {
+                // The client's domains its host and names are under, unless some are picked already
+                var domainIds = (response.domain_ids || []).map(String);
+                if (domainSelect && domainIds.length && !domainSelect.selectedOptions.length) {
                     if (domainSelect.itflowSelect) {
-                        domainSelect.itflowSelect.setValue(String(response.domain_id));
+                        domainSelect.itflowSelect.setValue(domainIds);
                     } else {
-                        domainSelect.value = String(response.domain_id);
+                        Array.prototype.forEach.call(domainSelect.options, function (option) { option.selected = domainIds.indexOf(option.value) !== -1; });
                     }
                 }
             });

@@ -17,7 +17,9 @@
  * doesn't have. A passkey that supports the PRF extension gives the same secret every time it is
  * used here, and a copy of the vault key sealed by that is kept with it (passkey_vault, AES-256-GCM
  * under HKDF-SHA256 of the secret) - so signing in with it opens the vault too. One that doesn't
- * leaves the vault locked; the agent types their password once to open it (vaultUnlock()).
+ * leaves the vault locked; the agent types their password once to open it (vaultUnlock()). A copy
+ * of the vault's key from before a re-key (functions/security.php) is sealed again with the new
+ * key the next time the passkey opens the vault (passkeyVaultOpen()).
  *
  * That copy is made when the passkey is added, if the browser gives the secret then - and some
  * don't, though the same passkey gives it at every sign-in after (Windows Hello before Chrome 147,
@@ -34,7 +36,9 @@
 require_once __DIR__ . '/../libs/webauthn/src/WebAuthn.php';
 
 const PASSKEY_CHALLENGE_SECONDS = 300;
-const PASSKEY_VAULT_FORMAT = 'pk1:';
+// A passkey's copy of a 256-bit vault key - and of one from setup, before the vault is re-keyed (functions/security.php)
+const PASSKEY_VAULT_FORMAT = 'pk2:';
+const PASSKEY_VAULT_FORMAT_V1 = 'pk1:';
 const PASSKEY_PER_USER = 20;
 const PASSKEY_NAME_MAX = 60;
 const PASSKEY_SEAL_COOKIE = 'passkey_seal_key';
@@ -233,26 +237,53 @@ function passkeyDefaultName($user_agent) {
 
 /** The vault key, sealed by a passkey's PRF secret - bound to that passkey (its credential hash). */
 function passkeySealVault($master, $prf, $credential_hash) {
+    $format = vaultKeyIsNew($master) ? PASSKEY_VAULT_FORMAT : PASSKEY_VAULT_FORMAT_V1;
     $key = hash_hkdf('sha256', (string) $prf, 32, 'ITFlow vault key', '');
     $nonce = random_bytes(12);
     $tag = '';
-    $ciphertext = openssl_encrypt((string) $master, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $nonce, $tag, PASSKEY_VAULT_FORMAT . $credential_hash);
-    return PASSKEY_VAULT_FORMAT . base64_encode($nonce . $tag . $ciphertext);
+    $ciphertext = openssl_encrypt((string) $master, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $nonce, $tag, $format . $credential_hash);
+    return $format . base64_encode($nonce . $tag . $ciphertext);
 }
 
-/** The vault key from a passkey's sealed copy and its PRF secret - false when it doesn't open. */
+/** The vault key from a passkey's sealed copy and its PRF secret, as it was sealed - false when it doesn't open. */
 function passkeyOpenVault($sealed, $prf, $credential_hash) {
     $sealed = (string) $sealed;
-    if (strpos($sealed, PASSKEY_VAULT_FORMAT) !== 0 || strlen((string) $prf) < 16) {
+    $format = substr($sealed, 0, 4);
+    if (($format !== PASSKEY_VAULT_FORMAT && $format !== PASSKEY_VAULT_FORMAT_V1) || strlen((string) $prf) < 16) {
         return false;
     }
-    $raw = base64_decode(substr($sealed, strlen(PASSKEY_VAULT_FORMAT)), true);
+    $raw = base64_decode(substr($sealed, 4), true);
     if ($raw === false || strlen($raw) < 29) {
         return false;
     }
     $key = hash_hkdf('sha256', (string) $prf, 32, 'ITFlow vault key', '');
-    $master = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', $key, OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16), PASSKEY_VAULT_FORMAT . $credential_hash);
+    $master = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', $key, OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16), $format . $credential_hash);
     return is_string($master) && $master !== '' ? $master : false;
+}
+
+/*
+ * The vault key to use from a passkey's copy ($passkey: its user_passkeys row) and the PRF secret
+ * it gave - false when it doesn't open. A copy of the key from before a re-key gives the new one
+ * (vaultKeyCurrent()) and is sealed again with it - checked to open, and only over the copy read.
+ */
+function passkeyVaultOpen(array $passkey, $prf) {
+    global $mysqli;
+    $sealed = (string) ($passkey['passkey_vault'] ?? '');
+    $hash = (string) ($passkey['passkey_credential_hash'] ?? '');
+    $opened = passkeyOpenVault($sealed, $prf, $hash);
+    $master = vaultKeyCurrent($opened);
+    if ($master === false || $master === $opened) {
+        return $master;
+    }
+    $resealed = passkeySealVault($master, $prf, $hash);
+    if (passkeyOpenVault($resealed, $prf, $hash) === $master) {
+        mysqli_query($mysqli, "UPDATE user_passkeys SET passkey_vault = '" . escapeSql($resealed) . "'
+            WHERE passkey_id = " . intval($passkey['passkey_id'] ?? 0) . " AND passkey_vault = BINARY '" . escapeSql($sealed) . "'");
+        if (mysqli_affected_rows($mysqli) > 0) {
+            vaultRekeyFinishIfDone($master);
+        }
+    }
+    return $master;
 }
 
 /**
@@ -433,18 +464,6 @@ function passkeyPasswordCheck($user_id, #[\SensitiveParameter] $password, $for) 
     return [true, '', $row];
 }
 
-/** This session's vault key - false when the vault isn't open. */
-function vaultSessionMaster() {
-    $ciphertext = $_SESSION['user_encryption_session_ciphertext'] ?? '';
-    $iv = base64_decode($_SESSION['user_encryption_session_iv'] ?? '');
-    $key = base64_decode($_COOKIE['user_encryption_session_key'] ?? '');
-    if ($ciphertext === '' || strlen($iv) !== 16 || $key === '') {
-        return false;
-    }
-    $master = openssl_decrypt($ciphertext, 'aes-128-cbc', $key, 0, $iv);
-    return is_string($master) && strlen($master) === 16 ? $master : false;
-}
-
 /** Open a locked vault with the agent's password - sealing it to a passkey kept for that (passkeySealKept()). [ok, message]. */
 function vaultUnlock($user_id, #[\SensitiveParameter] $password) {
     [$ok, $message, $row] = passkeyPasswordCheck($user_id, $password, 'unlock their credentials');
@@ -480,7 +499,7 @@ function vaultUnlockPasskey($user_id, array $post) {
     if ($prf === false || strlen($prf) < 32) {
         return [false, 'Your passkey didn\'t give what opens your credentials in this browser - type your password instead.'];
     }
-    $master = $passkey['passkey_vault'] !== '' ? passkeyOpenVault($passkey['passkey_vault'], $prf, $passkey['passkey_credential_hash']) : false;
+    $master = $passkey['passkey_vault'] !== '' ? passkeyVaultOpen($passkey, $prf) : false;
     if ($master === false) {
         passkeySealKeep($passkey, $prf);
         return [false, 'That passkey didn\'t open them - type your password, and it will from your next sign-in.'];

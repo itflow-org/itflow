@@ -102,7 +102,7 @@ function contractsUrl(array $changes) {
                                     <span><?= intval($row['contract_auto_renew']) ? 'Renews' : 'Ends' ?> <?= escapeHtml(date('M j, Y', intval($row['contract_auto_renew']) ? strtotime('+1 day', strtotime($row['contract_end_date'])) : strtotime($row['contract_end_date']))) ?></span>
                                 <?php } ?>
                                 <?php if ($hours_left) { ?>
-                                    <span><i class="fas fa-hourglass-half me-1"></i><?= escapeHtml(contractHoursText($hours_left['left'])) ?> prepaid left</span>
+                                    <span><i class="fas fa-hourglass-half me-1"></i><?= $hours_left['unlimited'] ? 'Unlimited support hours' : escapeHtml(contractHoursText($hours_left['left'])) . ' prepaid left' ?></span>
                                 <?php } ?>
                             </span>
                         </span>

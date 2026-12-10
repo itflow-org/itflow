@@ -61,7 +61,7 @@ $ticket = $ticket_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT " . port
     LEFT JOIN categories ON ticket_category = category_id
     LEFT JOIN contacts ON contact_id = tickets.ticket_contact_id
     LEFT JOIN assets ON asset_id = tickets.ticket_asset_id AND asset_client_id = tickets.ticket_client_id
-    LEFT JOIN locations ON location_id = IF(tickets.ticket_location_id > 0, tickets.ticket_location_id, contacts.contact_location_id) AND location_client_id = tickets.ticket_client_id
+    LEFT JOIN locations ON location_id = IF(tickets.ticket_location_id > 0, tickets.ticket_location_id, " . contactOnlyLocationSql() . ") AND location_client_id = tickets.ticket_client_id
     WHERE tickets.ticket_id = $ticket_id LIMIT 1")) : null;
 
 if (!$ticket && $link_expired) {

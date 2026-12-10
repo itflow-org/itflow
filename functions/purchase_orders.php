@@ -145,6 +145,7 @@ function poRow($po_id) {
             creator.user_name AS created_by_name, approver.user_name AS approved_by_name, orderer.user_name AS ordered_by_name
         FROM purchase_orders
         LEFT JOIN vendors ON vendors.vendor_id = po_vendor_id
+        " . vendorMainContactJoin() . "
         LEFT JOIN users creator ON creator.user_id = po_created_by
         LEFT JOIN users approver ON approver.user_id = po_approved_by AND po_approved_by > 0
         LEFT JOIN users orderer ON orderer.user_id = po_ordered_by AND po_ordered_by > 0
@@ -1182,7 +1183,6 @@ function poUndoReceipt($po_receipt_id, &$error = '') {
             mysqli_query($mysqli, "DELETE FROM assets WHERE asset_id = $asset_id");
             mysqli_query($mysqli, "DELETE FROM rack_units WHERE unit_asset_id = $asset_id");
             mysqli_query($mysqli, "DELETE FROM ticket_assets WHERE asset_id = $asset_id");
-            credentialsForget('asset', $asset_id);
             logAudit('Asset', 'Delete', escapeSql(poWho() . " deleted asset $asset_id - its receipt on $number was undone"), intval($receipt['po_item_client_id']), $asset_id);
         }
         if ($asset_ids) {

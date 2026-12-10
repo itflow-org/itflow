@@ -1101,7 +1101,12 @@ try {
             ->unflagged()
             ->limit($max_emails_per_run)
             ->get();
-        return is_array($found) ? $found : iterator_to_array($found, false);
+        $found = is_array($found) ? $found : iterator_to_array($found, false);
+        // Worked in the order they came in - ImapEngine hands back the newest it picked first (Graph's come in order)
+        if ($inbox instanceof \DirectoryTree\ImapEngine\Folder) {
+            usort($found, fn($a, $b) => $a->uid() <=> $b->uid());
+        }
+        return $found;
     });
 } catch (EmailParserConnectionLost $e) {
     cronJobStop($e->getMessage(), 1);
@@ -1127,7 +1132,11 @@ if (count($messages) < $max_emails_per_run) {
                 ->newest()
                 ->limit($max_emails_per_run - count($messages))
                 ->get();
-            return is_array($found) ? $found : iterator_to_array($found, false);
+            $found = is_array($found) ? $found : iterator_to_array($found, false);
+            if ($inbox instanceof \DirectoryTree\ImapEngine\Folder) {
+                usort($found, fn($a, $b) => $a->uid() <=> $b->uid());
+            }
+            return $found;
         });
     } catch (EmailParserConnectionLost $e) {
         cronJobStop($e->getMessage(), 1);

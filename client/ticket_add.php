@@ -21,9 +21,9 @@ require_once 'includes/inc_all.php';
 // technical contact - add_ticket in post.php holds the choice to the same rule
 $sees_all = portalSeesAllTickets();
 $assets = [];
-$sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_contact_id FROM assets
-    WHERE asset_client_id = $session_client_id AND asset_archived_at IS NULL" . ($sees_all ? '' : " AND asset_contact_id = $session_contact_id") . "
-    ORDER BY asset_contact_id = $session_contact_id DESC, asset_name ASC");
+$sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, " . assetsOfContactSql($session_contact_id) . " AS mine FROM assets
+    WHERE asset_client_id = $session_client_id AND asset_archived_at IS NULL" . ($sees_all ? '' : ' AND ' . assetsOfContactSql($session_contact_id)) . "
+    ORDER BY mine DESC, asset_name ASC");
 while ($row = mysqli_fetch_assoc($sql)) {
     $assets[] = $row;
 }
@@ -142,7 +142,7 @@ $reply_times = portalReplyTimes();
                                 <option value="0">None, or not sure</option>
                                 <?php foreach ($assets as $asset) { ?>
                                     <option value="<?= intval($asset['asset_id']) ?>" data-icon="fas fa-<?= getAssetIcon($asset['asset_type']) ?>"
-                                        data-description="<?= escapeHtml($asset['asset_type'] . (intval($asset['asset_contact_id']) === $session_contact_id ? ' - yours' : '')) ?>"><?= escapeHtml($asset['asset_name']) ?></option>
+                                        data-description="<?= escapeHtml($asset['asset_type'] . ($asset['mine'] ? ' - yours' : '')) ?>"><?= escapeHtml($asset['asset_name']) ?></option>
                                 <?php } ?>
                             </select>
                         </div>
@@ -245,7 +245,7 @@ $reply_times = portalReplyTimes();
                             <option value="0">None, or not sure</option>
                             <?php foreach ($assets as $asset) { ?>
                                 <option value="<?= intval($asset['asset_id']) ?>"<?= intval($asset['asset_id']) === intval($_GET['asset'] ?? 0) ? ' selected' : '' ?> data-icon="fas fa-<?= getAssetIcon($asset['asset_type']) ?>"
-                                    data-description="<?= escapeHtml($asset['asset_type'] . (intval($asset['asset_contact_id']) === $session_contact_id ? ' - yours' : '')) ?>"><?= escapeHtml($asset['asset_name']) ?></option>
+                                    data-description="<?= escapeHtml($asset['asset_type'] . ($asset['mine'] ? ' - yours' : '')) ?>"><?= escapeHtml($asset['asset_name']) ?></option>
                             <?php } ?>
                         </select>
                     </div>

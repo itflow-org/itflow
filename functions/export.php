@@ -117,9 +117,9 @@ function getExportColumns($export_type) {
             'vendor_sla'            => ['label' => 'SLA', 'default' => false],
             'vendor_account_number' => ['label' => 'Account Number'],
             'vendor_code'           => ['label' => 'PIN / Code', 'default' => false],
-            'vendor_contact_name'   => ['label' => 'Account Manager'],
-            'vendor_contact_phone'  => ['label' => 'Account Manager Phone', 'format' => 'phone', 'default' => false],
-            'vendor_contact_email'  => ['label' => 'Account Manager Email', 'default' => false],
+            'vendor_contact_name'   => ['label' => 'Main Contact'],
+            'vendor_contact_phone'  => ['label' => 'Main Contact Phone', 'format' => 'phone', 'default' => false],
+            'vendor_contact_email'  => ['label' => 'Main Contact Email', 'default' => false],
             'open_case_count'       => ['label' => 'Open Cases', 'format' => 'number', 'default' => false],
             'vendor_notes'          => ['label' => 'Notes', 'weight' => 3],
             'client_name'           => ['label' => 'Client', 'default' => false],
@@ -206,7 +206,7 @@ function getExportColumns($export_type) {
             'certificate_names'       => ['label' => 'Names Covered', 'field' => 'certificate_names_list', 'weight' => 3, 'default' => false],
             'certificate_fingerprint' => ['label' => 'SHA-256 Fingerprint', 'weight' => 3, 'default' => false],
             'certificate_checked_at'  => ['label' => 'Checked At', 'default' => false],
-            'domain_name'             => ['label' => 'Domain', 'default' => false],
+            'domain_name'             => ['label' => 'Domains', 'default' => false],
             'certificate_notes'       => ['label' => 'Notes', 'weight' => 3, 'default' => false],
             'client_name'             => ['label' => 'Client', 'weight' => 2, 'default' => false],
         ],
@@ -230,7 +230,8 @@ function getExportColumns($export_type) {
         ],
 
         // Defaults match what this export has always emitted, secrets included.
-        // The handler decrypts into credential_username / credential_password.
+        // The handler decrypts into credential_username / credential_password, and its
+        // query builds credential_assets / credential_contacts.
         'credentials' => [
             'credential_name'        => ['label' => 'Name', 'weight' => 2],
             'credential_description' => ['label' => 'Description', 'weight' => 3],
@@ -240,8 +241,8 @@ function getExportColumns($export_type) {
             'credential_uri'         => ['label' => 'URI', 'weight' => 2],
             'credential_uri_2'       => ['label' => 'URI 2', 'default' => false],
             'credential_tags'        => ['label' => 'Tags', 'default' => false],
-            'asset_name'             => ['label' => 'Asset', 'default' => false],
-            'contact_name'           => ['label' => 'Contact', 'default' => false],
+            'credential_assets'      => ['label' => 'Assets', 'default' => false],
+            'credential_contacts'    => ['label' => 'Contacts', 'default' => false],
             'credential_password_changed' => ['label' => 'Password Changed', 'default' => false],
             'credential_note'        => ['label' => 'Notes', 'weight' => 3, 'default' => false],
             'client_name'            => ['label' => 'Client', 'default' => false],

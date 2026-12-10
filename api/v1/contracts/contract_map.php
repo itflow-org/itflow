@@ -33,6 +33,7 @@ $contract_map = [
     'contract_sla_urgent_id' => ['sla_urgent', 'contract_sla_urgent_id'],
     'contract_monthly_hours' => ['monthly_hours', 'contract_monthly_hours'],
     'contract_hours_alert' => ['hours_alert', 'contract_hours_alert'],
+    'contract_unlimited_hours' => ['unlimited_hours', 'contract_unlimited_hours'],
 ];
 
 // A kind of contract that isn't one is turned down, not taken as managed

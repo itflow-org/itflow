@@ -32,7 +32,7 @@ if (isset($_GET['invoice_id'], $_GET['url_key']) && !isset($_GET['payment_intent
         $mysqli,
         "SELECT client_id, client_name, invoice_amount, invoice_currency_code, invoice_date,
             invoice_discount_amount, invoice_due, invoice_id, invoice_number, invoice_prefix,
-            invoice_status FROM invoices
+            invoice_status" . (billingRulesReady() ? ', invoice_discount_percent' : '') . " FROM invoices
          LEFT JOIN clients ON invoice_client_id = client_id
          WHERE invoice_id = $invoice_id
          AND invoice_url_key = '$invoice_url_key'
@@ -56,6 +56,7 @@ if (isset($_GET['invoice_id'], $_GET['url_key']) && !isset($_GET['payment_intent
     $invoice_date          = escapeHtml($row['invoice_date']);
     $invoice_due           = escapeHtml($row['invoice_due']);
     $invoice_discount      = floatval($row['invoice_discount_amount']);
+    $invoice_discount_percent = $row['invoice_discount_percent'] ?? null;
     $invoice_amount        = floatval($row['invoice_amount']);
     $invoice_currency_code = escapeHtml($row['invoice_currency_code']);
     $client_id             = intval($row['client_id']);
@@ -123,7 +124,7 @@ if (isset($_GET['invoice_id'], $_GET['url_key']) && !isset($_GET['payment_intent
                         <?php } ?>
                         <?php if ($invoice_discount > 0) { ?>
                             <tr class="text-end">
-                                <td colspan="2">Discount</td>
+                                <td colspan="2"><?= escapeHtml(billingDiscountLabel($invoice_discount_percent)) ?></td>
                                 <td>
                                     <?= billingMoney($invoice_discount, $invoice_currency_code) ?>
                                 </td>

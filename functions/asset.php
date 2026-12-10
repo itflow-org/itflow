@@ -241,25 +241,23 @@ function assetClientOwnedId($kind, $id, $client_id) {
 }
 
 /*
- * Quick pickers (js/quick_pick.js) for an asset's status, location and who it
- * is assigned to - changed where they show on the assets list and the asset
- * page instead of through Edit. Wrapped in quickPick() (functions/ticket_fields.php)
- * with the asset's client as the scope, since locations and contacts are per client.
+ * Quick pickers (js/quick_pick.js) for an asset's status and location - changed
+ * where they show on the assets list and the asset page instead of through Edit.
+ * Wrapped in quickPick() (functions/ticket_fields.php) with the asset's client as
+ * the scope, since locations are per client. Who it is assigned to - as many
+ * contacts as use it - is a link (contact_assets), changed with the Link picker.
  */
 
 /** The asset fields a quick picker can change. */
-const ASSET_QUICK_FIELDS = ['asset_status', 'asset_location', 'asset_contact'];
+const ASSET_QUICK_FIELDS = ['asset_status', 'asset_location'];
 
-/** The asset and what its pickers show, by id - the row assetQuickHtml() and assetContactDetails() draw from. */
+/** The asset and what its pickers show, by id - the row assetQuickHtml() draws from. */
 function assetQuickRow($asset_id) {
     global $mysqli;
     return mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_status, asset_client_id,
-            asset_location_id, location_name, location_archived_at,
-            asset_contact_id, contact_name, contact_photo, contact_archived_at, contact_email,
-            contact_phone, contact_phone_country_code, contact_extension, contact_mobile, contact_mobile_country_code
+            asset_location_id, location_name, location_archived_at
         FROM assets
         LEFT JOIN locations ON location_id = asset_location_id
-        LEFT JOIN contacts ON contact_id = asset_contact_id
         WHERE asset_id = " . intval($asset_id))) ?: null;
 }
 
@@ -290,34 +288,78 @@ function assetQuickHtml($field, $row, $style = 'list') {
             : "<span class=\"$pill " . ($archived ? 'text-danger-emphasis bg-danger-subtle' : 'text-body-emphasis bg-body-secondary') . "\"><i class=\"fas fa-map-marker-alt text-body-secondary\"></i>$name</span>";
     }
 
-    if ($field === 'asset_contact') {
-        if (!intval($row['asset_contact_id'] ?? 0) || (string) ($row['contact_name'] ?? '') === '') {
-            return $style === 'detail'
-                ? '<span class="text-body-secondary">Nobody</span>'
-                : "<span class=\"$empty\"><i class=\"fas fa-user-slash\"></i>Nobody</span>";
-        }
-        $archived = !empty($row['contact_archived_at']);
-        $avatar = contactAvatar($client_id, $row['asset_contact_id'], $row['contact_name'], $row['contact_photo'] ?? '', 'xs');
-        $name = '<span class="text-truncate' . ($archived ? ' text-decoration-line-through' : '') . '"' . ($archived ? ' title="Archived contact"' : '') . '>' . escapeHtml($row['contact_name']) . '</span>';
-        return $style === 'detail'
-            ? "<span class=\"d-inline-flex align-items-center gap-2 min-w-0\">$avatar$name</span>"
-            : "<span class=\"$pill itflow-asset-pill-person " . ($archived ? 'text-body-secondary' : 'text-body-emphasis') . " bg-body-secondary\">$avatar$name</span>";
-    }
-
     return '';
 }
 
-/** Under the asset page's Assigned picker: how to reach that person, and a link to them. Redrawn when the contact changes. */
-function assetContactDetails($row) {
-    $contact_id = intval($row['asset_contact_id'] ?? 0);
-    if (!$contact_id || (string) ($row['contact_name'] ?? '') === '') {
-        return '';
+/**
+ * The contacts each asset is assigned to, for a page of assets at once: [asset_id => [contact
+ * rows]] - id, name, title, photo, client, email and phones - by name. Archived contacts are left
+ * out, as linked records are everywhere (linkedRecords()).
+ */
+function assetContacts(array $asset_ids) {
+    global $mysqli;
+    $asset_ids = array_values(array_unique(array_filter(array_map('intval', $asset_ids))));
+    $contacts = array_fill_keys($asset_ids, []);
+    if (!$asset_ids) {
+        return $contacts;
     }
-    $client_id = intval($row['asset_client_id']);
-    $email = escapeHtml($row['contact_email'] ?? '');
-    $phone = escapeHtml(formatPhoneNumber($row['contact_phone'] ?? '', $row['contact_phone_country_code'] ?? ''));
-    $extension = escapeHtml($row['contact_extension'] ?? '');
-    $mobile = escapeHtml(formatPhoneNumber($row['contact_mobile'] ?? '', $row['contact_mobile_country_code'] ?? ''));
+    $sql = mysqli_query($mysqli, "SELECT l.asset_id, contacts.contact_id, contact_name, contact_title, contact_photo, contact_client_id, contact_email,
+            contact_phone, contact_phone_country_code, contact_extension, contact_mobile, contact_mobile_country_code
+        FROM contact_assets l
+        JOIN contacts ON contacts.contact_id = l.contact_id AND contact_archived_at IS NULL
+        WHERE l.asset_id IN (" . implode(',', $asset_ids) . ")
+        ORDER BY contact_name ASC");
+    while ($row = mysqli_fetch_assoc($sql)) {
+        $contacts[intval($row['asset_id'])][] = $row;
+    }
+    return $contacts;
+}
+
+/** SQL: the names of the contacts an asset is assigned to - "Dana Prescott, Owen Castellano" - or NULL, as a column. */
+function assetContactNamesSql($asset_column = 'assets.asset_id') {
+    return "(SELECT GROUP_CONCAT(c.contact_name ORDER BY c.contact_name SEPARATOR ', ') FROM contact_assets ca
+        JOIN contacts c ON c.contact_id = ca.contact_id AND c.contact_archived_at IS NULL WHERE ca.asset_id = $asset_column)";
+}
+
+/** SQL: an asset is one of this contact's - assigned to them, alone or with others. */
+function assetsOfContactSql($contact_id, $asset_column = 'asset_id') {
+    return "$asset_column IN (SELECT asset_id FROM contact_assets WHERE contact_id = " . intval($contact_id) . ")";
+}
+
+/**
+ * Who an asset is assigned to (assetContacts() rows), with the Link picker to change it for an
+ * agent who may. $style 'list' (the assets list): the first two and how many more; 'detail' (the
+ * asset page and quick look): each one, and on the page how to reach them.
+ */
+function assetContactsHtml($asset_id, $client_id, array $contacts, $style = 'list', $can_edit = false, $page = false) {
+    $html = '';
+    $shown = $style === 'list' ? array_slice($contacts, 0, 2) : $contacts;
+    foreach ($shown as $contact) {
+        $link = contactLink($client_id, $contact['contact_id'], $contact['contact_name'], $contact['contact_photo'], ['page' => $page]);
+        $html .= '<div class="min-w-0">' . $link . ($page ? assetContactDetails($contact) : '') . '</div>';
+    }
+    if (count($contacts) > count($shown)) {
+        $html .= '<div class="small text-body-secondary">+' . (count($contacts) - count($shown)) . ' more</div>';
+    }
+    if (!$contacts) {
+        $html .= '<div class="text-body-secondary' . ($style === 'list' ? ' small' : '') . '">Nobody</div>';
+    }
+    $html = '<div class="d-flex flex-column row-gap-1 min-w-0">' . $html . '</div>';
+    if (!$can_edit) {
+        return $html;
+    }
+    // On the list the picker sits beside the names; on the page and quick look it is a line under them
+    return $style === 'list'
+        ? '<div class="d-flex align-items-start gap-2 min-w-0">' . $html . linkPickerButton('asset', $asset_id, 'contact', '', 'small text-body-secondary', 'fas fa-user-edit', 'Change who it is assigned to') . '</div>'
+        : '<div class="d-flex flex-column row-gap-1 min-w-0">' . $html . linkPickerButton('asset', $asset_id, 'contact', $contacts ? 'Change' : 'Assign', 'small text-body-secondary', 'fas fa-user-edit me-1', 'Change who it is assigned to') . '</div>';
+}
+
+/** Under a contact an asset is assigned to, on the asset page: how to reach them. A contacts row, raw. */
+function assetContactDetails($contact) {
+    $email = escapeHtml($contact['contact_email'] ?? '');
+    $phone = escapeHtml(formatPhoneNumber($contact['contact_phone'] ?? '', $contact['contact_phone_country_code'] ?? ''));
+    $extension = escapeHtml($contact['contact_extension'] ?? '');
+    $mobile = escapeHtml(formatPhoneNumber($contact['contact_mobile'] ?? '', $contact['contact_mobile_country_code'] ?? ''));
 
     $html = '';
     if ($email) {
@@ -329,8 +371,6 @@ function assetContactDetails($row) {
     if ($mobile) {
         $html .= "<div class=\"small\"><i class=\"fas fa-fw fa-mobile-alt text-secondary me-1\"></i>$mobile</div>";
     }
-    $html .= "<div class=\"small\"><a href=\"contact.php?client_id=$client_id&contact_id=$contact_id\">Open contact<i class=\"fas fa-arrow-right ms-1\"></i></a></div>";
-
     return $html;
 }
 
@@ -366,18 +406,6 @@ function assetQuickOptions($field, $client_id) {
             $place = implode(', ', array_filter([trim((string) $row['location_city']), trim((string) $row['location_state'])]));
             $description = implode(' · ', array_filter([intval($row['location_primary']) ? 'Primary' : '', $place]));
             $options[] = ['value' => (string) intval($row['location_id']), 'label' => $row['location_name'], 'icon' => 'fas fa-map-marker-alt', 'description' => $description];
-        }
-        return $options;
-    }
-
-    if ($field === 'asset_contact') {
-        $options = [['value' => '0', 'label' => 'Nobody', 'icon' => 'fas fa-user-slash', 'none' => true]];
-        $sql = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_title, contact_photo FROM contacts
-            WHERE contact_client_id = $client_id AND contact_archived_at IS NULL
-            ORDER BY contact_name ASC");
-        while ($row = mysqli_fetch_assoc($sql)) {
-            $options[] = ['value' => (string) intval($row['contact_id']), 'label' => $row['contact_name'], 'description' => (string) $row['contact_title']]
-                + contactAvatarData($client_id, $row['contact_id'], $row['contact_name'], $row['contact_photo']);
         }
         return $options;
     }
@@ -428,20 +456,6 @@ function assetQuickSet($asset_id, $field, $value) {
         $what = $location_id ? "assigned asset $asset_name to location " . escapeSql($location_name) : "removed asset $asset_name from its location";
         $message = $location_id ? "Moved to $location_name" : 'Location removed';
 
-    } elseif ($field === 'asset_contact') {
-        $contact_id = assetClientOwnedId('contact', $value, $client_id);
-        if (intval($value) && !$contact_id) {
-            return [false, 'That contact is not one of this client\'s.'];
-        }
-        if ($contact_id === intval($row['asset_contact_id'])) {
-            return [true, ''];
-        }
-        $contact_name = $contact_id ? (string) mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_name FROM contacts WHERE contact_id = $contact_id"))[0] : '';
-        $status = escapeSql($row['asset_status']);
-        mysqli_query($mysqli, "UPDATE assets SET asset_contact_id = $contact_id WHERE asset_id = $asset_id");
-        $what = $contact_id ? "assigned asset $asset_name to contact " . escapeSql($contact_name) : "unassigned asset $asset_name";
-        $message = $contact_id ? "Assigned to $contact_name" : 'Unassigned';
-
     } else {
         return [false, 'Unknown field.'];
     }
@@ -452,19 +466,14 @@ function assetQuickSet($asset_id, $field, $value) {
     return [true, $message];
 }
 
-/** What quick_pick.js redraws after a change: the value in both looks, plus the contact details on the asset page. */
+/** What quick_pick.js redraws after a change: the value in both looks. */
 function assetQuickRecord($asset_id, $field) {
     $row = assetQuickRow($asset_id);
     $current = [
         'asset_status' => (string) $row['asset_status'],
         'asset_location' => (string) intval($row['asset_location_id']),
-        'asset_contact' => (string) intval($row['asset_contact_id']),
     ][$field];
-    $record = ['current' => $current, 'html' => ['list' => assetQuickHtml($field, $row, 'list'), 'detail' => assetQuickHtml($field, $row, 'detail')]];
-    if ($field === 'asset_contact') {
-        $record['related'] = ['asset-contact-' . intval($asset_id) => assetContactDetails($row)];
-    }
-    return $record;
+    return ['current' => $current, 'html' => ['list' => assetQuickHtml($field, $row, 'list'), 'detail' => assetQuickHtml($field, $row, 'detail')]];
 }
 
 /**
@@ -479,11 +488,10 @@ function assetDetailsText($asset_id) {
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT asset_name, asset_type, asset_description, asset_make, asset_model, asset_serial, asset_os,
             asset_purchase_date, asset_purchase_reference, asset_warranty_expire, asset_install_date, asset_physical_location, asset_client_id,
             client_name, location_name, location_address, location_city, location_state, location_zip, location_country,
-            contact_name, vendor_name, interface_ip, interface_ipv6, interface_mac
+            " . assetContactNamesSql() . " AS contact_name, vendor_name, interface_ip, interface_ipv6, interface_mac
         FROM assets
         LEFT JOIN clients ON client_id = asset_client_id
         LEFT JOIN locations ON location_id = asset_location_id AND location_client_id = asset_client_id
-        LEFT JOIN contacts ON contact_id = asset_contact_id AND contact_client_id = asset_client_id
         LEFT JOIN vendors ON vendor_id = asset_vendor_id
         LEFT JOIN asset_interfaces ON interface_asset_id = asset_id AND interface_primary = 1
         WHERE asset_id = $asset_id

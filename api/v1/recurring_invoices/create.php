@@ -19,6 +19,8 @@
  *   note           optional - The note each invoice carries
  *   category_id    optional - An income category
  *   discount       optional - An amount off each invoice
+ *   discount_percent optional - Or a percentage of the lines off each, in its place - not of minimum
+ *                  commit lines or products never discounted
  *   auto_send      optional - 1 (the default): each invoice it makes later is emailed by itself; 0: left as a draft
  *   invoice_now    optional - 1: make the first invoice now, in place of the run on start_date
  *   invoice_send   optional - With invoice_now, 1 (the default): email it to the primary and billing contacts

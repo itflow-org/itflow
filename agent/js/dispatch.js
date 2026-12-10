@@ -2,10 +2,11 @@
 //
 // The queue - tickets nobody has, with an agent and nothing booked, or left
 // behind - beside the board: Day (a time grid per agent), Week (a row per agent,
-// a column per day) or Workload (each agent's load). Dropping a ticket on an
-// agent and a time, or moving a booking, opens the Schedule window and books it
-// as the ticket's own Schedule window does (ajax.php?dispatch_book). A booking
-// dragged back onto the queue is taken off the schedule.
+// a column per day, with a magnifier to drop on a time) or Workload (each
+// agent's load). Dropping a ticket on an agent and a time, or moving a booking,
+// opens the Schedule window and books it as the ticket's own Schedule window
+// does (ajax.php?dispatch_book). A booking dragged back onto the queue is taken
+// off the schedule.
 // Times come and go on the agent's own clock - the server moves them. The view,
 // the agents shown and weekends are kept to the account (dispatch_state).
 
@@ -481,6 +482,7 @@
     }
 
     function teardown() {
+        closeMag();
         calendars.forEach(function (cal) {
             cal.destroy();
         });
@@ -780,7 +782,9 @@
         board.innerHTML = '<div class="p-3 text-body-secondary small">Loading...</div>';
         loadItems().then(function (items) {
             const now = ymd(today());
-            let html = '<div class="table-responsive itflow-dispatch-week-wrap"><table class="table table-bordered table-sm mb-0 itflow-dispatch-week"><thead><tr><th class="itflow-dispatch-week-agent">Agent</th>';
+            let html = (canEdit ? '<div class="small text-body-secondary px-2 py-1"><i class="fas fa-fw fa-search-plus me-1" aria-hidden="true"></i>'
+                + 'Dragging? Rest on someone\'s day for a moment to see it larger, and drop on the time.</div>' : '')
+                + '<div class="table-responsive itflow-dispatch-week-wrap"><table class="table table-bordered table-sm mb-0 itflow-dispatch-week"><thead><tr><th class="itflow-dispatch-week-agent">Agent</th>';
             days.forEach(function (d) {
                 html += '<th class="small text-center' + (ymd(d) === now ? ' text-primary' : '') + '">' + esc(d.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'})) + '</th>';
             });
@@ -830,42 +834,31 @@
             if (!canEdit || typeof Sortable === 'undefined') {
                 return;
             }
+            // Dragged with Sortable's own copy of it, so the pointer is followed everywhere - over the magnifier too.
+            // A day only gives: where a drop books is worked out from the pointer (weekDrop)
+            const dragging = {forceFallback: true, fallbackOnBody: true, fallbackTolerance: 4, sort: false};
             board.querySelectorAll('.itflow-dispatch-cell-list').forEach(function (cell) {
-                sortables.push(Sortable.create(cell, {
-                    group: {name: 'dispatch', pull: true, put: true},
+                sortables.push(Sortable.create(cell, Object.assign({
+                    group: {name: 'dispatch', pull: true, put: false},
                     draggable: '.is-movable',
-                    sort: false,
-                    onAdd: function (evt) {
-                        const el = evt.item;
-                        const agentId = Number(cell.dataset.agent);
-                        const day = parseYmd(cell.dataset.date);
-                        const from = evt.from;
-                        el.remove();
-                        if (from === queueEl) {
-                            // From the queue: the start of the working day
-                            const parts = businessStart().split(':');
-                            day.setHours(Number(parts[0]), Number(parts[1]), 0, 0);
-                            schedule(ticketFromQueue(el), day, agentId);
-                            return;
-                        }
-                        const was = parseDateTime(el.dataset.start) || day;
-                        day.setHours(was.getHours(), was.getMinutes(), 0, 0);
-                        const fromAgent = Number(from.dataset.agent);
-                        if (el.dataset.kind === 'event') {
-                            const length = Number(el.dataset.minutes) * 60000;
-                            moveEvent({event_id: Number(el.dataset.event)}, day, length ? new Date(day.getTime() + length) : null, el.dataset.allDay === '1', fromAgent, agentId);
-                            return;
-                        }
-                        schedule({id: Number(el.dataset.ticket), reference: el.dataset.reference, subject: el.title.split('\n')[0], onsite: Number(el.dataset.onsite), agent: fromAgent},
-                            day, agentId, Number(el.dataset.minutes) || defaultMinutes);
+                    onStart: function (evt) {
+                        weekDragStart(evt.item, cell);
+                    },
+                    onEnd: function (evt) {
+                        weekDrop(evt.item, cell, evt.to === queueEl);
                     }
-                }));
+                }, dragging)));
             });
             // The queue takes from the board (to take a booking off) and gives to it
-            sortables.push(Sortable.create(queueEl, {
+            sortables.push(Sortable.create(queueEl, Object.assign({
                 group: {name: 'dispatch', pull: 'clone', put: true},
                 draggable: '.itflow-dispatch-item.is-movable, .itflow-dispatch-chip',
-                sort: false,
+                onStart: function (evt) {
+                    weekDragStart(evt.item, null);
+                },
+                onEnd: function (evt) {
+                    weekDrop(evt.item, null, false);
+                },
                 onAdd: function (evt) {
                     const el = evt.item;
                     el.remove();
@@ -875,10 +868,246 @@
                         refreshBoard();
                     }
                 }
-            }));
+            }, dragging)));
         }).catch(function (error) {
             board.innerHTML = '<div class="p-3 text-danger small">' + esc(error.message) + '</div>';
         });
+    }
+
+    // ---------- Week: dropping on a day, or on a time in its magnifier ----------
+    //
+    // While a ticket or a booking is dragged over the week, resting on someone's day for a moment opens a larger
+    // copy of it beside it - the day's hours, with its bookings - and a line with the time follows the pointer in
+    // it, in 15-minute steps: dropped there, it's booked at that time. Dropped on the day itself, a ticket from the
+    // queue starts at the start of the working day and a booking keeps its time. Either way the Schedule window
+    // opens to book it; a booking dropped on the queue is taken off, by the queue's onAdd.
+
+    const MAG_SNAP = 15;
+    const MAG_DELAY = 300;
+    let weekDrag = null;    // {el, cell (the day it came from, or null from the queue), minutes, allDay}
+    let pointer = {x: 0, y: 0};
+    let mag = null;         // the magnifier, and the day it shows
+    let magCell = null;
+    let magTimer = null;
+    let magFrom = 480;      // the minutes of the day it shows, and its pixels a minute
+    let magTo = 1020;
+    let magPpm = 1;
+
+    function clockText(minutes) {
+        const h = Math.floor(minutes / 60) % 24;
+        return (h % 12 || 12) + ':' + pad(minutes % 60) + (h < 12 ? 'am' : 'pm');
+    }
+    function minutesOfDay(text) {
+        const d = parseDateTime(text);
+        return d ? d.getHours() * 60 + d.getMinutes() : null;
+    }
+    function inRect(el, x, y) {
+        const r = el.getBoundingClientRect();
+        return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    }
+    function workingStart() {
+        const parts = businessStart().split(':');
+        return Number(parts[0]) * 60 + Number(parts[1]);
+    }
+
+    function weekDragStart(el, cell) {
+        let minutes = Number(el.dataset.minutes) || 0;
+        if (!cell) {
+            minutes = ticketFromQueue(el).minutes || 0;
+        }
+        weekDrag = {el: el, cell: cell, minutes: minutes || defaultMinutes, allDay: el.dataset.allDay === '1'};
+        queueEl.classList.toggle('is-drop-target', !!cell);
+    }
+
+    // What a drop here would do: {cell, minutes} - minutes null on the day itself - or null
+    function weekTarget(x, y) {
+        if (mag && !mag.hidden && magCell && inRect(mag, x, y)) {
+            const grid = mag.querySelector('[data-mag-grid]').getBoundingClientRect();
+            const minutes = Math.round((magFrom + (y - grid.top) / magPpm) / MAG_SNAP) * MAG_SNAP;
+            return {cell: magCell, minutes: Math.max(magFrom, Math.min(magTo - MAG_SNAP, minutes))};
+        }
+        const cell = Array.prototype.find.call(board.querySelectorAll('.itflow-dispatch-cell-list'), function (c) {
+            return inRect(c, x, y);
+        });
+        return cell ? {cell: cell, minutes: null} : null;
+    }
+
+    function weekMark(target) {
+        board.querySelectorAll('.is-drop-over').forEach(function (c) {
+            c.classList.remove('is-drop-over');
+        });
+        if (mag) {
+            mag.querySelectorAll('[data-mag-mark]').forEach(function (m) {
+                m.remove();
+            });
+        }
+        if (!target || !weekDrag) {
+            return;
+        }
+        target.cell.classList.add('is-drop-over');
+        if (target.minutes === null) {
+            return;
+        }
+        const length = weekDrag.allDay ? 0 : Math.min(weekDrag.minutes, magTo - target.minutes);
+        const mark = document.createElement('div');
+        mark.className = 'itflow-dispatch-mag-mark';
+        mark.dataset.magMark = '';
+        mark.style.top = ((target.minutes - magFrom) * magPpm) + 'px';
+        mark.style.height = Math.max(2, length * magPpm) + 'px';
+        // The time in the hours' column, clear of what's dragged
+        mark.innerHTML = '<span>' + (weekDrag.allDay ? 'all day' : clockText(target.minutes)) + '</span>';
+        mag.querySelector('[data-mag-grid]').appendChild(mark);
+    }
+
+    function openMag(cell) {
+        if (!mag) {
+            mag = document.createElement('div');
+            mag.className = 'itflow-dispatch-mag';
+            document.body.appendChild(mag);
+        }
+        magCell = cell;
+        const items = lastItems.filter(function (item) {
+            return Number(item.extendedProps.agent) === Number(cell.dataset.agent) && String(item.start).substring(0, 10) === cell.dataset.date;
+        });
+        const timed = items.filter(function (item) {
+            return !item.allDay;
+        }).map(function (item) {
+            const s = minutesOfDay(item.start);
+            const e = String(item.end || '').substring(0, 10) === cell.dataset.date ? minutesOfDay(item.end) : 1440;
+            return {item: item, s: s, e: Math.max(e === null ? s + 30 : e, s + 5)};
+        }).sort(function (a, b) {
+            return a.s - b.s;
+        });
+        // The working day and an hour either side - 7am to 7pm without one - and every booking that day
+        magFrom = 420;
+        magTo = 1140;
+        if (!zone && businessHours && businessHours.startTime && businessHours.startTime !== '00:00') {
+            magFrom = Math.max(0, workingStart() - 60);
+            magTo = Math.min(1440, (businessHours.endTime === '24:00' ? 1440 : minutesOfDay('2000-01-01 ' + businessHours.endTime)) + 60);
+        }
+        timed.forEach(function (t) {
+            magFrom = Math.min(magFrom, Math.floor(t.s / 60) * 60);
+            magTo = Math.max(magTo, Math.min(1440, Math.ceil(t.e / 60) * 60));
+        });
+        const height = Math.max(240, Math.min(560, window.innerHeight - 140));
+        magPpm = height / (magTo - magFrom);
+        let grid = '';
+        for (let m = Math.ceil(magFrom / 30) * 30; m < magTo; m += 30) {
+            grid += '<div class="itflow-dispatch-mag-row" style="top: ' + ((m - magFrom) * magPpm) + 'px">' + (m % 60 === 0 ? '<span>' + clockText(m) + '</span>' : '') + '</div>';
+        }
+        // Side by side where they overlap
+        const ends = [];
+        const lanes = timed.map(function (t) {
+            let lane = ends.findIndex(function (end) {
+                return end <= t.s;
+            });
+            if (lane === -1) {
+                lane = ends.length;
+                ends.push(t.e);
+            } else {
+                ends[lane] = t.e;
+            }
+            return lane;
+        });
+        const count = Math.max(1, ends.length);
+        timed.forEach(function (t, i) {
+            const props = t.item.extendedProps || {};
+            const s = Math.max(magFrom, t.s);
+            const e = Math.min(magTo, t.e);
+            grid += '<div class="itflow-dispatch-chip' + (props.icon === 'fa-car' ? ' is-onsite' : '') + '" data-kind="' + esc(props.kind || '') + '"'
+                + ' style="background-color: ' + esc(t.item.color || '#6c757d') + '; top: ' + ((s - magFrom) * magPpm) + 'px; height: ' + Math.max(12, (e - s) * magPpm - 1) + 'px;'
+                + ' left: calc(' + lanes[i] + ' * 100% / ' + count + '); width: calc(100% / ' + count + ' - 2px);">'
+                + esc(clockText(t.s) + ' ' + t.item.title) + '</div>';
+        });
+        const allDay = items.filter(function (item) {
+            return item.allDay;
+        }).map(function (item) {
+            return item.title;
+        }).join(', ');
+        const agent = agentById(Number(cell.dataset.agent));
+        mag.innerHTML = '<div class="itflow-dispatch-mag-head">' + (agent ? dot(agent.color) + esc(agent.name) + ' - ' : '')
+            + esc(parseYmd(cell.dataset.date).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'}))
+            + (allDay ? '<div class="fw-normal small text-body-secondary text-truncate">All day: ' + esc(allDay) + '</div>' : '') + '</div>'
+            + '<div class="itflow-dispatch-mag-grid" data-mag-grid style="height: ' + height + 'px">' + grid + '</div>';
+        mag.hidden = false;
+        // Beside the day and touching it, so the pointer goes straight in - the other side when there's no room
+        const rect = cell.getBoundingClientRect();
+        let left = rect.right + 2;
+        if (left + mag.offsetWidth > window.innerWidth - 8) {
+            left = rect.left - mag.offsetWidth - 2;
+        }
+        mag.style.left = Math.max(8, left) + 'px';
+        mag.style.top = Math.max(8, Math.min(window.innerHeight - mag.offsetHeight - 8, rect.top + rect.height / 2 - mag.offsetHeight / 2)) + 'px';
+    }
+    function closeMag() {
+        clearTimeout(magTimer);
+        magTimer = null;
+        magCell = null;
+        if (mag) {
+            mag.hidden = true;
+        }
+    }
+
+    ['pointermove', 'mousemove', 'touchmove'].forEach(function (type) {
+        document.addEventListener(type, function (e) {
+            const p = e.touches && e.touches[0] ? e.touches[0] : e;
+            if (!weekDrag || typeof p.clientX !== 'number') {
+                return;
+            }
+            pointer = {x: p.clientX, y: p.clientY};
+            const target = weekTarget(pointer.x, pointer.y);
+            weekMark(target);
+            if (target && target.minutes === null && target.cell !== magCell) {
+                clearTimeout(magTimer);
+                magTimer = setTimeout(function () {
+                    const still = weekDrag ? weekTarget(pointer.x, pointer.y) : null;
+                    if (still && still.cell === target.cell && still.minutes === null) {
+                        openMag(target.cell);
+                        weekMark(weekTarget(pointer.x, pointer.y));
+                    }
+                }, MAG_DELAY);
+            } else if (!target) {
+                clearTimeout(magTimer);
+            }
+        }, {capture: true, passive: true});
+    });
+
+    // The drop: on a time in the magnifier, or on a day; from the queue or a day (from) - onto the queue (toQueue) is the queue's own
+    function weekDrop(el, from, toQueue) {
+        const drag = weekDrag;
+        const target = drag ? weekTarget(pointer.x, pointer.y) : null;
+        weekDrag = null;
+        weekMark(null);
+        closeMag();
+        queueEl.classList.remove('is-drop-target');
+        if (!drag || !target || toQueue) {
+            return;
+        }
+        const agentId = Number(target.cell.dataset.agent);
+        const day = parseYmd(target.cell.dataset.date);
+        let minutes = target.minutes;
+        if (minutes === null) {
+            if (from === target.cell) {
+                return; // put back where it was
+            }
+            minutes = from ? minutesOfDay(el.dataset.start) : null;
+            if (minutes === null) {
+                minutes = workingStart();
+            }
+        }
+        day.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
+        if (!from) {
+            schedule(ticketFromQueue(el), day, agentId);
+            return;
+        }
+        const fromAgent = Number(from.dataset.agent);
+        if (el.dataset.kind === 'event') {
+            const length = Number(el.dataset.minutes) * 60000;
+            moveEvent({event_id: Number(el.dataset.event)}, day, length ? new Date(day.getTime() + length) : null, drag.allDay, fromAgent, agentId);
+            return;
+        }
+        schedule({id: Number(el.dataset.ticket), reference: el.dataset.reference, subject: el.title.split('\n')[0], onsite: Number(el.dataset.onsite), agent: fromAgent},
+            day, agentId, Number(el.dataset.minutes) || defaultMinutes);
     }
 
     // Workload: each agent's open tickets, SLAs and booked hours - drop a ticket on an agent to give it to them

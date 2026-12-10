@@ -6776,6 +6776,13 @@ img.itflow-remote-image {
 .itflow-cal-done {
     opacity: .6;
 }
+/* An appointment in an agent's own calendar (functions/calendar_sync.php) - there to book around */
+.itflow-cal-busy,
+.itflow-dispatch-chip[data-kind="busy"] {
+    background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .3) 0 4px, transparent 4px 10px);
+    opacity: .75;
+    cursor: default;
+}
 /* Who it is for, on the time's line - the agent's first name */
 .itflow-cal-when {
     display: flex;
@@ -7013,6 +7020,84 @@ img.itflow-remote-image {
 }
 .itflow-dispatch-chip[data-kind="holiday"] {
     opacity: .8;
+}
+.itflow-dispatch-cell-list.is-drop-over {
+    outline: 2px solid var(--itflow-accent, #007bff);
+    outline-offset: -2px;
+    background: color-mix(in srgb, var(--itflow-accent, #007bff) 6%, transparent);
+}
+/* What's dragged follows the pointer small and see-through, so the time beside it stays readable */
+.sortable-fallback.itflow-dispatch-item,
+.sortable-fallback.itflow-dispatch-chip {
+    max-width: 12rem;
+    max-height: 2.4rem;
+    overflow: hidden;
+    font-size: .7rem;
+    opacity: .75 !important;
+    pointer-events: none;
+}
+/* Week's magnifier - a day larger, opened while dragging, to drop on a time */
+.itflow-dispatch-mag {
+    position: fixed;
+    z-index: 1080;
+    width: 17rem;
+    overflow: hidden;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    background: var(--bs-body-bg);
+    box-shadow: var(--bs-box-shadow-lg);
+}
+.itflow-dispatch-mag-head {
+    padding: .4rem .6rem;
+    border-bottom: 1px solid var(--bs-border-color);
+    background: var(--bs-tertiary-bg);
+    font-size: .8rem;
+    font-weight: 600;
+}
+.itflow-dispatch-mag-grid {
+    position: relative;
+    margin-left: 3rem;
+}
+.itflow-dispatch-mag-row {
+    position: absolute;
+    left: -3rem;
+    right: 0;
+    border-top: 1px solid var(--bs-border-color-translucent);
+    color: var(--bs-secondary-color);
+    font-size: .65rem;
+}
+.itflow-dispatch-mag-row span {
+    position: absolute;
+    top: 1px;
+    left: .3rem;
+}
+.itflow-dispatch-mag .itflow-dispatch-chip {
+    position: absolute;
+    margin: 0;
+    font-size: .7rem;
+    line-height: 1.2;
+    white-space: normal;
+}
+.itflow-dispatch-mag-mark {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 3;
+    border-top: 2px solid var(--itflow-accent, #007bff);
+    background: color-mix(in srgb, var(--itflow-accent, #007bff) 22%, transparent);
+    pointer-events: none;
+}
+.itflow-dispatch-mag-mark span {
+    position: absolute;
+    top: -.6rem;
+    left: -2.95rem;
+    padding: 0 .25rem;
+    border-radius: .2rem;
+    background: var(--itflow-accent, #007bff);
+    color: #fff;
+    font-size: .65rem;
+    font-weight: 600;
+    white-space: nowrap;
 }
 /* Workload - drop a ticket on an agent to give it to them */
 .itflow-dispatch-workload-row {
@@ -8895,6 +8980,10 @@ a.itflow-billing-stat:hover {
     border: 1px solid var(--bs-border-color-translucent);
     border-radius: var(--bs-border-radius-lg);
     background-color: var(--bs-body-bg);
+}
+/* A panel a link jumps to (Reply on a ticket) stops clear of the sticky header */
+.itflow-portal-panel[id] {
+    scroll-margin-top: calc(var(--itflow-portal-header-height) + 1rem);
 }
 .itflow-portal-panel-head {
     display: flex;
@@ -11861,4 +11950,190 @@ input.itflow-filter-on {
 }
 .itflow-ticket-attachment > a:has(> .itflow-attachment-thumb) {
     line-height: 0;
+}
+
+/* ---------- Timesheets (agent/timesheet.php, agent/js/timesheet.js) ---------- */
+/* The figures along the top - one row on a wide screen, however many there are */
+.itflow-timesheet-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: .75rem;
+    margin-bottom: 1rem;
+}
+@media (min-width: 1200px) {
+    .itflow-timesheet-stats {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+    }
+}
+.itflow-timesheet-stat {
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    padding: .75rem 1rem;
+}
+.itflow-timesheet-stat-label {
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--bs-secondary-color);
+}
+.itflow-timesheet-stat-value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+.itflow-timesheet-stat-sub {
+    font-size: .8rem;
+    color: var(--bs-secondary-color);
+}
+/* The weeks, as tabs, each with its total */
+.itflow-timesheet-weeks {
+    gap: .25rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+}
+.itflow-timesheet-weeks .nav-link {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: .4rem .9rem;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+.itflow-timesheet-week-total {
+    font-size: .75rem;
+    opacity: .75;
+}
+/* A row a day */
+.itflow-timesheet-day {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: .8rem 1rem;
+    border-left: 3px solid transparent;
+}
+.itflow-timesheet-day.is-today {
+    border-left-color: var(--bs-primary);
+}
+.itflow-timesheet-day.is-off {
+    background: var(--bs-tertiary-bg);
+}
+.itflow-timesheet-day.is-open {
+    background: var(--bs-primary-bg-subtle);
+}
+.itflow-timesheet-day-date {
+    width: 4.5rem;
+    flex: none;
+}
+.itflow-timesheet-dow {
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--bs-secondary-color);
+}
+.itflow-timesheet-day-total {
+    font-size: 1.1rem;
+    font-weight: 600;
+    min-width: 3rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+/* What a day's hours went on, a chip each - its code's color as a dot */
+.itflow-timesheet-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem;
+}
+.itflow-timesheet-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .78rem;
+    padding: .1rem .55rem;
+    border-radius: 1rem;
+    background: var(--bs-secondary-bg);
+    color: var(--bs-body-color);
+}
+.itflow-timesheet-chip i {
+    width: .5rem;
+    height: .5rem;
+    border-radius: 50%;
+    display: inline-block;
+}
+.itflow-timesheet-chip-danger {
+    background: var(--bs-danger-bg-subtle);
+    color: var(--bs-danger-text-emphasis);
+}
+.itflow-timesheet-chip-warning {
+    background: var(--bs-warning-bg-subtle);
+    color: var(--bs-warning-text-emphasis);
+}
+.itflow-timesheet-chip-muted {
+    background: transparent;
+    border: 1px dashed var(--bs-border-color);
+    color: var(--bs-secondary-color);
+}
+/* Whether it's saved and what to do next - always in reach at the foot of the page */
+.itflow-timesheet-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-top: 1rem;
+    padding: .6rem 1rem;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    box-shadow: 0 -.25rem .75rem rgba(0, 0, 0, .05);
+}
+/* One day, on the side */
+.itflow-timesheet-panel {
+    --bs-offcanvas-width: 480px;
+}
+.itflow-timesheet-section {
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--bs-secondary-color);
+    margin-bottom: .75rem;
+}
+.itflow-timesheet-code {
+    padding: .6rem 0;
+    border-bottom: 1px solid var(--bs-border-color-translucent);
+}
+.itflow-timesheet-hours {
+    width: 5.5rem;
+}
+.itflow-timesheet-dot {
+    width: .6rem;
+    height: .6rem;
+    border-radius: 50%;
+    flex: none;
+    display: inline-block;
+}
+.itflow-timesheet-auto {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+    padding: .5rem .75rem;
+    margin-bottom: .5rem;
+    border-radius: var(--bs-border-radius);
+    background: var(--bs-tertiary-bg);
+    text-decoration: none;
+}
+.itflow-timesheet-issue {
+    padding: .5rem .75rem;
+    border-radius: var(--bs-border-radius);
+    background: var(--bs-warning-bg-subtle);
+    color: var(--bs-warning-text-emphasis);
+}
+/* A normal week - a box a day (Admin > Settings > Timesheets, and each person's) */
+.itflow-timesheet-week-day {
+    width: 4rem;
 }

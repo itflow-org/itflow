@@ -95,12 +95,21 @@ if (isset($_POST['credential_password'])) {
 if (isset($_POST['credential_otp_secret'])) {
     // Stored the way the agent side stores it - spaces and dashes out, an otpauth:// link down to its secret - and encrypted
     $otp_seed = credentialOtpSeed($_POST['credential_otp_secret']);
-    $otp_secret = escapeSql(apiCredentialOtpEncrypt($otp_seed === false ? trim((string) $_POST['credential_otp_secret']) : $otp_seed, $api_key_decrypt_hash, $api_key_decrypt_password));
+    $otp_secret = apiCredentialOtpEncrypt($otp_seed === false ? trim((string) $_POST['credential_otp_secret']) : $otp_seed, $api_key_decrypt_hash, $api_key_decrypt_password);
 } elseif (isset($credential_row) && isset($credential_row['credential_otp_secret'])) {
-    $otp_secret = mysqli_real_escape_string($mysqli, $credential_row['credential_otp_secret']);
+    $otp_secret = $credential_row['credential_otp_secret'];
 } else {
     $otp_secret = '';
 }
+
+// Sent without the decrypt password, or the vault won't open with it - saving would blank them, so nothing is saved
+if ($username === false || $password === false || $otp_secret === false) {
+    $return_arr['success'] = "False";
+    $return_arr['message'] = "The username, password or 2FA key could not be encrypted - send api_key_decrypt_password, the one set for this API key. Nothing was saved.";
+    echo json_encode($return_arr);
+    exit();
+}
+$otp_secret = escapeSql($otp_secret);
 
 if (isset($_POST['credential_note'])) {
     $note = escapeSql($_POST['credential_note']);
@@ -118,28 +127,12 @@ if (isset($_POST['credential_favorite'])) {
     $favorite = 0;
 }
 
-if (isset($_POST['credential_contact_id'])) {
-    $contact_id = intval($_POST['credential_contact_id']);
-} elseif (isset($credential_row) && isset($credential_row['credential_contact_id'])) {
-    $contact_id = $credential_row['credential_contact_id'];
-} else {
-    $contact_id = 0;
-}
-
 if (isset($_POST['credential_vendor_id'])) {
     $vendor_id = intval($_POST['credential_vendor_id']);
 } elseif (isset($credential_row) && isset($credential_row['credential_vendor_id'])) {
     $vendor_id = $credential_row['credential_vendor_id'];
 } else {
     $vendor_id = 0;
-}
-
-if (isset($_POST['credential_asset_id'])) {
-    $asset_id = intval($_POST['credential_asset_id']);
-} elseif (isset($credential_row) && isset($credential_row['credential_asset_id'])) {
-    $asset_id = $credential_row['credential_asset_id'];
-} else {
-    $asset_id = 0;
 }
 
 if (isset($_POST['credential_software_id'])) {
@@ -150,11 +143,21 @@ if (isset($_POST['credential_software_id'])) {
     $software_id = 0;
 }
 
-// The contact, asset, vendor and license have to be the credential's client's, as on the
+// The assets and contacts it is for, when sent - an array, or ids separated by commas - are the
+// whole list: create.php and update.php link exactly these (linkSet()). Left out, an
+// update leaves them as they are.
+$credential_ids_sent = function ($key) {
+    if (!array_key_exists($key, $_POST)) {
+        return null;
+    }
+    return array_values(array_filter(array_map('intval', is_array($_POST[$key]) ? $_POST[$key] : explode(',', (string) $_POST[$key]))));
+};
+$asset_ids = $credential_ids_sent('credential_asset_ids');
+$contact_ids = $credential_ids_sent('credential_contact_ids');
+
+// The assets, contacts, vendor and license have to be the credential's client's, as on the
 // form - another client's is dropped. The vendor and license are links (vendor_credentials,
 // software_credentials) that create.php and update.php add.
-$contact_id = assetClientOwnedId('contact', $contact_id, $client_id);
-$asset_id = assetClientOwnedId('asset', $asset_id, $client_id);
 $vendor_id = assetClientOwnedId('vendor', $vendor_id, $client_id);
 $software_id = intval($software_id);
 if ($software_id && !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM software WHERE software_id = $software_id AND software_client_id = " . intval($client_id) . " LIMIT 1"))) {

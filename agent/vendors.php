@@ -81,17 +81,21 @@ if (!in_array($sort, $sortable_columns, true)) {
 $sql = mysqli_query(
     $mysqli,
     "SELECT SQL_CALC_FOUND_ROWS vendors.vendor_id, vendor_name, vendor_description, vendor_account_number, vendor_code, vendor_contact_name,
-        vendor_contact_phone, vendor_contact_phone_country_code, vendor_contact_email, vendor_phone, vendor_phone_country_code, vendor_extension,
+        (SELECT COUNT(*) FROM vendor_contacts c WHERE c.vendor_contact_vendor_id = vendors.vendor_id) AS vendor_contact_count,
+        vendor_phone, vendor_phone_country_code, vendor_extension,
         vendor_email, vendor_website, vendor_status_page, vendor_hours, vendor_sla, vendor_favorite, vendor_archived_at, vendor_client_id, vendor_template_name,
         client_id, client_name
     FROM vendors
     LEFT JOIN clients ON client_id = vendor_client_id
     LEFT JOIN vendor_templates ON vendor_templates.vendor_template_id = vendors.vendor_template_id
+    " . vendorMainContactJoin() . "
     WHERE $archive_query
     $tag_query
     AND (vendor_name LIKE '%$q%' OR vendor_description LIKE '%$q%' OR vendor_account_number LIKE '%$q%' OR vendor_website LIKE '%$q%'
-        OR vendor_status_page LIKE '%$q%' OR vendor_portal LIKE '%$q%' OR vendor_contact_name LIKE '%$q%' OR vendor_email LIKE '%$q%' OR vendor_contact_email LIKE '%$q%' OR vendor_notes LIKE '%$q%'
-        OR vendor_phone LIKE '%$phone_query%' OR vendor_contact_phone LIKE '%$phone_query%'" . ($view === 'clients' ? " OR client_name LIKE '%$q%'" : '') . "
+        OR vendor_status_page LIKE '%$q%' OR vendor_portal LIKE '%$q%' OR vendor_email LIKE '%$q%' OR vendor_notes LIKE '%$q%'
+        OR vendor_phone LIKE '%$phone_query%'" . ($view === 'clients' ? " OR client_name LIKE '%$q%'" : '') . "
+        OR vendors.vendor_id IN (SELECT vendor_contact_vendor_id FROM vendor_contacts WHERE vendor_contact_name LIKE '%$q%' OR vendor_contact_title LIKE '%$q%'
+            OR vendor_contact_email LIKE '%$q%' OR vendor_contact_phone LIKE '%$phone_query%' OR vendor_contact_mobile LIKE '%$phone_query%')
         OR vendors.vendor_id IN (SELECT vendor_id FROM vendor_tags JOIN tags USING (tag_id) WHERE tag_name LIKE '%$q%'))
     $client_query
     " . clientScopeSql('vendor_client_id') . "
@@ -377,7 +381,7 @@ $missing_templates = $view === 'client' && !$archived ? vendorTemplatesMissingFo
                                 <div class="text-nowrap"><span class="font-monospace"><?= $vendor_account ?></span><button type="button" class="itflow-copy clipboardjs" title="Copy account number" data-clipboard-text="<?= $vendor_account ?>"><i class="far fa-copy"></i></button></div>
                             <?php } ?>
                             <?php if ($vendor_pin) { ?><div class="small text-nowrap"><span class="text-body-secondary me-1">PIN</span><?= $vendor_pin ?></div><?php } ?>
-                            <?php if ($row['vendor_contact_name']) { ?><div class="small text-body-secondary text-truncate"><i class="fas fa-user-tie me-1"></i><?= escapeHtml($row['vendor_contact_name']) ?></div><?php } ?>
+                            <?php if ($row['vendor_contact_name']) { ?><div class="small text-body-secondary text-truncate" title="Main contact"><i class="fas fa-user-tie me-1"></i><?= escapeHtml($row['vendor_contact_name']) ?><?php if ($row['vendor_contact_count'] > 1) { ?> <span title="Contacts there">+<?= intval($row['vendor_contact_count']) - 1 ?></span><?php } ?></div><?php } ?>
                             <?php if (!$vendor_account && !$vendor_pin && !$row['vendor_contact_name']) { ?><span class="text-body-secondary">-</span><?php } ?>
                         </td>
                         <td>

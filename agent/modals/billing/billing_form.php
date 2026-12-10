@@ -12,7 +12,9 @@
  * and then by kind - invoice: date, due (edit), invoice_discount; quote:
  * date, expire, quote_discount; recurring: frequency, start_date (new) or
  * next_date (edit), recurring_invoice_discount, auto_send, lead_days and
- * due_mode (after the 3.7.7 update), status (edit).
+ * due_mode (after the 3.7.7 update), status (edit). After the 4.5.8 update the
+ * discount can be a percentage: discount_type money or percent, and
+ * discount_percent (functions/billing_rules.php).
  *
  * Should not be accessed directly.
  */
@@ -29,6 +31,7 @@ $form_value = function ($column, $default = '') use ($form_row, $form_c) {
 $form_currency = $form_edit ? (string) $form_row["{$form_c}_currency_code"] : (string) $session_company_currency;
 $form_category_id = intval($form_value('category_id', '0'));
 $form_discount = floatval($form_value('discount_amount', '0'));
+$form_percent = $form_value('discount_percent');
 
 // Net terms for a new invoice's due date - a contract in force's, else the
 // default (0 is On Receipt), as the invoice is saved with
@@ -168,16 +171,26 @@ $form_scope_placeholder = [
         </div>
     <?php } ?>
 
-    <div class="col-sm-6">
+    <div class="col-sm-6" data-billing-discount>
         <label class="form-label">Discount</label>
         <div class="input-group">
             <span class="input-group-text"><i class="fas fa-fw fa-tags"></i></span>
-            <input type="text" class="form-control text-end" inputmode="decimal" pattern="-?[0-9]*\.?[0-9]{0,2}"
+            <input type="text" class="form-control text-end" inputmode="decimal" pattern="-?[0-9]*\.?[0-9]{0,2}" data-discount-money<?= $form_percent !== '' ? ' hidden' : '' ?>
                 name="<?= ['invoice' => 'invoice_discount', 'quote' => 'quote_discount', 'recurring' => 'recurring_invoice_discount'][$form_type] ?>"
-                placeholder="0.00" value="<?= $form_discount != 0 ? number_format($form_discount, 2, '.', '') : '' ?>">
-            <span class="input-group-text"><?= escapeHtml($form_currency) ?></span>
+                placeholder="0.00" value="<?= $form_discount != 0 && $form_percent === '' ? number_format($form_discount, 2, '.', '') : '' ?>">
+            <?php if (billingRulesReady()) { // In money, or a percentage of the lines (functions/billing_rules.php) ?>
+                <input type="text" class="form-control text-end" inputmode="decimal" pattern="[0-9]*\.?[0-9]{0,2}" name="discount_percent" placeholder="10" data-discount-percent
+                    value="<?= $form_percent !== '' ? escapeHtml(billingPercentText($form_percent)) : '' ?>"<?= $form_percent === '' ? ' hidden' : '' ?>>
+                <input type="radio" class="btn-check" name="discount_type" value="money" id="<?= $form_id ?>DiscountMoney"<?= $form_percent === '' ? ' checked' : '' ?>>
+                <label class="btn btn-outline-secondary" for="<?= $form_id ?>DiscountMoney" title="An amount off"><?= escapeHtml($form_currency) ?></label>
+                <input type="radio" class="btn-check" name="discount_type" value="percent" id="<?= $form_id ?>DiscountPercent"<?= $form_percent !== '' ? ' checked' : '' ?>>
+                <label class="btn btn-outline-secondary" for="<?= $form_id ?>DiscountPercent" title="A percentage of the lines">%</label>
+            <?php } else { ?>
+                <span class="input-group-text"><?= escapeHtml($form_currency) ?></span>
+            <?php } ?>
         </div>
-        <div class="form-text">Taken off the total, after the lines.</div>
+        <div class="form-text" data-discount-help="money"<?= $form_percent !== '' ? ' hidden' : '' ?>>Taken off the total, after the lines.</div>
+        <div class="form-text" data-discount-help="percent"<?= $form_percent === '' ? ' hidden' : '' ?>>Of every line but minimum commits and products never discounted<?= $form_type === 'quote' ? ', off each part billed once, monthly, quarterly or yearly' : '' ?> - worked out again as the lines change<?= $form_type === 'recurring' ? ', and on each invoice it makes' : '' ?>.</div>
     </div>
 
     <?php if ($form_type === 'recurring') { ?>
@@ -276,6 +289,20 @@ $form_scope_placeholder = [
             client.addEventListener('change', follow);
         }
     }
+
+    // The discount in money, or a percentage of the lines
+    root.querySelectorAll('[data-billing-discount] [name="discount_type"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            var percent = radio.value === 'percent';
+            var box = radio.closest('[data-billing-discount]');
+            box.querySelector('[data-discount-money]').hidden = percent;
+            box.querySelector('[data-discount-percent]').hidden = !percent;
+            box.querySelectorAll('[data-discount-help]').forEach(function (help) {
+                help.hidden = help.getAttribute('data-discount-help') !== radio.value;
+            });
+            box.querySelector(percent ? '[data-discount-percent]' : '[data-discount-money]').focus();
+        });
+    });
 
     // A quote: valid for so many days from its date
     root.querySelectorAll('[data-billing-expire-days]').forEach(function (link) {

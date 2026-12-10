@@ -370,8 +370,8 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                                                 </div>
                                             </td>
                                             <td>
-                                                <?php if ($holder['asset_contact_name']) { ?>
-                                                    <?= contactLink($client_id, $holder['asset_contact_id'], $holder['asset_contact_name'], $holder['asset_contact_photo']) ?>
+                                                <?php if ($holder['asset_contacts']) { ?>
+                                                    <?= assetContactsHtml(intval($holder['asset_id']), $client_id, $holder['asset_contacts']) ?>
                                                 <?php } else { ?>
                                                     <span class="text-body-secondary small">Nobody assigned</span>
                                                 <?php } ?>

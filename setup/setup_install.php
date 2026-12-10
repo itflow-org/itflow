@@ -11,14 +11,15 @@ defined('FROM_SETUP') || die("Direct file access is not allowed");
 
 /*
  * The first account - an administrator, with its share of the vault key under
- * its password, exactly as typed. Its id - normally 1, but the table's
- * AUTO_INCREMENT can already have moved on.
+ * its password, exactly as typed. The vault key is a new 256-bit one
+ * (vaultNewKey()). Its id - normally 1, but the table's AUTO_INCREMENT can
+ * already have moved on.
  */
 function setupCreateFirstUser($mysqli, array $user) {
     $name = escapeSql($user['name']);
     $email = escapeSql($user['email']);
     $password = escapeSql(password_hash($user['password'], PASSWORD_DEFAULT));
-    $ciphertext = escapeSql(setupFirstUserSpecificKey($user['password'], randomString()));
+    $ciphertext = escapeSql(setupFirstUserSpecificKey($user['password'], vaultNewKey()));
 
     mysqli_query($mysqli, "INSERT INTO users SET user_name = '$name', user_email = '$email', user_password = '$password', user_specific_encryption_ciphertext = '$ciphertext', user_role_id = 3");
     $user_id = intval(mysqli_insert_id($mysqli));

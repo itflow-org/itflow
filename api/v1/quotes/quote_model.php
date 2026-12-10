@@ -1,7 +1,8 @@
 <?php
 
-// A quote's own fields from POST - date, expire, scope, category_id, discount and
-// note - as columns to set, each only when sent. $quote_model_error says what was wrong.
+// A quote's own fields from POST - date, expire, scope, category_id, discount or
+// discount_percent, and note - as columns to set, each only when sent. $quote_model_error
+// says what was wrong.
 
 $quote_set = [];
 $quote_model_error = '';
@@ -34,6 +35,18 @@ if (array_key_exists('discount', $_POST)) {
         $quote_model_error = 'discount is an amount off the quote, 0 or more.';
     }
     $quote_set['quote_discount_amount'] = round(floatval($discount), 2);
+    if (billingRulesReady()) {
+        $quote_set['quote_discount_percent'] = 'NULL';
+    }
+}
+// Or a percentage of the lines in its place (functions/billing_rules.php) - 0 for none
+if (array_key_exists('discount_percent', $_POST) && billingRulesReady()) {
+    $percent = billingNumberInput(str_replace('%', '', is_scalar($_POST['discount_percent']) ? (string) $_POST['discount_percent'] : ''));
+    if ($percent === null || $percent < 0 || $percent > 100) {
+        $quote_model_error = 'discount_percent is a percentage of the lines, over 0 and up to 100 - or 0 for none.';
+    }
+    $quote_set['quote_discount_percent'] = $percent > 0 ? sprintf('%.3f', $percent) : 'NULL';
+    $quote_set['quote_discount_amount'] = 0;
 }
 if (array_key_exists('note', $_POST)) {
     $quote_set['quote_note'] = "'" . mysqli_real_escape_string($mysqli, (string) $_POST['note']) . "'";

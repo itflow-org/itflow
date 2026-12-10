@@ -11,6 +11,10 @@
  * whether what the host serves is OK, for another name, untrusted, expired
  * or not answering) or from a pasted PEM (certificateParse()). A check that
  * reaches nothing records that it couldn't, and changes nothing else.
+ *
+ * It is linked to the client's domains it covers (certificate_domains,
+ * functions/links.php) - one, or each that a SAN certificate has names
+ * under - and, with none picked, to those its host and names are under.
  */
 
 /** Expiring within this many days is "soon" - 20 for a short-lived certificate that should renew itself by then. */
@@ -30,7 +34,7 @@ const CERTIFICATE_CHECK_STATES = [
 
 /** What each tracked column is called in a certificate's history. */
 const CERTIFICATE_HISTORY_LABELS = [
-    'certificate_name' => 'Name', 'certificate_description' => 'Description', 'certificate_domain' => 'Host', 'domain_name' => 'Domain',
+    'certificate_name' => 'Name', 'certificate_description' => 'Description', 'certificate_domain' => 'Host', 'domain_name' => 'Domains',
     'certificate_issued_by' => 'Issuer', 'certificate_issued_at' => 'Issued', 'certificate_expire' => 'Expiry', 'certificate_names' => 'Names covered',
     'certificate_fingerprint' => 'Fingerprint', 'certificate_notes' => 'Notes',
 ];
@@ -40,14 +44,56 @@ function certificateCan($level) {
     return lookupUserPermission('module_support') >= $level;
 }
 
-/** The columns and joins for a certificate with its client and the domain it is linked to (the client's own). */
+/** The columns and joins for a certificate with its client and the names of the domains it covers ("example.com, example.net"). */
 function certificateSelectSql() {
-    return ['certificates.*, client_name, domains.domain_name AS domain_name, domains.domain_archived_at AS domain_archived_at',
-        'LEFT JOIN clients ON client_id = certificate_client_id
-        LEFT JOIN domains ON domains.domain_id = certificate_domain_id AND domains.domain_client_id = certificate_client_id'];
+    return ['certificates.*, client_name, (SELECT GROUP_CONCAT(d.domain_name ORDER BY d.domain_name SEPARATOR \', \') FROM certificate_domains cd
+            JOIN domains d ON d.domain_id = cd.domain_id AND d.domain_archived_at IS NULL WHERE cd.certificate_id = certificates.certificate_id) AS domain_name',
+        'LEFT JOIN clients ON client_id = certificate_client_id'];
 }
 
-/** One certificate by id, with its client and domain - raw, or null. */
+/**
+ * The domains each certificate covers, for a page of them at once: [certificate_id => [domain rows]] -
+ * domain_id and domain_name, by name. Archived domains are left out, as linked records are everywhere.
+ */
+function certificateDomains(array $certificate_ids) {
+    global $mysqli;
+    $certificate_ids = array_values(array_unique(array_filter(array_map('intval', $certificate_ids))));
+    $domains = array_fill_keys($certificate_ids, []);
+    if (!$certificate_ids) {
+        return $domains;
+    }
+    $sql = mysqli_query($mysqli, "SELECT cd.certificate_id, domains.domain_id, domain_name FROM certificate_domains cd
+        JOIN domains ON domains.domain_id = cd.domain_id AND domain_archived_at IS NULL
+        WHERE cd.certificate_id IN (" . implode(',', $certificate_ids) . ")
+        ORDER BY domain_name ASC");
+    while ($row = mysqli_fetch_assoc($sql)) {
+        $domains[intval($row['certificate_id'])][] = $row;
+    }
+    return $domains;
+}
+
+/**
+ * The domains a certificate covers (certificateDomains() rows), each as its link, with the Link picker
+ * to change them for an agent who may. $style 'list' (the certificates list, under the host - nothing
+ * when it covers none, as a firewall's IP doesn't) or 'detail' (the quick look, one a line).
+ */
+function certificateDomainsHtml($certificate_id, array $domains, $can_edit = false, $style = 'list') {
+    $links = '';
+    foreach ($domains as $domain) {
+        $links .= '<div class="min-w-0">' . domainLink($domain['domain_id'], $domain['domain_name']) . '</div>';
+    }
+    if ($style === 'list') {
+        if ($links === '') {
+            return '';
+        }
+        return '<div class="small mt-1 d-flex flex-wrap align-items-center column-gap-2 row-gap-1 min-w-0">' . $links
+            . ($can_edit ? linkPickerButton('certificate', $certificate_id, 'domain', '', 'text-body-secondary', 'fas fa-globe', 'Change its domains') : '') . '</div>';
+    }
+    return '<div class="d-flex flex-column row-gap-1 min-w-0">' . ($links !== '' ? $links : '<span class="text-body-secondary">None</span>')
+        . ($can_edit ? '<div>' . linkPickerButton('certificate', $certificate_id, 'domain', 'Change', 'small text-body-secondary', 'fas fa-globe me-1', 'Change its domains') . '</div>' : '') . '</div>';
+}
+
+/** One certificate by id, with its client and domain names - raw, or null. */
 function certificateRow($certificate_id) {
     global $mysqli;
     $certificate_id = intval($certificate_id);
@@ -303,45 +349,57 @@ function certificateCheckAndSave($certificate_id, $keep_pem = '', $with_history 
     return $check;
 }
 
-/** The client's domain a host belongs to - the domain itself, or the longest one it is under - or 0. */
-function certificateDomainFor($host, $client_id) {
+/**
+ * The client's domains these hosts and names belong to - for each, the domain itself or the longest
+ * one it is under (a *.example.com wildcard is under example.com) - as ids, each once.
+ */
+function certificateDomainsFor(array $hosts, $client_id) {
     global $mysqli;
-    $host = strtolower((string) $host);
     $client_id = intval($client_id);
-    if ($host === '' || filter_var($host, FILTER_VALIDATE_IP)) {
-        return 0;
+    $ids = [];
+    foreach (array_unique(array_map('strtolower', array_map('strval', $hosts))) as $host) {
+        if ($host === '' || filter_var($host, FILTER_VALIDATE_IP)) {
+            continue;
+        }
+        $host_sql = escapeSql($host);
+        $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT domain_id FROM domains
+            WHERE domain_client_id = $client_id AND domain_archived_at IS NULL
+            AND ('$host_sql' = domain_name OR '$host_sql' LIKE CONCAT('%.', domain_name))
+            ORDER BY LENGTH(domain_name) DESC LIMIT 1"));
+        if ($row) {
+            $ids[] = intval($row[0]);
+        }
     }
-    $host_sql = escapeSql($host);
-    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT domain_id FROM domains
-        WHERE domain_client_id = $client_id AND domain_archived_at IS NULL
-        AND ('$host_sql' = domain_name OR '$host_sql' LIKE CONCAT('%.', domain_name))
-        ORDER BY LENGTH(domain_name) DESC LIMIT 1"));
-    return $row ? intval($row[0]) : 0;
+    return array_values(array_unique($ids));
 }
 
-/** A domain id a certificate may link to - one of its client's - else 0. */
-function certificateDomainId($domain_id, $client_id) {
-    global $mysqli;
-    $domain_id = intval($domain_id);
-    $client_id = intval($client_id);
-    if (!$domain_id) {
+/**
+ * Link a certificate to these of its client's domains - or, with none, to the client's domains its host
+ * and the names it covers are under. Returns how many links changed (linkSet()).
+ */
+function certificateDomainsSet($certificate_id, $domain_ids) {
+    $row = certificateRow($certificate_id);
+    if (!$row) {
         return 0;
     }
-    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT domain_id FROM domains WHERE domain_id = $domain_id AND domain_client_id = $client_id LIMIT 1"));
-    return $row ? intval($row[0]) : 0;
+    $domain_ids = array_values(array_filter(array_map('intval', (array) $domain_ids)));
+    if (!$domain_ids) {
+        $host = certificateHost($row['certificate_domain']);
+        $domain_ids = certificateDomainsFor(array_merge($host ? [$host['host']] : [], certificateNames($row)), $row['certificate_client_id']);
+    }
+    return linkSet('certificate', $row['certificate_id'], 'domain', $domain_ids);
 }
 
 /**
  * The fields a New / Edit form posts, as a SQL SET list. A pasted PEM is the
  * last word on the issuer, dates, names and fingerprint; with none, the
  * issuer and expiry typed by hand are all there is. With no name the
- * host is the name; with no domain picked, the client's domain the host is
- * under. Null with $error set when it cannot be saved. Also returns the
- * host and what the PEM said, if there was one.
+ * host is the name. Null with $error set when it cannot be saved. Also
+ * returns the host and what the PEM said, if there was one. The domains are
+ * linked after it is saved (certificateDomainsSet()).
  */
-function certificateFormSet($post, $client_id, &$error = '') {
+function certificateFormSet($post, &$error = '') {
     $error = '';
-    $client_id = intval($client_id);
     $host_input = trim((string) ($post['domain'] ?? ''));
     $host = $host_input === '' ? null : certificateHost($host_input);
     if ($host_input !== '' && !$host) {
@@ -364,8 +422,6 @@ function certificateFormSet($post, $client_id, &$error = '') {
         $error = 'The expiry date is not a date.';
         return null;
     }
-    $domain_id = certificateDomainId($post['domain_id'] ?? 0, $client_id) ?: ($host ? certificateDomainFor($host['host'], $client_id) : 0);
-
     $text = function ($value, $length) {
         return "'" . escapeSql(mb_substr(trim((string) $value), 0, $length)) . "'";
     };
@@ -375,7 +431,6 @@ function certificateFormSet($post, $client_id, &$error = '') {
         'certificate_domain' => $text($host ? $host['display'] : '', 200),
         'certificate_notes' => "'" . escapeSql(trim((string) ($post['notes'] ?? ''))) . "'",
         'certificate_favorite' => intval($post['favorite'] ?? 0) ? 1 : 0,
-        'certificate_domain_id' => $domain_id,
     ];
     if ($parsed) {
         $fields['certificate_public_key'] = "'" . escapeSql($parsed['pem']) . "'";
@@ -503,6 +558,8 @@ function certificateHistorySnapshot($certificate_id) {
     foreach (array_keys(CERTIFICATE_HISTORY_LABELS) as $column) {
         $snapshot[$column] = (string) ($row[$column] ?? '');
     }
+    // Its domains are written as each is linked or unlinked (linkHistory())
+    unset($snapshot['domain_name']);
     return $snapshot;
 }
 

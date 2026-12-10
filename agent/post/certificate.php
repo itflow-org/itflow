@@ -4,7 +4,7 @@
  * ITFlow - GET/POST request handler for client SSL certificates
  *
  * Every handler checks the support module and the certificate's own client;
- * the domain a certificate links to must be one of that client's. Checks of
+ * the domains a certificate links to must be that client's. Checks of
  * the host go through certificateCheck() in functions/certificate.php, and a
  * check that reaches nothing records only that - the certificate on file,
  * its dates and its issuer stay as they were.
@@ -75,7 +75,7 @@ if (isset($_POST['add_certificate'])) {
         redirect();
     }
 
-    $form = certificateFormSet($_POST, $client_id, $error);
+    $form = certificateFormSet($_POST, $error);
     if ($form === null) {
         flashAlert($error, 'error');
         redirect();
@@ -86,6 +86,9 @@ if (isset($_POST['add_certificate'])) {
 
     // What the host serves - unless a different certificate was pasted, which is kept
     $check = $form['host'] ? certificateCheckAndSave($certificate_id, $form['parsed']['pem'] ?? '', false) : null;
+
+    // The domains picked - or those its host and the names it covers are under
+    certificateDomainsSet($certificate_id, $_POST['domains'] ?? []);
 
     $name = $form['name'];
     $name_html = escapeHtml($name);
@@ -111,7 +114,7 @@ if (isset($_POST['edit_certificate'])) {
     $row = certificateForRequest($_POST['certificate_id'] ?? 0, 2);
     $certificate_id = intval($row['certificate_id']);
 
-    $form = certificateFormSet($_POST, $client_id, $error);
+    $form = certificateFormSet($_POST, $error);
     if ($form === null) {
         flashAlert($error, 'error');
         redirect();
@@ -121,8 +124,6 @@ if (isset($_POST['edit_certificate'])) {
 
     mysqli_query($mysqli, "UPDATE certificates SET {$form['set']} WHERE certificate_id = $certificate_id");
 
-    certificateWriteHistory($certificate_id, $before, certificateHistorySnapshot($certificate_id));
-
     // A new host is a new place to check; otherwise saving stays quick. A
     // certificate newly pasted here is kept over what the host serves.
     $host_changed = $form['host'] && $form['host']['display'] !== (string) $row['certificate_domain'];
@@ -131,7 +132,14 @@ if (isset($_POST['edit_certificate'])) {
         // No host - nothing to check, so no result from one
         mysqli_query($mysqli, "UPDATE certificates SET certificate_check_status = NULL, certificate_checked_at = NULL WHERE certificate_id = $certificate_id");
     } elseif ($host_changed) {
-        certificateCheckAndSave($certificate_id, $pasted_new ? $form['parsed']['pem'] : '');
+        certificateCheckAndSave($certificate_id, $pasted_new ? $form['parsed']['pem'] : '', false);
+    }
+
+    certificateWriteHistory($certificate_id, $before, certificateHistorySnapshot($certificate_id));
+
+    // Its domains - only a form that showed them changes them; none picked is those it is under
+    if (isset($_POST['domains_form'])) {
+        certificateDomainsSet($certificate_id, $_POST['domains'] ?? []);
     }
 
     $name = $form['name'];
@@ -223,7 +231,7 @@ if (isset($_GET['delete_certificate'])) {
     $row = certificateForRequest($_GET['delete_certificate'], 3);
     $certificate_id = intval($row['certificate_id']);
 
-    // Its history and its links to services go with it (ON DELETE CASCADE)
+    // Its history and its links to services and domains go with it (ON DELETE CASCADE)
     mysqli_query($mysqli, "DELETE FROM certificates WHERE certificate_id = $certificate_id");
 
     logAudit("Certificate", "Delete", "$session_name deleted certificate " . escapeSql($row['certificate_name']), $client_id);
@@ -421,7 +429,8 @@ if (isExportRequest('export_certificates')) {
         FROM certificates $certificate_joins
         WHERE $archive_query
         AND (certificate_name LIKE '%$q%' OR certificate_domain LIKE '%$q%' OR certificate_description LIKE '%$q%' OR certificate_issued_by LIKE '%$q%'
-            OR certificate_names LIKE '%$q%' OR certificate_fingerprint LIKE '%$q%' OR client_name LIKE '%$q%')
+            OR certificate_names LIKE '%$q%' OR certificate_fingerprint LIKE '%$q%' OR client_name LIKE '%$q%'
+            OR certificates.certificate_id IN (SELECT certificate_id FROM certificate_domains JOIN domains USING (domain_id) WHERE domain_name LIKE '%$q%'))
         " . clientScopeSql('certificate_client_id') . "
         $client_query
         $expire_query

@@ -112,7 +112,7 @@ if (isset($_POST['add_ticket'])) {
     // Only one of their company's devices - their own, or any of the company's
     // for a primary or technical contact, as the form offers
     if ($asset && !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM assets WHERE asset_id = $asset AND asset_client_id = $session_client_id AND asset_archived_at IS NULL"
-        . (portalSeesAllTickets() ? '' : " AND asset_contact_id = $session_contact_id")))) {
+        . (portalSeesAllTickets() ? '' : ' AND ' . assetsOfContactSql($session_contact_id))))) {
         $asset = 0;
     }
 
@@ -192,7 +192,7 @@ if (isset($_POST['add_ticket_from_form'])) {
     // Only one of their company's devices, as on a ticket - and only when the form asks
     $asset = intval($_POST['asset'] ?? 0);
     if ($asset && (!ticketTemplateMentionsAsset($template, ticketTemplateTasks($template_id)) || !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM assets
-        WHERE asset_id = $asset AND asset_client_id = $session_client_id AND asset_archived_at IS NULL" . ($sees_all ? '' : " AND asset_contact_id = $session_contact_id"))))) {
+        WHERE asset_id = $asset AND asset_client_id = $session_client_id AND asset_archived_at IS NULL" . ($sees_all ? '' : ' AND ' . assetsOfContactSql($session_contact_id)))))) {
         $asset = 0;
     }
     $notes = mb_substr(trim((string) ($_POST['notes'] ?? '')), 0, 5000);

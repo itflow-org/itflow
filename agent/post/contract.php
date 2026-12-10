@@ -410,8 +410,12 @@ if (isset($_POST['draw_contract_hours'])) {
     }
     logAudit("Contract", "Edit", "$session_name drew " . escapeSql(contractHoursWords($result['hours'])) . " of prepaid hours for $count ticket" . ($count === 1 ? '' : 's') . ": " . escapeSql(implode(', ', array_keys($result['drawn']))), $client_id);
     $over = array_sum($result['overage']);
-    flashAlert("<strong>" . escapeHtml(contractHoursWords($result['hours'])) . "</strong> drawn from prepaid hours for $count ticket" . ($count === 1 ? '' : 's')
-        . " - " . escapeHtml(contractHoursText($result['left'])) . " left" . ($over > 0 ? ". <strong>" . escapeHtml(contractHoursText($over)) . "</strong> went over and is left to bill" : ''), $over > 0 ? 'warning' : 'success');
+    // Tickets with no time to bill are covered with nothing drawn
+    $no_time = count(array_filter($result['drawn'], function ($hours) { return $hours <= 0; }));
+    $timed = $count - $no_time;
+    $no_time_text = "$no_time ticket" . ($no_time === 1 ? '' : 's') . " with no time to bill covered";
+    flashAlert(($timed ? "<strong>" . escapeHtml(contractHoursWords($result['hours'])) . "</strong> drawn from prepaid hours for $timed ticket" . ($timed === 1 ? '' : 's') . ($no_time ? ", and $no_time_text" : '') : ucfirst($no_time_text) . " by prepaid hours")
+        . " - " . ($result['unlimited'] ? 'unlimited hours this month' : escapeHtml(contractHoursText($result['left'])) . " left") . ($over > 0 ? ". <strong>" . escapeHtml(contractHoursText($over)) . "</strong> went over and is left to bill" : ''), $over > 0 ? 'warning' : 'success');
 
     redirect();
 
@@ -436,8 +440,14 @@ if (isset($_GET['put_back_contract_hours'])) {
         redirect();
     }
     $reference = $ticket['ticket_prefix'] . $ticket['ticket_number'];
-    logAudit("Contract", "Edit", "$session_name put " . escapeSql(contractHoursWords($hours)) . " back on the prepaid hours from ticket " . escapeSql($reference), $client_id, 0);
-    flashAlert("<strong>" . escapeHtml(contractHoursWords($hours)) . "</strong> put back from <strong>" . escapeHtml($reference) . "</strong> - it is in Unbilled Time to bill as usual");
+    if ($hours > 0) {
+        logAudit("Contract", "Edit", "$session_name put " . escapeSql(contractHoursWords($hours)) . " back on the prepaid hours from ticket " . escapeSql($reference), $client_id, 0);
+        flashAlert("<strong>" . escapeHtml(contractHoursWords($hours)) . "</strong> put back from <strong>" . escapeHtml($reference) . "</strong> - it is in Unbilled Time to bill as usual");
+    } else {
+        // Covered with no time to bill - nothing was drawn, so nothing goes back
+        logAudit("Contract", "Edit", "$session_name took ticket " . escapeSql($reference) . " off the prepaid hours - it had no time to bill", $client_id, 0);
+        flashAlert("<strong>" . escapeHtml($reference) . "</strong> is no longer covered by the prepaid hours - it is in Unbilled Time to bill as usual");
+    }
 
     redirect();
 

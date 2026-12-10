@@ -85,7 +85,7 @@ $signature_pad = [
 // Prepaid hours - shown once there are some, or some each month
 $blocks = contractHoursReady() ? contractBlocks($contract_id) : [];
 $hours = contractHoursSummary($blocks);
-$show_hours = contractHoursReady() && ($blocks || floatval($contract['contract_monthly_hours']) > 0);
+$show_hours = contractHoursReady() && ($blocks || floatval($contract['contract_monthly_hours']) > 0 || contractHoursUnlimited($contract));
 $hours_uses = $show_hours ? contractHoursUses($contract_id, 8) : [];
 $terms = [
     'Type' => contractTypeLabel($contract['contract_type']),
@@ -174,23 +174,35 @@ $terms = [
         </section>
 
         <?php if ($show_hours) {
-            $monthly = floatval($contract['contract_monthly_hours']); ?>
+            $monthly = floatval($contract['contract_monthly_hours']);
+            $unlimited = contractHoursUnlimited($contract); ?>
             <section class="itflow-portal-panel mb-4" data-portal-contract-hours>
                 <div class="itflow-portal-panel-head">
-                    <h2><i class="fas fa-hourglass-half"></i>Prepaid hours</h2>
+                    <h2><i class="fas fa-hourglass-half"></i><?= $unlimited ? 'Support hours' : 'Prepaid hours' ?></h2>
                 </div>
                 <div class="itflow-portal-panel-body">
+                    <?php if ($unlimited) { ?>
+                        <div class="d-flex align-items-baseline justify-content-between gap-2">
+                            <span class="fs-4 fw-semibold">Unlimited</span>
+                            <span class="small text-body-secondary"><?= escapeHtml(contractHoursText($hours['used'])) ?> used this month</span>
+                        </div>
+                    <?php } else { ?>
                     <div class="d-flex align-items-baseline justify-content-between gap-2">
                         <span class="fs-4 fw-semibold"><?= escapeHtml(contractHoursText($hours['left'])) ?> <span class="fs-6 fw-normal text-body-secondary">left</span></span>
                         <?php if ($hours['bought'] > 0) { ?><span class="small text-body-secondary"><?= escapeHtml(contractHoursText($hours['used'])) ?> of <?= escapeHtml(contractHoursText($hours['bought'])) ?> used</span><?php } ?>
                     </div>
-                    <?php if ($hours['bought'] > 0) { ?>
+                    <?php } ?>
+                    <?php if ($hours['bought'] > 0 && !$unlimited) { ?>
                         <progress class="itflow-hours-bar my-2" value="<?= escapeHtml((string) $hours['used']) ?>" max="<?= escapeHtml((string) $hours['bought']) ?>"><?= escapeHtml(contractHoursText($hours['used'])) ?> used</progress>
                     <?php } ?>
                     <ul class="list-unstyled small text-body-secondary mb-0">
-                        <?php if ($monthly > 0) { ?><li><?= escapeHtml(contractHoursWords($monthly)) ?> included each month</li><?php } ?>
-                        <?php if ($hours['next_expiry'] !== '') { ?><li><?= escapeHtml(contractHoursText($hours['next_expiry_hours'])) ?> to use by <?= escapeHtml(date('M j, Y', strtotime($hours['next_expiry']))) ?></li><?php } ?>
-                        <li>Time on your tickets comes out of them; time beyond them is invoiced.</li>
+                        <?php if ($unlimited) { ?>
+                            <li>Unlimited support hours - time on your tickets is covered, after-hours work too.</li>
+                        <?php } else { ?>
+                            <?php if ($monthly > 0) { ?><li><?= escapeHtml(contractHoursWords($monthly)) ?> included each month</li><?php } ?>
+                            <?php if ($hours['next_expiry'] !== '') { ?><li><?= escapeHtml(contractHoursText($hours['next_expiry_hours'])) ?> to use by <?= escapeHtml(date('M j, Y', strtotime($hours['next_expiry']))) ?></li><?php } ?>
+                            <li>Time on your tickets comes out of them; time beyond them is invoiced.</li>
+                        <?php } ?>
                     </ul>
                     <?php if ($hours_uses) { ?>
                         <div class="small fw-semibold mt-3 mb-1">Used on</div>
@@ -205,7 +217,7 @@ $terms = [
                                             <span class="text-body-secondary">Ticket <?= escapeHtml($use['ticket_prefix'] . $use['ticket_number']) ?></span>
                                         <?php } ?>
                                     </span>
-                                    <span class="text-nowrap fw-semibold"><?= escapeHtml(contractHoursText($use['hours'])) ?></span>
+                                    <span class="text-nowrap fw-semibold"><?= $use['hours'] > 0 ? escapeHtml(contractHoursText($use['hours'])) : '<span class="text-body-secondary fw-normal">No time</span>' ?></span>
                                 </li>
                             <?php } ?>
                         </ul>

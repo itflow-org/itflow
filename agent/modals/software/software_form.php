@@ -40,8 +40,7 @@ if ($client_id) {
     while ($row = mysqli_fetch_assoc($sql)) {
         $vendor_options[] = $row;
     }
-    $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, contact_name FROM assets
-        LEFT JOIN contacts ON contact_id = asset_contact_id
+    $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, " . assetContactNamesSql() . " AS contact_name FROM assets
         WHERE asset_client_id = $client_id AND asset_archived_at IS NULL
         ORDER BY asset_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {

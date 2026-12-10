@@ -66,6 +66,11 @@ function roleModuleInfo() {
             'levels' => [1 => 'See them', 2 => 'Add items, make and send purchase orders, add tracking and receive', 3 => 'Approve and cancel purchase orders, and undo a receipt'],
             'full' => 'approve or cancel purchase orders, or undo a receipt',
         ],
+        'module_timesheets' => [
+            'label' => 'Timesheets', 'icon' => 'fa-business-time', 'about' => 'Everyone\'s timesheets and the payroll report - with timesheets on. Everyone keeps their own, whatever their level',
+            'levels' => [1 => 'See everyone\'s timesheets and the payroll report', 2 => 'Correct other people\'s hours', 3 => 'Approve, send back and reopen timesheets'],
+            'full' => 'approve, send back or reopen timesheets',
+        ],
     ];
 }
 

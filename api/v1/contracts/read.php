@@ -23,7 +23,7 @@ if (isset($_GET['contract_id'])) {
         if (contractHoursReady()) {
             $blocks = contractBlocks($id);
             $row['hours'] = array_merge(contractHoursSummary($blocks), ['blocks' => array_map(function ($block) {
-                return ['contract_block_id' => intval($block['contract_block_id']), 'hours' => floatval($block['contract_block_hours']), 'left' => floatval($block['left']),
+                return ['contract_block_id' => intval($block['contract_block_id']), 'hours' => floatval($block['contract_block_hours']), 'left' => floatval($block['left']), 'unlimited' => $block['unlimited'],
                     'bought' => $block['contract_block_bought'], 'expires' => $block['contract_block_expires'], 'expired' => (bool) $block['expired'],
                     'note' => $block['contract_block_note'], 'invoice_id' => intval($block['contract_block_invoice_id'])];
             }, array_values($blocks))]);

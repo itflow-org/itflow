@@ -414,10 +414,16 @@ function contractFromInput(array $in, $kind = 'contract') {
         'support_hours' => $text('support_hours', 100),
         'details' => isset($in['details']) ? documentHtmlPurify((string) $in['details']) : null,
         'sla' => [],
-        // Prepaid hours (functions/contract_hours.php) - included each month, and how few left is low
+        // Prepaid hours (functions/contract_hours.php) - included each month or unlimited, and how few left is low
         'monthly_hours' => $hours('monthly_hours'),
+        'unlimited_hours' => !empty($in['unlimited_hours']) ? 1 : 0,
         'hours_alert' => $hours('hours_alert'),
     ];
+    // Unlimited takes the place of hours each month, and is never low
+    if ($f['unlimited_hours']) {
+        $f['monthly_hours'] = 0.0;
+        $f['hours_alert'] = 0.0;
+    }
     foreach (CONTRACT_SLA_PRIORITIES as $priority => $part) {
         $f['sla'][$part] = intval($in["sla_$part"] ?? 0);
     }
@@ -512,6 +518,9 @@ function contractTermsSetSql(array $f, $prefix) {
     if (function_exists('contractHoursReady') && contractHoursReady()) {
         $sql[] = "{$prefix}_monthly_hours = " . sprintf('%.2f', $f['monthly_hours'] ?? 0);
         $sql[] = "{$prefix}_hours_alert = " . sprintf('%.2f', $f['hours_alert'] ?? 0);
+    }
+    if (function_exists('contractUnlimitedReady') && contractUnlimitedReady()) {
+        $sql[] = "{$prefix}_unlimited_hours = " . intval($f['unlimited_hours'] ?? 0);
     }
     if ($f['details'] !== null) {
         // Purified HTML - escapeSql() would strip its tags
@@ -624,6 +633,7 @@ function contractFromTemplateAdd($client_id, $template_id, $start = null, $owner
         'net_terms' => (string) ($template['contract_template_net_terms'] ?? ''), 'support_hours' => (string) $template['contract_template_support_hours'],
         'details' => (string) $template['contract_template_details'],
         'monthly_hours' => (string) ($template['contract_template_monthly_hours'] ?? ''), 'hours_alert' => (string) ($template['contract_template_hours_alert'] ?? ''),
+        'unlimited_hours' => intval($template['contract_template_unlimited_hours'] ?? 0),
         'client_id' => $client_id, 'contact_id' => intval($contact[0] ?? 0), 'owner_id' => intval($owner_id), 'template_id' => intval($template['contract_template_id']),
         'status' => $status, 'start_date' => $start, 'end_date' => $end, 'notes' => $notes,
     ];
@@ -696,7 +706,7 @@ function contractUpdate(array $row, array $f) {
         'support hours' => (string) $row['contract_support_hours'],
     ];
     if ($hours) {
-        $was += ['hours each month' => contractHoursText($row['contract_monthly_hours']), 'hours to be told at' => contractHoursText($row['contract_hours_alert'])];
+        $was += ['hours each month' => contractHoursUnlimited($row) ? 'unlimited' : contractHoursText($row['contract_monthly_hours']), 'hours to be told at' => contractHoursText($row['contract_hours_alert'])];
     }
     $now = [
         'name' => $f['name'], 'type' => contractTypeLabel($f['type']), 'start' => $f['start_date'], 'end' => $f['end_date'],
@@ -707,7 +717,7 @@ function contractUpdate(array $row, array $f) {
         'support hours' => $f['support_hours'],
     ];
     if ($hours) {
-        $now += ['hours each month' => contractHoursText($f['monthly_hours']), 'hours to be told at' => contractHoursText($f['hours_alert'])];
+        $now += ['hours each month' => $f['unlimited_hours'] ? 'unlimited' : contractHoursText($f['monthly_hours']), 'hours to be told at' => contractHoursText($f['hours_alert'])];
     }
     foreach ($was as $label => $value) {
         if ($value !== $now[$label]) {

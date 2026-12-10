@@ -300,9 +300,12 @@ function mailQueueConnect(array $mailer): void {
     } catch (MailQueueUnreachable $e) {
         throw $e;
     } catch (\Throwable $e) {
+        // PHPMailer puts the mail server's reply in its own message when connecting or signing in fails - added only when it hasn't
         $smtp = $mailer['mail']->getSMTPInstance()->getError();
-        $detail = trim(preg_replace('/\s+/', ' ', trim(($smtp['smtp_code'] ?? '') . ' ' . ($smtp['detail'] ?? ''))));
-        throw new MailQueueUnreachable($e->getMessage() . ($detail !== '' && strpos($e->getMessage(), $detail) === false ? " The mail server said: $detail" : ''));
+        $message = trim(preg_replace('/\s+/', ' ', $e->getMessage()));
+        $said = trim(preg_replace('/\s+/', ' ', (string) ($smtp['detail'] ?? '')));
+        $detail = trim(($smtp['smtp_code'] ?? '') . ' ' . $said);
+        throw new MailQueueUnreachable($message . ($detail !== '' && strpos($message, $said !== '' ? $said : $detail) === false ? " The mail server said: $detail" : ''));
     }
 }
 

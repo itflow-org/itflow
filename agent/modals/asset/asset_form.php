@@ -38,8 +38,8 @@ if ($client_id) {
     while ($row = mysqli_fetch_assoc($sql)) {
         $location_options[] = $row;
     }
-    $sql = mysqli_query($mysqli, "SELECT contact_archived_at, contact_id, contact_name, contact_client_id, contact_photo, contact_title FROM contacts
-        WHERE contact_client_id = $client_id AND (contact_archived_at IS NULL OR contact_id = $asset_contact_id)
+    $sql = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id, contact_photo, contact_title FROM contacts
+        WHERE contact_client_id = $client_id AND contact_archived_at IS NULL
         ORDER BY contact_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $contact_options[] = $row;
@@ -352,13 +352,13 @@ $asset_form_icons = [
             </div>
             <div class="col-12" data-asset-field="contact">
                 <label class="form-label">Assigned to</label>
+                <input type="hidden" name="contacts_form" value="1">
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-user fa-fw"></i></span>
-                    <select class="form-select select2" name="contact">
-                        <option value="">- Nobody -</option>
+                    <select class="form-select select2" name="contacts[]" data-placeholder="Who uses it - everyone, at a shared one" multiple>
                         <?php foreach ($contact_options as $contact_option) {
                             $contact_option_id = intval($contact_option['contact_id']); ?>
-                            <option value="<?= $contact_option_id ?>" <?php if ($asset_contact_id === $contact_option_id) { echo "selected"; } ?><?= selectOptionContact($contact_option['contact_client_id'] ?? 0, $contact_option['contact_name'], $contact_option['contact_photo'] ?? '', $contact_option['contact_title'] ?? '', $contact_option['contact_id'] ?? 0) ?>><?= escapeHtml($contact_option['contact_name']) ?><?= $contact_option['contact_archived_at'] ? ' (archived)' : '' ?></option>
+                            <option value="<?= $contact_option_id ?>" <?php if (in_array($contact_option_id, $asset_contact_ids, true)) { echo "selected"; } ?><?= selectOptionContact($contact_option['contact_client_id'] ?? 0, $contact_option['contact_name'], $contact_option['contact_photo'] ?? '', $contact_option['contact_title'] ?? '', $contact_option['contact_id'] ?? 0) ?>><?= escapeHtml($contact_option['contact_name']) ?></option>
                         <?php } ?>
                     </select>
                     <?= $client_id ? quickAddButton('contact', $client_id) : '' ?>
@@ -419,7 +419,7 @@ $asset_form_icons = [
             </div>
             <div class="form-text text-warning-emphasis" data-asset-duplicate-note="mac"></div>
         </div>
-        <div class="col-md-6" data-asset-field="nat">
+        <div class="col-md-6" data-asset-field="network">
             <label class="form-label">NAT address</label>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-exchange-alt"></i></span>

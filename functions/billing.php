@@ -122,6 +122,10 @@ function billingItems($type, $id) {
     if ($type === 'quote' && quoteImagesReady()) {
         $seat_columns .= ', item_image';
     }
+    // A minimum commit line's minimum (functions/billing_rules.php)
+    if (billingRulesReady()) {
+        $seat_columns .= ', item_minimum';
+    }
     $sql = mysqli_query($mysqli, "SELECT item_id, item_name, item_description, item_quantity, item_price, item_subtotal, item_tax, item_total,
             item_order, item_tax_id, item_product_id, item_created_at, tax_name, tax_percent $seat_columns
         FROM {$t['items']}
@@ -224,21 +228,33 @@ function billingDiscountShares(array $items, $discount) {
  * Work out each line's tax again - on what the line comes to, less its share
  * of the discount when discounts come off before tax (Admin > Settings > Billing > Taxes). A quote's
  * discount is on its one-time lines, or the first recurring group when it has
- * none. A line whose rate no longer exists keeps the tax it has.
+ * none. A percentage discount ($percent) is shared over the lines it is of -
+ * on a quote, each group's over its own (functions/billing_rules.php). A line
+ * whose rate no longer exists keeps the tax it has.
  */
-function billingRecalcTaxes($type, $doc_id, $discount) {
+function billingRecalcTaxes($type, $doc_id, $discount, $percent = null) {
     global $mysqli;
     $t = billingType($type);
     $doc_id = intval($doc_id);
-    $frequency_column = $type === 'quote' ? ', item_frequency' : '';
+    $frequency_column = ($type === 'quote' ? ', item_frequency' : '') . (billingRulesReady() ? ', item_minimum' : '');
     $items = [];
-    $sql = mysqli_query($mysqli, "SELECT item_id, item_quantity, item_price, item_subtotal, item_tax, item_total, item_tax_id $frequency_column
+    $sql = mysqli_query($mysqli, "SELECT item_id, item_name, item_product_id, item_quantity, item_price, item_subtotal, item_tax, item_total, item_tax_id $frequency_column
         FROM {$t['items']} WHERE {$t['item_fk']} = $doc_id");
     while ($row = mysqli_fetch_assoc($sql)) {
         $items[] = $row;
     }
     $shares = [];
-    if (taxSettings()['discount_before'] && floatval($discount) != 0) {
+    if (taxSettings()['discount_before'] && $percent !== null) {
+        $pools = [];
+        foreach ($items as $item) {
+            if (billingLineDiscountable($item)) {
+                $pools[$type === 'quote' ? quoteFrequency($item['item_frequency'] ?? '') : ''][] = $item;
+            }
+        }
+        foreach ($pools as $pool) {
+            $shares += billingDiscountShares($pool, billingPercentDiscount($pool, $percent));
+        }
+    } elseif (taxSettings()['discount_before'] && floatval($discount) != 0) {
         $pool = $items;
         if ($type === 'quote') {
             $order = ['', 'month', 'quarter', 'year'];
@@ -384,10 +400,28 @@ function billingItemSave($type, $doc_id, array $in, $item_id = 0, &$error = '') 
         }
     }
 
+    // A minimum commit line - its quantity 1, its price worked out by billingRecalc() (functions/billing_rules.php)
+    if (array_key_exists('minimum_set', $in) && billingRulesReady()) {
+        $minimum = null;
+        if (!empty($in['minimum_on'])) {
+            $minimum = billingNumberInput($in['minimum'] ?? '');
+            if ($minimum === null || $minimum <= 0 || $minimum >= 1e9) {
+                $error = 'A minimum commit is an amount over 0.00.';
+                return null;
+            }
+            if ($type === 'recurring' && isset(recurringSeatSources()[(string) ($in['seat_source'] ?? '')])) {
+                $error = 'A line whose quantity is counted from the client can\'t also be a minimum commit.';
+                return null;
+            }
+            $quantity = 1.0;
+        }
+        $seat_set .= ', item_minimum = ' . ($minimum === null ? 'NULL' : sprintf('%.2f', $minimum));
+    }
+
     // A quote line is billed once, or each month, quarter or year
     if ($type === 'quote' && array_key_exists('frequency', $in)) {
         $frequency = quoteFrequency($in['frequency']);
-        $seat_set = ", item_frequency = " . ($frequency === '' ? 'NULL' : "'$frequency'");
+        $seat_set .= ", item_frequency = " . ($frequency === '' ? 'NULL' : "'$frequency'");
     }
 
     if ($quantity === null || $price === null) {
@@ -523,6 +557,10 @@ function billingItemSetField($type, $doc_id, $item_id, $field, $value, &$error =
             $error = 'Its quantity is counted for each invoice - Edit, in its menu, has what it counts.';
             return null;
         }
+        if ($item['item_minimum'] ?? null) {
+            $error = 'It tops the rest up to its minimum, so its price is worked out - Edit, in its menu, has the minimum.';
+            return null;
+        }
         $number = $value === '' ? null : billingNumberInput($value);
         if ($number === null) {
             $error = 'The quantity and price have to be numbers.';
@@ -606,16 +644,20 @@ function billingRecalc($type, $doc_id) {
     $doc_id = intval($doc_id);
     $c = $t['col'];
     $status_column = $type === 'recurring' ? "''" : "{$c}_status";
-    $doc = mysqli_fetch_row(mysqli_query($mysqli, "SELECT {$c}_discount_amount, $status_column FROM {$t['table']} WHERE {$c}_id = $doc_id"));
+    $percent_column = billingRulesReady() ? "{$c}_discount_percent" : 'NULL';
+    $doc = mysqli_fetch_row(mysqli_query($mysqli, "SELECT {$c}_discount_amount, $status_column, $percent_column FROM {$t['table']} WHERE {$c}_id = $doc_id"));
     $discount = floatval($doc[0] ?? 0);
-    // Each line's tax again, while its lines may change - on its share of the
-    // discount taken off first, when discounts come off before tax
+    $percent = isset($doc[2]) ? floatval($doc[2]) : null;
+    // While its lines may change: minimum commit lines and a percentage discount
+    // worked out (functions/billing_rules.php), then each line's tax again - on
+    // its share of the discount taken off first, when discounts come off before tax
     if ($doc && billingLinesOpen($type, $doc[1])) {
-        billingRecalcTaxes($type, $doc_id, $discount);
+        $discount = billingRulesApply($type, $doc_id, $discount, $percent);
+        billingRecalcTaxes($type, $doc_id, $discount, $percent);
     }
     if ($type === 'quote') {
         // What is billed once, and what the recurring lines come to a month
-        $groups = quoteLineGroups(billingItems('quote', $doc_id), $discount);
+        $groups = quoteLineGroups(billingItems('quote', $doc_id), $discount, $percent);
         $amount = isset($groups['']) ? $groups['']['total'] : 0.0;
         mysqli_query($mysqli, "UPDATE quotes SET quote_amount = $amount, quote_monthly_amount = " . quoteMonthly($groups) . " WHERE quote_id = $doc_id");
         return $amount;
@@ -686,6 +728,8 @@ function billingTotals($type, $row, array $items) {
     $totals = [
         'subtotal' => round($subtotal, 2),
         'discount' => floatval($row["{$c}_discount_amount"] ?? 0),
+        // A percentage discount's percent (functions/billing_rules.php) - null for one in money
+        'discount_percent' => isset($row["{$c}_discount_percent"]) ? floatval($row["{$c}_discount_percent"]) : null,
         'credit' => floatval($row["{$c}_credit_amount"] ?? 0),
         'tax' => round($tax, 2),
         'taxes' => $tax_parts['parts'],
@@ -694,7 +738,7 @@ function billingTotals($type, $row, array $items) {
     ];
     if ($type === 'quote') {
         // One-time and recurring apart - total is what is billed once
-        $totals['groups'] = quoteLineGroups($items, $totals['discount']);
+        $totals['groups'] = quoteLineGroups($items, $totals['discount'], $totals['discount_percent']);
         $totals['recurring'] = quoteHasRecurring($totals['groups']);
         $totals['monthly'] = floatval($row['quote_monthly_amount'] ?? 0);
     }
@@ -1560,9 +1604,11 @@ function quoteFrequency($value) {
  * month, quarter and year - each with its lines, subtotal, taxes, discount
  * and total. The discount comes off the one-time part; on a quote with
  * nothing one-time, off its first recurring part (and onto that recurring
- * invoice). Always has at least the one-time group.
+ * invoice). A percentage discount ($percent) comes off each part, the
+ * percentage of what it comes to (functions/billing_rules.php). Always has at
+ * least the one-time group.
  */
-function quoteLineGroups(array $items, $discount = 0) {
+function quoteLineGroups(array $items, $discount = 0, $percent = null) {
     $labels = ['' => 'One-time', 'month' => 'Each month', 'quarter' => 'Each quarter', 'year' => 'Each year'];
     $blank = function ($frequency) use ($labels) {
         return ['frequency' => $frequency, 'label' => $labels[$frequency], 'items' => [], 'subtotal' => 0.0, 'tax' => 0.0, 'taxes' => [], 'discount' => 0.0, 'total' => 0.0];
@@ -1588,8 +1634,14 @@ function quoteLineGroups(array $items, $discount = 0) {
     if (!$ordered) {
         $ordered[''] = $blank('');
     }
-    $on = isset($ordered['']) ? '' : array_key_first($ordered);
-    $ordered[$on]['discount'] = floatval($discount);
+    if ($percent !== null) {
+        foreach ($ordered as $frequency => $group) {
+            $ordered[$frequency]['discount'] = billingPercentDiscount($group['items'], $percent);
+        }
+    } else {
+        $on = isset($ordered['']) ? '' : array_key_first($ordered);
+        $ordered[$on]['discount'] = floatval($discount);
+    }
     foreach ($ordered as $frequency => $group) {
         $ordered[$frequency]['subtotal'] = round($group['subtotal'], 2);
         $ordered[$frequency]['tax'] = round($group['tax'], 2);
@@ -1634,16 +1686,17 @@ function quoteAmountText(array $groups, $currency) {
 
 /** A quote's groups, from the database - for the pages that only have its row. */
 function quoteGroups(array $quote) {
-    return quoteLineGroups(billingItems('quote', intval($quote['quote_id'])), $quote['quote_discount_amount'] ?? 0);
+    return quoteLineGroups(billingItems('quote', intval($quote['quote_id'])), $quote['quote_discount_amount'] ?? 0, isset($quote['quote_discount_percent']) ? floatval($quote['quote_discount_percent']) : null);
 }
 
 /**
  * Put lines on a document after the ones already there - their stored
- * amounts as they are, linked to the same products. $suffix goes on the end
- * of each description. On an invoice, tracked products come off the shelf;
+ * amounts as they are, linked to the same products, a minimum commit line
+ * still one unless $fixed (at what it came to). $suffix goes on the end of
+ * each description. On an invoice, tracked products come off the shelf;
  * check productStockShortfall() first.
  */
-function billingCopyLines(array $items, $to_type, $to_id, $suffix = '') {
+function billingCopyLines(array $items, $to_type, $to_id, $suffix = '', $fixed = false) {
     global $mysqli;
     $t = billingType($to_type);
     $to_id = intval($to_id);
@@ -1661,7 +1714,8 @@ function billingCopyLines(array $items, $to_type, $to_id, $suffix = '') {
         $pricing = $to_type === 'quote' ? quotePricingCopySql($item) . quoteImageCopySql($item) : '';
         mysqli_query($mysqli, "INSERT INTO {$t['items']} SET item_name = '$name', item_description = '$description', item_quantity = " . floatval($item['item_quantity']) . ",
             item_price = " . floatval($item['item_price']) . ", item_subtotal = " . floatval($item['item_subtotal']) . ", item_tax = " . floatval($item['item_tax']) . ",
-            item_total = " . floatval($item['item_total']) . ", item_order = $order, item_tax_id = " . intval($item['item_tax_id']) . ", item_product_id = $product_id$pricing, {$t['item_fk']} = $to_id");
+            item_total = " . floatval($item['item_total']) . ", item_order = $order, item_tax_id = " . intval($item['item_tax_id']) . ", item_product_id = $product_id$pricing"
+            . billingMinimumCopySql($item, !$fixed) . ", {$t['item_fk']} = $to_id");
         $new_item_id = intval(mysqli_insert_id($mysqli));
         // On an invoice, a tracked product comes off the shelf - check first with productStockShortfall()
         if ($to_type === 'invoice' && $product_id && floatval($item['item_quantity']) > 0 && intval(getFieldById('products', $product_id, 'product_track_stock')) === 1) {
@@ -1704,14 +1758,14 @@ function quoteConvert($quote_id, array $opts, &$error = '') {
         return null;
     }
     $by = (string) ($opts['by'] ?? 'ITFlow');
-    $groups = quoteLineGroups(billingItems('quote', $quote_id), $quote['quote_discount_amount']);
+    $groups = quoteGroups($quote);
     $valid_date = function ($date) {
         $date = (string) $date;
         return ($parsed = DateTime::createFromFormat('!Y-m-d', $date)) && $parsed->format('Y-m-d') === $date ? $date : '';
     };
     $date = $valid_date($opts['date'] ?? '') ?: date('Y-m-d');
     $first_period = !empty($opts['first_period']);
-    if (!$groups['']['items'] && !quoteHasRecurring($groups) && floatval($groups['']['discount'] ?? 0) == 0) {
+    if (empty($groups['']['items']) && !quoteHasRecurring($groups) && floatval($groups['']['discount'] ?? 0) == 0) {
         $error = "$number has nothing on it to invoice.";
         return null;
     }
@@ -1763,6 +1817,8 @@ function quoteConvert($quote_id, array $opts, &$error = '') {
         }
         $currency = escapeSql($quote['quote_currency_code']);
         $category_id = intval($quote['quote_category_id']);
+        // A percentage discount goes to what is made from it, worked out on each (functions/billing_rules.php)
+        $percent = isset($quote['quote_discount_percent']) ? floatval($quote['quote_discount_percent']) : null;
         $scope = escapeSql($quote['quote_scope']);
         $note = escapeSql($quote['quote_note']);
         $numbers = [];
@@ -1777,14 +1833,16 @@ function quoteConvert($quote_id, array $opts, &$error = '') {
             $prefix = escapeSql($config_invoice_prefix);
             $url_key = randomString(32);
             mysqli_query($mysqli, "INSERT INTO invoices SET invoice_prefix = '$prefix', invoice_number = $invoice_number, invoice_scope = '$scope', invoice_date = '$date',
-                invoice_due = DATE_ADD('$date', INTERVAL $terms DAY), invoice_discount_amount = $invoice_discount, invoice_amount = 0, invoice_currency_code = '$currency',
+                invoice_due = DATE_ADD('$date', INTERVAL $terms DAY), " . billingDiscountSetSql('invoice', $invoice_discount, $percent) . ", invoice_amount = 0, invoice_currency_code = '$currency',
                 invoice_note = '$note', invoice_category_id = $category_id, invoice_status = 'Draft', invoice_url_key = '$url_key', invoice_quote_id = $quote_id, invoice_client_id = $client_id");
             $invoice_id = intval(mysqli_insert_id($mysqli));
-            billingCopyLines($one_time, 'invoice', $invoice_id);
+            // With the first period on it too, a minimum commit line is what it came to on the quote - its own
+            // part's lines alone topped it up, and the invoice has every part's
+            billingCopyLines($one_time, 'invoice', $invoice_id, '', $first_period);
             if ($first_period) {
                 foreach ($groups as $frequency => $group) {
                     if ($frequency !== '') {
-                        billingCopyLines($group['items'], 'invoice', $invoice_id, 'First ' . recurringInvoicePeriodWord($frequency));
+                        billingCopyLines($group['items'], 'invoice', $invoice_id, 'First ' . recurringInvoicePeriodWord($frequency), true);
                     }
                 }
             }
@@ -1805,7 +1863,8 @@ function quoteConvert($quote_id, array $opts, &$error = '') {
             if ($plan['to']) {
                 $recurring_id = $plan['to'];
                 billingCopyLines($group['items'], 'recurring', $recurring_id);
-                if ($group['discount'] != 0) {
+                // Its discount added to the recurring invoice's - one with a percentage takes that of the new lines too
+                if ($group['discount'] != 0 && !isset($plan['row']['recurring_invoice_discount_percent'])) {
                     mysqli_query($mysqli, "UPDATE recurring_invoices SET recurring_invoice_discount_amount = recurring_invoice_discount_amount + " . floatval($group['discount']) . " WHERE recurring_invoice_id = $recurring_id");
                 }
                 billingRecalc('recurring', $recurring_id);
@@ -1821,7 +1880,7 @@ function quoteConvert($quote_id, array $opts, &$error = '') {
                 $discount = floatval($group['discount']);
                 mysqli_query($mysqli, "INSERT INTO recurring_invoices SET recurring_invoice_prefix = '$prefix', recurring_invoice_number = $recurring_number, recurring_invoice_scope = '$scope',
                     recurring_invoice_frequency = '$frequency', recurring_invoice_next_date = '$start', recurring_invoice_anchor_day = DAY('$start'), recurring_invoice_status = 1,
-                    recurring_invoice_discount_amount = $discount, recurring_invoice_amount = 0, recurring_invoice_currency_code = '$currency', recurring_invoice_note = '$note',
+                    " . billingDiscountSetSql('recurring', $discount, $percent) . ", recurring_invoice_amount = 0, recurring_invoice_currency_code = '$currency', recurring_invoice_note = '$note',
                     recurring_invoice_auto_send = {$plan['auto_send']}, recurring_invoice_email_notify = 1, recurring_invoice_category_id = $category_id,
                     recurring_invoice_quote_id = $quote_id, recurring_invoice_client_id = $client_id");
                 $recurring_id = intval(mysqli_insert_id($mysqli));
@@ -2537,7 +2596,7 @@ function recurringInvoiceGenerate($recurring_invoice_id, $by = 'Cron', $early = 
     $category_id = intval($row['recurring_invoice_category_id']);
 
     mysqli_query($mysqli, "INSERT INTO invoices SET invoice_prefix = '$prefix', invoice_number = $number, invoice_scope = '$scope', invoice_date = '$date',
-        invoice_due = $due_sql, invoice_discount_amount = $discount, invoice_amount = 0, invoice_currency_code = '$currency',
+        invoice_due = $due_sql, " . billingDiscountSetSql('invoice', $discount, isset($row['recurring_invoice_discount_percent']) ? floatval($row['recurring_invoice_discount_percent']) : null) . ", invoice_amount = 0, invoice_currency_code = '$currency',
         invoice_note = '$note', invoice_category_id = $category_id, invoice_status = 'Draft', invoice_url_key = '$url_key',
         invoice_recurring_invoice_id = $recurring_invoice_id, invoice_client_id = $client_id");
     $invoice_id = mysqli_insert_id($mysqli);
@@ -2552,7 +2611,7 @@ function recurringInvoiceGenerate($recurring_invoice_id, $by = 'Cron', $early = 
         mysqli_query($mysqli, "INSERT INTO invoice_items SET item_name = '$name', item_description = '$description', item_quantity = " . floatval($item['item_quantity']) . ",
             item_price = " . floatval($item['item_price']) . ", item_subtotal = " . floatval($item['item_subtotal']) . ", item_tax = " . floatval($item['item_tax']) . ",
             item_total = " . floatval($item['item_total']) . ", item_order = " . intval($item['item_order']) . ", item_tax_id = " . intval($item['item_tax_id']) . ",
-            item_product_id = " . intval($item['item_product_id']) . ", item_invoice_id = $invoice_id");
+            item_product_id = " . intval($item['item_product_id']) . billingMinimumCopySql($item) . ", item_invoice_id = $invoice_id");
     }
     billingRecalc('invoice', $invoice_id);
 
@@ -2851,7 +2910,8 @@ function billingLineFromApi($item, $client_id, &$error = '', $label = '') {
 /*
  * A recurring invoice made from $in - the API's recurring_invoices/create:
  * client_id; frequency (month, quarter or year); start_date (Y-m-d, today
- * when left out - the first run); scope, note, category_id, discount;
+ * when left out - the first run); scope, note, category_id, discount or
+ * discount_percent (a percentage of the lines - functions/billing_rules.php);
  * auto_send (1, the default: the invoices it makes are emailed by
  * themselves); and items, each [product_id, name, description, qty, price,
  * tax_id] - a product gives the name, description and price not sent, and
@@ -2881,6 +2941,7 @@ function recurringInvoiceCreate(array $in, $by) {
         $category_id = 0;
     }
     $discount = round(max(0, floatval($in['discount'] ?? 0)), 2);
+    $percent = billingRulesReady() && is_numeric($in['discount_percent'] ?? null) && floatval($in['discount_percent']) > 0 ? round(min(100, floatval($in['discount_percent'])), 3) : null;
     $auto_send = intval($in['auto_send'] ?? 1) ? 1 : 0;
     $currency = escapeSql((string) ($client['client_currency_code'] ?: (mysqli_fetch_row(mysqli_query($mysqli, "SELECT company_currency FROM companies WHERE company_id = 1"))[0] ?? 'USD')));
 
@@ -2902,7 +2963,7 @@ function recurringInvoiceCreate(array $in, $by) {
     $note = mysqli_real_escape_string($mysqli, (string) ($in['note'] ?? ''));
     mysqli_query($mysqli, "INSERT INTO recurring_invoices SET recurring_invoice_prefix = '$prefix', recurring_invoice_number = $number, recurring_invoice_scope = '$scope',
         recurring_invoice_note = '$note', recurring_invoice_frequency = '$frequency', recurring_invoice_next_date = '$start', recurring_invoice_anchor_day = DAY('$start'),
-        recurring_invoice_category_id = $category_id, recurring_invoice_status = 1, recurring_invoice_discount_amount = $discount, recurring_invoice_amount = " . (0 - $discount) . ",
+        recurring_invoice_category_id = $category_id, recurring_invoice_status = 1, " . billingDiscountSetSql('recurring', $percent === null ? $discount : 0, $percent) . ", recurring_invoice_amount = " . (0 - $discount) . ",
         recurring_invoice_auto_send = $auto_send, recurring_invoice_currency_code = '$currency', recurring_invoice_client_id = $client_id");
     $recurring_invoice_id = intval(mysqli_insert_id($mysqli));
     if (!$recurring_invoice_id) {

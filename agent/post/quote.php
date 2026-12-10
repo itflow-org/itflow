@@ -32,7 +32,7 @@ if (isset($_POST['add_quote'])) {
     //Generate a unique URL key for clients to access
     $quote_url_key = randomString(32);
 
-    mysqli_query($mysqli,"INSERT INTO quotes SET quote_prefix = '$config_quote_prefix', quote_number = $quote_number, quote_scope = '$scope', quote_date = '$date', quote_expire = '$expire', quote_discount_amount = $quote_discount, quote_amount = " . (0 - $quote_discount) . ", quote_currency_code = '$session_company_currency', quote_category_id = $category, quote_status = 'Draft', quote_url_key = '$quote_url_key', quote_client_id = $client_id");
+    mysqli_query($mysqli,"INSERT INTO quotes SET quote_prefix = '$config_quote_prefix', quote_number = $quote_number, quote_scope = '$scope', quote_date = '$date', quote_expire = '$expire', " . billingDiscountSetSql('quote', $quote_discount, $quote_discount_percent) . ", quote_amount = " . (0 - $quote_discount) . ", quote_currency_code = '$session_company_currency', quote_category_id = $category, quote_status = 'Draft', quote_url_key = '$quote_url_key', quote_client_id = $client_id");
 
     $quote_id = mysqli_insert_id($mysqli);
 
@@ -80,7 +80,7 @@ if (isset($_POST['add_quote_copy'])) {
     $quote_number = mysqli_insert_id($mysqli);
 
     $sql = mysqli_query($mysqli,"SELECT quote_amount, quote_category_id, quote_currency_code, quote_discount_amount, quote_note,
-        quote_number, quote_prefix, quote_scope FROM quotes WHERE quote_id = $quote_id");
+        quote_number, quote_prefix, quote_scope" . (billingRulesReady() ? ', quote_discount_percent' : '') . " FROM quotes WHERE quote_id = $quote_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
         flashAlert('That quote no longer exists.', 'error');
@@ -98,14 +98,14 @@ if (isset($_POST['add_quote_copy'])) {
     //Generate a unique URL key for clients to access
     $quote_url_key = randomString(32);
 
-    mysqli_query($mysqli,"INSERT INTO quotes SET quote_prefix = '$config_quote_prefix', quote_number = $quote_number, quote_scope = '$quote_scope', quote_date = '$date', quote_expire = '$expire', quote_category_id = $category_id, quote_status = 'Draft', quote_discount_amount = $quote_discount_amount, quote_amount = $quote_amount, quote_currency_code = '$quote_currency_code', quote_note = '$quote_note', quote_url_key = '$quote_url_key', quote_client_id = $client_id");
+    mysqli_query($mysqli,"INSERT INTO quotes SET quote_prefix = '$config_quote_prefix', quote_number = $quote_number, quote_scope = '$quote_scope', quote_date = '$date', quote_expire = '$expire', quote_category_id = $category_id, quote_status = 'Draft', " . billingDiscountSetSql('quote', $quote_discount_amount, isset($row['quote_discount_percent']) ? floatval($row['quote_discount_percent']) : null) . ", quote_amount = $quote_amount, quote_currency_code = '$quote_currency_code', quote_note = '$quote_note', quote_url_key = '$quote_url_key', quote_client_id = $client_id");
 
     $new_quote_id = mysqli_insert_id($mysqli);
 
     mysqli_query($mysqli,"INSERT INTO history SET history_status = 'Draft', history_description = 'Quote copied!', history_quote_id = $new_quote_id");
 
     $sql_items = mysqli_query($mysqli,"SELECT item_description, item_id, item_name, item_order, item_price, item_quantity, item_subtotal,
-        item_tax, item_tax_id, item_total, item_frequency, item_product_id" . (quotePricingReady() ? ', item_cost, item_price_method, item_price_percent' : '') . (quoteImagesReady() ? ', item_image' : '') . " FROM quote_items WHERE item_quote_id = $quote_id");
+        item_tax, item_tax_id, item_total, item_frequency, item_product_id" . (quotePricingReady() ? ', item_cost, item_price_method, item_price_percent' : '') . (quoteImagesReady() ? ', item_image' : '') . (billingRulesReady() ? ', item_minimum' : '') . " FROM quote_items WHERE item_quote_id = $quote_id");
     while($row = mysqli_fetch_assoc($sql_items)) {
         $item_id = intval($row['item_id']);
         $item_name = escapeSql($row['item_name']);
@@ -124,7 +124,7 @@ if (isset($_POST['add_quote_copy'])) {
         if ($item_product_id && !getFieldById('products', $item_product_id, 'product_id')) {
             $item_product_id = 0;
         }
-        $item_pricing = quotePricingCopySql($row) . quoteImageCopySql($row);
+        $item_pricing = quotePricingCopySql($row) . quoteImageCopySql($row) . billingMinimumCopySql($row);
 
         mysqli_query($mysqli,"INSERT INTO quote_items SET item_name = '$item_name', item_description = '$item_description', item_quantity = $item_quantity, item_price = $item_price, item_subtotal = $item_subtotal, item_tax = $item_tax, item_total = $item_total, item_order = $item_order, item_tax_id = $tax_id, item_frequency = $item_frequency, item_product_id = $item_product_id$item_pricing, item_quote_id = $new_quote_id");
     }
@@ -212,7 +212,7 @@ if (isset($_POST['edit_quote'])) {
 
     enforceClientAccess();
 
-    mysqli_query($mysqli,"UPDATE quotes SET quote_scope = '$scope', quote_date = '$date', quote_expire = '$expire', quote_discount_amount = $quote_discount, quote_category_id = $category WHERE quote_id = $quote_id");
+    mysqli_query($mysqli,"UPDATE quotes SET quote_scope = '$scope', quote_date = '$date', quote_expire = '$expire', " . billingDiscountSetSql('quote', $quote_discount, $quote_discount_percent) . ", quote_category_id = $category WHERE quote_id = $quote_id");
 
     billingRecalc('quote', $quote_id);
 

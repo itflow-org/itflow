@@ -70,6 +70,9 @@ if ($paper_type === 'invoice') {
 
 // A recurring invoice's seat lines - what each counts now, and whether the line is off
 $paper_seats = $paper_type === 'recurring' ? recurringSeatLines($paper_id, intval($paper_row['client_id'])) : [];
+// Minimum commit lines - what each tops up, shown where the lines are worked on (functions/billing_rules.php)
+$paper_minimums = $paper_edit && billingRulesReady() ? billingMinimumFigures($paper_type, $paper_items) : [];
+$paper_discount_label = escapeHtml(billingDiscountLabel($paper_totals['discount_percent'] ?? null));
 $paper_seat_sources = recurringSeatSources();
 
 // A quote with lines billed each month, quarter or year shows them apart from
@@ -239,14 +242,22 @@ $paper_bill_lines = array_filter([
                                     <?php } ?>
                                 </div>
                             <?php } ?>
+                            <?php if (isset($paper_minimums[$item_id])) {
+                                $paper_minimum = $paper_minimums[$item_id]; ?>
+                                <div class="small mt-1 d-print-none" data-line-minimum-note>
+                                    <span class="badge rounded-pill bg-info-subtle text-info-emphasis fw-normal text-wrap text-start" title="It tops the other lines<?= $paper_type === 'quote' ? ' billed as often as it is' : '' ?> up to its minimum">
+                                        <i class="fas fa-arrow-up me-1"></i>Minimum <?= $paper_money($paper_minimum['minimum']) ?> &middot; other lines <?= $paper_money($paper_minimum['others']) ?><?= $paper_minimum['top_up'] > 0 ? '' : ' &middot; met' ?>
+                                    </span>
+                                </div>
+                            <?php } ?>
                             <?php if ($paper_edit && $paper_type === 'quote') { // its cost and pricing - agents only, never printed (functions/quote_pricing.php) ?>
                                 <?= quotePricingLineHtml($item, $paper_currency) ?>
                             <?php } ?>
                             <?php if ($item_image !== '') { ?></div></div><?php } ?>
                         </td>
-                        <?php // A counted quantity isn't typed - the Edit Line window has what it counts ?>
-                        <td class="text-end text-nowrap"><?= isset($paper_seats[$item_id]) ? $item_quantity : $paper_field('qty', $item_quantity, 'quantity', $item_quantity) ?></td>
-                        <td class="text-end text-nowrap"><?= $paper_field('price', number_format(floatval($item['item_price']), 2, '.', ''), 'price', $paper_money($item['item_price'])) ?></td>
+                        <?php // A counted quantity isn't typed - the Edit Line window has what it counts - nor a minimum commit's quantity and price ?>
+                        <td class="text-end text-nowrap"><?= isset($paper_seats[$item_id]) || isset($paper_minimums[$item_id]) ? $item_quantity : $paper_field('qty', $item_quantity, 'quantity', $item_quantity) ?></td>
+                        <td class="text-end text-nowrap"><?= isset($paper_minimums[$item_id]) ? $paper_money($item['item_price']) : $paper_field('price', number_format(floatval($item['item_price']), 2, '.', ''), 'price', $paper_money($item['item_price'])) ?></td>
                         <td class="text-end text-nowrap"><?= $paper_field('tax_id', intval($item['item_tax_id']), 'tax', $item_tax_html) ?></td>
                         <td class="text-end text-nowrap fw-semibold"><?= $paper_money($item['item_total']) ?></td>
                         <?php if ($paper_edit) { ?>
@@ -332,7 +343,7 @@ $paper_bill_lines = array_filter([
                     <tr class="itflow-paper-totals-head"><th colspan="2"><?= escapeHtml($paper_group['label']) ?></th></tr>
                     <tr><th>Subtotal</th><td><?= $paper_money($paper_group['subtotal']) ?></td></tr>
                     <?php if ($paper_group['discount'] != 0) { ?>
-                        <tr><th>Discount</th><td>-<?= $paper_money($paper_group['discount']) ?></td></tr>
+                        <tr><th><?= $paper_discount_label ?></th><td>-<?= $paper_money($paper_group['discount']) ?></td></tr>
                     <?php } ?>
                     <?php foreach ($paper_group['taxes'] as $tax_label => $tax_amount) { ?>
                         <tr><th><?= escapeHtml($tax_label) ?></th><td><?= $paper_money($tax_amount) ?></td></tr>
@@ -344,7 +355,7 @@ $paper_bill_lines = array_filter([
         <table class="itflow-paper-totals"<?= $paper_live('totals') ?>>
             <tr><th>Subtotal</th><td><?= $paper_money($paper_totals['subtotal']) ?></td></tr>
             <?php if ($paper_totals['discount'] != 0) { ?>
-                <tr><th>Discount</th><td>-<?= $paper_money($paper_totals['discount']) ?></td></tr>
+                <tr><th><?= $paper_discount_label ?></th><td>-<?= $paper_money($paper_totals['discount']) ?></td></tr>
             <?php } ?>
             <?php foreach ($paper_totals['taxes'] as $tax_label => $tax_amount) { ?>
                 <tr><th><?= escapeHtml($tax_label) ?></th><td><?= $paper_money($tax_amount) ?></td></tr>

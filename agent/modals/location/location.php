@@ -35,7 +35,7 @@ $can_support = lookupUserPermission('module_support') >= 1;
 $people = $assets = $networks = [];
 $open_tickets = [];
 $sql = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_title, contact_photo, contact_client_id, contact_phone, contact_phone_country_code, contact_extension
-    FROM contacts WHERE contact_location_id = $location_id AND contact_archived_at IS NULL ORDER BY contact_primary DESC, contact_name ASC");
+    FROM contacts WHERE contact_id IN (SELECT contact_id FROM contact_locations WHERE location_id = $location_id) AND contact_archived_at IS NULL ORDER BY contact_primary DESC, contact_name ASC");
 while ($row = mysqli_fetch_assoc($sql)) {
     $people[] = $row;
 }

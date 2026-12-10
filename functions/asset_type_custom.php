@@ -21,8 +21,7 @@
 const ASSET_TYPE_FIELD_LABELS = [
     'contact' => ['label' => 'Assigned to', 'icon' => 'fa-user', 'about' => 'The contact who has it'],
     'os' => ['label' => 'Operating system or firmware', 'icon' => 'fa-compact-disc', 'about' => 'What it runs'],
-    'network' => ['label' => 'Network', 'icon' => 'fa-network-wired', 'about' => 'Its network, IP and MAC addresses'],
-    'nat' => ['label' => 'NAT address', 'icon' => 'fa-exchange-alt', 'about' => 'The address it is reached at from outside'],
+    'network' => ['label' => 'Network', 'icon' => 'fa-network-wired', 'about' => 'Its network, and its IP, NAT and MAC addresses'],
     'links' => ['label' => 'Links', 'icon' => 'fa-link', 'about' => 'Where it is managed from - a web page, SSH'],
     'serial' => ['label' => 'Serial number', 'icon' => 'fa-barcode', 'about' => 'Checked against the other assets'],
     'purchase' => ['label' => 'Purchase', 'icon' => 'fa-receipt', 'about' => 'Vendor, order reference and date'],
@@ -185,7 +184,8 @@ function assetTypeUpdate(array $row, array $f) {
             $changes[] = $key === 'group' ? 'group ' . ASSET_TYPE_GROUPS[$f['group']]['label'] : "$what changed";
         }
     }
-    if ($row['asset_type_fields'] !== implode(',', $f['fields'])) {
+    // As read - a field ITFlow no longer has, like NAT address before it went with Network, isn't a change
+    if (implode(',', array_intersect(ASSET_FIELDS, explode(',', $row['asset_type_fields']))) !== implode(',', $f['fields'])) {
         $changes[] = 'fields changed';
     }
     if ($row['asset_type_specs'] !== implode(',', $f['specs'])) {

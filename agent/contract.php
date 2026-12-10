@@ -73,7 +73,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
     $hours_live = $hours_on && contractHoursLive($contract, $today);
     $can_hours = $hours_on && $can_edit && ($status === 'Draft' || $hours_live);
     $hours_alert = $hours_on ? floatval($contract['contract_hours_alert']) : 0;
-    $hours_low = $show_hours && $hours_live && $hours['bought'] > 0 && ($hours['left'] <= 0 || ($hours_alert > 0 && $hours['left'] < $hours_alert));
+    $hours_low = $show_hours && $hours_live && !$hours['unlimited'] && $hours['bought'] > 0 && ($hours['left'] <= 0 || ($hours_alert > 0 && $hours['left'] < $hours_alert));
     // In force today - its SLAs, rates and net terms are the client's - and the recurring invoice that bills it
     $in_force = contractInForceOn($contract, $today);
     $billing_on = contractBillingReady() && intval($config_module_enable_accounting) === 1;
@@ -437,12 +437,13 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
 
             <?php if ($show_hours) {
                 $used_percent = $hours['bought'] > 0 ? max(0, min(100, round($hours['used'] / $hours['bought'] * 100))) : 0;
-                $monthly = floatval($contract['contract_monthly_hours']); ?>
+                $monthly = floatval($contract['contract_monthly_hours']);
+                $unlimited = contractHoursUnlimited($contract); ?>
                 <div class="card mb-3" data-contract-hours>
                     <div class="card-header d-flex flex-wrap align-items-center gap-2">
                         <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-hourglass-half text-secondary me-2"></i>Prepaid hours</h3>
                         <?php if ($can_hours) { ?>
-                            <?php if ($hours_live && $hours['left'] > 0) { ?>
+                            <?php if ($hours_live && ($hours['left'] > 0 || $hours['unlimited'])) { ?>
                                 <form action="post.php" method="post" class="d-inline">
                                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                                     <input type="hidden" name="contract_id" value="<?= $contract_id ?>">
@@ -456,29 +457,35 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                         <div class="row g-3 align-items-end mb-3">
                             <div class="col-sm-5">
                                 <div class="small text-body-secondary text-uppercase fw-semibold">Left</div>
-                                <div class="itflow-contract-hours-left <?= $hours_low ? 'text-warning-emphasis' : '' ?>" data-contract-hours-left><?= escapeHtml(contractHoursText($hours['left'])) ?></div>
+                                <div class="itflow-contract-hours-left <?= $hours_low ? 'text-warning-emphasis' : '' ?>" data-contract-hours-left><?= escapeHtml(contractHoursLeftText($hours)) ?></div>
                                 <div class="small text-body-secondary">
-                                    <?php if ($hours['bought'] > 0) { ?>
+                                    <?php if ($hours['unlimited']) { ?>
+                                        <?= escapeHtml(contractHoursText($hours['used'])) ?> used this month<?= $hours['bought'] > 0 ? ' &middot; ' . escapeHtml(contractHoursText($hours['left'])) . ' bought, kept' : '' ?>
+                                    <?php } elseif ($hours['bought'] > 0) { ?>
                                         Of <?= escapeHtml(contractHoursText($hours['bought'])) ?> &middot; <?= escapeHtml(contractHoursText($hours['used'])) ?> used
                                     <?php } else { ?>
-                                        No hours to draw from<?= $monthly > 0 && $status === 'Draft' ? ' until it is active' : '' ?>
+                                        No hours to draw from<?= ($monthly > 0 || $unlimited) && $status === 'Draft' ? ' until it is active' : '' ?>
                                     <?php } ?>
                                 </div>
                             </div>
                             <div class="col-sm-7">
-                                <?php if ($hours['bought'] > 0) { ?>
+                                <?php if ($hours['bought'] > 0 && !$hours['unlimited']) { ?>
                                     <div class="progress mb-2" style="height: .6rem;" role="progressbar" aria-label="Prepaid hours used" aria-valuenow="<?= $used_percent ?>" aria-valuemin="0" aria-valuemax="100">
                                         <div class="progress-bar bg-<?= $hours_low ? 'warning' : 'primary' ?>" style="width: <?= $used_percent ?>%"></div>
                                     </div>
                                 <?php } ?>
                                 <ul class="list-unstyled small text-body-secondary mb-0 d-flex flex-column gap-1">
-                                    <?php if ($monthly > 0) { ?>
+                                    <?php if ($unlimited) { ?>
+                                        <li><i class="fas fa-fw fa-infinity me-1"></i>Unlimited support hours each month - every billable ticket is covered, after-hours work too</li>
+                                    <?php } elseif ($monthly > 0) { ?>
                                         <li><i class="fas fa-fw fa-redo me-1"></i><?= escapeHtml(contractHoursWords($monthly)) ?> included each month, for that month only</li>
                                     <?php } ?>
                                     <?php if ($hours['next_expiry'] !== '') { ?>
                                         <li><i class="fas fa-fw fa-calendar-times me-1"></i><?= escapeHtml(contractHoursText($hours['next_expiry_hours'])) ?> run out on <?= escapeHtml(date('M j, Y', strtotime($hours['next_expiry']))) ?></li>
                                     <?php } ?>
-                                    <li><i class="fas fa-fw fa-bell me-1"></i><?= $hours_alert > 0 ? 'The owner is told under ' . escapeHtml(contractHoursText($hours_alert)) . ' left' : 'No one is told when they run low' ?></li>
+                                    <?php if (!$unlimited) { ?>
+                                        <li><i class="fas fa-fw fa-bell me-1"></i><?= $hours_alert > 0 ? 'The owner is told under ' . escapeHtml(contractHoursText($hours_alert)) . ' left' : 'No one is told when they run low' ?></li>
+                                    <?php } ?>
                                     <?php if ($hours['lapsed'] > 0) { ?>
                                         <li><i class="fas fa-fw fa-hourglass-end me-1"></i><?= escapeHtml(contractHoursText($hours['lapsed'])) ?> ran out unused</li>
                                     <?php } ?>
@@ -511,7 +518,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                         $what = $block['contract_block_note'] ?: ($block['contract_block_month'] ? 'Included hours' : 'Bought'); ?>
                                         <tr class="<?= $block['expired'] ? 'opacity-50' : '' ?>">
                                             <td class="min-w-0">
-                                                <span class="fw-semibold"><?= escapeHtml(contractHoursText($block['contract_block_hours'])) ?></span>
+                                                <span class="fw-semibold"><?= $block['unlimited'] ? 'Unlimited' : escapeHtml(contractHoursText($block['contract_block_hours'])) ?></span>
                                                 <span class="small text-body-secondary ms-1"><?= escapeHtml($what) ?></span>
                                                 <?php if ($block['expired']) { ?><span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1">Ran out</span><?php } ?>
                                             </td>
@@ -519,7 +526,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                                 <?= escapeHtml(date('M j, Y', strtotime($block['contract_block_bought']))) ?> &ndash; <?= $block['contract_block_expires'] ? escapeHtml(date('M j, Y', strtotime($block['contract_block_expires']))) : 'no end' ?>
                                             </td>
                                             <td class="text-end text-nowrap"><?= escapeHtml(contractHoursText($block['used'])) ?></td>
-                                            <td class="text-end text-nowrap fw-semibold"><?= escapeHtml(contractHoursText($block['left'])) ?></td>
+                                            <td class="text-end text-nowrap fw-semibold"><?= $block['unlimited'] ? ($block['expired'] ? '-' : 'Unlimited') : escapeHtml(contractHoursText($block['left'])) ?></td>
                                             <td class="small text-nowrap d-none d-sm-table-cell ps-3">
                                                 <?php if (intval($block['contract_block_invoice_id']) && $block['invoice_number'] !== null) { ?>
                                                     <a href="invoice.php?client_id=<?= $client_id ?>&invoice_id=<?= intval($block['contract_block_invoice_id']) ?>"><?= escapeHtml(billingNumber('invoice', $block)) ?></a>
@@ -561,10 +568,10 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                                 <?= intval($use['ticket_invoice_id']) ? ' &middot; invoiced' : '' ?>
                                             </div>
                                         </div>
-                                        <span class="fw-semibold text-nowrap"><?= escapeHtml(contractHoursText($use['hours'])) ?></span>
+                                        <span class="fw-semibold text-nowrap"><?= $use['hours'] > 0 ? escapeHtml(contractHoursText($use['hours'])) : '<span class="text-body-secondary fw-normal" title="Covered - no time to bill">No time</span>' ?></span>
                                         <?php if ($can_edit && !intval($use['ticket_invoice_id'])) { ?>
                                             <a class="btn btn-sm btn-outline-secondary confirm-link" href="post.php?put_back_contract_hours=<?= intval($use['ticket_id']) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Put the hours back"
-                                                data-confirm-title="Put <?= escapeHtml($reference) ?> back?" data-confirm-text="Its <?= escapeHtml(contractHoursText($use['hours'])) ?> go back on the prepaid hours, and the ticket goes to Unbilled Time to bill as usual. Tonight's draw leaves it alone." data-confirm-button="Put back"><i class="fas fa-fw fa-undo"></i></a>
+                                                data-confirm-title="Put <?= escapeHtml($reference) ?> back?" data-confirm-text="<?= $use['hours'] > 0 ? 'Its ' . escapeHtml(contractHoursText($use['hours'])) . ' go back on the prepaid hours, and the ticket goes' : 'It had no time to bill, and goes' ?> to Unbilled Time to bill as usual. Tonight's draw leaves it alone." data-confirm-button="Put back"><i class="fas fa-fw fa-undo"></i></a>
                                         <?php } ?>
                                     </li>
                                 <?php } ?>

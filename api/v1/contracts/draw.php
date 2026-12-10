@@ -39,6 +39,7 @@ if ($contract) {
     $return_arr['tickets'] = array_keys($result['drawn']);
     $return_arr['hours'] = $result['hours'];
     $return_arr['left'] = $result['left'];
+    $return_arr['unlimited'] = $result['unlimited'];
     $return_arr['overage'] = array_sum($result['overage']);
     if ($result['drawn']) {
         logAudit("Contract", "Edit", "Drew " . escapeSql(contractHoursWords($result['hours'])) . " of prepaid hours for " . count($result['drawn']) . " ticket(s): " . escapeSql(implode(', ', array_keys($result['drawn']))) . " via API ($api_key_name)", $client_id);

@@ -25,6 +25,11 @@ if ($sql && mysqli_num_rows($sql) > 0) {
         $return_arr['data'] = assetSpecsApiAttach($return_arr['data']);
     }
 
+    // The ids of what each is linked to, as lists - asset_contact_ids and the like ($api_links, [from, to, field] each, set by the read.php)
+    foreach ($api_links ?? [] as [$link_from, $link_to, $link_field]) {
+        $return_arr['data'] = linkIdsApiAttach($return_arr['data'], $link_from, $link_to, $link_field);
+    }
+
     // Each asset's devices in an RMM, as asset_rmm ($api_asset_rmm, set by api/v1/assets/read.php)
     if (!empty($api_asset_rmm)) {
         $return_arr['data'] = rmmApiAttach($return_arr['data']);
@@ -42,7 +47,10 @@ else {
     $return_arr['success'] = "False";
     $return_arr['message'] = "No resource (for this client and company) with the specified parameter(s).";
 
-    logApp("API", "Error", "Read query failed on API call to " . escapeSql(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)) . " containing " . count($_GET) . " GET variables" . " via API key " . escapeSql($api_key_name) . " from IP " . escapeSql(getIP()) . " with agent " . escapeSql(getUserAgent()));
+    // Paging past the last page is how a client finds the end - only a failed query, or nothing at the start, is logged
+    if (!$sql || empty($offset)) {
+        logApp("API", "Error", "Read query failed on API call to " . escapeSql(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)) . " containing " . count($_GET) . " GET variables" . " via API key " . escapeSql($api_key_name) . " from IP " . escapeSql(getIP()) . " with agent " . escapeSql(getUserAgent()));
+    }
 
     // Log any database/schema related errors to the PHP Error log
     if (mysqli_error($mysqli)) {

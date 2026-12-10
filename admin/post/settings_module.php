@@ -23,6 +23,10 @@ if (isset($_POST['edit_module_settings'])) {
         // Database 3.9.5's Knowledge Base
         $modules[] = 'config_module_enable_kb';
     }
+    if (isset($config_module_enable_timesheets)) {
+        // Database 4.5.9's timesheets
+        $modules[] = 'config_module_enable_timesheets';
+    }
     // The public help center (database 3.9.6) and signing up to the portal (3.4.6) - each under its module
     $more = array_merge(isset($config_kb_public_enable) ? ['config_kb_public_enable'] : [], portalInvitesReady() ? ['config_client_portal_signup'] : []);
     $before = settingsCurrent(array_merge($modules, $more));

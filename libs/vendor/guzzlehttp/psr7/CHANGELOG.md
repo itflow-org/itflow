@@ -5,6 +5,90 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 3.6.1 - 2026-12-06
+
+### Fixed
+
+- Fix userinfo redaction for scheme-less URI references
+- Fix `UriRedactor` keeping query text of unparseable URIs
+- Fix `Utils::caselessRemove()` removing keys that are only numerically equal
+
+## 3.6.0 - 2026-11-21
+
+### Changed
+
+- Recognize a plus sign in the scheme of a URI string instead of parsing the string as a relative path
+
+### Deprecated
+
+- Deprecated URI hosts with non-ASCII data that guzzlehttp/psr7 4.0 rejects
+- Deprecated URI strings that start with a host and port, which guzzlehttp/psr7 4.0 rejects
+
+## 3.5.2 - 2026-11-21
+
+### Fixed
+
+- Fix `AppendStream` rewinding when seeking to a negative offset
+- Fix `InflateStream` returning no data after a rewind
+- Fix `Message::bodySummary()` for truncated bodies of unknown size
+
+## 3.5.1 - 2026-11-19
+
+### Fixed
+
+- Fix parsing of absolute-path references containing a colon followed by digits in a path segment
+- Fix network-path references taking a port from a colon followed by digits in a path segment
+
+## 3.5.0 - 2026-11-18
+
+### Added
+
+- Add `Idna` to convert internationalized hosts to ASCII
+
+## 3.4.0 - 2026-11-13
+
+### Added
+
+- Add `UriRedactor`
+
+### Deprecated
+
+- Deprecated `Utils::redact` methods in favor of `UriRedactor`
+
+## 3.3.0 - 2026-11-12
+
+### Added
+
+- Add `ErrorScope` to capture the PHP errors raised beneath a call
+
+### Changed
+
+- Stop stream helpers failing on deprecations and silenced errors
+
+### Fixed
+
+- Fix stream helpers capturing errors raised in other coroutines and fibers
+
+## 3.2.1 - 2026-11-12
+
+### Fixed
+
+- Fix `Header::parse()` truncating parameter values at the first equals sign
+
+## 3.2.0 - 2026-10-18
+
+### Fixed
+
+- Fix `InflateStream` ignoring source read failures that follow decoded bytes
+- Fix `AppendStream` discarding bytes read before a timeout
+
+## 3.1.1 - 2026-10-18
+
+### Fixed
+
+- Fix `StreamWrapper` flushes reporting failure
+- Fix `CachingStream` skipping unread bytes after repeated writes
+
 ## 3.1.0 - 2026-08-24
 
 ### Added

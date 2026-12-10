@@ -14,6 +14,8 @@
  *   scope        optional - What it is for
  *   category_id  optional - An income category
  *   discount     optional - An amount off it
+ *   discount_percent optional - Or a percentage of the lines off it, in its place - each part billed
+ *                once, monthly, quarterly or yearly its own; not minimum commit lines or products never discounted
  *   note         optional - The note it carries
  *   items        optional - Its lines, up to 100: [{"product_id": 4, "qty": 2}, {"name": "Setup", "price": 150, "frequency": "month"}]
  *                           each a product_id (its name, description and price unless sent) or a name and price;
@@ -75,7 +77,7 @@ if ($client_ok) {
     $url_key = randomString(32);
 
     $insert_sql = mysqli_query($mysqli, "INSERT INTO quotes SET quote_prefix = '$prefix', quote_number = $quote_number, quote_scope = $scope, quote_date = '$date', quote_expire = '$expire',
-        quote_discount_amount = $discount, quote_amount = " . (0 - $discount) . ", quote_note = $note, quote_currency_code = '$currency', quote_category_id = $category_id,
+        quote_discount_amount = $discount, quote_amount = " . (0 - $discount) . (isset($quote_set['quote_discount_percent']) ? ", quote_discount_percent = {$quote_set['quote_discount_percent']}" : '') . ", quote_note = $note, quote_currency_code = '$currency', quote_category_id = $category_id,
         quote_status = 'Draft', quote_url_key = '$url_key', quote_client_id = $client_id");
 
     if ($insert_sql) {

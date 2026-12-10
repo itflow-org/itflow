@@ -264,7 +264,7 @@ function clientExportDatasets() {
         ]],
         'contacts' => ['section' => 'contacts', 'label' => 'Contacts', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'title' => 'Title', 'department' => 'Department', 'email' => 'Email', 'phone' => 'Phone', 'mobile' => 'Mobile',
-            'location' => 'Location', 'primary' => 'Primary', 'billing' => 'Billing', 'technical' => 'Technical', 'important' => 'Important',
+            'location' => 'Works at', 'primary' => 'Primary', 'billing' => 'Billing', 'technical' => 'Technical', 'important' => 'Important',
             'portal' => 'Client portal', 'tags' => 'Tags', 'notes' => 'Notes',
         ] + $archived],
         'contact_notes' => ['section' => 'contacts', 'label' => 'Contact notes', 'columns' => [
@@ -276,8 +276,8 @@ function clientExportDatasets() {
         ] + $archived],
         'vendors' => ['section' => 'vendors', 'label' => 'Vendors', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'description' => 'Description', 'account_number' => 'Account number', 'code' => 'Code / PIN', 'phone' => 'Phone',
-            'email' => 'Email', 'website' => 'Website', 'status_page' => 'Status page', 'portal' => 'Support portal', 'hours' => 'Hours', 'sla' => 'SLA', 'contact_name' => 'Account manager', 'contact_phone' => 'Account manager phone',
-            'contact_email' => 'Account manager email', 'tags' => 'Tags', 'notes' => 'Notes',
+            'email' => 'Email', 'website' => 'Website', 'status_page' => 'Status page', 'portal' => 'Support portal', 'hours' => 'Hours', 'sla' => 'SLA', 'contacts' => 'Contacts',
+            'tags' => 'Tags', 'notes' => 'Notes',
         ] + $archived],
         'networks' => ['section' => 'networks', 'label' => 'Networks', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'type' => 'Type', 'description' => 'Description', 'vlan' => 'VLAN', 'network' => 'Network', 'subnet' => 'Subnet mask',
@@ -329,7 +329,7 @@ function clientExportDatasets() {
         ] + $archived],
         'certificates' => ['section' => 'certificates', 'label' => 'Certificates', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'description' => 'Description', 'host' => 'Host', 'names' => 'Names covered', 'issued_by' => 'Issued by', 'issued' => 'Issued',
-            'expires' => 'Expires', 'fingerprint' => 'Fingerprint', 'check' => 'Last check result', 'checked' => 'Last checked', 'domain' => 'Domain', 'notes' => 'Notes',
+            'expires' => 'Expires', 'fingerprint' => 'Fingerprint', 'check' => 'Last check result', 'checked' => 'Last checked', 'domain' => 'Domains', 'notes' => 'Notes',
             'public_key' => 'Certificate (PEM)',
         ] + $archived],
         'services' => ['section' => 'services', 'label' => 'Services', 'columns' => [
@@ -338,7 +338,7 @@ function clientExportDatasets() {
         ] + $archived],
         'credentials' => ['section' => 'credentials', 'label' => 'Credentials', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'description' => 'Description', 'uri' => 'Link', 'uri_2' => 'Link 2', 'username' => 'Username', 'password' => 'Password',
-            'otp_secret' => '2FA secret', 'has_2fa' => '2FA', 'contact' => 'Contact', 'asset' => 'Asset', 'password_changed' => 'Password changed', 'tags' => 'Tags', 'note' => 'Notes',
+            'otp_secret' => '2FA secret', 'has_2fa' => '2FA', 'password_changed' => 'Password changed', 'tags' => 'Tags', 'note' => 'Notes',
         ] + $archived],
         'documents' => ['section' => 'documents', 'label' => 'Documents', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'description' => 'Description', 'folder' => 'Folder', 'client_visible' => 'In client portal', 'created_by' => 'Created by',
@@ -494,13 +494,14 @@ function clientExportRows($dataset, $client_id, $options) {
             break;
 
         case 'contacts':
-            $list = $fetch("SELECT * FROM contacts WHERE contact_client_id = $client_id" . $live('contact_archived_at') . " ORDER BY contact_primary DESC, contact_name");
+            $list = $fetch("SELECT contacts.*, " . contactLocationNamesSql() . " AS location_names FROM contacts
+                WHERE contact_client_id = $client_id" . $live('contact_archived_at') . " ORDER BY contact_primary DESC, contact_name");
             $tags = clientExportTags('contact_tags', 'contact_id', array_column($list, 'contact_id'));
             foreach ($list as $row) {
                 $id = intval($row['contact_id']);
                 $rows[] = ['id' => $id, 'name' => $row['contact_name'], 'title' => $row['contact_title'], 'department' => $row['contact_department'], 'email' => $row['contact_email'],
                     'phone' => clientExportPhone($row['contact_phone'], $row['contact_phone_country_code'], $row['contact_extension']),
-                    'mobile' => clientExportPhone($row['contact_mobile'], $row['contact_mobile_country_code']), 'location' => $name('location', $row['contact_location_id']),
+                    'mobile' => clientExportPhone($row['contact_mobile'], $row['contact_mobile_country_code']), 'location' => (string) $row['location_names'],
                     'primary' => clientExportYes($row['contact_primary']), 'billing' => clientExportYes($row['contact_billing']), 'technical' => clientExportYes($row['contact_technical']),
                     'important' => clientExportYes($row['contact_important']), 'portal' => clientExportYes(intval($row['contact_user_id']) > 0), 'tags' => $tags[$id] ?? '',
                     'notes' => $row['contact_notes'], 'created' => $row['contact_created_at'], 'archived' => clientExportDate($row['contact_archived_at']), '_photo' => $row['contact_photo']];
@@ -532,13 +533,25 @@ function clientExportRows($dataset, $client_id, $options) {
         case 'vendors':
             $list = $fetch("SELECT * FROM vendors WHERE vendor_client_id = $client_id" . $live('vendor_archived_at') . " ORDER BY vendor_name");
             $tags = clientExportTags('vendor_tags', 'vendor_id', array_column($list, 'vendor_id'));
+            // The people at each - the main contact first, one a line: name (title), phone, mobile, email
+            $people = [];
+            if ($list) {
+                foreach ($fetch("SELECT * FROM vendor_contacts WHERE vendor_contact_vendor_id IN (" . implode(',', array_map('intval', array_column($list, 'vendor_id'))) . ")
+                    ORDER BY vendor_contact_primary DESC, vendor_contact_name") as $person) {
+                    $people[intval($person['vendor_contact_vendor_id'])][] = implode(', ', array_filter([
+                        $person['vendor_contact_name'] . ($person['vendor_contact_title'] ? " ({$person['vendor_contact_title']})" : ''),
+                        clientExportPhone($person['vendor_contact_phone'], $person['vendor_contact_phone_country_code'], $person['vendor_contact_extension']),
+                        clientExportPhone($person['vendor_contact_mobile'], $person['vendor_contact_mobile_country_code']),
+                        $person['vendor_contact_email'],
+                    ], 'strlen'));
+                }
+            }
             foreach ($list as $row) {
                 $id = intval($row['vendor_id']);
                 $rows[] = ['id' => $id, 'name' => $row['vendor_name'], 'description' => $row['vendor_description'], 'account_number' => $row['vendor_account_number'],
                     'code' => $row['vendor_code'], 'phone' => clientExportPhone($row['vendor_phone'], $row['vendor_phone_country_code'], $row['vendor_extension']),
                     'email' => $row['vendor_email'], 'website' => $row['vendor_website'], 'status_page' => $row['vendor_status_page'], 'portal' => $row['vendor_portal'], 'hours' => $row['vendor_hours'], 'sla' => $row['vendor_sla'],
-                    'contact_name' => $row['vendor_contact_name'], 'contact_phone' => clientExportPhone($row['vendor_contact_phone'], $row['vendor_contact_phone_country_code']),
-                    'contact_email' => $row['vendor_contact_email'], 'tags' => $tags[$id] ?? '', 'notes' => $row['vendor_notes'], 'created' => $row['vendor_created_at'],
+                    'contacts' => implode("\n", $people[$id] ?? []), 'tags' => $tags[$id] ?? '', 'notes' => $row['vendor_notes'], 'created' => $row['vendor_created_at'],
                     'archived' => clientExportDate($row['vendor_archived_at'])];
             }
             break;
@@ -562,7 +575,7 @@ function clientExportRows($dataset, $client_id, $options) {
             break;
 
         case 'assets':
-            $list = $fetch("SELECT assets.*, interface_ip, interface_mac FROM assets
+            $list = $fetch("SELECT assets.*, interface_ip, interface_mac, " . assetContactNamesSql() . " AS used_by FROM assets
                 LEFT JOIN asset_interfaces ON interface_asset_id = asset_id AND interface_primary = 1 AND interface_archived_at IS NULL
                 WHERE asset_client_id = $client_id" . $live('asset_archived_at') . " GROUP BY asset_id ORDER BY asset_type, asset_name");
             $tags = clientExportTags('asset_tags', 'asset_tag_asset_id', array_column($list, 'asset_id'), 'asset_tag_tag_id');
@@ -572,7 +585,7 @@ function clientExportRows($dataset, $client_id, $options) {
                     'model' => $row['asset_model'], 'serial' => $row['asset_serial'], 'os' => $row['asset_os'], 'status' => $row['asset_status'],
                     'ip' => $row['interface_ip'] ?? '', 'mac' => $row['interface_mac'] ?? '', 'uri' => $row['asset_uri'], 'uri_2' => $row['asset_uri_2'],
                     'uri_client' => $row['asset_uri_client'], 'location' => $name('location', $row['asset_location_id']), 'physical_location' => $row['asset_physical_location'],
-                    'used_by' => $name('contact', $row['asset_contact_id']), 'vendor' => $name('vendor', $row['asset_vendor_id']),
+                    'used_by' => (string) $row['used_by'], 'vendor' => $name('vendor', $row['asset_vendor_id']),
                     'purchase_reference' => $row['asset_purchase_reference'], 'purchase_date' => clientExportDate($row['asset_purchase_date']),
                     'install_date' => clientExportDate($row['asset_install_date']), 'warranty_expire' => clientExportDate($row['asset_warranty_expire']),
                     'tags' => $tags[$id] ?? '', 'notes' => $row['asset_notes'], 'created' => $row['asset_created_at'], 'archived' => clientExportDate($row['asset_archived_at']),
@@ -675,7 +688,8 @@ function clientExportRows($dataset, $client_id, $options) {
             break;
 
         case 'certificates':
-            foreach ($fetch("SELECT certificates.*, domain_name FROM certificates LEFT JOIN domains ON domain_id = certificate_domain_id AND domain_client_id = $client_id
+            [$certificate_columns] = certificateSelectSql();
+            foreach ($fetch("SELECT $certificate_columns FROM certificates LEFT JOIN clients ON client_id = certificate_client_id
                 WHERE certificate_client_id = $client_id" . $live('certificate_archived_at') . " ORDER BY certificate_name") as $row) {
                 $rows[] = ['id' => intval($row['certificate_id']), 'name' => $row['certificate_name'], 'description' => $row['certificate_description'], 'host' => $row['certificate_domain'],
                     'names' => $row['certificate_names'], 'issued_by' => $row['certificate_issued_by'], 'issued' => clientExportDate($row['certificate_issued_at']),
@@ -709,7 +723,6 @@ function clientExportRows($dataset, $client_id, $options) {
                 $rows[] = ['id' => $id, 'name' => $row['credential_name'], 'description' => $row['credential_description'], 'uri' => $row['credential_uri'],
                     'uri_2' => $row['credential_uri_2'], 'username' => credentialUsername($row), 'password' => $password,
                     'otp_secret' => $options['secrets'] ? credentialOtpSecret($row['credential_otp_secret']) : '', 'has_2fa' => clientExportYes(trim((string) $row['credential_otp_secret']) !== ''),
-                    'contact' => $name('contact', $row['credential_contact_id']), 'asset' => $name('asset', $row['credential_asset_id']),
                     'password_changed' => clientExportDate($row['credential_password_changed_at']), 'tags' => $tags[$id] ?? '', 'note' => $row['credential_note'],
                     'created' => $row['credential_created_at'], 'archived' => clientExportDate($row['credential_archived_at'])];
             }
@@ -1282,7 +1295,7 @@ function clientExportPdf($client_id, $options) {
      */
     if ($has('contacts') && $contacts) {
         $chapter('Contacts', $count(count($contacts), 'contact'), 0, true);
-        $write(clientExportPdfTable(['Name' => 24, 'Email' => 25, 'Phone' => 17, 'Mobile' => 15, 'Location' => 19], array_map(function ($c) use ($e) {
+        $write(clientExportPdfTable(['Name' => 24, 'Email' => 25, 'Phone' => 17, 'Mobile' => 15, 'Works at' => 19], array_map(function ($c) use ($e) {
             $roles = implode(', ', array_keys(array_filter(['Primary' => $c['primary'] === 'Yes', 'Billing' => $c['billing'] === 'Yes', 'Technical' => $c['technical'] === 'Yes'])));
             return ['<b>' . $e($c['name']) . '</b>' . clientExportPdfSub(trim($c['title'] . ($c['department'] ? ' · ' . $c['department'] : ''), ' ·')) . clientExportPdfSub($roles),
                 $e($c['email']), $e($c['phone']), $e($c['mobile']), $e($c['location'])];
@@ -1481,10 +1494,10 @@ function clientExportPdf($client_id, $options) {
     $vendors = $has('vendors') ? $data('vendors') : [];
     if ($vendors) {
         $chapter('Vendors', $count(count($vendors), 'vendor'), 0, true);
-        $write(clientExportPdfTable(['Vendor' => 22, 'Account' => 15, 'Support' => 22, 'Hours and SLA' => 18, 'Account manager' => 23], array_map(function ($v) use ($e) {
+        $write(clientExportPdfTable(['Vendor' => 22, 'Account' => 15, 'Support' => 22, 'Hours and SLA' => 18, 'Contacts' => 23], array_map(function ($v) use ($e) {
             return ['<b>' . $e($v['name']) . '</b>' . clientExportPdfSub($v['description']), $e($v['account_number']) . clientExportPdfSub($v['code'] !== '' ? 'PIN ' . $v['code'] : ''),
                 $e(trim($v['phone'] . "\n" . $v['email'] . "\n" . $v['website'])), $e(trim($v['hours'] . "\n" . $v['sla'])),
-                $e(trim($v['contact_name'] . "\n" . $v['contact_phone'] . "\n" . $v['contact_email']))];
+                $e($v['contacts'])];
         }, $vendors)));
     }
 

@@ -66,6 +66,34 @@ class ParserMimePartProxy extends ParserPartProxy
     private bool $mimeBoundaryQueried = false;
 
     /**
+     * @var string[]|null this part's own boundary lines ('--boundary' and
+     *      '--boundary--'), empty if it has no boundary, null until first
+     *      needed.  Registered in the root part's $liveBoundaryLines while
+     *      this part is being parsed.
+     */
+    private ?array $ownBoundaryLines = null;
+
+    /**
+     * @var array<string, int> used on the root part only: the boundary lines
+     *      of every part still being parsed, mapped to how many such parts own
+     *      them, so a body line matching none of them is rejected without
+     *      walking the parent chain.
+     */
+    private array $liveBoundaryLines = [];
+
+    /**
+     * @var ?ParserMimePartProxy the topmost part of the message, resolved on
+     *      first use.
+     */
+    private ?ParserMimePartProxy $root = null;
+
+    /**
+     * @var ?ParserMimePartProxy the topmost ancestor, which keeps the last
+     *      line ending length for the whole message, resolved on first use.
+     */
+    private ?ParserMimePartProxy $topParent = null;
+
+    /**
      * Ensures that the last child added to this part is fully parsed (content
      * and children).
      */
@@ -164,22 +192,95 @@ class ParserMimePartProxy extends ParserPartProxy
      *
      * If the passed $line is the ending boundary for the current part,
      * $this->isEndBoundaryFound will return true after.
+     *
+     * Trailing spaces and tabs after a boundary are ignored, as they may be
+     * added by message transports (RFC 2046 section 5.1.1, transport-padding).
      */
     public function setEndBoundaryFound(string $line) : bool
     {
-        $boundary = $this->getMimeBoundary();
-        if ($this->getParent()?->setEndBoundaryFound($line)) {
-            $this->parentBoundaryFound = true;
-            return true;
-        } elseif ($boundary !== null) {
-            if ($line === "--$boundary--") {
-                $this->endBoundaryFound = true;
-                return true;
-            } elseif ($line === "--$boundary") {
-                return true;
+        $this->getOwnBoundaryLines();
+        $live = $this->getRoot()->liveBoundaryLines;
+        if (!isset($live[$line])) {
+            $line = \rtrim($line, " \t");
+            if (!isset($live[$line])) {
+                return false;
             }
         }
+        // only this part and its ancestors are still being parsed, so the line
+        // belongs to one of them, and an outer part's boundary wins
+        $chain = [];
+        for ($proxy = $this; $proxy instanceof ParserMimePartProxy; $proxy = $proxy->getParent()) {
+            $chain[] = $proxy;
+        }
+        for ($i = \count($chain) - 1; $i >= 0; --$i) {
+            $owner = $chain[$i];
+            $index = \array_search($line, $owner->getOwnBoundaryLines(), true);
+            if ($index === false) {
+                continue;
+            }
+            for ($j = 0; $j < $i; ++$j) {
+                $chain[$j]->parentBoundaryFound = true;
+                $chain[$j]->releaseBoundaryLines();
+            }
+            if ($index === 1) {
+                $owner->endBoundaryFound = true;
+                $owner->releaseBoundaryLines();
+            }
+            return true;
+        }
         return false;
+    }
+
+    private function getRoot() : ParserMimePartProxy
+    {
+        if ($this->root === null) {
+            $root = $this;
+            for ($next = $root->getParent(); $next instanceof ParserMimePartProxy; $next = $next->getParent()) {
+                $root = $next;
+            }
+            $this->root = $root;
+        }
+        return $this->root;
+    }
+
+    /**
+     * Returns this part's boundary lines, registering them as live in the root
+     * part on first use.
+     *
+     * @return string[]
+     */
+    private function getOwnBoundaryLines() : array
+    {
+        if ($this->ownBoundaryLines === null) {
+            $parent = $this->getParent();
+            if ($parent instanceof ParserMimePartProxy) {
+                $parent->getOwnBoundaryLines();
+            }
+            $boundary = $this->getMimeBoundary();
+            $this->ownBoundaryLines = ($boundary !== null) ? ["--$boundary", "--$boundary--"] : [];
+            $live = &$this->getRoot()->liveBoundaryLines;
+            foreach ($this->ownBoundaryLines as $line) {
+                $live[$line] = ($live[$line] ?? 0) + 1;
+            }
+        }
+        return $this->ownBoundaryLines;
+    }
+
+    /**
+     * Called once this part is finished parsing, so its boundary lines no
+     * longer count as live.
+     */
+    private function releaseBoundaryLines() : void
+    {
+        if (!empty($this->ownBoundaryLines)) {
+            $live = &$this->getRoot()->liveBoundaryLines;
+            foreach ($this->ownBoundaryLines as $line) {
+                if (isset($live[$line]) && --$live[$line] <= 0) {
+                    unset($live[$line]);
+                }
+            }
+            $this->ownBoundaryLines = [];
+        }
     }
 
     /**
@@ -211,6 +312,7 @@ class ParserMimePartProxy extends ParserPartProxy
     public function setEof() : static
     {
         $this->parentBoundaryFound = true;
+        $this->releaseBoundaryLines();
         if ($this->getParent() !== null) {
             $this->getParent()->setEof();
         }
@@ -242,17 +344,33 @@ class ParserMimePartProxy extends ParserPartProxy
     }
 
     /**
+     * Returns the topmost ancestor of this part, normally the
+     * ParserMessageProxy, which is what stores the last line ending length.
+     */
+    private function getTopParent() : ParserMimePartProxy
+    {
+        if ($this->topParent === null) {
+            $top = $this->getParent();
+            \assert($top instanceof ParserMimePartProxy);
+            for ($next = $top->getParent(); $next instanceof ParserMimePartProxy; $next = $next->getParent()) {
+                $top = $next;
+            }
+            $this->topParent = $top;
+        }
+        return $this->topParent;
+    }
+
+    /**
      * Sets the length of the last line ending read by MimeParser (e.g. 2 for
      * '\r\n', or 1 for '\n').
      *
      * The line ending may not belong specifically to this part, so
-     * ParserMimePartProxy simply calls setLastLineEndingLength on its parent,
-     * which must eventually reach a ParserMessageProxy which actually stores
-     * the length.
+     * ParserMimePartProxy simply calls setLastLineEndingLength on its topmost
+     * parent, a ParserMessageProxy which actually stores the length.
      */
     public function setLastLineEndingLength(int $length) : static
     {
-        $this->getParent()->setLastLineEndingLength($length);
+        $this->getTopParent()->setLastLineEndingLength($length);
         return $this;
     }
 
@@ -261,15 +379,44 @@ class ParserMimePartProxy extends ParserPartProxy
      * '\r\n', or 1 for '\n').
      *
      * The line ending may not belong specifically to this part, so
-     * ParserMimePartProxy simply calls getLastLineEndingLength on its parent,
-     * which must eventually reach a ParserMessageProxy which actually keeps
-     * the length and returns it.
+     * ParserMimePartProxy simply calls getLastLineEndingLength on its topmost
+     * parent, a ParserMessageProxy which actually keeps the length and
+     * returns it.
      *
      * @return int the length of the last line ending read
      */
     public function getLastLineEndingLength() : int
     {
-        return $this->getParent()->getLastLineEndingLength();
+        return $this->getTopParent()->getLastLineEndingLength();
+    }
+
+    /**
+     * Returns the number of parts created so far while parsing the message
+     * this part belongs to.
+     *
+     * The count is message-wide, so ParserMimePartProxy simply calls
+     * getPartCount() on its parent, which must eventually reach a
+     * ParserMessageProxy which actually keeps the count and returns it.
+     *
+     * @return int the number of parts created for this message so far
+     */
+    public function getPartCount() : int
+    {
+        return $this->getParent()->getPartCount();
+    }
+
+    /**
+     * Increments the number of parts created while parsing the message this
+     * part belongs to.
+     *
+     * The count is message-wide, so ParserMimePartProxy simply calls
+     * incrementPartCount() on its parent, which must eventually reach a
+     * ParserMessageProxy which actually stores the count.
+     */
+    public function incrementPartCount() : static
+    {
+        $this->getParent()->incrementPartCount();
+        return $this;
     }
 
     /**

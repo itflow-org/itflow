@@ -67,6 +67,9 @@ if (isset($_GET['copy_contract_template'])) {
     if (contractHoursReady()) {
         array_push($columns, 'monthly_hours', 'hours_alert');
     }
+    if (contractUnlimitedReady()) {
+        $columns[] = 'unlimited_hours';
+    }
     $columns = implode(', ', array_map(function ($column) { return "contract_template_$column"; }, $columns));
     mysqli_query($mysqli, "INSERT INTO contract_templates (contract_template_name, $columns)
         SELECT '" . escapeSql($new_name) . "', $columns FROM contract_templates WHERE contract_template_id = $contract_template_id");

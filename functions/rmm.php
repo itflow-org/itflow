@@ -2101,11 +2101,11 @@ function rmmAssignUserContacts(array $asset_ids): array
     $asset_ids = array_values(array_filter(array_map('intval', $asset_ids)));
     $devices = rmmDevicesForAssets($asset_ids);
     foreach ($asset_ids as $asset_id) {
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT asset_client_id, asset_contact_id FROM assets WHERE asset_id = $asset_id"));
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT asset_client_id, (SELECT COUNT(*) FROM contact_assets WHERE contact_assets.asset_id = assets.asset_id) AS contacts FROM assets WHERE asset_id = $asset_id"));
         if (!$row) {
             continue;
         }
-        if (intval($row['asset_contact_id'])) {
+        if (intval($row['contacts'])) {
             $counts['had']++;
             continue;
         }
@@ -2120,8 +2120,7 @@ function rmmAssignUserContacts(array $asset_ids): array
             $counts['none']++;
             continue;
         }
-        [$ok] = assetQuickSet($asset_id, 'asset_contact', (string) intval($contact['contact_id']));
-        $counts[$ok ? 'assigned' : 'none']++;
+        $counts[linkAdd('asset', $asset_id, 'contact', [intval($contact['contact_id'])]) ? 'assigned' : 'none']++;
     }
     return $counts;
 }

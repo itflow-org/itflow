@@ -28,13 +28,12 @@ enforceUserPermission('module_client');
 $contact_id = intval($_GET['contact_id'] ?? 0);
 
 $sql = mysqli_query($mysqli, "SELECT client_id, client_name, contact_archived_at, contact_billing, contact_client_id, contact_created_at,
-    contact_department, contact_email, " . contactEmailAltColumn() . ", " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . ", contact_extension, contact_id, contact_important, contact_location_id, contact_mobile,
+    contact_department, contact_email, " . contactEmailAltColumn() . ", " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . ", contact_extension, contact_id, contact_important, contact_mobile,
     contact_mobile_country_code, contact_name, contact_notes, contact_phone, contact_phone_country_code, contact_photo, contact_pin,
     contact_primary, contact_technical, contact_title, contact_updated_at, contact_user_id,
-    contact_ticket_emails, contact_company_ticket_emails, location_archived_at, location_city, location_name, location_state, user_auth_method, user_token
+    contact_ticket_emails, contact_company_ticket_emails, user_auth_method, user_token
     FROM contacts
     LEFT JOIN clients ON client_id = contact_client_id
-    LEFT JOIN locations ON location_id = contact_location_id
     LEFT JOIN users ON user_id = contact_user_id
     WHERE contact_id = $contact_id
     " . clientScopeSql('contact_client_id') . "
@@ -96,14 +95,14 @@ $sql_related_assets = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_
         asset_status, asset_favorite, interface_ip
     FROM assets
     LEFT JOIN asset_interfaces ON interface_asset_id = asset_id AND interface_primary = 1
-    WHERE asset_contact_id = $contact_id
+    WHERE " . assetsOfContactSql($contact_id) . "
       AND asset_archived_at IS NULL
     ORDER BY asset_name ASC"
 );
 $asset_count = mysqli_num_rows($sql_related_assets);
 
 // Credentials - only for agents who may see them
-$related_credentials = $can_credentials ? credentialRows("credential_contact_id = $contact_id AND credential_client_id = $client_id") : [];
+$related_credentials = $can_credentials ? credentialRows("credential_client_id = $client_id AND credential_id IN (SELECT credential_id FROM contact_credentials WHERE contact_id = $contact_id)") : [];
 $credential_count = count($related_credentials);
 
 // Tickets they raised or are the contact on - open ones first
@@ -317,7 +316,9 @@ if (!$contact_ticketing) {
                 <div class="dropdown">
                     <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-link me-2"></i>Link</button>
                     <div class="dropdown-menu dropdown-menu-end">
-                        <?= linkPickerButton('contact', $contact_id, 'asset', 'Asset', 'dropdown-item', 'fas fa-fw fa-desktop text-secondary me-2') ?>
+                        <?php if ($can_support_edit) { ?>
+                            <?= linkPickerButton('contact', $contact_id, 'asset', 'Asset', 'dropdown-item', 'fas fa-fw fa-desktop text-secondary me-2') ?>
+                        <?php } ?>
                         <?php if ($can_credentials_edit) { ?>
                             <?= linkPickerButton('contact', $contact_id, 'credential', 'Credential', 'dropdown-item', 'fas fa-fw fa-key text-secondary me-2') ?>
                         <?php } ?>
@@ -420,13 +421,9 @@ if (!$contact_ticketing) {
             </div>
             <div class="card-body">
                 <dl class="itflow-asset-dl mb-0">
-                    <dt>Location</dt>
+                    <dt>Works at</dt>
                     <dd>
-                        <?php if ($can_edit && !$contact_archived_at) { ?>
-                            <?= quickPick('contact_location', $contact_id, (string) intval($contact_row['contact_location_id']), contactLocationHtml($contact_row, 'detail'), 'detail', 0, $client_id) ?>
-                        <?php } else { ?>
-                            <?= contactLocationHtml($contact_row, 'detail') ?>
-                        <?php } ?>
+                        <?= contactLocationsHtml($contact_id, $client_id, contactLocations([$contact_id])[$contact_id], 'detail', $can_edit && !$contact_archived_at) ?>
                     </dd>
                     <?php if ($contact_pin) { ?>
                         <dt>PIN</dt>
@@ -547,14 +544,12 @@ if (!$contact_ticketing) {
                 <div class="tab-pane fade" id="contact-pane-assets" role="tabpanel">
                     <div class="itflow-asset-pane-bar">
                         <span class="text-body-secondary small">Assets assigned to <?= $contact_name ?>.</span>
-                        <?php if ($can_edit) { ?>
+                        <?php if ($can_support_edit) { ?>
                             <div class="d-flex gap-2">
                                 <?= linkPickerButton('contact', $contact_id, 'asset', 'Link', 'btn btn-sm btn-outline-secondary', 'fas fa-link me-2') ?>
-                                <?php if ($can_support_edit) { ?>
-                                    <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/asset/asset_add.php?<?= $client_url ?>&contact_id=<?= $contact_id ?>">
-                                        <i class="fas fa-plus me-2"></i>New Asset
-                                    </button>
-                                <?php } ?>
+                                <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/asset/asset_add.php?<?= $client_url ?>&contact_id=<?= $contact_id ?>">
+                                    <i class="fas fa-plus me-2"></i>New Asset
+                                </button>
                             </div>
                         <?php } ?>
                     </div>
@@ -601,9 +596,9 @@ if (!$contact_ticketing) {
                                                             <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                                         </a>
                                                     <?php } ?>
-                                                    <?php if ($can_edit) { ?>
+                                                    <?php if ($can_support_edit) { ?>
                                                         <div class="dropdown-divider"></div>
-                                                        <a class="dropdown-item" href="post.php?unlink_asset_from_contact&contact_id=<?= $contact_id ?>&asset_id=<?= $asset_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                        <a class="dropdown-item" href="post.php?unlink_item&from=contact&id=<?= $contact_id ?>&to=asset&other=<?= $asset_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                             <i class="fas fa-fw fa-unlink text-secondary me-2"></i>Unlink
                                                         </a>
                                                     <?php } ?>
@@ -640,7 +635,7 @@ if (!$contact_ticketing) {
                     <?php if ($related_credentials) { ?>
                         <?= credentialTableHtml($related_credentials, [
                             'unlink' => function ($row) use ($contact_id, $can_edit) {
-                                return $can_edit && credentialCan(2) ? "post.php?unlink_credential_from_contact&contact_id=$contact_id&credential_id=" . intval($row['credential_id']) . "&csrf_token=" . $_SESSION['csrf_token'] : '';
+                                return $can_edit && credentialCan(2) ? "post.php?unlink_item&from=contact&id=$contact_id&to=credential&other=" . intval($row['credential_id']) . "&csrf_token=" . $_SESSION['csrf_token'] : '';
                             },
                         ]) ?>
                     <?php } else { ?>

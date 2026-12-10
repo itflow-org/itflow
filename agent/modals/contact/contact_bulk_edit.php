@@ -1,10 +1,11 @@
 <?php
 
 /*
- * Bulk - the location, phone number, department and roles of the contacts
- * ticked. Each field left on "No change" stays as it is
- * (functions/bulk_edit.php). A location belongs to a client, so it is offered
- * inside one client's contacts only. Posts bulk_edit_contacts.
+ * Bulk - a location the contacts ticked work at, and their phone number,
+ * department and roles. Each field left on "No change" stays as it is
+ * (functions/bulk_edit.php); a location picked is added to where each works
+ * already. A location belongs to a client, so it is offered inside one
+ * client's contacts only. Posts bulk_edit_contacts.
  */
 
 require_once '../../../includes/modal_header.php';
@@ -42,7 +43,7 @@ ob_start();
 
         <?php if ($client_id) { ?>
             <div class="mb-3">
-                <label class="form-label">Location</label>
+                <label class="form-label">Works at</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-map-marker-alt"></i></span>
                     <select class="form-select select2" name="location_id">
@@ -54,6 +55,7 @@ ob_start();
                         <?php } ?>
                     </select>
                 </div>
+                <div class="form-text">Added to wherever each one works already.</div>
             </div>
         <?php } ?>
 

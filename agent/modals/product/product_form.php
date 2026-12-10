@@ -164,6 +164,16 @@ if ($form_vendor_id && !isset($form_vendors[$form_vendor_id]) && $form_value('ve
                 <div class="col-12 mt-1">
                     <div class="form-text" data-product-billed-help>Picked on a quote, it fills in Billed. On a recurring invoice, per user or per device takes the quantity from the client's count - per managed device, from the devices your RMM has.</div>
                 </div>
+                <?php if (billingRulesReady()) { // left out of a percentage discount (functions/billing_rules.php) ?>
+                    <div class="col-12">
+                        <input type="hidden" name="never_discounted_set" value="1">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" name="never_discounted" value="1" id="<?= $form_id ?>NeverDiscounted" <?= $form_edit && intval($form_product['product_never_discounted'] ?? 0) ? 'checked' : '' ?>>
+                            <label class="form-check-label" for="<?= $form_id ?>NeverDiscounted">Never discounted</label>
+                        </div>
+                        <div class="form-text">A percentage discount on an invoice, quote or recurring invoice leaves its lines out - licensing resold at cost, say.</div>
+                    </div>
+                <?php } ?>
 
                 <div class="col-12">
                     <label class="form-label">Description <span class="text-body-secondary fw-normal small">on invoices and quotes</span></label>

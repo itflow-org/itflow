@@ -25,12 +25,15 @@ if (!empty($name) && !empty($email) && !empty($client_id)) {
         }
 
         // Insert contact
-        $insert_sql = mysqli_query($mysqli, "INSERT INTO contacts SET contact_name = '$name', contact_title = '$title', contact_department = '$department', contact_email = '$email'$email_alt_sql, contact_phone = '$phone', contact_extension = '$extension', contact_mobile = '$mobile', contact_notes = '$notes', contact_primary = '$primary', contact_important = '$important', contact_billing = '$billing', contact_technical = '$technical', contact_location_id = $location_id, contact_client_id = $client_id");
+        $insert_sql = mysqli_query($mysqli, "INSERT INTO contacts SET contact_name = '$name', contact_title = '$title', contact_department = '$department', contact_email = '$email'$email_alt_sql, contact_phone = '$phone', contact_extension = '$extension', contact_mobile = '$mobile', contact_notes = '$notes', contact_primary = '$primary', contact_important = '$important', contact_billing = '$billing', contact_technical = '$technical', contact_client_id = $client_id");
 
         // Check insert & get insert ID
         if ($insert_sql) {
             $insert_id = mysqli_insert_id($mysqli);
-            
+
+            // Where they work, when sent
+            linkSet('contact', $insert_id, 'location', $location_ids ?? []);
+
             // Logging
             logAudit("Contact", "Create", "$name via API ($api_key_name)", $client_id, $insert_id);
             logAudit("API", "Success", "Created contact $name via API ($api_key_name)", $client_id);

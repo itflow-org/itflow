@@ -78,6 +78,7 @@ foreach ($c_templates as $template_id => $template) {
         'net_terms' => $template['contract_template_net_terms'] === null ? '' : intval($template['contract_template_net_terms']), 'support_hours' => (string) $template['contract_template_support_hours'],
         'details' => documentHtmlPurify((string) $template['contract_template_details']),
         'monthly_hours' => $c_hours($template['contract_template_monthly_hours'] ?? 0), 'hours_alert' => $c_hours($template['contract_template_hours_alert'] ?? 0),
+        'unlimited_hours' => intval($template['contract_template_unlimited_hours'] ?? 0),
     ];
     foreach (CONTRACT_SLA_PRIORITIES as $part) {
         $c_template_data[$template_id]["sla_$part"] = intval($template["contract_template_sla_{$part}_id"]);
@@ -263,7 +264,16 @@ $tab = 'contractTab' . bin2hex(random_bytes(3));
                     <input type="text" class="form-control" name="support_hours" maxlength="100" placeholder="Mon-Fri 8am-6pm, emergencies 24/7" value="<?= escapeHtml($c_value('support_hours')) ?>" data-contract-field="support_hours">
                 </div>
             </div>
-            <?php if (contractHoursReady()) { ?>
+            <?php if (contractHoursReady()) {
+                $hours_unlimited = contractUnlimitedReady() && intval($c_value('unlimited_hours', 0)); ?>
+                <?php if (contractUnlimitedReady()) { ?>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" role="switch" name="unlimited_hours" value="1" id="<?= $tab ?>Unlimited"<?= $hours_unlimited ? ' checked' : '' ?> data-contract-field="unlimited_hours" data-contract-unlimited>
+                        <label class="form-check-label" for="<?= $tab ?>Unlimited">Unlimited support hours</label>
+                    </div>
+                    <small class="text-secondary d-block mb-3" data-contract-unlimited-on<?= $hours_unlimited ? '' : ' hidden' ?>>Every billable ticket is covered - after-hours work too - drawn in full, so nothing goes to bill. The client sees Unlimited support hours.</small>
+                <?php } ?>
+                <div data-contract-hours-fields<?= $hours_unlimited ? ' hidden' : '' ?>>
                 <div class="row g-3 mb-1">
                     <div class="col-md-6">
                         <label class="form-label">Hours included each month</label>
@@ -283,6 +293,7 @@ $tab = 'contractTab' . bin2hex(random_bytes(3));
                     </div>
                 </div>
                 <small class="text-secondary d-block mb-3">Tickets' time is drawn from the hours included each month - for that month only - and from any hours bought on the contract, before it is billed.</small>
+                </div>
             <?php } ?>
             <div class="row g-3 mb-3">
                 <div class="col-md-4">

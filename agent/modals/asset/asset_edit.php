@@ -6,7 +6,7 @@ enforceUserPermission('module_support', 2);
 
 $asset_id = intval($_GET['id']);
 
-$sql = mysqli_query($mysqli, "SELECT asset_client_id, asset_contact_id, asset_description,
+$sql = mysqli_query($mysqli, "SELECT asset_client_id, asset_description,
     asset_favorite, asset_id, asset_install_date, asset_location_id, asset_make, asset_model,
     asset_name, asset_notes, asset_os, asset_photo, asset_physical_location,
     asset_purchase_date, asset_purchase_reference, asset_serial, asset_status, asset_type,
@@ -51,7 +51,7 @@ $asset_notes = escapeHtml($row['asset_notes']);
 $asset_favorite = intval($row['asset_favorite']);
 $asset_vendor_id = intval($row['asset_vendor_id']);
 $asset_location_id = intval($row['asset_location_id']);
-$asset_contact_id = intval($row['asset_contact_id']);
+$asset_contact_ids = array_map('intval', array_column(linkedRecords('asset', $asset_id, 'contact'), 'id'));
 $asset_network_id = intval($row['interface_network_id']);
 
 $device_icon = getAssetIcon($row['asset_type']);

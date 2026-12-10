@@ -102,7 +102,7 @@ trait Creator
             throw new InvalidFormatException($exception->getMessage(), 0, $exception);
         }
 
-        $this->constructedObjectId = spl_object_hash($this);
+        $this->constructedObjectId = spl_object_id($this);
 
         self::setLastErrors(parent::getLastErrors());
     }
@@ -134,7 +134,7 @@ trait Creator
      */
     public function __clone(): void
     {
-        $this->constructedObjectId = spl_object_hash($this);
+        $this->constructedObjectId = spl_object_id($this);
     }
 
     /**
@@ -673,6 +673,10 @@ trait Creator
     /**
      * Create a Carbon instance from a specific ISO format (same replacements as ->isoFormat()).
      *
+     * Era tokens (N to NNNNN, y, yy, yyy, yyyy, yo) are read with the "eras" of $locale: the era name gives the
+     * era and the year is the year of this era, so 'D MMMM N y' with 'th' reads '29 กุมภาพันธ์ พ.ศ. 2567' as
+     * 2024-02-29. Without any N token, the era of today's date in this locale is used.
+     *
      * @param string                       $format     Datetime format
      * @param string                       $time
      * @param DateTimeZone|string|int|null $timezone   optional timezone
@@ -690,33 +694,18 @@ trait Creator
         ?string $locale = CarbonInterface::DEFAULT_LOCALE,
         ?TranslatorInterface $translator = null
     ): ?static {
-        $format = preg_replace_callback('/(?<!\\\\)(\\\\{2})*(LTS|LT|[Ll]{1,4})/', function ($match) use ($locale, $translator) {
+        $format = self::expandIsoLocaleFormats($format, $locale, $translator);
+
+        [$format, $time] = self::resolveIsoFormatEras($format, $time, $locale, $translator);
+
+        $dayOfYearUsed = false;
+        $format = preg_replace_callback('/(?<!\\\\)(\\\\{2})*('.CarbonInterface::ISO_FORMAT_REGEXP.'|[A-Za-z])/', function ($match) use (&$dayOfYearUsed) {
             [$code] = $match;
 
-            static $formats = null;
-
-            if ($formats === null) {
-                $translator ??= Translator::get($locale);
-
-                $formats = [
-                    'LT' => static::getTranslationMessageWith($translator, 'formats.LT', $locale),
-                    'LTS' => static::getTranslationMessageWith($translator, 'formats.LTS', $locale),
-                    'L' => static::getTranslationMessageWith($translator, 'formats.L', $locale),
-                    'LL' => static::getTranslationMessageWith($translator, 'formats.LL', $locale),
-                    'LLL' => static::getTranslationMessageWith($translator, 'formats.LLL', $locale),
-                    'LLLL' => static::getTranslationMessageWith($translator, 'formats.LLLL', $locale),
-                ];
+            // ISO day of year starts at 1 while the native "z" starts at 0
+            if ($code === 'DDD' || $code === 'DDDD' || $code === 'DDDo') {
+                $dayOfYearUsed = true;
             }
-
-            return $formats[$code] ?? preg_replace_callback(
-                '/MMMM|MM|DD|dddd/',
-                static fn (array $code) => mb_substr($code[0], 1),
-                $formats[strtoupper($code)] ?? '',
-            );
-        }, $format);
-
-        $format = preg_replace_callback('/(?<!\\\\)(\\\\{2})*('.CarbonInterface::ISO_FORMAT_REGEXP.'|[A-Za-z])/', function ($match) {
-            [$code] = $match;
 
             static $replacements = null;
 
@@ -812,7 +801,59 @@ trait Creator
             return $format;
         }, $format);
 
-        return static::rawCreateFromFormat($format, $time, $timezone);
+        $date = static::rawCreateFromFormat($format, $time, $timezone);
+
+        if ($dayOfYearUsed && $date) {
+            $date = $date->subDay();
+        }
+
+        return $date;
+    }
+
+    /**
+     * Replace the L, LL, LT... tokens of an ISO format with the formats of the given locale.
+     */
+    private static function expandIsoLocaleFormats(string $format, ?string $locale, ?TranslatorInterface $translator = null): string
+    {
+        return preg_replace_callback('/(?<!\\\\)(\\\\{2})*(LTS|LT|[Ll]{1,4})/', function ($match) use ($locale, $translator) {
+            [$code] = $match;
+
+            static $formats = null;
+
+            if ($formats === null) {
+                $translator ??= Translator::get($locale);
+
+                $formats = [
+                    'LT' => static::getTranslationMessageWith($translator, 'formats.LT', $locale),
+                    'LTS' => static::getTranslationMessageWith($translator, 'formats.LTS', $locale),
+                    'L' => static::getTranslationMessageWith($translator, 'formats.L', $locale),
+                    'LL' => static::getTranslationMessageWith($translator, 'formats.LL', $locale),
+                    'LLL' => static::getTranslationMessageWith($translator, 'formats.LLL', $locale),
+                    'LLLL' => static::getTranslationMessageWith($translator, 'formats.LLLL', $locale),
+                ];
+            }
+
+            return $formats[$code] ?? preg_replace_callback(
+                '/MMMM|MM|DD|dddd/',
+                static fn (array $code) => mb_substr($code[0], 1),
+                $formats[strtoupper($code)] ?? '',
+            );
+        }, $format);
+    }
+
+    /**
+     * The names to translate in a date string read with the given format: a format with no
+     * month name does not read 3月 as a month name, and 日 and 월 are also day names in some locales.
+     *
+     * @param string $tokens format with its escaped text removed
+     * @param string $months regular expression matching a month name token
+     * @param string $days   regular expression matching a day name token
+     */
+    private static function getNamesTranslationMode(string $tokens, string $months, string $days): int
+    {
+        return (preg_match($months, $tokens) ? CarbonInterface::TRANSLATE_MONTHS : 0)
+            | (preg_match($days, $tokens) ? CarbonInterface::TRANSLATE_DAYS : 0)
+            | (preg_match('/[aA]/', $tokens) ? CarbonInterface::TRANSLATE_MERIDIEM : 0);
     }
 
     /**
@@ -842,7 +883,12 @@ trait Creator
             $format
         );
 
-        return static::rawCreateFromFormat($format, static::translateTimeString($time, $locale, static::DEFAULT_LOCALE), $timezone);
+        // Text escaped in the format can be any word of the locale, so everything has to be translated
+        $mode = str_contains($format, '\\')
+            ? CarbonInterface::TRANSLATE_ALL
+            : self::getNamesTranslationMode($format, '/[MF]/', '/[Dl]/');
+
+        return static::rawCreateFromFormat($format, static::translateTimeString($time, $locale, static::DEFAULT_LOCALE, $mode), $timezone);
     }
 
     /**
@@ -859,9 +905,28 @@ trait Creator
      */
     public static function createFromLocaleIsoFormat(string $format, string $locale, string $time, $timezone = null): ?static
     {
-        $time = static::translateTimeString($time, $locale, static::DEFAULT_LOCALE, CarbonInterface::TRANSLATE_MONTHS | CarbonInterface::TRANSLATE_DAYS | CarbonInterface::TRANSLATE_MERIDIEM);
+        $tokens = preg_replace('/\\\\./su', '', self::expandIsoLocaleFormats($format, $locale));
+        $translatedTime = static::translateTimeString(
+            $time,
+            $locale,
+            static::DEFAULT_LOCALE,
+            self::getNamesTranslationMode($tokens, '/M{3}/', '/d{2}/'),
+        );
 
-        return static::createFromIsoFormat($format, $time, $timezone, $locale);
+        try {
+            return static::createFromIsoFormat($format, $translatedTime, $timezone, $locale);
+        } catch (InvalidFormatException $exception) {
+            // Show the given string in error messages rather than its translation to English
+            if ($translatedTime === $time || !str_contains($exception->getMessage(), "'$translatedTime'")) {
+                throw $exception;
+            }
+
+            throw new InvalidFormatException(
+                str_replace("'$translatedTime'", "'$time'", $exception->getMessage()),
+                $exception->getCode(),
+                $exception,
+            );
+        }
     }
 
     /**

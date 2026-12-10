@@ -100,7 +100,7 @@ function importKinds() {
                 'phone' => $f('Phone', ['Office Phone', 'Work Phone', 'Phone Number'], ['example' => '412-555-0100']),
                 'extension' => $f('Ext', ['Extension', 'Office Extension']),
                 'mobile' => $f('Mobile', ['Mobile Phone', 'Cell', 'Cell Phone']),
-                'location' => $f('Location', ['Office Location', 'Office', 'Site'], ['about' => 'One of the client\'s locations, by name']),
+                'location' => $f('Location', ['Office Location', 'Office', 'Site', 'Works At'], ['about' => 'The client\'s locations, by name, separated by commas - added to where they work']),
                 'primary' => $f('Primary', ['Primary Contact'], ['about' => $yes]),
                 'important' => $f('Important', [], ['about' => $yes]),
                 'billing' => $f('Billing', [], ['about' => $yes]),
@@ -168,8 +168,8 @@ function importKinds() {
                 'uri' => $f('URI', ['URL', 'Link', 'Website', 'Login URL'], ['example' => 'https://192.168.1.1']),
                 'uri_2' => $f('URI 2', ['URL 2', 'Second URL']),
                 'favorite' => $f('Favorite', [], ['about' => $yes]),
-                'asset' => $f('Asset', [], ['about' => 'One of the client\'s assets, by name']),
-                'contact' => $f('Contact', [], ['about' => 'One of the client\'s contacts, by name or email']),
+                'assets' => $f('Assets', ['Asset', 'Devices'], ['about' => 'The client\'s assets, by name, separated by commas - added to the ones it is on']),
+                'contacts' => $f('Contacts', ['Contact', 'Users'], ['about' => 'The client\'s contacts, by name or email, separated by commas - added to the ones it is for']),
                 'tags' => $tags,
                 'note' => $f('Notes', ['Note']),
                 'password_changed' => $f('Password Changed') + $skip,
@@ -278,7 +278,7 @@ function importKinds() {
                 'asset_uri' => $f('Link', ['URI', 'URL']),
                 'asset_uri_2' => $f('Second Link', ['URI 2']),
                 'asset_uri_client' => $f('Client Link'),
-                'contact_name' => $f('Assigned To', ['Contact', 'User'], ['about' => 'One of the client\'s contacts, by name or email']),
+                'contact_name' => $f('Assigned To', ['Contact', 'User', 'Users'], ['about' => 'The client\'s contacts, by name or email, separated by commas - added to who it is assigned to']),
                 'location_name' => $f('Location', ['Site'], ['about' => 'One of the client\'s locations, by name']),
                 'asset_physical_location' => $f('Physical Location', ['Room']),
                 'vendor_name' => $f('Vendor', [], ['about' => 'One of the client\'s vendors, by name']),
@@ -319,9 +319,9 @@ function importKinds() {
                 'sla' => $f('SLA'),
                 'account_number' => $f('Account Number', ['Account', 'Account No', 'Customer Number'], ['example' => '8495 10 123 4567890']),
                 'code' => $f('PIN / Code', ['PIN', 'Code', 'Support PIN']),
-                'contact_name' => $f('Account Manager', ['Contact', 'Contact Name', 'Rep']),
-                'contact_phone' => $f('Account Manager Phone', ['Contact Phone']),
-                'contact_email' => $f('Account Manager Email', ['Contact Email']),
+                'contact_name' => $f('Main Contact', ['Account Manager', 'Contact', 'Contact Name', 'Rep'], ['about' => 'Their main contact - the account manager, say. Anyone else there is added on the vendor\'s page']),
+                'contact_phone' => $f('Main Contact Phone', ['Account Manager Phone', 'Contact Phone']),
+                'contact_email' => $f('Main Contact Email', ['Account Manager Email', 'Contact Email']),
                 'favorite' => $f('Favorite', ['Starred'], ['about' => $yes]),
                 'tags' => $tags,
                 'notes' => $f('Notes'),
@@ -376,7 +376,7 @@ function importKinds() {
                 'issued_by' => $f('Issuer', ['Issued By', 'CA'], ['about' => 'With no certificate pasted']),
                 'expire' => $f('Expiration Date', ['Expires', 'Expiry', 'Valid To'], ['about' => 'A date, YYYY-MM-DD - with no certificate pasted']),
                 'public_key' => $f('Certificate', ['PEM', 'Public Key'], ['about' => 'The PEM, -----BEGIN CERTIFICATE----- and all - its issuer, dates and names are read from it']),
-                'domain_id' => $f('Domain', [], ['about' => 'One of the client\'s domains, by name - the one the host is under when left empty']),
+                'domains' => $f('Domains', ['Domain'], ['about' => 'The client\'s domains it covers, by name, separated by commas - added to the ones it has. A new one left empty covers the ones its host and names are under']),
                 'favorite' => $f('Favorite', ['Starred'], ['about' => $yes]),
                 'notes' => $f('Notes'),
                 'last_check' => $f('Last Check') + $skip,
@@ -646,14 +646,6 @@ function importContactRow(array $row, $client_id, $existing_id, $write) {
     if (($value = $give('extension')) !== null) {
         $set[] = "contact_extension = '" . substr(preg_replace('/\D/', '', $value), 0, 10) . "'";
     }
-    if (($value = $give('location')) !== null) {
-        $location_id = importClientRecordId('location', $value, $client_id);
-        if ($value !== '' && !$location_id) {
-            $notes[] = importLeftNote('Location', $value, "isn't one of the client's locations", $up);
-        } else {
-            $set[] = "contact_location_id = $location_id";
-        }
-    }
     foreach (['important', 'billing', 'technical'] as $key) {
         if (($value = $give($key)) !== null) {
             $set[] = "contact_$key = " . (importYes($value) ? 1 : 0);
@@ -674,6 +666,15 @@ function importContactRow(array $row, $client_id, $existing_id, $write) {
         mysqli_query($mysqli, "UPDATE contacts SET contact_primary = 1, contact_important = 1 WHERE contact_id = $id");
     }
     importTagsSet('contact', $id, $row, 'tags');
+
+    // Where they work - added to where they work already, the client's own locations only (linkAdd())
+    if (($row['location'] ?? '') !== '') {
+        [$location_ids, $missing] = importClientRecordIds('location', $row['location'], $client_id);
+        linkAdd('contact', $id, 'location', $location_ids);
+        if ($missing) {
+            $notes[] = "Location not the client's, left off: " . implode(', ', $missing);
+        }
+    }
     return ['notes' => $notes];
 }
 
@@ -741,16 +742,6 @@ function importCredentialRow(array $row, $client_id, $existing_id, $write) {
     if (($value = $give('favorite')) !== null) {
         $post['favorite'] = importYes($value) ? 1 : 0;
     }
-    foreach (['asset' => 'Asset', 'contact' => 'Contact'] as $key => $label) {
-        if (($value = $give($key)) !== null) {
-            $record_id = importClientRecordId($key, $value, $client_id);
-            if ($value !== '' && !$record_id) {
-                $notes[] = importLeftNote($label, $value, "isn't one of the client's " . $key . 's', $up);
-            } else {
-                $post[$key] = $record_id;
-            }
-        }
-    }
 
     if (!$up) {
         // As New Credential saves one - checked, encrypted, the 2FA seed tidied (functions/credential.php)
@@ -804,13 +795,22 @@ function importCredentialRow(array $row, $client_id, $existing_id, $write) {
                 }
             }
         }
-        foreach (['favorite', 'asset', 'contact'] as $key) {
-            if (isset($post[$key])) {
-                $set[] = "credential_" . ($key === 'favorite' ? 'favorite' : $key . '_id') . " = " . intval($post[$key]);
-            }
+        if (isset($post['favorite'])) {
+            $set[] = "credential_favorite = " . intval($post['favorite']);
         }
         if ($set) {
             mysqli_query($mysqli, "UPDATE credentials SET " . implode(', ', $set) . " WHERE credential_id = $id");
+        }
+    }
+    // The devices and people it is for - added to what it has, the client's own records only (linkAdd())
+    foreach (['assets' => ['asset', 'Assets'], 'contacts' => ['contact', 'Contacts']] as $key => [$type, $label]) {
+        if (($row[$key] ?? '') === '') {
+            continue;
+        }
+        [$ids, $missing] = importClientRecordIds($type, $row[$key], $client_id);
+        linkAdd('credential', $id, $type, $ids);
+        if ($missing) {
+            $notes[] = "$label not the client's, left off: " . implode(', ', $missing);
         }
     }
     importTagsSet('credential', $id, $row, 'tags');
@@ -1030,9 +1030,9 @@ function importAssetRow(array $row, $client_id, $existing_id, $write) {
             }
         }
     }
-    // The client's own records, by name - a contact by its email too
+    // The client's own records, by name
     $ids = [];
-    foreach (['contact' => ['contact_name', 'Assigned To'], 'location' => ['location_name', 'Location'], 'vendor' => ['vendor_name', 'Vendor'], 'network' => ['network_name', 'Network']] as $kind => [$key, $label]) {
+    foreach (['location' => ['location_name', 'Location'], 'vendor' => ['vendor_name', 'Vendor'], 'network' => ['network_name', 'Network']] as $kind => [$key, $label]) {
         if (($value = $give($key)) !== null) {
             $record_id = importClientRecordId($kind, $value, $client_id);
             if ($value !== '' && !$record_id) {
@@ -1042,7 +1042,7 @@ function importAssetRow(array $row, $client_id, $existing_id, $write) {
             }
         }
     }
-    foreach (['contact', 'location', 'vendor'] as $kind) {
+    foreach (['location', 'vendor'] as $kind) {
         if (isset($ids[$kind])) {
             $set[] = "asset_{$kind}_id = " . $ids[$kind];
         }
@@ -1081,6 +1081,15 @@ function importAssetRow(array $row, $client_id, $existing_id, $write) {
 
     importTagsSet('asset', $id, $row, 'asset_tags');
 
+    // Who it is assigned to - added to who has it, the client's own contacts only (linkAdd())
+    if (($row['contact_name'] ?? '') !== '') {
+        [$contact_ids, $missing] = importClientRecordIds('contact', $row['contact_name'], $client_id);
+        linkAdd('asset', $id, 'contact', $contact_ids);
+        if ($missing) {
+            $notes[] = "Assigned To not the client's, left off: " . implode(', ', $missing);
+        }
+    }
+
     // Its details - on top of the ones it has
     $specs = [];
     foreach ($row as $key => $value) {
@@ -1113,17 +1122,17 @@ function importPostFields(array $row, array $keys, $updating, array $post = []) 
     return $post;
 }
 
-/** Vendors - a client's, or your own - saved as the vendor form saves them (functions/vendor.php). */
+/** Vendors - a client's, or your own - saved as the vendor form saves them (functions/vendor.php), the main contact on as its main contact. */
 function importVendorRow(array $row, $client_id, $existing_id, $write) {
     global $mysqli;
     $up = $existing_id > 0;
     $notes = [];
-    // Updating, what the file leaves out is what the vendor has
+    // Updating, what the file leaves out is what the vendor - and its main contact - has
     $post = [];
     if ($up) {
         $keys = ['name', 'description', 'account_number', 'code', 'contact_name', 'contact_phone_country_code', 'contact_phone', 'contact_email', 'phone_country_code',
             'phone', 'extension', 'email', 'website', 'status_page', 'portal', 'hours', 'sla', 'notes', 'favorite', 'template_id'];
-        $current = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT vendor_" . implode(', vendor_', $keys) . " FROM vendors WHERE vendor_id = $existing_id"));
+        $current = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT vendor_" . implode(', vendor_', $keys) . " FROM vendors " . vendorMainContactJoin() . " WHERE vendor_id = $existing_id"));
         foreach ($keys as $key) {
             $post[$key === 'template_id' ? 'vendor_template_id' : $key] = (string) $current["vendor_$key"];
         }
@@ -1132,7 +1141,7 @@ function importVendorRow(array $row, $client_id, $existing_id, $write) {
     if (($row['name'] ?? '') !== '') {
         $post['name'] = $row['name'];
     }
-    foreach (['email' => 'Support Email', 'contact_email' => 'Account Manager Email'] as $key => $label) {
+    foreach (['email' => 'Support Email', 'contact_email' => 'Main Contact Email'] as $key => $label) {
         if (($value = importGiven($row, $key, $up)) !== null) {
             if ($value !== '' && !filter_var($value, FILTER_VALIDATE_EMAIL)) {
                 $notes[] = importLeftNote($label, $value, "isn't an email address", $up);
@@ -1160,6 +1169,7 @@ function importVendorRow(array $row, $client_id, $existing_id, $write) {
         mysqli_query($mysqli, "INSERT INTO vendors SET $set, vendor_client_id = $client_id");
         $id = intval(mysqli_insert_id($mysqli));
     }
+    vendorAccountManagerSave($id, $post);
     importTagsSet('vendor', $id, $row, 'tags');
     return ['notes' => $notes];
 }
@@ -1242,10 +1252,10 @@ function importCertificateRow(array $row, $client_id, $existing_id, $write) {
     $post = [];
     if ($up) {
         $current = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT certificate_name, certificate_description, certificate_domain, certificate_issued_by, certificate_expire,
-            certificate_public_key, certificate_domain_id, certificate_favorite, certificate_notes FROM certificates WHERE certificate_id = $existing_id"));
+            certificate_public_key, certificate_favorite, certificate_notes FROM certificates WHERE certificate_id = $existing_id"));
         $post = ['name' => $current['certificate_name'], 'description' => $current['certificate_description'], 'domain' => $current['certificate_domain'],
             'issued_by' => $current['certificate_issued_by'], 'expire' => (string) $current['certificate_expire'], 'public_key' => $current['certificate_public_key'],
-            'domain_id' => $current['certificate_domain_id'], 'favorite' => $current['certificate_favorite'], 'notes' => $current['certificate_notes']];
+            'favorite' => $current['certificate_favorite'], 'notes' => $current['certificate_notes']];
     }
     $post = importPostFields($row, ['description', 'domain', 'issued_by', 'public_key', 'notes'], $up, $post);
     if (($row['name'] ?? '') !== '') {
@@ -1262,19 +1272,11 @@ function importCertificateRow(array $row, $client_id, $existing_id, $write) {
             $post['expire'] = $date;
         }
     }
-    if (($value = importGiven($row, 'domain_id', $up)) !== null) {
-        $domain_id = importClientRecordId('domain', $value, $client_id);
-        if ($value !== '' && !$domain_id) {
-            $notes[] = importLeftNote('Domain', $value, "isn't one of the client's domains", $up);
-        } else {
-            $post['domain_id'] = $domain_id;
-        }
-    }
     if (($value = importGiven($row, 'favorite', $up)) !== null) {
         $post['favorite'] = importYes($value) ? 1 : 0;
     }
     $error = '';
-    $form = certificateFormSet($post, $client_id, $error);
+    $form = certificateFormSet($post, $error);
     if ($form === null) {
         return ['error' => $error];
     }
@@ -1289,6 +1291,18 @@ function importCertificateRow(array $row, $client_id, $existing_id, $write) {
         }
     } else {
         mysqli_query($mysqli, "INSERT INTO certificates SET {$form['set']}, certificate_client_id = $client_id");
+        $id = intval(mysqli_insert_id($mysqli));
+    }
+
+    // The domains it covers - added to the ones it has, the client's own only (linkAdd()); a new one with none, those its host and names are under
+    [$domain_ids, $missing] = importClientRecordIds('domain', $row['domains'] ?? '', $client_id);
+    if ($missing) {
+        $notes[] = "Domains not the client's, left off: " . implode(', ', $missing);
+    }
+    if ($up) {
+        linkAdd('certificate', $id, 'domain', $domain_ids);
+    } else {
+        certificateDomainsSet($id, $domain_ids);
     }
     return ['notes' => $notes];
 }

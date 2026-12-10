@@ -18,8 +18,8 @@ isset($mysqli) || die("Direct file access is not allowed");
 // The client's locations - only once the client is known
 $location_options = [];
 if ($client_id) {
-    $sql = mysqli_query($mysqli, "SELECT location_archived_at, location_id, location_name, location_primary FROM locations
-        WHERE location_client_id = $client_id AND (location_archived_at IS NULL OR location_id = $contact_location_id)
+    $sql = mysqli_query($mysqli, "SELECT location_id, location_name, location_primary FROM locations
+        WHERE location_client_id = $client_id AND location_archived_at IS NULL
         ORDER BY location_primary DESC, location_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $location_options[] = $row;
@@ -103,14 +103,14 @@ $contact_roles = [
         </div>
         <?php if ($client_id) { ?>
             <div class="col-md-6">
-                <label class="form-label">Location</label>
+                <label class="form-label">Works at</label>
+                <input type="hidden" name="locations_form" value="1">
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-map-marker-alt fa-fw"></i></span>
-                    <select class="form-select select2" name="location">
-                        <option value="">- Select a location -</option>
+                    <select class="form-select select2" name="locations[]" data-placeholder="Their site - or each one they cover" multiple>
                         <?php foreach ($location_options as $location_option) {
                             $location_option_id = intval($location_option['location_id']); ?>
-                            <option value="<?= $location_option_id ?>" <?php if ($contact_location_id === $location_option_id) { echo "selected"; } ?><?= selectOptionData(['description' => $location_option['location_primary'] ? 'Primary' : '']) ?>><?= escapeHtml($location_option['location_name']) ?><?= $location_option['location_archived_at'] ? ' (archived)' : '' ?></option>
+                            <option value="<?= $location_option_id ?>" <?php if (in_array($location_option_id, $contact_location_ids, true)) { echo "selected"; } ?><?= selectOptionData(['description' => $location_option['location_primary'] ? 'Primary' : '']) ?>><?= escapeHtml($location_option['location_name']) ?></option>
                         <?php } ?>
                     </select>
                 </div>

@@ -170,13 +170,7 @@ function userInvitesWithRole($role_id) {
 
 /** The vault's key from the signed-in admin's session - '' when their session can't open it. */
 function userInviteSessionVaultKey() {
-    $ciphertext = (string) ($_SESSION['user_encryption_session_ciphertext'] ?? '');
-    $iv = base64_decode((string) ($_SESSION['user_encryption_session_iv'] ?? ''));
-    $key = base64_decode((string) ($_COOKIE['user_encryption_session_key'] ?? ''));
-    if ($ciphertext === '' || $iv === '' || $key === '') {
-        return '';
-    }
-    $master = openssl_decrypt($ciphertext, 'aes-128-cbc', $key, 0, $iv);
+    $master = vaultSessionMaster();
     return is_string($master) ? $master : '';
 }
 
@@ -521,6 +515,8 @@ function userInviteAccept(array $invite, $token, array $in, &$error = '') {
     mysqli_query($mysqli, "UPDATE user_invites SET invite_user_id = $user_id WHERE invite_id = $invite_id");
     mysqli_query($mysqli, "UPDATE user_invites SET invite_cancelled_at = NOW(), invite_vault = ''
         WHERE invite_email = '" . escapeSql($email) . "' AND invite_id <> $invite_id AND invite_accepted_at IS NULL AND invite_cancelled_at IS NULL");
+    // The invite may have been the last copy of the vault's key from before a re-key
+    vaultRekeyFinishIfDone($master);
 
     // In their name - it was them
     $session_user_id = $user_id;

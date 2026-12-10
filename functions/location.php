@@ -9,18 +9,19 @@
  * there, the open tickets for it, and the documents and files about it (a
  * floor plan, a site runbook, photos of the comms cupboard).
  *
- * People, assets, networks and racks belong to one location each (a column on
- * their own table); documents and files link through location_documents and
- * location_files (functions/links.php), like the other link tables.
+ * Assets, networks and racks belong to one location each (a column on their
+ * own table). People work at as many as they cover, through contact_locations,
+ * and documents and files link through location_documents and location_files
+ * (functions/links.php), like the other link tables.
  */
 
 /**
  * The things that sit at a location, each by a column on its own table - what
  * the location page lists and what can be moved to a location from it.
- * 'module' is the permission it takes to see and move them.
+ * 'module' is the permission it takes to see and move them. People are linked
+ * instead - they can work at more than one.
  */
 const LOCATION_KINDS = [
-    'contact' => ['table' => 'contacts', 'id' => 'contact_id', 'name' => 'contact_name', 'location' => 'contact_location_id', 'client' => 'contact_client_id', 'archived' => 'contact_archived_at', 'module' => 'module_client', 'label' => 'contact', 'plural' => 'Contacts', 'icon' => 'fa-user'],
     'asset' => ['table' => 'assets', 'id' => 'asset_id', 'name' => 'asset_name', 'location' => 'asset_location_id', 'client' => 'asset_client_id', 'archived' => 'asset_archived_at', 'module' => 'module_support', 'label' => 'asset', 'plural' => 'Assets', 'icon' => 'fa-desktop'],
     'network' => ['table' => 'networks', 'id' => 'network_id', 'name' => 'network_name', 'location' => 'network_location_id', 'client' => 'network_client_id', 'archived' => 'network_archived_at', 'module' => 'module_support', 'label' => 'network', 'plural' => 'Networks', 'icon' => 'fa-network-wired'],
     'rack' => ['table' => 'racks', 'id' => 'rack_id', 'name' => 'rack_name', 'location' => 'rack_location_id', 'client' => 'rack_client_id', 'archived' => 'rack_archived_at', 'module' => 'module_support', 'label' => 'rack', 'plural' => 'Racks', 'icon' => 'fa-server'],
@@ -86,8 +87,8 @@ function locationRow($location_id) {
 
 /**
  * What is at each of these locations, in one query per kind rather than per
- * row: people, assets, networks and racks that are not archived, and tickets
- * still open. Returns [location_id => [kind => count]].
+ * row: people working there, assets, networks and racks that are not
+ * archived, and tickets still open. Returns [location_id => [kind => count]].
  */
 function locationCounts($location_ids) {
     global $mysqli;
@@ -105,6 +106,11 @@ function locationCounts($location_ids) {
         while ($row = mysqli_fetch_row($sql)) {
             $counts[intval($row[0])][$kind] = intval($row[1]);
         }
+    }
+    $sql = mysqli_query($mysqli, "SELECT l.location_id, COUNT(*) FROM contact_locations l JOIN contacts ON contacts.contact_id = l.contact_id AND contact_archived_at IS NULL
+        WHERE l.location_id IN ($in) GROUP BY l.location_id");
+    while ($row = mysqli_fetch_row($sql)) {
+        $counts[intval($row[0])]['contact'] = intval($row[1]);
     }
     $sql = mysqli_query($mysqli, "SELECT ticket_location_id, COUNT(*) FROM tickets WHERE ticket_location_id IN ($in) AND ticket_resolved_at IS NULL AND ticket_closed_at IS NULL GROUP BY ticket_location_id");
     while ($row = mysqli_fetch_row($sql)) {
@@ -213,9 +219,9 @@ function locationClearReferences($location_id) {
 
 /**
  * Move records of one kind to a location. Only the location's own client's,
- * unarchived records are moved; assets and contacts go through their quick
- * pickers' setters, so they are logged (and assets get a history line) the
- * same as a move from their own pages. Returns the names moved.
+ * unarchived records are moved; assets go through their quick picker's
+ * setter, so they are logged and get a history line the same as a move from
+ * their own pages. Returns the names moved.
  */
 function locationAssign($location, $kind, $ids) {
     global $mysqli, $session_name;
@@ -237,8 +243,6 @@ function locationAssign($location, $kind, $ids) {
         [$id, $name] = [intval($row[0]), $row[1]];
         if ($kind === 'asset') {
             [$ok] = assetQuickSet($id, 'asset_location', $location_id);
-        } elseif ($kind === 'contact') {
-            [$ok] = contactQuickSetLocation($id, $location_id);
         } else {
             mysqli_query($mysqli, "UPDATE {$k['table']} SET {$k['location']} = $location_id WHERE {$k['id']} = $id");
             logAudit(ucfirst($kind), "Edit", "$session_name moved {$k['label']} " . escapeSql($name) . " to location " . escapeSql($location['location_name']), $client_id, $id);
@@ -266,8 +270,6 @@ function locationUnassign($location, $kind, $id) {
     }
     if ($kind === 'asset') {
         assetQuickSet($id, 'asset_location', 0);
-    } elseif ($kind === 'contact') {
-        contactQuickSetLocation($id, 0);
     } else {
         $none = $k['table'] === 'racks' ? 'NULL' : '0';
         mysqli_query($mysqli, "UPDATE {$k['table']} SET {$k['location']} = $none WHERE {$k['id']} = $id");

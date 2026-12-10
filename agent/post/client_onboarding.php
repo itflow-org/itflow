@@ -192,8 +192,11 @@ if (isset($_POST['client_onboarding_contact'])) {
     mysqli_query($mysqli, "INSERT INTO contacts SET contact_name = '$name_sql', contact_title = '" . escapeSql(mb_substr(trim((string) ($_POST['title'] ?? '')), 0, 200)) . "',
         contact_phone_country_code = '" . $digits('phone_country_code', 10) . "', contact_phone = '" . $digits('phone') . "',
         contact_mobile_country_code = '" . $digits('mobile_country_code', 10) . "', contact_mobile = '" . $digits('mobile') . "', contact_email = '$email_sql',
-        contact_important = $important, contact_billing = $billing, contact_technical = $technical, contact_location_id = $location_id, contact_user_id = 0, contact_client_id = $client_id");
+        contact_important = $important, contact_billing = $billing, contact_technical = $technical, contact_user_id = 0, contact_client_id = $client_id");
     $contact_id = intval(mysqli_insert_id($mysqli));
+    if ($location_id) {
+        mysqli_query($mysqli, "INSERT IGNORE INTO contact_locations SET contact_id = $contact_id, location_id = $location_id");
+    }
     if ($primary) {
         mysqli_query($mysqli, "UPDATE contacts SET contact_primary = 0 WHERE contact_client_id = $client_id AND contact_id <> $contact_id");
         mysqli_query($mysqli, "UPDATE contacts SET contact_primary = 1, contact_important = 1 WHERE contact_id = $contact_id");

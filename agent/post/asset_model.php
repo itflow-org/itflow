@@ -27,7 +27,6 @@ $status = escapeSql($_POST['status'] ?? '');
 $location = intval($_POST['location'] ?? 0);
 $physical_location = escapeSql($_POST['physical_location'] ?? '');
 $vendor = intval($_POST['vendor'] ?? 0);
-$contact = intval($_POST['contact'] ?? 0);
 $network = intval($_POST['network'] ?? 0);
 $purchase_reference = escapeSql($_POST['purchase_reference'] ?? '');
 $purchase_date = escapeSql($_POST['purchase_date'] ?? '');

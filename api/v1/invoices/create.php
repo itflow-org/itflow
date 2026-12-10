@@ -14,6 +14,8 @@
  *   scope        optional - What it is for
  *   category_id  optional - An income category
  *   discount     optional - An amount off it
+ *   discount_percent optional - Or a percentage of the lines off it, in its place - not of minimum
+ *                commit lines or products never discounted
  *   note         optional - The note it carries
  *   items        optional - Its lines, up to 100: [{"product_id": 4, "qty": 2}, {"name": "Setup", "price": 150}]
  *                           each a product_id (its name, description and price unless sent) or a name and price;

@@ -144,13 +144,11 @@ if (isset($_POST['asset_location_id'])) {
     $location = '0';
 }
 
-if (isset($_POST['asset_contact_id'])) {
-    $contact = intval($_POST['asset_contact_id']);
-} elseif (isset($asset_row) && isset($asset_row['asset_contact_id'])) {
-    $contact = $asset_row['asset_contact_id'];
-} else {
-    $contact = '0';
-}
+// Who it is assigned to, when sent - an array, or ids separated by commas - is the whole list: create.php
+// and update.php link exactly these (linkSet()), the client's own only. Left out, an update leaves them.
+$contact_ids = array_key_exists('asset_contact_ids', $_POST)
+    ? array_values(array_filter(array_map('intval', is_array($_POST['asset_contact_ids']) ? $_POST['asset_contact_ids'] : explode(',', (string) $_POST['asset_contact_ids']))))
+    : null;
 
 if (isset($_POST['asset_network_id'])) {
     $network = intval($_POST['asset_network_id']);
@@ -163,5 +161,4 @@ if (isset($_POST['asset_network_id'])) {
 // Only the client's own, as in the asset form - another client's would show on this one's asset, and the asset on theirs
 $vendor = assetClientOwnedId('vendor', $vendor, $client_id);
 $location = assetClientOwnedId('location', $location, $client_id);
-$contact = assetClientOwnedId('contact', $contact, $client_id);
 $network = assetClientOwnedId('network', $network, $client_id);

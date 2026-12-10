@@ -486,11 +486,10 @@ function documentTemplateTableData($table, $client_id) {
     };
     $assets = function (array $types, array $columns) use ($mysqli, $client_id) {
         $where = $types ? " AND asset_type IN ('" . implode("','", array_map('escapeSql', $types)) . "')" : '';
-        $sql = mysqli_query($mysqli, "SELECT asset_name, asset_type, asset_make, asset_model, asset_serial, asset_os, location_name, contact_name,
+        $sql = mysqli_query($mysqli, "SELECT asset_name, asset_type, asset_make, asset_model, asset_serial, asset_os, location_name, " . assetContactNamesSql() . " AS contact_name,
                 (SELECT interface_ip FROM asset_interfaces WHERE interface_asset_id = asset_id AND interface_archived_at IS NULL ORDER BY interface_primary DESC, interface_id ASC LIMIT 1) AS ip
             FROM assets
             LEFT JOIN locations ON location_id = asset_location_id AND asset_location_id > 0
-            LEFT JOIN contacts ON contact_id = asset_contact_id AND asset_contact_id > 0
             WHERE asset_client_id = $client_id AND asset_archived_at IS NULL$where ORDER BY asset_name ASC");
         $labels = ['name' => 'Name', 'type' => 'Type', 'model' => 'Make and model', 'serial' => 'Serial', 'os' => 'Operating system', 'ip' => 'IP address', 'site' => 'Site', 'who' => 'Assigned to'];
         $data = ['head' => array_map(function ($column) use ($labels) {

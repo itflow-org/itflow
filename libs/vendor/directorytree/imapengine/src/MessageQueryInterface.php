@@ -7,7 +7,13 @@ use DirectoryTree\ImapEngine\Collections\MessageCollection;
 use DirectoryTree\ImapEngine\Connection\ImapQueryBuilder;
 use DirectoryTree\ImapEngine\Enums\ImapFetchIdentifier;
 use DirectoryTree\ImapEngine\Enums\ImapSortKey;
+use DirectoryTree\ImapEngine\Pagination\Cursor;
+use DirectoryTree\ImapEngine\Pagination\CursorPaginator;
 use DirectoryTree\ImapEngine\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+use Illuminate\Support\ItemNotFoundException;
+use Illuminate\Support\LazyCollection;
+use Illuminate\Support\MultipleItemsFoundException;
 
 /**
  * @mixin ImapQueryBuilder
@@ -190,6 +196,16 @@ interface MessageQueryInterface
     public function count(): int;
 
     /**
+     * Determine if any messages match the current search criteria.
+     */
+    public function exists(): bool;
+
+    /**
+     * Determine if no messages match the current search criteria.
+     */
+    public function doesntExist(): bool;
+
+    /**
      * Get the first message in the resulting collection.
      */
     public function first(): ?MessageInterface;
@@ -200,9 +216,24 @@ interface MessageQueryInterface
     public function firstOrFail(): MessageInterface;
 
     /**
+     * Get the sole message matching the current search criteria.
+     *
+     * @throws ItemNotFoundException
+     * @throws MultipleItemsFoundException
+     */
+    public function sole(): MessageInterface;
+
+    /**
      * Get the messages matching the current query.
      */
     public function get(): MessageCollection;
+
+    /**
+     * Get the matching message UIDs for the current page in query order.
+     *
+     * @return Collection<int, int>
+     */
+    public function uids(): Collection;
 
     /**
      * Append a new message to the folder.
@@ -220,9 +251,25 @@ interface MessageQueryInterface
     public function chunk(callable $callback, int $chunkSize = 10, int $startChunk = 1): void;
 
     /**
+     * Iterate over matching messages, fetching them in chunks.
+     *
+     * @return LazyCollection<int, MessageInterface>
+     */
+    public function lazy(int $chunkSize = 10): LazyCollection;
+
+    /**
      * Paginate the current query.
+     *
+     * @return LengthAwarePaginator<array-key, MessageInterface>
      */
     public function paginate(int $perPage = 5, $page = null, string $pageName = 'page'): LengthAwarePaginator;
+
+    /**
+     * Paginate by UID in newest() or oldest() order, optionally resuming a cursor.
+     *
+     * @return CursorPaginator<MessageInterface>
+     */
+    public function cursorPaginate(int $perPage = 15, Cursor|string|null $cursor = null): CursorPaginator;
 
     /**
      * Find a message by the given identifier type or throw an exception.

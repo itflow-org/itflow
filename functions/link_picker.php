@@ -8,12 +8,10 @@
  *
  * The kinds of link:
  *   - the pairs in LINK_RELATIONS (functions/links.php) - a document's assets,
- *     a license's seats, what a service depends on and the rest. With no $to
- *     (a document's or file's Link) every kind it can be linked to is offered,
- *     in groups - their values "type:id";
- *   - a contact's assets and credentials, and an asset's credentials - the one
- *     person or device each belongs to (asset_contact_id, credential_contact_id,
- *     credential_asset_id). One that is someone else's moves;
+ *     a license's seats, a credential's devices and people, who an asset is
+ *     assigned to, what a service depends on and the rest. With no $to (a
+ *     document's, file's or credential's Link) every kind it can be linked to
+ *     is offered, in groups - their values "type:id";
  *   - a project's tickets, a phase's tickets (ones on its project, or that
  *     come onto it with the phase), a service's tickets, a ticket's services,
  *     and a ticket's related tickets;
@@ -24,9 +22,6 @@
 
 /** The links that aren't LINK_RELATIONS pairs, "from|to" => the permissions they take (module => level). */
 const LINK_PICKER_OWN = [
-    'contact|asset' => ['module_client' => 2],
-    'contact|credential' => ['module_client' => 2, 'module_credential' => 2],
-    'asset|credential' => ['module_support' => 2, 'module_credential' => 2],
     'project|ticket' => ['module_support' => 2],
     'project_phase|ticket' => ['module_support' => 2],
     'service|ticket' => ['module_support' => 2],
@@ -113,12 +108,11 @@ function linkPickerSource($from, $id, $to) {
     return [$row, ''];
 }
 
-/** A contact, asset, project, service or ticket as linkPickerSource() needs it - or null. */
+/** An asset, project, service or ticket as linkPickerSource() needs it - or null. */
 function linkPickerOwnSource($from, $id) {
     global $mysqli;
     $id = intval($id);
     switch ($from) {
-        case 'contact':
         case 'asset':
             return linkRecord($from, $id);
         case 'project':
@@ -189,16 +183,6 @@ function linkPickerOptions($from, $id, $to) {
     };
 
     switch ("$from|$to") {
-        case 'contact|asset':
-            // Its own, and those nobody has - one of someone else's is moved on its own page
-            $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_contact_id FROM assets
-                WHERE asset_client_id = $client_id AND asset_archived_at IS NULL AND asset_contact_id IN (0, " . intval($source['id']) . ")
-                ORDER BY asset_contact_id = " . intval($source['id']) . " DESC, asset_name ASC");
-            while ($row = mysqli_fetch_assoc($sql)) {
-                $add($row['asset_id'], $row['asset_name'], intval($row['asset_contact_id']) === intval($source['id']), selectOptionAsset($row['asset_type'], trim($row['asset_make'] . ' ' . $row['asset_model'])));
-            }
-            return ['title' => 'Assets of ' . $source['name'], 'options' => $options, 'count' => $count, 'linked' => $linked];
-
         case 'asset|asset':
             // The client's other assets, linked ones first - each with what it is and where it is
             $source_id = intval($source['id']);
@@ -212,26 +196,6 @@ function linkPickerOptions($from, $id, $to) {
                 $add($row['asset_id'], $row['asset_name'], (bool) $row['linked'], selectOptionAsset($row['asset_type'], implode(' · ', array_filter([trim($row['asset_make'] . ' ' . $row['asset_model']), (string) $row['location_name']]))));
             }
             return ['title' => 'Assets linked to ' . $source['name'], 'options' => $options, 'count' => $count, 'linked' => $linked];
-
-        case 'contact|credential':
-        case 'asset|credential':
-            // A credential belongs to one person and one device - one of someone else's moves here
-            $owner = $from === 'contact' ? 'contact' : 'asset';
-            $rows = credentialRows("credential_client_id = $client_id");
-            uasort($rows, function ($a, $b) use ($owner, $source) {
-                $rank = function ($row) use ($owner, $source) {
-                    return intval($row[$owner . '_id']) === intval($source['id']) ? 0 : (empty($row[$owner . '_id']) ? 1 : 2);
-                };
-                return [$rank($a), strtolower($a['credential_name'])] <=> [$rank($b), strtolower($b['credential_name'])];
-            });
-            foreach ($rows as $credential_id => $row) {
-                $is_linked = intval($row[$owner . '_id']) === intval($source['id']);
-                $note = !$is_linked && !empty($row[$owner . '_id'])
-                    ? ($owner === 'contact' ? $row['contact_name'] . "'s - moves here" : 'On ' . $row['asset_name'] . ' - moves here')
-                    : ($row['credential_description'] ?: $row['credential_uri']);
-                $add($credential_id, $row['credential_name'], $is_linked, selectOptionCredential($row, $note));
-            }
-            return ['title' => 'Credentials of ' . $source['name'], 'options' => $options, 'count' => $count, 'linked' => $linked];
 
         case 'project|ticket':
             // Its tickets, then its client's open ones and those closed in the last 90 days - any client's for an internal project
@@ -376,47 +340,6 @@ function linkPickerSave($from, $id, $to, array $add, array $remove) {
     $warning = '';
 
     switch ("$from|$to") {
-        case 'contact|asset':
-            foreach ($ids($add) as $asset_id) {
-                $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT asset_name FROM assets WHERE asset_id = $asset_id AND asset_client_id = $client_id AND asset_archived_at IS NULL"));
-                if ($row) {
-                    mysqli_query($mysqli, "UPDATE assets SET asset_contact_id = $source_id WHERE asset_id = $asset_id");
-                    logAudit("Asset", "Link", "$session_name linked asset " . escapeSql($row['asset_name']) . " to contact " . escapeSql($source['name']), $client_id, $asset_id);
-                    $linked[] = $row['asset_name'];
-                }
-            }
-            foreach ($ids($remove) as $asset_id) {
-                $name = (string) getFieldById('assets', $asset_id, 'asset_name');
-                // Only if it is still this contact's - not one given to someone else since
-                mysqli_query($mysqli, "UPDATE assets SET asset_contact_id = 0 WHERE asset_id = $asset_id AND asset_contact_id = $source_id");
-                if (mysqli_affected_rows($mysqli) > 0) {
-                    logAudit("Asset", "Unlink", "$session_name unlinked contact " . escapeSql($source['name']) . " from asset " . escapeSql($name), $client_id, $asset_id);
-                    $unlinked[] = $name;
-                }
-            }
-            break;
-
-        case 'contact|credential':
-        case 'asset|credential':
-            $column = $from === 'contact' ? 'credential_contact_id' : 'credential_asset_id';
-            foreach ($ids($add) as $credential_id) {
-                $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT credential_name FROM credentials WHERE credential_id = $credential_id AND credential_client_id = $client_id AND credential_archived_at IS NULL"));
-                if ($row) {
-                    mysqli_query($mysqli, "UPDATE credentials SET $column = $source_id WHERE credential_id = $credential_id");
-                    logAudit("Credential", "Link", "$session_name linked credential " . escapeSql($row['credential_name']) . " to $from " . escapeSql($source['name']), $client_id, $credential_id);
-                    $linked[] = $row['credential_name'];
-                }
-            }
-            foreach ($ids($remove) as $credential_id) {
-                $name = (string) getFieldById('credentials', $credential_id, 'credential_name');
-                mysqli_query($mysqli, "UPDATE credentials SET $column = 0 WHERE credential_id = $credential_id AND $column = $source_id");
-                if (mysqli_affected_rows($mysqli) > 0) {
-                    logAudit("Credential", "Unlink", "$session_name unlinked $from " . escapeSql($source['name']) . " from credential " . escapeSql($name), $client_id, $credential_id);
-                    $unlinked[] = $name;
-                }
-            }
-            break;
-
         case 'project|ticket':
             $project = $source['project'];
             $skipped = [];

@@ -24,6 +24,13 @@ if (!empty($ticket_id)) {
         exit();
     }
 
+    // Not while its time is on a timesheet waiting for approval (functions/timesheets.php)
+    if ($ticket_row && ($timesheet_held = timesheetDeleteBlocked($ticket_id)) !== '') {
+        http_response_code(400);
+        echo json_encode(['success' => 'False', 'message' => $timesheet_held]);
+        exit();
+    }
+
     if ($ticket_row) {
 
         ticketDeleteForGood($ticket_id);

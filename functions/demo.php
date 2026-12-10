@@ -65,6 +65,10 @@ const DEMO_MODE_LOCKS = [
         'keys' => ['edit_security_settings', 'save_identity_provider', 'turn_identity_provider_on', 'turn_identity_provider_off', 'delete_identity_provider'],
     ],
     [
+        'message' => "Calendars can't be connected in the demo.",
+        'keys' => ['edit_calendar_sync_settings', 'sync_agent_calendar', 'disconnect_agent_calendar', 'connect_your_calendar', 'pick_your_calendar', 'sync_your_calendar', 'disconnect_your_calendar'],
+    ],
+    [
         'message' => "API keys can't be made or changed in the demo.",
         'keys' => ['add_api_key', 'bulk_delete_api_keys', 'delete_api_key', 'edit_api_key', 'revoke_api_key'],
     ],
@@ -75,7 +79,7 @@ const DEMO_MODE_LOCKS = [
     ],
     [
         'message' => "Backups and updates are turned off in the demo.",
-        'keys' => ['backup_master_key', 'delete_backup', 'edit_backup_settings', 'edit_dev_mode', 'queue_backup', 'restore_backup', 'cancel_restore', 'backup_upload', 'backup_upload_start', 'backup_upload_chunk', 'backup_upload_finish', 'check_update', 'queue_update'],
+        'keys' => ['backup_master_key', 'vault_rekey', 'retire_old_vault_copies', 'delete_backup', 'edit_backup_settings', 'edit_dev_mode', 'queue_backup', 'restore_backup', 'cancel_restore', 'backup_upload', 'backup_upload_start', 'backup_upload_chunk', 'backup_upload_finish', 'check_update', 'queue_update'],
     ],
     [
         'message' => "Cron can't be changed in the demo - it runs the nightly reset.",
@@ -139,16 +143,16 @@ const DEMO_MODE_LOCKS = [
  */
 const DEMO_MODE_LOCKED_PAGES = [
     '/admin/users.php' => true, '/admin/roles.php' => true, '/admin/api_keys.php' => true, '/admin/backup.php' => true, '/admin/update.php' => true,
-    '/admin/settings_mail.php' => true, '/admin/settings_security.php' => true, '/admin/identity_providers.php' => true,
+    '/admin/settings_mail.php' => true, '/admin/settings_security.php' => true, '/admin/identity_providers.php' => true, '/admin/settings_calendar_sync.php' => true,
     '/admin/cron.php' => true, '/admin/payment_providers.php' => true, '/admin/saved_payment_methods.php' => true, '/admin/ai_providers.php' => true,
     '/admin/ai_models.php' => true, '/admin/text_messaging.php' => true, '/admin/rmm_providers.php' => true, '/admin/network_platforms.php' => true, '/admin/rmm_clients.php' => true, '/admin/managed_by.php' => true, '/admin/managed_instances.php' => true,
     '/admin/managed_instance.php' => true, '/admin/settings_logs.php' => true, '/admin/settings_company.php' => true, '/admin/settings_module.php' => true,
     '/admin/custom_links.php' => true, '/admin/starter_content.php' => true, '/admin/getting_started.php' => true,
-    '/agent/user/user_details.php' => true, '/agent/user/user_security.php' => false, '/client/profile.php' => false,
+    '/agent/user/user_details.php' => true, '/agent/user/user_security.php' => false, '/agent/user/user_calendar.php' => true, '/client/profile.php' => false,
 ];
 
-/* Pages the demo doesn't open at all - a backup's download, the server's health, and mail sign-in's return from Microsoft. */
-const DEMO_MODE_CLOSED_PAGES = ['/admin/backup_download.php', '/admin/debug.php', '/admin/oauth_microsoft_mail_callback.php'];
+/* Pages the demo doesn't open at all - a backup's download, the server's health, and mail's and calendars' sign-in returns. */
+const DEMO_MODE_CLOSED_PAGES = ['/admin/backup_download.php', '/admin/debug.php', '/admin/oauth_microsoft_mail_callback.php', '/agent/user/calendar_sync_return.php'];
 
 /** Is this ITFlow the demo - config.php's $config_demo_mode? */
 function demoModeOn(): bool
@@ -446,7 +450,7 @@ function demoModeReset($mysqli): array
     }
 
     // The demo accounts, each with the vault's new key under the demo password
-    $master_key = randomString();
+    $master_key = vaultNewKey();
     $user_ids = [];
     foreach (DEMO_MODE_ACCOUNTS as $account => $details) {
         $name = escapeSql($details['name']);
@@ -477,10 +481,8 @@ function demoModeReset($mysqli): array
     $config_recurring_invoice_prefix = (string) ($settings['config_recurring_invoice_prefix'] ?? '');
     $config_project_prefix = (string) ($settings['config_project_prefix'] ?? '');
 
-    $vault_key = random_bytes(16);
-    $vault_iv = random_bytes(16);
-    $_SESSION['user_encryption_session_ciphertext'] = openssl_encrypt($master_key, 'aes-128-cbc', $vault_key, 0, $vault_iv);
-    $_SESSION['user_encryption_session_iv'] = base64_encode($vault_iv);
+    $vault_key = random_bytes(32);
+    vaultSessionStore($master_key, $vault_key);
     $_COOKIE['user_encryption_session_key'] = base64_encode($vault_key);
 
     try {
@@ -489,7 +491,7 @@ function demoModeReset($mysqli): array
         }
         $counts = demoDataLoad($mysqli);
     } finally {
-        unset($_SESSION['user_encryption_session_ciphertext'], $_SESSION['user_encryption_session_iv'], $_COOKIE['user_encryption_session_key']);
+        unset($_SESSION['user_encryption_session_ciphertext'], $_COOKIE['user_encryption_session_key']);
     }
 
     // A portal sign-in for the first demo client's primary contact

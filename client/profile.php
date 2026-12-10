@@ -21,12 +21,10 @@ header("Content-Security-Policy: default-src 'self'");
 
 require_once 'includes/inc_all.php';
 
-$me = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_name, contact_title, contact_department, contact_email, contact_extension, contact_location_id,
+$me = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_name, contact_title, contact_department, contact_email, contact_extension,
         contact_mobile, contact_mobile_country_code, contact_phone, contact_phone_country_code, contact_pin, contact_billing, contact_technical, contact_primary,
-        contact_ticket_emails, contact_company_ticket_emails, " . contactUnsubscribeColumns() . ",
-        location_name, location_address, location_city, location_state, location_zip, location_country
+        contact_ticket_emails, contact_company_ticket_emails, " . contactUnsubscribeColumns() . "
     FROM contacts
-    LEFT JOIN locations ON location_id = contact_location_id AND location_client_id = $session_client_id AND location_archived_at IS NULL
     WHERE contact_id = $session_contact_id AND contact_client_id = $session_client_id
     LIMIT 1"));
 
@@ -53,13 +51,19 @@ if ($mfa_setup && !portalViewingAs()) {
 }
 
 $roles = portalContactRoles($me ?: []);
+// Where they work - each site, with its address
 $location = '';
-if (!empty($me['location_name'])) {
-    $location = escapeHtml($me['location_name']);
-    $address = formatAddress($me['location_address'], $me['location_city'], $me['location_state'], $me['location_zip'], $me['location_country']);
+$sql_locations = mysqli_query($mysqli, "SELECT location_name, location_address, location_city, location_state, location_zip, location_country
+    FROM contact_locations JOIN locations USING (location_id)
+    WHERE contact_id = $session_contact_id AND location_client_id = $session_client_id AND location_archived_at IS NULL
+    ORDER BY location_primary DESC, location_name ASC");
+while ($row = mysqli_fetch_assoc($sql_locations)) {
+    $location .= '<div>' . escapeHtml($row['location_name']);
+    $address = formatAddress($row['location_address'], $row['location_city'], $row['location_state'], $row['location_zip'], $row['location_country']);
     if (trim(strip_tags((string) $address)) !== '') {
         $location .= '<div class="small text-body-secondary">' . nl2br(escapeHtml($address)) . '</div>';
     }
+    $location .= '</div>';
 }
 
 $facts = [
@@ -74,7 +78,7 @@ if (trim((string) ($me['contact_department'] ?? '')) !== '') {
 }
 $facts['Company'] = escapeHtml($session_client_name);
 if ($location !== '') {
-    $facts['Location'] = $location;
+    $facts['Works at'] = '<div class="d-flex flex-column gap-2">' . $location . '</div>';
 }
 $facts['Roles'] = $roles
     ? '<span class="itflow-portal-roles">' . implode('', array_map(function ($role) { return '<span>' . escapeHtml($role) . '</span>'; }, $roles)) . '</span>'

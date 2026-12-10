@@ -31,7 +31,7 @@ use Carbon\CarbonInterval;
  *
  * @method static addWeeks(int $weeks = 1)
  * @method static copy()
- * @method static dayOfYear(int $dayOfYear)
+ * @method static dayOfYear(?int $value = null)
  * @method string getTranslationMessage(string $key, ?string $locale = null, ?string $default = null, $translator = null)
  * @method static next(int|string $modifier = null)
  * @method static startOfWeek(int $day = null)
@@ -85,6 +85,7 @@ trait Week
 
             $week = $this->week(null, $dayOfWeek, $dayOfYear);
             $day = $this->dayOfWeek;
+            $time = $this->avoidMutation();
             $date = $this->year($year);
 
             $date = match ($date->weekYear(null, $dayOfWeek, $dayOfYear) - $year) {
@@ -97,11 +98,11 @@ trait Week
                 ->addWeeks($week - $date->week(null, $dayOfWeek, $dayOfYear))
                 ->startOfWeek($dayOfWeek);
 
-            if ($date->dayOfWeek === $day) {
-                return $date;
+            if ($date->dayOfWeek !== $day) {
+                $date = $date->next($day);
             }
 
-            return $date->next($day);
+            return $date->setTimeFrom($time);
         }
 
         $year = $this->year;

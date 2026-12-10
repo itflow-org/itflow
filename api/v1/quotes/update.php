@@ -9,7 +9,7 @@
  *
  * Parameters (POST, JSON body):
  *   api_key, quote_id, client_id (the quote's client)
- *   date, expire (Y-m-d), scope, category_id, discount, note
+ *   date, expire (Y-m-d), scope, category_id, discount, discount_percent (a percentage of the lines, 0 for none), note
  */
 
 require_once '../validate_api_key.php';

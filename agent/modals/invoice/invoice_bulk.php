@@ -4,7 +4,7 @@
  * A bulk action on the invoices ticked on the invoices list - Mark Sent, Send
  * by Email, Mark Paid, Cancel or Delete (functions/invoice_actions.php): which
  * invoices it is done to, which it leaves alone and why, and what it needs to
- * know. ?action= and ?set= (the key the ticked invoices are kept under).
+ * know. ?action=, with the invoices ticked posted as invoice_ids[] (js/bulk_actions.js).
  * Saved by invoice_bulk in agent/post/invoice.php.
  */
 
@@ -16,10 +16,9 @@ if (!isset($actions[$action]) || !invoiceBulkCan($action)) {
     exit(json_encode(['error' => 'That bulk action isn\'t one your role can use.']));
 }
 [$label, $icon, $about, $button] = $actions[$action];
-$set = (string) ($_GET['set'] ?? '');
-$invoice_ids = invoiceBulkRecall($set);
+$invoice_ids = array_slice(array_values(array_unique(array_filter(array_map('intval', (array) ($_GET['invoice_ids'] ?? []))))), 0, INVOICE_BULK_MAX);
 if (!$invoice_ids) {
-    exit(json_encode(['error' => 'The invoices ticked have been forgotten - tick them again.']));
+    exit(json_encode(['error' => 'Tick the invoices to do it to.']));
 }
 $plan = invoiceBulkPlan($action, $invoice_ids);
 $do = count($plan['do']);
@@ -45,7 +44,7 @@ ob_start();
 <form action="post.php" method="post" autocomplete="off" data-invoice-bulk-form>
     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
     <input type="hidden" name="action" value="<?= escapeHtml($action) ?>">
-    <input type="hidden" name="set" value="<?= escapeHtml($set) ?>">
+    <?php foreach ($invoice_ids as $invoice_id) { ?><input type="hidden" name="invoice_ids[]" value="<?= $invoice_id ?>"><?php } ?>
 
     <div class="modal-body">
         <p class="text-body-secondary small"><?= escapeHtml($about) ?></p>

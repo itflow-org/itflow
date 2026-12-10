@@ -26,8 +26,8 @@ $credential_uri = escapeHtml($credential['credential_uri']);
 $credential_uri_2 = escapeHtml($credential['credential_uri_2']);
 $credential_note = escapeHtml($credential['credential_note']);
 $credential_favorite = intval($credential['credential_favorite']);
-$credential_contact_id = intval($credential['credential_contact_id']);
-$credential_asset_id = intval($credential['credential_asset_id']);
+$credential_contact_ids = array_map('intval', array_column(linkedRecords('credential', $credential_id, 'contact'), 'id'));
+$credential_asset_ids = array_map('intval', array_column(linkedRecords('credential', $credential_id, 'asset'), 'id'));
 $credential_tag_ids = array_map(function ($tag) {
     return intval($tag['tag_id']);
 }, tagsForRecord('credential', $credential_id));

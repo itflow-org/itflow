@@ -17,7 +17,7 @@ if (!empty($_POST['api_key_decrypt_password']) && !empty($credential_id)) {
     // Variable assignment from POST - assigning the current database value if a value is not provided
     require_once 'credential_model.php';
 
-    $update_sql = mysqli_query($mysqli,"UPDATE credentials SET credential_name = '$name', credential_description = '$description', credential_uri = '$uri', credential_uri_2 = '$uri_2', credential_username = '$username', credential_password = '$password', credential_otp_secret = '$otp_secret', credential_note = '$note', credential_favorite = $favorite, credential_contact_id = $contact_id, credential_asset_id = $asset_id, credential_client_id = $client_id WHERE credential_id = '$credential_id' AND credential_client_id = $client_id LIMIT 1");
+    $update_sql = mysqli_query($mysqli,"UPDATE credentials SET credential_name = '$name', credential_description = '$description', credential_uri = '$uri', credential_uri_2 = '$uri_2', credential_username = '$username', credential_password = '$password', credential_otp_secret = '$otp_secret', credential_note = '$note', credential_favorite = $favorite, credential_client_id = $client_id WHERE credential_id = '$credential_id' AND credential_client_id = $client_id LIMIT 1");
 
     // Check insert & get insert ID
     if ($update_sql && $credential_row) {
@@ -33,7 +33,13 @@ if (!empty($_POST['api_key_decrypt_password']) && !empty($credential_id)) {
             }
         }
 
-        // The vendor and license it is for, when sent
+        // The assets, contacts, vendor and license it is for, when sent - a change of links alone is an update too
+        if ($asset_ids !== null) {
+            $update_count += linkSet('credential', $credential_id, 'asset', $asset_ids);
+        }
+        if ($contact_ids !== null) {
+            $update_count += linkSet('credential', $credential_id, 'contact', $contact_ids);
+        }
         if ($vendor_id) {
             mysqli_query($mysqli, "INSERT IGNORE INTO vendor_credentials SET vendor_id = $vendor_id, credential_id = $credential_id");
         }

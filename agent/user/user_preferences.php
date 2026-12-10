@@ -8,8 +8,9 @@
  * assigned to you and client replies on tickets you help on (once the 4.5.1
  * update has), the weekly summary for an admin (once the 4.5.2 update has made it theirs,
  * functions/weekly_summary.php), your reminders before work
- * booked for you (functions/calendar_reminders.php), and your desk phone,
- * whose calls pop up in ITFlow (functions/phone.php).
+ * booked for you (functions/calendar_reminders.php), whether you are reminded to fill
+ * in your timesheet (functions/timesheets.php), and your desk phone, whose calls pop up
+ * in ITFlow (functions/phone.php).
  */
 
 require_once "includes/inc_all_user.php";
@@ -127,6 +128,17 @@ if (!isset($start_pages[$my_moved['start_page']])) {
                                 <button type="submit" form="weeklySummaryNow" class="btn btn-link btn-sm p-0 align-baseline" data-weekly-now>Send me one now</button> to see what it looks like.
                             <?php } ?>
                         </div>
+                    </div>
+                <?php } ?>
+
+                <?php if (moduleOn('timesheets') && timesheetPerson($session_user_id)['keeps']) { ?>
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <input type="hidden" name="timesheet_reminders" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch" name="timesheet_reminders" id="timesheetReminders" value="1" <?= timesheetRemindersOn($session_user_id) ? 'checked' : '' ?>>
+                            <label class="form-check-label" for="timesheetReminders">Remind me to fill in my timesheet</label>
+                        </div>
+                        <div class="form-text">When Admin > Settings > Timesheets sends reminders - on a pay period's last day, and when the last one is late. A notification and an email.</div>
                     </div>
                 <?php } ?>
 

@@ -425,7 +425,7 @@ if (isExportRequest('export_locations')) {
             location_phone, location_phone_country_code, location_hours, location_notes, IF(location_primary = 1, 'Yes', '') AS location_primary_text,
             client_name, contact_name,
             (SELECT COUNT(*) FROM assets WHERE asset_location_id = locations.location_id AND asset_archived_at IS NULL) AS asset_count,
-            (SELECT COUNT(*) FROM contacts AS people WHERE people.contact_location_id = locations.location_id AND people.contact_archived_at IS NULL) AS contact_count
+            (SELECT COUNT(*) FROM contact_locations AS l JOIN contacts AS people ON people.contact_id = l.contact_id AND people.contact_archived_at IS NULL WHERE l.location_id = locations.location_id) AS contact_count
         FROM locations
         LEFT JOIN clients ON client_id = location_client_id
         LEFT JOIN contacts ON contact_id = location_contact_id

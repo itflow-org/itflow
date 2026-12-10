@@ -7,8 +7,10 @@
  * license (the devices and users on it) and the credentials and files that
  * go with it, the documents and files about a location (a floor plan, a
  * site runbook), and a vendor's portal logins, documents and files (the
- * contract, the escalation sheet), and what a service depends on - its
- * assets, logins, domains, certificates, people, vendors and documents.
+ * contract, the escalation sheet), the devices and people a login is for,
+ * the people a device is assigned to, the sites a person works at, the
+ * domains a certificate covers, and what a service depends on - its assets,
+ * logins, domains, certificates, people, vendors and documents.
  *
  * Every link is a row in a two-column table (asset_documents, document_files,
  * contact_files...) and they all work the same way, so they are described once
@@ -44,7 +46,7 @@ const LINK_ENTITIES = [
 /**
  * Which pairs can be linked, keyed by the two types in alphabetical order, and
  * the permission it takes. Linking a contact to a file has always been a
- * contacts permission, a credential to a license a credentials one;
+ * contacts permission, a credential to anything a credentials one;
  * everything else is documentation, a support one. A device or user linked
  * to a license holds a seat on it.
  */
@@ -59,6 +61,13 @@ const LINK_RELATIONS = [
     'asset|software' => ['table' => 'software_assets', 'module' => 'module_support'],
     'contact|software' => ['table' => 'software_contacts', 'module' => 'module_support'],
     'credential|software' => ['table' => 'software_credentials', 'module' => 'module_credential'],
+    // The devices and people a login is for - as many of each as share it
+    'asset|credential' => ['table' => 'asset_credentials', 'module' => 'module_credential'],
+    // Who uses a device - one person, or everyone at a shared one
+    'asset|contact' => ['table' => 'contact_assets', 'module' => 'module_support'],
+    // The sites someone works at - one, or each office they cover
+    'contact|location' => ['table' => 'contact_locations', 'module' => 'module_client'],
+    'contact|credential' => ['table' => 'contact_credentials', 'module' => 'module_credential'],
     'file|software' => ['table' => 'software_files', 'module' => 'module_support'],
     'document|location' => ['table' => 'location_documents', 'module' => 'module_support'],
     'file|location' => ['table' => 'location_files', 'module' => 'module_support'],
@@ -67,6 +76,8 @@ const LINK_RELATIONS = [
     // What a service depends on - support documentation, its logins a credentials permission
     'asset|service' => ['table' => 'service_assets', 'module' => 'module_support'],
     'certificate|service' => ['table' => 'service_certificates', 'module' => 'module_support'],
+    // The domains a certificate covers - one, or each a SAN certificate has names under
+    'certificate|domain' => ['table' => 'certificate_domains', 'module' => 'module_support'],
     'contact|service' => ['table' => 'service_contacts', 'module' => 'module_support'],
     'credential|service' => ['table' => 'service_credentials', 'module' => 'module_credential'],
     'document|service' => ['table' => 'service_documents', 'module' => 'module_support'],
@@ -93,7 +104,7 @@ function linkTypesFor($from) {
         // What it runs on first, then what it needs to work, then who to call
         'service' => SERVICE_LINK_TYPES,
     ];
-    $order = $orders[$from] ?? ['file', 'document', 'asset', 'contact', 'location', 'software', 'credential', 'vendor', 'service'];
+    $order = $orders[$from] ?? ['file', 'document', 'asset', 'contact', 'location', 'software', 'credential', 'vendor', 'service', 'domain', 'certificate'];
     return array_values(array_filter($order, function ($to) use ($from) {
         $view = LINK_ENTITIES[$to]['view'] ?? null;
         return $to !== $from && linkRelation($from, $to) && (!$view || lookupUserPermission($view) >= 1);
@@ -233,6 +244,7 @@ function linkAdd($from, $id, $to, $ids) {
             continue;
         }
         $added[] = $other['name'];
+        linkHistory($from, $source, $to, $other, true);
         [$log_type, $log_id, $log_is_from] = linkLogSide($from, intval($source['id']), $to, $other_id);
         $log_from = $log_is_from ? $source['name'] : $other['name'];
         $log_other = $log_is_from ? $other['name'] : $source['name'];
@@ -240,6 +252,21 @@ function linkAdd($from, $id, $to, $ids) {
         logAudit($log_type, "Link", "$session_name linked $log_other_label " . escapeSql($log_other) . " to " . strtolower($log_type) . " " . escapeSql($log_from), $client_id, $log_id);
     }
     return $added;
+}
+
+/**
+ * Link one $from record to exactly these $to records - the client's own, not archived (linkAdd())
+ * - and unlink the rest. Archived ones it is linked to stay, as they aren't offered to pick.
+ * Returns how many links it made or took away.
+ */
+function linkSet($from, $id, $to, $ids) {
+    $ids = array_values(array_unique(array_filter(array_map('intval', (array) $ids))));
+    $have = array_map('intval', array_column(linkedRecords($from, $id, $to), 'id'));
+    $changed = 0;
+    foreach (array_diff($have, $ids) as $other_id) {
+        $changed += linkRemove($from, $id, $to, $other_id) !== '' ? 1 : 0;
+    }
+    return $changed + count(linkAdd($from, $id, $to, array_diff($ids, $have)));
 }
 
 /** Unlink one $to record from a $from record. Returns its name, or '' if there was no such link. */
@@ -257,6 +284,7 @@ function linkRemove($from, $id, $to, $other_id) {
     if (mysqli_affected_rows($mysqli) < 1) {
         return '';
     }
+    linkHistory($from, $source, $to, $other, false);
     // A device or user off a license gives back any of its keys they had
     foreach (['asset', 'contact'] as $holder) {
         if ([$from, $to] === ['software', $holder]) {
@@ -271,6 +299,57 @@ function linkRemove($from, $id, $to, $other_id) {
     $log_other_label = $log_is_from ? $to_entity['label'] : $from_entity['label'];
     logAudit($log_type, "Unlink", "$session_name unlinked $log_other_label " . escapeSql($log_other) . " from " . strtolower($log_type) . " " . escapeSql($log_from), intval($source['client_id']), $log_id);
     return $other['name'];
+}
+
+/*
+ * A link made ($linked) or taken away that a record's History shows, as its own form would write it -
+ * an asset assigned to a contact or no longer, a certificate's domains. linkRecord() rows.
+ */
+function linkHistory($from, $source, $to, $other, $linked) {
+    global $session_name;
+    $side = function ($type) use ($from, $source, $other) {
+        return $from === $type ? $source : $other;
+    };
+    $pair = [$from, $to];
+    sort($pair);
+    if ($pair === ['asset', 'contact']) {
+        assetLinkHistory($side('asset')['id'], "$session_name " . ($linked ? 'assigned it to' : 'unassigned it from') . " {$side('contact')['name']}");
+    } elseif ($pair === ['certificate', 'domain']) {
+        $certificate_id = intval($side('certificate')['id']);
+        $now = array_column(certificateDomains([$certificate_id])[$certificate_id], 'domain_name');
+        $was = $linked ? array_values(array_diff($now, [$side('domain')['name']])) : array_merge($now, [$side('domain')['name']]);
+        sort($was, SORT_STRING | SORT_FLAG_CASE);
+        certificateWriteHistory($certificate_id, ['domain_name' => implode(', ', $was)], ['domain_name' => implode(', ', $now)]);
+    }
+}
+
+/**
+ * API read rows ($from records) with the ids of the $to records each is linked to added as $field -
+ * archived ones left out, as everywhere (linkedRecords()). One query for the page of rows.
+ */
+function linkIdsApiAttach(array $rows, $from, $to, $field) {
+    global $mysqli;
+    $relation = linkRelation($from, $to);
+    $from_entity = LINK_ENTITIES[$from] ?? null;
+    $to_entity = LINK_ENTITIES[$to] ?? null;
+    if (!$relation || !$from_entity || !$to_entity) {
+        return $rows;
+    }
+    $ids = array_values(array_unique(array_filter(array_map('intval', array_column($rows, $from_entity['id'])))));
+    $linked = [];
+    if ($ids) {
+        $sql = mysqli_query($mysqli, "SELECT l.{$from_entity['id']}, l.{$to_entity['id']} FROM {$relation['table']} l
+            JOIN {$to_entity['table']} t ON t.{$to_entity['id']} = l.{$to_entity['id']} AND t.{$to_entity['archived']} IS NULL
+            WHERE l.{$from_entity['id']} IN (" . implode(',', $ids) . ") ORDER BY l.{$to_entity['id']}");
+        while ($row = mysqli_fetch_row($sql)) {
+            $linked[intval($row[0])][] = intval($row[1]);
+        }
+    }
+    foreach ($rows as &$row) {
+        $row[$field] = $linked[intval($row[$from_entity['id']] ?? 0)] ?? [];
+    }
+    unset($row);
+    return $rows;
 }
 
 /** Drop every link a record has - for when it is deleted for good. */

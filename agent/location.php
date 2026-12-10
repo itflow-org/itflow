@@ -5,10 +5,11 @@
  *
  * Built for the tech heading out: how to get there (directions, phone,
  * hours), who to ask for, how to get in (the access notes, always in view),
- * and then what is on site in tabs with counts - the people based there, the
- * assets, networks and racks, the tickets for it (open first), the documents
- * and files about it, and its history. Things are moved here in bulk with
- * Move here, after an office move or a new site goes in. The open tab follows
+ * and then what is on site in tabs with counts - the people who work there
+ * (here and maybe elsewhere), the assets, networks and racks, the tickets for it (open first), the documents
+ * and files about it, and its history. Assets, networks and racks are moved
+ * here in bulk with Move here, after an office move or a new site goes in;
+ * people are linked on the People tab. The open tab follows
  * the URL hash (#assets) and is remembered between visits.
  */
 
@@ -56,18 +57,17 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
     $can_delete = lookupUserPermission('module_client') >= 3;
     $can_support = lookupUserPermission('module_support') >= 1;
     $can_support_edit = lookupUserPermission('module_support') >= 2;
-    $can_move = $can_edit || $can_support_edit;
 
     // Override Tab Title // No Sanitizing needed as this var will only be used in the tab title
     $page_title = $location['location_name'];
 
     $location_tags_display = tagPills('location', $location_id, tagsForRecord('location', $location_id), "locations.php?client_id=$client_id&");
 
-    // People based here
+    // People who work here
     $people = [];
     $sql = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_title, contact_email, contact_phone, contact_phone_country_code, contact_extension,
             contact_mobile, contact_mobile_country_code, contact_photo, contact_client_id, contact_primary, contact_important, contact_billing, contact_technical
-        FROM contacts WHERE contact_location_id = $location_id AND contact_archived_at IS NULL
+        FROM contacts WHERE contact_id IN (SELECT contact_id FROM contact_locations WHERE location_id = $location_id) AND contact_archived_at IS NULL
         ORDER BY contact_primary DESC, contact_important DESC, contact_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $people[] = $row;
@@ -77,16 +77,15 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
     $assets = $networks = $racks = $tickets = [];
     $ticket_count = $ticket_open_count = 0;
     if ($can_support) {
-        $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_status, asset_physical_location,
-                interface_ip, contact_id, contact_name, contact_photo, contact_archived_at
+        $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_status, asset_physical_location, interface_ip
             FROM assets
             LEFT JOIN asset_interfaces ON interface_asset_id = asset_id AND interface_primary = 1
-            LEFT JOIN contacts ON contact_id = asset_contact_id
             WHERE asset_location_id = $location_id AND asset_archived_at IS NULL
             ORDER BY asset_type ASC, asset_name ASC");
         while ($row = mysqli_fetch_assoc($sql)) {
             $assets[] = $row;
         }
+        $assets_contacts = assetContacts(array_column($assets, 'asset_id'));
         $sql = mysqli_query($mysqli, "SELECT network_id, network_name, network_description, network_type, network, network_vlan, network_gateway, network_dhcp_range
             FROM networks WHERE network_location_id = $location_id AND network_archived_at IS NULL ORDER BY network_name ASC");
         while ($row = mysqli_fetch_assoc($sql)) {
@@ -237,20 +236,18 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                         </div>
                     </div>
                 <?php } ?>
-                <?php if ($can_move && !$location_archived_at) { ?>
+                <?php if ($can_support_edit && $location_itdoc && !$location_archived_at) { ?>
                     <div class="dropdown">
                         <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-dolly me-2"></i>Move Here</button>
                         <div class="dropdown-menu dropdown-menu-end">
                             <?php foreach (LOCATION_KINDS as $kind => $k) {
-                                if (lookupUserPermission($k['module']) < 2 || ($kind !== 'contact' && !$location_itdoc)) {
+                                if (lookupUserPermission($k['module']) < 2) {
                                     continue;
                                 } ?>
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $move_url . $kind ?>"><i class="fas fa-fw <?= $k['icon'] ?> text-secondary me-2"></i><?= $k['plural'] ?></a>
                             <?php } ?>
-                            <?php if ($can_support_edit && $location_itdoc) { ?>
-                                <div class="dropdown-divider"></div>
-                                <?= linkPickerButton('location', $location_id, '', 'Link a document or file', 'dropdown-item', 'fas fa-fw fa-link text-secondary me-2') ?>
-                            <?php } ?>
+                            <div class="dropdown-divider"></div>
+                            <?= linkPickerButton('location', $location_id, '', 'Link a document or file', 'dropdown-item', 'fas fa-fw fa-link text-secondary me-2') ?>
                         </div>
                     </div>
                 <?php } ?>
@@ -396,10 +393,10 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                     <!-- People based here -->
                     <div class="tab-pane fade" id="location-pane-people" role="tabpanel">
                         <div class="itflow-asset-pane-bar">
-                            <span class="text-body-secondary small">People based at this site.</span>
+                            <span class="text-body-secondary small">People who work at this site.</span>
                             <?php if ($can_edit && !$location_archived_at) { ?>
                                 <div class="d-flex gap-2">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="<?= $move_url ?>contact"><i class="fas fa-dolly me-2"></i>Move Here</button>
+                                    <?= linkPickerButton('location', $location_id, 'contact', 'Link', 'btn btn-sm btn-outline-secondary', 'fas fa-link me-2') ?>
                                     <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/contact/contact_add.php?client_id=<?= $client_id ?>&location_id=<?= $location_id ?>"><i class="fas fa-plus me-2"></i>New Contact</button>
                                 </div>
                             <?php } ?>
@@ -426,7 +423,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                                             </td>
                                             <td class="text-end">
                                                 <?php if ($can_edit) { ?>
-                                                    <a href="<?= $unset_url('contact', $person_id) ?>" class="btn btn-sm btn-light" title="Not based here"><i class="fas fa-fw fa-unlink"></i></a>
+                                                    <a href="post.php?unlink_item&amp;from=location&amp;id=<?= $location_id ?>&amp;to=contact&amp;other=<?= $person_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-light" title="Doesn't work here"><i class="fas fa-fw fa-unlink"></i></a>
                                                 <?php } ?>
                                             </td>
                                         </tr>
@@ -435,7 +432,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                                 </table>
                             </div>
                         <?php } else { ?>
-                            <div class="itflow-asset-empty">Nobody is based here.</div>
+                            <div class="itflow-asset-empty">Nobody works here.</div>
                         <?php } ?>
                     </div>
 
@@ -471,7 +468,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                                                 </div>
                                             </td>
                                             <td class="text-nowrap"><?php if ($asset_ip) { ?><span class="font-monospace"><?= $asset_ip ?></span><?php if ($asset_ip !== 'DHCP') { ?><button type="button" class="itflow-copy clipboardjs" title="Copy IP" data-clipboard-text="<?= $asset_ip ?>"><i class="far fa-copy"></i></button><?php } ?><?php } else { ?><span class="text-body-secondary">-</span><?php } ?></td>
-                                            <td><?= $asset['contact_name'] ? contactLink($client_id, $asset['contact_id'], $asset['contact_name'], $asset['contact_photo'], ['archived' => !empty($asset['contact_archived_at'])]) : '<span class="text-body-secondary">-</span>' ?></td>
+                                            <td><?= $assets_contacts[intval($asset['asset_id'])] ? assetContactsHtml(intval($asset['asset_id']), $client_id, $assets_contacts[intval($asset['asset_id'])]) : '<span class="text-body-secondary">-</span>' ?></td>
                                             <td><?= assetStatusPill($asset['asset_status']) ?: '<span class="text-body-secondary">-</span>' ?></td>
                                             <td class="text-end">
                                                 <?php if ($can_support_edit) { ?>

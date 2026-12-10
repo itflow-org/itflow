@@ -5,8 +5,8 @@
  *
  * Built for the call to them: the support line, hours and SLA, the account
  * number and PIN they will ask for (the PIN as dots until it is wanted), the
- * account manager, and the notes - escalation path, who may call - always in
- * view. Then, for a client's vendor, what is open with them and what came
+ * people there - the account manager, support engineers, billing - and the
+ * notes - escalation path, who may call - always in view. Then, for a client's vendor, what is open with them and what came
  * from them in tabs with counts: cases (tickets with their reference, open
  * first), licenses, assets bought from them, domains they host, services,
  * portal logins, documents, files and history. For one of ours: what we spend
@@ -58,9 +58,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
     $vendor_account = escapeHtml($vendor['vendor_account_number']);
     $vendor_pin = vendorSecretHtml($vendor['vendor_code']);
     $vendor_notes = escapeHtml($vendor['vendor_notes']);
-    $manager_name = escapeHtml($vendor['vendor_contact_name']);
-    $manager_phone = contactPhoneLink($vendor['vendor_contact_phone'], $vendor['vendor_contact_phone_country_code']);
-    $manager_email = escapeHtml($vendor['vendor_contact_email']);
+    $vendor_contacts = vendorContacts($vendor_id);
 
     $can_edit = vendorCan($client_id, 2);
     $can_delete = vendorCan($client_id, 3);
@@ -456,19 +454,45 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                         <dd><?= $vendor_account ? '<span class="font-monospace">' . $vendor_account . '</span><button type="button" class="itflow-copy clipboardjs" title="Copy account number" data-clipboard-text="' . $vendor_account . '"><i class="far fa-copy"></i></button>' : '<span class="text-body-secondary">Not recorded</span>' ?></dd>
                         <dt>PIN</dt>
                         <dd><?= $vendor_pin ?: '<span class="text-body-secondary">Not recorded</span>' ?></dd>
-                        <dt>Manager</dt>
-                        <dd>
-                            <?php if ($manager_name || $manager_phone || $manager_email) { ?>
-                                <?php if ($manager_name) { ?><div class="fw-semibold"><?= $manager_name ?></div><?php } ?>
-                                <?php if ($manager_phone) { ?><div class="d-flex align-items-baseline"><i class="fas fa-fw fa-phone text-body-secondary me-1 flex-shrink-0"></i><span><?= $manager_phone ?></span></div><?php } ?>
-                                <?php if ($manager_email) { ?><div class="d-flex align-items-baseline min-w-0"><i class="fas fa-fw fa-envelope text-body-secondary me-1 flex-shrink-0"></i><a class="text-truncate" href="mailto:<?= $manager_email ?>" title="<?= $manager_email ?>"><?= $manager_email ?></a><button type="button" class="itflow-copy clipboardjs flex-shrink-0" title="Copy email" data-clipboard-text="<?= $manager_email ?>"><i class="far fa-copy"></i></button></div><?php } ?>
-                            <?php } else { ?>
-                                <span class="text-body-secondary">Not recorded</span>
-                            <?php } ?>
-                        </dd>
                         <dt>Added</dt><dd title="<?= formatDateTime($vendor_created_at) ?>"><?= timeAgo($vendor_created_at) ?></dd>
                     </dl>
                 </div>
+            </div>
+
+            <!-- The people there - the main contact first -->
+            <div class="card mb-3">
+                <div class="card-header d-flex align-items-center gap-2">
+                    <h3 class="card-title mb-0 flex-grow-1"><i class="fas fa-fw fa-address-book text-secondary me-2"></i>Contacts<?php if ($vendor_contacts) { ?> <span class="badge rounded-pill text-bg-secondary ms-1"><?= count($vendor_contacts) ?></span><?php } ?></h3>
+                    <?php if ($can_edit && !$vendor_archived_at) { ?>
+                        <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/vendor/vendor_contact_add.php?vendor_id=<?= $vendor_id ?>" title="Add a contact - the account manager, a support engineer, billing"><i class="fas fa-plus me-1"></i>Add</button>
+                    <?php } ?>
+                </div>
+                <?php if ($vendor_contacts) { ?>
+                    <ul class="list-group list-group-flush">
+                        <?php foreach ($vendor_contacts as $vendor_contact) {
+                            $vendor_contact_id = intval($vendor_contact['vendor_contact_id']); ?>
+                            <li class="list-group-item d-flex align-items-start gap-2">
+                                <div class="flex-grow-1 min-w-0"><?= vendorContactHtml($vendor_contact) ?></div>
+                                <?php if ($can_edit && !$vendor_archived_at) { ?>
+                                    <div class="dropdown dropstart flex-shrink-0">
+                                        <button class="btn btn-sm btn-light" type="button" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-fw fa-ellipsis-v"></i></button>
+                                        <div class="dropdown-menu">
+                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/vendor/vendor_contact_edit.php?id=<?= $vendor_contact_id ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
+                                            <?php if (!intval($vendor_contact['vendor_contact_primary'])) { ?>
+                                                <a class="dropdown-item" href="post.php?main_vendor_contact=<?= $vendor_contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-fw fa-star text-secondary me-2"></i>Make Main Contact</a>
+                                            <?php } ?>
+                                            <div class="dropdown-divider"></div>
+                                            <a class="dropdown-item text-danger confirm-link" href="post.php?delete_vendor_contact=<?= $vendor_contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                data-confirm-text="<?= escapeHtml($vendor_contact['vendor_contact_name']) ?> comes off <?= $vendor_name ?>." data-confirm-button="Delete"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
+                                        </div>
+                                    </div>
+                                <?php } ?>
+                            </li>
+                        <?php } ?>
+                    </ul>
+                <?php } else { ?>
+                    <div class="card-body small text-body-secondary">Nobody yet - the account manager, a support engineer who knows the setup, billing.</div>
+                <?php } ?>
             </div>
 
             <div class="card mb-3">

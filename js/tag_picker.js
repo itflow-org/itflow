@@ -207,7 +207,8 @@
         this.anchor.setAttribute('aria-expanded', 'true');
         this.place();
 
-        itflowGet('ajax.php', { tag_picker: 1, entity: this.entity, ids: this.ids }, function (text) {
+        // Posted - a few hundred ticked are more than an address takes
+        itflowPost('ajax.php', { csrf_token: this.csrf, tag_picker: 1, entity: this.entity, ids: this.ids }, function (text) {
             var data;
             try {
                 data = JSON.parse(text);
@@ -482,7 +483,7 @@
                 // Load the list again so the new tag sits in its place, ticked
                 self.query = '';
                 self.input.value = '';
-                itflowGet('ajax.php', { tag_picker: 1, entity: self.entity, ids: self.ids }, function (fresh) {
+                itflowPost('ajax.php', { csrf_token: self.csrf, tag_picker: 1, entity: self.entity, ids: self.ids }, function (fresh) {
                     try {
                         self.data = JSON.parse(fresh);
                     } catch (e) {

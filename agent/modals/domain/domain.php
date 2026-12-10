@@ -138,6 +138,7 @@ ob_start();
         <div class="d-flex align-items-center mt-3 mb-1">
             <div class="small text-body-secondary fw-semibold text-uppercase me-auto">Certificates</div>
             <?php if ($can_edit) { ?>
+                <?= linkPickerButton('domain', $domain_id, 'certificate', 'Link', 'small me-3', 'fas fa-link me-1') ?>
                 <a class="small ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/certificate/certificate_add.php?domain_id=<?= $domain_id ?>"><i class="fas fa-plus me-1"></i>New certificate</a>
             <?php } ?>
         </div>
@@ -153,6 +154,9 @@ ob_start();
                             <?php if (!in_array($certificate['certificate_check_status'], [null, '', 'ok'], true)) { ?><?= certificateStatusPill($certificate) ?><?php } ?>
                             <?= certificateExpiryPill(certificateExpiry($certificate)) ?>
                         </div>
+                        <?php if ($can_edit && $certificate['linked']) { ?>
+                            <a class="itflow-link-remove" href="post.php?unlink_item&amp;from=domain&amp;id=<?= $domain_id ?>&amp;to=certificate&amp;other=<?= intval($certificate['certificate_id']) ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Doesn't cover this domain"><i class="fas fa-unlink"></i></a>
+                        <?php } ?>
                     </li>
                 <?php } ?>
             </ul>

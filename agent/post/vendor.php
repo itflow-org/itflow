@@ -7,7 +7,9 @@
  * financial module's - vendorEnforce() (functions/vendor.php) checks the right
  * one, and the client access, for the vendor a request names rather than for
  * whatever the form says. Documents, files and portal logins are linked to a
- * vendor through post/link.php; the notes save through ajax.php.
+ * vendor through post/link.php; the notes save through ajax.php. The people
+ * at a vendor are added, changed and taken off here, by anyone who may change
+ * the vendor.
  */
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
@@ -33,7 +35,7 @@ function vendorRedirectAfterDelete($client_id) {
     redirect();
 }
 
-/** Insert a vendor from a form's fields for this client - the new id, or 0 without a name. */
+/** Insert a vendor from a form's fields for this client, with the account manager it gives as its main contact - the new id, or 0 without a name. */
 function vendorCreate($fields, $client_id) {
     global $mysqli;
     $set = vendorFormSet($fields);
@@ -41,7 +43,19 @@ function vendorCreate($fields, $client_id) {
         return 0;
     }
     mysqli_query($mysqli, "INSERT INTO vendors SET $set, vendor_client_id = " . intval($client_id));
-    return mysqli_insert_id($mysqli);
+    $vendor_id = intval(mysqli_insert_id($mysqli));
+    vendorAccountManagerSave($vendor_id, $fields);
+    return $vendor_id;
+}
+
+/** A contact at a vendor a request names, with their vendor, once the agent may change that vendor - or back with an error. */
+function vendorContactForRequest($vendor_contact_id) {
+    $person = vendorContactRow($vendor_contact_id);
+    if (!$person) {
+        flashAlert('That contact is no longer on the vendor.', 'error');
+        redirect();
+    }
+    return [$person, vendorForRequest($person['vendor_contact_vendor_id'], 2)];
 }
 
 if (isset($_POST['add_vendor'])) {
@@ -257,6 +271,90 @@ if (isset($_POST['edit_vendor'])) {
     logAudit("Vendor", "Edit", "$session_name edited vendor " . escapeSql($name), $client_id, $vendor_id);
 
     flashAlert("Vendor <strong>$name</strong> saved");
+
+    redirect();
+
+}
+
+if (isset($_POST['add_vendor_contact'])) {
+
+    validateCSRFToken();
+
+    $row = vendorForRequest($_POST['vendor_id'] ?? 0, 2);
+    $vendor_id = intval($row['vendor_id']);
+
+    $vendor_contact_id = vendorContactAdd($vendor_id, $_POST);
+    if (!$vendor_contact_id) {
+        flashAlert('A contact needs a name.', 'error');
+        redirect();
+    }
+    if (!empty($_POST['primary'])) {
+        vendorContactMakeMain($vendor_contact_id);
+    }
+
+    $name = trim($_POST['name']);
+    logAudit("Vendor", "Edit", "$session_name added " . escapeSql($name) . " to vendor " . escapeSql($row['vendor_name']), $client_id, $vendor_id);
+
+    flashAlert("<strong>$name</strong> added to <strong>{$row['vendor_name']}</strong>");
+
+    redirect();
+
+}
+
+if (isset($_POST['edit_vendor_contact'])) {
+
+    validateCSRFToken();
+
+    [$person, $row] = vendorContactForRequest($_POST['vendor_contact_id'] ?? 0);
+    $vendor_contact_id = intval($person['vendor_contact_id']);
+
+    $set = vendorContactFormSet($_POST);
+    if ($set === null) {
+        flashAlert('A contact needs a name.', 'error');
+        redirect();
+    }
+    mysqli_query($mysqli, "UPDATE vendor_contacts SET $set WHERE vendor_contact_id = $vendor_contact_id");
+    if (!empty($_POST['primary'])) {
+        vendorContactMakeMain($vendor_contact_id);
+    }
+
+    $name = trim($_POST['name']);
+    logAudit("Vendor", "Edit", "$session_name edited " . escapeSql($name) . " at vendor " . escapeSql($row['vendor_name']), $client_id, intval($row['vendor_id']));
+
+    flashAlert("<strong>$name</strong> saved");
+
+    redirect();
+
+}
+
+if (isset($_GET['main_vendor_contact'])) {
+
+    validateCSRFToken();
+
+    [$person, $row] = vendorContactForRequest($_GET['main_vendor_contact']);
+    vendorContactMakeMain($person['vendor_contact_id']);
+
+    logAudit("Vendor", "Edit", "$session_name made " . escapeSql($person['vendor_contact_name']) . " the main contact at vendor " . escapeSql($row['vendor_name']), $client_id, intval($row['vendor_id']));
+
+    flashAlert("<strong>{$person['vendor_contact_name']}</strong> is the main contact at <strong>{$row['vendor_name']}</strong>");
+
+    redirect();
+
+}
+
+if (isset($_GET['delete_vendor_contact'])) {
+
+    validateCSRFToken();
+
+    [$person, $row] = vendorContactForRequest($_GET['delete_vendor_contact']);
+    $vendor_id = intval($row['vendor_id']);
+
+    mysqli_query($mysqli, "DELETE FROM vendor_contacts WHERE vendor_contact_id = " . intval($person['vendor_contact_id']));
+    vendorContactsKeepMain($vendor_id);
+
+    logAudit("Vendor", "Edit", "$session_name took " . escapeSql($person['vendor_contact_name']) . " off vendor " . escapeSql($row['vendor_name']), $client_id, $vendor_id);
+
+    flashAlert("<strong>{$person['vendor_contact_name']}</strong> taken off <strong>{$row['vendor_name']}</strong>", 'error');
 
     redirect();
 
@@ -484,14 +582,16 @@ if (isExportRequest('export_vendors')) {
 
     $sql = mysqli_query(
         $mysqli,
-        "SELECT vendors.*, client_name,
+        "SELECT vendors.*, client_name, vendor_contact_name, vendor_contact_phone, vendor_contact_phone_country_code, vendor_contact_email,
             (SELECT GROUP_CONCAT(tag_name ORDER BY tag_name SEPARATOR ', ') FROM vendor_tags JOIN tags ON tags.tag_id = vendor_tags.tag_id WHERE vendor_tags.vendor_id = vendors.vendor_id) AS vendor_tags,
             (SELECT COUNT(*) FROM tickets WHERE ticket_client_id = vendor_client_id AND ticket_vendor_id = vendors.vendor_id AND ticket_resolved_at IS NULL AND ticket_closed_at IS NULL) AS open_case_count
         FROM vendors
         LEFT JOIN clients ON client_id = vendor_client_id
+        " . vendorMainContactJoin() . "
         WHERE $archive_query
         AND (vendor_name LIKE '%$q%' OR vendor_description LIKE '%$q%' OR vendor_account_number LIKE '%$q%' OR vendor_website LIKE '%$q%'
-            OR vendor_status_page LIKE '%$q%' OR vendor_portal LIKE '%$q%' OR vendor_contact_name LIKE '%$q%' OR vendor_email LIKE '%$q%' OR vendor_contact_email LIKE '%$q%' OR vendor_phone LIKE '%$q%' OR vendor_notes LIKE '%$q%')
+            OR vendor_status_page LIKE '%$q%' OR vendor_portal LIKE '%$q%' OR vendor_email LIKE '%$q%' OR vendor_phone LIKE '%$q%' OR vendor_notes LIKE '%$q%'
+            OR vendors.vendor_id IN (SELECT vendor_contact_vendor_id FROM vendor_contacts WHERE vendor_contact_name LIKE '%$q%' OR vendor_contact_email LIKE '%$q%'))
         $client_query
         $tag_query
         " . clientScopeSql('vendor_client_id') . "

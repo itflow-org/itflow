@@ -43,6 +43,10 @@
             if (field.matches('[data-report-autosubmit]')) {
                 form.requestSubmit ? form.requestSubmit() : form.submit();
             }
+            // A list of links - the Payroll report's pay periods
+            if (field.matches('[data-report-jump]') && field.value) {
+                location.href = field.value;
+            }
         });
     });
 

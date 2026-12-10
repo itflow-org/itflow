@@ -23,6 +23,12 @@
  * (a use of no hours marks it) until an agent draws it again. The owner is
  * told when hours run low, once, until more are added.
  *
+ * A contract can have unlimited support hours in place of hours each month
+ * (contracts.contract_unlimited_hours, database 4.5.8): its month's block is
+ * marked unlimited (contract_block_unlimited) and holds no hours - every
+ * billable ticket done in the month is drawn from it in full, after-hours work
+ * too, nothing is ever over, and nobody is told the hours run low.
+ *
  * agent/contract.php shows them, with Add hours (agent/modals/contract/
  * contract_hours_add.php) and the handlers in agent/post/contract.php;
  * functions/billing.php leaves out what is covered (billingUnbilledSql(),
@@ -43,6 +49,32 @@ function contractHoursReady() {
         $ready = version_compare($version, '3.4.4', '>=');
     }
     return $ready;
+}
+
+/** Whether the 4.5.8 update has run - contracts can have unlimited support hours. */
+function contractUnlimitedReady() {
+    global $mysqli;
+    static $ready = null;
+    if ($ready === null) {
+        if (defined('CURRENT_DATABASE_VERSION')) {
+            $version = CURRENT_DATABASE_VERSION;
+        } else {
+            $result = mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1");
+            $version = $result && ($row = mysqli_fetch_row($result)) ? (string) $row[0] : '0';
+        }
+        $ready = version_compare($version, '4.5.8', '>=');
+    }
+    return $ready;
+}
+
+/** Whether a contract (or template, $prefix contract_template) has unlimited support hours. */
+function contractHoursUnlimited(array $row, $prefix = 'contract') {
+    return !empty($row["{$prefix}_unlimited_hours"]);
+}
+
+/** What is left, as shown - "12.5 h", or "Unlimited" while a month's unlimited hours are good. $hours from contractHoursSummary() or contractHoursLeftFor(). */
+function contractHoursLeftText(array $hours) {
+    return !empty($hours['unlimited']) ? 'Unlimited' : contractHoursText($hours['left']);
 }
 
 /** Hours as "12.5 h", "1 h". */
@@ -77,7 +109,9 @@ function contractBlocks($contract_id, $today = null) {
         ORDER BY contract_block_expires IS NULL, contract_block_expires ASC, contract_block_bought ASC, contract_block_id ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $row['used'] = round(floatval($row['used']), 2);
-        $row['left'] = max(0.0, round(floatval($row['contract_block_hours']) - $row['used'], 2));
+        // A month's unlimited hours hold none to count down - every ticket it covers is drawn in full
+        $row['unlimited'] = !empty($row['contract_block_unlimited']);
+        $row['left'] = $row['unlimited'] ? 0.0 : max(0.0, round(floatval($row['contract_block_hours']) - $row['used'], 2));
         $row['expired'] = !empty($row['contract_block_expires']) && $row['contract_block_expires'] < $today;
         $blocks[intval($row['contract_block_id'])] = $row;
     }
@@ -87,12 +121,20 @@ function contractBlocks($contract_id, $today = null) {
 /*
  * Where a contract's prepaid hours stand - bought (in blocks still good),
  * used of those, left, left unused in blocks that ran out, the next day a
- * block with hours left runs out, and how many blocks. $blocks from
- * contractBlocks().
+ * block with hours left runs out, how many blocks, and whether a month's
+ * unlimited hours are good now (unlimited - their use counts in used, and
+ * they in nothing else). $blocks from contractBlocks().
  */
 function contractHoursSummary(array $blocks) {
-    $s = ['bought' => 0.0, 'used' => 0.0, 'left' => 0.0, 'lapsed' => 0.0, 'next_expiry' => '', 'next_expiry_hours' => 0.0, 'blocks' => count($blocks)];
+    $s = ['bought' => 0.0, 'used' => 0.0, 'left' => 0.0, 'lapsed' => 0.0, 'next_expiry' => '', 'next_expiry_hours' => 0.0, 'blocks' => count($blocks), 'unlimited' => false];
     foreach ($blocks as $block) {
+        if ($block['unlimited']) {
+            if (!$block['expired']) {
+                $s['unlimited'] = true;
+                $s['used'] += $block['used'];
+            }
+            continue;
+        }
         if ($block['expired']) {
             $s['lapsed'] += $block['left'];
             continue;
@@ -111,7 +153,7 @@ function contractHoursSummary(array $blocks) {
     return $s;
 }
 
-/** Hours left (and prepaid) in blocks still good, for some contracts - id => [left, bought], for the ones with blocks. For lists. */
+/** Hours left (and prepaid) in blocks still good, for some contracts - id => [left, bought, unlimited], for the ones with blocks. For lists. */
 function contractHoursLeftFor(array $contract_ids, $today = null) {
     global $mysqli;
     $ids = array_filter(array_map('intval', $contract_ids));
@@ -120,13 +162,15 @@ function contractHoursLeftFor(array $contract_ids, $today = null) {
         return $left;
     }
     $today = escapeSql($today ?? date('Y-m-d'));
-    $sql = mysqli_query($mysqli, "SELECT contract_block_contract_id, SUM(GREATEST(contract_block_hours - used, 0)) AS hours_left, SUM(contract_block_hours) AS bought
-        FROM (SELECT contract_block_contract_id, contract_block_hours,
+    $unlimited = contractUnlimitedReady() ? 'contract_block_unlimited' : '0';
+    $sql = mysqli_query($mysqli, "SELECT contract_block_contract_id, SUM(IF(unlimited, 0, GREATEST(contract_block_hours - used, 0))) AS hours_left,
+            SUM(IF(unlimited, 0, contract_block_hours)) AS bought, MAX(unlimited) AS unlimited
+        FROM (SELECT contract_block_contract_id, contract_block_hours, $unlimited AS unlimited,
                 COALESCE((SELECT SUM(contract_block_use_hours) FROM contract_block_uses WHERE contract_block_use_block_id = contract_block_id), 0) AS used
             FROM contract_blocks WHERE contract_block_contract_id IN (" . implode(',', $ids) . ") AND (contract_block_expires IS NULL OR contract_block_expires >= '$today')) AS blocks
         GROUP BY contract_block_contract_id");
     while ($row = mysqli_fetch_assoc($sql)) {
-        $left[intval($row['contract_block_contract_id'])] = ['left' => round(floatval($row['hours_left']), 2), 'bought' => round(floatval($row['bought']), 2)];
+        $left[intval($row['contract_block_contract_id'])] = ['left' => round(floatval($row['hours_left']), 2), 'bought' => round(floatval($row['bought']), 2), 'unlimited' => (bool) intval($row['unlimited'])];
     }
     return $left;
 }
@@ -147,9 +191,14 @@ function contractHoursLiveSql($today = null) {
     return "(contract_status = 'Active' OR (contract_status = 'Cancelled' AND contract_end_date >= $today))";
 }
 
-/** Whether a contract has prepaid hours to show - blocks, hours each month, or it is a block hours contract. */
+/** Whether a contract has prepaid hours to show - blocks, hours each month or unlimited, or it is a block hours contract. */
 function contractHasHours(array $row, array $blocks) {
-    return $blocks || floatval($row['contract_monthly_hours'] ?? 0) > 0 || ($row['contract_type'] ?? '') === 'block';
+    return $blocks || floatval($row['contract_monthly_hours'] ?? 0) > 0 || contractHoursUnlimited($row) || ($row['contract_type'] ?? '') === 'block';
+}
+
+/** SQL for a contract with hours each month - or unlimited, on a database with them. */
+function contractHoursMonthlySql() {
+    return contractUnlimitedReady() ? '(contract_monthly_hours > 0 OR contract_unlimited_hours = 1)' : 'contract_monthly_hours > 0';
 }
 
 /** The client's contracts that have prepaid hours to draw from (contractHoursLive()) - id => row with its blocks and summary. */
@@ -160,7 +209,7 @@ function contractClientHours($client_id) {
         return $contracts;
     }
     $sql = mysqli_query($mysqli, "SELECT * FROM contracts WHERE contract_client_id = " . intval($client_id) . " AND " . contractHoursLiveSql() . " AND contract_archived_at IS NULL
-        AND (contract_monthly_hours > 0 OR EXISTS (SELECT 1 FROM contract_blocks WHERE contract_block_contract_id = contract_id))
+        AND (" . contractHoursMonthlySql() . " OR EXISTS (SELECT 1 FROM contract_blocks WHERE contract_block_contract_id = contract_id))
         ORDER BY contract_id ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $row['blocks'] = contractBlocks(intval($row['contract_id']));
@@ -173,13 +222,14 @@ function contractClientHours($client_id) {
 /*
  * This month's included hours, when a contract has them and is in force -
  * a block from the first of the month (or the day it starts) to the end of
- * it (or its last day), made once. Whether one was made.
+ * it (or its last day), made once. Whether one was made, or made longer.
  */
 function contractHoursEnsureMonthly(array $row, $today = null) {
     global $mysqli;
     $today = $today ?? date('Y-m-d');
     $hours = round(floatval($row['contract_monthly_hours'] ?? 0), 2);
-    if (!contractHoursReady() || $hours <= 0 || !contractHoursLive($row, $today)) {
+    $unlimited = contractUnlimitedReady() && contractHoursUnlimited($row);
+    if (!contractHoursReady() || ($hours <= 0 && !$unlimited) || !contractHoursLive($row, $today)) {
         return false;
     }
     $start = (string) ($row['contract_start_date'] ?? '');
@@ -191,14 +241,19 @@ function contractHoursEnsureMonthly(array $row, $today = null) {
     $from = max($month . '-01', $start !== '' ? $start : $month . '-01');
     $to = date('Y-m-t', strtotime($today));
     $to = $end !== '' && $end < $to ? $end : $to;
-    $note = 'Included in ' . date('F Y', strtotime($today));
-    mysqli_query($mysqli, "INSERT IGNORE INTO contract_blocks SET contract_block_contract_id = " . intval($row['contract_id']) . ", contract_block_hours = " . sprintf('%.2f', $hours) . ",
-        contract_block_bought = '$from', contract_block_expires = '$to', contract_block_month = '$month', contract_block_note = '" . escapeSql($note) . "'");
+    $note = ($unlimited ? 'Unlimited in ' : 'Included in ') . date('F Y', strtotime($today));
+    mysqli_query($mysqli, "INSERT IGNORE INTO contract_blocks SET contract_block_contract_id = " . intval($row['contract_id']) . ", contract_block_hours = " . sprintf('%.2f', $unlimited ? 0 : $hours) . ",
+        " . ($unlimited ? 'contract_block_unlimited = 1, ' : '') . "contract_block_bought = '$from', contract_block_expires = '$to', contract_block_month = '$month', contract_block_note = '" . escapeSql($note) . "'");
     if (mysqli_affected_rows($mysqli) === 1) {
         contractHoursAlertReset(intval($row['contract_id']));
         return true;
     }
-    return false;
+    // Made already, when the term ended earlier in the month - a contract that renews on a day other than the 1st (month
+    // to month from the 2nd: the December block was made on Dec 1, its last day, and the renewal left it ending there, so
+    // every ticket done after went to bill). It runs on to the end of the month, or the new last day
+    mysqli_query($mysqli, "UPDATE contract_blocks SET contract_block_expires = '$to' WHERE contract_block_contract_id = " . intval($row['contract_id']) . "
+        AND contract_block_month = '$month' AND contract_block_expires < '$to'");
+    return mysqli_affected_rows($mysqli) > 0;
 }
 
 /*
@@ -213,10 +268,16 @@ function contractHoursSync($contract_id) {
         return;
     }
     $hours = round(floatval($row['contract_monthly_hours']), 2);
-    if ($hours > 0) {
+    $this_month = "contract_block_contract_id = " . intval($contract_id) . " AND contract_block_month = '" . date('Y-m') . "'";
+    if (contractUnlimitedReady() && contractHoursUnlimited($row)) {
+        // Unlimited from now - this month's too
+        mysqli_query($mysqli, "UPDATE contract_blocks SET contract_block_unlimited = 1, contract_block_hours = 0, contract_block_note = '" . escapeSql('Unlimited in ' . date('F Y')) . "' WHERE $this_month");
+    } elseif ($hours > 0) {
         mysqli_query($mysqli, "UPDATE contract_blocks SET contract_block_hours = GREATEST(" . sprintf('%.2f', $hours) . ",
-                (SELECT COALESCE(SUM(contract_block_use_hours), 0) FROM contract_block_uses WHERE contract_block_use_block_id = contract_block_id))
-            WHERE contract_block_contract_id = " . intval($contract_id) . " AND contract_block_month = '" . date('Y-m') . "'");
+                (SELECT COALESCE(SUM(contract_block_use_hours), 0) FROM contract_block_uses WHERE contract_block_use_block_id = contract_block_id))"
+            // The note before the flag - MySQL reads a column set earlier in an UPDATE as its new value
+            . (contractUnlimitedReady() ? ", contract_block_note = IF(contract_block_unlimited, '" . escapeSql('Included in ' . date('F Y')) . "', contract_block_note), contract_block_unlimited = 0" : '') . "
+            WHERE $this_month");
     }
     contractHoursEnsureMonthly($row);
     contractHoursAlertReset(intval($contract_id));
@@ -236,7 +297,8 @@ function contractHoursTicketUses($ticket_id, &$kept_out = false) {
         JOIN contracts ON contract_block_contract_id = contract_id
         WHERE contract_block_use_ticket_id = " . intval($ticket_id) . " ORDER BY contract_block_use_id ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
-        if (floatval($row['contract_block_use_hours']) > 0) {
+        // A use of no hours is a ticket put back - unless it is marked full: a ticket with no time to bill, covered
+        if (floatval($row['contract_block_use_hours']) > 0 || intval($row['contract_block_use_full'])) {
             $uses[] = $row;
         } else {
             $kept_out = true;
@@ -257,7 +319,7 @@ function contractHoursUses($contract_id, $limit = 0) {
         FROM contract_block_uses
         JOIN contract_blocks ON contract_block_use_block_id = contract_block_id
         JOIN tickets ON contract_block_use_ticket_id = ticket_id
-        WHERE contract_block_contract_id = " . intval($contract_id) . " AND contract_block_use_hours > 0
+        WHERE contract_block_contract_id = " . intval($contract_id) . " AND (contract_block_use_hours > 0 OR contract_block_use_full = 1)
         GROUP BY ticket_id
         ORDER BY drawn_at DESC, ticket_id DESC" . ($limit ? ' LIMIT ' . intval($limit) : ''));
     while ($row = mysqli_fetch_assoc($sql)) {
@@ -279,7 +341,7 @@ function contractHoursUses($contract_id, $limit = 0) {
 function contractHoursDraw($client_id, array $ticket_ids = [], $by = 'ITFlow', $user_id = 0) {
     global $mysqli;
     $client_id = intval($client_id);
-    $result = ['drawn' => [], 'hours' => 0.0, 'overage' => [], 'left' => 0.0, 'contracts' => []];
+    $result = ['drawn' => [], 'hours' => 0.0, 'overage' => [], 'left' => 0.0, 'unlimited' => false, 'contracts' => []];
     if (!contractHoursReady() || !$client_id) {
         return $result;
     }
@@ -299,31 +361,40 @@ function contractHoursDraw($client_id, array $ticket_ids = [], $by = 'ITFlow', $
         }
         contractHoursRecheck($client_id);
 
-        // The blocks with hours left, the one running out first first, across the client's active contracts
+        // The blocks with hours left - or a month's unlimited ones - the one running out first first, across the client's active contracts
         $blocks = [];
         foreach ($contracts as $contract) {
             foreach ($contract['blocks'] as $id => $block) {
-                if ($block['left'] > 0) {
+                if ($block['left'] > 0 || $block['unlimited']) {
                     $blocks[$id] = $block + ['contract_name' => $contract['contract_name']];
                 }
             }
         }
+        // A month's unlimited hours first - bought hours are kept for when they are needed
         uasort($blocks, function ($a, $b) {
-            return [$a['contract_block_expires'] === null ? 1 : 0, (string) $a['contract_block_expires'], $a['contract_block_bought'], $a['contract_block_id']]
-                <=> [$b['contract_block_expires'] === null ? 1 : 0, (string) $b['contract_block_expires'], $b['contract_block_bought'], $b['contract_block_id']];
+            return [$a['unlimited'] ? 0 : 1, $a['contract_block_expires'] === null ? 1 : 0, (string) $a['contract_block_expires'], $a['contract_block_bought'], $a['contract_block_id']]
+                <=> [$b['unlimited'] ? 0 : 1, $b['contract_block_expires'] === null ? 1 : 0, (string) $b['contract_block_expires'], $b['contract_block_bought'], $b['contract_block_id']];
         });
         $result['contracts'] = $contracts;
-        if (!$blocks) {
+        // A ticket with no time to bill only needs a block covering the day it was done - hours left or not
+        $covering = [];
+        foreach ($contracts as $contract) {
+            foreach ($contract['blocks'] as $id => $block) {
+                $covering[$id] = $block + ['contract_name' => $contract['contract_name']];
+            }
+        }
+        if (!$covering) {
             return $result;
         }
 
-        // Tickets put back stay out - unless an agent draws them by name
+        // Tickets put back stay out - unless an agent draws them by name. Put back is a use of no hours not marked full
         if ($ticket_ids) {
-            mysqli_query($mysqli, "DELETE FROM contract_block_uses WHERE contract_block_use_hours = 0 AND contract_block_use_ticket_id IN (" . implode(',', array_map('intval', $ticket_ids)) . ")");
+            mysqli_query($mysqli, "DELETE FROM contract_block_uses WHERE contract_block_use_hours = 0 AND contract_block_use_full = 0
+                AND contract_block_use_ticket_id IN (" . implode(',', array_map('intval', $ticket_ids)) . ")");
         }
         $kept_out = [];
         $sql = mysqli_query($mysqli, "SELECT DISTINCT contract_block_use_ticket_id FROM contract_block_uses JOIN tickets ON contract_block_use_ticket_id = ticket_id
-            WHERE ticket_client_id = $client_id AND contract_block_use_hours = 0");
+            WHERE ticket_client_id = $client_id AND contract_block_use_hours = 0 AND contract_block_use_full = 0");
         while ($row = mysqli_fetch_row($sql)) {
             $kept_out[intval($row[0])] = true;
         }
@@ -334,19 +405,32 @@ function contractHoursDraw($client_id, array $ticket_ids = [], $by = 'ITFlow', $
         $touched = [];
         foreach ($tickets as $ticket_id => $ticket) {
             $need = round(floatval($ticket['hours']), 2);
+            $done = contractHoursDoneOn($ticket);
             if ($need <= 0) {
+                // No time to bill - none logged, or it rounds to nothing. A block covering the day it was done covers it, with
+                // nothing drawn (a use of no hours, marked full), so it leaves Unbilled Time rather than waiting there at 0.00
+                foreach ($covering as $id => $block) {
+                    if ($done < $block['contract_block_bought'] || (!empty($block['contract_block_expires']) && $done > $block['contract_block_expires'])) {
+                        continue;
+                    }
+                    mysqli_query($mysqli, "INSERT INTO contract_block_uses SET contract_block_use_block_id = " . intval($id) . ", contract_block_use_ticket_id = " . intval($ticket_id) . ",
+                        contract_block_use_hours = 0, contract_block_use_full = 1, contract_block_use_created_by = " . intval($user_id));
+                    $result['drawn'][$ticket['ticket_prefix'] . $ticket['ticket_number']] = 0.0;
+                    logTicketHistory($ticket_id, escapeSql("Covered by prepaid hours ({$block['contract_name']}) by $by - no time to bill, nothing drawn"));
+                    break;
+                }
                 continue;
             }
-            $done = contractHoursDoneOn($ticket);
             $taken = [];
             foreach ($blocks as $id => $block) {
                 if ($need <= 0) {
                     break;
                 }
-                if ($blocks[$id]['left'] <= 0 || $done < $block['contract_block_bought'] || (!empty($block['contract_block_expires']) && $done > $block['contract_block_expires'])) {
+                if (($blocks[$id]['left'] <= 0 && !$block['unlimited']) || $done < $block['contract_block_bought'] || (!empty($block['contract_block_expires']) && $done > $block['contract_block_expires'])) {
                     continue;
                 }
-                $take = round(min($need, $blocks[$id]['left']), 2);
+                // A month's unlimited hours cover all of it
+                $take = $block['unlimited'] ? $need : round(min($need, $blocks[$id]['left']), 2);
                 mysqli_query($mysqli, "INSERT INTO contract_block_uses SET contract_block_use_block_id = " . intval($id) . ", contract_block_use_ticket_id = " . intval($ticket_id) . ",
                     contract_block_use_hours = " . sprintf('%.2f', $take) . ", contract_block_use_created_by = " . intval($user_id));
                 $taken[] = [intval(mysqli_insert_id($mysqli)), $block['contract_name'], $take];
@@ -374,7 +458,9 @@ function contractHoursDraw($client_id, array $ticket_ids = [], $by = 'ITFlow', $
         $result['hours'] = round($result['hours'], 2);
         $today = date('Y-m-d');
         foreach ($blocks as $block) {
-            $result['left'] += empty($block['contract_block_expires']) || $block['contract_block_expires'] >= $today ? $block['left'] : 0;
+            $good = empty($block['contract_block_expires']) || $block['contract_block_expires'] >= $today;
+            $result['left'] += $good ? $block['left'] : 0;
+            $result['unlimited'] = !empty($result['unlimited']) || ($good && $block['unlimited']);
         }
         $result['left'] = round($result['left'], 2);
 
@@ -412,11 +498,13 @@ function contractHoursRecheck($client_id) {
             COALESCE((SELECT SUM(TIME_TO_SEC(ticket_reply_time_worked)) FROM ticket_replies WHERE ticket_reply_ticket_id = ticket_id AND ticket_reply_archived_at IS NULL), 0) AS seconds
         FROM contract_block_uses
         JOIN tickets ON contract_block_use_ticket_id = ticket_id
-        WHERE ticket_client_id = " . intval($client_id) . " AND ticket_invoice_id = 0 AND contract_block_use_hours > 0
+        WHERE ticket_client_id = " . intval($client_id) . " AND ticket_invoice_id = 0 AND (contract_block_use_hours > 0 OR contract_block_use_full = 1)
         GROUP BY ticket_id
         HAVING MAX(contract_block_use_full) = 1");
     while ($row = mysqli_fetch_assoc($sql)) {
         if (billingTimeHours(intval($row['seconds']), $rules) > round(floatval($row['drawn']), 2)) {
+            // A cover of no hours goes - left behind, not marked full, it would read as put back and keep the ticket out of the draw
+            mysqli_query($mysqli, "DELETE FROM contract_block_uses WHERE contract_block_use_hours = 0 AND contract_block_use_ticket_id = " . intval($row['ticket_id']));
             mysqli_query($mysqli, "UPDATE contract_block_uses SET contract_block_use_full = 0 WHERE contract_block_use_ticket_id = " . intval($row['ticket_id']));
             $back++;
         }
@@ -442,7 +530,8 @@ function contractHoursPutBack($ticket_id, $by, $user_id = 0) {
     // A use of no hours keeps it out of the nightly draw
     mysqli_query($mysqli, "INSERT INTO contract_block_uses SET contract_block_use_block_id = " . intval($uses[0]['contract_block_use_block_id']) . ", contract_block_use_ticket_id = $ticket_id,
         contract_block_use_hours = 0, contract_block_use_created_by = " . intval($user_id));
-    logTicketHistory($ticket_id, escapeSql(contractHoursText($hours) . " put back on the prepaid hours by $by - the ticket is billed as usual, in Unbilled Time"));
+    logTicketHistory($ticket_id, escapeSql(($hours > 0 ? contractHoursText($hours) . " put back on the prepaid hours by $by" : "Taken off the prepaid hours by $by")
+        . " - the ticket is billed as usual, in Unbilled Time"));
     foreach (array_unique(array_column($uses, 'contract_id')) as $contract_id) {
         contractHoursAlertReset(intval($contract_id));
     }
@@ -456,8 +545,9 @@ function contractHoursAlertReset($contract_id) {
     if (!$row || empty($row['contract_hours_alerted_at'])) {
         return;
     }
-    $left = contractHoursSummary(contractBlocks($contract_id))['left'];
-    if ($left > 0 && $left >= floatval($row['contract_hours_alert'])) {
+    $hours = contractHoursSummary(contractBlocks($contract_id));
+    $left = $hours['left'];
+    if ($hours['unlimited'] || ($left > 0 && $left >= floatval($row['contract_hours_alert']))) {
         mysqli_query($mysqli, "UPDATE contracts SET contract_hours_alerted_at = NULL WHERE contract_id = " . intval($contract_id));
     }
 }
@@ -475,7 +565,7 @@ function contractHoursAlertCheck($contract_id) {
         return false;
     }
     $hours = contractHoursSummary(contractBlocks($contract_id));
-    if ($hours['left'] >= $alert) {
+    if ($hours['left'] >= $alert || $hours['unlimited']) {
         return false;
     }
     mysqli_query($mysqli, "UPDATE contracts SET contract_hours_alerted_at = NOW() WHERE contract_id = " . intval($contract_id) . " AND contract_hours_alerted_at IS NULL");
@@ -611,7 +701,7 @@ function contractHoursNightly($today = null) {
     if (!contractHoursReady()) {
         return 0;
     }
-    $sql = mysqli_query($mysqli, "SELECT * FROM contracts WHERE " . contractHoursLiveSql($today) . " AND contract_archived_at IS NULL AND contract_monthly_hours > 0");
+    $sql = mysqli_query($mysqli, "SELECT * FROM contracts WHERE " . contractHoursLiveSql($today) . " AND contract_archived_at IS NULL AND " . contractHoursMonthlySql());
     while ($row = mysqli_fetch_assoc($sql)) {
         contractHoursEnsureMonthly($row, $today);
     }

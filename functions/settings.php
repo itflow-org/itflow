@@ -57,18 +57,28 @@ function settingsPages() {
             'about' => 'Sales tax, VAT or GST rates, the one new lines get, and whether time, trips and expenses are taxed and discounts come off first.'],
         'payment_method' => ['title' => 'Payment Methods', 'icon' => 'fa-hand-holding-usd', 'url' => 'payment_methods.php', 'module' => 'accounting', 'tabs' => 'billing',
             'about' => 'The ways you are paid and pay, and the one a payment and an expense start with.'],
+        'timesheet' => ['title' => 'Timesheets', 'icon' => 'fa-business-time', 'url' => 'settings_timesheet.php', 'module' => 'timesheets', 'tabs' => 'timesheets',
+            'about' => 'The pay period, approving and locking timesheets, reminders, how ticket time is counted, the normal week, overtime and lost time.'],
+        'charge_code' => ['title' => 'Charge Codes', 'icon' => 'fa-tags', 'url' => 'charge_codes.php', 'module' => 'timesheets', 'tabs' => 'timesheets',
+            'about' => 'What people put hours against besides ticket time - work, lost time, leave and breaks - paid or not, and the one closure days are filled in with.'],
+        'leave_bank' => ['title' => 'Leave Banks', 'icon' => 'fa-umbrella-beach', 'url' => 'leave_banks.php', 'module' => 'timesheets', 'tabs' => 'timesheets',
+            'about' => 'PTO, sick time and the like - the codes that use them up, how they are earned, their maximum and what happens at year end.'],
+        'timesheet_people' => ['title' => 'Timesheet People', 'icon' => 'fa-user-clock', 'url' => 'timesheet_people.php', 'module' => 'timesheets', 'tabs' => 'timesheets',
+            'about' => 'Who keeps a timesheet, each person\'s normal week, approver, employee ID, pay type, hire date, California rules and leave balances.'],
         'mail' => ['title' => 'Mail', 'icon' => 'fa-envelope', 'url' => 'settings_mail.php',
             'about' => 'The mailbox ITFlow sends from, with the addresses and names emails come from, the one it reads tickets from, a test of each, and a preview of every email.'],
         'security' => ['title' => 'Security', 'icon' => 'fa-shield-alt', 'url' => 'settings_security.php',
             'about' => 'The sign-in page, two-step sign-in for agents and client contacts, passkeys, failed sign-ins and shared links.'],
         'module' => ['title' => 'Modules', 'icon' => 'fa-cube', 'url' => 'settings_module.php',
-            'about' => 'The parts of ITFlow in use - IT documentation, ticketing, invoicing, the calendar, the Knowledge Base and its public help center, and the client portal and signing up to it.'],
+            'about' => 'The parts of ITFlow in use - IT documentation, ticketing, invoicing, the calendar, the Knowledge Base and its public help center, timesheets, and the client portal and signing up to it.'],
         'text' => ['title' => 'Text Messaging', 'icon' => 'fa-sms', 'url' => 'text_messaging.php', 'under' => 'integrations',
             'about' => 'The texting service ITFlow texts through, and what it texts clients by itself.'],
         'logs' => ['title' => 'Log Settings', 'icon' => 'fa-scroll', 'url' => 'settings_logs.php', 'under' => 'logs',
             'about' => 'How long the audit log is kept, and sending log entries on to a syslog server or SIEM.'],
         'warranty' => ['title' => 'Warranty Lookup', 'icon' => 'fa-shield-alt', 'url' => 'settings_warranty.php', 'under' => 'integrations', 'module' => 'itdoc',
             'about' => 'An asset\'s warranty and purchase dates filled in from its serial number - asked of Dell, HP and Lenovo.'],
+        'calendar_sync' => ['title' => 'Calendar Sync', 'icon' => 'fa-calendar-check', 'url' => 'settings_calendar_sync.php', 'under' => 'integrations', 'module' => 'calendar',
+            'about' => 'The calendars agents can connect, kept in step with their bookings and calendar entries - Microsoft 365 and CalDAV.'],
         'telemetry' => ['title' => 'Nightly Report', 'icon' => 'fa-satellite-dish', 'url' => 'update.php', 'under' => 'update',
             'about' => 'Whether ITFlow tells the ITFlow project, each night, how it is being used.'],
         'users' => ['title' => 'Users', 'icon' => 'fa-users', 'url' => 'users.php', 'under' => 'users',
@@ -141,6 +151,9 @@ function moduleOn($module) {
         case 'bookkeeping':
         case 'trips':
             return $on('config_module_enable_accounting') && $on("config_module_enable_$module");
+        case 'timesheets':
+            // Off until switched on - and before database 4.5.9 adds it
+            return intval($GLOBALS['config_module_enable_timesheets'] ?? 0) === 1;
     }
     return $on("config_module_enable_$module");
 }
@@ -150,7 +163,7 @@ function moduleOn($module) {
  * that comes with another, when that one is off.
  */
 function moduleOffText($module) {
-    $names = ['dispatch' => 'Dispatch is', 'bookkeeping' => 'Bookkeeping is', 'trips' => 'Trips are', 'calendar' => 'The calendar is', 'purchasing' => 'Purchasing is', 'kb' => 'The Knowledge Base is',
+    $names = ['dispatch' => 'Dispatch is', 'bookkeeping' => 'Bookkeeping is', 'trips' => 'Trips are', 'calendar' => 'The calendar is', 'purchasing' => 'Purchasing is', 'kb' => 'The Knowledge Base is', 'timesheets' => 'Timesheets are',
         'itdoc' => 'IT documentation is', 'ticketing' => 'Ticketing is', 'accounting' => 'Invoicing and accounting are', 'portal' => 'The client portal is'];
     $comes_with = ['dispatch' => 'ticketing', 'bookkeeping' => 'accounting', 'trips' => 'accounting', 'purchasing' => 'accounting'];
     $parent = $comes_with[$module] ?? '';
@@ -158,7 +171,7 @@ function moduleOffText($module) {
         return preg_replace('/ (is|are)$/', '', $names[$module]) . ' come' . ($module === 'trips' ? '' : 's') . ' with ' . ($parent === 'ticketing' ? 'ticketing' : 'invoicing')
             . ', which is switched off - an admin switches it on in Admin > Settings > Modules.';
     }
-    return ($names[$module] ?? 'That is') . ' switched off - an admin switches ' . (in_array($module, ['trips', 'accounting'], true) ? 'them' : 'it') . ' on in Admin > Settings > Modules.';
+    return ($names[$module] ?? 'That is') . ' switched off - an admin switches ' . (in_array($module, ['trips', 'accounting', 'timesheets'], true) ? 'them' : 'it') . ' on in Admin > Settings > Modules.';
 }
 
 /*
@@ -225,6 +238,8 @@ function modulePaths() {
         'kb' => ['agent/kb.php', 'agent/kb_article.php', 'agent/kb_file.php', 'agent/modals/kb/',
             'client/kb.php', 'client/kb_article.php', 'client/kb_file.php'],
         'portal' => ['admin/modals/portal_user/'],
+        'timesheets' => ['agent/timesheet.php', 'agent/timesheets.php', 'agent/modals/timesheet/',
+            'admin/settings_timesheet.php', 'admin/charge_codes.php', 'admin/leave_banks.php', 'admin/timesheet_people.php', 'admin/modals/timesheet/'],
     ];
 }
 
@@ -369,7 +384,7 @@ function moduleRefuse($module, $path = '') {
  * Settings menu entries (settingsPages()' 'tabs'), with no entry of their own.
  */
 function adminNavGroups() {
-    global $config_module_enable_ticketing, $config_module_enable_accounting, $config_module_enable_itdoc;
+    global $config_module_enable_ticketing, $config_module_enable_accounting, $config_module_enable_itdoc, $config_module_enable_calendar;
     static $groups = null; // the side menu and the page's tabs both ask
     if ($groups !== null) {
         return $groups;
@@ -377,6 +392,7 @@ function adminNavGroups() {
     $ticketing = !empty($config_module_enable_ticketing);
     $accounting = !empty($config_module_enable_accounting);
     $itdoc = !empty($config_module_enable_itdoc);
+    $calendar = intval($config_module_enable_calendar ?? 1) === 1;
     // A provider's clients page is its family's tab - an RMM's clients, or a network platform's sites
     $rmm_clients = basename($_SERVER['PHP_SELF'] ?? '') === 'rmm_clients.php' && function_exists('rmmFamily') && function_exists('rmmProviderRow')
         ? rmmFamily(rmmProviderRow($_GET['provider_id'] ?? 0) ?? '') : '';
@@ -407,6 +423,13 @@ function adminNavGroups() {
                 $accounting ? ['file' => 'tax_rates.php', 'icon' => 'fa-balance-scale', 'label' => 'Taxes'] : null,
                 $accounting ? ['file' => 'payment_methods.php', 'icon' => 'fa-hand-holding-usd', 'label' => 'Payment Methods'] : null,
             ]))],
+        'timesheets' => ['label' => 'Timesheets', 'icon' => 'fa-business-time', 'about' => 'The pay period, approving, reminders and how hours are counted - and charge codes, leave banks and each person\'s timesheet details.',
+            'pages' => moduleOn('timesheets') ? [
+                ['file' => 'settings_timesheet.php', 'icon' => 'fa-business-time', 'label' => 'Timesheets'],
+                ['file' => 'charge_codes.php', 'icon' => 'fa-tags', 'label' => 'Charge Codes'],
+                ['file' => 'leave_banks.php', 'icon' => 'fa-umbrella-beach', 'label' => 'Leave Banks'],
+                ['file' => 'timesheet_people.php', 'icon' => 'fa-user-clock', 'label' => 'People'],
+            ] : []],
         'update' => ['label' => 'Update', 'icon' => 'fa-download', 'pages' => [
             ['file' => 'update.php', 'icon' => 'fa-download', 'label' => 'Update'],
             ['file' => 'debug.php', 'icon' => 'fa-bug', 'label' => 'Debug'],
@@ -436,6 +459,7 @@ function adminNavGroups() {
             $itdoc ? ['file' => 'network_platforms.php', 'icon' => 'fa-network-wired', 'label' => 'Network Platforms', 'also' => $rmm_clients === 'network' ? ['rmm_clients.php'] : []] : null,
             ['file' => 'phone_systems.php', 'icon' => 'fa-phone-volume', 'label' => 'Phone Systems', 'also' => ['phone_domains.php']],
             $itdoc ? ['file' => 'settings_warranty.php', 'icon' => 'fa-shield-alt', 'label' => 'Warranty Lookup'] : null,
+            $calendar ? ['file' => 'settings_calendar_sync.php', 'icon' => 'fa-calendar-check', 'label' => 'Calendar Sync'] : null,
             ['file' => 'identity_providers.php', 'icon' => 'fa-id-badge', 'label' => 'Identity Providers'],
         ]))],
     ];
@@ -499,6 +523,7 @@ function integrationsOverview() {
         'network_platforms.php' => 'Gateways, switches and access points come in as assets - UniFi.',
         'phone_systems.php' => 'Calls pop up with who is calling, and calls are logged on clients - FusionPBX.',
         'settings_warranty.php' => 'An asset\'s warranty and purchase dates from its serial number - Dell, HP and Lenovo.',
+        'settings_calendar_sync.php' => 'Agents\' own calendars kept in step with their bookings, and their appointments shown as busy - Microsoft 365, Nextcloud and other CalDAV.',
         'identity_providers.php' => 'Agents and client contacts sign in with Microsoft 365, Google Workspace, Nextcloud or their mail password.',
     ];
     $cards = [];
@@ -536,6 +561,11 @@ function integrationsOverview() {
                 break;
             case 'identity_providers.php':
                 [$st, $now] = $state(array_column(identityProvidersOn(), 'identity_provider_name'), $names("SELECT identity_provider_name FROM identity_providers"));
+                break;
+            case 'settings_calendar_sync.php':
+                $ready = array_column(calendarSyncKindsReady(), 'name');
+                $connected = count($names("SELECT calendar_connection_user_id FROM calendar_connections"));
+                [$st, $now] = $ready ? ['on', $list($ready) . ' - ' . $connected . ' agent' . ($connected === 1 ? '' : 's') . ' connected'] : ['none', ''];
                 break;
         }
         $cards[] = $page + ['about' => $about[$file], 'state' => $st, 'now' => $now];
@@ -697,6 +727,9 @@ function settingsFields() {
         'config_mail_oauth_client_id' => ['page' => 'mail', 'tab' => 'oauth', 'section' => 'OAuth', 'label' => 'OAuth client ID', 'words' => 'oauth microsoft 365 google workspace app registration entra'],
         'config_mail_oauth_client_secret' => ['page' => 'mail', 'tab' => 'oauth', 'section' => 'OAuth', 'label' => 'OAuth client secret', 'kind' => 'secret', 'words' => 'oauth secret'],
         'config_mail_oauth_tenant_id' => ['page' => 'mail', 'tab' => 'oauth', 'section' => 'OAuth', 'label' => 'Tenant ID', 'words' => 'oauth microsoft 365 entra tenant directory'],
+        'config_mail_oauth_permissions' => ['page' => 'mail', 'tab' => 'oauth', 'section' => 'OAuth', 'label' => 'The app has', 'kind' => 'select',
+            'options' => ['graph' => 'Microsoft Graph\'s Mail.Send and Mail.ReadWrite', 'exchange' => 'Exchange\'s SMTP.Send and IMAP.AccessAsUser.All'],
+            'words' => 'oauth microsoft 365 permissions graph exchange smtp imap shared mailbox connect'],
         'config_mail_oauth_refresh_token' => ['page' => 'mail', 'tab' => 'oauth', 'section' => 'OAuth', 'label' => 'Refresh token', 'kind' => 'secret', 'words' => 'oauth token connect consent'],
         'config_mail_from_email' => ['page' => 'mail', 'tab' => 'sending', 'section' => 'Sent from', 'label' => 'System emails come from', 'words' => 'from address sender noreply'],
         'config_mail_from_name' => ['page' => 'mail', 'tab' => 'sending', 'section' => 'Sent from', 'label' => 'System emails\' sender name', 'words' => 'from name sender'],
@@ -732,15 +765,47 @@ function settingsFields() {
         'config_module_enable_trips' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Trips', 'words' => 'module trips mileage driving'] + $on_off,
         'config_module_enable_calendar' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Calendar', 'words' => 'module calendar events feed'] + $on_off,
         'config_module_enable_kb' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Knowledge Base', 'words' => 'module knowledge base kb articles how-to help'] + $on_off,
+        'config_module_enable_timesheets' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Timesheets', 'words' => 'module timesheets payroll hours leave pto overtime'] + $on_off,
         'config_kb_public_enable' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Public help center', 'words' => 'knowledge base kb public help center articles guest anyone'] + $on_off,
         'config_client_portal_enable' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Client portal', 'words' => 'module portal clients'] + $on_off,
         'config_client_portal_signup' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Let people sign up', 'words' => 'client portal sign up register registration self create account domain'] + $on_off,
         'config_whitelabel_key' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'White-label key', 'kind' => 'secret', 'words' => 'whitelabel white label powered by banner'],
+        // Timesheets
+        'config_timesheet_period' => ['page' => 'timesheet', 'section' => 'Pay period', 'label' => 'Timesheets cover', 'kind' => 'select', 'options' => TIMESHEET_PERIODS,
+            'words' => 'pay period semi-monthly monthly biweekly weekly payroll'],
+        'config_timesheet_period_anchor' => ['page' => 'timesheet', 'section' => 'Pay period', 'label' => 'First day of a pay period', 'words' => 'biweekly every two weeks start anchor'],
+        'config_timesheet_week_start' => ['page' => 'timesheet', 'section' => 'Pay period', 'label' => 'Weeks start on', 'kind' => 'select', 'options' => [1 => 'Monday', 7 => 'Sunday'],
+            'words' => 'week start monday sunday weekly overtime'],
+        'config_timesheet_approval' => ['page' => 'timesheet', 'section' => 'Approving and locking', 'label' => 'Timesheets are submitted and approved', 'words' => 'approve approval submit manager'] + $on_off,
+        'config_timesheet_future' => ['page' => 'timesheet', 'section' => 'Approving and locking', 'label' => 'Hours on days still to come', 'kind' => 'select',
+            'options' => ['all' => 'Any code', 'leave' => 'Leave only', 'none' => 'None'], 'words' => 'future days ahead book leave pto'],
+        'config_timesheet_lock_days' => ['page' => 'timesheet', 'section' => 'Approving and locking', 'label' => 'Lock a period after it ends', 'words' => 'lock close period days after'],
+        'config_timesheet_remind_due' => ['page' => 'timesheet', 'section' => 'Reminders', 'label' => 'Remind on a pay period\'s last day', 'words' => 'remind reminder last day due'] + $on_off,
+        'config_timesheet_remind_late_days' => ['page' => 'timesheet', 'section' => 'Reminders', 'label' => 'Remind when still not submitted', 'words' => 'remind reminder late overdue not submitted'],
+        'config_timesheet_hours_format' => ['page' => 'timesheet', 'section' => 'Hours', 'label' => 'Hours shown as', 'kind' => 'select',
+            'options' => ['decimal' => 'Decimal - 7.5', 'hm' => 'Hours and minutes - 7:30'], 'words' => 'hours format decimal minutes'],
+        'config_timesheet_schedule' => ['page' => 'timesheet', 'section' => 'Hours', 'label' => 'Normal week', 'kind' => 'long', 'words' => 'normal week schedule hours a day expected part time'],
+        'config_timesheet_ticket_time' => ['page' => 'timesheet', 'section' => 'Ticket time', 'label' => 'Fill in ticket time', 'words' => 'ticket time replies time worked automatic'] + $on_off,
+        'config_timesheet_billable' => ['page' => 'timesheet', 'section' => 'Ticket time', 'label' => 'Billable is', 'kind' => 'select',
+            'options' => ['all' => 'All ticket time', 'flag' => 'Tickets marked billable', 'client' => 'Every ticket for a client'], 'words' => 'billable share utilization'],
+        'config_timesheet_rounding' => ['page' => 'timesheet', 'section' => 'Ticket time', 'label' => 'Round each day\'s ticket time to', 'kind' => 'select',
+            'options' => [0 => 'No rounding', 6 => 'Nearest 6 minutes', 15 => 'Nearest 15 minutes', 30 => 'Nearest 30 minutes'], 'words' => 'round rounding increment'],
+        'config_timesheet_overtime_day' => ['page' => 'timesheet', 'section' => 'Overtime and lost time', 'label' => 'Overtime over hours a day', 'kind' => 'hours', 'words' => 'overtime daily limit'],
+        'config_timesheet_overtime_week' => ['page' => 'timesheet', 'section' => 'Overtime and lost time', 'label' => 'Overtime over hours a week', 'kind' => 'hours', 'words' => 'overtime weekly limit 40'],
+        'config_timesheet_auto_lost' => ['page' => 'timesheet', 'section' => 'Overtime and lost time', 'label' => 'Normal hours nothing accounts for are lost time', 'words' => 'unaccounted lost time automatic'] + $on_off,
+        'config_timesheet_auto_lost_paid' => ['page' => 'timesheet', 'section' => 'Overtime and lost time', 'label' => 'Pay unaccounted time', 'words' => 'unaccounted lost time paid'] + $on_off,
+        'config_timesheet_unallocated_code_id' => ['page' => 'timesheet', 'section' => 'California rules', 'label' => 'Time not on a code goes on', 'words' => 'california unallocated not on a code default charge code'],
         // Warranty lookup
         'config_warranty_dell_client_id' => ['page' => 'warranty', 'section' => 'Dell', 'label' => 'Dell client ID', 'words' => 'dell techdirect warranty api key service tag'],
         'config_warranty_dell_client_secret' => ['page' => 'warranty', 'section' => 'Dell', 'label' => 'Dell client secret', 'kind' => 'secret', 'words' => 'dell techdirect warranty api secret'],
         'config_warranty_hp_client_id' => ['page' => 'warranty', 'section' => 'HP', 'label' => 'HP client ID', 'words' => 'hp hewlett packard warranty api key'],
         'config_warranty_hp_client_secret' => ['page' => 'warranty', 'section' => 'HP', 'label' => 'HP client secret', 'kind' => 'secret', 'words' => 'hp hewlett packard warranty api secret'],
+        // Calendar sync
+        'config_calendar_sync_microsoft_tenant' => ['page' => 'calendar_sync', 'section' => 'Microsoft 365', 'label' => 'Microsoft 365 directory (tenant) ID', 'words' => 'outlook calendar sync entra azure tenant'],
+        'config_calendar_sync_microsoft_client_id' => ['page' => 'calendar_sync', 'section' => 'Microsoft 365', 'label' => 'Microsoft 365 client ID', 'words' => 'outlook calendar sync entra azure app registration application id'],
+        'config_calendar_sync_microsoft_client_secret' => ['page' => 'calendar_sync', 'section' => 'Microsoft 365', 'label' => 'Microsoft 365 client secret', 'kind' => 'secret', 'words' => 'outlook calendar sync entra azure app secret'],
+        'config_calendar_sync_caldav' => ['page' => 'calendar_sync', 'section' => 'CalDAV', 'label' => 'Agents can connect a CalDAV calendar', 'words' => 'caldav nextcloud stalwart fastmail icloud calendar sync'] + $on_off,
+        'config_calendar_sync_caldav_url' => ['page' => 'calendar_sync', 'section' => 'CalDAV', 'label' => 'CalDAV server', 'words' => 'caldav nextcloud server address calendar sync'],
         'config_whitelabel_enabled' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'White-label', 'search' => false] + $on_off,
 
         // Kept on admin pages of their own - the tabs of Tickets and Billing, Users, Cron, Backup, Managed Instances - and found here
@@ -1113,6 +1178,10 @@ function settingsLogValue($name, $value) {
     $kind = $field['kind'] ?? 'text';
     if ($kind === 'switch') {
         return intval($value) ? 'on' : 'off';
+    }
+    // Minutes, as hours
+    if ($kind === 'hours') {
+        return intval($value) ? rtrim(rtrim(number_format(intval($value) / 60, 2, '.', ''), '0'), '.') . ' h' : 'off';
     }
     if ($kind === 'client') {
         if (!intval($value)) {

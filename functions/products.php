@@ -111,7 +111,8 @@ function productVendors() {
  *   code, vendor (one of our vendors), vendor_part, track_stock (products
  *   only), reorder_level and reorder_qty (when to buy more, how many),
  *   asset_type (products only - one of the asset types, '' for none), make,
- *   model, warranty_months, location, description, notes.
+ *   model, warranty_months, location, description, notes, never_discounted
+ *   (left out of a percentage discount - functions/billing_rules.php).
  * A change to an existing product's price or cost goes in its price history,
  * from $source - edit, import or receive.
  * Returns the product id, or 0 with $error.
@@ -204,6 +205,11 @@ function productSave(array $in, $product_id = 0, &$error = '', $source = 'edit')
             $seat = '';
         }
         $set[] = 'product_seat_source = ' . ($seat === '' ? 'NULL' : "'$seat'");
+    }
+
+    // Left out of a percentage discount
+    if (array_key_exists('never_discounted', $in) && billingRulesReady()) {
+        $set[] = 'product_never_discounted = ' . (!empty($in['never_discounted']) ? 1 : 0);
     }
 
     // Stock is tracked for products only
@@ -892,12 +898,15 @@ function productSaleAssets($invoice_id, array $lines, array $units, array $share
             $contact_id = intval($unit['contact']);
             mysqli_query($mysqli, "INSERT INTO assets SET asset_type = '$type', asset_name = '$name', asset_description = $description, asset_make = '$make', asset_model = $model,
                 asset_serial = $serial, asset_status = '$status_sql', asset_purchase_reference = '$ref', asset_purchase_date = '$date', asset_warranty_expire = $warranty,
-                asset_location_id = $location_id, asset_contact_id = $contact_id, asset_client_id = $client_id,
+                asset_location_id = $location_id, asset_client_id = $client_id,
                 asset_product_id = $product_id, asset_invoice_id = $invoice_id, asset_invoice_item_id = $item_id");
             $asset_id = intval(mysqli_insert_id($mysqli));
             mysqli_query($mysqli, "INSERT INTO asset_interfaces SET interface_name = '01', interface_primary = 1, interface_asset_id = $asset_id");
             $history = escapeSql(mb_substr("$by created {$unit['name']} from $number", 0, 255));
             mysqli_query($mysqli, "INSERT INTO asset_history SET asset_history_status = '$status_sql', asset_history_description = '$history', asset_history_asset_id = $asset_id");
+            if ($contact_id) {
+                mysqli_query($mysqli, "INSERT IGNORE INTO contact_assets SET contact_id = $contact_id, asset_id = $asset_id");
+            }
             logAudit("Asset", "Create", "$session_name created asset $name from invoice $number_sql", $client_id, $asset_id);
             $done['added']++;
         }

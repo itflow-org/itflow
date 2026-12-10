@@ -4,7 +4,7 @@
  * Credentials - one client's logins, or every login the agent can see from
  * Across clients. Favorites first. Each row has what is needed to log in -
  * the username, the password and 2FA code on asking, where it opens - what
- * it is for (asset, contact, vendors, licenses), and how old the password is.
+ * it is for (assets, contacts, vendors, licenses, services), and how old the password is.
  * The pills along the top count and filter the ones to look at: no 2FA,
  * due for a change, a password another of the client's logins also has,
  * shared out.
@@ -56,7 +56,7 @@ if (!$client_url && !empty($_GET['client'])) {
 
 // Location Filter (one client) - credentials for the assets at a site
 $location_filter = $client_url ? intval($_GET['location'] ?? 0) : 0;
-$location_query = $location_filter ? "AND c.credential_asset_id IN (SELECT asset_id FROM assets WHERE asset_location_id = $location_filter)" : '';
+$location_query = $location_filter ? "AND c.credential_id IN (SELECT credential_id FROM asset_credentials JOIN assets USING (asset_id) WHERE asset_location_id = $location_filter)" : '';
 
 // Tags Filter - a credential with any of them
 if (isset($_GET['tags']) && is_array($_GET['tags']) && !empty($_GET['tags'])) {
@@ -93,7 +93,9 @@ if (!in_array($sort, $sortable_columns, true)) {
 $sort_column = $sort === 'client_name' ? 'client_name' : "c.$sort";
 
 $search_query = "AND (c.credential_name LIKE '%$q%' OR c.credential_description LIKE '%$q%' OR c.credential_uri LIKE '%$q%' OR c.credential_uri_2 LIKE '%$q%'
-    OR c.credential_note LIKE '%$q%' OR client_name LIKE '%$q%' OR asset_name LIKE '%$q%' OR contact_name LIKE '%$q%'
+    OR c.credential_note LIKE '%$q%' OR client_name LIKE '%$q%'
+    OR c.credential_id IN (SELECT credential_id FROM asset_credentials JOIN assets USING (asset_id) WHERE asset_name LIKE '%$q%')
+    OR c.credential_id IN (SELECT credential_id FROM contact_credentials JOIN contacts USING (contact_id) WHERE contact_name LIKE '%$q%')
     OR c.credential_id IN (SELECT credential_id FROM credential_tags JOIN tags USING (tag_id) WHERE tag_name LIKE '%$q%'))";
 $scope_query = clientScopeSql('credential_client_id');
 
@@ -101,11 +103,9 @@ $sql = mysqli_query(
     $mysqli,
     "SELECT SQL_CALC_FOUND_ROWS c.credential_id, c.credential_name, c.credential_description, c.credential_uri, c.credential_uri_2, c.credential_username,
         c.credential_otp_secret, c.credential_favorite, c.credential_archived_at, c.credential_password_changed_at, c.credential_accessed_at,
-        c.credential_client_id, client_name, contact_id, contact_name, contact_photo, contact_archived_at, asset_id, asset_name, asset_type, asset_archived_at
+        c.credential_client_id, client_name
     FROM credentials c
     LEFT JOIN clients ON client_id = credential_client_id
-    LEFT JOIN contacts ON contact_id = credential_contact_id AND contact_client_id = credential_client_id
-    LEFT JOIN assets ON asset_id = credential_asset_id AND asset_client_id = credential_client_id
     WHERE $archive_query
     $tag_query
     $search_query
@@ -137,8 +137,6 @@ foreach ($shows as $key => $s) {
 $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT " . implode(', ', $count_sql) . "
     FROM credentials c
     LEFT JOIN clients ON client_id = credential_client_id
-    LEFT JOIN contacts ON contact_id = credential_contact_id AND contact_client_id = credential_client_id
-    LEFT JOIN assets ON asset_id = credential_asset_id AND asset_client_id = credential_client_id
     WHERE $archive_query $tag_query $search_query $location_query $scope_query $client_query"));
 foreach (array_keys($shows) as $i => $key) {
     $counts[$key] = intval($row[$i]);
@@ -389,18 +387,7 @@ $filter_url = function ($changes) use ($client_url) {
                         </td>
                         <td class="small itflow-credential-for" data-label="For">
                             <div class="d-flex flex-column gap-1">
-                                <?= implode('', credentialOwnersHtml($row)) ?>
-                                <?php foreach (array_slice($credential_links, 0, 2) as [$type, $id, $name]) { ?>
-                                    <?php if ($type === 'vendor') { ?>
-                                        <?= vendorLink($id, $name) ?>
-                                    <?php } else { ?>
-                                        <span class="itflow-contact-ref"><i class="fas fa-fw fa-<?= $type === 'software' ? 'cube' : 'stream' ?> text-body-secondary"></i><a class="ajax-modal text-truncate" href="#" data-modal-size="lg" data-modal-url="modals/<?= $type === 'software' ? 'software/software' : 'service/service' ?>.php?id=<?= $id ?>"><?= escapeHtml($name) ?></a></span>
-                                    <?php } ?>
-                                <?php } ?>
-                                <?php if (count($credential_links) > 2) { ?>
-                                    <a class="ajax-modal text-body-secondary" href="#" data-modal-url="<?= $quick_url ?>">+<?= count($credential_links) - 2 ?> more</a>
-                                <?php } ?>
-                                <?php if (!$row['asset_id'] && !$row['contact_id'] && !$credential_links) { ?><span class="text-body-secondary">-</span><?php } ?>
+                                <?= credentialLinksHtml($credential_links, $credential_id) ?: '<span class="text-body-secondary">-</span>' ?>
                             </div>
                         </td>
                         <td class="text-nowrap" data-label="Changed">

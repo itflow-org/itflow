@@ -505,10 +505,11 @@ function demoAttachTags($mysqli, $join_table, $join_column, $tag_column, $row_id
 }
 
 // ------------------------------
-// demoVendorTags / demoVendorManager
+// demoVendorTags / demoVendorContacts
 // What kind of vendor each demo vendor is, as Tags starter pack vendor tags,
-// and the account manager who looks after the account - a name, a direct
-// line and an email at the vendor's domain, the same every time it is seeded.
+// and the people there - the account manager who looks after the account (a
+// name, a direct line and an email at the vendor's domain) and, for some, a
+// support engineer who knows the setup - the same every time it is seeded.
 // ------------------------------
 function demoVendorTags($name, $description, $notes = '', $ours = false) {
     if ($ours) {
@@ -542,17 +543,31 @@ function demoVendorTags($name, $description, $notes = '', $ours = false) {
     return $tags;
 }
 
-function demoVendorManager($name, $phone, $domain) {
+function demoVendorContacts($mysqli, $vendor_id, $name, $phone, $domain) {
     $people = ['Dana Whitlock', 'Marcus Feld', 'Priya Raman', 'Owen Castell', 'Jolene Avery', 'Theo Marsh', 'Rosa Delgado', 'Ian Kowalski', 'Hannah Pryce', 'Victor Lund'];
-    $person = $people[crc32($name) % count($people)];
+    $hash = crc32($name);
     $digits = preg_replace('/[^0-9]/', '', (string) $phone);
-    $direct = $digits !== '' ? substr($digits, 0, -2) . str_pad((string) ((intval(substr($digits, -2)) + 37) % 100), 2, '0', STR_PAD_LEFT) : '';
-    return [
-        'vendor_contact_name' => $person,
-        'vendor_contact_phone_country_code' => '1',
-        'vendor_contact_phone' => $direct,
-        'vendor_contact_email' => strtolower(str_replace(' ', '.', $person)) . '@' . $domain,
-    ];
+    $line = function ($add) use ($digits) {
+        return $digits !== '' ? substr($digits, 0, -2) . str_pad((string) ((intval(substr($digits, -2)) + $add) % 100), 2, '0', STR_PAD_LEFT) : '';
+    };
+    $person = $people[$hash % count($people)];
+    $contacts = [[$person, 'Account manager', $line(37), '', 1]];
+    if ($hash % 3 === 0) {
+        $engineer = $people[($hash + 3) % count($people)];
+        $contacts[] = [$engineer, 'Support engineer', $digits, (string) (400 + $hash % 90), 0];
+    }
+    foreach ($contacts as [$who, $title, $direct, $extension, $primary]) {
+        starterInsert($mysqli, 'vendor_contacts', [
+            'vendor_contact_name' => $who,
+            'vendor_contact_title' => $title,
+            'vendor_contact_phone_country_code' => '1',
+            'vendor_contact_phone' => $direct,
+            'vendor_contact_extension' => $extension,
+            'vendor_contact_email' => strtolower(str_replace(' ', '.', $who)) . '@' . $domain,
+            'vendor_contact_primary' => $primary,
+            'vendor_contact_vendor_id' => intval($vendor_id),
+        ]);
+    }
 }
 
 // ------------------------------
@@ -621,7 +636,7 @@ function demoEnsureOrgVendors($mysqli) {
             $vendors[$vendor[0]] = intval($row['vendor_id']);
             continue;
         }
-        $vendors[$vendor[0]] = starterInsert($mysqli, 'vendors', demoVendorManager($vendor[0], $vendor[2], $vendor[3]) + [
+        $vendors[$vendor[0]] = starterInsert($mysqli, 'vendors', [
             'vendor_name' => $vendor[0],
             'vendor_description' => $vendor[1],
             'vendor_phone_country_code' => '1',
@@ -637,6 +652,7 @@ function demoEnsureOrgVendors($mysqli) {
             'vendor_client_id' => 0,
             'vendor_created_at' => demoMonthDateTime(24, 2, 9, 0),
         ]);
+        demoVendorContacts($mysqli, $vendors[$vendor[0]], $vendor[0], $vendor[2], $vendor[3]);
         demoAttachTags($mysqli, 'vendor_tags', 'vendor_id', 'tag_id', $vendors[$vendor[0]], 6, demoVendorTags($vendor[0], $vendor[1], '', true));
     }
 
@@ -909,6 +925,7 @@ function demoDataRemove($mysqli) {
             mysqli_query($mysqli, "DELETE FROM contact_credentials WHERE contact_id = $contact_id");
             mysqli_query($mysqli, "DELETE FROM contact_documents WHERE contact_id = $contact_id");
             mysqli_query($mysqli, "DELETE FROM contact_files WHERE contact_id = $contact_id");
+            mysqli_query($mysqli, "DELETE FROM contact_locations WHERE contact_id = $contact_id");
             mysqli_query($mysqli, "DELETE FROM service_contacts WHERE contact_id = $contact_id");
             mysqli_query($mysqli, "DELETE FROM software_contacts WHERE contact_id = $contact_id");
         }
@@ -1336,12 +1353,12 @@ function demoBuildClient($mysqli, $profile, $index, $context, &$counts) {
             'contact_billing' => $person[4],
             'contact_technical' => $person[5],
             'contact_notes' => $person[6],
-            'contact_location_id' => $primary_location_id,
             'contact_client_id' => $client_id,
             'contact_created_at' => demoMonthDateTime($months, 3 + $person_index, 10, 5),
             'contact_accessed_at' => demoDateTime(($index + $person_index) % 9, 14, 30),
         ]);
         $contact_ids[] = $contact_id;
+        demoLink($mysqli, 'contact_locations', 'contact_id', $contact_id, 'location_id', $primary_location_id);
         demoAttachTags($mysqli, 'contact_tags', 'contact_id', 'tag_id', $contact_id, 3, $person[7]);
         $counts['contacts']++;
     }
@@ -1381,7 +1398,7 @@ function demoBuildClient($mysqli, $profile, $index, $context, &$counts) {
     // The client's own vendors - who they buy their line of business kit from
     $vendor_ids = [];
     foreach ($profile['vendors'] as $vendor_index => $vendor) {
-        $vendor_id = starterInsert($mysqli, 'vendors', demoVendorManager($vendor[0], $vendor[2], $vendor[3]) + [
+        $vendor_id = starterInsert($mysqli, 'vendors', [
             'vendor_name' => $vendor[0],
             'vendor_description' => $vendor[1],
             'vendor_phone_country_code' => '1',
@@ -1397,6 +1414,7 @@ function demoBuildClient($mysqli, $profile, $index, $context, &$counts) {
             'vendor_client_id' => $client_id,
             'vendor_created_at' => demoMonthDateTime($months, 5, 13, 0),
         ]);
+        demoVendorContacts($mysqli, $vendor_id, $vendor[0], $vendor[2], $vendor[3]);
         demoAttachTags($mysqli, 'vendor_tags', 'vendor_id', 'tag_id', $vendor_id, 6, demoVendorTags($vendor[0], $vendor[1], $vendor[5]));
         $vendor_ids[] = $vendor_id;
         $counts['documentation']++;
@@ -1701,8 +1719,6 @@ function demoBuildClient($mysqli, $profile, $index, $context, &$counts) {
         foreach ($assets as $asset) {
             if (!empty($asset['credential']) && $asset['credential'] === $credential_name) {
                 demoLink($mysqli, 'asset_credentials', 'credential_id', $credential_id, 'asset_id', $asset['id']);
-                // The credential's own asset - what the asset's Credentials tab and the credential show
-                mysqli_query($mysqli, "UPDATE credentials SET credential_asset_id = " . intval($asset['id']) . " WHERE credential_id = " . intval($credential_id) . " AND credential_asset_id = 0");
             }
         }
     }
@@ -1879,10 +1895,10 @@ function demoBuildCertificates($mysqli, $profile, $index, $client_id, $domain_id
         'certificate_check_status' => 'ok',
         'certificate_checked_at' => demoDateTime(1 + $index % 3, 3, 30),
         'certificate_notes' => $short_lived ? 'Issued and renewed by the reverse proxy over HTTP-01 - port 80 has to stay open to it.' : 'Renewed by us at expiry - the CSR is generated on the web server and the key never leaves it.',
-        'certificate_domain_id' => $domain_id,
         'certificate_client_id' => $client_id,
         'certificate_created_at' => demoMonthDateTime($months, 7, 9, 50),
     ]);
+    demoLink($mysqli, 'certificate_domains', 'certificate_id', $website_id, 'domain_id', $domain_id);
     starterInsert($mysqli, 'certificate_history', [
         'certificate_history_column' => 'certificate_expire',
         'certificate_history_old_value' => date('Y-m-d', strtotime($expire . ($short_lived ? ' -60 days' : ' -365 days'))),
@@ -1915,7 +1931,7 @@ function demoBuildCertificates($mysqli, $profile, $index, $client_id, $domain_id
 
     // A remote access portal renamed in the spring, still serving the old name's certificate
     if ($index % 4 === 2) {
-        starterInsert($mysqli, 'certificates', [
+        $portal_id = starterInsert($mysqli, 'certificates', [
             'certificate_name' => 'Remote access portal',
             'certificate_description' => 'SSL VPN portal for staff working from home',
             'certificate_domain' => 'remote.' . $domain,
@@ -1927,10 +1943,10 @@ function demoBuildCertificates($mysqli, $profile, $index, $client_id, $domain_id
             'certificate_check_status' => 'mismatch',
             'certificate_checked_at' => demoDateTime(1 + $index % 3, 3, 40),
             'certificate_notes' => 'The portal moved from vpn. to remote. - the new certificate is bought but not installed yet.',
-            'certificate_domain_id' => $domain_id,
             'certificate_client_id' => $client_id,
             'certificate_created_at' => demoMonthDateTime($months, 7, 10, 20),
         ]);
+        demoLink($mysqli, 'certificate_domains', 'certificate_id', $portal_id, 'domain_id', $domain_id);
         $counts['documentation']++;
     }
 
@@ -2037,7 +2053,6 @@ function demoBuildAssets($mysqli, $profile, $index, $client_id, $location_id, $c
                 'asset_favorite' => in_array($asset_type, ['Firewall/Router', 'Server']) && $number === 1 ? 1 : 0,
                 'asset_vendor_id' => $vendor_id,
                 'asset_location_id' => $location_id,
-                'asset_contact_id' => $contact_id,
                 'asset_client_id' => $client_id,
                 'asset_created_at' => demoMonthDateTime(min($months, $purchase_months), 15, 12, 0),
                 'asset_accessed_at' => demoDateTime(($index + $seed) % 20, 9, 30),
