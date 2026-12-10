@@ -12,6 +12,8 @@ use Exception;
 
 class Mailbox implements MailboxInterface
 {
+    use HasMailboxFingerprint;
+
     /**
      * The mailbox configuration.
      */
@@ -64,6 +66,22 @@ class Mailbox implements MailboxInterface
     public function __clone(): void
     {
         $this->connection = null;
+    }
+
+    /**
+     * Exclude the active connection from the serialized mailbox.
+     */
+    public function __serialize(): array
+    {
+        return ['config' => $this->config];
+    }
+
+    /**
+     * Restore the mailbox configuration for a new connection.
+     */
+    public function __unserialize(array $data): void
+    {
+        $this->config = $data['config'];
     }
 
     /**

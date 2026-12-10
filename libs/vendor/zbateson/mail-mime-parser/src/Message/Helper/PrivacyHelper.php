@@ -46,6 +46,8 @@ class PrivacyHelper extends AbstractHelper
             $this->genericHelper->movePartContentAndChildren($message, $messagePart);
             $message->addChild($messagePart);
             $boundary = $this->multipartHelper->getUniqueBoundary('multipart/signed');
+            $micalg = $this->stripControlChars($micalg);
+            $protocol = $this->stripControlChars($protocol);
             $message->setRawHeader(
                 HeaderConsts::CONTENT_TYPE,
                 "multipart/signed;\r\n\tboundary=\"$boundary\";\r\n\tmicalg=\"$micalg\"; protocol=\"$protocol\""
@@ -69,9 +71,10 @@ class PrivacyHelper extends AbstractHelper
             $signedPart = $this->mimePartFactory->newInstance();
             $message->addChild($signedPart);
         }
+        $protocol = $message->getHeaderParameter(HeaderConsts::CONTENT_TYPE, 'protocol');
         $signedPart->setRawHeader(
             HeaderConsts::CONTENT_TYPE,
-            $message->getHeaderParameter(HeaderConsts::CONTENT_TYPE, 'protocol')
+            ($protocol !== null) ? $this->stripControlChars($protocol) : null
         );
         $signedPart->setContent($body);
         return $this;

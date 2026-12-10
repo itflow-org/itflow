@@ -17,10 +17,15 @@ use DirectoryTree\ImapEngine\Enums\ImapFlag;
 use DirectoryTree\ImapEngine\Exceptions\ImapCapabilityException;
 use DirectoryTree\ImapEngine\Exceptions\ImapCommandException;
 use DirectoryTree\ImapEngine\Exceptions\RuntimeException;
+use DirectoryTree\ImapEngine\Pagination\Cursor;
+use DirectoryTree\ImapEngine\Pagination\CursorPaginator;
 use DirectoryTree\ImapEngine\Pagination\LengthAwarePaginator;
 use DirectoryTree\ImapEngine\Support\Str;
+use Generator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\ItemNotFoundException;
+use Illuminate\Support\LazyCollection;
+use InvalidArgumentException;
 
 /**
  * @mixin ImapQueryBuilder
@@ -70,7 +75,17 @@ class MessageQuery implements MessageQueryInterface
      */
     public function get(): MessageCollection
     {
-        return $this->process($this->sortKey ? $this->sort() : $this->search());
+        return $this->process($this->matchingUids());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function uids(): Collection
+    {
+        return $this->pageUids($this->matchingUids())
+            ->values()
+            ->map(fn (string|int $uid) => (int) $uid);
     }
 
     /**
@@ -107,49 +122,39 @@ class MessageQuery implements MessageQueryInterface
      */
     public function chunk(callable $callback, int $chunkSize = 10, int $startChunk = 1): void
     {
-        $startChunk = max($startChunk, 1);
-        $chunkSize = max($chunkSize, 1);
+        $uids = $this->order($this->search());
+        $total = $uids->count();
 
-        // Get all search result tokens once.
-        $messages = $this->search();
+        foreach ($this->chunkUids($uids, $chunkSize, $startChunk) as $page => $chunk) {
+            $messages = $this->load($chunk);
 
-        // Calculate how many chunks there are
-        $totalChunks = (int) ceil($messages->count() / $chunkSize);
+            $messages->total($total);
 
-        // If startChunk is beyond our total chunks, return early.
-        if ($startChunk > $totalChunks) {
-            return;
-        }
-
-        $messages = $this->sortMessages($messages);
-
-        // Save previous state to restore later.
-        $previousLimit = $this->limit;
-        $previousPage = $this->page;
-
-        $this->limit = $chunkSize;
-
-        // Iterate from the starting chunk to the last chunk.
-        for ($page = $startChunk; $page <= $totalChunks; $page++) {
-            $this->page = $page;
-
-            // populate() will use $this->page to slice the results.
-            $hydrated = $this->populate($messages);
-
-            // If no messages are returned, break out to prevent infinite loop.
-            if ($hydrated->isEmpty()) {
-                break;
-            }
-
-            // If the callback returns false, break out.
-            if ($callback($hydrated, $page) === false) {
+            if ($messages->isEmpty() || $callback($messages, $page) === false) {
                 break;
             }
         }
+    }
 
-        // Restore the original state.
-        $this->limit = $previousLimit;
-        $this->page = $previousPage;
+    /**
+     * {@inheritDoc}
+     */
+    public function lazy(int $chunkSize = 10): LazyCollection
+    {
+        return new LazyCollection(function () use ($chunkSize) {
+            $this->folder->select();
+
+            $uids = $this->order($this->sortKey ? $this->sort() : $this->search());
+
+            foreach ($this->chunkUids($uids, $chunkSize) as $chunk) {
+                // The caller may switch folders between batches.
+                $this->folder->select();
+
+                foreach ($this->load($chunk) as $message) {
+                    yield $message;
+                }
+            }
+        });
     }
 
     /**
@@ -166,6 +171,58 @@ class MessageQuery implements MessageQueryInterface
         $this->limit = $perPage;
 
         return $this->get()->paginate($perPage, $this->page, $pageName, true);
+    }
+
+    /**
+     * Paginate by stable UIDs, retaining the boundary before fetching content.
+     *
+     * @return CursorPaginator<MessageInterface>
+     */
+    public function cursorPaginate(int $perPage = 15, Cursor|string|null $cursor = null): CursorPaginator
+    {
+        if ($perPage < 1 || $this->sortKey !== null) {
+            throw new InvalidArgumentException('Cursor pagination requires a positive page size and UID fetch order.');
+        }
+
+        if (is_string($cursor)) {
+            $cursor = Cursor::fromEncoded($cursor);
+        }
+
+        $mailbox = $this->folder->mailbox()->fingerprint();
+        $folder = $this->folder->path();
+        $status = $this->folder->status();
+        $uidValidity = (int) $status['UIDVALIDITY'];
+
+        $cursor?->assertMatches($mailbox, $folder, $uidValidity, $this->fetchOrder);
+
+        $maxUid = $cursor?->maxUid ?? (int) $status['UIDNEXT'] - 1;
+        $from = $this->fetchOrder === 'asc' ? ($cursor?->uid ?? 0) + 1 : 1;
+        $to = $this->fetchOrder === 'desc' ? ($cursor?->uid ?? $maxUid + 1) - 1 : $maxUid;
+
+        if ($from > $to) {
+            return new CursorPaginator(new MessageCollection);
+        }
+
+        // Keep the original query reusable when requesting subsequent pages.
+        $query = clone $this;
+        $query->query = clone $this->query;
+        $query->uid($from, $to);
+
+        $uids = $query->order($query->search());
+
+        $selected = $uids->take($perPage);
+
+        $next = $uids->count() > $perPage ? new Cursor(
+            mailbox: $mailbox,
+            folder: $folder,
+            uid: (int) $selected->last(),
+            maxUid: $maxUid,
+            uidValidity: $uidValidity,
+            direction: $this->fetchOrder,
+        ) : null;
+
+        // The cursor advances past the selected UIDs even if some disappear during FETCH.
+        return new CursorPaginator($query->load($selected), $next);
     }
 
     /**
@@ -318,27 +375,61 @@ class MessageQuery implements MessageQueryInterface
     }
 
     /**
-     * Process the collection of messages.
+     * Load the current page and retain the full match count for pagination.
      */
-    protected function process(Collection $messages): MessageCollection
+    protected function process(Collection $uids): MessageCollection
     {
-        if ($messages->isNotEmpty()) {
-            return $this->populate($this->sortMessages($messages));
-        }
-
-        return MessageCollection::make();
-    }
-
-    /**
-     * Populate a given id collection and receive a fully fetched message collection.
-     */
-    protected function populate(Collection $uids): MessageCollection
-    {
-        $messages = MessageCollection::make();
+        $messages = $this->load($this->pageUids($uids));
 
         $messages->total($uids->count());
 
-        foreach ($this->fetch($uids) as $uid => $response) {
+        return $messages;
+    }
+
+    /**
+     * Get the UIDs for the current page in query order.
+     */
+    protected function pageUids(Collection $uids): Collection
+    {
+        return $this->order($uids)->forPage($this->page, $this->limit);
+    }
+
+    /**
+     * Yield each page of UIDs in their existing order.
+     *
+     * @param  Collection<array-key, string|int>  $uids
+     * @return Generator<int, Collection<array-key, string|int>>
+     */
+    protected function chunkUids(Collection $uids, int $chunkSize, int $startChunk = 1): Generator
+    {
+        $chunkSize = max($chunkSize, 1);
+        $totalChunks = (int) ceil($uids->count() / $chunkSize);
+
+        for ($page = max($startChunk, 1); $page <= $totalChunks; $page++) {
+            yield $page => $uids->forPage($page, $chunkSize);
+        }
+    }
+
+    /**
+     * Load the selected messages in UID list order, skipping any that disappeared.
+     */
+    protected function load(Collection $uids): MessageCollection
+    {
+        $messages = MessageCollection::make();
+
+        if ($uids->isEmpty()) {
+            return $messages;
+        }
+
+        $responses = $this->fetch($uids->values());
+
+        foreach ($uids as $uid) {
+            if (! isset($responses[$uid])) {
+                continue;
+            }
+
+            $response = $responses[$uid];
+
             $messages->push(
                 $this->newMessage(
                     $uid,
@@ -357,28 +448,26 @@ class MessageQuery implements MessageQueryInterface
     /**
      * Order message identifiers before pagination or chunking.
      */
-    protected function sortMessages(Collection $messages): Collection
+    protected function order(Collection $uids): Collection
     {
         // Only apply client-side sorting when not using server-side sorting.
         // When sortKey is set, the IMAP SORT command already returns UIDs
         // in the correct order, so we should preserve that order.
         if ($this->sortKey) {
-            return $messages;
+            return $uids;
         }
 
         return match ($this->fetchOrder) {
-            'asc' => $messages->sort(SORT_NUMERIC),
-            'desc' => $messages->sortDesc(SORT_NUMERIC),
+            'asc' => $uids->sort(SORT_NUMERIC),
+            'desc' => $uids->sortDesc(SORT_NUMERIC),
         };
     }
 
     /**
      * Fetch a given id collection.
      */
-    protected function fetch(Collection $messages): array
+    protected function fetch(Collection $uids): array
     {
-        $uids = $messages->forPage($this->page, $this->limit)->values();
-
         $fetch = [];
 
         if ($this->fetchFlags) {
@@ -451,6 +540,14 @@ class MessageQuery implements MessageQueryInterface
                 ],
             ];
         })->all();
+    }
+
+    /**
+     * Look up matching UIDs using the configured search or server-side sort.
+     */
+    protected function matchingUids(): Collection
+    {
+        return $this->sortKey ? $this->sort() : $this->search();
     }
 
     /**
