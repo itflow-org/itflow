@@ -7014,6 +7014,84 @@ img.itflow-remote-image {
 .itflow-dispatch-chip[data-kind="holiday"] {
     opacity: .8;
 }
+.itflow-dispatch-cell-list.is-drop-over {
+    outline: 2px solid var(--itflow-accent, #007bff);
+    outline-offset: -2px;
+    background: color-mix(in srgb, var(--itflow-accent, #007bff) 6%, transparent);
+}
+/* What's dragged follows the pointer small and see-through, so the time beside it stays readable */
+.sortable-fallback.itflow-dispatch-item,
+.sortable-fallback.itflow-dispatch-chip {
+    max-width: 12rem;
+    max-height: 2.4rem;
+    overflow: hidden;
+    font-size: .7rem;
+    opacity: .75 !important;
+    pointer-events: none;
+}
+/* Week's magnifier - a day larger, opened while dragging, to drop on a time */
+.itflow-dispatch-mag {
+    position: fixed;
+    z-index: 1080;
+    width: 17rem;
+    overflow: hidden;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    background: var(--bs-body-bg);
+    box-shadow: var(--bs-box-shadow-lg);
+}
+.itflow-dispatch-mag-head {
+    padding: .4rem .6rem;
+    border-bottom: 1px solid var(--bs-border-color);
+    background: var(--bs-tertiary-bg);
+    font-size: .8rem;
+    font-weight: 600;
+}
+.itflow-dispatch-mag-grid {
+    position: relative;
+    margin-left: 3rem;
+}
+.itflow-dispatch-mag-row {
+    position: absolute;
+    left: -3rem;
+    right: 0;
+    border-top: 1px solid var(--bs-border-color-translucent);
+    color: var(--bs-secondary-color);
+    font-size: .65rem;
+}
+.itflow-dispatch-mag-row span {
+    position: absolute;
+    top: 1px;
+    left: .3rem;
+}
+.itflow-dispatch-mag .itflow-dispatch-chip {
+    position: absolute;
+    margin: 0;
+    font-size: .7rem;
+    line-height: 1.2;
+    white-space: normal;
+}
+.itflow-dispatch-mag-mark {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 3;
+    border-top: 2px solid var(--itflow-accent, #007bff);
+    background: color-mix(in srgb, var(--itflow-accent, #007bff) 22%, transparent);
+    pointer-events: none;
+}
+.itflow-dispatch-mag-mark span {
+    position: absolute;
+    top: -.6rem;
+    left: -2.95rem;
+    padding: 0 .25rem;
+    border-radius: .2rem;
+    background: var(--itflow-accent, #007bff);
+    color: #fff;
+    font-size: .65rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
 /* Workload - drop a ticket on an agent to give it to them */
 .itflow-dispatch-workload-row {
     cursor: pointer;
