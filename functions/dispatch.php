@@ -341,8 +341,7 @@ function dispatchContactTickets($ticket_id) {
 /*
  * Merge one ticket into another from the Schedule window - ticketMergeInto(),
  * with the checks of the ticket's own Merge: both open and reachable, the same
- * client. A booking on the one closed is taken off first, so its agent and the
- * client are sent the cancellation. $comment as typed. [ok, message].
+ * client. $comment as typed. [ok, message].
  */
 function dispatchMerge($child_id, $parent_id, $comment, $move_replies) {
     $child = ticketRow($child_id);
@@ -357,10 +356,6 @@ function dispatchMerge($child_id, $parent_id, $comment, $move_replies) {
     }
     if (intval($child['ticket_client_id']) !== intval($parent['ticket_client_id'])) {
         return [false, 'A ticket merges into one of the same client\'s.'];
-    }
-    if (!empty($child['ticket_schedule'])) {
-        ticketCancelSchedule($child);
-        $child = ticketRow($child['ticket_id']);
     }
     ticketMergeInto($child, $parent, escapeSql(mb_substr(trim((string) $comment), 0, 500)), (bool) $move_replies);
     return [true, ticketReference($child) . ' merged into ' . ticketReference($parent) . ' and closed'];

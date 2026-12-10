@@ -402,7 +402,7 @@ if (isset($_POST['edit_ticket'])) {
     if ($vendor_now !== intval($row['ticket_vendor_id'])) {
         logTicketHistory($ticket_id, $vendor_now ? "$session_name set the vendor to " . escapeSql((string) getFieldById('vendors', $vendor_now, 'vendor_name')) : "$session_name removed the vendor");
     }
-    if ($sla_change !== null) {
+    if ($sla_change !== null && intval(getFieldById('tickets', $ticket_id, 'ticket_sla_id')) === $sla_change) {
         $sla_before = intval($row['ticket_sla_id']) ? (string) getFieldById('slas', $row['ticket_sla_id'], 'sla_name') : 'None';
         $sla_after = $sla_change ? (string) getFieldById('slas', $sla_change, 'sla_name') : 'None';
         logTicketHistory($ticket_id, "$session_name changed SLA from " . escapeSql($sla_before) . " to " . escapeSql($sla_after));

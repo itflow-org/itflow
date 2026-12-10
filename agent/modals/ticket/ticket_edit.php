@@ -47,6 +47,8 @@ $sql_slas = mysqli_query($mysqli, "SELECT sla_id, sla_name FROM slas WHERE sla_a
 while ($sla_row = mysqli_fetch_assoc($sql_slas)) {
     $sla_plans[intval($sla_row['sla_id'])] = $sla_row['sla_name'];
 }
+// A project's open ticket has no SLA while project tickets are kept apart - its project's dates count (functions/project_tickets.php)
+$sla_project_off = projectTicketsApart() && empty($ticket['ticket_resolved_at']) && empty($ticket['ticket_closed_at']);
 $edit_tab = in_array($_GET['tab'] ?? '', ['planning', 'related'], true) ? $_GET['tab'] : 'details';
 
 $other_asset_ids = ticketOtherAssetIds($ticket_id, $asset_id);
@@ -192,18 +194,21 @@ ob_start();
                     </div>
                     <?php if ($sla_plans) { ?>
                         <div class="col-md-6">
-                            <div class="mb-3">
+                            <div class="mb-3" <?= $sla_project_off ? 'data-sla-project-off' : '' ?>>
                                 <label class="form-label">SLA plan</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-stopwatch"></i></span>
-                                    <select class="form-select select2" name="sla_id">
+                                    <select class="form-select select2" name="sla_id" <?= $sla_project_off && $project_id ? 'disabled' : '' ?>>
                                         <option value="0">- No SLA -</option>
                                         <?php foreach ($sla_plans as $plan_id => $plan_name) { ?>
                                             <option value="<?= $plan_id ?>" <?= $plan_id === $ticket_sla_id ? 'selected' : '' ?>><?= escapeHtml($plan_name) ?></option>
                                         <?php } ?>
                                     </select>
                                 </div>
-                                <div class="form-text">Changing it works the deadlines out again from when the ticket was opened.</div>
+                                <div class="form-text" data-sla-help <?= $sla_project_off && $project_id ? 'hidden' : '' ?>>Changing it works the deadlines out again from when the ticket was opened.</div>
+                                <?php if ($sla_project_off) { ?>
+                                    <div class="form-text" data-sla-project-note <?= $project_id ? '' : 'hidden' ?>>None on a project's ticket - its project's dates count.</div>
+                                <?php } ?>
                             </div>
                         </div>
                     <?php } ?>
@@ -327,6 +332,24 @@ ob_start();
 </form>
 
 <script src="<?= staticFileUrl('/agent/js/project_phase_select.js') ?>"></script>
+<?php if ($sla_project_off && $sla_plans) { ?>
+<script>
+    // No SLA plan while a project is picked (Related) - project tickets are kept apart
+    (function () {
+        const field = document.querySelector('[data-sla-project-off]');
+        const project = document.getElementById('editProjectSelect');
+        if (!field || !project) {
+            return;
+        }
+        project.addEventListener('change', function () {
+            const off = project.value !== '0' && project.value !== '';
+            field.querySelector('select[name="sla_id"]').disabled = off;
+            field.querySelector('[data-sla-help]').hidden = off;
+            field.querySelector('[data-sla-project-note]').hidden = !off;
+        });
+    })();
+</script>
+<?php } ?>
 
 <?php
 require_once '../../../includes/modal_footer.php';

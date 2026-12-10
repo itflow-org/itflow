@@ -593,6 +593,11 @@ function ticketMergeInto($child, $parent, $comment, $move_replies = false) {
         // The work goes over, and the driving for it with it
         mysqli_query($mysqli, "UPDATE trips SET trip_ticket_id = $parent_id WHERE trip_ticket_id = $ticket_id");
     }
+    // Booked, it's booked no more - its agent and the client are sent the cancellation
+    $booked = ticketRow($ticket_id);
+    if ($booked && !empty($booked['ticket_schedule'])) {
+        ticketCancelSchedule($booked);
+    }
     if (empty($child['ticket_first_response_at'])) {
         setTicketFirstResponse($ticket_id);
     }

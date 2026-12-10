@@ -779,9 +779,12 @@ function timesheetEntries(array $user_ids, $from, $to) {
     return $entries;
 }
 
-/** SQL for "this ticket's time is billable": all ticket time, tickets marked billable, or tickets for a client. */
+/**
+ * SQL for "this ticket's time is billable": all ticket time, tickets marked billable, or tickets for a client -
+ * never an internal ticket's, which there's no one to bill for (functions/ticket_internal.php).
+ */
 function timesheetBillableSql($rule) {
-    return $rule === 'flag' ? 'ticket_billable = 1' : ($rule === 'client' ? 'ticket_client_id > 0' : '1 = 1');
+    return '(' . ($rule === 'flag' ? 'ticket_billable = 1' : ($rule === 'client' ? 'ticket_client_id > 0' : '1 = 1')) . ' AND ticket_internal = 0)';
 }
 
 /**
