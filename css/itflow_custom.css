@@ -6776,6 +6776,13 @@ img.itflow-remote-image {
 .itflow-cal-done {
     opacity: .6;
 }
+/* An appointment in an agent's own calendar (functions/calendar_sync.php) - there to book around */
+.itflow-cal-busy,
+.itflow-dispatch-chip[data-kind="busy"] {
+    background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .3) 0 4px, transparent 4px 10px);
+    opacity: .75;
+    cursor: default;
+}
 /* Who it is for, on the time's line - the agent's first name */
 .itflow-cal-when {
     display: flex;

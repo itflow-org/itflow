@@ -2766,7 +2766,9 @@ function ticketScheduleValue($input) {
  * are on (Admin > Ticket) to the contact and the CCs. $row has the
  * ticket's id and, for a booking, location_address. With the booking's $start
  * and $end, the agent's email has the time on their own clock. $tell_client
- * false leaves the contact and CCs out of it (Dispatch).
+ * false leaves the contact and CCs out of it (Dispatch). An agent whose own
+ * calendar is synced isn't sent the booking's file - it is in their calendar
+ * already (functions/calendar_sync.php); a cancellation still carries it.
  */
 function ticketMailSchedule($row, $cal_str, $cancelled, $when_text, $start = null, $end = null, $tell_client = true) {
     global $config_ticket_client_general_notifications;
@@ -2779,7 +2781,8 @@ function ticketMailSchedule($row, $cal_str, $cancelled, $when_text, $start = nul
     $subject = ($cancelled ? 'Ticket Schedule Cancelled' : 'Ticket Scheduled') . " - [$reference] - " . $ticket['ticket_subject'];
     if ($agent = ticketMailAgent($ticket['ticket_assigned_to'])) {
         emailQueue([$agent + ['footnote' => "You get this as the agent $reference is assigned to."]], $subject,
-            ticketAgentEmailContent($ticket, 'scheduled', ['when' => $start ? timezoneWhenFor($start, $end, $ticket['ticket_assigned_to']) : $when_text] + $opts), ['from' => ticketEmailFrom(), 'cal_str' => $cal_str]);
+            ticketAgentEmailContent($ticket, 'scheduled', ['when' => $start ? timezoneWhenFor($start, $end, $ticket['ticket_assigned_to']) : $when_text] + $opts),
+            ['from' => ticketEmailFrom()] + ($cancelled || !calendarSyncOn($ticket['ticket_assigned_to']) ? ['cal_str' => $cal_str] : []));
     }
     if ($tell_client && intval($config_ticket_client_general_notifications) === 1) {
         ticketMailSend($ticket['ticket_id'], ticketEmailContent($ticket, 'scheduled', $opts), ['cal_str' => $cal_str]);
@@ -2921,8 +2924,9 @@ function ticketScheduleOverlapSql($from, $to) {
 
 /*
  * An agent's other open work that overlaps $start - $end, as plain text lines:
- * their booked tickets, the timed calendar events they are on, and their
- * bookings helping on other tickets. A ticket for
+ * their booked tickets, the timed calendar events they are on, their
+ * bookings helping on other tickets, and the appointments in their own
+ * calendar when it is synced (functions/calendar_sync.php). A ticket for
  * a client the agent booking it can't see is only said to be there.
  */
 function ticketScheduleConflicts($user_id, $start, $end, $ticket_id = 0) {
@@ -2951,8 +2955,8 @@ function ticketScheduleConflicts($user_id, $start, $end, $ticket_id = 0) {
             }
         }
     }
-    // Tickets they are helping on (functions/ticket_helpers.php)
-    return array_merge($conflicts, ticketHelperConflicts($user_id, $start, $end, $ticket_id));
+    // Tickets they are helping on (functions/ticket_helpers.php), and their own calendar's appointments
+    return array_merge($conflicts, ticketHelperConflicts($user_id, $start, $end, $ticket_id), calendarSyncBusyConflicts($user_id, $start, $end));
 }
 
 /*

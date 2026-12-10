@@ -194,6 +194,18 @@ function cronJobRegistry(): array
             'interval_minutes' => 1,
         ],
         [
+            'name' => 'calendar_sync',
+            'label' => 'Calendar Sync',
+            'icon' => 'fa-calendar-check',
+            'script' => 'calendar_sync.php',
+            'description' => 'Keeps the calendars agents connected under Account > Calendar in step with their bookings and calendar entries, and reads their appointments in as busy times.',
+            'schedule' => 'Interval',
+            'interval_minutes' => 1,
+            'not_in_use' => function () {
+                return cronJobModuleOff('calendar') ?: (calendarSyncAnyone() ? '' : 'No agent has connected their calendar (Account > Calendar)');
+            },
+        ],
+        [
             'name' => 'timesheets',
             'label' => 'Timesheets',
             'icon' => 'fa-business-time',
@@ -462,10 +474,10 @@ function cronJobSettings(): array
 
 /*
  * Why a job has nothing to do because its part of ITFlow is switched off in Admin > Settings > Modules - or ''.
- * itdoc, ticketing or accounting.
+ * itdoc, ticketing, accounting or calendar.
  */
 function cronJobModuleOff(string $module): string
 {
-    $names = ['itdoc' => 'IT documentation is', 'ticketing' => 'Ticketing is', 'accounting' => 'Invoicing and accounting are'];
+    $names = ['itdoc' => 'IT documentation is', 'ticketing' => 'Ticketing is', 'accounting' => 'Invoicing and accounting are', 'calendar' => 'The calendar is'];
     return intval(cronJobSettings()["config_module_enable_$module"] ?? 1) === 1 ? '' : ($names[$module] ?? 'Its module is') . ' turned off in Settings > Modules';
 }

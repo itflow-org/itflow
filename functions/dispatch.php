@@ -192,8 +192,9 @@ function dispatchQueue($tab, array $filters = []) {
 /*
  * The board's items from $from to $to (Y-m-d, on the viewer's clock) for these
  * agents: their booked tickets - leading or helping - the events they are on,
- * and the holidays, each with 'agent' set. Tickets they lead and one-off events
- * move; the rest is there to book around. Times on the viewer's clock.
+ * the appointments in their own calendars (functions/calendar_sync.php) and the
+ * holidays, each with 'agent' set. Tickets they lead and one-off events move;
+ * the rest is there to book around. Times on the viewer's clock.
  */
 function dispatchItems($from, $to, array $agent_ids) {
     $agents = dispatchAgents();
@@ -212,6 +213,7 @@ function dispatchItems($from, $to, array $agent_ids) {
         $found = array_merge(
             isset($sources['tickets']) ? calendarSourceItems('tickets', $q_from, $q_to, $opts) : [],
             calendarEventItems($calendar_ids, $q_from, $q_to, $opts),
+            isset($sources['busy']) ? calendarSourceItems('busy', $q_from, $q_to, $opts) : [],
             $holidays
         );
         foreach ($found as $item) {

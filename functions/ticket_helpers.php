@@ -272,9 +272,10 @@ function ticketHelperUid($ticket_id, $user_id) {
 }
 
 /*
- * Email a helper - $kind booked (with the calendar file), cancelled (its
- * cancellation) or added (on it, not booked). Nothing new goes to one who can
- * no longer open the ticket; a cancellation still does, to clear their calendar.
+ * Email a helper - $kind booked (with the calendar file, unless their own
+ * calendar is synced and has it already), cancelled (its cancellation) or added
+ * (on it, not booked). Nothing new goes to one who can no longer open the
+ * ticket; a cancellation still does, to clear their calendar.
  */
 function ticketHelperMail($ticket_id, $user_id, $start, $end, $kind) {
     global $session_name;
@@ -299,7 +300,7 @@ function ticketHelperMail($ticket_id, $user_id, $start, $end, $kind) {
         $opts['when'] = timezoneWhenFor($start, $end, $user_id);
         $opts['where'] = (string) ($mail_row['location_address'] ?? '');
         $subject = "Ticket Scheduled - [$reference] - " . $ticket['ticket_subject'];
-        $cal_str = createiCalStr($start, $title, mb_substr(strip_tags((string) $ticket['ticket_details']), 0, 100) . ' - ' . ticketAgentUrl($ticket),
+        $cal_str = calendarSyncOn($user_id) ? '' : createiCalStr($start, $title, mb_substr(strip_tags((string) $ticket['ticket_details']), 0, 100) . ' - ' . ticketAgentUrl($ticket),
             (string) ($mail_row['location_address'] ?? ''), ticketHelperUid($ticket_id, $user_id), ticketScheduleEnd($start, $end));
     } elseif ($kind === 'cancelled') {
         $opts['cancelled'] = true;
@@ -315,13 +316,14 @@ function ticketHelperMail($ticket_id, $user_id, $start, $end, $kind) {
 
 /*
  * The ticket's own booking, to its lead alone - a helper who became the lead
- * (ticketHelpersTidy()) - unless it went to them in the last 10 minutes.
+ * (ticketHelpersTidy()) - unless it went to them in the last 10 minutes, or
+ * their own calendar is synced and has it already (functions/calendar_sync.php).
  */
 function ticketHelperLeadInvite($ticket_id) {
     global $mysqli;
     $ticket = ticketRow($ticket_id);
     $agent = $ticket ? ticketMailAgent($ticket['ticket_assigned_to']) : null;
-    if (!$ticket || !$agent || empty($ticket['ticket_schedule']) || !ticketIsOpen($ticket) || !emailReady()) {
+    if (!$ticket || !$agent || empty($ticket['ticket_schedule']) || !ticketIsOpen($ticket) || !emailReady() || calendarSyncOn($ticket['ticket_assigned_to'])) {
         return;
     }
     $reference = ticketReference($ticket);

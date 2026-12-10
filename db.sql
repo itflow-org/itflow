@@ -610,6 +610,54 @@ CREATE TABLE `business_holidays` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `calendar_busy`
+--
+
+DROP TABLE IF EXISTS `calendar_busy`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `calendar_busy` (
+  `busy_id` int(11) NOT NULL AUTO_INCREMENT,
+  `busy_user_id` int(11) NOT NULL,
+  `busy_start` datetime NOT NULL,
+  `busy_end` datetime NOT NULL,
+  `busy_all_day` tinyint(1) NOT NULL DEFAULT 0,
+  `busy_subject` varchar(255) NOT NULL DEFAULT '',
+  `busy_private` tinyint(1) NOT NULL DEFAULT 0,
+  `busy_show_as` varchar(20) NOT NULL DEFAULT 'busy',
+  PRIMARY KEY (`busy_id`),
+  KEY `busy_user_id` (`busy_user_id`,`busy_start`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `calendar_connections`
+--
+
+DROP TABLE IF EXISTS `calendar_connections`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `calendar_connections` (
+  `calendar_connection_user_id` int(11) NOT NULL,
+  `calendar_connection_kind` varchar(20) NOT NULL,
+  `calendar_connection_account` varchar(255) NOT NULL DEFAULT '',
+  `calendar_connection_name` varchar(200) NOT NULL DEFAULT '',
+  `calendar_connection_calendar` varchar(1000) NOT NULL DEFAULT '',
+  `calendar_connection_secret` text DEFAULT NULL,
+  `calendar_connection_token` text DEFAULT NULL,
+  `calendar_connection_token_expires_at` datetime DEFAULT NULL,
+  `calendar_connection_signature` varchar(40) NOT NULL DEFAULT '',
+  `calendar_connection_synced_at` datetime DEFAULT NULL,
+  `calendar_connection_checked_at` datetime DEFAULT NULL,
+  `calendar_connection_busy_at` datetime DEFAULT NULL,
+  `calendar_connection_error` varchar(1000) DEFAULT NULL,
+  `calendar_connection_failed_at` datetime DEFAULT NULL,
+  `calendar_connection_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`calendar_connection_user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `calendar_event_attendees`
 --
 
@@ -687,6 +735,24 @@ CREATE TABLE `calendar_reminders` (
   `reminder_sent_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`reminder_kind`,`reminder_item_id`,`reminder_for`,`reminder_user_id`),
   KEY `reminder_sent_at` (`reminder_sent_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `calendar_sync_items`
+--
+
+DROP TABLE IF EXISTS `calendar_sync_items`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `calendar_sync_items` (
+  `sync_item_user_id` int(11) NOT NULL,
+  `sync_item_key` varchar(40) NOT NULL,
+  `sync_item_remote_id` varchar(1000) NOT NULL,
+  `sync_item_etag` varchar(255) NOT NULL DEFAULT '',
+  `sync_item_hash` varchar(40) NOT NULL DEFAULT '',
+  `sync_item_ends_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`sync_item_user_id`,`sync_item_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -4489,6 +4555,9 @@ CREATE TABLE `settings` (
   `config_warranty_dell_client_secret` text DEFAULT NULL,
   `config_warranty_hp_client_id` varchar(200) DEFAULT NULL,
   `config_warranty_hp_client_secret` text DEFAULT NULL,
+  `config_calendar_sync_microsoft_tenant` varchar(100) NOT NULL DEFAULT '',
+  `config_calendar_sync_microsoft_client_id` varchar(200) NOT NULL DEFAULT '',
+  `config_calendar_sync_microsoft_client_secret` text DEFAULT NULL,
   `config_vault_key_version` tinyint(1) NOT NULL DEFAULT 2,
   `config_vault_new_key` varchar(255) NOT NULL DEFAULT '',
   `config_vault_old_key` varchar(255) NOT NULL DEFAULT '',

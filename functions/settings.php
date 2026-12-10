@@ -77,6 +77,8 @@ function settingsPages() {
             'about' => 'How long the audit log is kept, and sending log entries on to a syslog server or SIEM.'],
         'warranty' => ['title' => 'Warranty Lookup', 'icon' => 'fa-shield-alt', 'url' => 'settings_warranty.php', 'under' => 'integrations', 'module' => 'itdoc',
             'about' => 'An asset\'s warranty and purchase dates filled in from its serial number - asked of Dell, HP and Lenovo.'],
+        'calendar_sync' => ['title' => 'Calendar Sync', 'icon' => 'fa-calendar-check', 'url' => 'settings_calendar_sync.php', 'under' => 'integrations', 'module' => 'calendar',
+            'about' => 'The calendars agents can connect, kept in step with their bookings and calendar entries - Microsoft 365.'],
         'telemetry' => ['title' => 'Nightly Report', 'icon' => 'fa-satellite-dish', 'url' => 'update.php', 'under' => 'update',
             'about' => 'Whether ITFlow tells the ITFlow project, each night, how it is being used.'],
         'users' => ['title' => 'Users', 'icon' => 'fa-users', 'url' => 'users.php', 'under' => 'users',
@@ -382,7 +384,7 @@ function moduleRefuse($module, $path = '') {
  * Settings menu entries (settingsPages()' 'tabs'), with no entry of their own.
  */
 function adminNavGroups() {
-    global $config_module_enable_ticketing, $config_module_enable_accounting, $config_module_enable_itdoc;
+    global $config_module_enable_ticketing, $config_module_enable_accounting, $config_module_enable_itdoc, $config_module_enable_calendar;
     static $groups = null; // the side menu and the page's tabs both ask
     if ($groups !== null) {
         return $groups;
@@ -390,6 +392,7 @@ function adminNavGroups() {
     $ticketing = !empty($config_module_enable_ticketing);
     $accounting = !empty($config_module_enable_accounting);
     $itdoc = !empty($config_module_enable_itdoc);
+    $calendar = intval($config_module_enable_calendar ?? 1) === 1;
     // A provider's clients page is its family's tab - an RMM's clients, or a network platform's sites
     $rmm_clients = basename($_SERVER['PHP_SELF'] ?? '') === 'rmm_clients.php' && function_exists('rmmFamily') && function_exists('rmmProviderRow')
         ? rmmFamily(rmmProviderRow($_GET['provider_id'] ?? 0) ?? '') : '';
@@ -456,6 +459,7 @@ function adminNavGroups() {
             $itdoc ? ['file' => 'network_platforms.php', 'icon' => 'fa-network-wired', 'label' => 'Network Platforms', 'also' => $rmm_clients === 'network' ? ['rmm_clients.php'] : []] : null,
             ['file' => 'phone_systems.php', 'icon' => 'fa-phone-volume', 'label' => 'Phone Systems', 'also' => ['phone_domains.php']],
             $itdoc ? ['file' => 'settings_warranty.php', 'icon' => 'fa-shield-alt', 'label' => 'Warranty Lookup'] : null,
+            $calendar ? ['file' => 'settings_calendar_sync.php', 'icon' => 'fa-calendar-check', 'label' => 'Calendar Sync'] : null,
             ['file' => 'identity_providers.php', 'icon' => 'fa-id-badge', 'label' => 'Identity Providers'],
         ]))],
     ];
@@ -519,6 +523,7 @@ function integrationsOverview() {
         'network_platforms.php' => 'Gateways, switches and access points come in as assets - UniFi.',
         'phone_systems.php' => 'Calls pop up with who is calling, and calls are logged on clients - FusionPBX.',
         'settings_warranty.php' => 'An asset\'s warranty and purchase dates from its serial number - Dell, HP and Lenovo.',
+        'settings_calendar_sync.php' => 'Agents\' own calendars kept in step with their bookings, and their appointments shown as busy - Microsoft 365.',
         'identity_providers.php' => 'Agents and client contacts sign in with Microsoft 365, Google Workspace, Nextcloud or their mail password.',
     ];
     $cards = [];
@@ -556,6 +561,11 @@ function integrationsOverview() {
                 break;
             case 'identity_providers.php':
                 [$st, $now] = $state(array_column(identityProvidersOn(), 'identity_provider_name'), $names("SELECT identity_provider_name FROM identity_providers"));
+                break;
+            case 'settings_calendar_sync.php':
+                $ready = array_column(calendarSyncKindsReady(), 'name');
+                $connected = count($names("SELECT calendar_connection_user_id FROM calendar_connections"));
+                [$st, $now] = $ready ? ['on', $list($ready) . ' - ' . $connected . ' agent' . ($connected === 1 ? '' : 's') . ' connected'] : ['none', ''];
                 break;
         }
         $cards[] = $page + ['about' => $about[$file], 'state' => $st, 'now' => $now];
@@ -790,6 +800,10 @@ function settingsFields() {
         'config_warranty_dell_client_secret' => ['page' => 'warranty', 'section' => 'Dell', 'label' => 'Dell client secret', 'kind' => 'secret', 'words' => 'dell techdirect warranty api secret'],
         'config_warranty_hp_client_id' => ['page' => 'warranty', 'section' => 'HP', 'label' => 'HP client ID', 'words' => 'hp hewlett packard warranty api key'],
         'config_warranty_hp_client_secret' => ['page' => 'warranty', 'section' => 'HP', 'label' => 'HP client secret', 'kind' => 'secret', 'words' => 'hp hewlett packard warranty api secret'],
+        // Calendar sync
+        'config_calendar_sync_microsoft_tenant' => ['page' => 'calendar_sync', 'section' => 'Microsoft 365', 'label' => 'Microsoft 365 directory (tenant) ID', 'words' => 'outlook calendar sync entra azure tenant'],
+        'config_calendar_sync_microsoft_client_id' => ['page' => 'calendar_sync', 'section' => 'Microsoft 365', 'label' => 'Microsoft 365 client ID', 'words' => 'outlook calendar sync entra azure app registration application id'],
+        'config_calendar_sync_microsoft_client_secret' => ['page' => 'calendar_sync', 'section' => 'Microsoft 365', 'label' => 'Microsoft 365 client secret', 'kind' => 'secret', 'words' => 'outlook calendar sync entra azure app secret'],
         'config_whitelabel_enabled' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'White-label', 'search' => false] + $on_off,
 
         // Kept on admin pages of their own - the tabs of Tickets and Billing, Users, Cron, Backup, Managed Instances - and found here

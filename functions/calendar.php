@@ -18,9 +18,10 @@
  *
  * Besides events, the calendar shows what other modules have dated: scheduled
  * tickets, project starts and due dates, service reviews, recurring tickets,
- * renewals, invoices falling due and holidays (calendarSources()). Each agent can also
- * subscribe to their own schedule - their scheduled tickets, the events they
- * are on, the projects they manage - from a phone, Nextcloud or Google.
+ * renewals, invoices falling due, holidays and the appointments in agents' own
+ * calendars, once one is synced (calendarSources(), functions/calendar_sync.php).
+ * Each agent can also subscribe to their own schedule - their scheduled tickets,
+ * the events they are on, the projects they manage - from a phone, Nextcloud or Google.
  *
  * Stored datetimes are wall clock in the instance timezone (config_timezone).
  */
@@ -648,6 +649,11 @@ function calendarSources() {
         'holidays' => ['label' => 'Holidays', 'icon' => 'fa-calendar-times', 'color' => '#dc3545', 'module' => 'module_support', 'part' => 'ticketing', 'default' => true,
             'title' => 'Days the office is closed - the closure days in Admin > SLA'],
     ];
+    // Once an agent has connected their own calendar (functions/calendar_sync.php)
+    if (calendarSyncAnyone()) {
+        $sources['busy'] = ['label' => 'Busy times', 'icon' => 'fa-user-clock', 'color' => '#6c757d', 'module' => 'module_support', 'part' => 'calendar', 'default' => true,
+            'title' => 'Appointments in the agents\' own calendars - connected under Account > Calendar'];
+    }
     return array_filter($sources, function ($source) {
         return lookupUserPermission($source['module']) >= 1 && moduleOn($source['part']);
     });
@@ -671,6 +677,9 @@ function calendarSourceItems($key, $from, $to, array $opts = []) {
         return [];
     }
     $source = $sources[$key];
+    if ($key === 'busy') {
+        return calendarSyncBusyItems($from, $to, $opts);
+    }
     $client_id = intval($opts['client_id'] ?? 0);
     $user_id = intval($opts['user_id'] ?? 0);
     $from = escapeSql($from);

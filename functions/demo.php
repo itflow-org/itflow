@@ -65,6 +65,10 @@ const DEMO_MODE_LOCKS = [
         'keys' => ['edit_security_settings', 'save_identity_provider', 'turn_identity_provider_on', 'turn_identity_provider_off', 'delete_identity_provider'],
     ],
     [
+        'message' => "Calendars can't be connected in the demo.",
+        'keys' => ['edit_calendar_sync_settings', 'sync_agent_calendar', 'disconnect_agent_calendar', 'connect_your_calendar', 'sync_your_calendar', 'disconnect_your_calendar'],
+    ],
+    [
         'message' => "API keys can't be made or changed in the demo.",
         'keys' => ['add_api_key', 'bulk_delete_api_keys', 'delete_api_key', 'edit_api_key', 'revoke_api_key'],
     ],
@@ -139,16 +143,16 @@ const DEMO_MODE_LOCKS = [
  */
 const DEMO_MODE_LOCKED_PAGES = [
     '/admin/users.php' => true, '/admin/roles.php' => true, '/admin/api_keys.php' => true, '/admin/backup.php' => true, '/admin/update.php' => true,
-    '/admin/settings_mail.php' => true, '/admin/settings_security.php' => true, '/admin/identity_providers.php' => true,
+    '/admin/settings_mail.php' => true, '/admin/settings_security.php' => true, '/admin/identity_providers.php' => true, '/admin/settings_calendar_sync.php' => true,
     '/admin/cron.php' => true, '/admin/payment_providers.php' => true, '/admin/saved_payment_methods.php' => true, '/admin/ai_providers.php' => true,
     '/admin/ai_models.php' => true, '/admin/text_messaging.php' => true, '/admin/rmm_providers.php' => true, '/admin/network_platforms.php' => true, '/admin/rmm_clients.php' => true, '/admin/managed_by.php' => true, '/admin/managed_instances.php' => true,
     '/admin/managed_instance.php' => true, '/admin/settings_logs.php' => true, '/admin/settings_company.php' => true, '/admin/settings_module.php' => true,
     '/admin/custom_links.php' => true, '/admin/starter_content.php' => true, '/admin/getting_started.php' => true,
-    '/agent/user/user_details.php' => true, '/agent/user/user_security.php' => false, '/client/profile.php' => false,
+    '/agent/user/user_details.php' => true, '/agent/user/user_security.php' => false, '/agent/user/user_calendar.php' => true, '/client/profile.php' => false,
 ];
 
-/* Pages the demo doesn't open at all - a backup's download, the server's health, and mail sign-in's return from Microsoft. */
-const DEMO_MODE_CLOSED_PAGES = ['/admin/backup_download.php', '/admin/debug.php', '/admin/oauth_microsoft_mail_callback.php'];
+/* Pages the demo doesn't open at all - a backup's download, the server's health, and mail's and calendars' sign-in returns. */
+const DEMO_MODE_CLOSED_PAGES = ['/admin/backup_download.php', '/admin/debug.php', '/admin/oauth_microsoft_mail_callback.php', '/agent/user/calendar_sync_return.php'];
 
 /** Is this ITFlow the demo - config.php's $config_demo_mode? */
 function demoModeOn(): bool

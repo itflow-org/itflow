@@ -3612,8 +3612,9 @@ if (isset($_POST['calendar_state'])) {
 }
 
 /*
- * One agent's day - their scheduled tickets and the events they are on - for
- * the ticket's Schedule dialog, so a visit is not booked on top of another.
+ * One agent's day - their scheduled tickets, the events they are on and the
+ * appointments in their own calendar, when it is synced - for the ticket's
+ * Schedule dialog, so a visit is not booked on top of another.
  * $_GET: date, user_id, ticket_id (the ticket being scheduled, left out).
  */
 if (isset($_GET['calendar_day'])) {
@@ -3634,7 +3635,8 @@ if (isset($_GET['calendar_day'])) {
     $opts = ['user_id' => $user_id];
     $items = timezoneItems(array_merge(
         calendarSourceItems('tickets', $from, $to, $opts),
-        calendarEventItems(array_keys(calendarList()), $from, $to, $opts)
+        calendarEventItems(array_keys(calendarList()), $from, $to, $opts),
+        calendarSyncBusyItems($from, $to, $opts)
     ));
 
     $day = [];
