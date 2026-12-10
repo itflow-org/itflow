@@ -11,6 +11,7 @@ Update from Maintenance > Update as usual - its one database change (4.6.8) adds
 ### New Features & Updates
 
 - Knowledge Base: the public help center can be in Google's search results, and the other search engines'. **Let search engines list it**, under **Public help center** in Admin > Settings > Modules, is off to start with; on, search engines can find its articles and show them with their summaries. A search on the help center is never listed, and search engines can't reach any other part of ITFlow either way.
+- Recurring Invoices: the New Recurring Invoice window asks only for the client, scope, category, how often it bills, the first invoice date and whether each invoice is emailed or kept as a draft. A discount and making invoices ahead of their date are set from **Edit** once it has its lines, and Edit asks when an invoice made ahead is due only once it is made ahead. **When it is made** is now **Each invoice**, with the choices **Emailed to the client** and **Kept as a draft to check**.
 
 ### Bug Fixes
 
@@ -20,6 +21,7 @@ Update from Maintenance > Update as usual - its one database change (4.6.8) adds
 
 - Public help center and search engines: database 4.6.8 adds `settings.config_kb_public_search` (tinyint, 0), read with `settingsCurrent()` and saved with the module settings (`admin/post/settings_module.php`). `robots.txt` now has `Allow: /guest/kb` before `Disallow: /`, so crawlers can reach `guest/kb.php` and `guest/kb_file.php` and nothing else - a static file, as nginx (Hestia's included) serves it from disk without PHP. `guest/kb.php` sends `X-Robots-Tag: noindex` and its robots meta only when the help center isn't listed, or for a search (`?q=`); listed, an article page has a `<link rel="canonical">` to its `kbPublicArticleUrl()` address and its summary as the meta description. `guest/kb_file.php` keeps its `noindex`.
 - `agent/post/file.php` has its `archive_file` and `restore_file` handlers back, as they were before 26.12.8. That release's clean-up took them for unused because `agent/files.php` builds the link as `archive_$archive_name` and `restore_$archive_name`, and `agent/archived.php` as `restore_<kind>`, so a search for the names found nothing. Every other link and button whose action name is built the same way was checked against the handlers removed in the December clean-up rounds, and they all still have one.
+- `agent/modals/billing/billing_form.php` leaves the discount, `lead_days` and `due_mode` fields out of a new recurring invoice; `add_recurring_invoice` already saves it with no discount, `lead_days` 0 and `due_mode` terms when they aren't posted. On Edit the `due_mode` field is hidden while `lead_days` is 0 and still posted.
 
 ## [26.12.9]
 

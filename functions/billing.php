@@ -2545,7 +2545,7 @@ function recurringInvoiceRefresh($recurring_invoice_id, $by = 'Cron') {
  * rather than billing the run after. Without $early a run still to come is
  * never billed.
  *
- * When the recurring invoice sends by itself ("When it is made", its own
+ * When the recurring invoice sends by itself ("Each invoice", its own
  * choice), it goes to the client's primary and billing contacts and is marked
  * sent; otherwise it is left as a draft.
  * The new invoice's id, or 0.
@@ -2623,7 +2623,7 @@ function recurringInvoiceGenerate($recurring_invoice_id, $by = 'Cron', $early = 
 
     // Send it, when it sends itself - to the primary and billing contacts, on the billing email (functions/billing_email.php).
     // Until the 4.5.0 update, only while Settings > Notifications' switch for it was on too - that update sets each recurring
-    // invoice to Leave a draft where it was off
+    // invoice to keep its invoices as drafts where it was off
     $sent_to = [];
     if (intval($row['recurring_invoice_auto_send']) === 1 && intval($row['recurring_invoice_email_notify']) === 1
         && !settingsFoldedOff('config_recurring_auto_send_invoice', '4.5.0') && !empty($settings['config_smtp_provider'])) {
