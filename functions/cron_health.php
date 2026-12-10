@@ -404,6 +404,9 @@ function cronOutsideJobs() {
  * The install script wrote them to /etc/cron.d/itflow, and since 26.08 cron.php runs every job, so they only run
  * the job a second time, outside its schedule and its Off switch. Each: file, line (from 1), text, script (as the
  * line names it), job and label (the job it is for), gone (the script isn't there any more - the line only errors).
+ * The script is named from the install's folder - /var/www/itflow/cron/x.php, or cd /var/www/itflow && php
+ * cron/x.php - so someone's own scripts elsewhere in it, like custom/cron_backup.php or cron/custom/, are theirs
+ * to run. So is a cron_*.php of their own kept where the old ones were: one that is there and runs no job.
  * A file cron itself skips - a name
  * with a dot, like itflow.bak - isn't read, and nor is anything this user can't read (users' own crontabs).
  * $files is for tests.
@@ -424,6 +427,9 @@ function cronStrayLines(?array $files = null) {
     foreach (cronJobRegistry() as $job) {
         $by_script[$job['script']] = $job;
     }
+    // scripts/cron.php was the nightly work's
+    $by_script['cron.php'] = $by_script['nightly_tasks.php'] ?? null;
+    $script = '(cron/(?!cron\.php\b)[A-Za-z0-9_]+\.php|scripts/cron[A-Za-z0-9_]*\.php|cron_[A-Za-z0-9_]+\.php)';
     $found = [];
     foreach ($files as $file) {
         if (!@is_file($file) || !@is_readable($file)) {
@@ -435,16 +441,20 @@ function cronStrayLines(?array $files = null) {
                 continue;
             }
             foreach ($roots as $install) {
-                // This install's folder - /var/www/itflow/cron/x.php, or cd /var/www/itflow && php cron/x.php - not /var/www/itflow2's
-                if (!preg_match('#' . preg_quote(rtrim($install, '/'), '#') . '(?=[/\s;&|"\']|$)#', $text)
-                    || !preg_match('#(?:^|[\s/])(cron/(?!cron\.php\b)[A-Za-z0-9_]+\.php|scripts/cron[A-Za-z0-9_]*\.php|cron_[A-Za-z0-9_]+\.php)#', $text, $match)) {
+                $at = preg_quote(rtrim($install, '/'), '#');
+                // From this install's folder - /var/www/itflow/cron/x.php, or cd /var/www/itflow && php cron/x.php - not /var/www/itflow2's
+                if (!preg_match('#' . $at . '/' . $script . '#', $text, $match)
+                    && !preg_match('#(?:^|[\s;&|])cd\s+["\']?' . $at . '/?["\']?(?=[\s;&|]|$).*?[\s"\'](?:\./)?' . $script . '#', $text, $match)) {
                     continue;
                 }
                 // cron/mail_queue.php, or what it was called before: scripts/cron_mail_queue.php, cron_mail_queue.php
-                $script = preg_replace('#^(?:cron/|scripts/)?(?:cron_)?#', '', $match[1]);
-                $job = $by_script[$script] ?? null;
+                $job = $by_script[preg_replace('#^(?:cron/|scripts/)?(?:cron_)?#', '', $match[1])] ?? null;
+                $gone = !is_file(rtrim($install, '/') . '/' . $match[1]);
+                if (!$job && !$gone && strpos($match[1], 'cron/') !== 0) {
+                    continue;
+                }
                 $found[] = ['file' => $file, 'line' => $i + 1, 'text' => mb_substr($text, 0, 300), 'script' => $match[1],
-                    'job' => $job['name'] ?? '', 'label' => $job['label'] ?? '', 'gone' => !is_file(rtrim($install, '/') . '/' . $match[1])];
+                    'job' => $job['name'] ?? '', 'label' => $job['label'] ?? '', 'gone' => $gone];
                 break;
             }
         }
