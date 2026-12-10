@@ -74,6 +74,7 @@ require_once __DIR__ . '/functions/calendar.php';
 require_once __DIR__ . '/functions/calendar_reminders.php';
 require_once __DIR__ . '/functions/calendar_sync.php';
 require_once __DIR__ . '/functions/calendar_sync_microsoft.php';
+require_once __DIR__ . '/functions/calendar_sync_caldav.php';
 require_once __DIR__ . '/functions/backup.php';
 require_once __DIR__ . '/functions/backup_restore.php';
 require_once __DIR__ . '/functions/search.php';

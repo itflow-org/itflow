@@ -26,7 +26,7 @@ if (isset($_GET['error'])) {
 }
 
 try {
-    $connection = calendarSyncConnect($session_user_id, $pending['kind'], (string) ($_GET['code'] ?? ''), $pending['verifier']);
+    $connection = calendarSyncConnect($session_user_id, $pending['kind'], ['code' => (string) ($_GET['code'] ?? ''), 'verifier' => $pending['verifier']]);
     logAudit("Calendar Sync", "Connect", "$session_name connected their calendar (" . escapeSql($connection['calendar_connection_account']) . ")");
     flashAlert(escapeHtml('Connected ' . $connection['calendar_connection_account'] . ' - your work goes into it within a minute.'));
 } catch (Throwable $e) {

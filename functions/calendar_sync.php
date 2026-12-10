@@ -1,7 +1,7 @@
 <?php
 
 /*
- * ITFlow - calendar sync (database 4.6.6): each agent's own calendar kept in step with their work in
+ * ITFlow - calendar sync (database 4.6.6, 4.6.7): each agent's own calendar kept in step with their work in
  * ITFlow. They connect it under Account > Calendar (agent/user/user_calendar.php); an admin sets up
  * the kinds of calendar that can be connected under Admin > Integrations > Calendar Sync
  * (admin/settings_calendar_sync.php).
@@ -28,14 +28,22 @@
  * their calendar, so it isn't there twice.
  *
  * A kind of calendar is an array (calendarSyncKinds()) - its own file does the talking
- * (functions/calendar_sync_microsoft.php):
+ * (functions/calendar_sync_microsoft.php, functions/calendar_sync_caldav.php):
  *   name, icon, about   - "Microsoft 365", its icon, and a line on what it is
  *   ready               - fn(): whether an admin has set it up
- *   sign_in             - fn(state, PKCE challenge): where to send the agent to sign in
- *   connect             - fn(code, PKCE verifier): ['account', 'name', 'secret', 'token', 'expires'] -
- *                         the account they signed in as, from the code they came back with
- *   put                 - fn(connection, event, remote id or ''): ['id', 'etag'] - the event made, or
- *                         changed (made again when it was deleted there)
+ *   sign_in             - fn(state, PKCE challenge): where to send the agent to sign in, for a kind
+ *                         they sign in to on its own site
+ *   form                - or the fields they type their sign-in into, in the Connect window: name =>
+ *                         [label, icon, type, placeholder, help]
+ *   connect             - fn(given): ['account', 'name', 'secret', 'token', 'expires', 'calendar',
+ *                         'home'] - the account, from the code they came back with (['code',
+ *                         'verifier']) or the form, and the calendar picked before when connecting
+ *                         again ('calendar'); calendar and home are where its events go and where
+ *                         its calendars are, '' for its main ones
+ *   calendars           - optional fn(connection): [address => name] - the calendars of the account
+ *                         ITFlow's events can go in, for the agent to pick one
+ *   put                 - fn(connection, event, remote id or '', item key): ['id', 'etag'] - the event
+ *                         made, or changed (made again when it was deleted there)
  *   delete              - fn(connection, remote id, etag): it is gone - one gone already is fine
  *   get                 - fn(connection, [key => remote id]): [key => the event as it is there now, or
  *                         null when it is gone] - leaving out any it couldn't say
@@ -82,6 +90,7 @@ function calendarSyncReady() {
 function calendarSyncKinds() {
     return [
         'microsoft' => calendarSyncMicrosoftKind(),
+        'caldav' => calendarSyncCaldavKind(),
     ];
 }
 
@@ -157,10 +166,10 @@ function calendarSyncSeal(#[\SensitiveParameter] $plain) {
 }
 
 /**
- * An HTTP call for a connector: an array $body goes as a form, a string as it is. ['status', 'json',
- * 'body', 'headers' (lower-case name => value), 'error'].
+ * An HTTP call for a connector: an array $body goes as a form, a string as it is; $options are curl's,
+ * added. ['status', 'json', 'body', 'headers' (lower-case name => value), 'error'].
  */
-function calendarSyncHttp($method, $url, array $headers = [], $body = null) {
+function calendarSyncHttp($method, $url, array $headers = [], $body = null, array $options = []) {
     $ch = curl_init($url);
     $response_headers = [];
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -183,6 +192,7 @@ function calendarSyncHttp($method, $url, array $headers = [], $body = null) {
         curl_setopt($ch, CURLOPT_POSTFIELDS, $body);
     }
     curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+    curl_setopt_array($ch, $options);
     $raw = curl_exec($ch);
     $error = curl_error($ch);
     $status = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
@@ -213,7 +223,7 @@ function calendarSyncWithLock($user_id, callable $work) {
 /** Where to send an agent to connect a calendar of this kind - the state and PKCE verifier wait in their session. */
 function calendarSyncSignInUrl($kind_key) {
     $kind = calendarSyncKindsReady()[$kind_key] ?? null;
-    if (!$kind) {
+    if (!$kind || empty($kind['sign_in'])) {
         throw new RuntimeException('That kind of calendar isn\'t set up - an admin sets it up in Admin > Integrations > Calendar Sync.');
     }
     $state = bin2hex(random_bytes(16));
@@ -224,32 +234,101 @@ function calendarSyncSignInUrl($kind_key) {
 }
 
 /**
- * Back from signing in with the code: the agent's connection made, or made again. Another account
- * than before starts afresh - the events ITFlow kept are in the other one. Throws with what went wrong.
+ * The agent's connection made, or made again, from what connecting gave - the code they came back
+ * with from signing in (['code', 'verifier']), or the Connect window's form. Another account or
+ * calendar than before starts afresh: ITFlow's events are taken out of the other one, while it can
+ * still be reached. Throws with what went wrong.
  */
-function calendarSyncConnect($user_id, $kind_key, $code, $verifier) {
+function calendarSyncConnect($user_id, $kind_key, array $given) {
     global $mysqli;
     $user_id = intval($user_id);
     $kind = calendarSyncKindsReady()[$kind_key] ?? null;
     if (!$kind) {
         throw new RuntimeException('That kind of calendar is no longer set up - ask an admin (Admin > Integrations > Calendar Sync).');
     }
-    $account = call_user_func($kind['connect'], (string) $code, (string) $verifier);
+    // Connecting again keeps the calendar picked, when the account has it
+    $now = calendarSyncConnection($user_id);
+    if ($now && $now['calendar_connection_kind'] === $kind_key) {
+        $given['calendar'] = $now['calendar_connection_calendar'];
+    }
+    $account = call_user_func($kind['connect'], $given) + ['calendar' => '', 'home' => '', 'token' => '', 'expires' => 0];
 
     return calendarSyncWithLock($user_id, function () use ($mysqli, $user_id, $kind_key, $account) {
         $old = calendarSyncConnection($user_id);
-        if ($old && ($old['calendar_connection_kind'] !== $kind_key || strcasecmp($old['calendar_connection_account'], $account['account']) !== 0)) {
-            mysqli_query($mysqli, "DELETE FROM calendar_sync_items WHERE sync_item_user_id = $user_id");
+        if ($old && ($old['calendar_connection_kind'] !== $kind_key || strcasecmp($old['calendar_connection_account'], $account['account']) !== 0
+            || $old['calendar_connection_home'] !== $account['home'] || $old['calendar_connection_calendar'] !== $account['calendar'])) {
+            calendarSyncTakeOut($old, calendarSyncKindsReady()[$old['calendar_connection_kind']] ?? null);
             mysqli_query($mysqli, "DELETE FROM calendar_busy WHERE busy_user_id = $user_id");
         }
         $set = "calendar_connection_kind = '" . escapeSql($kind_key) . "', calendar_connection_account = '" . escapeSql(mb_substr($account['account'], 0, 255)) . "',
-            calendar_connection_name = '" . escapeSql(mb_substr($account['name'], 0, 200)) . "', calendar_connection_calendar = '',
+            calendar_connection_name = '" . escapeSql(mb_substr($account['name'], 0, 200)) . "', calendar_connection_calendar = '" . escapeSql($account['calendar']) . "',
+            calendar_connection_home = '" . escapeSql($account['home']) . "',
             calendar_connection_secret = '" . escapeSql(calendarSyncSeal($account['secret'])) . "', calendar_connection_token = '" . escapeSql(calendarSyncSeal($account['token'])) . "',
-            calendar_connection_token_expires_at = '" . date('Y-m-d H:i:s', intval($account['expires'])) . "', calendar_connection_signature = '',
+            calendar_connection_token_expires_at = " . (intval($account['expires']) ? "'" . date('Y-m-d H:i:s', intval($account['expires'])) . "'" : 'NULL') . ", calendar_connection_signature = '',
             calendar_connection_checked_at = NULL, calendar_connection_busy_at = NULL, calendar_connection_error = NULL, calendar_connection_failed_at = NULL";
         mysqli_query($mysqli, "INSERT INTO calendar_connections SET calendar_connection_user_id = $user_id, $set, calendar_connection_created_at = NOW() ON DUPLICATE KEY UPDATE $set");
         return calendarSyncConnection($user_id);
     });
+}
+
+/**
+ * Put ITFlow's events in another of the agent's calendars ($address, from the kind's calendars()):
+ * they are taken out of the one they are in, and made again in the new one at the next sync.
+ * Returns how many couldn't be taken out.
+ */
+function calendarSyncPickCalendar($user_id, $address) {
+    global $mysqli;
+    $user_id = intval($user_id);
+    $connection = calendarSyncConnection($user_id);
+    $kind = $connection ? (calendarSyncKindsReady()[$connection['calendar_connection_kind']] ?? null) : null;
+    if (!$kind || empty($kind['calendars'])) {
+        throw new RuntimeException('This calendar can\'t be changed here.');
+    }
+    $calendars = call_user_func($kind['calendars'], $connection);
+    if (!isset($calendars[$address])) {
+        throw new RuntimeException('That calendar isn\'t one ITFlow can put events in - pick another.');
+    }
+    if ($address === $connection['calendar_connection_calendar']) {
+        return 0;
+    }
+    return calendarSyncWithLock($user_id, function () use ($mysqli, $user_id, $connection, $kind, $address, $calendars) {
+        $left = calendarSyncTakeOut($connection, $kind);
+        mysqli_query($mysqli, "UPDATE calendar_connections SET calendar_connection_calendar = '" . escapeSql($address) . "',
+            calendar_connection_name = '" . escapeSql(mb_substr($calendars[$address], 0, 200)) . "', calendar_connection_signature = '',
+            calendar_connection_checked_at = NULL, calendar_connection_busy_at = NULL WHERE calendar_connection_user_id = $user_id");
+        return $left;
+    });
+}
+
+/**
+ * Take ITFlow's events out of the agent's calendar while it can be reached - for up to 25 seconds -
+ * and forget them. Returns how many were left there.
+ */
+function calendarSyncTakeOut(array $connection, ?array $kind) {
+    global $mysqli;
+    $user_id = intval($connection['calendar_connection_user_id']);
+    $items = [];
+    $sql = mysqli_query($mysqli, "SELECT sync_item_remote_id, sync_item_etag FROM calendar_sync_items WHERE sync_item_user_id = $user_id");
+    while ($row = mysqli_fetch_assoc($sql)) {
+        $items[] = $row;
+    }
+    $left = count($items);
+    if ($kind && calendarSyncSecret($connection['calendar_connection_secret']) !== '') {
+        $until = time() + 25;
+        foreach ($items as $item) {
+            if (time() > $until) {
+                break;
+            }
+            try {
+                call_user_func($kind['delete'], $connection, $item['sync_item_remote_id'], $item['sync_item_etag']);
+                $left--;
+            } catch (Throwable $e) {
+                // Left there - said how many
+            }
+        }
+    }
+    mysqli_query($mysqli, "DELETE FROM calendar_sync_items WHERE sync_item_user_id = $user_id");
+    return $left;
 }
 
 /**
@@ -261,28 +340,7 @@ function calendarSyncDisconnect($user_id) {
     $user_id = intval($user_id);
     return calendarSyncWithLock($user_id, function () use ($mysqli, $user_id) {
         $connection = calendarSyncConnection($user_id);
-        $items = [];
-        $sql = mysqli_query($mysqli, "SELECT sync_item_remote_id, sync_item_etag FROM calendar_sync_items WHERE sync_item_user_id = $user_id");
-        while ($row = mysqli_fetch_assoc($sql)) {
-            $items[] = $row;
-        }
-        $left = count($items);
-        $kind = $connection ? (calendarSyncKindsReady()[$connection['calendar_connection_kind']] ?? null) : null;
-        if ($kind && calendarSyncSecret($connection['calendar_connection_secret']) !== '') {
-            $until = time() + 25;
-            foreach ($items as $item) {
-                if (time() > $until) {
-                    break;
-                }
-                try {
-                    call_user_func($kind['delete'], $connection, $item['sync_item_remote_id'], $item['sync_item_etag']);
-                    $left--;
-                } catch (Throwable $e) {
-                    // Left there - said how many
-                }
-            }
-        }
-        mysqli_query($mysqli, "DELETE FROM calendar_sync_items WHERE sync_item_user_id = $user_id");
+        $left = $connection ? calendarSyncTakeOut($connection, calendarSyncKindsReady()[$connection['calendar_connection_kind']] ?? null) : 0;
         mysqli_query($mysqli, "DELETE FROM calendar_busy WHERE busy_user_id = $user_id");
         mysqli_query($mysqli, "DELETE FROM calendar_connections WHERE calendar_connection_user_id = $user_id");
         return $left;
@@ -507,14 +565,14 @@ function calendarSyncLocked($user_id, $now) {
             $row = $have[$key] ?? null;
             try {
                 if (!$row) {
-                    $keep($key, $w, call_user_func($kind['put'], $connection, $w['event'], ''));
+                    $keep($key, $w, call_user_func($kind['put'], $connection, $w['event'], '', $key));
                     $counts['added']++;
                 } elseif ($row['sync_item_hash'] !== $w['hash']) {
-                    $keep($key, $w, call_user_func($kind['put'], $connection, $w['event'], $row['sync_item_remote_id']));
+                    $keep($key, $w, call_user_func($kind['put'], $connection, $w['event'], $row['sync_item_remote_id'], $key));
                     $counts['changed']++;
                 } elseif (array_key_exists($key, $there) && ($there[$key] === null || !calendarSyncSame($w['event'], $there[$key]))) {
                     // Deleted or changed there
-                    $keep($key, $w, call_user_func($kind['put'], $connection, $w['event'], $there[$key] === null ? '' : $row['sync_item_remote_id']));
+                    $keep($key, $w, call_user_func($kind['put'], $connection, $w['event'], $there[$key] === null ? '' : $row['sync_item_remote_id'], $key));
                     $counts['put back']++;
                 }
             } catch (Throwable $e) {

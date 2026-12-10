@@ -3,8 +3,9 @@
 /*
  * Admin > Integrations > Calendar Sync - the kinds of calendar agents can connect under Account >
  * Calendar, kept in step with their bookings and calendar entries (functions/calendar_sync.php):
- * Microsoft 365's app. Below, the agents who have connected theirs, how each is doing, Sync now
- * and Disconnect. Saved by edit_calendar_sync_settings; the rest are admin/post/settings_calendar_sync.php.
+ * Microsoft 365's app, and CalDAV - on or off, and the server agents connect to. Below, the agents
+ * who have connected theirs, how each is doing, Sync now and Disconnect. Saved by
+ * edit_calendar_sync_settings; the rest are admin/post/settings_calendar_sync.php.
  */
 
 require_once "includes/inc_all_admin.php";
@@ -16,7 +17,8 @@ if (!calendarSyncReady()) { ?>
     exit;
 }
 
-$calendar_sync = settingsCurrent(['config_calendar_sync_microsoft_tenant', 'config_calendar_sync_microsoft_client_id', 'config_calendar_sync_microsoft_client_secret']);
+$calendar_sync = settingsCurrent(['config_calendar_sync_microsoft_tenant', 'config_calendar_sync_microsoft_client_id', 'config_calendar_sync_microsoft_client_secret',
+    'config_calendar_sync_caldav', 'config_calendar_sync_caldav_url']);
 $ready = calendarSyncKindsReady();
 $kinds = calendarSyncKinds();
 $csrf = $_SESSION['csrf_token'];
@@ -73,6 +75,15 @@ echo settingsPageStart('calendar_sync');
                 </div>
             <?= settingsSectionEnd() ?>
 
+            <?= settingsSectionStart('caldav', 'CalDAV', (isset($ready['caldav']) ? '<span class="badge text-bg-success me-1">On</span> ' : '<span class="badge text-bg-secondary me-1">Off</span> ')
+                . 'Nextcloud, Stalwart, Fastmail, iCloud and any other CalDAV calendar - each agent signs in with their username and an app password. Give your server here and agents type only those; leave it empty and each types their own server\'s address, which has to be reached by https on the public internet.') ?>
+                <div class="mb-3">
+                    <?= settingsSwitch('config_calendar_sync_caldav', $calendar_sync['config_calendar_sync_caldav'], ['label' => 'Agents can connect a CalDAV calendar']) ?>
+                </div>
+                <?= settingsInput('config_calendar_sync_caldav_url', $calendar_sync['config_calendar_sync_caldav_url'], ['icon' => 'fa-server', 'type' => 'url', 'label' => 'Server', 'maxlength' => 500,
+                    'placeholder' => 'https://cloud.example.com', 'help' => 'Your Nextcloud\'s own address, say - or a server on your own network. Empty lets each agent give theirs.']) ?>
+            <?= settingsSectionEnd() ?>
+
             <?= settingsSaveBar('edit_calendar_sync_settings') ?>
         </div>
     </div>
@@ -109,7 +120,8 @@ echo settingsPageStart('calendar_sync');
                             <?php } ?>
                         </td>
                         <td class="d-none d-md-table-cell">
-                            <i class="<?= escapeHtml($kind['icon'] ?? 'fas fa-calendar') ?> fa-fw text-secondary me-1"></i><?= escapeHtml($row['calendar_connection_account'] ?: ($kind['name'] ?? $row['calendar_connection_kind'])) ?>
+                            <i class="<?= escapeHtml($kind['icon'] ?? 'fas fa-calendar') ?> fa-fw text-secondary me-1"></i><?= escapeHtml(($row['calendar_connection_account'] ?: ($kind['name'] ?? $row['calendar_connection_kind']))
+                                . ($row['calendar_connection_home'] !== '' ? ' on ' . parse_url($row['calendar_connection_home'], PHP_URL_HOST) : '')) ?>
                         </td>
                         <td>
                             <?php if ($error !== '') { ?>

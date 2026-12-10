@@ -78,7 +78,7 @@ function settingsPages() {
         'warranty' => ['title' => 'Warranty Lookup', 'icon' => 'fa-shield-alt', 'url' => 'settings_warranty.php', 'under' => 'integrations', 'module' => 'itdoc',
             'about' => 'An asset\'s warranty and purchase dates filled in from its serial number - asked of Dell, HP and Lenovo.'],
         'calendar_sync' => ['title' => 'Calendar Sync', 'icon' => 'fa-calendar-check', 'url' => 'settings_calendar_sync.php', 'under' => 'integrations', 'module' => 'calendar',
-            'about' => 'The calendars agents can connect, kept in step with their bookings and calendar entries - Microsoft 365.'],
+            'about' => 'The calendars agents can connect, kept in step with their bookings and calendar entries - Microsoft 365 and CalDAV.'],
         'telemetry' => ['title' => 'Nightly Report', 'icon' => 'fa-satellite-dish', 'url' => 'update.php', 'under' => 'update',
             'about' => 'Whether ITFlow tells the ITFlow project, each night, how it is being used.'],
         'users' => ['title' => 'Users', 'icon' => 'fa-users', 'url' => 'users.php', 'under' => 'users',
@@ -523,7 +523,7 @@ function integrationsOverview() {
         'network_platforms.php' => 'Gateways, switches and access points come in as assets - UniFi.',
         'phone_systems.php' => 'Calls pop up with who is calling, and calls are logged on clients - FusionPBX.',
         'settings_warranty.php' => 'An asset\'s warranty and purchase dates from its serial number - Dell, HP and Lenovo.',
-        'settings_calendar_sync.php' => 'Agents\' own calendars kept in step with their bookings, and their appointments shown as busy - Microsoft 365.',
+        'settings_calendar_sync.php' => 'Agents\' own calendars kept in step with their bookings, and their appointments shown as busy - Microsoft 365, Nextcloud and other CalDAV.',
         'identity_providers.php' => 'Agents and client contacts sign in with Microsoft 365, Google Workspace, Nextcloud or their mail password.',
     ];
     $cards = [];
@@ -804,6 +804,8 @@ function settingsFields() {
         'config_calendar_sync_microsoft_tenant' => ['page' => 'calendar_sync', 'section' => 'Microsoft 365', 'label' => 'Microsoft 365 directory (tenant) ID', 'words' => 'outlook calendar sync entra azure tenant'],
         'config_calendar_sync_microsoft_client_id' => ['page' => 'calendar_sync', 'section' => 'Microsoft 365', 'label' => 'Microsoft 365 client ID', 'words' => 'outlook calendar sync entra azure app registration application id'],
         'config_calendar_sync_microsoft_client_secret' => ['page' => 'calendar_sync', 'section' => 'Microsoft 365', 'label' => 'Microsoft 365 client secret', 'kind' => 'secret', 'words' => 'outlook calendar sync entra azure app secret'],
+        'config_calendar_sync_caldav' => ['page' => 'calendar_sync', 'section' => 'CalDAV', 'label' => 'Agents can connect a CalDAV calendar', 'words' => 'caldav nextcloud stalwart fastmail icloud calendar sync'] + $on_off,
+        'config_calendar_sync_caldav_url' => ['page' => 'calendar_sync', 'section' => 'CalDAV', 'label' => 'CalDAV server', 'words' => 'caldav nextcloud server address calendar sync'],
         'config_whitelabel_enabled' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'White-label', 'search' => false] + $on_off,
 
         // Kept on admin pages of their own - the tabs of Tickets and Billing, Users, Cron, Backup, Managed Instances - and found here

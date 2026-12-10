@@ -95,8 +95,9 @@ function calendarSyncMicrosoftSignIn($state, $challenge) {
     ], '', '&', PHP_QUERY_RFC3986);
 }
 
-function calendarSyncMicrosoftConnect($code, $verifier) {
-    $response = calendarSyncMicrosoftTokenCall(['grant_type' => 'authorization_code', 'code' => $code, 'code_verifier' => $verifier, 'redirect_uri' => calendarSyncReturnUrl()]);
+function calendarSyncMicrosoftConnect(array $given) {
+    $response = calendarSyncMicrosoftTokenCall(['grant_type' => 'authorization_code', 'code' => (string) ($given['code'] ?? ''), 'code_verifier' => (string) ($given['verifier'] ?? ''),
+        'redirect_uri' => calendarSyncReturnUrl()]);
     if (empty($response['json']['access_token']) || empty($response['json']['refresh_token'])) {
         throw new RuntimeException(calendarSyncMicrosoftError($response, 'Signing in'));
     }

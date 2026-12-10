@@ -66,7 +66,7 @@ const DEMO_MODE_LOCKS = [
     ],
     [
         'message' => "Calendars can't be connected in the demo.",
-        'keys' => ['edit_calendar_sync_settings', 'sync_agent_calendar', 'disconnect_agent_calendar', 'connect_your_calendar', 'sync_your_calendar', 'disconnect_your_calendar'],
+        'keys' => ['edit_calendar_sync_settings', 'sync_agent_calendar', 'disconnect_agent_calendar', 'connect_your_calendar', 'pick_your_calendar', 'sync_your_calendar', 'disconnect_your_calendar'],
     ],
     [
         'message' => "API keys can't be made or changed in the demo.",

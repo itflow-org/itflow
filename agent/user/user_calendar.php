@@ -3,9 +3,11 @@
 /*
  * Your account > Calendar - your own calendar kept in step with your work in ITFlow
  * (functions/calendar_sync.php): Connect signs you in to it; then how it is doing, Sync now,
- * Reconnect and Disconnect. The kinds of calendar an admin has set up (Admin > Integrations >
- * Calendar Sync) are offered. The handlers are agent/user/post/calendar_sync.php; signing in
- * comes back to calendar_sync_return.php.
+ * Change calendar, Reconnect and Disconnect. The kinds of calendar an admin has set up (Admin >
+ * Integrations > Calendar Sync) are offered - one signed in to on its own site (Microsoft 365)
+ * straight away, one signed in to here (CalDAV) through modals/calendar_sync_connect.php; Change
+ * calendar is modals/calendar_sync_calendar.php. The handlers are agent/user/post/calendar_sync.php;
+ * signing in comes back to calendar_sync_return.php.
  */
 
 require_once "includes/inc_all_user.php";
@@ -16,6 +18,17 @@ $ready = $ready_db ? calendarSyncKindsReady() : [];
 $connection = $ready_db ? calendarSyncConnection($session_user_id) : null;
 $kind = $connection ? ($kinds[$connection['calendar_connection_kind']] ?? null) : null;
 $csrf = $_SESSION['csrf_token'];
+
+// Connect, or Reconnect: straight to its sign-in, or its window
+$connect_button = function ($key, array $info, $label, $class, $title) use ($csrf) {
+    if (!empty($info['form'])) {
+        return '<button type="button" class="btn ' . $class . ' ajax-modal" data-modal-url="modals/calendar_sync_connect.php?kind=' . escapeHtml(rawurlencode($key)) . '" title="' . escapeHtml($title) . '">'
+            . '<i class="' . escapeHtml($info['icon']) . ' fa-fw me-1"></i>' . escapeHtml($label) . '</button>';
+    }
+    return '<form action="post.php" method="post" class="d-inline"><input type="hidden" name="csrf_token" value="' . $csrf . '">'
+        . '<button type="submit" class="btn ' . $class . '" name="connect_your_calendar" value="' . escapeHtml($key) . '" title="' . escapeHtml($title) . '">'
+        . '<i class="' . escapeHtml($info['icon']) . ' fa-fw me-1"></i>' . escapeHtml($label) . '</button></form>';
+};
 
 $kept = $busy = 0;
 if ($connection) {
@@ -49,18 +62,18 @@ if ($connection) {
                     <div class="d-flex flex-wrap align-items-center gap-3">
                         <i class="<?= escapeHtml($kind['icon'] ?? 'fas fa-calendar') ?> fa-2x text-secondary"></i>
                         <div class="flex-grow-1 min-w-0">
-                            <div class="fw-semibold text-truncate"><?= escapeHtml($connection['calendar_connection_account']) ?></div>
+                            <div class="fw-semibold text-truncate"><?= escapeHtml($connection['calendar_connection_account'] . ($connection['calendar_connection_home'] !== '' ? ' on ' . parse_url($connection['calendar_connection_home'], PHP_URL_HOST) : '')) ?></div>
                             <div class="small text-body-secondary"><?= escapeHtml(trim(($kind['name'] ?? '') . ($connection['calendar_connection_name'] !== '' ? ' - ' . $connection['calendar_connection_name'] : ''), ' -')) ?></div>
                         </div>
                         <div class="d-flex flex-wrap gap-2">
                             <?php if ($error === '' || $can_sign_in) { ?>
                                 <a class="btn btn-outline-secondary" href="post.php?sync_your_calendar&csrf_token=<?= $csrf ?>" title="Bring it in line now, and check it for changes made there"><i class="fas fa-fw fa-sync-alt me-1"></i>Sync now</a>
                             <?php } ?>
+                            <?php if ($can_sign_in && !empty($kind['calendars']) && $error === '') { ?>
+                                <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/calendar_sync_calendar.php" title="Keep your work in another of its calendars"><i class="fas fa-fw fa-exchange-alt me-1"></i>Change calendar</button>
+                            <?php } ?>
                             <?php if ($can_sign_in) { ?>
-                                <form action="post.php" method="post" class="d-inline">
-                                    <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
-                                    <button type="submit" class="btn <?= $error !== '' ? 'btn-primary' : 'btn-outline-secondary' ?>" name="connect_your_calendar" value="<?= escapeHtml($connection['calendar_connection_kind']) ?>" title="Sign in to it again"><i class="fas fa-fw fa-sign-in-alt me-1"></i>Reconnect</button>
-                                </form>
+                                <?= $connect_button($connection['calendar_connection_kind'], $kind, 'Reconnect', $error !== '' ? 'btn-primary' : 'btn-outline-secondary', 'Sign in to it again') ?>
                             <?php } ?>
                             <a class="btn btn-outline-danger confirm-link" href="post.php?disconnect_your_calendar&csrf_token=<?= $csrf ?>" title="ITFlow's events are taken out of it, and it is no longer synced"><i class="fas fa-fw fa-unlink me-1"></i>Disconnect</a>
                         </div>
@@ -84,14 +97,11 @@ if ($connection) {
                 <div class="alert alert-info mb-0"><i class="fas fa-fw fa-info-circle me-2"></i>No calendar can be connected yet - an admin sets it up in Admin &gt; Integrations &gt; Calendar Sync.</div>
 
             <?php } else { ?>
-                <form action="post.php" method="post" class="d-flex flex-wrap gap-2">
-                    <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
+                <div class="d-flex flex-wrap gap-2">
                     <?php foreach ($ready as $key => $info) { ?>
-                        <button type="submit" class="btn btn-primary" name="connect_your_calendar" value="<?= escapeHtml($key) ?>" title="<?= escapeHtml($info['about']) ?>">
-                            <i class="<?= escapeHtml($info['icon']) ?> fa-fw me-1"></i>Connect <?= escapeHtml($info['name']) ?>
-                        </button>
+                        <?= $connect_button($key, $info, 'Connect ' . $info['name'], 'btn-primary', $info['about']) ?>
                     <?php } ?>
-                </form>
+                </div>
                 <div class="small text-body-secondary mt-2">If your calendar has subscribed to your ITFlow calendar link (Calendar &gt; My calendar link), remove that subscription once this is connected, or your work shows twice.</div>
             <?php } ?>
 
