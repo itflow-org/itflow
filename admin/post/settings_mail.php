@@ -105,9 +105,11 @@ if (isset($_POST['edit_mail_smtp_settings']) || isset($_POST['edit_mail_imap_set
  * The OAuth app - its ID, secret and tenant (Microsoft only; kept as saved
  * while Microsoft isn't picked), and the refresh token. No ID forgets the app:
  * its secret and token go too. A changed app or token makes what ITFlow last
- * signed in with useless, so that is fetched afresh when next needed.
+ * signed in with useless, so that is fetched afresh when next needed. Another
+ * app's ID needs its secret too - the one saved is the old app's.
  * Connect Microsoft 365 saves the same way, then goes to Microsoft to sign in,
- * asking for the permissions The app has says it was given (functions/mail_graph.php).
+ * asking for the permissions picked in Connect asks for (functions/mail_graph.php) -
+ * posted with Connect, never saved.
  */
 if (isset($_POST['edit_mail_oauth_settings']) || isset($_POST['oauth_connect_microsoft_mail'])) {
 
@@ -128,8 +130,13 @@ if (isset($_POST['edit_mail_oauth_settings']) || isset($_POST['oauth_connect_mic
     } elseif (mb_strlen($client_id) > 255) {
         $errors['config_mail_oauth_client_id'] = 'Up to 255 characters.';
     }
+    $client_id_before = trim((string) $before['config_mail_oauth_client_id']);
     if (mb_strlen($secret) > 255) {
         $errors['config_mail_oauth_client_secret'] = 'Up to 255 characters.';
+    } elseif ($secret === '' && $client_id !== '' && strcasecmp($client_id, $client_id_before) !== 0) {
+        // A new app's ID with the saved secret kept - the secret is the old app's, and Microsoft refuses it (AADSTS7000215)
+        $errors['config_mail_oauth_client_secret'] = $client_id_before === '' ? 'The app\'s secret too.'
+            : 'The new app\'s secret too - the one saved belongs to the app this replaces.';
     }
     if ($tenant !== '' && (mb_strlen($tenant) > 255 || !preg_match('/^[A-Za-z0-9.-]+$/', $tenant))) {
         $errors['config_mail_oauth_tenant_id'] = 'The Directory (tenant) ID, as 00000000-0000-0000-0000-000000000000 - or your domain, as example.onmicrosoft.com.';

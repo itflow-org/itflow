@@ -87,7 +87,11 @@ function mailGraphScopesOf($scope) {
  * the mail settings aren't Microsoft's - and SMTP or IMAP are used. Throws, with
  * Microsoft's reason, when mail goes through Graph and Microsoft refuses: that
  * is said where the email or the run stopped, rather than quietly trying SMTP
- * or IMAP, which may well be off. $fresh asks Microsoft again (the tests).
+ * or IMAP, which may well be off. It throws too, whichever way mail goes, when
+ * Microsoft refuses the app's secret or doesn't answer - SMTP and IMAP sign in
+ * with the same secret, and taking either for an app without Graph's permissions
+ * would have the page ask for permissions it may well have. $fresh asks
+ * Microsoft again (the tests).
  */
 function mailGraphToken($permission, $fresh = false) {
     global $mysqli;
@@ -122,6 +126,14 @@ function mailGraphToken($permission, $fresh = false) {
     $token = (string) ($response['json']['access_token'] ?? '');
 
     if ($token === '') {
+        // The secret refused (AADSTS7000215 a wrong one, 7000222 one run out), or no answer - a failed connection, Microsoft down
+        if (($response['json']['error'] ?? '') === 'invalid_client' || $response['status'] < 400 || $response['status'] >= 500) {
+            // Nothing learned about Graph - a "can't use Graph" recorded before is forgotten, so the OAuth tab doesn't ask for permissions
+            if (!array_intersect(['Mail.Send', 'Mail.ReadWrite'], $had)) {
+                mailGraphForget();
+            }
+            throw new RuntimeException(mailGraphError($response, 'Signing in to Microsoft as the mailbox'));
+        }
         if (array_intersect(['Mail.Send', 'Mail.ReadWrite'], $had)) {
             throw new RuntimeException(mailGraphError($response, 'Signing in to Microsoft Graph as the mailbox'));
         }
@@ -331,6 +343,7 @@ function mailGraphError(array $response, $what) {
         'ErrorSendAsDenied' => 'The connected account needs Send As on that address in Exchange, and the app Mail.Send.Shared.',
         'MailboxNotEnabledForRESTAPI' => 'The account has no Exchange Online mailbox.',
         'invalid_grant' => 'Connect Microsoft 365 again on the OAuth tab, and check the app\'s permissions still have admin consent.',
+        'invalid_client' => 'Make a new client secret in the app registration (Certificates & secrets), put its Value - not its Secret ID - in Client secret on the OAuth tab, and check the Client ID is that same app\'s.',
     ];
     $hint = $hints[$code] ?? '';
     return trim("$what failed" . ($response['status'] ? " (HTTP {$response['status']})" : '') . ($message !== '' ? ": $message" : '') . ($hint !== '' ? " $hint" : ''));
