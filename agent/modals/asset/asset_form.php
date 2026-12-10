@@ -419,7 +419,7 @@ $asset_form_icons = [
             </div>
             <div class="form-text text-warning-emphasis" data-asset-duplicate-note="mac"></div>
         </div>
-        <div class="col-md-6" data-asset-field="nat">
+        <div class="col-md-6" data-asset-field="network">
             <label class="form-label">NAT address</label>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-exchange-alt"></i></span>
