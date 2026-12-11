@@ -72,14 +72,14 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
         </a>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <a class="itflow-billing-stat" href="income.php?<?= $month_url ?>">
+        <a class="itflow-billing-stat" href="payments.php?<?= $month_url ?>">
             <div class="itflow-billing-stat-label"><i class="fas fa-arrow-down me-1"></i>In this month</div>
             <div class="itflow-billing-stat-value text-success-emphasis"><?= $money($stats['in']) ?></div>
             <div class="itflow-billing-stat-note">
                 <?php if ($in_change !== null) { ?>
                     <span class="<?= $in_change >= 0 ? 'text-success-emphasis' : 'text-warning-emphasis' ?>"><i class="fas fa-arrow-<?= $in_change >= 0 ? 'up' : 'down' ?> me-1"></i><?= abs($in_change) ?>%</span> on the same days of <?= date('F', strtotime($stats['last_start'])) ?>
                 <?php } else { ?>
-                    Payments and other income, not transfers
+                    Payments, not transfers
                 <?php } ?>
             </div>
         </a>
@@ -106,7 +106,7 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
             <div class="btn-group">
                 <?php if ($can_edit) {
                     // Transfers are a view of the Transactions tab above ?>
-                    <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/account/account_add.php"><i class="fas fa-plus me-2"></i>New Account</button>
+                    <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/account/account_add.php"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Account</span></button>
                     <button type="button" class="btn btn-primary dropdown-toggle-split dropdown-toggle" data-bs-toggle="dropdown" aria-label="More actions"></button>
                     <div class="dropdown-menu dropdown-menu-end">
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/transfer/transfer_add.php"><i class="fas fa-fw fa-exchange-alt text-secondary me-2"></i>New Transfer</a>
@@ -119,19 +119,25 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
     </div>
 
     <div class="card-header py-3">
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <form autocomplete="off" class="me-auto" style="min-width: 16rem;">
-                <?php if ($archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
-                <div class="input-group">
-                    <input type="search" class="form-control" name="q" value="<?= escapeHtml($q_text) ?>" placeholder="Search accounts...">
-                    <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
+        <form autocomplete="off">
+            <?php if ($archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
+            <div class="row g-2 align-items-center">
+                <div class="col-lg-4 col-md-6">
+                    <div class="input-group">
+                        <input type="search" class="form-control" name="q" value="<?= escapeHtml($q_text) ?>" placeholder="Search accounts..." title="Name, description or notes">
+                        <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
+                    </div>
                 </div>
-            </form>
-            <a href="accounts.php<?= $archived ? '' : '?archived=1' ?>"
-                class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to open accounts' : 'Show archived accounts' ?>">
-                <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
-            </a>
-        </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="accounts.php<?= $archived ? '' : '?archived=1' ?>"
+                            class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to open accounts' : 'Show archived accounts' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
     </div>
 
     <div class="table-responsive">
@@ -208,7 +214,7 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
                             <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                             <div class="dropdown-menu">
                                 <a class="dropdown-item" href="transactions.php?account=<?= $account_id ?>"><i class="fas fa-fw fa-list-alt text-secondary me-2"></i>Transactions</a>
-                                <a class="dropdown-item" href="income.php?account=<?= $account_id ?>"><i class="fas fa-fw fa-hand-holding-usd text-secondary me-2"></i>Income into It</a>
+                                <a class="dropdown-item" href="payments.php?account=<?= $account_id ?>"><i class="fas fa-fw fa-hand-holding-usd text-secondary me-2"></i>Payments into It</a>
                                 <a class="dropdown-item" href="expenses.php?account=<?= $account_id ?>"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Expenses from It</a>
                                 <a class="dropdown-item" href="reconcile.php?account=<?= $account_id ?>"><i class="fas fa-fw fa-tasks text-secondary me-2"></i><?= $account['reconciling_id'] ? 'Carry on reconciling' : 'Reconcile' ?></a>
                                 <?php if ($can_edit && !$account['account_archived_at']) { ?>

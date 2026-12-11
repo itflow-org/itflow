@@ -316,7 +316,10 @@ if (isset($_GET['guest_autopay_done'])) {
     if (!$result['ok']) {
         flashAlert(escapeHtml($result['error']), 'error');
     } elseif (!$result['again']) {
-        flashAlert('Thank you - autopay is on' . ($result['card'] !== '' ? ', with <strong>' . escapeHtml($result['card']) . '</strong>' : '') . '.' . ($result['emailed'] ? ' A confirmation is on its way by email.' : ''));
+        flashAlert('Thank you - autopay is on' . ($result['card'] !== '' ? ', with <strong>' . escapeHtml($result['card']) . '</strong>' : '') . '.'
+            . ($result['paid'] !== '' ? ' Your payment of <strong>' . escapeHtml($result['paid']) . '</strong> went through.' : '')
+            . ($result['pay_error'] !== '' ? ' What was past due wasn\'t paid: ' . escapeHtml($result['pay_error']) . '.' : '')
+            . ($result['emailed'] ? ' A confirmation is on its way by email.' : ''), $result['pay_error'] !== '' ? 'warning' : 'success');
     }
     redirect($back);
 }

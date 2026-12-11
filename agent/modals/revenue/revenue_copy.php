@@ -1,6 +1,6 @@
 <?php
 
-/* Copy other income - the same category, client, account and amount, dated today. ?id= */
+/* Copy another payment - the same category, client, account and amount, dated today. ?id= */
 
 require_once '../../../includes/modal_header.php';
 
@@ -8,7 +8,7 @@ enforceUserPermission('module_financial', 2);
 
 $form_row = incomeRevenueRow(intval($_GET['id'] ?? 0));
 if (!$form_row) {
-    exit(json_encode(['error' => 'That income no longer exists, or is not one you can see.']));
+    exit(json_encode(['error' => 'That payment no longer exists, or is not one you can see.']));
 }
 $form_mode = 'copy';
 
@@ -16,7 +16,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="far fa-fw fa-copy me-2"></i>Copy Income</h5>
+    <h5 class="modal-title text-truncate"><i class="far fa-fw fa-copy me-2"></i>Copy Payment</h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">

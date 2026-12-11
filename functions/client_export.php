@@ -338,7 +338,7 @@ function clientExportDatasets() {
         ] + $archived],
         'credentials' => ['section' => 'credentials', 'label' => 'Credentials', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'description' => 'Description', 'uri' => 'Link', 'uri_2' => 'Link 2', 'username' => 'Username', 'password' => 'Password',
-            'otp_secret' => '2FA secret', 'has_2fa' => '2FA', 'password_changed' => 'Password changed', 'tags' => 'Tags', 'note' => 'Notes',
+            'otp_secret' => '2FA secret', 'has_2fa' => '2FA', 'external' => 'External vault', 'password_changed' => 'Password changed', 'tags' => 'Tags', 'note' => 'Notes',
         ] + $archived],
         'documents' => ['section' => 'documents', 'label' => 'Documents', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'description' => 'Description', 'folder' => 'Folder', 'client_visible' => 'In client portal', 'created_by' => 'Created by',
@@ -392,7 +392,7 @@ function clientExportDatasets() {
         ]],
         'recurring_invoices' => ['section' => 'billing', 'label' => 'Recurring invoices', 'columns' => [
             'number' => 'Recurring invoice', 'scope' => 'Scope', 'frequency' => 'Every', 'active' => 'Active', 'next_date' => 'Next date', 'last_sent' => 'Last sent',
-            'amount' => 'Amount', 'currency' => 'Currency', 'auto_send' => 'Sends automatically', 'category' => 'Category', 'note' => 'Note', 'archived' => 'Archived',
+            'amount' => 'Amount', 'currency' => 'Currency', 'category' => 'Category', 'note' => 'Note', 'archived' => 'Archived',
         ]],
         'recurring_invoice_items' => ['section' => 'billing', 'label' => 'Recurring invoice items', 'columns' => [
             'recurring_invoice' => 'Recurring invoice', 'item' => 'Item', 'description' => 'Description', 'quantity' => 'Quantity', 'price' => 'Price',
@@ -723,7 +723,8 @@ function clientExportRows($dataset, $client_id, $options) {
                 $rows[] = ['id' => $id, 'name' => $row['credential_name'], 'description' => $row['credential_description'], 'uri' => $row['credential_uri'],
                     'uri_2' => $row['credential_uri_2'], 'username' => credentialUsername($row), 'password' => $password,
                     'otp_secret' => $options['secrets'] ? credentialOtpSecret($row['credential_otp_secret']) : '', 'has_2fa' => clientExportYes(trim((string) $row['credential_otp_secret']) !== ''),
-                    'password_changed' => clientExportDate($row['credential_password_changed_at']), 'tags' => $tags[$id] ?? '', 'note' => $row['credential_note'],
+                    'external' => credentialExternal($row),
+                    'password_changed' => credentialExternal($row) === '' ? clientExportDate($row['credential_password_changed_at']) : '', 'tags' => $tags[$id] ?? '', 'note' => $row['credential_note'],
                     'created' => $row['credential_created_at'], 'archived' => clientExportDate($row['credential_archived_at'])];
             }
             break;
@@ -862,7 +863,7 @@ function clientExportRows($dataset, $client_id, $options) {
                     'frequency' => recurringInvoiceFrequencies()[$row['recurring_invoice_frequency']] ?? ucfirst((string) $row['recurring_invoice_frequency']), 'active' => clientExportYes($row['recurring_invoice_status']),
                     'next_date' => clientExportDate($row['recurring_invoice_next_date']), 'last_sent' => clientExportDate($row['recurring_invoice_last_sent']),
                     'amount' => round(floatval($row['recurring_invoice_amount']), 2), 'currency' => $row['recurring_invoice_currency_code'],
-                    'auto_send' => clientExportYes($row['recurring_invoice_auto_send']), 'category' => $name('category', $row['recurring_invoice_category_id']),
+                    'category' => $name('category', $row['recurring_invoice_category_id']),
                     'note' => clientExportText($row['recurring_invoice_note']), 'archived' => clientExportDate($row['recurring_invoice_archived_at'])];
             }
             break;
@@ -1512,7 +1513,8 @@ function clientExportPdf($client_id, $options) {
         };
         if ($options['secrets']) {
             $write(clientExportPdfTable(['Name' => 24, 'Username' => 20, 'Password' => 20, '2FA secret' => 14, 'Link' => 22], array_map(function ($c) use ($e, $mono) {
-                return ['<b>' . $e($c['name']) . '</b>' . clientExportPdfSub($c['description']), $mono($c['username']), $mono($c['password']),
+                return ['<b>' . $e($c['name']) . '</b>' . clientExportPdfSub($c['description']), $mono($c['username']),
+                    $c['external'] !== '' ? $e('External vault: ' . (parse_url($c['external'], PHP_URL_HOST) ?: $c['external'])) : $mono($c['password']),
                     $c['otp_secret'] !== '' ? $mono($c['otp_secret']) : $e($c['has_2fa'] === 'Yes' ? 'Yes' : ''), $e($c['uri'])];
             }, $credentials)));
         } else {

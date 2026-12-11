@@ -111,7 +111,7 @@ foreach ($racks as $rack_id => $row) {
         <?php if ($client_url && $can_edit) { ?>
             <div class="card-tools">
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/rack/rack_add.php?client_id=<?= $client_id ?>">
-                    <i class="fas fa-plus me-2"></i>New Rack
+                    <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Rack</span>
                 </button>
             </div>
         <?php } ?>
@@ -124,7 +124,7 @@ foreach ($racks as $rack_id => $row) {
             <input type="hidden" name="archived" value="<?= $archived ?>">
             <div class="row g-2 align-items-center">
 
-                <div class="col-lg-3 col-md-4">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search racks..." title="Racks and what's in them">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
@@ -132,7 +132,7 @@ foreach ($racks as $rack_id => $row) {
                 </div>
 
                 <?php if ($client_url) { ?>
-                    <div class="col-lg-2 col-md-4">
+                    <div class="col-lg-2 col-md-6">
                         <select class="form-select select2" name="location" onchange="this.form.submit()">
                             <option value="">- Any location -</option>
                             <?php
@@ -148,7 +148,7 @@ foreach ($racks as $rack_id => $row) {
                         </select>
                     </div>
                 <?php } else { ?>
-                    <div class="col-lg-2 col-md-4">
+                    <div class="col-lg-2 col-md-6">
                         <select class="form-select select2" name="client" onchange="this.form.submit()">
                             <option value="">- Any client -</option>
                             <?php
@@ -166,7 +166,7 @@ foreach ($racks as $rack_id => $row) {
                     </div>
                 <?php } ?>
 
-                <div class="col-lg-2 col-md-4">
+                <div class="col-lg-2 col-md-6">
                     <select class="form-select select2" name="type" onchange="this.form.submit()">
                         <option value="">- Any type -</option>
                         <?= categoryFilterOptionsHtml('rack_type', $type_filter, "SELECT DISTINCT rack_type FROM racks
@@ -176,14 +176,14 @@ foreach ($racks as $rack_id => $row) {
                     </select>
                 </div>
 
-                <div class="col-lg-5 col-md-12 d-flex align-items-center justify-content-md-end gap-3">
+                <div class="col-lg-4 col-md-6 d-flex align-items-center justify-content-md-end gap-3">
                     <?php if ($racks) { ?>
                         <span class="small text-body-secondary d-none d-xl-inline">
                             <?= number_format($total_used) ?> of <?= number_format($total_units) ?>U in use &middot; <?= number_format($total_items) ?> items<?= intval($num_rows[0]) > count($racks) ? ' on this page' : '' ?>
                         </span>
                     <?php } ?>
-                    <a href="?<?= $client_url ?>archived=<?= $archived ? 0 : 1 ?>" class="btn btn-<?= $archived ? 'primary' : 'default' ?> text-nowrap">
-                        <i class="fas fa-fw fa-archive me-2"></i>Archived
+                    <a href="?<?= $client_url ?>archived=<?= $archived ? 0 : 1 ?>" class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active racks' : 'Show archived racks' ?>">
+                        <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
                     </a>
                 </div>
 

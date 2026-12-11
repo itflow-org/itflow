@@ -4573,7 +4573,7 @@ img.itflow-asset-icon {
     background: none;
 }
 
-/* Kind-of-asset tabs above the filter bar */
+/* The pill row under a list's filters - its views, kinds or roles, with counts */
 .itflow-asset-tabs .nav-link {
     padding: .3rem .75rem;
     color: var(--bs-secondary-color);

@@ -328,7 +328,7 @@ function accountDelete($account_id, &$error = '') {
         return null;
     }
     if (accountInUse($row['account_id'])) {
-        $error = $row['account_name'] . ' has payments, income or expenses on it - archive it instead, so your books keep it';
+        $error = $row['account_name'] . ' has payments or expenses on it - archive it instead, so your books keep it';
         return null;
     }
     $id = intval($row['account_id']);
@@ -345,7 +345,7 @@ function accountDelete($account_id, &$error = '') {
 function accountLedgerKinds() {
     return [
         'payment' => ['label' => 'Invoice payment', 'icon' => 'fa-file-invoice-dollar', 'in' => true],
-        'revenue' => ['label' => 'Other income', 'icon' => 'fa-hand-holding-usd', 'in' => true],
+        'revenue' => ['label' => 'Other payment', 'icon' => 'fa-hand-holding-usd', 'in' => true],
         'transfer_in' => ['label' => 'Transfer in', 'icon' => 'fa-arrow-down', 'in' => true],
         'expense' => ['label' => 'Expense', 'icon' => 'fa-shopping-cart', 'in' => false],
         'transfer_out' => ['label' => 'Transfer out', 'icon' => 'fa-arrow-up', 'in' => false],
@@ -919,7 +919,7 @@ function transferDepositCandidates($account_id, $limit = 200) {
         $row['key'] = $row['kind'] . '-' . $row['id'];
         $row['amount'] = round(floatval($row['amount']), 2);
         $what = trim((string) strtok((string) $row['what'], "\n"));
-        $row['what'] = $row['kind'] === 'payment' ? ($what !== '' ? "Payment on $what" : 'A payment') : ($what !== '' ? $what : 'Other income');
+        $row['what'] = $row['kind'] === 'payment' ? ($what !== '' ? "Payment on $what" : 'A payment') : ($what !== '' ? $what : 'Other payment');
         $rows[] = $row;
     }
     return $rows;
@@ -980,7 +980,7 @@ function transferDepositItems($transfer_id) {
     $rows = [];
     while ($row = mysqli_fetch_assoc($sql)) {
         $what = trim((string) strtok((string) $row['what'], "\n"));
-        $row['what'] = $row['kind'] === 'payment' ? ($what !== '' ? "Payment on $what" : 'A payment') : ($what !== '' ? $what : 'Other income');
+        $row['what'] = $row['kind'] === 'payment' ? ($what !== '' ? "Payment on $what" : 'A payment') : ($what !== '' ? $what : 'Other payment');
         $rows[] = $row;
     }
     return $rows;

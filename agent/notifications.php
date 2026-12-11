@@ -40,6 +40,7 @@ $sql = mysqli_query(
 $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
 
 $unread_count = notificationUnreadCount();
+$all_count = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM notifications WHERE " . notificationVisibilitySql()))[0]);
 
 $sql_types = mysqli_query($mysqli, "SELECT DISTINCT notification_type FROM notifications WHERE " . notificationVisibilitySql() . " ORDER BY notification_type");
 
@@ -76,7 +77,7 @@ $empty_state_skip = true;
     <div class="card-header bg-dark py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-bell me-2"></i>Notifications</h3>
         <div class="card-tools">
-            <button type="button" class="btn btn-light" data-notify-all data-notify-reload <?= $unread_count ? '' : 'disabled' ?>>
+            <button type="button" class="btn btn-outline-light" data-notify-all data-notify-reload <?= $unread_count ? '' : 'disabled' ?>>
                 <i class="fas fa-check-double me-2"></i>Mark All as Read
             </button>
         </div>
@@ -86,15 +87,20 @@ $empty_state_skip = true;
         <form autocomplete="off">
             <input type="hidden" name="view" value="<?= $view ?>">
             <div class="row g-2 align-items-center">
-                <div class="col-md-5">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?= escapeHtml(stripslashes($q)) ?>" placeholder="Search notifications...">
-                        <button class="btn btn-primary" title="Search"><i class="fas fa-search"></i></button>
-                        <button class="btn btn-secondary" title="More filters" type="button" data-bs-toggle="collapse" data-bs-target="#advancedFilter"><i class="fas fa-filter"></i></button>
+                        <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <select class="form-select" name="type" onchange="this.form.submit()" aria-label="Notification type">
+                <div class="col-lg-2 col-md-6">
+                    <input type="text" id="dateFilter" value="<?= escapeHtml(dateFilterLabel($dtf ?? '', $dtt ?? '')) ?>" class="form-control" autocomplete="off" title="Date" aria-label="Date">
+                    <input type="hidden" name="canned_date" id="canned_date" value="<?= escapeHtml($_GET['canned_date'] ?? '') ?>">
+                    <input type="hidden" name="dtf" id="dtf" value="<?= escapeHtml($dtf ?? '') ?>">
+                    <input type="hidden" name="dtt" id="dtt" value="<?= escapeHtml($dtt ?? '') ?>">
+                </div>
+                <div class="col-lg-3 col-md-6">
+                    <select class="form-select select2" name="type" onchange="this.form.submit()" aria-label="Notification type">
                         <option value="">- Any type -</option>
                         <?php while ($row = mysqli_fetch_assoc($sql_types)) {
                             $type_option = escapeHtml($row['notification_type']); ?>
@@ -102,27 +108,18 @@ $empty_state_skip = true;
                         <?php } ?>
                     </select>
                 </div>
-                <div class="col-md-4 text-md-end">
-                    <div class="btn-group d-flex d-md-inline-flex" role="group" aria-label="Show">
-                        <a href="<?= escapeHtml(notificationsPageUrl(['view' => null])) ?>" class="btn flex-fill <?= $view === 'unread' ? 'btn-primary' : 'btn-outline-primary' ?>">
-                            Unread <span class="badge rounded-pill text-bg-light ms-1" data-notify-count <?= $unread_count ? '' : 'hidden' ?>><?= $unread_count > 99 ? '99+' : $unread_count ?></span>
-                        </a>
-                        <a href="<?= escapeHtml(notificationsPageUrl(['view' => 'all'])) ?>" class="btn flex-fill <?= $view === 'all' ? 'btn-primary' : 'btn-outline-primary' ?>">All</a>
-                    </div>
-                </div>
-            </div>
-            <div class="collapse mt-3 <?php if ($notifications_date_filtered) { echo "show"; } ?>" id="advancedFilter">
-                <div class="row g-3">
-                    <div class="col-md-3">
-                        <label class="form-label">Date range</label>
-                        <input type="text" id="dateFilter" value="<?= escapeHtml(dateFilterLabel($dtf ?? '', $dtt ?? '')) ?>" class="form-control" autocomplete="off">
-                        <input type="hidden" name="canned_date" id="canned_date" value="<?= escapeHtml($_GET['canned_date'] ?? '') ?>">
-                        <input type="hidden" name="dtf" id="dtf" value="<?= escapeHtml($dtf ?? '') ?>">
-                        <input type="hidden" name="dtt" id="dtt" value="<?= escapeHtml($dtt ?? '') ?>">
-                    </div>
-                </div>
             </div>
         </form>
+
+        <!-- Unread, or all of them -->
+        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
+            <a class="nav-link text-nowrap <?= $view === 'unread' ? 'active' : '' ?>" href="<?= escapeHtml(notificationsPageUrl(['view' => null])) ?>">
+                <i class="fas fa-fw fa-bell me-1"></i>Unread <span class="badge rounded-pill ms-1" data-notify-count <?= $unread_count ? '' : 'hidden' ?>><?= $unread_count > 99 ? '99+' : $unread_count ?></span>
+            </a>
+            <a class="nav-link text-nowrap <?= $view === 'all' ? 'active' : '' ?>" href="<?= escapeHtml(notificationsPageUrl(['view' => 'all'])) ?>">
+                All <span class="badge rounded-pill ms-1"><?= number_format($all_count) ?></span>
+            </a>
+        </nav>
     </div>
 
     <?php if ($num_rows[0] == 0) { ?>

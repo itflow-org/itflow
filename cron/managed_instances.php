@@ -3,12 +3,13 @@
 /*
  * ITFlow - Managed instances job
  *
- * For an ITFlow that manages others (Admin > Managed Instances): notices what the instances
+ * For an ITFlow that manages others (Managed Instances, under Support): notices what the instances
  * don't say themselves. An instance that has stopped checking in gets one notification, until
  * it's back (the check-in clears it - managerCheckin()); a request it took and never answered,
  * or an update that never said it finished, is closed as failed rather than left waiting. When
- * Admin > Managed Instances says to, an instance's problems open tickets, and clear them
- * (managerIssueTickets()).
+ * Problem Tickets on Managed Instances says to, an instance's problems open tickets, and clear them
+ * (managerIssueTickets()). The errors they sent are kept MANAGED_ERRORS_KEEP_DAYS days, and no
+ * more than MANAGED_ERRORS_KEEP of each one's (managerErrorsTrim()).
  */
 
 // Set working directory to the directory this cron script lives at.
@@ -71,7 +72,7 @@ while ($managed_instance = mysqli_fetch_assoc($managed_instances_quiet)) {
 
     appNotify("Managed Instance", escapeSql($managed_instance['managed_instance_name'] . ($managed_instance_waiting ? " is waiting for its cron job - add it in its hosting control panel"
         : " has stopped checking in" . ($managed_instance_last ? " - last " . date('M j, g:i A', strtotime($managed_instance_last)) : ''))),
-        "/admin/managed_instance.php?id=$managed_instance_id", intval($managed_instance['managed_instance_client_id']), $managed_instance_id);
+        "/agent/managed_instance.php?id=$managed_instance_id", intval($managed_instance['managed_instance_client_id']), $managed_instance_id);
 
     mysqli_query($mysqli, "UPDATE managed_instances SET managed_instance_offline_notified_at = NOW() WHERE managed_instance_id = $managed_instance_id");
 }
@@ -92,7 +93,13 @@ while ($managed_instance = mysqli_fetch_assoc($managed_instances_stuck)) {
         WHERE managed_command_id = " . intval($managed_instance['managed_command_id']));
 
     appNotify("Managed Instance", escapeSql("The update on " . $managed_instance['managed_instance_name'] . " hasn't finished in two hours"),
-        "/admin/managed_instance.php?id=" . intval($managed_instance['managed_instance_id']), intval($managed_instance['managed_instance_client_id']), intval($managed_instance['managed_instance_id']));
+        "/agent/managed_instance.php?id=" . intval($managed_instance['managed_instance_id']), intval($managed_instance['managed_instance_client_id']), intval($managed_instance['managed_instance_id']));
+}
+
+// The errors they sent, kept so long and no more
+$managed_errors_trimmed = managerErrorsTrim();
+if ($managed_errors_trimmed > 0) {
+    echo "Errors - $managed_errors_trimmed past keeping trimmed\n";
 }
 
 // Problems that have lasted open tickets, and those gone clear theirs - when it's set to

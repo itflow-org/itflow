@@ -71,8 +71,6 @@ $config_smtp_port = intval($row['config_smtp_port']);
 $config_smtp_encryption = $row['config_smtp_encryption'];
 $config_mail_from_email = escapeSql($row['config_mail_from_email']);
 $config_mail_from_name = escapeSql($row['config_mail_from_name']);
-// Recurring invoices email what they make as each says - until the 4.5.0 update, only while its switch was on too
-$config_recurring_auto_send_invoice = intval(settingsFolded('config_recurring_auto_send_invoice', '4.5.0') ?? 1);
 
 // Tickets
 $config_ticket_prefix = escapeSql($row['config_ticket_prefix']);
@@ -241,10 +239,10 @@ while ($row = mysqli_fetch_assoc($sql)) {
  * ###############################################################################################################
  */
 
-// Whitelabel - Disable if expired/invalid
-if ($config_whitelabel_enabled && !validateWhitelabelKey($config_whitelabel_key)) {
+// Whitelabel - Disable if expired/invalid, unless it's the white label of the manager of this ITFlow (functions/managed.php)
+if ($config_whitelabel_enabled && !validateWhitelabelKey($config_whitelabel_key) && !managedState()['white_label_passed']) {
     mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_enabled = 0, config_whitelabel_key = '' WHERE company_id = 1");
-    appNotify("Settings", "White-labelling was disabled due to expired/invalid key", "/admin/settings_module.php");
+    appNotify("Settings", "White-labelling was disabled due to expired/invalid key", "/admin/settings_company.php#whitelabel");
 }
 
 

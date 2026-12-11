@@ -158,7 +158,7 @@ $steps = ['upload' => 'Statement', 'columns' => 'Columns', 'review' => 'Review']
                     <ul class="ps-3 mb-3">
                         <li>The columns are worked out for you - check them once, and the next statement from the same account goes straight to the review.</li>
                         <li><strong>Money out</strong> comes in as expenses. Each charge is matched to a vendor: what you picked for that merchant last time, or one of your vendors whose name is in it. A new vendor can be made from the line's text.</li>
-                        <li><strong>Money in</strong> comes in as income. Each deposit is matched to what it pays: an invoice number in its text, the client it came from last time or whose name is in it, or the only invoice owing that much. Payouts from the payment provider and transfers from your other accounts come in as transfers.</li>
+                        <li><strong>Money in</strong> comes in as payments. Each deposit is matched to what it pays: an invoice number in its text, the client it came from last time or whose name is in it, or the only invoice owing that much. Payouts from the payment provider and transfers from your other accounts come in as transfers.</li>
                         <li>Lines brought in before, and ones that look entered by hand already - the same amount within <?= EXPENSE_IMPORT_DUPLICATE_DAYS ?> days - are left out unless you tick them.</li>
                         <li>Nothing is imported until you press Import on a tab.</li>
                     </ul>

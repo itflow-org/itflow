@@ -99,9 +99,6 @@ $co_offer_recurring = $co_contract && !$co_contract_recurring && (contractRecurr
                         <?= settingsSelect('tax_id', (string) taxDefaultFor($client_id, 'goods'), [], ['id' => 'coItemTax', 'icon' => 'fa-percent', 'label' => 'Tax',
                             'options_html' => taxOptionsHtml(billingTaxes(), intval(settingsValue('tax_id', taxDefaultFor($client_id, 'goods'))))]) ?>
                     </div>
-                    <div class="col-sm-6 d-flex align-items-end">
-                        <?= settingsSwitch('auto_send', '1', ['id' => 'coAutoSend', 'label' => 'Email each invoice by itself']) ?>
-                    </div>
                 </div>
             </div>
         <?php } ?>

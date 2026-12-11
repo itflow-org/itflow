@@ -101,7 +101,7 @@ $drafts = poReady() ? intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUN
             <input type="hidden" name="sort" value="<?= escapeHtml($sort) ?>">
             <input type="hidden" name="order" value="<?= escapeHtml($order) ?>">
             <div class="row g-2 align-items-center">
-                <div class="col-lg-5 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?= stripslashes(escapeHtml($q)) ?>" placeholder="Search what's waiting..." title="Item, description, note, vendor, client or product">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
@@ -116,7 +116,7 @@ $drafts = poReady() ? intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUN
                         <?php } ?>
                     </select>
                 </div>
-                <div class="col-lg-2 col-md-6">
+                <div class="col-lg-3 col-md-6">
                     <select class="form-select select2" name="client" onchange="this.form.submit()" aria-label="For">
                         <option value="">- Anyone -</option>
                         <option value="-1" <?= $client_filter === -1 ? 'selected' : '' ?>>Our own stock</option>

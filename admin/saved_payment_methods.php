@@ -106,15 +106,15 @@ $page_title = 'Saved Cards';
         <form autocomplete="off">
             <?php if ($show !== '') { ?><input type="hidden" name="show" value="<?= $show ?>"><?php } ?>
             <div class="row g-2 align-items-center">
-                <div class="col-lg-5 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search saved cards..." title="Client, card, provider, or the provider's customer or payment method ID">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
                 <?php if ($provider_count > 1 || $provider_filter) { ?>
-                    <div class="col-md-3 col-lg-2">
-                        <select class="form-select" name="provider" onchange="this.form.submit()" aria-label="Provider">
+                    <div class="col-lg-2 col-md-6">
+                        <select class="form-select select2" name="provider" onchange="this.form.submit()" aria-label="Provider">
                             <option value="">- Any provider -</option>
                             <?php while ($provider = mysqli_fetch_assoc($providers)) { ?>
                                 <option value="<?= intval($provider['payment_provider_id']) ?>" <?= intval($provider['payment_provider_id']) === $provider_filter ? 'selected' : '' ?>><?= escapeHtml($provider['payment_provider_name']) ?></option>
@@ -122,7 +122,7 @@ $page_title = 'Saved Cards';
                         </select>
                     </div>
                 <?php } ?>
-                <div class="col-md-3 col-lg-3">
+                <div class="col-lg-3 col-md-6">
                     <select class="form-select select2" name="client" onchange="this.form.submit()" aria-label="Client">
                         <option value="">- Any client -</option>
                         <?php while ($client = mysqli_fetch_assoc($clients)) { ?>
@@ -132,10 +132,10 @@ $page_title = 'Saved Cards';
                 </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs flex-nowrap overflow-auto mt-2">
-            <a class="nav-link <?= $show === '' ? 'active' : '' ?>" href="<?= escapeHtml($pill_url('')) ?>"><i class="fas fa-fw fa-wallet me-1"></i>All <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
-            <a class="nav-link <?= $show === 'autopay' ? 'active' : '' ?>" href="<?= escapeHtml($pill_url('autopay')) ?>" title="Cards recurring invoices pay with"><i class="fas fa-fw fa-sync-alt me-1"></i>On autopay <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
-            <a class="nav-link <?= $show === 'expired' ? 'active' : '' ?>" href="<?= escapeHtml($pill_url('expired')) ?>" title="<?= intval($counts[3]) ? intval($counts[3]) . ' still on autopay - it will be declined' : 'Cards that have run out' ?>"><i class="fas fa-fw fa-calendar-times me-1"></i>Expired <span class="badge rounded-pill ms-1 <?= $show !== 'expired' && intval($counts[3]) ? 'text-bg-danger' : '' ?>"><?= intval($counts[2]) ?></span></a>
+        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
+            <a class="nav-link text-nowrap <?= $show === '' ? 'active' : '' ?>" href="<?= escapeHtml($pill_url('')) ?>">All <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
+            <a class="nav-link text-nowrap <?= $show === 'autopay' ? 'active' : '' ?>" href="<?= escapeHtml($pill_url('autopay')) ?>" title="Cards recurring invoices pay with"><i class="fas fa-fw fa-sync-alt me-1"></i>On autopay <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
+            <a class="nav-link text-nowrap <?= $show === 'expired' ? 'active' : '' ?>" href="<?= escapeHtml($pill_url('expired')) ?>" title="<?= intval($counts[3]) ? intval($counts[3]) . ' still on autopay - it will be declined' : 'Cards that have run out' ?>"><i class="fas fa-fw fa-calendar-times me-1"></i>Expired <span class="badge rounded-pill ms-1 <?= $show !== 'expired' && intval($counts[3]) ? 'text-bg-danger' : '' ?>"><?= intval($counts[2]) ?></span></a>
         </nav>
     </div>
     <div class="table-responsive">

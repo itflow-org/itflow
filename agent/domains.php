@@ -144,7 +144,7 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/domain/domain_add.php?<?= $client_url ?>">
-                        <i class="fas fa-plus me-2"></i>New Domain
+                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Domain</span>
                     </button>
                 <?php } ?>
                 <?php if ($num_rows[0] > 0 || ($can_edit && $client_url)) { ?>
@@ -176,13 +176,13 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
             <input type="hidden" name="archived" value="<?= $archived ?>">
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
             <div class="row g-2 align-items-center">
-                <div class="col-lg-3 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
-                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search domain, registrar, host, notes...">
+                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search domains..." title="Domain, registrar, host, notes">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="col-lg-3 col-md-6">
+                <div class="col-lg-2 col-md-6">
                     <select onchange="this.form.submit()" class="form-select select2" name="tags[]" data-placeholder="- Any tag -" multiple>
                         <?php
                         // Tags in use on domains in this scope, plus any already picked
@@ -203,8 +203,8 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
                     </select>
                 </div>
                 <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-2' ?> col-md-6">
-                        <select class="form-select select2" name="vendor" onchange="this.form.submit()">
-                            <option value="">- Any registrar or host -</option>
+                        <select class="form-select select2" name="vendor" onchange="this.form.submit()" aria-label="Registrar or host">
+                            <option value="">- Any vendor -</option>
                             <?php while ($row = mysqli_fetch_assoc($sql_vendors_filter)) {
                                 $vendor_id = intval($row['vendor_id']); ?>
                                 <option <?= $vendor_filter === $vendor_id ? 'selected' : '' ?> value="<?= $vendor_id ?>"<?= selectOptionVendor($row['vendor_name'], intval($row['vendor_client_id']) === 0 ? 'Ours' : $row['vendor_description']) ?>><?= escapeHtml($row['vendor_name']) ?></option>
@@ -231,7 +231,7 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
                             </select>
                 </div>
                 <?php } ?>
-                <div class="col-lg-2 col-md-6">
+                <div class="col-lg-2 col-md-6 ms-auto">
                     <div class="d-flex justify-content-end gap-2">
                         <a href="<?= escapeHtml($filter_url(['archived' => $archived ? '' : 1])) ?>"
                             class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active domains' : 'Show archived domains' ?>">

@@ -367,26 +367,6 @@ $preview = []; // the grid's previewer payload
         </div>
     </div>
 
-    <!-- Documents, uploads or both - or the documents due a review, from every folder -->
-    <div class="card-header py-2 itflow-asset-tabs">
-        <nav class="nav nav-pills flex-nowrap overflow-auto">
-            <a class="nav-link text-nowrap <?= $type_filter === '' ? 'active' : '' ?>" href="<?= escapeHtml(filesUrl(['type' => ''])) ?>">
-                All<?php if ($type_filter !== 'due') { ?> <span class="badge rounded-pill ms-1"><?= $type_counts['file'] + $type_counts['document'] ?></span><?php } ?>
-            </a>
-            <a class="nav-link text-nowrap <?= $type_filter === 'document' ? 'active' : '' ?>" href="<?= escapeHtml(filesUrl(['type' => 'document'])) ?>">
-                <i class="fas fa-fw fa-file-alt me-1"></i>Documents<?php if ($type_filter !== 'due') { ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($type_counts['document'])) ?></span><?php } ?>
-            </a>
-            <a class="nav-link text-nowrap <?= $type_filter === 'file' ? 'active' : '' ?>" href="<?= escapeHtml(filesUrl(['type' => 'file'])) ?>">
-                <i class="fas fa-fw fa-paperclip me-1"></i>Uploads<?php if ($type_filter !== 'due') { ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($type_counts['file'])) ?></span><?php } ?>
-            </a>
-            <?php if ($due_documents || $type_filter === 'due') { ?>
-                <a class="nav-link text-nowrap <?= $type_filter === 'due' ? 'active' : '' ?>" href="<?= escapeHtml(filesUrl(['type' => 'due'])) ?>" title="Documents due a review - from every folder">
-                    <i class="fas fa-fw fa-calendar-check me-1"></i>Review due <span class="badge rounded-pill ms-1 <?= $due_documents ? 'text-bg-warning' : '' ?>"><?= count($due_documents) ?></span>
-                </a>
-            <?php } ?>
-        </nav>
-    </div>
-
     <?php if ($missing_templates) { ?>
         <!-- The document templates this client should have a document from, and hasn't -->
         <div class="card-header py-2 bg-warning-subtle d-flex flex-wrap align-items-center gap-2 itflow-files-missing">
@@ -411,7 +391,7 @@ $preview = []; // the grid's previewer payload
             <input type="hidden" name="view" value="<?= $view ?>">
             <input type="hidden" name="archived" value="<?= $archived ?>">
             <div class="row g-2 align-items-center">
-                <div class="col-lg-5 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?= escapeHtml($search) ?>" placeholder="Search <?= $search_label === 'all folders' ? 'all folders' : 'in ' . $search_label ?>..." title="Names and document text">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
@@ -428,7 +408,7 @@ $preview = []; // the grid's previewer payload
                         <a href="<?= escapeHtml(filesUrl(['view' => 1])) ?>" class="btn <?= $view === 1 ? 'btn-dark' : 'btn-outline-dark' ?>" title="Grid with previews"><i class="fas fa-th-large"></i></a>
                     </div>
                     <a href="<?= escapeHtml(filesUrl(['archived' => $archived ? 0 : 1])) ?>" class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Showing archived - back to current' : 'Show archived' ?>">
-                        <i class="fas fa-fw fa-archive"></i><span class="d-none d-xl-inline ms-2">Archived</span>
+                        <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
                     </a>
                     <?php if ($can_edit) { ?>
                         <div class="dropdown" id="bulkActionButton" hidden>
@@ -468,6 +448,24 @@ $preview = []; // the grid's previewer payload
                 </div>
             </div>
         </form>
+
+        <!-- Documents, uploads or both - or the documents due a review, from every folder -->
+        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
+            <a class="nav-link text-nowrap <?= $type_filter === '' ? 'active' : '' ?>" href="<?= escapeHtml(filesUrl(['type' => ''])) ?>">
+                All<?php if ($type_filter !== 'due') { ?> <span class="badge rounded-pill ms-1"><?= $type_counts['file'] + $type_counts['document'] ?></span><?php } ?>
+            </a>
+            <a class="nav-link text-nowrap <?= $type_filter === 'document' ? 'active' : '' ?>" href="<?= escapeHtml(filesUrl(['type' => 'document'])) ?>">
+                <i class="fas fa-fw fa-file-alt me-1"></i>Documents<?php if ($type_filter !== 'due') { ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($type_counts['document'])) ?></span><?php } ?>
+            </a>
+            <a class="nav-link text-nowrap <?= $type_filter === 'file' ? 'active' : '' ?>" href="<?= escapeHtml(filesUrl(['type' => 'file'])) ?>">
+                <i class="fas fa-fw fa-paperclip me-1"></i>Uploads<?php if ($type_filter !== 'due') { ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($type_counts['file'])) ?></span><?php } ?>
+            </a>
+            <?php if ($due_documents || $type_filter === 'due') { ?>
+                <a class="nav-link text-nowrap <?= $type_filter === 'due' ? 'active' : '' ?>" href="<?= escapeHtml(filesUrl(['type' => 'due'])) ?>" title="Documents due a review - from every folder">
+                    <i class="fas fa-fw fa-calendar-check me-1"></i>Review due <span class="badge rounded-pill ms-1 <?= $due_documents ? 'text-bg-warning' : '' ?>"><?= count($due_documents) ?></span>
+                </a>
+            <?php } ?>
+        </nav>
     </div>
 
     <div class="row g-0 itflow-files"<?= $can_edit ? ' data-files-move="' . $_SESSION['csrf_token'] . '"' . (!$archived ? ' data-files-upload="' . escapeHtml("modals/file/file_upload.php?client_id=$client_id&folder_id=") . '"' : '') : '' ?>>
@@ -520,7 +518,7 @@ $preview = []; // the grid's previewer payload
                 </nav>
                 <?php if (!$archived && $search === '') { ?>
                     <div class="dropdown">
-                        <button type="button" class="btn btn-sm btn-light" data-bs-toggle="dropdown" title="This folder"><i class="fas fa-ellipsis-v"></i></button>
+                        <button type="button" class="btn btn-sm btn-light" data-bs-toggle="dropdown" title="This folder"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                         <div class="dropdown-menu dropdown-menu-end">
                             <!-- Everything in it and the folders under it, documents as web pages (agent/post/file.php) -->
                             <a class="dropdown-item" href="post.php?download_folder_zip=<?= $folder_id ?>&client_id=<?= $client_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-fw fa-file-archive me-2"></i><?= $folder_id ? 'Download as zip' : 'Download everything as zip' ?></a>
@@ -669,16 +667,16 @@ $preview = []; // the grid's previewer payload
                                 <thead class="text-nowrap table-light">
                                 <tr>
                                     <?php if ($can_edit) { ?>
-                                        <td class="checkbox-column bg-light border-end">
+                                        <th class="checkbox-column border-end">
                                             <div class="form-check">
                                                 <input class="form-check-input" id="selectAllCheckbox" type="checkbox" onclick="checkAll(this)" aria-label="Select all">
                                             </div>
-                                        </td>
+                                        </th>
                                     <?php } ?>
                                     <?php foreach (['name' => 'Name', 'type' => 'Type', 'size' => 'Size', 'updated' => 'Updated'] as $column => $label) { ?>
                                         <th class="<?= $column === 'size' ? 'd-none d-md-table-cell' : ($column === 'type' ? 'd-none d-sm-table-cell' : '') ?>">
-                                            <a class="text-reset" href="<?= escapeHtml(filesUrl(['sort' => $column, 'order' => $sort === $column && $order === 'ASC' ? 'DESC' : 'ASC'])) ?>">
-                                                <?= $label ?><?php if ($sort === $column) { ?><i class="fas fa-sort-<?= $order === 'ASC' ? 'up' : 'down' ?> ms-1"></i><?php } ?>
+                                            <a class="text-reset text-decoration-none" href="<?= escapeHtml(filesUrl(['sort' => $column, 'order' => $sort === $column ? ($order === 'ASC' ? 'DESC' : 'ASC') : sortFirstOrder($column)])) ?>">
+                                                <?= $label ?><?php if ($sort === $column) { ?> <i class="fas fa-sort-<?= $order === 'ASC' ? 'down' : 'up' ?>"></i><?php } ?>
                                             </a>
                                         </th>
                                     <?php } ?>
@@ -745,7 +743,7 @@ $preview = []; // the grid's previewer payload
                                         <td class="d-none d-lg-table-cell itflow-files-linked"><div class="d-flex flex-wrap gap-1"><?= filesLinkChips($item['kind'], $id) ?></div></td>
                                         <td class="text-end">
                                             <div class="dropdown dropstart">
-                                                <button type="button" class="btn btn-sm btn-light" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-ellipsis-v"></i></button>
+                                                <button type="button" class="btn btn-sm btn-light" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                                 <div class="dropdown-menu"><?= filesItemMenu($item) ?></div>
                                             </div>
                                         </td>

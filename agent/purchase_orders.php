@@ -147,13 +147,13 @@ $csrf = $_SESSION['csrf_token'];
         <form autocomplete="off">
             <input type="hidden" name="show" value="<?= escapeHtml($view) ?>">
             <div class="row g-2 align-items-center">
-                <div class="col-lg-8 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?= stripslashes(escapeHtml($q)) ?>" placeholder="Search purchase orders..." title="Number, vendor, their order number, note, item, part or client">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="col-lg-4 col-md-6">
+                <div class="col-lg-3 col-md-6">
                     <select class="form-select select2" name="vendor" onchange="this.form.submit()" aria-label="Vendor">
                         <option value="">- Any vendor -</option>
                         <?php

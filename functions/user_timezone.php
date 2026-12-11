@@ -245,3 +245,59 @@ function timezoneSave($user_id, array $post) {
     $value = in_array($zone, timezone_identifiers_list(), true) && $zone !== timezoneCompany() ? "'" . escapeSql($zone) . "'" : 'NULL';
     mysqli_query($mysqli, "INSERT INTO user_settings SET user_id = $user_id, user_config_timezone = $value ON DUPLICATE KEY UPDATE user_config_timezone = $value");
 }
+
+/*
+ * The time zone a place is in, from its country and state as an address keeps them - a client's
+ * location. An address with no country is in the company's country. Only a sure answer: a country
+ * with one zone, or a state of the United States, Canada or Australia (settingsSuggestTimezone()) -
+ * '' when there's no telling.
+ */
+function timezoneOfPlace($country, $state = '') {
+    global $session_company_country;
+    static $iso2 = null;
+    if ($iso2 === null) {
+        $iso2 = settingsLocalizationArrays()['country_iso2'] ?? [];
+    }
+    $country = trim(html_entity_decode((string) $country, ENT_QUOTES, 'UTF-8'));
+    if ($country === '') {
+        $country = (string) ($session_company_country ?? '');
+    }
+    $code = $iso2[$country] ?? (preg_match('/^[A-Za-z]{2}$/', $country) ? strtoupper($country) : '');
+    return $code !== '' ? settingsSuggestTimezone($code, html_entity_decode((string) $state, ENT_QUOTES, 'UTF-8')) : '';
+}
+
+/*
+ * Someone else's clock, when it isn't the viewer's - their date and time now, their zone, and how far
+ * ahead or behind the viewer they are, the time ticking (js/app.js). '' when it's the same time
+ * there, or the zone isn't known. $style: 'line' a line of its own, 'inline' a span among others,
+ * 'glance' just the time and the zone's short name, the rest in its title.
+ */
+function timezoneClockHtml($zone, $style = 'line') {
+    $zone = (string) $zone;
+    if ($zone === '' || !in_array($zone, timezone_identifiers_list(), true)) {
+        return '';
+    }
+    try {
+        $there = new DateTime('now', new DateTimeZone($zone));
+        $here = new DateTime('now', new DateTimeZone(timezoneView()));
+    } catch (Throwable $e) {
+        return '';
+    }
+    $gap = $there->getOffset() - $here->getOffset();
+    if ($gap === 0) {
+        return '';
+    }
+    $hours = intdiv(abs($gap), 3600);
+    $minutes = intdiv(abs($gap) % 3600, 60);
+    $how_far = trim(($hours ? $hours . ' hour' . ($hours === 1 ? '' : 's') : '') . ($minutes ? " $minutes minutes" : '')) . ($gap > 0 ? ' ahead of you' : ' behind you');
+    $time = '<span data-itflow-clock-zone="' . escapeHtml($zone) . '">' . $there->format('D, M j, g:i A') . '</span>';
+
+    if ($style === 'glance') {
+        return '<span class="text-body-secondary text-nowrap" data-timezone-clock title="Their time - ' . escapeHtml(timezoneName($zone) . ", $how_far") . '">'
+            . '<i class="fas fa-fw fa-globe me-1" aria-hidden="true"></i>' . $time . ' ' . escapeHtml(timezoneAbbr($zone)) . '</span>';
+    }
+    $tag = $style === 'inline' ? 'span' : 'div';
+    return '<' . $tag . ' class="' . ($style === 'inline' ? '' : 'small text-body-secondary mt-1') . '" data-timezone-clock title="Their time, from the address - ' . escapeHtml($zone) . '">'
+        . '<i class="fas fa-fw fa-globe ' . ($style === 'inline' ? 'me-1' : 'me-2') . '" aria-hidden="true"></i><span class="text-body">' . $time . '</span>'
+        . ' &middot; ' . escapeHtml(timezoneName($zone)) . ' &middot; ' . $how_far . '</' . $tag . '>';
+}

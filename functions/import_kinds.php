@@ -165,6 +165,7 @@ function importKinds() {
                 'username' => $f('Username', ['User', 'User Name', 'Login', 'Email'], ['example' => 'admin']),
                 'password' => $f('Password', ['Pass']),
                 'otp_secret' => $f('TOTP', ['2FA', 'OTP', 'MFA', 'TOTP Secret', '2FA Secret'], ['about' => 'The key a site shows under "can\'t scan the code", or its otpauth:// link']),
+                'external_url' => $f('External Vault', ['Vault Link', 'Vault URL', 'External Link'], ['about' => 'The link to the login in the client\'s own password manager, when its password is kept there instead - leave Password and TOTP empty']),
                 'uri' => $f('URI', ['URL', 'Link', 'Website', 'Login URL'], ['example' => 'https://192.168.1.1']),
                 'uri_2' => $f('URI 2', ['URL 2', 'Second URL']),
                 'favorite' => $f('Favorite', [], ['about' => $yes]),
@@ -725,7 +726,7 @@ function importLocationRow(array $row, $client_id, $existing_id, $write) {
     return ['notes' => $notes];
 }
 
-/** Credentials - encrypted as the credential form saves them. */
+/** Credentials - encrypted as the credential form saves them, or with the link to the client's own vault in place of the password. */
 function importCredentialRow(array $row, $client_id, $existing_id, $write) {
     global $mysqli;
     $up = $existing_id > 0;
@@ -741,6 +742,23 @@ function importCredentialRow(array $row, $client_id, $existing_id, $write) {
     }
     if (($value = $give('favorite')) !== null) {
         $post['favorite'] = importYes($value) ? 1 : 0;
+    }
+
+    // Kept in the client's own vault - the link, and no password or 2FA secret here (credentialFormSet())
+    $external = credentialExternalReady() ? trim((string) $give('external_url')) : '';
+    $secret_given = ($post['password'] ?? '') !== '' || ($post['otp_secret'] ?? '') !== '';
+    if ($external !== '') {
+        if (credentialExternalUrl($external) === '') {
+            return ['error' => "That External Vault isn't a link - use the login's https:// address in the vault."];
+        }
+        if ($secret_given) {
+            return ['error' => 'Give a Password or an External Vault, not both - a login kept in an external vault has no password in ITFlow.'];
+        }
+        $post['storage'] = 'external';
+        $post['external_url'] = $external;
+    } elseif ($up && $secret_given && credentialExternalReady()
+        && credentialExternal(mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT credential_external_url FROM credentials WHERE credential_id = " . intval($existing_id))) ?: []) !== '') {
+        return ['error' => "Its password is kept in an external vault - keep it in ITFlow again on the credential first."];
     }
 
     if (!$up) {
@@ -797,6 +815,10 @@ function importCredentialRow(array $row, $client_id, $existing_id, $write) {
         }
         if (isset($post['favorite'])) {
             $set[] = "credential_favorite = " . intval($post['favorite']);
+        }
+        if ($external !== '') {
+            $set[] = "credential_external_url = '" . escapeSql(credentialExternalUrl($external)) . "', credential_password = '', credential_otp_secret = ''";
+            credentialPasswordHistoryForget($id);
         }
         if ($set) {
             mysqli_query($mysqli, "UPDATE credentials SET " . implode(', ', $set) . " WHERE credential_id = $id");

@@ -788,14 +788,93 @@ function autopayConsentText(array $offer) {
         . ($offer['fee'] !== '' ? ", plus a card fee of {$offer['fee']}" : '') . ', until autopay is turned off.';
 }
 
+/*
+ * What is past due from a recurring invoice - its invoices still owed that
+ * autopay won't charge, their due date gone (invoiceAutopayWillPay()) - as a
+ * payment for them all (billingPaySelection()), or null when there are none,
+ * or they can't go on one card payment. Wherever autopay is turned on, a box
+ * ticked to start with offers to pay them now too (autopayPastDueCheckHtml(),
+ * autopayPayPastDue()). $recurring is billingRow('recurring').
+ */
+function autopayPastDue(array $recurring) {
+    global $mysqli;
+    $recurring_id = intval($recurring['recurring_invoice_id']);
+    $client_id = intval($recurring['recurring_invoice_client_id']);
+    if (!billingStripeProvider()) {
+        return null;
+    }
+    $from = [];
+    $sql = mysqli_query($mysqli, "SELECT invoice_id FROM invoices WHERE invoice_recurring_invoice_id = $recurring_id AND invoice_client_id = $client_id");
+    while ($row = mysqli_fetch_row($sql)) {
+        $from[intval($row[0])] = true;
+    }
+    $ids = [];
+    foreach (billingClientOpenInvoices($client_id) as $row) {
+        if (isset($from[intval($row['invoice_id'])]) && !invoiceAutopayWillPay($row, ['problem' => '', 'failed' => null])) {
+            $ids[] = intval($row['invoice_id']);
+        }
+    }
+    return $ids ? billingPaySelection($client_id, $ids) : null;
+}
+
+/**
+ * The box that pays what is past due (autopayPastDue()) along with turning
+ * autopay on - ticked to start with, saying what it charges and why autopay
+ * won't, and carrying what the client saw, so autopayPayPastDue() charges
+ * nothing if it has changed since. $id: the checkbox's id.
+ */
+function autopayPastDueCheckHtml(array $selection, $id) {
+    $count = count($selection['numbers']);
+    $what = $count === 1 ? 'the past-due invoice ' . $selection['numbers'][0] : "the $count past-due invoices (" . implode(', ', $selection['numbers']) . ')';
+    $text = "Pay $what now too - " . billingMoney($selection['charge'], $selection['currency']) . ($selection['fee'] > 0 ? ', with the card fee' : '')
+        . ". Autopay only charges invoices on their due date, so it won't pay " . ($count === 1 ? 'this one.' : 'these.');
+    return '<div class="form-check mt-2" data-autopay-past-due>'
+        . '<input type="hidden" name="pay_past_due_split" value="' . escapeHtml(billingPaySplit($selection)) . '">'
+        . '<input type="hidden" name="pay_token" value="' . bin2hex(random_bytes(16)) . '">'
+        . '<input class="form-check-input" type="checkbox" id="' . escapeHtml($id) . '" name="pay_past_due" value="1" checked>'
+        . '<label class="form-check-label small" for="' . escapeHtml($id) . '">' . escapeHtml($text) . '</label></div>';
+}
+
+/**
+ * Pay what was past due with the card autopay was just turned on with - only
+ * while it is what the client saw and ticked ($split, from
+ * autopayPastDueCheckHtml()): one paid or changed meanwhile, and nothing is
+ * charged. $key keeps it to one charge; $by as billingStripeBook() takes it.
+ * ['ok' => true, 'text' => what was paid, 'payment_id'] or ['ok' => false,
+ * 'error' => for the client].
+ */
+function autopayPayPastDue(array $recurring, $saved_payment_id, $split, $key, array $by) {
+    $client_id = intval($recurring['recurring_invoice_client_id']);
+    $selection = autopayPastDue($recurring);
+    if (!$selection || billingPaySplit($selection) !== (string) $split) {
+        return ['ok' => false, 'error' => 'What was past due changed before it could be paid, so nothing was charged for it - pay it from the invoice'];
+    }
+    $charge = billingStripeChargeSaved($selection, $client_id, $saved_payment_id, $key, $by);
+    if (!$charge['ok']) {
+        return ['ok' => false, 'error' => $charge['error']];
+    }
+    $money = billingMoney($selection['charge'], $selection['currency']);
+    $booked = billingStripeBook($charge['pi'], $client_id, $by + ['how' => 'Saved card']);
+    if (!$booked['ok']) {
+        $pi_id = (string) $charge['pi']->id;
+        logApp("Stripe", "error", "Past-due payment $pi_id for client $client_id went through as autopay was turned on, but could not be booked: " . $booked['error']);
+        appNotify("Invoice Payment", escapeSql("A card payment of $money from {$recurring['client_name']} went through as autopay was turned on, but could not be recorded - $pi_id"),
+            "/agent/invoices.php?client_id=$client_id", $client_id);
+        return ['ok' => false, 'error' => 'Your card was charged for what was past due, but we could not record the payment here - we have been told and will put it right'];
+    }
+    return ['ok' => true, 'text' => "$money for " . implode(', ', $selection['numbers']), 'payment_id' => intval($booked['payment_id'])];
+}
+
 /**
  * Start setting autopay up from an invoice's link: the client's Stripe
  * customer, made now when they have none, and a Checkout Session that saves
  * a card to it - Stripe's own form, on the page. Who agreed and to what goes
- * in its metadata, for autopayCheckoutFinish() when Stripe sends them back.
- * Its client secret, or '' with $error for the client. $name and $email raw.
+ * in its metadata, for autopayCheckoutFinish() when Stripe sends them back -
+ * with what was past due when they ticked to pay it now too ($pay_split,
+ * from autopayPastDueCheckHtml(), or ''). Its client secret, or '' with
+ * $error for the client. $name and $email raw.
  */
-function autopayCheckoutStart(array $invoice, $name, $email, &$error = '') {
+function autopayCheckoutStart(array $invoice, $name, $email, $pay_split, &$error = '') {
     global $mysqli, $config_base_url;
     $offer = autopayOffer($invoice);
     $name = trim(mb_substr(preg_replace('/\s+/u', ' ', (string) $name) ?? '', 0, 80));
@@ -803,6 +882,14 @@ function autopayCheckoutStart(array $invoice, $name, $email, &$error = '') {
     if (!$offer) {
         $error = "Autopay can't be set up from this invoice just now - get in touch and we'll help.";
         return '';
+    }
+    $pay_split = (string) $pay_split;
+    if ($pay_split !== '') {
+        $past_due = autopayPastDue($offer['recurring']);
+        if (!$past_due || billingPaySplit($past_due) !== $pay_split) {
+            $error = 'What is past due has changed - reload this page to see it.';
+            return '';
+        }
     }
     if ($name === '') {
         $error = 'Enter your name.';
@@ -856,7 +943,7 @@ function autopayCheckoutStart(array $invoice, $name, $email, &$error = '') {
                     'itflow_consent_name' => $name,
                     'itflow_consent_email' => $email,
                     'itflow_consent' => mb_substr(autopayConsentText($offer), 0, 500),
-                ],
+                ] + ($pay_split !== '' ? ['itflow_pay_past_due' => mb_substr($pay_split, 0, 500)] : []),
                 'setup_intent_data' => ['description' => "Autopay for recurring invoice {$offer['number']}", 'metadata' => $ids],
             ]);
             return (string) $session->client_secret;
@@ -880,15 +967,18 @@ function autopayCheckoutStart(array $invoice, $name, $email, &$error = '') {
  * and for this invoice, its recurring invoice and the client's customer -
  * the card saved, and autopay on for the recurring invoice with it, in place
  * of any it had. Kept in its history with what they agreed to, logged, the
- * agents told and the client sent a confirmation. Coming back to the same
- * address again changes nothing. ['ok' => bool, 'again' => true when it was
- * done already, 'card' => "Visa •••• 4242", 'emailed' => whether the
- * confirmation went, 'error' => for the client].
+ * agents told and the client sent a confirmation. When they ticked to pay
+ * what was past due now too, the card is charged for it (autopayPayPastDue()).
+ * Coming back to the same address again changes nothing. ['ok' => bool,
+ * 'again' => true when it was done already, 'card' => "Visa •••• 4242",
+ * 'emailed' => whether the confirmation went, 'error' => for the client,
+ * 'paid' => what was paid that was past due, or '', 'pay_error' => why it
+ * wasn't, or ''].
  */
 function autopayCheckoutFinish(array $invoice, $session_id) {
     global $mysqli;
     $fail = function ($error) {
-        return ['ok' => false, 'again' => false, 'emailed' => false, 'card' => '', 'error' => $error];
+        return ['ok' => false, 'again' => false, 'emailed' => false, 'card' => '', 'error' => $error, 'paid' => '', 'pay_error' => ''];
     };
     $session_id = (string) $session_id;
     $provider = billingStripeProvider();
@@ -909,7 +999,7 @@ function autopayCheckoutFinish(array $invoice, $session_id) {
         $done = mysqli_fetch_row(mysqli_query($mysqli, "SELECT history_description FROM history WHERE history_recurring_invoice_id = $recurring_id
             AND history_status = 'Autopay' AND history_description LIKE '%" . escapeSql(addcslashes($session_id, '%_\\')) . "%' LIMIT 1"));
         if ($done) {
-            return ['ok' => true, 'again' => true, 'emailed' => false, 'card' => preg_match('/ with (.+?) by /u', (string) $done[0], $m) ? $m[1] : '', 'error' => ''];
+            return ['ok' => true, 'again' => true, 'emailed' => false, 'card' => preg_match('/ with (.+?) by /u', (string) $done[0], $m) ? $m[1] : '', 'error' => '', 'paid' => '', 'pay_error' => ''];
         }
         if (intval($recurring['recurring_invoice_status']) !== 1 || !empty($recurring['recurring_invoice_archived_at'])) {
             return $fail("This recurring invoice has ended, so autopay wasn't set up. Nothing will be charged.");
@@ -950,12 +1040,15 @@ function autopayCheckoutFinish(array $invoice, $session_id) {
         $email = trim((string) ($meta['itflow_consent_email'] ?? ''));
         $who = $email !== '' ? "$name ($email)" : $name;
         $consent = trim((string) ($meta['itflow_consent'] ?? ''));
-        billingLog('recurring', $recurring_id, 'Autopay', "Autopay turned on with $card by $who from invoice $invoice_number's link" . ($consent !== '' ? ", agreeing: \"$consent\"" : '') . " - Stripe $session_id");
+        $pay_split = trim((string) ($meta['itflow_pay_past_due'] ?? ''));
+        billingLog('recurring', $recurring_id, 'Autopay', "Autopay turned on with $card by $who from invoice $invoice_number's link" . ($consent !== '' ? ", agreeing: \"$consent\"" : '')
+            . ($pay_split !== '' ? ', and ticked to pay what was past due now' : '') . " - Stripe $session_id");
         logAudit("Recurring Invoice", "Auto Payment", "Guest $who turned on Auto Pay with $card for Recurring Invoice {$offer['number']} from invoice $invoice_number's link", $client_id, $recurring_id);
         appNotify("Autopay", "$name set up autopay for {$recurring['client_name']}'s recurring invoice {$offer['number']} with $card, from invoice $invoice_number's link",
             "/agent/recurring_invoice.php?recurring_invoice_id=$recurring_id", $client_id, $recurring_id);
         $emailed = $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) && billingEmailReady() && billingMailAutopayOn($email, $name, $offer, $card, $invoice);
-        return ['ok' => true, 'again' => false, 'card' => $card, 'emailed' => $emailed, 'error' => ''];
+        $paid = $pay_split !== '' ? autopayPayPastDue($recurring, $saved_id, $pay_split, "autopay-$session_id", ['name' => $name, 'via' => "setting up autopay from invoice $invoice_number's link"]) : null;
+        return ['ok' => true, 'again' => false, 'card' => $card, 'emailed' => $emailed, 'error' => '', 'paid' => $paid && $paid['ok'] ? $paid['text'] : '', 'pay_error' => $paid && !$paid['ok'] ? $paid['error'] : ''];
     } finally {
         mysqli_query($mysqli, "SELECT RELEASE_LOCK('$lock')");
     }

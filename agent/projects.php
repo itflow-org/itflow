@@ -185,7 +185,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
             <?php if ($archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
-                <div class="<?= $client_url ? 'col-lg-5' : 'col-lg-4' ?> col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search projects..." title="Number, name, description, client, contact, manager">
                         <button class="btn btn-outline-secondary<?= $hidden_filter_count ? ' itflow-filter-on' : '' ?>" type="button" data-bs-toggle="collapse" data-bs-target="#advancedFilter" title="More filters" aria-expanded="<?= $hidden_filter_count ? 'true' : 'false' ?>">
@@ -226,7 +226,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                         </select>
                     </div>
                 <?php } ?>
-                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-3' ?> col-md-6">
+                <div class="<?= $client_url ? 'col-lg-5' : 'col-lg-3' ?> col-md-6 ms-auto">
                     <div class="d-flex justify-content-end gap-2">
                         <a href="<?= escapeHtml($filter_url(['archived' => $archived ? null : 1, 'show' => null, 'sort' => null, 'order' => null])) ?>"
                             class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active projects' : 'Show archived projects' ?>">

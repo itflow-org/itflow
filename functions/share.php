@@ -442,10 +442,14 @@ function shareCreate(array $in, &$error = '') {
     $name = '';
 
     if ($type === 'Credential') {
-        $credential = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT credential_name, credential_uri, credential_username, credential_password, credential_otp_secret
+        $credential = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT credential_name, credential_uri, credential_username, credential_password, credential_otp_secret, " . credentialExternalColumn() . "
             FROM credentials WHERE credential_id = $related_id AND credential_client_id = $client_id LIMIT 1"));
         if (!$credential) {
             $error = 'That credential no longer exists.';
+            return null;
+        }
+        if (credentialExternal($credential) !== '') {
+            $error = "Its password is kept in the client's own vault - share it from there.";
             return null;
         }
         $username = decryptCredentialEntry($credential['credential_username']);

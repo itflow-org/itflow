@@ -3,8 +3,8 @@
 /*
  * ITFlow - Managed mode: one ITFlow managing others
  *
- * Any ITFlow can be a MANAGER (Admin > Managed Instances) and any can be MANAGED (Admin >
- * Managed By) - or both, for a reseller managed by its provider.
+ * Any ITFlow can be a MANAGER (Managed Instances, under Support) and any can be MANAGED
+ * (Admin > Managed By) - or both, for a reseller managed by its provider.
  *
  * The instance does all the talking. Connecting it uses a one-time code from the manager;
  * from then on its Manager Check-in cron job calls the manager every minute with a health
@@ -55,6 +55,27 @@ const MANAGED_SUPPORT_SESSION_HOURS = 2;
  */
 const MANAGED_REPORT_ENCODING = 'base64url';
 
+/*
+ * An instance's errors go to a manager that asks for them (send_errors in its answers) in full,
+ * at most this many at each check-in - a backlog bigger than MANAGED_ERRORS_BACKLOG is cut to
+ * its newest. The manager keeps them MANAGED_ERRORS_KEEP_DAYS, and no more than
+ * MANAGED_ERRORS_KEEP of an instance's (cron/managed_instances.php).
+ */
+const MANAGED_ERRORS_PER_CHECKIN = 50;
+const MANAGED_ERRORS_BACKLOG = 1000;
+const MANAGED_ERRORS_KEEP_DAYS = 90;
+const MANAGED_ERRORS_KEEP = 10000;
+
+/* What a manager can ask of an instance - each one managedRunCommand() knows */
+const MANAGED_COMMANDS = ['update_now', 'check_updates', 'clear_logs', 'delete_backups'];
+
+/* An instance's backups, set from its manager (managedBackupPolicy()) - '' leaves them to its own admins */
+const MANAGED_BACKUP_SCHEDULES = ['' => 'Its admins decide', 'nightly' => 'Every night', 'off' => 'Off - none on a schedule'];
+
+/* Clear Errors - what it clears (managedClearLogsOptions()) */
+const MANAGED_CLEAR_WHAT = ['errors' => 'Errors', 'problems' => 'Errors and warnings', 'all' => 'Every entry'];
+const MANAGED_CLEAR_DAYS = [0 => 'Any age', 1 => 'Older than a day', 7 => 'Older than a week', 30 => 'Older than 30 days', 90 => 'Older than 90 days'];
+
 /* The cron jobs that keep running while an instance is read-only or suspended */
 const MANAGED_KEEP_JOBS = [
     'read_only' => ['manager_checkin', 'update_check', 'app_update', 'backup', 'mail_queue'],
@@ -66,7 +87,7 @@ const MANAGED_KEEP_JOBS = [
 /*
  * Whether config.php turns each side on - both are off unless it does:
  *
- *   $config_enable_managed_instances = true;   this ITFlow manages others (Admin > Managed Instances,
+ *   $config_enable_managed_instances = true;   this ITFlow manages others (Managed Instances, under Support,
  *                                              api/managed/, the Managed Instances cron job)
  *   $config_enable_managed_by = true;          another ITFlow can manage this one (Admin > Managed By,
  *                                              the Manager Check-in cron job, support sign-in, locks)
@@ -229,8 +250,12 @@ function managedState(): array
         'message' => (string) ($state['message'] ?? ''),
         'seat_limit' => max(0, intval($state['seat_limit'] ?? 0)),
         'white_label_key' => isset($state['white_label_key']) && is_string($state['white_label_key']) ? $state['white_label_key'] : null,
+        // White-labelled because the manager is - its own key, checked at each check-in and never kept here (managedCheckin())
+        'white_label_passed' => !isset($state['white_label_key']) && managedIsManaged() && !empty(managedConfig()['white_label_until'])
+            && strtotime((string) managedConfig()['white_label_until']) > strtotime('-7 days'),
         'update_policy' => ($state['update_policy'] ?? '') === 'auto' ? 'auto' : 'manual',
         'update_delay_days' => max(0, intval($state['update_delay_days'] ?? 7)),
+        'backup' => managedBackupPolicy($state['backup'] ?? null),
         'manager_name' => (string) ($state['manager_name'] ?? (managedConfig()['manager_name'] ?? '')),
         'contact' => (string) ($state['contact'] ?? ''),
     ];
@@ -269,9 +294,39 @@ function managedLocks(): array
 
     return [
         'seat_limit' => $managed && $state['seat_limit'] > 0,
-        'white_label' => $managed && $state['white_label_key'] !== null,
+        'white_label' => $managed && ($state['white_label_key'] !== null || $state['white_label_passed']),
         'updates' => $managed,
+        'backups' => $managed && $state['backup'] !== null,
     ];
+}
+
+/*
+ * Backups as a manager sets them, made safe - nightly or off, the time of the nightly one (HH:MM,
+ * the instance's own), whether it is full or the database only, and how many of each type are
+ * kept - or null, when they're left to the instance's own admins
+ */
+function managedBackupPolicy($backup): ?array
+{
+    if (!is_array($backup) || !in_array($backup['schedule'] ?? '', ['nightly', 'off'], true)) {
+        return null;
+    }
+    $time = (string) ($backup['time'] ?? '');
+    return [
+        'schedule' => $backup['schedule'],
+        'time' => preg_match('/^([01][0-9]|2[0-3]):[0-5][0-9]$/', $time) ? $time : '02:00',
+        'type' => ($backup['type'] ?? '') === 'database' ? 'database' : 'full',
+        'keep' => min(100000, max(1, intval($backup['keep'] ?? 5))),
+    ];
+}
+
+/* Backups as set, in words - "a full backup every night at 02:00, keeping the last 5 of each type" */
+function managedBackupPolicyText(array $policy): string
+{
+    $keep = 'keeping the last ' . intval($policy['keep']) . ' of each type';
+    if ($policy['schedule'] !== 'nightly') {
+        return "none on a schedule, $keep";
+    }
+    return ($policy['type'] === 'database' ? 'a database-only backup' : 'a full backup') . ' every night at ' . $policy['time'] . ", $keep";
 }
 
 /* The support user - while connected, even with Managed By off, so it never takes a seat */
@@ -379,7 +434,9 @@ function managedDisconnect(string $why = 'disconnected'): void
         mysqli_query($mysqli, "UPDATE users SET user_archived_at = NOW(), user_status = 0 WHERE user_id = $support_user_id AND user_archived_at IS NULL");
     }
 
-    if (!empty($config['white_label_applied'])) {
+    if (($config['white_label_applied'] ?? '') === 'manager') {
+        managedWhiteLabelOwn();
+    } elseif (!empty($config['white_label_applied'])) {
         $applied = mysqli_real_escape_string($mysqli, (string) $config['white_label_applied']);
         mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_key = '', config_whitelabel_enabled = 0 WHERE company_id = 1 AND config_whitelabel_key = '$applied'");
     }
@@ -387,30 +444,75 @@ function managedDisconnect(string $why = 'disconnected'): void
     managedConfigSave([]);
 }
 
+/* White label back to this ITFlow's own key, once its manager's isn't passed down - on while that key holds */
+function managedWhiteLabelOwn(): void
+{
+    global $mysqli;
+
+    $own = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_whitelabel_key FROM settings WHERE company_id = 1"))[0] ?? '');
+    mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_enabled = " . ($own !== '' && validateWhitelabelKey($own) ? 1 : 0) . " WHERE company_id = 1");
+}
+
 /*
  * Put what the manager set into effect where it lives elsewhere. The seat limit and mode are
- * read from managedState() where they're used; the white-label key goes where Admin >
- * Settings > Modules keeps it, as it is the manager's.
+ * read from managedState() where they're used; a white-label key set for this ITFlow goes where
+ * Admin > Settings > Company keeps it, as it is the manager's, and the manager's own white label,
+ * passed down, turns white label on without a key here.
  */
 function managedApplyState(): void
 {
     global $mysqli;
 
     $config = managedConfig();
-    $key = managedState()['white_label_key'];
+    $state = managedState();
+    $key = $state['white_label_key'];
+    // A key the manager set for this ITFlow, or 'manager' for its own white label passed down
+    $applied = $config['white_label_applied'] ?? null;
 
-    if ($key !== null && $key !== ($config['white_label_applied'] ?? null)) {
+    if ($key !== null && $key !== $applied) {
         $valid = $key !== '' && validateWhitelabelKey($key);
         $key_sql = mysqli_real_escape_string($mysqli, $key);
         mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_key = '$key_sql', config_whitelabel_enabled = " . ($valid ? 1 : 0) . " WHERE company_id = 1");
         $config['white_label_applied'] = $key;
         managedConfigSave($config);
-    } elseif ($key === null && !empty($config['white_label_applied'])) {
+    } elseif ($key === null) {
         // The manager stopped setting one - its key comes out, and the field is the instance's again
-        $applied = mysqli_real_escape_string($mysqli, (string) $config['white_label_applied']);
-        mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_key = '', config_whitelabel_enabled = 0 WHERE company_id = 1 AND config_whitelabel_key = '$applied'");
-        unset($config['white_label_applied']);
-        managedConfigSave($config);
+        if ($applied !== null && $applied !== 'manager') {
+            $applied_sql = mysqli_real_escape_string($mysqli, (string) $applied);
+            mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_key = '', config_whitelabel_enabled = 0 WHERE company_id = 1 AND config_whitelabel_key = '$applied_sql'");
+            unset($config['white_label_applied']);
+            $applied = null;
+            managedConfigSave($config);
+        }
+        if ($state['white_label_passed']) {
+            // White-labelled as its manager is - on, whatever key of its own it has, which stays as it is
+            mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_enabled = 1 WHERE company_id = 1 AND config_whitelabel_enabled <> 1");
+            if ($applied !== 'manager') {
+                $config['white_label_applied'] = 'manager';
+                managedConfigSave($config);
+            }
+        } elseif ($applied === 'manager') {
+            managedWhiteLabelOwn();
+            unset($config['white_label_applied']);
+            managedConfigSave($config);
+        }
+    }
+
+    // Backups, as the manager sets them - the Backup job's switch and time, what it makes and how
+    // many are kept. Put back whenever they differ, so a change made here some other way doesn't last
+    $backup = managedState()['backup'];
+    if ($backup !== null) {
+        $enabled = $backup['schedule'] === 'nightly' ? 1 : 0;
+        $time = $backup['time'] . ':00';
+        mysqli_query($mysqli, "UPDATE cron_jobs SET cron_job_enabled = $enabled, cron_job_schedule = 'Daily', cron_job_daily_at = '$time'
+            WHERE cron_job_name = 'backup' AND (cron_job_enabled <> $enabled OR cron_job_schedule <> 'Daily' OR cron_job_daily_at IS NULL OR cron_job_daily_at <> '$time')");
+        $changed = mysqli_affected_rows($mysqli) > 0;
+        mysqli_query($mysqli, "UPDATE settings SET config_backup_retention_count = " . $backup['keep'] . ", config_backup_cron_type = '" . $backup['type'] . "'
+            WHERE company_id = 1 AND (config_backup_retention_count <> " . $backup['keep'] . " OR config_backup_cron_type <> '" . $backup['type'] . "')");
+        $changed = mysqli_affected_rows($mysqli) > 0 || $changed;
+        if ($changed) {
+            logAudit("Backup", "Edit", escapeSql(managedManagerName() . " set the backups - " . managedBackupPolicyText($backup)));
+        }
     }
 }
 
@@ -558,9 +660,34 @@ function managedReport(): array
     $backup = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT backup_status, backup_created_at, backup_completed_at FROM backups
         WHERE backup_status IN ('Complete', 'Failed') ORDER BY backup_created_at DESC LIMIT 1")) ?: [];
     $backup_ok = mysqli_fetch_row(mysqli_query($mysqli, "SELECT MAX(backup_completed_at) FROM backups WHERE backup_status = 'Complete'"))[0] ?? null;
+    $backup_job = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT cron_job_enabled, cron_job_daily_at FROM cron_jobs WHERE cron_job_name = 'backup' LIMIT 1")) ?: [];
+    $backup_settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_backup_retention_count, config_backup_cron_type, config_whitelabel_enabled FROM settings WHERE company_id = 1")) ?: [];
+    $white_label_on = intval($backup_settings['config_whitelabel_enabled'] ?? 0) === 1;
+    $backup_schedule = [
+        'on' => intval($backup_job['cron_job_enabled'] ?? 0) === 1,
+        'time' => substr((string) ($backup_job['cron_job_daily_at'] ?? ''), 0, 5),
+        'type' => (string) ($backup_settings['config_backup_cron_type'] ?? ''),
+        'keep' => intval($backup_settings['config_backup_retention_count'] ?? 0),
+    ];
+    $backup_list = [];
+    $result = mysqli_query($mysqli, "SELECT backup_id, backup_type, backup_status, backup_size, backup_source, backup_created_by, backup_created_at, backup_completed_at, backup_error
+        FROM backups ORDER BY backup_created_at DESC, backup_id DESC LIMIT 100");
+    while ($result && ($made = mysqli_fetch_assoc($result))) {
+        $backup_list[] = [
+            'id' => intval($made['backup_id']),
+            'type' => (string) $made['backup_type'],
+            'status' => (string) $made['backup_status'],
+            'size' => intval($made['backup_size']),
+            'source' => (string) $made['backup_source'],
+            'by' => mb_substr((string) $made['backup_created_by'], 0, 100),
+            'created_at' => managedIsoTime($made['backup_created_at']),
+            'completed_at' => managedIsoTime($made['backup_completed_at']),
+            'error' => $made['backup_status'] === 'Failed' ? mb_substr((string) $made['backup_error'], 0, 300) : '',
+        ];
+    }
     $errors = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM app_logs WHERE app_log_type = 'error' AND app_log_created_at > NOW() - INTERVAL 1 DAY"))[0] ?? 0);
-    // The categories they were logged under, the most first - names only, never what they say,
-    // which can hold client details (a mail error has the address and subject)
+    // The categories they were logged under, the most first - the errors themselves go in full to
+    // a manager that asks for them (managedReportErrors())
     $error_categories = [];
     if ($errors) {
         $result = mysqli_query($mysqli, "SELECT COALESCE(app_log_category, '') AS category, COUNT(*) AS logged FROM app_logs
@@ -660,6 +787,9 @@ function managedReport(): array
             'last_status' => (string) ($backup['backup_status'] ?? ''),
             'last_at' => managedIsoTime($backup['backup_completed_at'] ?? ($backup['backup_created_at'] ?? null)),
             'last_ok_at' => managedIsoTime($backup_ok),
+            // How they're set here, and the backups there are - never where they are
+            'schedule' => $backup_schedule,
+            'list' => $backup_list,
         ],
         'errors_24h' => $errors,
         // An object even when empty - {} rather than []
@@ -675,7 +805,55 @@ function managedReport(): array
         // An object even when empty - {} rather than []
         'usage' => ['days' => (object) ($usage['days'] ?? []), 'agents_30d' => intval($usage['agents_30d'] ?? 0), 'measured_at' => managedIsoTime($usage['measured_at'] ?? null)],
         'mode' => managedMode(),
+        // What the manager can ask of it
+        'commands' => MANAGED_COMMANDS,
+        // Whether it's white-labelled, and whether that's its manager's - saying so tells the manager
+        // it can take the manager's own key without keeping it
+        'white_label' => ['on' => !empty($white_label_on), 'from_manager' => managedState()['white_label_passed']],
     ];
+}
+
+/*
+ * The errors logged since the last check-in that sent them, in full - for a manager that asks
+ * for them. Oldest first, MANAGED_ERRORS_PER_CHECKIN at a time; the first time, the last day's.
+ * A backlog bigger than MANAGED_ERRORS_BACKLOG is cut to its newest, and a log cleared or
+ * restored to before the last one sent starts again from the last day.
+ * [errors, the app log id to send after next time].
+ */
+function managedReportErrors(array $config): array
+{
+    global $mysqli;
+
+    $after = intval($config['errors_sent_id'] ?? 0);
+    $newest = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT MAX(app_log_id) FROM app_logs"))[0] ?? 0);
+    if ($after > $newest) {
+        $after = 0;
+    }
+    $where = "app_log_type = 'error' AND " . ($after ? "app_log_id > $after" : "app_log_created_at > NOW() - INTERVAL 1 DAY");
+
+    $waiting = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM app_logs WHERE $where"))[0] ?? 0);
+    if ($waiting > MANAGED_ERRORS_BACKLOG) {
+        $cut = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT app_log_id FROM app_logs WHERE $where ORDER BY app_log_id DESC LIMIT 1 OFFSET " . MANAGED_ERRORS_BACKLOG))[0] ?? 0);
+        $where = "app_log_type = 'error' AND app_log_id > $cut";
+    }
+
+    $errors = [];
+    $last = 0;
+    if ($waiting) {
+        $result = mysqli_query($mysqli, "SELECT app_log_id, app_log_category, app_log_details, app_log_created_at FROM app_logs
+            WHERE $where ORDER BY app_log_id ASC LIMIT " . MANAGED_ERRORS_PER_CHECKIN);
+        while ($error = mysqli_fetch_assoc($result)) {
+            $last = intval($error['app_log_id']);
+            $errors[] = [
+                'id' => $last,
+                'at' => managedIsoTime($error['app_log_created_at']),
+                'category' => mb_substr((string) $error['app_log_category'], 0, 200),
+                'details' => mb_substr((string) $error['app_log_details'], 0, 1000),
+            ];
+        }
+    }
+
+    return [$errors, $errors ? $last : max($after, $newest)];
 }
 
 /*
@@ -694,6 +872,11 @@ function managedCheckin(): array
     $report = managedReport();
     $config = managedConfig(true);
     $report['acks'] = array_values((array) ($config['acks'] ?? []));
+    // Its errors in full, to a manager that has asked for them
+    $errors_sent_id = null;
+    if (!empty($config['send_errors'])) {
+        [$report['errors'], $errors_sent_id] = managedReportErrors($config);
+    }
     // To a manager that reads it, the report goes as one base64url string, which a firewall in
     // front of the manager has nothing to read as an attack (MANAGED_REPORT_ENCODING)
     $body = ($config['report_encoding'] ?? '') === MANAGED_REPORT_ENCODING
@@ -721,6 +904,13 @@ function managedCheckin(): array
 
     $json = $response['json'];
     $was_mode = managedMode();
+    // The manager's own white-label key, when it passes it down - checked here, and only how long it
+    // lasts is kept, so the key itself is never stored on this ITFlow
+    if (is_array($json['state'] ?? null)) {
+        $passed = is_string($json['state']['manager_white_label'] ?? null) ? validateWhitelabelKey($json['state']['manager_white_label']) : false;
+        unset($json['state']['manager_white_label']);
+        $config['white_label_until'] = $passed ? (string) ($passed['expires'] ?? '') : '';
+    }
     $config['state'] = is_array($json['state'] ?? null) ? $json['state'] : ($config['state'] ?? []);
     if (!empty($config['state']['manager_name'])) {
         $config['manager_name'] = $config['state']['manager_name'];
@@ -728,6 +918,11 @@ function managedCheckin(): array
     $config['last_checkin_at'] = date('Y-m-d H:i:s');
     // How the manager reads the next report - a manager that stops saying gets plain JSON again
     $config['report_encoding'] = ($json['report_encoding'] ?? '') === MANAGED_REPORT_ENCODING ? MANAGED_REPORT_ENCODING : '';
+    // Whether it wants the errors in full - and, if it was sent them and kept them, how far they got
+    $config['send_errors'] = !empty($json['send_errors']);
+    if ($errors_sent_id !== null && $config['send_errors']) {
+        $config['errors_sent_id'] = $errors_sent_id;
+    }
     unset($config['last_error'], $config['last_error_at']);
     $config['acks'] = [];
     managedConfigSave($config);
@@ -745,7 +940,7 @@ function managedCheckin(): array
         if (!is_array($command) || !intval($command['id'] ?? 0)) {
             continue;
         }
-        $acks[] = ['id' => intval($command['id'])] + managedRunCommand((string) ($command['command'] ?? ''));
+        $acks[] = ['id' => intval($command['id'])] + managedRunCommand((string) ($command['command'] ?? ''), is_array($command['options'] ?? null) ? $command['options'] : []);
         $ran++;
     }
     if ($acks) {
@@ -766,9 +961,10 @@ function managedManagerNameFrom(array $config): string
 /*
  * Do what the manager asked - ['ok', 'message']. The update goes through the same queue as
  * Maintenance > Update's button, so cron/app_update.php runs it in its own process and the
- * outcome shows in the next report.
+ * outcome shows in the next report. Clear Errors clears the app log entries $options says
+ * (managedClearLogsOptions()), in the audit log.
  */
-function managedRunCommand(string $command): array
+function managedRunCommand(string $command, array $options = []): array
 {
     global $mysqli;
 
@@ -784,6 +980,66 @@ function managedRunCommand(string $command): array
         case 'check_updates':
             mysqli_query($mysqli, "UPDATE cron_jobs SET cron_job_run_now = 1 WHERE cron_job_name = 'update_check'");
             return ['ok' => true, 'message' => 'Checked for updates'];
+        case 'clear_logs':
+            $options = managedClearLogsOptions($options);
+            $sql = ['errors' => "app_log_type = 'error'", 'problems' => "app_log_type IN ('error', 'warning')", 'all' => '1 = 1'][$options['what']];
+            if ($options['days']) {
+                $sql .= " AND app_log_created_at < NOW() - INTERVAL " . $options['days'] . " DAY";
+            }
+            if ($options['category'] !== '') {
+                $sql .= " AND app_log_category = '" . mysqli_real_escape_string($mysqli, $options['category']) . "'";
+            }
+            mysqli_query($mysqli, "DELETE FROM app_logs WHERE $sql");
+            $cleared = mysqli_affected_rows($mysqli);
+            $what = managedClearLogsText($options);
+            if ($cleared > 0) {
+                logAudit("App Log", "Delete", escapeSql(managedManagerName() . " cleared $cleared app log " . ($cleared === 1 ? 'entry' : 'entries') . " - $what"));
+            }
+            return ['ok' => true, 'message' => $cleared > 0 ? "Cleared $cleared - $what" : "Nothing to clear - $what"];
+        case 'delete_backups':
+            // The ones picked - or those of a type and age, but never one being made, one waiting,
+            // or the newest finished one of each type
+            $options = managedDeleteBackupsOptions($options);
+            $where = "backup_status <> 'Running'";
+            if ($options['ids']) {
+                $where .= " AND backup_id IN (" . implode(', ', $options['ids']) . ")";
+            } else {
+                $where .= " AND backup_status <> 'Pending'";
+                if ($options['type'] !== '') {
+                    $where .= " AND backup_type = '" . $options['type'] . "'";
+                }
+                if ($options['days']) {
+                    $where .= " AND COALESCE(backup_completed_at, backup_created_at) < NOW() - INTERVAL " . $options['days'] . " DAY";
+                }
+                foreach (backupAllTypes() as $type) {
+                    $newest = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT backup_id FROM backups WHERE backup_status = 'Complete' AND backup_type = '$type'
+                        ORDER BY backup_created_at DESC, backup_id DESC LIMIT 1"))[0] ?? 0);
+                    if ($newest) {
+                        $where .= " AND backup_id <> $newest";
+                    }
+                }
+            }
+            $deleted = 0;
+            $bytes = 0;
+            $what = managedDeleteBackupsText($options);
+            $result = mysqli_query($mysqli, "SELECT backup_id, backup_type, backup_size, backup_created_at FROM backups WHERE $where");
+            while ($backup = mysqli_fetch_assoc($result)) {
+                if (backupDeleteById($mysqli, intval($backup['backup_id']))) {
+                    $deleted++;
+                    $bytes += intval($backup['backup_size']);
+                    // The one picked, by name
+                    if (count($options['ids']) === 1) {
+                        $what = 'the ' . backupTypeLabel($backup['backup_type']) . ' from ' . date('M j, Y g:i A', strtotime($backup['backup_created_at']));
+                    }
+                }
+            }
+            if (!$deleted) {
+                return ['ok' => true, 'message' => "Nothing to delete - $what"];
+            }
+            $text = "$deleted backup" . ($deleted === 1 ? '' : 's') . ($bytes > 0 ? ', ' . backupFormatBytes($bytes) : '');
+            logAudit("Backup", "Delete", escapeSql(managedManagerName() . " deleted $text - $what"));
+            appNotify("Backup", escapeSql(managedManagerName() . " deleted $text"), "/admin/backup.php");
+            return ['ok' => true, 'message' => "Deleted $text - $what"];
     }
 
     return ['ok' => false, 'message' => "Not something this version of ITFlow can do ($command)"];
@@ -1099,6 +1355,15 @@ function managerIdentity(): array
     return ['name' => (string) ($company['company_name'] ?? 'ITFlow'), 'contact' => implode(' · ', $contact)];
 }
 
+/*
+ * Whether the signed-in agent may - 1 see the instances, 2 change them, connect them, update
+ * them and sign in to them as support, 3 remove and delete them. Their Support access.
+ */
+function managedCan(int $level): bool
+{
+    return lookupUserPermission('module_support') >= $level;
+}
+
 /* One instance this ITFlow manages, with its client's name - null when there is none */
 function managedInstanceRow(int $instance_id): ?array
 {
@@ -1216,7 +1481,7 @@ function managedInstanceHealth(array $row): array
 
 /*
  * ---------- Problems that open tickets ----------
- * When Admin > Managed Instances says to (managerTicketSettings()), a problem an instance has -
+ * When Problem Tickets on Managed Instances says to (managerTicketSettings()), a problem an instance has -
  * one of managedInstanceHealth()'s issues - opens a ticket on its client, or on your own company
  * when it has none, once it has lasted MANAGED_ISSUE_GRACE_MINUTES. The same problem again goes
  * on that ticket while it isn't closed, reopened if it was resolved. When it clears, the ticket
@@ -1245,7 +1510,7 @@ function managerTicketsReady(): bool
     return $ready;
 }
 
-/** What Admin > Managed Instances sets for tickets - ['level', 'category_id', 'ticketing']. */
+/** What Problem Tickets on Managed Instances sets for tickets - ['level', 'category_id', 'ticketing']. */
 function managerTicketSettings(): array
 {
     global $mysqli;
@@ -1293,6 +1558,8 @@ function managedIssueTitle(string $key, string $text): string
 /** What a problem's ticket says - HTML. */
 function managedIssueDetailsHtml(array $row, string $key, string $text): string
 {
+    global $mysqli;
+
     $report = managedInstanceReport($row);
     $app = (array) ($report['app'] ?? []);
     $last = $row['managed_instance_last_checkin_at'] ?? null;
@@ -1303,7 +1570,7 @@ function managedIssueDetailsHtml(array $row, string $key, string $text): string
         'update_failed' => 'Its page in Managed Instances has what the update stopped with.',
         'security_update' => 'Update it from its page in Managed Instances.',
         'backup' => 'Sign in to it as support and look at Maintenance > Backup.',
-        'errors' => 'Its page in Managed Instances links each category to its error log.',
+        'errors' => managedErrorsReady() ? 'Its errors are in full on its page in Managed Instances - each can go on a ticket.' : 'Its page in Managed Instances links each category to its error log.',
     ];
     $facts = [
         'Instance' => (string) $row['managed_instance_name'],
@@ -1316,10 +1583,20 @@ function managedIssueDetailsHtml(array $row, string $key, string $text): string
         $html .= escapeHtml($label) . ': ' . escapeHtml($value) . '<br>';
     }
     $html .= '</p>';
+    // The errors themselves, the newest of the last day - when it sends them
+    if ($key === 'errors' && managedErrorsReady()) {
+        $result = mysqli_query($mysqli, "SELECT managed_error_category, managed_error_details, managed_error_logged_at FROM managed_instance_errors
+            WHERE managed_error_instance_id = " . intval($row['managed_instance_id']) . " AND managed_error_logged_at > NOW() - INTERVAL 1 DAY
+            ORDER BY managed_error_logged_at DESC, managed_error_remote_id DESC LIMIT 10");
+        while ($error = mysqli_fetch_assoc($result)) {
+            $html .= '<p><small>' . escapeHtml(date('M j, g:i A', strtotime($error['managed_error_logged_at'])) . ($error['managed_error_category'] !== '' ? ' - ' . $error['managed_error_category'] : '')) . '</small><br>'
+                . nl2br(escapeHtml($error['managed_error_details'])) . '</p>';
+        }
+    }
     if (isset($what_now[$key])) {
         $html .= '<p>' . escapeHtml($what_now[$key]) . '</p>';
     }
-    $html .= '<p><a href="' . escapeHtml(managedRequestBaseUrl() . '/admin/managed_instance.php?id=' . intval($row['managed_instance_id'])) . '">Open it in Managed Instances</a></p>';
+    $html .= '<p><a href="' . escapeHtml(managedRequestBaseUrl() . '/agent/managed_instance.php?id=' . intval($row['managed_instance_id'])) . '">Open it in Managed Instances</a></p>';
     return $html;
 }
 
@@ -1653,6 +1930,174 @@ function managedUsageReady(): bool
     return $ready;
 }
 
+/* Whether this ITFlow keeps its instances' errors in full - not before database 4.7.0 */
+function managedErrorsReady(): bool
+{
+    global $mysqli;
+    static $ready = null;
+    if ($ready === null) {
+        try {
+            $ready = (bool) mysqli_query($mysqli, "SELECT 1 FROM managed_instance_errors LIMIT 1");
+        } catch (Throwable $e) {
+            $ready = false;
+        }
+    }
+    return $ready;
+}
+
+/*
+ * The errors an instance sent with a check-in, kept - each once, at this ITFlow's time. How
+ * many were new.
+ */
+function managerErrorsStore(int $instance_id, array $errors): int
+{
+    global $mysqli;
+
+    if (!$errors || !managedErrorsReady()) {
+        return 0;
+    }
+    $values = [];
+    foreach (array_slice($errors, 0, MANAGED_ERRORS_PER_CHECKIN * 2) as $error) {
+        $remote_id = is_array($error) ? intval($error['id'] ?? 0) : 0;
+        if ($remote_id <= 0) {
+            continue;
+        }
+        $time = strtotime((string) ($error['at'] ?? '')) ?: time();
+        $values[] = "($instance_id, $remote_id, '" . mysqli_real_escape_string($mysqli, mb_substr((string) ($error['category'] ?? ''), 0, 200)) . "', '"
+            . mysqli_real_escape_string($mysqli, mb_substr((string) ($error['details'] ?? ''), 0, 1000)) . "', '" . date('Y-m-d H:i:s', $time) . "')";
+    }
+    if (!$values) {
+        return 0;
+    }
+    mysqli_query($mysqli, "INSERT IGNORE INTO managed_instance_errors (managed_error_instance_id, managed_error_remote_id, managed_error_category, managed_error_details, managed_error_logged_at)
+        VALUES " . implode(', ', $values));
+    return max(0, mysqli_affected_rows($mysqli));
+}
+
+/* An instance's errors kept here that Clear Errors cleared there - the same ones, by $options (managedClearLogsOptions()) */
+function managerErrorsClear(int $instance_id, array $options): int
+{
+    global $mysqli;
+
+    if (!managedErrorsReady()) {
+        return 0;
+    }
+    $options = managedClearLogsOptions($options);
+    $sql = "managed_error_instance_id = $instance_id";
+    if ($options['days']) {
+        $sql .= " AND managed_error_logged_at < NOW() - INTERVAL " . $options['days'] . " DAY";
+    }
+    if ($options['category'] !== '') {
+        $sql .= " AND managed_error_category = '" . mysqli_real_escape_string($mysqli, $options['category']) . "'";
+    }
+    mysqli_query($mysqli, "DELETE FROM managed_instance_errors WHERE $sql");
+    return max(0, mysqli_affected_rows($mysqli));
+}
+
+/*
+ * The errors kept past keeping - older than MANAGED_ERRORS_KEEP_DAYS, or beyond an instance's
+ * newest MANAGED_ERRORS_KEEP (cron/managed_instances.php). How many went.
+ */
+function managerErrorsTrim(): int
+{
+    global $mysqli;
+
+    if (!managedErrorsReady()) {
+        return 0;
+    }
+    $trimmed = 0;
+    $result = mysqli_query($mysqli, "SELECT managed_error_instance_id, COUNT(*) AS kept FROM managed_instance_errors GROUP BY managed_error_instance_id");
+    while ($instance = mysqli_fetch_assoc($result)) {
+        $instance_id = intval($instance['managed_error_instance_id']);
+        mysqli_query($mysqli, "DELETE FROM managed_instance_errors WHERE managed_error_instance_id = $instance_id AND managed_error_logged_at < NOW() - INTERVAL " . MANAGED_ERRORS_KEEP_DAYS . " DAY");
+        $old = max(0, mysqli_affected_rows($mysqli));
+        $trimmed += $old;
+        if (intval($instance['kept']) - $old > MANAGED_ERRORS_KEEP) {
+            $cut = mysqli_fetch_row(mysqli_query($mysqli, "SELECT managed_error_id FROM managed_instance_errors WHERE managed_error_instance_id = $instance_id
+                ORDER BY managed_error_logged_at DESC, managed_error_id DESC LIMIT 1 OFFSET " . (MANAGED_ERRORS_KEEP - 1)));
+            if ($cut) {
+                $cut_at = mysqli_fetch_row(mysqli_query($mysqli, "SELECT managed_error_logged_at FROM managed_instance_errors WHERE managed_error_id = " . intval($cut[0])))[0];
+                mysqli_query($mysqli, "DELETE FROM managed_instance_errors WHERE managed_error_instance_id = $instance_id
+                    AND (managed_error_logged_at < '$cut_at' OR (managed_error_logged_at = '$cut_at' AND managed_error_id < " . intval($cut[0]) . "))");
+                $trimmed += max(0, mysqli_affected_rows($mysqli));
+            }
+        }
+    }
+    return $trimmed;
+}
+
+/* An error kept from an instance, with its instance - or null */
+function managedErrorRow($error_id): ?array
+{
+    global $mysqli;
+
+    $error_id = intval($error_id);
+    if (!$error_id || !managedErrorsReady()) {
+        return null;
+    }
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT managed_instance_errors.*, managed_instance_id, managed_instance_name, managed_instance_client_id, managed_instance_archived_at,
+        ticket_id, ticket_prefix, ticket_number, ticket_client_id
+        FROM managed_instance_errors
+        JOIN managed_instances ON managed_instance_id = managed_error_instance_id
+        LEFT JOIN tickets ON ticket_id = managed_error_ticket_id
+        WHERE managed_error_id = $error_id LIMIT 1"));
+    return $row ?: null;
+}
+
+/*
+ * The client an instance's errors go on tickets of - its own, or your own company's when it has
+ * none (as its problem tickets do). 0 with neither.
+ */
+function managedInstanceTicketClient(array $row): int
+{
+    global $mysqli, $config_internal_client_id;
+
+    $client_id = intval($row['managed_instance_client_id']);
+    if (!$client_id || !mysqli_fetch_row(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id AND client_archived_at IS NULL"))) {
+        $client_id = intval($config_internal_client_id ?? 0);
+    }
+    return $client_id;
+}
+
+/* An error in words, for a ticket - the instance, when, its category and what it says */
+function managedErrorText(array $error): string
+{
+    return $error['managed_instance_name'] . ' logged an error ' . date('M j, Y g:i A', strtotime($error['managed_error_logged_at']))
+        . ($error['managed_error_category'] !== '' ? ' in ' . $error['managed_error_category'] : '') . ":\n" . $error['managed_error_details'];
+}
+
+/* New Ticket for an error - New Ticket filled in with it, on the instance's client, that puts the error on the ticket it makes */
+function managedErrorNewTicketUrl(array $error): string
+{
+    $first_line = trim(strtok(trim((string) $error['managed_error_details']), "\n") ?: '');
+    return 'modals/ticket/ticket_add.php?' . http_build_query(array_filter([
+        'client_id' => managedInstanceTicketClient($error) ?: null,
+        'subject' => mb_strimwidth($error['managed_instance_name'] . ': ' . ($first_line !== '' ? $first_line : 'an error' . ($error['managed_error_category'] !== '' ? ' in ' . $error['managed_error_category'] : '')), 0, 200, '...'),
+        'details' => managedErrorText($error),
+        'managed_error_id' => intval($error['managed_error_id']),
+    ]));
+}
+
+/*
+ * An error put on a ticket - an internal note saying what it was, with $note, and the error
+ * marked as on it
+ */
+function managedErrorToTicket(array $error, array $ticket, string $note = ''): void
+{
+    global $mysqli, $session_user_id, $session_name;
+
+    $ticket_id = intval($ticket['ticket_id']);
+    $html = '<p>' . nl2br(escapeHtml(managedErrorText($error))) . '</p>';
+    if (trim($note) !== '') {
+        $html .= '<p>' . nl2br(escapeHtml(trim($note))) . '</p>';
+    }
+    mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '" . mysqli_real_escape_string($mysqli, $html) . "', ticket_reply_type = 'Internal',
+        ticket_reply_time_worked = '00:00:00', ticket_reply_by = " . intval($session_user_id) . ", ticket_reply_ticket_id = $ticket_id");
+    mysqli_query($mysqli, "UPDATE tickets SET ticket_updated_at = NOW() WHERE ticket_id = $ticket_id");
+    mysqli_query($mysqli, "UPDATE managed_instance_errors SET managed_error_ticket_id = $ticket_id WHERE managed_error_id = " . intval($error['managed_error_id']));
+    logTicketHistory($ticket_id, escapeSql("$session_name added an error from " . $error['managed_instance_name']));
+}
+
 /**
  * An instance's history for its page - the last $days days, from the first it has. Each day
  * has its label and agents, invites, seat limit, clients, uploads and database size, errors,
@@ -1805,24 +2250,27 @@ function managedInstanceNewCode(int $instance_id): string
     return 'ITFLOW-MANAGE:' . managedBase64UrlEncode((string) json_encode(['u' => managedRequestBaseUrl(), 't' => $token]));
 }
 
-/* Ask an instance to do something, at its next check-in */
-function managedQueueCommand(int $instance_id, string $command, string $by, string $source = 'manual'): int
+/* Ask an instance to do something, at its next check-in - with $options, what it is asked with (Clear Errors') */
+function managedQueueCommand(int $instance_id, string $command, string $by, string $source = 'manual', array $options = []): int
 {
     global $mysqli;
 
     $command = mysqli_real_escape_string($mysqli, $command);
     $by = mysqli_real_escape_string($mysqli, mb_substr($by, 0, 200));
     $source = mysqli_real_escape_string($mysqli, $source);
+    // Options have a column once database 4.7.0 is in, with the errors' table
+    $options_sql = $options ? "'" . mysqli_real_escape_string($mysqli, (string) json_encode($options, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . "'" : 'NULL';
+    $options_ready = managedErrorsReady();
 
-    // The same thing asked twice before the first was picked up is one request
+    // The same thing asked twice, the same way, before the first was picked up is one request
     $queued = mysqli_fetch_row(mysqli_query($mysqli, "SELECT managed_command_id FROM managed_instance_commands
-        WHERE managed_command_instance_id = $instance_id AND managed_command = '$command' AND managed_command_status = 'queued' LIMIT 1"));
+        WHERE managed_command_instance_id = $instance_id AND managed_command = '$command'" . ($options_ready ? " AND managed_command_options <=> $options_sql" : '') . " AND managed_command_status = 'queued' LIMIT 1"));
     if ($queued) {
         return intval($queued[0]);
     }
 
     mysqli_query($mysqli, "INSERT INTO managed_instance_commands SET managed_command_instance_id = $instance_id, managed_command = '$command',
-        managed_command_source = '$source', managed_command_requested_by = '$by'");
+        " . ($options_ready ? "managed_command_options = $options_sql, " : '') . "managed_command_source = '$source', managed_command_requested_by = '$by'");
 
     return intval(mysqli_insert_id($mysqli));
 }
@@ -1845,6 +2293,11 @@ function managedInstanceFromInput(array $input): array
         'white_label_key' => preg_replace('/\s+/', '', (string) ($input['white_label_key'] ?? '')),
         'mode' => isset(MANAGED_MODES[$input['mode'] ?? '']) ? $input['mode'] : 'active',
         'mode_message' => mb_substr(trim((string) ($input['mode_message'] ?? '')), 0, 500),
+        // Its backups, set from here - or left to its admins ('')
+        'backup_schedule' => in_array($input['backup_schedule'] ?? '', ['nightly', 'off'], true) ? (string) $input['backup_schedule'] : '',
+        'backup_time' => preg_match('/^([01][0-9]|2[0-3]):[0-5][0-9]$/', (string) ($input['backup_time'] ?? '')) ? (string) $input['backup_time'] : '02:00',
+        'backup_type' => ($input['backup_type'] ?? '') === 'database' ? 'database' : 'full',
+        'backup_keep' => min(100000, max(1, intval($input['backup_keep'] ?? 5))),
         // Its address, before it connects - its setup command uses it; once connected, it says its own
         'url' => array_key_exists('url', $input) ? rtrim(preg_replace('#^[a-z][a-z0-9+.-]*://#i', '', trim((string) $input['url'])), '/') : null,
     ];
@@ -1886,27 +2339,48 @@ function managedInstanceSetSql(array $fields): string
         managed_instance_white_label_key = " . $text($fields['white_label_key']) . ",
         managed_instance_mode = '" . $fields['mode'] . "',
         managed_instance_mode_message = " . $text($fields['mode_message'])
+        . (managerBackupsReady() ? ", managed_instance_backup_schedule = '" . $fields['backup_schedule'] . "', managed_instance_backup_time = '" . $fields['backup_time'] . "',
+        managed_instance_backup_type = '" . $fields['backup_type'] . "', managed_instance_backup_keep = " . intval($fields['backup_keep']) : '')
         . (($fields['url'] ?? null) !== null ? ", managed_instance_url = " . $text($fields['url']) : '');
 }
 
 /*
  * The command that sets up a new install for an instance and connects it, in one go
  * (scripts/setup_cli.php) - with its connection code and what this ITFlow knows: its address,
- * and its client's name, primary location, phone, website, tax id and currency, with its primary
- * contact as the first admin and a password made for them. Kept connected (--manager-required),
- * for an install you host. Run in the new install's folder, as the user that owns its files; it
- * asks for the database and anything else it has to (--ask-missing).
+ * and its client's name, primary location, phone, website and tax id, with its primary contact
+ * as the first admin and a password made for them - and their phone, when no location has one.
+ * The language, currency and timezone are guessed from where the client is - its country, and its
+ * state for the timezone - not taken from the currency the client is billed in here. Kept
+ * connected (--manager-required), for an install you host. Run in the new install's folder, as
+ * the user that owns its files; it asks for the database and anything else it has to (--ask-missing).
  */
 function managedSetupCommand(array $row, string $code): string
 {
     global $mysqli;
 
     $client_id = intval($row['managed_instance_client_id']);
-    $client = $client_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name, client_website, client_currency_code, client_tax_id_number FROM clients WHERE client_id = $client_id")) : null;
+    $client = $client_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name, client_website, client_tax_id_number FROM clients WHERE client_id = $client_id")) : null;
     $location = $client_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT location_country, location_address, location_city, location_state, location_zip, location_phone_country_code, location_phone
         FROM locations WHERE location_client_id = $client_id AND location_archived_at IS NULL ORDER BY location_primary DESC, location_id ASC LIMIT 1")) : null;
-    $contact = $client_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_name, contact_email FROM contacts
+    $contact = $client_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_name, contact_email, contact_phone, contact_phone_country_code, contact_mobile, contact_mobile_country_code FROM contacts
         WHERE contact_client_id = $client_id AND contact_archived_at IS NULL AND contact_email <> '' ORDER BY contact_primary DESC, contact_id ASC LIMIT 1")) : null;
+
+    // The company's phone - the primary location's, else another location's, else the primary contact's
+    $phone = ['', ''];
+    if (trim((string) ($location['location_phone'] ?? '')) !== '') {
+        $phone = [$location['location_phone'], $location['location_phone_country_code']];
+    } elseif ($client_id && ($other = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT location_phone, location_phone_country_code FROM locations
+        WHERE location_client_id = $client_id AND location_archived_at IS NULL AND location_phone <> '' ORDER BY location_primary DESC, location_id ASC LIMIT 1")))) {
+        $phone = [$other['location_phone'], $other['location_phone_country_code']];
+    } elseif (trim((string) ($contact['contact_phone'] ?? '')) !== '') {
+        $phone = [$contact['contact_phone'], $contact['contact_phone_country_code']];
+    } elseif (trim((string) ($contact['contact_mobile'] ?? '')) !== '') {
+        $phone = [$contact['contact_mobile'], $contact['contact_mobile_country_code']];
+    }
+
+    // Its language, currency and timezone - where it is says them better than what it's billed in here
+    $localization = settingsLocalizationArrays();
+    $iso2 = $localization['country_iso2'][$location['location_country'] ?? ''] ?? '';
 
     $options = [
         'base-url' => preg_replace('#^https?://#', '', (string) ($row['managed_instance_url'] ?? '')),
@@ -1916,11 +2390,13 @@ function managedSetupCommand(array $row, string $code): string
         'city' => $location['location_city'] ?? '',
         'state' => $location['location_state'] ?? '',
         'zip' => $location['location_zip'] ?? '',
-        'phone-country-code' => !empty($location['location_phone']) ? ($location['location_phone_country_code'] ?? '') : '',
-        'phone' => $location['location_phone'] ?? '',
+        'phone-country-code' => $phone[0] !== '' ? $phone[1] : '',
+        'phone' => $phone[0],
         'website' => $client['client_website'] ?? '',
         'tax-id' => $client['client_tax_id_number'] ?? '',
-        'currency' => $client['client_currency_code'] ?? '',
+        'locale' => $iso2 !== '' ? settingsSuggestLocale($iso2, '', $localization['locales']) : '',
+        'currency' => settingsSuggestCurrency($iso2, $localization['currencies']),
+        'timezone' => settingsSuggestTimezone($iso2, $location['location_state'] ?? '', true),
         'user-name' => $contact['contact_name'] ?? '',
         'user-email' => $contact['contact_email'] ?? '',
     ];
@@ -1944,10 +2420,124 @@ function managedSetupCommand(array $row, string $code): string
     return implode(" \\\n  ", $lines);
 }
 
+/*
+ * Whether an instance can be asked $command - as its last report says. One too old to say can
+ * be asked what every version could.
+ */
+function managedInstanceCan(array $row, string $command): bool
+{
+    $report = json_decode((string) ($row['managed_instance_report'] ?? ''), true);
+    $commands = is_array($report['commands'] ?? null) ? $report['commands'] : ['update_now', 'check_updates'];
+    return in_array($command, $commands, true);
+}
+
 /* Words for a command */
 function managedCommandLabel(string $command): string
 {
-    return ['update_now' => 'Update ITFlow', 'check_updates' => 'Check for updates'][$command] ?? $command;
+    return ['update_now' => 'Update ITFlow', 'check_updates' => 'Check for updates', 'clear_logs' => 'Clear errors', 'delete_backups' => 'Delete backups'][$command] ?? $command;
+}
+
+/*
+ * Delete Backups' options, made safe - the ids of the ones picked (at most 100), or a type ('' any)
+ * and how old (MANAGED_CLEAR_DAYS, 0 any age)
+ */
+function managedDeleteBackupsOptions(array $options): array
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($options['ids'] ?? [])), function ($id) {
+        return $id > 0;
+    })));
+    $type = (string) ($options['type'] ?? '');
+    $days = intval($options['days'] ?? 0);
+    return [
+        'ids' => array_slice($ids, 0, 100),
+        'type' => in_array($type, ['full', 'database', 'master_key'], true) ? $type : '',
+        'days' => isset(MANAGED_CLEAR_DAYS[$days]) ? $days : 0,
+    ];
+}
+
+/* Delete Backups' options in words - "database-only backups older than a week, but the newest" */
+function managedDeleteBackupsText(array $options): string
+{
+    $options = managedDeleteBackupsOptions($options);
+    if ($options['ids']) {
+        return count($options['ids']) === 1 ? 'the one picked' : count($options['ids']) . ' picked';
+    }
+    $text = ['' => 'every backup', 'full' => 'full backups', 'database' => 'database-only backups', 'master_key' => 'master key backups'][$options['type']];
+    if ($options['days']) {
+        $text .= ' ' . lcfirst(MANAGED_CLEAR_DAYS[$options['days']]);
+    }
+    return $text . ($options['type'] === '' ? ', but the newest of each type' : ', but the newest');
+}
+
+/*
+ * Clear Errors' options, made safe - what (MANAGED_CLEAR_WHAT), older than how many days
+ * (MANAGED_CLEAR_DAYS, 0 any age) and one category or any ('')
+ */
+function managedClearLogsOptions(array $options): array
+{
+    $what = (string) ($options['what'] ?? '');
+    $days = intval($options['days'] ?? 0);
+    return [
+        'what' => isset(MANAGED_CLEAR_WHAT[$what]) ? $what : 'errors',
+        'days' => isset(MANAGED_CLEAR_DAYS[$days]) ? $days : 0,
+        'category' => mb_substr(trim((string) ($options['category'] ?? '')), 0, 200),
+    ];
+}
+
+/* Clear Errors' options in words - "errors older than a week in Mail" */
+function managedClearLogsText(array $options): string
+{
+    $options = managedClearLogsOptions($options);
+    $text = ['errors' => 'errors', 'problems' => 'errors and warnings', 'all' => 'every entry'][$options['what']];
+    if ($options['days']) {
+        $text .= ' ' . lcfirst(MANAGED_CLEAR_DAYS[$options['days']]);
+    }
+    if ($options['category'] !== '') {
+        $text .= ' in ' . $options['category'];
+    }
+    return $text;
+}
+
+/*
+ * This ITFlow's own white-label key, while it's white-labelled - passed down to every instance it
+ * manages that has no key set from here, so they're white-labelled too. null when it isn't.
+ */
+function managerOwnWhiteLabelKey(): ?string
+{
+    global $mysqli;
+    static $key = false;
+    if ($key === false) {
+        $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_whitelabel_enabled, config_whitelabel_key FROM settings WHERE company_id = 1"));
+        $own = trim((string) ($row[1] ?? ''));
+        $key = intval($row[0] ?? 0) === 1 && $own !== '' && validateWhitelabelKey($own) ? $own : null;
+    }
+    return $key;
+}
+
+/* An instance's backups as set here (managedBackupPolicy()) - null when they're its own admins' */
+function managerBackupPolicyFor(array $row): ?array
+{
+    return managedBackupPolicy([
+        'schedule' => $row['managed_instance_backup_schedule'] ?? '',
+        'time' => $row['managed_instance_backup_time'] ?? '',
+        'type' => $row['managed_instance_backup_type'] ?? '',
+        'keep' => $row['managed_instance_backup_keep'] ?? 5,
+    ]);
+}
+
+/* Whether instances' backups can be set here - not before database 4.7.1 */
+function managerBackupsReady(): bool
+{
+    global $mysqli;
+    static $ready = null;
+    if ($ready === null) {
+        try {
+            $ready = (bool) mysqli_query($mysqli, "SELECT managed_instance_backup_schedule FROM managed_instances LIMIT 1");
+        } catch (Throwable $e) {
+            $ready = false;
+        }
+    }
+    return $ready;
 }
 
 /* What an instance is told at each check-in - all it needs to set itself */
@@ -1960,8 +2550,11 @@ function managerStateFor(array $row): array
         'message' => (string) ($row['managed_instance_mode_message'] ?? ''),
         'seat_limit' => intval($row['managed_instance_seat_limit']),
         'white_label_key' => trim((string) ($row['managed_instance_white_label_key'] ?? '')) !== '' ? trim((string) $row['managed_instance_white_label_key']) : null,
+        // With none set for it, this ITFlow's own - to one that says it doesn't keep it (its report's white_label)
+        'manager_white_label' => trim((string) ($row['managed_instance_white_label_key'] ?? '')) === '' && is_array(managedInstanceReport($row)['white_label'] ?? null) ? managerOwnWhiteLabelKey() : null,
         'update_policy' => $row['managed_instance_update_policy'] === 'auto' ? 'auto' : 'manual',
         'update_delay_days' => intval($row['managed_instance_update_delay_days']),
+        'backup' => managerBackupPolicyFor($row),
         'manager_name' => $identity['name'],
         'contact' => $identity['contact'],
     ];
@@ -2000,7 +2593,7 @@ function managerEnroll(array $body, string $ip): array
 
     $name = (string) $row['managed_instance_name'];
     logAudit("Managed Instance", "Connect", escapeSql("$name connected from " . ($url !== '' ? $url : $ip)), intval($row['managed_instance_client_id']), $instance_id);
-    appNotify("Managed Instance", escapeSql("$name connected" . ($url !== '' ? " - $url" : '')), "/admin/managed_instance.php?id=$instance_id", intval($row['managed_instance_client_id']), $instance_id);
+    appNotify("Managed Instance", escapeSql("$name connected" . ($url !== '' ? " - $url" : '')), "/agent/managed_instance.php?id=$instance_id", intval($row['managed_instance_client_id']), $instance_id);
 
     $identity = managerIdentity();
 
@@ -2048,7 +2641,7 @@ function managerCheckin(string $authorization, array $body, string $ip): array
     if (!empty($body['disconnect'])) {
         mysqli_query($mysqli, "UPDATE managed_instances SET managed_instance_secret_hash = NULL WHERE managed_instance_id = $instance_id");
         logAudit("Managed Instance", "Disconnect", escapeSql("$name disconnected itself from management"), $client_id, $instance_id);
-        appNotify("Managed Instance", escapeSql("$name disconnected itself from management"), "/admin/managed_instance.php?id=$instance_id", $client_id, $instance_id);
+        appNotify("Managed Instance", escapeSql("$name disconnected itself from management"), "/agent/managed_instance.php?id=$instance_id", $client_id, $instance_id);
         return [200, ['disconnected' => true]];
     }
 
@@ -2065,9 +2658,11 @@ function managerCheckin(string $authorization, array $body, string $ip): array
         $body = $decoded;
     }
 
-    // The report, kept as sent - checked for shape where it's read
+    // The report, kept as sent - checked for shape where it's read. The answers to commands and
+    // the errors in full are kept apart
     $acks = (array) ($body['acks'] ?? []);
-    unset($body['acks']);
+    $errors = is_array($body['errors'] ?? null) ? $body['errors'] : [];
+    unset($body['acks'], $body['errors']);
     $report_json = (string) json_encode($body);
     if (strlen($report_json) > 262144) {
         return [413, ['error' => 'Report too large']];
@@ -2088,7 +2683,7 @@ function managerCheckin(string $authorization, array $body, string $ip): array
 
     // Back from being offline
     if (!empty($row['managed_instance_offline_notified_at'])) {
-        appNotify("Managed Instance", escapeSql("$name is checking in again"), "/admin/managed_instance.php?id=$instance_id", $client_id, $instance_id);
+        appNotify("Managed Instance", escapeSql("$name is checking in again"), "/agent/managed_instance.php?id=$instance_id", $client_id, $instance_id);
     }
 
     // What it has been asked - first seen and when, for an automatic update's wait
@@ -2109,7 +2704,7 @@ function managerCheckin(string $authorization, array $body, string $ip): array
         if (!$command_id) {
             continue;
         }
-        $command = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT managed_command FROM managed_instance_commands
+        $command = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT managed_command" . (managedErrorsReady() ? ", managed_command_options" : '') . " FROM managed_instance_commands
             WHERE managed_command_id = $command_id AND managed_command_instance_id = $instance_id AND managed_command_status = 'sent'"));
         if (!$command) {
             continue;
@@ -2119,7 +2714,14 @@ function managerCheckin(string $authorization, array $body, string $ip): array
         $status = empty($ack['ok']) ? 'failed' : ($command['managed_command'] === 'update_now' ? 'running' : 'done');
         mysqli_query($mysqli, "UPDATE managed_instance_commands SET managed_command_status = '$status', managed_command_result = '$result'"
             . ($status !== 'running' ? ", managed_command_done_at = NOW()" : '') . " WHERE managed_command_id = $command_id");
+        // Its errors cleared there go here too - before this check-in's are kept, which came after
+        if ($status === 'done' && $command['managed_command'] === 'clear_logs') {
+            managerErrorsClear($instance_id, (array) json_decode((string) ($command['managed_command_options'] ?? ''), true));
+        }
     }
+
+    // The errors it logged since last time, in full
+    managerErrorsStore($instance_id, $errors);
 
     // An update that was running and has since finished - as the instance's report says
     $last = (array) ($update['last'] ?? []);
@@ -2134,7 +2736,7 @@ function managerCheckin(string $authorization, array $body, string $ip): array
                 mysqli_query($mysqli, "UPDATE managed_instance_commands SET managed_command_status = '" . ($failed ? 'failed' : 'done') . "', managed_command_result = '$result', managed_command_done_at = NOW()
                     WHERE managed_command_id = " . intval($command['managed_command_id']));
                 if ($failed) {
-                    appNotify("Managed Instance", escapeSql("The update on $name failed"), "/admin/managed_instance.php?id=$instance_id", $client_id, $instance_id);
+                    appNotify("Managed Instance", escapeSql("The update on $name failed"), "/agent/managed_instance.php?id=$instance_id", $client_id, $instance_id);
                 }
             }
         }
@@ -2155,14 +2757,17 @@ function managerCheckin(string $authorization, array $body, string $ip): array
 
     // Anything asked of it, handed over now
     $commands = [];
-    $queued = mysqli_query($mysqli, "SELECT managed_command_id, managed_command FROM managed_instance_commands
+    $queued = mysqli_query($mysqli, "SELECT managed_command_id, managed_command" . (managedErrorsReady() ? ", managed_command_options" : '') . " FROM managed_instance_commands
         WHERE managed_command_instance_id = $instance_id AND managed_command_status = 'queued' ORDER BY managed_command_id ASC");
     while ($command = mysqli_fetch_assoc($queued)) {
-        $commands[] = ['id' => intval($command['managed_command_id']), 'command' => $command['managed_command']];
+        $options = json_decode((string) ($command['managed_command_options'] ?? ''), true);
+        $commands[] = ['id' => intval($command['managed_command_id']), 'command' => $command['managed_command']] + (is_array($options) ? ['options' => $options] : []);
         mysqli_query($mysqli, "UPDATE managed_instance_commands SET managed_command_status = 'sent', managed_command_sent_at = NOW() WHERE managed_command_id = " . intval($command['managed_command_id']));
     }
 
-    return [200, ['state' => managerStateFor($row), 'commands' => $commands, 'report_encoding' => MANAGED_REPORT_ENCODING]];
+    // What it's told goes by the report it has just sent
+    $row['managed_instance_report'] = $report_json;
+    return [200, ['state' => managerStateFor($row), 'commands' => $commands, 'report_encoding' => MANAGED_REPORT_ENCODING, 'send_errors' => managedErrorsReady()]];
 }
 
 /*
@@ -2188,20 +2793,25 @@ function managedSupportLink(array $row, string $name, string $email, string $pag
     return rtrim((string) $row['managed_instance_url'], '/') . '/login_support.php?token=' . rawurlencode($token);
 }
 
-/* How many instances have stopped checking in - for the side nav. 0 before the tables exist */
-function managedOfflineCount(): int
+/*
+ * For the side navs - the instances managed, of the clients the agent can reach or one client's,
+ * and how many of them have stopped checking in: [instances, offline]. [0, 0] before the tables exist
+ */
+function managedNavCounts(int $client_id = 0): array
 {
     global $mysqli;
 
     if (!managerEnabled()) {
-        return 0;
+        return [0, 0];
     }
 
     try {
-        return intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM managed_instances WHERE managed_instance_archived_at IS NULL
-            AND managed_instance_secret_hash IS NOT NULL AND (managed_instance_last_checkin_at IS NULL OR managed_instance_last_checkin_at < NOW() - INTERVAL " . MANAGED_OFFLINE_MINUTES . " MINUTE)"))[0] ?? 0);
+        $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*), COALESCE(SUM(managed_instance_secret_hash IS NOT NULL
+                AND (managed_instance_last_checkin_at IS NULL OR managed_instance_last_checkin_at < NOW() - INTERVAL " . MANAGED_OFFLINE_MINUTES . " MINUTE)), 0)
+            FROM managed_instances WHERE managed_instance_archived_at IS NULL" . ($client_id ? " AND managed_instance_client_id = $client_id" : '') . clientScopeSql('managed_instance_client_id')));
+        return [intval($row[0] ?? 0), intval($row[1] ?? 0)];
     } catch (Throwable $e) {
-        return 0;
+        return [0, 0];
     }
 }
 

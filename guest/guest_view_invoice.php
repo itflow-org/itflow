@@ -64,6 +64,8 @@ $autopay = $state['state'] === 'open' ? invoiceAutopay($invoice) : null;
 if ($autopay && !invoiceAutopayWillPay($invoice, $autopay)) {
     $autopay = null;
 }
+// Autopay on, but this is past its due date - autopay only charges on the day
+$autopay_missed = !$autopay && invoiceCanPay($invoice, $state) && invoiceAutopay($invoice) && !invoiceAutopayWillPay($invoice, ['problem' => '', 'failed' => null]);
 // No autopay on the recurring invoice it came from - offered, to set up from here (functions/billing_pay.php)
 $autopay_offer = autopayOffer($invoice);
 
@@ -115,6 +117,11 @@ $paper = [
                             <i class="<?= escapeHtml($autopay['icon']) ?> fa-fw mt-1"></i>
                             <span><?= $autopay['card'] ? 'Autopay will charge ' . escapeHtml($autopay['method']) . ($card_fee > 0 ? ' ' . $money($state['balance'] + $card_fee) . ', with a ' . $money($card_fee) . ' card fee,' : '') : 'This is paid automatically by ' . escapeHtml($autopay['method']) ?>
                                 on <?= escapeHtml(date('M j', strtotime($invoice['invoice_due']))) ?> - nothing to do, unless you would rather pay now.</span>
+                        </div>
+                    <?php } elseif ($autopay_missed) { ?>
+                        <div class="alert alert-warning py-2 small d-flex align-items-start gap-2 mb-3">
+                            <i class="fas fa-exclamation-triangle fa-fw mt-1"></i>
+                            <span>Autopay only charges invoices on their due date, so it won't pay this one<?= $pay_url ? ' - pay it here' : '' ?>.</span>
                         </div>
                     <?php } ?>
                     <?php if ($pay_url) { ?>

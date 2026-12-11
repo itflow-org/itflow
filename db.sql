@@ -1531,6 +1531,7 @@ CREATE TABLE `credentials` (
   `credential_username` varchar(600) DEFAULT NULL,
   `credential_password` varchar(600) DEFAULT NULL,
   `credential_otp_secret` varchar(500) DEFAULT NULL,
+  `credential_external_url` varchar(500) DEFAULT NULL,
   `credential_note` text DEFAULT NULL,
   `credential_favorite` tinyint(1) NOT NULL DEFAULT 0,
   `credential_created_at` datetime NOT NULL DEFAULT current_timestamp(),
@@ -2663,6 +2664,7 @@ CREATE TABLE `managed_instance_commands` (
   `managed_command_id` int(11) NOT NULL AUTO_INCREMENT,
   `managed_command_instance_id` int(11) NOT NULL,
   `managed_command` varchar(40) NOT NULL,
+  `managed_command_options` varchar(1000) DEFAULT NULL,
   `managed_command_status` varchar(20) NOT NULL DEFAULT 'queued',
   `managed_command_source` varchar(20) NOT NULL DEFAULT 'manual',
   `managed_command_requested_by` varchar(200) DEFAULT NULL,
@@ -2672,6 +2674,29 @@ CREATE TABLE `managed_instance_commands` (
   `managed_command_done_at` datetime DEFAULT NULL,
   PRIMARY KEY (`managed_command_id`),
   KEY `managed_command_instance_id` (`managed_command_instance_id`,`managed_command_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `managed_instance_errors`
+--
+
+DROP TABLE IF EXISTS `managed_instance_errors`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `managed_instance_errors` (
+  `managed_error_id` int(11) NOT NULL AUTO_INCREMENT,
+  `managed_error_instance_id` int(11) NOT NULL,
+  `managed_error_remote_id` int(11) NOT NULL,
+  `managed_error_category` varchar(200) NOT NULL DEFAULT '',
+  `managed_error_details` varchar(1000) NOT NULL DEFAULT '',
+  `managed_error_logged_at` datetime NOT NULL,
+  `managed_error_ticket_id` int(11) NOT NULL DEFAULT 0,
+  `managed_error_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`managed_error_id`),
+  UNIQUE KEY `managed_error_remote` (`managed_error_instance_id`,`managed_error_remote_id`),
+  KEY `managed_error_logged` (`managed_error_instance_id`,`managed_error_logged_at`),
+  KEY `managed_error_ticket_id` (`managed_error_ticket_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -2762,6 +2787,10 @@ CREATE TABLE `managed_instances` (
   `managed_instance_white_label_key` text DEFAULT NULL,
   `managed_instance_update_policy` varchar(20) NOT NULL DEFAULT 'manual',
   `managed_instance_update_delay_days` int(11) NOT NULL DEFAULT 7,
+  `managed_instance_backup_schedule` varchar(10) NOT NULL DEFAULT '',
+  `managed_instance_backup_time` varchar(5) NOT NULL DEFAULT '02:00',
+  `managed_instance_backup_type` varchar(20) NOT NULL DEFAULT 'full',
+  `managed_instance_backup_keep` int(11) NOT NULL DEFAULT 5,
   `managed_instance_version` varchar(20) DEFAULT NULL,
   `managed_instance_db_version` varchar(20) DEFAULT NULL,
   `managed_instance_update_version` varchar(40) DEFAULT NULL,
@@ -3803,8 +3832,6 @@ CREATE TABLE `recurring_invoices` (
   `recurring_invoice_amount` decimal(15,2) NOT NULL DEFAULT 0.00,
   `recurring_invoice_currency_code` varchar(200) NOT NULL,
   `recurring_invoice_note` text DEFAULT NULL,
-  `recurring_invoice_auto_send` tinyint(1) NOT NULL DEFAULT 1,
-  `recurring_invoice_email_notify` tinyint(1) NOT NULL DEFAULT 1,
   `recurring_invoice_offer_autopay` tinyint(1) NOT NULL DEFAULT 1,
   `recurring_invoice_created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `recurring_invoice_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
@@ -4516,6 +4543,7 @@ CREATE TABLE `settings` (
   `config_module_enable_kb` tinyint(1) NOT NULL DEFAULT 1,
   `config_module_enable_timesheets` tinyint(1) NOT NULL DEFAULT 0,
   `config_kb_public_enable` tinyint(1) NOT NULL DEFAULT 0,
+  `config_kb_public_search` tinyint(1) NOT NULL DEFAULT 0,
   `config_theme` varchar(200) DEFAULT 'blue',
   `config_telemetry` tinyint(1) DEFAULT 0,
   `config_timezone` varchar(200) NOT NULL DEFAULT 'America/New_York',

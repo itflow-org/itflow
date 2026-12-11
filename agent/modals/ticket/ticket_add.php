@@ -53,6 +53,12 @@ if ($phone_call && phoneCallClientFor($phone_call) && !hasClientAccess($phone_ca
     $phone_call = null;
 }
 
+// From an error a managed instance sent (functions/managed.php) - the error goes on the ticket it makes
+$managed_error = intval($_GET['managed_error_id'] ?? 0) && function_exists('managedErrorRow') ? managedErrorRow($_GET['managed_error_id']) : null;
+if ($managed_error && intval($managed_error['managed_instance_client_id']) && !hasClientAccess($managed_error['managed_instance_client_id'])) {
+    $managed_error = null;
+}
+
 if ($client_id) {
     enforceClientAccess();
 }
@@ -134,6 +140,9 @@ ob_start();
     <?php } ?>
     <?php if ($phone_call) { ?>
         <input type="hidden" name="phone_call_id" value="<?= intval($phone_call['phone_call_id']) ?>">
+    <?php } ?>
+    <?php if ($managed_error) { ?>
+        <input type="hidden" name="managed_error_id" value="<?= intval($managed_error['managed_error_id']) ?>">
     <?php } ?>
 
     <div class="modal-body">

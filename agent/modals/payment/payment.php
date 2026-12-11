@@ -6,7 +6,7 @@
  * payments on it, where the money went and how it was paid. One paid online
  * shows the payment provider's fee and what came in after it, when the fee
  * is in the expenses with the payment's reference. Open the
- * invoice, email the receipt again, Edit and Delete. Opened from the Income
+ * invoice, email the receipt again, Edit and Delete. Opened from the Payments
  * list, Transactions and the reports. ?id=
  */
 
@@ -111,7 +111,7 @@ ob_start();
             <div class="itflow-glance-item" title="Client">
                 <i class="fas fa-fw fa-building"></i>
                 <?php if ($client_id && $row['client_name'] !== null) { ?>
-                    <a class="text-truncate" href="income.php?client_id=<?= $client_id ?>" title="What came in from them"><?= escapeHtml($row['client_name']) ?></a>
+                    <a class="text-truncate" href="payments.php?client_id=<?= $client_id ?>" title="What came in from them"><?= escapeHtml($row['client_name']) ?></a>
                 <?php } else { ?>
                     <span class="text-body-secondary">No client</span>
                 <?php } ?>

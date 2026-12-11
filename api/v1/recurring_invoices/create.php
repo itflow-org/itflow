@@ -21,10 +21,7 @@
  *   discount       optional - An amount off each invoice
  *   discount_percent optional - Or a percentage of the lines off each, in its place - not of minimum
  *                  commit lines or products never discounted
- *   auto_send      optional - 1 (the default): each invoice it makes later is emailed by itself; 0: left as a draft
  *   invoice_now    optional - 1: make the first invoice now, in place of the run on start_date
- *   invoice_send   optional - With invoice_now, 1 (the default): email it to the primary and billing contacts
- *                             and mark it Sent, so its link can be paid; 0: leave it a draft
  *
  * Answer: insert_id (the recurring invoice), recurring_invoice_reference, amount, next_date, and with
  * invoice_now an invoice - invoice_id, reference, amount, currency, due, status, url (where it is
@@ -63,12 +60,13 @@ if (intval($_POST['invoice_now'] ?? 0) === 1) {
     $invoice_id = recurringInvoiceGenerate($recurring_invoice_id, $by, true);
     if ($invoice_id) {
         if (getFieldById('invoices', $invoice_id, 'invoice_status') === 'Sent') {
-            // Emailed by itself as it was made - the recurring invoice sends its own (recurringInvoiceGenerate())
+            // Emailed as it was made (recurringInvoiceGenerate())
             $emailed_to = array_map(function ($r) {
                 return $r['name'] !== '' ? "{$r['name']} ({$r['email']})" : $r['email'];
             }, billingEmailRecipients(intval($client_id)));
         } else {
-            $emailed_to = intval($_POST['invoice_send'] ?? 1) === 1 ? billingInvoiceIssue($invoice_id, $by) : [];
+            // Nobody to email it to, or no outgoing mail - marked Sent, so its link can be paid
+            $emailed_to = billingInvoiceIssue($invoice_id, $by);
         }
         $invoice = billingRow('invoice', $invoice_id, false);
         $return_arr['invoice'] = [

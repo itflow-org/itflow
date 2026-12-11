@@ -1,7 +1,8 @@
 <?php
 /*
  * The primary contact, primary location and details columns under the
- * client's name. Shared by the client overview's header and the client header
+ * client's name - with the time where the primary location is, when that
+ * isn't the agent's. Shared by the client overview's header and the client header
  * on every other client page (inc_client_top_head.php), so both show the same.
  * Expects the client variables from inc_all_client.php; the caller supplies
  * the surrounding .row.
@@ -52,6 +53,8 @@ $location_map_query = rawurlencode(html_entity_decode(trim("$location_address $l
         <?php if ($location_phone) { ?>
             <a class="small text-reset text-decoration-none d-block mt-1" href="tel:<?= escapeHtml(preg_replace('/[^0-9+]/', '', html_entity_decode($location_phone))) ?>"><i class="fas fa-fw fa-phone text-body-secondary me-2" aria-hidden="true"></i><?= $location_phone ?></a>
         <?php } ?>
+        <?php // Their time, when it isn't yours (functions/user_timezone.php) - in the client header's own line instead, where there is one ?>
+        <?= empty($client_head_zone) ? timezoneClockHtml(timezoneOfPlace($location_country, $location_state)) : '' ?>
     <?php } elseif ($client_details_edit) { ?>
         <a class="ajax-modal small" href="#" data-modal-size="lg" data-modal-url="modals/location/location_add.php?client_id=<?= $client_id ?>&primary=1"><i class="fas fa-fw fa-plus me-1"></i>Add primary location</a>
     <?php } else { ?>

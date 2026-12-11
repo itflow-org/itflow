@@ -26,7 +26,7 @@ $can_delete = lookupUserPermission('module_sales') >= 3;
 
 // Tabs
 $views = [
-    'all' => ['label' => 'All', 'icon' => 'fa-th-list', 'sql' => ''],
+    'all' => ['label' => 'All', 'sql' => ''],
     'service' => ['label' => 'Services', 'icon' => 'fa-wrench', 'sql' => "AND product_type = 'service'"],
     'product' => ['label' => 'Products', 'icon' => 'fa-box-open', 'sql' => "AND product_type = 'product'"],
     'hardware' => ['label' => 'Hardware', 'icon' => 'fa-laptop', 'sql' => "AND " . productHardwareSql(), 'title' => 'Becomes a client asset when it is sold'],
@@ -199,7 +199,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/product/product_add.php?type=<?= $add_type ?>">
-                        <i class="fas fa-plus me-2"></i>New
+                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New</span>
                     </button>
                 <?php } ?>
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
@@ -239,7 +239,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
-                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search name, code, part number, vendor...">
+                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search products..." title="Name, code, part number, vendor">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
@@ -262,9 +262,9 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
                     </select>
                 </div>
                 <div class="col-lg-2 col-md-6">
-                    <div class="d-flex justify-content-lg-end gap-2">
-                        <a href="<?= escapeHtml($filter_url(['archived' => $archived ? '' : 1])) ?>" class="btn btn-<?= $archived ? 'primary' : 'outline-secondary' ?>" title="<?= $archived ? 'Showing archived - show current' : 'Show archived' ?>">
-                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none d-xl-inline ms-2">Archived</span>
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="<?= escapeHtml($filter_url(['archived' => $archived ? '' : 1])) ?>" class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active products' : 'Show archived products' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
                         </a>
                         <?php if ($can_edit) { ?>
                             <div class="dropdown" id="bulkActionButton" hidden>
@@ -300,7 +300,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
         <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
             <?php foreach ($views as $key => $v) { ?>
                 <a class="nav-link text-nowrap <?= $view === $key ? 'active' : '' ?>" href="<?= escapeHtml($filter_url(['type' => $key === 'all' ? '' : $key])) ?>"<?= !empty($v['title']) ? ' title="' . escapeHtml($v['title']) . '"' : '' ?>>
-                    <i class="fas fa-fw <?= $v['icon'] ?> me-1"></i><?= $v['label'] ?>
+                    <?php if (!empty($v['icon'])) { ?><i class="fas fa-fw <?= $v['icon'] ?> me-1"></i><?php } ?><?= $v['label'] ?>
                     <span class="badge rounded-pill ms-1"><?= intval($counts[$key]) ?></span>
                 </a>
             <?php } ?>
@@ -313,7 +313,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0 itflow-product-table">
                 <?php if ($products) { ?>
-                <thead class="text-nowrap">
+                <thead class="text-nowrap table-light">
                 <tr>
                     <?php if ($can_edit) { ?>
                         <th class="checkbox-column border-end">

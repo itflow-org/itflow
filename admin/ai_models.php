@@ -81,7 +81,7 @@ $csrf = $_SESSION['csrf_token'];
     <div class="card-header py-3">
         <form autocomplete="off">
             <div class="row g-2 align-items-center">
-                <div class="col-lg-5 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search AI models..." title="Name, provider, use case or instructions">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>

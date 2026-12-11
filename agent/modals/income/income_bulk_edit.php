@@ -19,7 +19,7 @@ $payments = count($ids['payment']);
 $others = count($ids['revenue']);
 $count = $payments + $others;
 if (!$count) {
-    echo json_encode(['error' => 'Tick the income to change first.']);
+    echo json_encode(['error' => 'Tick the payments to change first.']);
     exit;
 }
 $can_payments = incomeCanEditPayments();
@@ -29,7 +29,7 @@ $can_payment_category = $can_payments && lookupUserPermission('module_sales') >=
 // What the ticked rows are, in words - and what of it each field leaves alone
 $ticked = implode(' and ', array_filter([
     $payments ? $payments . ' invoice payment' . ($payments === 1 ? '' : 's') : '',
-    $others ? $others . ' other income' : '',
+    $others ? $others . ' other payment' . ($others === 1 ? '' : 's') : '',
 ]));
 $stay = ' - the ' . ($payments === 1 ? 'payment stays' : "$payments payments stay") . ' as ' . ($payments === 1 ? 'it is' : 'they are') . '.';
 $notes = ['category' => [], 'account' => ['The currency stays as it was entered.'], 'method' => [], 'client' => []];

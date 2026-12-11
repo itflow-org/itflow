@@ -11,10 +11,11 @@
  * Posts the fields the existing handlers read: client_id, scope, category,
  * and then by kind - invoice: date, due (edit), invoice_discount; quote:
  * date, expire, quote_discount; recurring: frequency, start_date (new) or
- * next_date (edit), recurring_invoice_discount, auto_send, lead_days and
- * due_mode (after the 3.7.7 update), status (edit). After the 4.5.8 update the
- * discount can be a percentage: discount_type money or percent, and
- * discount_percent (functions/billing_rules.php).
+ * next_date (edit), and on Edit only recurring_invoice_discount, lead_days and
+ * due_mode (after the 3.7.7 update) and status. A new recurring invoice is
+ * saved with no discount, made on its date and due on its terms.
+ * After the 4.5.8 update the discount can be a percentage: discount_type money
+ * or percent, and discount_percent (functions/billing_rules.php).
  *
  * Should not be accessed directly.
  */
@@ -87,9 +88,10 @@ $form_scope_placeholder = [
             <input type="text" class="form-control" name="scope" maxlength="255" placeholder="<?= escapeHtml($form_scope_placeholder) ?>" value="<?= escapeHtml($form_value('scope')) ?>" <?= $form_edit ? '' : 'autofocus' ?>>
         </div>
         <div class="form-text">
-            What it is for, in a few words - shown on it and in lists.
             <?php if ($form_type === 'recurring') { ?>
-                Put <code>{month}</code>, <code>{quarter}</code>, <code>{year}</code> or <code>{period}</code> in it - here, in the notes or on a line - and each invoice says the period it covers: "Managed services - {month}" reads "Managed services - November 2026".
+                Shown on each invoice it makes. <code>{month}</code>, <code>{quarter}</code>, <code>{year}</code> or <code>{period}</code> becomes the period that invoice covers.
+            <?php } else { ?>
+                What it is for, in a few words - shown on it and in lists.
             <?php } ?>
         </div>
     </div>
@@ -171,6 +173,7 @@ $form_scope_placeholder = [
         </div>
     <?php } ?>
 
+    <?php if ($form_type !== 'recurring' || $form_edit) { // A new recurring invoice has no lines yet - its discount is set on Edit ?>
     <div class="col-sm-6" data-billing-discount>
         <label class="form-label">Discount</label>
         <div class="input-group">
@@ -192,45 +195,32 @@ $form_scope_placeholder = [
         <div class="form-text" data-discount-help="money"<?= $form_percent !== '' ? ' hidden' : '' ?>>Taken off the total, after the lines.</div>
         <div class="form-text" data-discount-help="percent"<?= $form_percent === '' ? ' hidden' : '' ?>>Of every line but minimum commits and products never discounted<?= $form_type === 'quote' ? ', off each part billed once, monthly, quarterly or yearly' : '' ?> - worked out again as the lines change<?= $form_type === 'recurring' ? ', and on each invoice it makes' : '' ?>.</div>
     </div>
+    <?php } ?>
 
     <?php if ($form_type === 'recurring') { ?>
-        <div class="col-sm-6">
-            <label class="form-label">When it is made</label>
-            <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-paper-plane"></i></span>
-                <select class="form-select select2" name="auto_send">
-                    <option value="1" <?= $form_value('auto_send', '1') === '1' ? 'selected' : '' ?>>Send it automatically</option>
-                    <option value="0" <?= $form_value('auto_send', '1') === '0' ? 'selected' : '' ?>>Leave a draft to check</option>
-                </select>
-            </div>
-            <?php if (empty($config_recurring_auto_send_invoice)) { ?>
-                <div class="form-text text-warning-emphasis">Emailing the invoices recurring invoices make is switched off for them all until the database update has run - it then sets each to Leave a draft.</div>
-            <?php } ?>
-        </div>
-        <?php if (recurringAheadReady()) {
-            // Made ahead of its date - and when one made ahead is due (recurringInvoiceAheadDue())
-            $form_ahead_terms = $form_edit ? contractNetTerms(intval($form_row['recurring_invoice_client_id']), date('Y-m-d')) : ($form_client_id ? $form_terms : null);
-            $form_ahead_terms_label = $form_ahead_terms !== null && intval($form_ahead_terms) > 0 ? 'Net ' . intval($form_ahead_terms)
-                : 'the client\'s terms' . ($form_ahead_terms === null ? '' : ' (due on receipt)'); ?>
+        <?php if ($form_edit && recurringAheadReady()) {
+            // Made ahead of its date - and when one made ahead is due (recurringInvoiceAheadDue()). A new one is made on its date.
+            $form_lead_days = intval($form_value('lead_days', '0'));
+            $form_ahead_terms = intval(contractNetTerms(intval($form_row['recurring_invoice_client_id']), date('Y-m-d'))); ?>
             <div class="col-sm-6">
                 <label class="form-label">Make it ahead</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-calendar-minus"></i></span>
-                    <input type="number" class="form-control" name="lead_days" min="0" max="90" value="<?= intval($form_value('lead_days', '0')) ?>">
-                    <span class="input-group-text">days before</span>
+                    <input type="number" class="form-control" name="lead_days" min="0" max="90" value="<?= $form_lead_days ?>" data-billing-lead-days>
+                    <span class="input-group-text">days</span>
                 </div>
-                <div class="form-text">0 makes it on its date. One made ahead is dated the day it is made - short of a whole period ahead.</div>
+                <div class="form-text">Before its date - 0 makes each invoice on its date.</div>
             </div>
-            <div class="col-sm-6">
-                <label class="form-label">Due, when made ahead</label>
+            <div class="col-12" data-billing-ahead-due<?= $form_lead_days > 0 ? '' : ' hidden' ?>>
+                <label class="form-label">Due</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-calendar-check"></i></span>
                     <select class="form-select select2" name="due_mode">
-                        <option value="terms" <?= $form_value('due_mode', 'terms') !== 'next' ? 'selected' : '' ?>>Its date, plus <?= escapeHtml($form_ahead_terms_label) ?></option>
+                        <option value="terms" <?= $form_value('due_mode', 'terms') !== 'next' ? 'selected' : '' ?>>Its date, plus the client's terms (<?= $form_ahead_terms > 0 ? "Net $form_ahead_terms" : 'due on receipt' ?>)</option>
                         <option value="next" <?= $form_value('due_mode', 'terms') === 'next' ? 'selected' : '' ?>>On its date</option>
                     </select>
                 </div>
-                <div class="form-text">Its date is the <?= $form_edit ? 'Next' : 'First' ?> invoice date - the client's terms count from there.</div>
+                <div class="form-text">Its date is the Next invoice date, not the day it is made.</div>
             </div>
         <?php } ?>
         <?php if ($form_edit) { ?>
@@ -303,6 +293,15 @@ $form_scope_placeholder = [
             box.querySelector(percent ? '[data-discount-percent]' : '[data-discount-money]').focus();
         });
     });
+
+    // A recurring invoice: when one made ahead is due - asked only once it is made ahead
+    var lead = root.querySelector('[data-billing-lead-days]');
+    var aheadDue = root.querySelector('[data-billing-ahead-due]');
+    if (lead && aheadDue) {
+        lead.addEventListener('input', function () {
+            aheadDue.hidden = !(Number(lead.value) > 0);
+        });
+    }
 
     // A quote: valid for so many days from its date
     root.querySelectorAll('[data-billing-expire-days]').forEach(function (link) {

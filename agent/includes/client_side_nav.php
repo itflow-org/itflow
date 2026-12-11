@@ -150,8 +150,17 @@
                     </li>
                 <?php } ?>
 
-                <?php if ($config_module_enable_ticketing == 1 && lookupUserPermission("module_support") >= 1) { ?>
+                <?php
+                // The ITFlow installs managed for this client (functions/managed.php) - once it has one, or while open
+                $client_nav_managed_open = in_array(basename($_SERVER["PHP_SELF"]), ['managed_instances.php', 'managed_instance.php'], true);
+                [$client_nav_managed, $client_nav_managed_offline] = managerEnabled() && lookupUserPermission("module_support") >= 1 ? managedNavCounts(intval($client_id)) : [0, 0];
+                $client_nav_managed_shown = $client_nav_managed > 0 || ($client_nav_managed_open && managerEnabled());
+                ?>
+                <?php if (lookupUserPermission("module_support") >= 1 && ($config_module_enable_ticketing == 1 || $client_nav_managed_shown)) { ?>
                     <li class="nav-header mt-3">SUPPORT</li>
+                <?php } ?>
+
+                <?php if ($config_module_enable_ticketing == 1 && lookupUserPermission("module_support") >= 1) { ?>
 
                     <li class="nav-item">
                         <?php // Recurring Tickets is a tab of Tickets (agentNavGroups()) ?>
@@ -195,6 +204,20 @@
                         </li>
                     <?php } ?>
 
+                <?php } ?>
+
+                <?php if ($client_nav_managed_shown) { ?>
+                    <li class="nav-item">
+                        <a href="/agent/managed_instances.php?client_id=<?= $client_id ?>" class="nav-link <?= $client_nav_managed_open ? 'active' : '' ?>">
+                            <i class="nav-icon fas fa-network-wired"></i>
+                            <p>
+                                Managed Instances
+                                <?php if ($client_nav_managed) { ?>
+                                    <span class="right badge rounded-pill <?= $client_nav_managed_offline ? 'text-bg-danger' : 'text-light' ?>" title="<?= $client_nav_managed_offline ? $client_nav_managed_offline . ' not checking in' : 'Managed instances' ?>"><?= number_format($client_nav_managed) ?></span>
+                                <?php } ?>
+                            </p>
+                        </a>
+                    </li>
                 <?php } ?>
 
                 <?php if ($config_module_enable_itdoc == 1) { ?>
@@ -327,7 +350,7 @@
                         </li>
 
                         <li class="nav-item">
-                            <?php // Recurring Invoices, Unbilled Time and Income are tabs of Invoices (agentNavGroups()) ?>
+                            <?php // Recurring Invoices, Unbilled Time and Payments are tabs of Invoices (agentNavGroups()) ?>
                             <a href="/agent/invoices.php?client_id=<?= $client_id ?>" class="nav-link <?= agentNavGroupActive('invoices') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-file-invoice-dollar"></i>
                                 <p>
@@ -354,13 +377,13 @@
 
                     <?php } ?>
 
-                    <?php // Income is a tab of Invoices - an entry of its own for those who see income but not invoices
+                    <?php // Payments is a tab of Invoices - an entry of its own for those who see payments but not invoices
                     if (lookupUserPermission("module_financial") >= 1 && lookupUserPermission("module_sales") < 1) { ?>
                         <li class="nav-item">
-                            <a href="/agent/income.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "income.php") { echo "active"; } ?>">
+                            <a href="/agent/payments.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "payments.php") { echo "active"; } ?>">
                                 <i class="nav-icon fas fa-hand-holding-usd"></i>
                                 <p>
-                                    Income
+                                    Payments
                                     <?php
                                     if ($num_income > 0) { ?>
                                         <span class="right badge rounded-pill text-light"><?= number_format(intval($num_income)) ?></span>

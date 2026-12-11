@@ -278,7 +278,7 @@ $gap_notice = function () use ($opening, $opening_totals, $opening_gap, $account
                             <div class="dropdown-divider"></div>
                             <h6 class="dropdown-header">Add what the statement has</h6>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/expense/expense_add.php?account_id=<?= $account_id ?>"><i class="fas fa-fw fa-cart-plus text-secondary me-2"></i>New Expense</a>
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/revenue/revenue_add.php?account_id=<?= $account_id ?>"><i class="fas fa-fw fa-hand-holding-usd text-secondary me-2"></i>New Income</a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/revenue/revenue_add.php?account_id=<?= $account_id ?>"><i class="fas fa-fw fa-hand-holding-usd text-secondary me-2"></i>New Payment</a>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/transfer/transfer_add.php?<?= $is_card ? 'to' : 'from' ?>=<?= $account_id ?>"><i class="fas fa-fw fa-exchange-alt text-secondary me-2"></i>New Transfer</a>
                             <div class="dropdown-divider"></div>
                             <a class="dropdown-item" href="transactions.php?account=<?= $account_id ?>"><i class="fas fa-fw fa-list-alt text-secondary me-2"></i>Transactions</a>
@@ -443,7 +443,7 @@ $gap_notice = function () use ($opening, $opening_totals, $opening_gap, $account
     <div class="card-header bg-dark py-2 d-flex align-items-center gap-2">
         <h3 class="card-title text-truncate flex-grow-1 min-w-0 mb-0"><i class="fas fa-fw fa-tasks me-2"></i>Reconcile <?= escapeHtml($account['account_name']) ?></h3>
         <div class="card-tools flex-shrink-0 ms-0">
-            <a class="btn btn-light" href="transactions.php?account=<?= $account_id ?>"><i class="fas fa-list-alt me-2"></i>Transactions</a>
+            <a class="btn btn-outline-light" href="transactions.php?account=<?= $account_id ?>"><i class="fas fa-list-alt me-2"></i>Transactions</a>
         </div>
     </div>
     <div class="card-header py-3">

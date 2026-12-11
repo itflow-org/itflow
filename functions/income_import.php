@@ -46,7 +46,7 @@ function incomeImportCanPay() {
 function incomeImportActions() {
     return [
         'payment' => 'Payment on invoices',
-        'income' => 'Other income',
+        'income' => 'Other payment',
         'transfer' => 'Transfer from an account',
     ];
 }
@@ -553,7 +553,7 @@ function incomeImportDuplicates($account_id, array $lines) {
             WHERE revenue_account_id = $account_id AND revenue_import_key IS NULL AND revenue_archived_at IS NULL AND revenue_date BETWEEN '$from' AND '$to'
             ORDER BY revenue_date, revenue_id");
         while ($row = mysqli_fetch_assoc($sql)) {
-            $what = $row['transfer_id'] !== null ? 'A transfer in' : (trim(strtok((string) $row['revenue_description'], "\n")) ?: ($row['category_name'] ?: 'Other income'));
+            $what = $row['transfer_id'] !== null ? 'A transfer in' : (trim(strtok((string) $row['revenue_description'], "\n")) ?: ($row['category_name'] ?: 'Other payment'));
             $singles[] = ['type' => 'revenue', 'ids' => [intval($row['revenue_id'])], 'date' => $row['revenue_date'], 'cents' => intval(round($row['revenue_amount'] * 100)),
                 'label' => $what . ' on ' . $row['revenue_date'], 'transfer' => $row['transfer_id'] !== null];
         }
@@ -688,7 +688,7 @@ function incomeImportSave(array $import, array $picks, array $opts, &$error = ''
         $item = ['line' => $line, 'action' => $action, 'client' => $client, 'category' => 0, 'account' => 0, 'payments' => []];
         if ($action === 'payment') {
             if (!$can_pay) {
-                $error = 'Recording payments on invoices takes write access to Sales - ' . $what . ' can come in as other income';
+                $error = 'Recording payments on invoices takes write access to Sales - ' . $what . ' can come in as another payment';
                 return null;
             }
             $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($pick['invoices'] ?? [])))));
@@ -717,7 +717,7 @@ function incomeImportSave(array $import, array $picks, array $opts, &$error = ''
                 $left -= $take;
             }
             if ($left > 0) {
-                $error = "$what is " . billingMoney($left / 100, $currency) . ' more than the invoices picked owe - pick another, or bring it in as other income';
+                $error = "$what is " . billingMoney($left / 100, $currency) . ' more than the invoices picked owe - pick another, or bring it in as another payment';
                 return null;
             }
         } elseif ($action === 'income') {
@@ -781,7 +781,7 @@ function incomeImportSave(array $import, array $picks, array $opts, &$error = ''
                 revenue_payment_method = " . ($method === '' ? 'NULL' : "'" . escapeSql($method) . "'") . ", revenue_reference = '" . escapeSql(mb_substr($line['reference'], 0, 200)) . "',
                 revenue_description = '" . escapeSql($line['description']) . "', revenue_created_by = " . intval($session_user_id) . ", revenue_import_key = '$key'");
             $revenue_id = mysqli_insert_id($mysqli);
-            logAudit("Income", "Create", "$who added other income " . escapeSql(mb_substr($line['description'], 0, 80) . ' - ' . billingMoney($line['amount'], $currency)) . " from a bank statement", $item['client'], $revenue_id);
+            logAudit("Payment", "Create", "$who added other payment " . escapeSql(mb_substr($line['description'], 0, 80) . ' - ' . billingMoney($line['amount'], $currency)) . " from a bank statement", $item['client'], $revenue_id);
             $result['income']++;
             $result['income_total'] += $line['amount'];
         } else {

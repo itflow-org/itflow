@@ -3,7 +3,8 @@
  * Client Portal
  * A recurring invoice - what it bills each month, quarter or year, line by
  * line, when the next invoice comes, autopay for it, and the invoices it
- * has made.
+ * has made. What is past due from it autopay won't pay: turning autopay on
+ * offers to pay it now too, and with autopay on it says so (autopayPastDue()).
  *
  * SCOPING: it must be the session's client's, and active.
  */
@@ -38,6 +39,9 @@ $usable = array_filter($cards, function ($card) {
     return !$card['card']['expired'];
 });
 $autopay = intval($recurring['recurring_payment_saved_payment_id']);
+$past_due = $cards_on ? autopayPastDue($recurring) : null;
+// Turning autopay on with something past due takes a button, so the box to pay it too can be ticked first
+$with_past_due = $past_due && !$autopay && $usable;
 $fee_rates = $cards_on ? billingCardFeeFor($session_client_id) : null;
 $made = array_filter(recurringInvoiceGenerated($recurring_id, 8), function ($row) {
     return $row['invoice_status'] !== 'Draft';
@@ -81,8 +85,10 @@ $paper = [
                         <label class="form-label fw-semibold" for="autopayCard">Autopay</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-credit-card"></i></span>
-                            <select class="form-select" id="autopayCard" name="saved_payment_id" data-autosubmit<?= !$usable && !$autopay ? ' disabled' : '' ?>>
-                                <option value="0">Off - I'll pay each invoice</option>
+                            <select class="form-select" id="autopayCard" name="saved_payment_id"<?= $with_past_due ? '' : ' data-autosubmit' ?><?= !$usable && !$autopay ? ' disabled' : '' ?>>
+                                <?php if (!$with_past_due) { ?>
+                                    <option value="0">Off - I'll pay each invoice</option>
+                                <?php } ?>
                                 <?php foreach ($cards as $card) {
                                     if ($card['card']['expired'] && intval($card['saved_payment_id']) !== $autopay) {
                                         continue;
@@ -98,6 +104,15 @@ $paper = [
                                 <a href="saved_payment_methods.php">Add a card</a> to have these paid automatically.
                             <?php } ?>
                         </div>
+                        <?php if ($with_past_due) { ?>
+                            <?= autopayPastDueCheckHtml($past_due, 'autopayPastDue') ?>
+                            <button type="submit" class="btn btn-primary w-100 mt-3"><i class="fas fa-sync-alt me-2"></i>Turn on autopay</button>
+                        <?php } elseif ($past_due && $autopay) { ?>
+                            <div class="itflow-portal-note mt-3">
+                                <i class="fas fa-exclamation-triangle fa-fw text-warning"></i>
+                                <span><?= escapeHtml(implode(', ', $past_due['numbers'])) ?> <?= count($past_due['numbers']) === 1 ? 'is' : 'are' ?> past due, and autopay only charges invoices on their due date. <a href="unpaid_invoices.php?select=<?= escapeHtml(implode(',', array_keys($past_due['cents']))) ?>">Pay <?= count($past_due['numbers']) === 1 ? 'it' : 'them' ?> now</a></span>
+                            </div>
+                        <?php } ?>
                     </form>
                 </div>
             <?php } ?>

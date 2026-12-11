@@ -1,2 +1,5 @@
+# Search engines can reach the public help center and nothing else. Its pages ask them not
+# to list them unless Admin > Settings > Modules lets them.
 User-agent: *
+Allow: /guest/kb
 Disallow: /

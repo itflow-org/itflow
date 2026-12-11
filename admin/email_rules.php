@@ -26,7 +26,7 @@ if (!$route_ready && !$ignore_ready) { ?>
 }
 
 $views = [
-    '' => ['label' => 'All', 'icon' => 'fa-filter', 'title' => 'Every rule'],
+    '' => ['label' => 'All', 'title' => 'Every rule'],
     'route' => ['label' => 'Route', 'icon' => 'fa-route', 'title' => 'New tickets by email sent to a client, with a category, priority, agent or template'],
     'ignore' => ['label' => 'Set aside', 'icon' => 'fa-eye-slash', 'title' => 'Email that never becomes a ticket, and isn\'t answered'],
 ];
@@ -144,7 +144,7 @@ $csrf = $_SESSION['csrf_token'];
         <form autocomplete="off">
             <?php if ($show !== '') { ?><input type="hidden" name="show" value="<?= escapeHtml($show) ?>"><?php } ?>
             <div class="row g-2 align-items-center">
-                <div class="col-lg-5 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search email rules..." title="An address, a domain, subject words, a client, a category, an agent, a template, or why">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
@@ -152,9 +152,9 @@ $csrf = $_SESSION['csrf_token'];
                 </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2">
+        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
             <?php foreach ($views as $view_key => $view) { ?>
-                <a class="nav-link <?= $show === (string) $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key)) ?>" title="<?= escapeHtml($view['title']) ?>"><i class="fas fa-fw <?= $view['icon'] ?> me-1"></i><?= escapeHtml($view['label']) ?> <span class="badge rounded-pill ms-1"><?= intval($view_counts[$view_key]) ?></span></a>
+                <a class="nav-link text-nowrap <?= $show === (string) $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key)) ?>" title="<?= escapeHtml($view['title']) ?>"><?php if (!empty($view['icon'])) { ?><i class="fas fa-fw <?= $view['icon'] ?> me-1"></i><?php } ?><?= escapeHtml($view['label']) ?> <span class="badge rounded-pill ms-1"><?= intval($view_counts[$view_key]) ?></span></a>
             <?php } ?>
         </nav>
     </div>

@@ -302,7 +302,7 @@ if (isset($_POST['client_onboarding_billing'])) {
         [$recurring, $error] = contractRecurringFromInput([
             'amount' => $_POST['amount'] ?? '', 'frequency' => $_POST['frequency'] ?? 'month', 'start' => $_POST['first'] ?? '',
             'item_name' => $_POST['item_name'] ?? '', 'description' => $_POST['description'] ?? '', 'category' => $_POST['category'] ?? 0,
-            'tax_id' => $_POST['tax_id'] ?? 0, 'auto_send' => $_POST['auto_send'] ?? '',
+            'tax_id' => $_POST['tax_id'] ?? 0,
         ]);
         if ($error !== '') {
             $field = stripos($error, 'amount') !== false ? 'amount' : (stripos($error, 'first invoice') !== false ? 'first' : 'item_name');

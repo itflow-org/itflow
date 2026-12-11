@@ -74,14 +74,14 @@ $used_text = function (array $u) {
             <div class="card-header bg-dark py-2">
                 <h3 class="card-title mt-2"><i class="fas fa-fw fa-balance-scale me-2"></i>Taxes</h3>
                 <div class="card-tools">
-                    <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/tax/tax_add.php" data-modal-size="lg"><i class="fas fa-plus me-2"></i>New Tax</button>
+                    <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/tax/tax_add.php" data-modal-size="lg"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Tax</span></button>
                 </div>
             </div>
             <div class="card-header py-3">
                 <form autocomplete="off">
                     <?php if ($show_archived) { ?><input type="hidden" name="show" value="archived"><?php } ?>
                     <div class="row g-2 align-items-center">
-                        <div class="col-md-7">
+                        <div class="col-xl-6 col-lg-4 col-md-6">
                             <div class="input-group">
                                 <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search taxes..." title="Name, description or registration number">
                                 <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
@@ -89,9 +89,9 @@ $used_text = function (array $u) {
                         </div>
                     </div>
                 </form>
-                <nav class="nav nav-pills itflow-asset-tabs mt-2">
-                    <a class="nav-link <?= $show_archived ? '' : 'active' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '']))) ?>"><i class="fas fa-fw fa-balance-scale me-1"></i>Active <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
-                    <a class="nav-link <?= $show_archived ? 'active' : '' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => 'archived']))) ?>" title="Kept on what was billed with them, not offered for new lines"><i class="fas fa-fw fa-archive me-1"></i>Archived <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
+                <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
+                    <a class="nav-link text-nowrap <?= $show_archived ? '' : 'active' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '']))) ?>"><i class="fas fa-fw fa-balance-scale me-1"></i>Active <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
+                    <a class="nav-link text-nowrap <?= $show_archived ? 'active' : '' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => 'archived']))) ?>" title="Kept on what was billed with them, not offered for new lines"><i class="fas fa-fw fa-archive me-1"></i>Archived <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
                 </nav>
             </div>
 

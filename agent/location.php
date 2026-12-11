@@ -176,6 +176,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                         <span class="d-inline-flex align-items-center"><i class="fas fa-fw fa-map-marker-alt me-1"></i><?= escapeHtml($location_address_text) ?><button type="button" class="itflow-copy clipboardjs" title="Copy address" data-clipboard-text="<?= escapeHtml($location_address_text) ?>"><i class="far fa-copy"></i></button></span>
                     <?php } ?>
                     <?php if ($location_hours) { ?><span><i class="fas fa-fw fa-clock me-1"></i><?= $location_hours ?></span><?php } ?>
+                    <?= timezoneClockHtml(timezoneOfPlace($location['location_country'], $location['location_state']), 'inline') ?>
                     <?php if ($location_description) { ?><span><?= $location_description ?></span><?php } ?>
                 </div>
                 <?php if ($location_tags_display) { ?>

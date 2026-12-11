@@ -106,64 +106,6 @@ function setupRegionForm(array $post, array $locales, array $currencies, array $
     return [$values, $errors];
 }
 
-/* The currency a country uses (intl knows) - when it is one ITFlow offers, or ''. */
-function setupSuggestCurrency($iso2, array $currencies) {
-    $iso2 = strtoupper((string) $iso2);
-    if (!preg_match('/^[A-Z]{2}$/', $iso2) || !class_exists('NumberFormatter')) {
-        return '';
-    }
-    $code = (new NumberFormatter("en_$iso2", NumberFormatter::CURRENCY))->getTextAttribute(NumberFormatter::CURRENCY_CODE);
-    return isset($currencies[$code]) ? $code : '';
-}
-
-/*
- * The language for a country - the browser's own language there when ITFlow
- * has it (fr_CA for a French browser in Canada), then English there, then any
- * language of that country; failing those the browser's language, then en_US.
- */
-function setupSuggestLocale($iso2, $accept_language, array $locales) {
-    $iso2 = strtoupper((string) $iso2);
-    $browser = '';
-    if ($accept_language !== '' && function_exists('locale_accept_from_http')) {
-        $browser = (string) locale_accept_from_http($accept_language);
-    }
-    $language = $browser !== '' ? strtolower(strtok(str_replace('-', '_', $browser), '_')) : '';
-
-    $candidates = [];
-    if (preg_match('/^[A-Z]{2}$/', $iso2)) {
-        if ($language !== '') {
-            $candidates[] = "{$language}_$iso2";
-        }
-        $candidates[] = "en_$iso2";
-        foreach (array_keys($locales) as $locale) {
-            if (substr($locale, -3) === "_$iso2") {
-                $candidates[] = $locale;
-            }
-        }
-    }
-    if ($browser !== '') {
-        $candidates[] = str_replace('-', '_', $browser);
-        $candidates[] = $language;
-    }
-    $candidates[] = 'en_US';
-    foreach ($candidates as $candidate) {
-        if (isset($locales[$candidate])) {
-            return $candidate;
-        }
-    }
-    return '';
-}
-
-/* A country's timezone, when it has only the one - as the UK has, and Canada has not. */
-function setupSuggestTimezone($iso2) {
-    $iso2 = strtoupper((string) $iso2);
-    if (!preg_match('/^[A-Z]{2}$/', $iso2)) {
-        return '';
-    }
-    $zones = @DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, $iso2) ?: [];
-    return count($zones) === 1 ? $zones[0] : '';
-}
-
 /* The is-invalid class and the message under a field, when the step has one for it. */
 function setupFieldInvalid(array $errors, $field) {
     return isset($errors[$field]) ? ' is-invalid' : '';

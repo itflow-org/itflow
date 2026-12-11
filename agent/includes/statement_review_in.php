@@ -120,8 +120,8 @@ $matched_icons = ['number' => 'fa-hashtag', 'rule' => 'fa-magic', 'name' => 'fa-
             <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-tasks text-secondary me-2"></i>The deposits</h3>
             <div class="input-group input-group-sm" style="width: auto;">
                 <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
-                <select class="form-select" data-income-bulk-category aria-label="Category for the ticked other income">
-                    <option value="">- Category for the ticked other income -</option>
+                <select class="form-select" data-income-bulk-category aria-label="Category for the ticked other payments">
+                    <option value="">- Category for the ticked other payments -</option>
                     <?= $category_options ?>
                 </select>
             </div>

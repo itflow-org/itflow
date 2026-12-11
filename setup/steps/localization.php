@@ -19,9 +19,9 @@ if ($company_exists && !$localization_done && !$form) {
     $company_country = (string) ($company_row['company_country'] ?? '');
     $company_iso2 = $country_iso2_array[$company_country] ?? '';
     $form = [
-        'locale' => setupSuggestLocale($company_iso2, (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''), $locales_array),
-        'currency_code' => setupSuggestCurrency($company_iso2, $currencies_array),
-        'timezone' => setupSuggestTimezone($company_iso2),
+        'locale' => settingsSuggestLocale($company_iso2, (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''), $locales_array),
+        'currency_code' => settingsSuggestCurrency($company_iso2, $currencies_array),
+        'timezone' => settingsSuggestTimezone($company_iso2),
     ];
     foreach ($form as $key => $value) {
         $suggested[$key] = $value !== '';

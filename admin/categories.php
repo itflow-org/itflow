@@ -105,7 +105,7 @@ $csrf = $_SESSION['csrf_token'];
     <div class="card-header bg-dark py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-list-ul me-2"></i>Categories</h3>
         <div class="card-tools">
-            <button type="button" class="btn btn-primary ajax-modal" data-modal-url="<?= escapeHtml($add_url) ?>"><i class="fas fa-plus me-2"></i><?= escapeHtml($new_label) ?></button>
+            <button type="button" class="btn btn-primary ajax-modal" data-modal-url="<?= escapeHtml($add_url) ?>"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2"><?= escapeHtml($new_label) ?></span></button>
         </div>
     </div>
 
@@ -129,13 +129,13 @@ $csrf = $_SESSION['csrf_token'];
                     <input type="hidden" name="category" value="<?= escapeHtml($kind) ?>">
                     <?php if ($show_archived) { ?><input type="hidden" name="show" value="archived"><?php } ?>
                     <div class="row g-2 align-items-center">
-                        <div class="col-lg-6 col-md-8">
+                        <div class="col-lg-5 col-md-8">
                             <div class="input-group">
                                 <input type="search" class="form-control" name="q" value="<?= escapeHtml($search) ?>" placeholder="Search <?= escapeHtml($config['many']) ?>..." title="Name or description">
                                 <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                             </div>
                         </div>
-                        <div class="col-lg-6 col-md-4">
+                        <div class="col-lg-7 col-md-4">
                             <div class="d-flex justify-content-end gap-2">
                                 <div class="dropdown" id="bulkActionButton" hidden>
                                     <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -167,9 +167,9 @@ $csrf = $_SESSION['csrf_token'];
                         </div>
                     </div>
                 </form>
-                <nav class="nav nav-pills itflow-asset-tabs mt-2">
-                    <a class="nav-link <?= $show_archived ? '' : 'active' ?>" href="<?= escapeHtml($pill_url(false)) ?>"><i class="fas fa-fw <?= $config['icon'] ?> me-1"></i>Active <span class="badge rounded-pill ms-1"><?= number_format(intval($counts[0])) ?></span></a>
-                    <a class="nav-link <?= $show_archived ? 'active' : '' ?>" href="<?= escapeHtml($pill_url(true)) ?>" title="They stay on their records, but aren't offered for new ones"><i class="fas fa-fw fa-archive me-1"></i>Archived <span class="badge rounded-pill ms-1"><?= number_format(intval($counts[1])) ?></span></a>
+                <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
+                    <a class="nav-link text-nowrap <?= $show_archived ? '' : 'active' ?>" href="<?= escapeHtml($pill_url(false)) ?>"><i class="fas fa-fw <?= $config['icon'] ?> me-1"></i>Active <span class="badge rounded-pill ms-1"><?= number_format(intval($counts[0])) ?></span></a>
+                    <a class="nav-link text-nowrap <?= $show_archived ? 'active' : '' ?>" href="<?= escapeHtml($pill_url(true)) ?>" title="They stay on their records, but aren't offered for new ones"><i class="fas fa-fw fa-archive me-1"></i>Archived <span class="badge rounded-pill ms-1"><?= number_format(intval($counts[1])) ?></span></a>
                 </nav>
             </div>
 

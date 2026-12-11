@@ -58,7 +58,7 @@ function appLogCategoryIcon($category) {
  * the SQL on app_logs that picks them.
  */
 function appLogViews() {
-    $views = ['' => ['label' => 'All', 'icon' => 'fa-list', 'title' => 'Everything', 'where' => '', 'tone' => '']];
+    $views = ['' => ['label' => 'All', 'title' => 'Everything', 'where' => '', 'tone' => '']];
     foreach (appLogLevels() as $level => $style) {
         $views[$level] = ['label' => $style['label'], 'icon' => $style['icon'], 'title' => $style['title'], 'where' => "app_log_type = '$level'", 'tone' => $style['tone']];
     }

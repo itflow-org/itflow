@@ -135,7 +135,7 @@ function incomeShows() {
     return [
         '' => ['label' => 'All', 'where' => ''],
         'payments' => ['label' => 'Invoice payments', 'icon' => 'fa-file-invoice-dollar', 'where' => "income.income_type = 'payment'", 'title' => 'Paid against an invoice'],
-        'other' => ['label' => 'Other income', 'icon' => 'fa-hand-holding-usd', 'where' => "income.income_type = 'revenue'", 'title' => "Money in that isn't for an invoice"],
+        'other' => ['label' => 'Other payments', 'icon' => 'fa-hand-holding-usd', 'where' => "income.income_type = 'revenue'", 'title' => "Money in that isn't for an invoice"],
         'online' => ['label' => 'Paid online', 'icon' => 'fa-globe', 'where' => 'income.income_online = 1', 'title' => 'Paid by card through the payment provider'],
         'uncategorised' => ['label' => 'No category', 'icon' => 'fa-question-circle', 'where' => 'income.income_category_id = 0', 'title' => 'Not in a category - the reports show it as No category'],
     ];
@@ -282,7 +282,7 @@ function incomeRevenueRow($revenue_id, $scoped = true) {
 function incomeRevenueLabel(array $row) {
     $what = trim(strtok((string) ($row['revenue_description'] ?? ''), "\n"));
     if ($what === '') {
-        $what = trim((string) ($row['category_name'] ?? '')) ?: 'Other income';
+        $what = trim((string) ($row['category_name'] ?? '')) ?: 'Other payment';
     }
     return $what . ' - ' . billingMoney($row['revenue_amount'], $row['revenue_currency_code']) . ' on ' . $row['revenue_date'];
 }
@@ -299,7 +299,7 @@ function incomeRevenueSave(array $in, $revenue_id = 0, &$error = '') {
     $revenue_id = intval($revenue_id);
     $existing = $revenue_id ? incomeRevenueRow($revenue_id) : null;
     if ($revenue_id && !$existing) {
-        $error = 'That income no longer exists, or is not one you can see';
+        $error = 'That payment no longer exists, or is not one you can see';
         return 0;
     }
 
@@ -361,7 +361,7 @@ function incomeRevenueDelete($revenue_id, &$error = '') {
     $error = '';
     $row = incomeRevenueRow($revenue_id);
     if (!$row) {
-        $error = 'That income no longer exists, or is not one you can see';
+        $error = 'That payment no longer exists, or is not one you can see';
         return null;
     }
     if (!reconcileCheckDelete('revenue', $row['revenue_id'], $error)) {
@@ -423,7 +423,7 @@ function incomePaymentLabel(array $row) {
 /* ---------------------------------------------------------------- Bulk */
 
 /**
- * The ticked rows of the Income list - "payment-12" / "revenue-7" - as
+ * The ticked rows of the Payments list - "payment-12" / "revenue-7" - as
  * ['payment' => ids, 'revenue' => ids]. Anything else is left out.
  */
 function incomeBulkIds($refs) {

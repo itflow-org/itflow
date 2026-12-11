@@ -57,7 +57,7 @@ $joins = "LEFT JOIN categories ON category_id = kb_article_category_id AND kb_ar
 
 // The views
 $shows = [
-    '' => ['label' => 'All', 'icon' => 'fa-book', 'where' => 'kb_article_archived_at IS NULL', 'title' => 'Every article, published or not'],
+    '' => ['label' => 'All', 'where' => 'kb_article_archived_at IS NULL', 'title' => 'Every article, published or not'],
     'published' => ['label' => 'Published', 'icon' => 'fa-check-circle', 'where' => 'kb_article_archived_at IS NULL AND kb_article_published_at IS NOT NULL', 'title' => 'Finished'],
     'drafts' => ['label' => 'Drafts', 'icon' => 'fa-pencil-alt', 'where' => 'kb_article_archived_at IS NULL AND kb_article_published_at IS NULL', 'title' => 'Not finished - publish one when it is'],
     'review' => ['label' => 'Review due', 'icon' => 'fa-calendar-check', 'where' => kbReviewDueSql(), 'title' => 'Published articles due for a read-through - an edit, or Mark reviewed, counts', 'alarm' => 'warning'],
@@ -239,7 +239,7 @@ $csrf = $_SESSION['csrf_token'];
                 $alarm = $counts[$key] && !empty($s['alarm']) && $show !== $key ? $s['alarm'] : ''; ?>
                 <?php if ($key === 'archived') { ?><span class="vr mx-1 my-1"></span><?php } ?>
                 <a class="nav-link text-nowrap <?= $show === $key ? 'active' : '' ?>" href="<?= escapeHtml($filter_url(['show' => $key, 'sort' => null, 'order' => null])) ?>" title="<?= escapeHtml($s['title']) ?>">
-                    <i class="fas fa-fw <?= $s['icon'] ?> me-1"></i><?= $s['label'] ?>
+                    <?php if (!empty($s['icon'])) { ?><i class="fas fa-fw <?= $s['icon'] ?> me-1"></i><?php } ?><?= $s['label'] ?>
                     <span class="badge rounded-pill ms-1 <?= $alarm ? "text-bg-$alarm" : '' ?>"><?= $counts[$key] ?></span>
                 </a>
             <?php } ?>

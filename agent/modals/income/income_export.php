@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Export the income - pre-filled from the Income list's filters, and
+ * Export the income - pre-filled from the Payments list's filters, and
  * editable: the export runs whatever this form posts.
  */
 
@@ -31,7 +31,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-download me-2"></i>Export Income</h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-download me-2"></i>Export Payments</h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
@@ -60,7 +60,7 @@ ob_start();
                     <span class="input-group-text"><i class="fas fa-fw fa-filter"></i></span>
                     <select class="form-select select2" name="show">
                         <?php foreach ($shows as $key => $s) { ?>
-                            <option <?= $show_filter === $key ? 'selected' : '' ?> value="<?= escapeHtml($key) ?>"><?= escapeHtml($key === '' ? 'All income' : $s['label']) ?></option>
+                            <option <?= $show_filter === $key ? 'selected' : '' ?> value="<?= escapeHtml($key) ?>"><?= escapeHtml($key === '' ? 'All payments' : $s['label']) ?></option>
                         <?php } ?>
                     </select>
                 </div>

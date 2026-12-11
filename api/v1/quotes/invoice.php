@@ -15,10 +15,10 @@
  *   date          optional - The invoice's date, Y-m-d - today if left out
  *   first_period  optional - 1: put the recurring lines on the invoice too, billing their first period now
  *   recurring     optional - For each frequency the quote bills - month, quarter or year - where its lines go:
- *                            {"month": {"to": 0, "start": "2026-12-01", "auto_send": 1}}
+ *                            {"month": {"to": 0, "start": "2026-12-01"}}
  *                            to: 0 for a new recurring invoice (the default), or one of the client's
  *                            billed as often; start: a new one's first invoice date (the first of next
- *                            month if left out); auto_send: 1 (the default) emails its invoices, 0 leaves drafts
+ *                            month if left out)
  *
  * Answer: invoice_id (0 when the quote had no one-time lines), recurring_invoice_ids, and references.
  */
@@ -49,7 +49,6 @@ if ($quote) {
         $recurring[(string) $frequency] = [
             'to' => intval($choice['to'] ?? 0),
             'start' => (string) ($choice['start'] ?? ''),
-            'auto_send' => intval($choice['auto_send'] ?? 1),
         ];
     }
 

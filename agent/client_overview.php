@@ -314,8 +314,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                                         <?php if ($credential_username !== '') { ?>
                                             <span class="d-inline-flex align-items-center min-w-0"><?= credentialUsernameHtml($credential_username) ?></span>
                                         <?php } ?>
-                                        <?= credentialPasswordHtml($credential_id) ?>
-                                        <?= credentialOtpHtml($credential_id, trim((string) $credential['credential_otp_secret']) !== '') ?>
+                                        <?= credentialSecretHtml($credential) ?>
                                     </span>
                                 </span>
                             </div>
@@ -584,7 +583,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                         <span class="itflow-dash-money-value <?= $money['overdue'] > 0.004 ? 'text-danger-emphasis' : '' ?>"><?= $money_format($money['balance']) ?></span>
                         <span class="small <?= $money['overdue'] > 0.004 ? 'text-danger-emphasis' : 'text-body-tertiary' ?>"><?= $money['overdue'] > 0.004 ? $money_format($money['overdue']) . ' overdue' : 'Nothing overdue' ?></span>
                     </a>
-                    <a href="income.php?client_id=<?= $client_id ?>" class="itflow-dash-rail-item">
+                    <a href="payments.php?client_id=<?= $client_id ?>" class="itflow-dash-rail-item">
                         <span class="small text-body-secondary">Paid this year</span>
                         <span class="itflow-dash-money-value"><?= $money_format($money['paid_ytd']) ?></span>
                         <?php if ($money['paid_change'] !== null) { ?>

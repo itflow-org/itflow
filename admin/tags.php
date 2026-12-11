@@ -92,7 +92,7 @@ $csrf = $_SESSION['csrf_token'];
     <div class="card-header bg-dark py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-tags me-2"></i>Tags</h3>
         <div class="card-tools">
-            <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/tag/tag_add.php?type=<?= $type ?>"><i class="fas fa-plus me-2"></i>New <?= $kind['title'] ?> Tag</button>
+            <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/tag/tag_add.php?type=<?= $type ?>"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New <?= $kind['title'] ?> Tag</span></button>
         </div>
     </div>
 
@@ -116,13 +116,13 @@ $csrf = $_SESSION['csrf_token'];
                     <input type="hidden" name="type" value="<?= $type ?>">
                     <?php if ($show_archived) { ?><input type="hidden" name="show" value="archived"><?php } ?>
                     <div class="row g-2 align-items-center">
-                        <div class="col-lg-6 col-md-8">
+                        <div class="col-lg-5 col-md-8">
                             <div class="input-group">
                                 <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search <?= $kind_word ?> tags..." title="Name or description">
                                 <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                             </div>
                         </div>
-                        <div class="col-lg-6 col-md-4">
+                        <div class="col-lg-7 col-md-4">
                             <div class="d-flex justify-content-end gap-2">
                                 <div class="dropdown" id="bulkActionButton" hidden>
                                     <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -154,9 +154,9 @@ $csrf = $_SESSION['csrf_token'];
                         </div>
                     </div>
                 </form>
-                <nav class="nav nav-pills itflow-asset-tabs mt-2">
-                    <a class="nav-link <?= $show_archived ? '' : 'active' ?>" href="<?= escapeHtml($pill_url(false)) ?>"><i class="fas fa-fw fa-tags me-1"></i>Active <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
-                    <a class="nav-link <?= $show_archived ? 'active' : '' ?>" href="<?= escapeHtml($pill_url(true)) ?>" title="They stay on their records, but aren't offered for tagging or in the filters"><i class="fas fa-fw fa-archive me-1"></i>Archived <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
+                <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
+                    <a class="nav-link text-nowrap <?= $show_archived ? '' : 'active' ?>" href="<?= escapeHtml($pill_url(false)) ?>"><i class="fas fa-fw fa-tags me-1"></i>Active <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
+                    <a class="nav-link text-nowrap <?= $show_archived ? 'active' : '' ?>" href="<?= escapeHtml($pill_url(true)) ?>" title="They stay on their records, but aren't offered for tagging or in the filters"><i class="fas fa-fw fa-archive me-1"></i>Archived <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
                 </nav>
             </div>
 

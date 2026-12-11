@@ -80,13 +80,13 @@ $csrf = $_SESSION['csrf_token'];
         <form autocomplete="off">
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
             <div class="row g-2 align-items-center">
-                <div class="col-lg-5 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search unprocessed email..." title="Who it is from, its subject or what it says">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="col-lg-7 col-md-6">
+                <div class="col-lg-8 col-md-6">
                     <div class="d-flex justify-content-end gap-2">
                         <?php if ($can_edit && $show === 'waiting') { ?>
                             <div class="dropdown" id="bulkActionButton" hidden>
@@ -108,7 +108,7 @@ $csrf = $_SESSION['csrf_token'];
                 </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs flex-nowrap overflow-auto mt-2" aria-label="Which email">
+        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto" aria-label="Which email">
             <?php foreach ($tabs as $key => [$label, $icon]) { ?>
                 <a class="nav-link text-nowrap <?= $show === $key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($key)) ?>" data-unprocessed-tab="<?= $key ?>">
                     <i class="fas fa-fw <?= $icon ?> me-1"></i><?= $label ?> <span class="badge rounded-pill ms-1 <?= $key === 'waiting' && $show !== 'waiting' && $counts[$key] ? 'text-bg-warning' : '' ?>"><?= $counts[$key] ?></span>

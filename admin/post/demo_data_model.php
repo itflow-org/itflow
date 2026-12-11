@@ -3180,8 +3180,6 @@ function demoBuildBilling($mysqli, $profile, $index, $client_id, $vendor_id, $mo
             'recurring_invoice_amount' => number_format($recurring_total, 2, '.', ''),
             'recurring_invoice_currency_code' => $currency,
             'recurring_invoice_note' => 'Billed on the first of each month in advance. Out of scope work is billed separately at the agreed rate.',
-            // Fictional contacts must never be mailed, so cron notification is off
-            'recurring_invoice_email_notify' => 0,
             'recurring_invoice_category_id' => $income_category_id,
             'recurring_invoice_client_id' => $client_id,
             'recurring_invoice_created_at' => demoMonthDateTime($months, 1, 9, 30),

@@ -23,7 +23,7 @@
  * for an install set up by script or brought up to match another.
  *
  * For an install another ITFlow manages - one you host for a client - the
- * connection code from its Admin > Managed Instances page (--manager-code)
+ * connection code from its Managed Instances page (--manager-code)
  * connects it as setup finishes, and --manager-required keeps it connected
  * (functions/managed.php). That page gives the whole command, with what it knows
  * of the client filled in. --generate-password makes the first account's password
@@ -84,7 +84,7 @@ $cli_fields = [
 ];
 // Given, never asked for - an install another ITFlow manages (functions/managed.php)
 $cli_managed = [
-    'manager-code' => 'The connection code from Admin > Managed Instances on the ITFlow that manages this one - it connects as setup finishes',
+    'manager-code' => 'The connection code from Managed Instances on the ITFlow that manages this one - it connects as setup finishes',
 ];
 $cli_flags = [
     'manager-required' => "Keep it managed - its admins can't disconnect it. For an install you host",
@@ -311,7 +311,7 @@ $manager_code = trim((string) ($options['manager-code'] ?? ''));
 $manager_required = isset($options['manager-required']);
 $manager = $manager_code !== '' ? managedParseCode($manager_code) : null;
 if ($manager_code !== '' && !$manager) {
-    cliStop("--manager-code: that isn't a connection code - copy it again from Admin > Managed Instances on the ITFlow that manages this one. It starts ITFLOW-MANAGE:");
+    cliStop("--manager-code: that isn't a connection code - copy it again from Managed Instances on the ITFlow that manages this one. It starts ITFLOW-MANAGE:");
 }
 if ($manager || $manager_required) {
     echo "\n== Managed ==\n";
@@ -439,9 +439,9 @@ $region_field = function ($field) use ($locales_array, $currencies_array, $timez
     };
 };
 $region = [
-    'locale' => cliAsk('locale', 'Language (e.g. en_US)', true, setupSuggestLocale($iso2, in_array($shell_language, ['', 'C', 'POSIX'], true) ? '' : $shell_language, $locales_array), $region_field('locale')),
-    'currency_code' => strtoupper(cliAsk('currency', 'Currency code (e.g. USD)', true, setupSuggestCurrency($iso2, $currencies_array), $region_field('currency_code'))),
-    'timezone' => cliAsk('timezone', 'Timezone (e.g. America/New_York)', true, setupSuggestTimezone($iso2), $region_field('timezone')),
+    'locale' => cliAsk('locale', 'Language (e.g. en_US)', true, settingsSuggestLocale($iso2, in_array($shell_language, ['', 'C', 'POSIX'], true) ? '' : $shell_language, $locales_array), $region_field('locale')),
+    'currency_code' => strtoupper(cliAsk('currency', 'Currency code (e.g. USD)', true, settingsSuggestCurrency($iso2, $currencies_array), $region_field('currency_code'))),
+    'timezone' => cliAsk('timezone', 'Timezone (e.g. America/New_York)', true, settingsSuggestTimezone($iso2, $company['state']), $region_field('timezone')),
 ];
 
 // ---------- Telling the ITFlow project ----------

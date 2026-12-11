@@ -13,7 +13,7 @@
  *   item_name, amount     required to make one - its line
  *   frequency             optional - month (the default), quarter or year
  *   start                 optional - Its first invoice, Y-m-d; as Bill it offers if left out
- *   description, tax_id, category, auto_send   optional
+ *   description, tax_id, category   optional
  *
  * Answer: recurring_invoice_id, reference and state (started, stopped or unchanged)
  */
@@ -52,12 +52,12 @@ if ($contract) {
         $what = "Linked recurring invoice " . escapeSql($number) . " to";
     } else {
         $in = [];
-        foreach (['item_name', 'amount', 'frequency', 'start', 'description', 'tax_id', 'category', 'auto_send'] as $key) {
+        foreach (['item_name', 'amount', 'frequency', 'start', 'description', 'tax_id', 'category'] as $key) {
             if (array_key_exists($key, $_POST)) {
                 $in[$key] = is_scalar($_POST[$key]) ? (string) $_POST[$key] : '';
             }
         }
-        $in += ['frequency' => 'month', 'auto_send' => '1', 'start' => contractRecurringFirstDate($contract)];
+        $in += ['frequency' => 'month', 'start' => contractRecurringFirstDate($contract)];
         [$f, $error] = contractRecurringFromInput($in);
         if ($error !== '') {
             apiFormRefuse($error);

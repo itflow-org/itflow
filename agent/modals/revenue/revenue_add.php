@@ -1,9 +1,9 @@
 <?php
 
 /*
- * New Income - money in that isn't for an invoice: a deposit, a rebate,
+ * New Payment - money in that isn't for an invoice: a deposit, a rebate,
  * interest, a referral fee. ?client_id= starts it with a client (from their
- * Income page), ?account_id= going into an account (from Reconcile). A
+ * Payments page), ?account_id= going into an account (from Reconcile). A
  * payment against an invoice is added on the invoice.
  */
 
@@ -24,7 +24,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-hand-holding-usd me-2"></i>New Income</h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-hand-holding-usd me-2"></i>New Payment</h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">

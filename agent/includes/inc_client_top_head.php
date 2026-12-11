@@ -4,7 +4,8 @@
  * which draws its own (same tags, same actions menu).
  *
  * One card: the client's initials, name with its type under it, tags, open
- * tickets and any balance due, and the actions menu. Clicking the name opens
+ * tickets, any balance due and their time when it isn't the agent's, and the
+ * actions menu. Clicking the name opens
  * a panel with the same primary contact, location and details as the
  * overview's header (includes/client_details.php).
  *
@@ -26,6 +27,9 @@ if (empty($client_top_head_skip)) {
     $client_head_invoices = lookupUserPermission("module_sales") >= 1 && $config_module_enable_accounting == 1;
     $client_head_glance_tickets = $client_head_support && $num_active_tickets > 0;
     $client_head_glance_due = $client_head_billing && $balance > 0;
+    // Their time, where the primary location is, when it isn't the agent's (functions/user_timezone.php)
+    $client_head_zone = timezoneOfPlace($location_country, $location_state);
+    $client_head_clock = timezoneClockHtml($client_head_zone, 'glance');
     $client_head_money = function ($amount) use ($currency_format, $client_currency_code, $session_company_currency) {
         return billingMoney(floatval($amount), $client_currency_code ?: $session_company_currency);
     };
@@ -50,9 +54,10 @@ if (empty($client_top_head_skip)) {
             <?php // Its tags only - the + to change them is on the client's overview and the clients list ?>
             <?= tagPills('client', $client_id, $client_tags, '', false) ?>
 
-            <?php /* Open tickets and balance due, always in sight */ ?>
-            <?php if ($client_head_glance_tickets || $client_head_glance_due) { ?>
-            <div class="itflow-client-head-glance d-flex align-items-center gap-3 ms-md-auto">
+            <?php /* Open tickets, balance due and their time, always in sight */ ?>
+            <?php if ($client_head_glance_tickets || $client_head_glance_due || $client_head_clock !== '') { ?>
+            <div class="itflow-client-head-glance d-flex flex-wrap align-items-center column-gap-3 ms-md-auto">
+                <?= $client_head_clock ?>
                 <?php if ($client_head_glance_tickets) { ?>
                     <a class="text-body-secondary" href="tickets.php?client_id=<?= $client_id ?>"><i class="fas fa-fw fa-life-ring me-1" aria-hidden="true"></i><?= number_format($num_active_tickets) ?> open</a>
                 <?php } ?>

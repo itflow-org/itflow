@@ -8,7 +8,9 @@
  * to - must be that client's. Usernames and passwords are encrypted with the
  * session's vault key (credentialFormSet() in functions/credential.php), and
  * nothing is saved when the vault did not open, rather than writing an empty
- * password over the real one. Vendors and licenses link through post/link.php.
+ * password over the real one. One whose password is kept in the client's own
+ * vault has none here, nor any earlier ones. Vendors and licenses link through
+ * post/link.php.
  */
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
@@ -100,12 +102,22 @@ if (isset($_POST['edit_credential'])) {
         redirect();
     }
 
-    // Changed password - record when, for the rotation report and the age shown everywhere,
-    // and keep the one it had under Earlier passwords
-    $old_password = (string) decryptCredentialEntry($row['credential_password']);
-    $password_changed = trim((string) ($_POST['password'] ?? '')) !== $old_password;
-    if ($password_changed && $old_password !== '') {
-        credentialPasswordKeep($row);
+    // Kept in the client's own vault now - none of its password stays here, earlier ones included
+    $external = credentialExternalReady() && ($_POST['storage'] ?? '') === 'external';
+    $moved = '';
+    if ($external) {
+        credentialPasswordHistoryForget($credential_id);
+        $password_changed = false;
+        $moved = credentialExternal($row) === '' ? ' and moved its password to an external vault' : '';
+    } else {
+        // Changed password - record when, for the rotation report and the age shown everywhere,
+        // and keep the one it had under Earlier passwords
+        $old_password = (string) decryptCredentialEntry($row['credential_password']);
+        $password_changed = trim((string) ($_POST['password'] ?? '')) !== $old_password;
+        if ($password_changed && $old_password !== '') {
+            credentialPasswordKeep($row);
+        }
+        $moved = credentialExternal($row) !== '' ? ' and keeps its password in ITFlow again' : '';
     }
 
     mysqli_query($mysqli, "UPDATE credentials SET $set" . ($password_changed ? ", credential_password_changed_at = NOW()" : '') . " WHERE credential_id = $credential_id");
@@ -120,7 +132,7 @@ if (isset($_POST['edit_credential'])) {
     }
 
     $name = trim($_POST['name']);
-    logAudit("Credential", "Edit", "$session_name edited credential " . escapeSql($name) . ($password_changed ? ' and changed its password' : ''), $client_id, $credential_id);
+    logAudit("Credential", "Edit", "$session_name edited credential " . escapeSql($name) . ($password_changed ? ' and changed its password' : '') . $moved, $client_id, $credential_id);
 
     flashAlert("Credential <strong>$name</strong> saved");
 
@@ -145,6 +157,10 @@ if (isset($_GET['restore_credential_password'])) {
 
     if (!empty($row['credential_archived_at'])) {
         flashAlert('Restore the credential first.', 'error');
+        redirect();
+    }
+    if (credentialExternal($row) !== '') {
+        flashAlert('Its password is kept in an external vault - keep it in ITFlow again first.', 'error');
         redirect();
     }
 
@@ -423,11 +439,15 @@ if (isExportRequest('export_credentials')) {
 
         while ($row = mysqli_fetch_assoc($sql)) {
             $row['credential_username'] = decryptCredentialEntry($row['credential_username']);
-            $row['credential_password'] = decryptCredentialEntry($row['credential_password']);
+            $row['credential_password'] = (string) $row['credential_password'] === '' ? '' : decryptCredentialEntry($row['credential_password']);
             $row['credential_assets'] = (string) $row['credential_assets'];
             $row['credential_contacts'] = (string) $row['credential_contacts'];
             if (isset($row['credential_otp_secret'])) {
                 $row['credential_otp_secret'] = credentialOtpSecret($row['credential_otp_secret']);
+            }
+            // Its password kept in the client's own vault - no age to give
+            if (credentialExternal($row) !== '') {
+                $row['credential_password_changed'] = '';
             }
             addExportRow($export, $row);
         }

@@ -24,9 +24,10 @@
  * from the menu while that is off). The pages had groups, each a heading on
  * the overview (settingsGroups()), until 26.12.7. One with
  * 'under' is a tab of that admin menu entry (adminNavGroups()) instead - or,
- * for 'update', a card on Maintenance > Update, and for 'maintenance' or
- * 'management' a page under that menu heading - not in the Settings menu or
- * overview, but still found by Find a setting. Pages with the same 'tabs' are
+ * for 'update', a card on Maintenance > Update, for 'maintenance' a page
+ * under that menu heading, and for 'support' a page under Support in the main
+ * menu (its url from admin/) - not in the Settings menu or overview, but still
+ * found by Find a setting. Pages with the same 'tabs' are
  * one Settings menu entry and one overview tile, a tab each - Tickets' Ticket
  * Statuses, SLAs and Email Rules, and Billing's Invoices and Billing, Quotes,
  * Purchase Orders, Taxes and Payment Methods (adminNavGroups()). 'when' is
@@ -87,7 +88,7 @@ function settingsPages() {
             'about' => 'The jobs ITFlow runs by itself, when, whether they are running, and who is emailed when one fails.'],
         'backup' => ['title' => 'Backup', 'icon' => 'fa-cloud-upload-alt', 'url' => 'backup.php', 'under' => 'maintenance',
             'about' => 'Backups made each night or by hand, what they hold and how many are kept.'],
-        'managed' => ['title' => 'Managed Instances', 'icon' => 'fa-network-wired', 'url' => 'managed_instances.php', 'under' => 'management', 'when' => 'managerEnabled',
+        'managed' => ['title' => 'Managed Instances', 'icon' => 'fa-network-wired', 'url' => '../agent/managed_instances.php', 'under' => 'support', 'when' => 'managerEnabled',
             'about' => 'The ITFlow installs this one looks after, and which of their problems open tickets here.'],
     ];
 }
@@ -115,7 +116,7 @@ function settingsPagePlace(array $page) {
     }
     $group = adminNavGroups()[$key] ?? null;
     if ($group === null) {
-        $headings = ['maintenance' => 'Maintenance', 'management' => 'Management'];
+        $headings = ['maintenance' => 'Maintenance', 'support' => 'Support'];
         return [$headings[$key] ?? ucfirst($key), $page['title']];
     }
     $tab = '';
@@ -213,7 +214,7 @@ function modulePaths() {
         ],
         'accounting' => [
             'agent/quotes.php', 'agent/quote.php', 'agent/invoices.php', 'agent/invoice.php', 'agent/recurring_invoices.php', 'agent/recurring_invoice.php',
-            'agent/income.php', 'agent/statement_import.php', 'agent/expenses.php', 'agent/expense_receipt.php', 'agent/recurring_expenses.php',
+            'agent/payments.php', 'agent/statement_import.php', 'agent/expenses.php', 'agent/expense_receipt.php', 'agent/recurring_expenses.php',
             'agent/products.php', 'agent/product.php', 'agent/products_count.php', 'agent/products_reprice.php', 'agent/unbilled_time.php',
             'agent/contracts.php', 'agent/contract.php', 'agent/contract_document.php',
             'agent/modals/quote/', 'agent/modals/invoice/', 'agent/modals/recurring_invoice/', 'agent/modals/payment/', 'agent/modals/revenue/', 'agent/modals/income/',
@@ -767,6 +768,7 @@ function settingsFields() {
         'config_module_enable_kb' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Knowledge Base', 'words' => 'module knowledge base kb articles how-to help'] + $on_off,
         'config_module_enable_timesheets' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Timesheets', 'words' => 'module timesheets payroll hours leave pto overtime'] + $on_off,
         'config_kb_public_enable' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Public help center', 'words' => 'knowledge base kb public help center articles guest anyone'] + $on_off,
+        'config_kb_public_search' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Let search engines list it', 'words' => 'knowledge base kb public help center search engines google bing index seo robots.txt'] + $on_off,
         'config_client_portal_enable' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Client portal', 'words' => 'module portal clients'] + $on_off,
         'config_client_portal_signup' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Let people sign up', 'words' => 'client portal sign up register registration self create account domain'] + $on_off,
         'config_whitelabel_key' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'White-label key', 'kind' => 'secret', 'words' => 'whitelabel white label powered by banner'],
@@ -1561,6 +1563,122 @@ function settingsLocalizationArrays() {
         $arrays = ['countries' => $countries_array, 'currencies' => $currencies_array, 'locales' => $locales_array, 'country_iso2' => $country_iso2_array];
     }
     return $arrays;
+}
+
+/* The currency a country uses (intl knows) - when it is one ITFlow offers, or ''. */
+function settingsSuggestCurrency($iso2, array $currencies) {
+    $iso2 = strtoupper((string) $iso2);
+    if (!preg_match('/^[A-Z]{2}$/', $iso2) || !class_exists('NumberFormatter')) {
+        return '';
+    }
+    $code = (new NumberFormatter("en_$iso2", NumberFormatter::CURRENCY))->getTextAttribute(NumberFormatter::CURRENCY_CODE);
+    return isset($currencies[$code]) ? $code : '';
+}
+
+/*
+ * The language for a country - the browser's own language there when ITFlow
+ * has it (fr_CA for a French browser in Canada), then English there, then any
+ * language of that country; failing those the browser's language, then en_US.
+ */
+function settingsSuggestLocale($iso2, $accept_language, array $locales) {
+    $iso2 = strtoupper((string) $iso2);
+    $browser = '';
+    if ($accept_language !== '' && function_exists('locale_accept_from_http')) {
+        $browser = (string) locale_accept_from_http($accept_language);
+    }
+    $language = $browser !== '' ? strtolower(strtok(str_replace('-', '_', $browser), '_')) : '';
+
+    $candidates = [];
+    if (preg_match('/^[A-Z]{2}$/', $iso2)) {
+        if ($language !== '') {
+            $candidates[] = "{$language}_$iso2";
+        }
+        $candidates[] = "en_$iso2";
+        foreach (array_keys($locales) as $locale) {
+            if (substr($locale, -3) === "_$iso2") {
+                $candidates[] = $locale;
+            }
+        }
+    }
+    if ($browser !== '') {
+        $candidates[] = str_replace('-', '_', $browser);
+        $candidates[] = $language;
+    }
+    $candidates[] = 'en_US';
+    foreach ($candidates as $candidate) {
+        if (isset($locales[$candidate])) {
+            return $candidate;
+        }
+    }
+    return '';
+}
+
+/*
+ * A country's timezone, when it has only the one - as the UK has, and Canada has not; for the
+ * United States, Canada and Australia, the one most of its state or province keeps, given the
+ * state as an address has it (PA or Pennsylvania). Asked to guess, '' never: else the zone most
+ * of a country with several keeps - the capital's, mostly.
+ */
+function settingsSuggestTimezone($iso2, $state = '', $guess = false) {
+    $iso2 = strtoupper((string) $iso2);
+    if (!preg_match('/^[A-Z]{2}$/', $iso2)) {
+        return '';
+    }
+    $zones = @DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, $iso2) ?: [];
+    if (count($zones) === 1) {
+        return $zones[0];
+    }
+
+    $by_state = [
+        'US' => [
+            'America/New_York' => 'CT Connecticut DE Delaware DC District-of-Columbia FL Florida GA Georgia KY Kentucky ME Maine MD Maryland MA Massachusetts NH New-Hampshire NJ New-Jersey NY New-York NC North-Carolina OH Ohio PA Pennsylvania RI Rhode-Island SC South-Carolina VT Vermont VA Virginia WV West-Virginia',
+            'America/Detroit' => 'MI Michigan',
+            'America/Indiana/Indianapolis' => 'IN Indiana',
+            'America/Chicago' => 'AL Alabama AR Arkansas IL Illinois IA Iowa KS Kansas LA Louisiana MN Minnesota MS Mississippi MO Missouri NE Nebraska ND North-Dakota OK Oklahoma SD South-Dakota TN Tennessee TX Texas WI Wisconsin',
+            'America/Denver' => 'CO Colorado MT Montana NM New-Mexico UT Utah WY Wyoming',
+            'America/Boise' => 'ID Idaho',
+            'America/Phoenix' => 'AZ Arizona',
+            'America/Los_Angeles' => 'CA California NV Nevada OR Oregon WA Washington',
+            'America/Anchorage' => 'AK Alaska',
+            'Pacific/Honolulu' => 'HI Hawaii',
+        ],
+        'CA' => [
+            'America/St_Johns' => 'NL Newfoundland Newfoundland-and-Labrador',
+            'America/Halifax' => 'NS Nova-Scotia PE PEI Prince-Edward-Island',
+            'America/Moncton' => 'NB New-Brunswick',
+            'America/Toronto' => 'ON Ontario QC Quebec Québec',
+            'America/Iqaluit' => 'NU Nunavut',
+            'America/Winnipeg' => 'MB Manitoba',
+            'America/Regina' => 'SK Saskatchewan',
+            'America/Edmonton' => 'AB Alberta NT Northwest-Territories',
+            'America/Vancouver' => 'BC British-Columbia',
+            'America/Whitehorse' => 'YT Yukon',
+        ],
+        'AU' => [
+            'Australia/Sydney' => 'NSW New-South-Wales ACT Australian-Capital-Territory',
+            'Australia/Melbourne' => 'VIC Victoria',
+            'Australia/Brisbane' => 'QLD Queensland',
+            'Australia/Adelaide' => 'SA South-Australia',
+            'Australia/Perth' => 'WA Western-Australia',
+            'Australia/Hobart' => 'TAS Tasmania',
+            'Australia/Darwin' => 'NT Northern-Territory',
+        ],
+    ];
+    $state = strtolower(str_replace([' ', '.'], ['-', ''], trim((string) $state)));
+    if ($state !== '' && isset($by_state[$iso2])) {
+        foreach ($by_state[$iso2] as $zone => $names) {
+            if (in_array($state, explode(' ', strtolower($names)), true)) {
+                return $zone;
+            }
+        }
+    }
+
+    $main = ['US' => 'America/New_York', 'CA' => 'America/Toronto', 'AU' => 'Australia/Sydney', 'BR' => 'America/Sao_Paulo', 'MX' => 'America/Mexico_City',
+        'AR' => 'America/Argentina/Buenos_Aires', 'CL' => 'America/Santiago', 'EC' => 'America/Guayaquil', 'GL' => 'America/Nuuk', 'ES' => 'Europe/Madrid',
+        'PT' => 'Europe/Lisbon', 'DE' => 'Europe/Berlin', 'UA' => 'Europe/Kyiv', 'RU' => 'Europe/Moscow', 'CY' => 'Asia/Nicosia', 'KZ' => 'Asia/Almaty',
+        'UZ' => 'Asia/Tashkent', 'MN' => 'Asia/Ulaanbaatar', 'CN' => 'Asia/Shanghai', 'MY' => 'Asia/Kuala_Lumpur', 'ID' => 'Asia/Jakarta',
+        'NZ' => 'Pacific/Auckland', 'PG' => 'Pacific/Port_Moresby', 'CD' => 'Africa/Kinshasa'];
+    return $guess && isset($main[$iso2]) && in_array($main[$iso2], $zones, true) ? $main[$iso2] : '';
 }
 
 /* A website as it is kept - without its http:// and a trailing slash. */

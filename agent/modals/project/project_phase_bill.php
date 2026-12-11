@@ -70,7 +70,7 @@ ob_start();
                 <label class="form-label">Lines</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
-                    <select class="form-select" name="lines">
+                    <select class="form-select select2" name="lines">
                         <option value="phase">One line for the phase - "<?= escapeHtml($phase['project_phase_name']) ?>", its tickets listed</option>
                         <option value="tickets">A line for each ticket</option>
                     </select>
@@ -81,7 +81,7 @@ ob_start();
                     <label class="form-label">Invoice</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-file-invoice-dollar"></i></span>
-                        <select class="form-select" name="invoice_id">
+                        <select class="form-select select2" name="invoice_id">
                             <option value="0">A new draft invoice</option>
                             <?php foreach ($one_client['drafts'] as $draft_id => $draft) { ?>
                                 <option value="<?= intval($draft_id) ?>">Add to <?= escapeHtml(billingNumber('invoice', $draft)) ?><?= trim((string) $draft['invoice_scope']) !== '' ? ' - ' . escapeHtml($draft['invoice_scope']) : '' ?></option>
@@ -113,7 +113,7 @@ ob_start();
                 <label class="form-label">Tax</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-percent"></i></span>
-                    <select class="form-select" name="tax_id">
+                    <select class="form-select select2" name="tax_id">
                         <?= taxOptionsHtml(billingTaxes(), TAX_USUAL, $one_client ? "The client's usual rate for time" : "Each client's usual rate for time", $tax_client ? floatval(taxRow(taxDefaultFor($tax_client, 'time'))['tax_percent'] ?? 0) : 0) ?>
                     </select>
                 </div>

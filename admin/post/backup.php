@@ -198,6 +198,12 @@ if (isset($_POST['edit_backup_settings'])) {
 
     validateCSRFToken();
 
+    // Set by the manager of this ITFlow (functions/managed.php) - not here
+    if (managedLocks()['backups']) {
+        flashAlert(escapeHtml(managedManagerName()) . " sets this ITFlow's backups.", 'error');
+        redirect("backup.php");
+    }
+
     $retention_count = intval($_POST['config_backup_retention_count']);
     $cron_type = escapeSql($_POST['config_backup_cron_type']);
 

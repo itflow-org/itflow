@@ -58,7 +58,8 @@ $client_filter = intval($_GET['client'] ?? 0);
 $method_filter = (string) ($_GET['method'] ?? ($_GET['payment_method'] ?? ''));
 $amount_min = (string) ($_GET['amount_min'] ?? '');
 $amount_max = (string) ($_GET['amount_max'] ?? '');
-$more_filters = ($kind_filter !== '' && isset($kinds[$kind_filter])) || $method_filter !== '' || $amount_min !== '' || $amount_max !== '';
+// How many of the filters under More filters are on - shown on its button
+$more_filters = ($client_filter ? 1 : 0) + ($kind_filter !== '' && isset($kinds[$kind_filter]) ? 1 : 0) + ($method_filter !== '' ? 1 : 0) + ($amount_min !== '' || $amount_max !== '' ? 1 : 0);
 $reconciliation_filter = intval($_GET['reconciliation'] ?? 0);
 $reconciliation = $reconciliation_filter ? reconcileRow($reconciliation_filter) : null;
 
@@ -271,31 +272,28 @@ $is_card = $account && $account['type'] === 3;
                 <input type="hidden" name="reconciliation" value="<?= $reconciliation_filter ?>">
             <?php } ?>
             <div class="row g-2 align-items-center">
-                <div class="col-lg-3 col-md-6">
-                    <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-piggy-bank"></i></span>
-                        <select class="form-select select2" name="account" onchange="this.form.submit()" aria-label="Account">
-                            <option value="">- Any account -</option>
-                            <?php foreach ($open_accounts + ($account && $account['account_archived_at'] ? [$account_filter => $account] : []) as $id => $option) { ?>
-                                <option value="<?= $id ?>" <?= $account_filter === $id ? 'selected' : '' ?> data-icon="fas <?= $types[$option['type']]['icon'] ?>" data-description="<?= escapeHtml(accountBalanceText($option)) ?>"><?= escapeHtml($option['account_name']) ?></option>
-                            <?php } ?>
-                        </select>
-                    </div>
-                </div>
-                <div class="col-lg-3 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search transactions..." title="Who or what, description, reference, amount, category, client, account">
-                        <button class="btn btn-outline-secondary <?= $more_filters ? 'active' : '' ?>" title="More filters" type="button" data-bs-toggle="collapse" data-bs-target="#ledgerMoreFilters"><i class="fas fa-filter"></i></button>
+                        <button class="btn btn-outline-secondary<?= $more_filters ? ' itflow-filter-on' : '' ?>" title="More filters" type="button" data-bs-toggle="collapse" data-bs-target="#ledgerMoreFilters" aria-expanded="<?= $more_filters ? 'true' : 'false' ?>"><i class="fas fa-sliders-h"></i><?php if ($more_filters) { ?><span class="ms-1"><?= $more_filters ?></span><?php } ?></button>
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="col-lg-2 col-md-4">
+                <div class="col-lg-3 col-md-6">
+                    <select class="form-select select2" name="account" onchange="this.form.submit()" aria-label="Account">
+                        <option value="">- Any account -</option>
+                        <?php foreach ($open_accounts + ($account && $account['account_archived_at'] ? [$account_filter => $account] : []) as $id => $option) { ?>
+                            <option value="<?= $id ?>" <?= $account_filter === $id ? 'selected' : '' ?> data-icon="fas <?= $types[$option['type']]['icon'] ?>" data-description="<?= escapeHtml(accountBalanceText($option)) ?>"><?= escapeHtml($option['account_name']) ?></option>
+                        <?php } ?>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-6">
                     <input type="text" id="dateFilter" value="<?= escapeHtml(dateFilterLabel($dtf ?? '', $dtt ?? '')) ?>" class="form-control" autocomplete="off" title="Date" aria-label="Date">
                     <input type="hidden" name="canned_date" id="canned_date" value="<?= escapeHtml($_GET['canned_date'] ?? '') ?>">
                     <input type="hidden" name="dtf" id="dtf" value="<?= escapeHtml($dtf ?? '') ?>">
                     <input type="hidden" name="dtt" id="dtt" value="<?= escapeHtml($dtt ?? '') ?>">
                 </div>
-                <div class="col-lg-2 col-md-4">
+                <div class="col-lg-3 col-md-6">
                     <select class="form-select select2" name="category" onchange="this.form.submit()" aria-label="Category">
                         <option value="">- Any category -</option>
                         <?php
@@ -308,21 +306,24 @@ $is_card = $account && $account['type'] === 3;
                         <?php } ?>
                     </select>
                 </div>
-                <div class="col-lg-2 col-md-4">
-                    <select class="form-select select2" name="client" onchange="this.form.submit()" aria-label="Client">
-                        <option value="">- Any client -</option>
-                        <?php
-                        $sql_filter = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients
-                            WHERE (client_archived_at IS NULL OR client_id = $client_filter)" . clientNotLeadSql($client_filter) . clientScopeSql('clients.client_id') . " ORDER BY client_name ASC");
-                        while ($row = mysqli_fetch_assoc($sql_filter)) {
-                            $option_id = intval($row['client_id']); ?>
-                            <option <?= $client_filter === $option_id ? 'selected' : '' ?> value="<?= $option_id ?>"<?= selectOptionClient($row['client_id'], $row['client_name'], $row['client_abbreviation'] ?? '') ?>><?= escapeHtml($row['client_name']) ?></option>
-                        <?php } ?>
-                    </select>
-                </div>
             </div>
             <div class="collapse <?= $more_filters ? 'show' : '' ?>" id="ledgerMoreFilters">
                 <div class="row g-2 mt-0">
+                    <div class="col-lg-3 col-md-6">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-user-friends"></i></span>
+                            <select class="form-select select2" name="client" onchange="this.form.submit()" aria-label="Client">
+                                <option value="">- Any client -</option>
+                                <?php
+                                $sql_filter = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients
+                                    WHERE (client_archived_at IS NULL OR client_id = $client_filter)" . clientNotLeadSql($client_filter) . clientScopeSql('clients.client_id') . " ORDER BY client_name ASC");
+                                while ($row = mysqli_fetch_assoc($sql_filter)) {
+                                    $option_id = intval($row['client_id']); ?>
+                                    <option <?= $client_filter === $option_id ? 'selected' : '' ?> value="<?= $option_id ?>"<?= selectOptionClient($row['client_id'], $row['client_name'], $row['client_abbreviation'] ?? '') ?>><?= escapeHtml($row['client_name']) ?></option>
+                                <?php } ?>
+                            </select>
+                        </div>
+                    </div>
                     <div class="col-lg-3 col-md-6">
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-shapes"></i></span>
@@ -464,7 +465,7 @@ $is_card = $account && $account['type'] === 3;
         'views' => ['show', 'account'],
         'view' => emptyStatePill($shows, $show, '', ['uncleared']),
         'title' => $account ? 'Nothing on ' . escapeHtml($account['account_name']) . ' yet' : 'No transactions yet',
-        'text' => 'Payments, other income, expenses and transfers show here as they are recorded.',
+        'text' => 'Payments, expenses and transfers show here as they are recorded.',
         'actions' => $can_edit ? [['label' => $is_card ? 'Pay the Card' : 'New Transfer', 'modal' => 'modals/transfer/transfer_add.php' . ($account ? ($is_card ? '?to=' : '?from=') . $account_filter : ''), 'size' => 'lg', 'icon' => $is_card ? 'fa-credit-card' : 'fa-exchange-alt']] : [],
     ];
     require_once "../includes/filter_footer.php";

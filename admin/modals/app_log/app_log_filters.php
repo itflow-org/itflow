@@ -28,7 +28,7 @@ $filter_categories = appLogCategories();
             <span class="input-group-text"><i class="fas fa-fw fa-signal"></i></span>
             <select class="form-select select2" name="view">
                 <?php foreach ($views as $key => $definition) { ?>
-                    <option value="<?= $key ?>" <?= $view_filter === $key ? 'selected' : '' ?><?= selectOptionData(['icon' => 'fas ' . $definition['icon'], 'description' => $definition['title']]) ?>><?= $key === '' ? 'Every level' : escapeHtml($definition['label']) ?></option>
+                    <option value="<?= $key ?>" <?= $view_filter === $key ? 'selected' : '' ?><?= selectOptionData(['icon' => 'fas ' . ($definition['icon'] ?? 'fa-list'), 'description' => $definition['title']]) ?>><?= $key === '' ? 'Every level' : escapeHtml($definition['label']) ?></option>
                 <?php } ?>
             </select>
         </div>

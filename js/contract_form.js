@@ -168,6 +168,11 @@
                 }
                 term.value = String(t.term_months);
                 followTerm();
+                // Its unlimited hours and after-hours rate - what the Cover tab says they cover
+                const unlimited = field('unlimited_hours');
+                if (unlimited && window.itflowContractUnlimited) {
+                    window.itflowContractUnlimited(unlimited.closest('.tab-pane'));
+                }
             });
         }
         if (client && client.tagName === 'SELECT') {
@@ -186,20 +191,38 @@
     });
 
     // Unlimited support hours take the place of hours each month - on a contract and a template
-    // (admin/modals/contract_template/contract_template_form.php) alike, a template filling it in too
+    // (admin/modals/contract_template/contract_template_form.php) alike, a template filling it in too.
+    // An after-hours rate bills tickets opened outside business hours - empty, they are covered too
     if (!window.itflowContractUnlimited) {
-        window.itflowContractUnlimited = true;
-        document.addEventListener('change', function (e) {
-            const unlimited = e.target.closest('[data-contract-unlimited]');
-            const pane = unlimited && unlimited.closest('.tab-pane');
-            if (!pane) {
+        window.itflowContractUnlimited = function (pane) {
+            const unlimited = pane.querySelector('[data-contract-unlimited]');
+            if (!unlimited) {
                 return;
             }
+            const after = pane.querySelector('[data-contract-after-hours]');
+            const billed = Boolean(after) && parseFloat(after.value) > 0;
             pane.querySelectorAll('[data-contract-hours-fields]').forEach(function (fields) {
                 fields.hidden = unlimited.checked;
             });
             pane.querySelectorAll('[data-contract-unlimited-on]').forEach(function (note) {
-                note.hidden = !unlimited.checked;
+                note.hidden = !unlimited.checked || (note.dataset.contractUnlimitedOn === 'business') !== billed;
+            });
+            if (after) {
+                after.placeholder = unlimited.checked ? 'Covered' : after.dataset.hint;
+            }
+            // A rate of 0 leaves tickets in Unbilled Time at 0.00 - Unlimited support hours covers them
+            const rate = pane.querySelector('[data-contract-rate]');
+            const zero = Boolean(rate) && rate.value.trim() !== '' && parseFloat(rate.value) === 0 && !unlimited.checked;
+            pane.querySelectorAll('[data-contract-zero-rate]').forEach(function (note) {
+                note.hidden = !zero;
+            });
+        };
+        ['change', 'input'].forEach(function (type) {
+            document.addEventListener(type, function (e) {
+                const pane = e.target.closest('[data-contract-unlimited], [data-contract-after-hours], [data-contract-rate]') && e.target.closest('.tab-pane');
+                if (pane) {
+                    window.itflowContractUnlimited(pane);
+                }
             });
         });
     }

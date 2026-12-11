@@ -26,8 +26,11 @@
  * A contract can have unlimited support hours in place of hours each month
  * (contracts.contract_unlimited_hours, database 4.5.8): its month's block is
  * marked unlimited (contract_block_unlimited) and holds no hours - every
- * billable ticket done in the month is drawn from it in full, after-hours work
- * too, nothing is ever over, and nobody is told the hours run low.
+ * billable ticket done in the month is drawn from it in full, nothing is ever
+ * over, and nobody is told the hours run low. After-hours work too, unless the
+ * contract has an after-hours rate of its own: then a ticket opened outside
+ * business hours (contractAfterHours()) is left out of it and bills at that
+ * rate (contractUnlimitedBillsAfterHours()).
  *
  * agent/contract.php shows them, with Add hours (agent/modals/contract/
  * contract_hours_add.php) and the handlers in agent/post/contract.php;
@@ -70,6 +73,11 @@ function contractUnlimitedReady() {
 /** Whether a contract (or template, $prefix contract_template) has unlimited support hours. */
 function contractHoursUnlimited(array $row, $prefix = 'contract') {
     return !empty($row["{$prefix}_unlimited_hours"]);
+}
+
+/** Whether a contract (or template) with unlimited support hours bills after-hours work - it has an after-hours rate of its own, and there are business hours to be outside of. */
+function contractUnlimitedBillsAfterHours(array $row, $prefix = 'contract') {
+    return contractHoursUnlimited($row, $prefix) && floatval($row["{$prefix}_rate_after_hours"] ?? 0) > 0 && slaBusinessHoursText() !== '';
 }
 
 /** What is left, as shown - "12.5 h", or "Unlimited" while a month's unlimited hours are good. $hours from contractHoursSummary() or contractHoursLeftFor(). */
@@ -361,12 +369,13 @@ function contractHoursDraw($client_id, array $ticket_ids = [], $by = 'ITFlow', $
         }
         contractHoursRecheck($client_id);
 
-        // The blocks with hours left - or a month's unlimited ones - the one running out first first, across the client's active contracts
+        // The blocks with hours left - or a month's unlimited ones - the one running out first first, across the client's active contracts.
+        // A month's unlimited hours on a contract with an after-hours rate leave out tickets opened outside business hours
         $blocks = [];
         foreach ($contracts as $contract) {
             foreach ($contract['blocks'] as $id => $block) {
                 if ($block['left'] > 0 || $block['unlimited']) {
-                    $blocks[$id] = $block + ['contract_name' => $contract['contract_name']];
+                    $blocks[$id] = $block + ['contract_name' => $contract['contract_name'], 'bills_after_hours' => $block['unlimited'] && contractUnlimitedBillsAfterHours($contract)];
                 }
             }
         }
@@ -422,11 +431,13 @@ function contractHoursDraw($client_id, array $ticket_ids = [], $by = 'ITFlow', $
                 continue;
             }
             $taken = [];
+            $after_hours = contractAfterHours($ticket['ticket_created_at']);
             foreach ($blocks as $id => $block) {
                 if ($need <= 0) {
                     break;
                 }
-                if (($blocks[$id]['left'] <= 0 && !$block['unlimited']) || $done < $block['contract_block_bought'] || (!empty($block['contract_block_expires']) && $done > $block['contract_block_expires'])) {
+                if (($blocks[$id]['left'] <= 0 && !$block['unlimited']) || $done < $block['contract_block_bought'] || (!empty($block['contract_block_expires']) && $done > $block['contract_block_expires'])
+                    || ($block['bills_after_hours'] && $after_hours)) {
                     continue;
                 }
                 // A month's unlimited hours cover all of it

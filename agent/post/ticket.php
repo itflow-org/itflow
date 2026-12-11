@@ -166,6 +166,14 @@ if (isset($_POST['add_ticket'])) {
         logTicketHistory($ticket_id, escapeSql("Opened from a phone call: " . phoneCallSentence($phone_call)));
     }
 
+    // Made from an error a managed instance sent (Managed Instances, New Ticket) - the error on it
+    $managed_error = intval($_POST['managed_error_id'] ?? 0) && function_exists('managedErrorRow') ? managedErrorRow($_POST['managed_error_id']) : null;
+    if ($managed_error && in_array(managedInstanceTicketClient($managed_error), [0, $client_id], true)) {
+        mysqli_query($mysqli, "UPDATE tickets SET ticket_source = 'Managed' WHERE ticket_id = $ticket_id");
+        mysqli_query($mysqli, "UPDATE managed_instance_errors SET managed_error_ticket_id = $ticket_id WHERE managed_error_id = " . intval($managed_error['managed_error_id']));
+        logTicketHistory($ticket_id, escapeSql("Opened from an error on " . $managed_error['managed_instance_name']));
+    }
+
     // Made from a call popping up (js/phone_pop.js) - remembered, so the call can go on it when it ends
     $phone_pop_call = phonePopKey($_POST['phone_pop_call'] ?? '');
     if ($phone_pop_call !== '') {

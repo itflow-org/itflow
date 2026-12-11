@@ -12,7 +12,6 @@
  *   next_date    Y-m-d - its next run. The day of the month it bills on moves with it
  *   scope, note, category_id (an income category), discount (an amount off each invoice) or
  *   discount_percent (a percentage of the lines off each, 0 for none)
- *   auto_send    1: each invoice it makes is emailed by itself; 0: left as a draft
  */
 
 require_once '../validate_api_key.php';
@@ -79,12 +78,9 @@ if (!empty($recurring_invoice_id)) {
             }
             $set[] = "recurring_invoice_discount_percent = " . ($percent > 0 ? sprintf('%.3f', $percent) : 'NULL') . ", recurring_invoice_discount_amount = 0";
         }
-        if (array_key_exists('auto_send', $_POST)) {
-            $set[] = "recurring_invoice_auto_send = " . (intval($_POST['auto_send']) ? 1 : 0);
-        }
 
         if ($error === '' && !$set) {
-            $error = 'Send at least one of frequency, next_date, scope, note, category_id, discount, discount_percent or auto_send.';
+            $error = 'Send at least one of frequency, next_date, scope, note, category_id, discount or discount_percent.';
         }
         if ($error !== '') {
             http_response_code(400);

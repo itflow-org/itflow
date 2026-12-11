@@ -7,7 +7,9 @@
  * it is for (assets, contacts, vendors, licenses, services), and how old the password is.
  * The pills along the top count and filter the ones to look at: no 2FA,
  * due for a change, a password another of the client's logins also has,
- * shared out.
+ * shared out, kept in an external vault (the client's own password manager -
+ * those show the link there in place of the password, and count as neither
+ * missing 2FA nor due for a change).
  *
  * Passwords and codes are never in the page; js/credentials.js fetches them
  * when asked for, and agent/ajax.php logs each view.
@@ -73,14 +75,18 @@ $reused_where = $reused ? 'c.credential_id IN (' . implode(',', array_keys($reus
 
 // Which ones - the pills along the top
 $rotate_days = CREDENTIAL_ROTATE_DAYS;
+$external_sql = credentialExternalSql('c.');
 $shows = [
     '' => ['label' => 'All', 'where' => ''],
     'starred' => ['label' => 'Favorites', 'icon' => 'fa-star', 'where' => 'c.credential_favorite = 1'],
-    'nootp' => ['label' => 'No 2FA', 'icon' => 'fa-unlock', 'where' => "(c.credential_otp_secret IS NULL OR c.credential_otp_secret = '')"],
-    'due' => ['label' => "Not changed in $rotate_days days", 'icon' => 'fa-history', 'where' => "(c.credential_password_changed_at IS NULL OR c.credential_password_changed_at < NOW() - INTERVAL $rotate_days DAY)"],
+    'nootp' => ['label' => 'No 2FA', 'icon' => 'fa-unlock', 'where' => "(c.credential_otp_secret IS NULL OR c.credential_otp_secret = '') AND NOT $external_sql"],
+    'due' => ['label' => "Not changed in $rotate_days days", 'icon' => 'fa-history', 'where' => "(c.credential_password_changed_at IS NULL OR c.credential_password_changed_at < NOW() - INTERVAL $rotate_days DAY) AND NOT $external_sql"],
     'reused' => ['label' => 'Reused password', 'icon' => 'fa-clone', 'where' => $reused_where, 'title' => 'No two of these logins share a password.'],
     'shared' => ['label' => 'Shared', 'icon' => 'fa-share-alt', 'where' => "c.credential_id IN (SELECT item_related_id FROM shared_items WHERE item_type = 'Credential' AND " . shareOpenSql() . ")"],
 ];
+if (credentialExternalReady()) {
+    $shows['external'] = ['label' => 'External', 'icon' => 'fa-lock', 'where' => $external_sql, 'title' => "Every password here is kept in ITFlow - none in a client's own vault."];
+}
 $show = isset($shows[$_GET['show'] ?? '']) ? ($_GET['show'] ?? '') : '';
 $show_query = $shows[$show]['where'] ? 'AND ' . $shows[$show]['where'] : '';
 
@@ -93,7 +99,7 @@ if (!in_array($sort, $sortable_columns, true)) {
 $sort_column = $sort === 'client_name' ? 'client_name' : "c.$sort";
 
 $search_query = "AND (c.credential_name LIKE '%$q%' OR c.credential_description LIKE '%$q%' OR c.credential_uri LIKE '%$q%' OR c.credential_uri_2 LIKE '%$q%'
-    OR c.credential_note LIKE '%$q%' OR client_name LIKE '%$q%'
+    OR c.credential_note LIKE '%$q%' OR client_name LIKE '%$q%'" . (credentialExternalReady() ? " OR c.credential_external_url LIKE '%$q%'" : '') . "
     OR c.credential_id IN (SELECT credential_id FROM asset_credentials JOIN assets USING (asset_id) WHERE asset_name LIKE '%$q%')
     OR c.credential_id IN (SELECT credential_id FROM contact_credentials JOIN contacts USING (contact_id) WHERE contact_name LIKE '%$q%')
     OR c.credential_id IN (SELECT credential_id FROM credential_tags JOIN tags USING (tag_id) WHERE tag_name LIKE '%$q%'))";
@@ -102,7 +108,7 @@ $scope_query = clientScopeSql('credential_client_id');
 $sql = mysqli_query(
     $mysqli,
     "SELECT SQL_CALC_FOUND_ROWS c.credential_id, c.credential_name, c.credential_description, c.credential_uri, c.credential_uri_2, c.credential_username,
-        c.credential_otp_secret, c.credential_favorite, c.credential_archived_at, c.credential_password_changed_at, c.credential_accessed_at,
+        c.credential_otp_secret, " . credentialExternalColumn('c.') . ", c.credential_favorite, c.credential_archived_at, c.credential_password_changed_at, c.credential_accessed_at,
         c.credential_client_id, client_name
     FROM credentials c
     LEFT JOIN clients ON client_id = credential_client_id
@@ -158,7 +164,7 @@ $filter_url = function ($changes) use ($client_url) {
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/credential/credential_add.php?<?= $client_url ?>">
-                        <i class="fas fa-plus me-2"></i>New Credential
+                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Credential</span>
                     </button>
                 <?php } ?>
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
@@ -194,7 +200,7 @@ $filter_url = function ($changes) use ($client_url) {
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
-                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search name, link, notes, asset...">
+                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search credentials..." title="Name, link, notes, asset">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
@@ -344,8 +350,8 @@ $filter_url = function ($changes) use ($client_url) {
                     $credential_tags = $credentials_tags[$credential_id] ?? [];
                     $credential_links = $credentials_links[$credential_id] ?? [];
                     $credential_shares = $credentials_shares[$credential_id] ?? [];
-                    $has_otp = trim((string) $row['credential_otp_secret']) !== '';
-                    $age = credentialAge($row['credential_password_changed_at']);
+                    $external = credentialExternal($row) !== '';
+                    $age = $external ? null : credentialAge($row['credential_password_changed_at']);
                     $quick_url = "modals/credential/credential.php?id=$credential_id";
 
                     ?>
@@ -378,8 +384,7 @@ $filter_url = function ($changes) use ($client_url) {
                         <td data-label="Login">
                             <div class="d-flex align-items-center small"><i class="fas fa-fw fa-user text-body-secondary me-1"></i><?= credentialUsernameHtml(credentialUsername($row)) ?></div>
                             <div class="d-flex align-items-center flex-wrap gap-2 mt-1 small">
-                                <?= credentialPasswordHtml($credential_id) ?>
-                                <?= credentialOtpHtml($credential_id, $has_otp) ?>
+                                <?= credentialSecretHtml($row) ?>
                             </div>
                             <?php foreach (array_filter([$row['credential_uri'], $row['credential_uri_2']]) as $uri) { ?>
                                 <div class="small text-nowrap mt-1"><?= credentialUriHtml($uri, 34) ?></div>
@@ -409,7 +414,7 @@ $filter_url = function ($changes) use ($client_url) {
                                         </a>
                                         <?= tagMenuItem('credential', $credential_id) ?>
                                     <?php } ?>
-                                    <?php if ($can_share && !$credential_archived_at) { ?>
+                                    <?php if ($can_share && !$credential_archived_at && !$external) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/share/share_add.php?type=Credential&amp;id=<?= $credential_id ?>">
                                             <i class="fas fa-fw fa-share-alt text-secondary me-2"></i>Share
                                         </a>

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * ITFlow - other income: money in that isn't for an invoice (revenues).
+ * ITFlow - other payments: money in that isn't for an invoice (revenues).
  * New and Copy post add_revenue, Edit posts edit_revenue - both through
  * incomeRevenueSave(), which checks every field. Write access to Financial
  * adds and changes it; full access deletes it.
@@ -37,9 +37,9 @@ if (isset($_POST['add_revenue'])) {
     $row = incomeRevenueRow($revenue_id);
     $label = incomeRevenueLabel($row);
 
-    logAudit("Income", "Create", "$session_name added other income " . escapeSql($label), intval($row['revenue_client_id']), $revenue_id);
+    logAudit("Payment", "Create", "$session_name added other payment " . escapeSql($label), intval($row['revenue_client_id']), $revenue_id);
 
-    flashAlert("Income <strong>" . escapeHtml($label) . "</strong> created");
+    flashAlert("Payment <strong>" . escapeHtml($label) . "</strong> created");
 
     redirect();
 
@@ -60,12 +60,12 @@ if (isset($_POST['edit_revenue'])) {
     $row = incomeRevenueRow($revenue_id);
     $label = incomeRevenueLabel($row);
 
-    logAudit("Income", "Edit", "$session_name edited other income " . escapeSql($label), intval($row['revenue_client_id']), $revenue_id);
+    logAudit("Payment", "Edit", "$session_name edited other payment " . escapeSql($label), intval($row['revenue_client_id']), $revenue_id);
     if ($before && intval($before['revenue_client_id']) && intval($before['revenue_client_id']) !== intval($row['revenue_client_id'])) {
-        logAudit("Income", "Edit", "$session_name moved other income " . escapeSql($label) . " to " . escapeSql($row['client_name'] ?: 'no client'), intval($before['revenue_client_id']), $revenue_id);
+        logAudit("Payment", "Edit", "$session_name moved other payment " . escapeSql($label) . " to " . escapeSql($row['client_name'] ?: 'no client'), intval($before['revenue_client_id']), $revenue_id);
     }
 
-    flashAlert("Income <strong>" . escapeHtml($label) . "</strong> saved");
+    flashAlert("Payment <strong>" . escapeHtml($label) . "</strong> saved");
 
     redirect();
 
@@ -84,9 +84,9 @@ if (isset($_GET['delete_revenue'])) {
     }
     $label = incomeRevenueLabel($row);
 
-    logAudit("Income", "Delete", "$session_name deleted other income " . escapeSql($label), intval($row['revenue_client_id']));
+    logAudit("Payment", "Delete", "$session_name deleted other payment " . escapeSql($label), intval($row['revenue_client_id']));
 
-    flashAlert("Income <strong>" . escapeHtml($label) . "</strong> deleted", 'error');
+    flashAlert("Payment <strong>" . escapeHtml($label) . "</strong> deleted", 'error');
 
     redirect();
 

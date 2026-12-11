@@ -111,7 +111,7 @@ $locations_counts = locationCounts(array_keys($locations));
             <?php if ($can_edit) { ?>
             <div class="btn-group">
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/location/location_add.php?<?= $client_url ?>">
-                    <i class="fas fa-plus me-2"></i>New Location
+                    <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Location</span>
                 </button>
                 <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More actions"></button>
                 <div class="dropdown-menu dropdown-menu-end">
@@ -142,7 +142,7 @@ $locations_counts = locationCounts(array_keys($locations));
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
-                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search name, address, phone, notes...">
+                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search locations..." title="Name, address, phone, notes">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
@@ -186,7 +186,7 @@ $locations_counts = locationCounts(array_keys($locations));
                         <?php } ?>
                     </select>
                 </div>
-                <div class="<?= $client_url ? 'col-lg-5' : 'col-lg-2' ?> col-md-6">
+                <div class="<?= $client_url ? 'col-lg-5' : 'col-lg-2' ?> col-md-6 ms-auto">
                     <div class="d-flex justify-content-end gap-2">
                         <a href="?<?= $client_url ?>archived=<?= $archived ? 0 : 1 ?>"
                             class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active locations' : 'Show archived locations' ?>">

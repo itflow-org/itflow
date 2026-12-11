@@ -17,8 +17,8 @@
 
 /** What a method is for - payment_method_use. */
 const PAYMENT_METHOD_USES = [
-    0 => ['label' => 'Money in and out', 'short' => 'In and out', 'icon' => 'fa-exchange-alt', 'about' => 'Offered for payments, income, expenses and transfers'],
-    1 => ['label' => 'Money in - payments and income', 'short' => 'Money in', 'icon' => 'fa-arrow-down', 'about' => 'Offered for payments from clients and other income'],
+    0 => ['label' => 'Money in and out', 'short' => 'In and out', 'icon' => 'fa-exchange-alt', 'about' => 'Offered for payments, expenses and transfers'],
+    1 => ['label' => 'Money in - payments', 'short' => 'Money in', 'icon' => 'fa-arrow-down', 'about' => 'Offered for payments, on invoices and otherwise'],
     2 => ['label' => 'Money out - expenses', 'short' => 'Money out', 'icon' => 'fa-arrow-up', 'about' => 'Offered for expenses, recurring expenses, reimbursements and mileage claims'],
 ];
 

@@ -193,7 +193,8 @@ try {
 if ($itflow_phone_pop) { ?>
 <script src="<?= staticFileUrl('/js/phone_pop.js') ?>" data-user="<?= intval($session_user_id) ?>"></script>
 <?php } ?>
-<?php if (basename(dirname($_SERVER['REQUEST_URI'])) === 'admin') { ?>
+<?php // Admin's pages, and a page elsewhere holding a setting Find a setting goes to ($footer_settings_js) ?>
+<?php if (basename(dirname($_SERVER['REQUEST_URI'])) === 'admin' || !empty($footer_settings_js)) { ?>
 <script src="<?= staticFileUrl('/js/settings.js') ?>"></script>
 <?php } ?>
 

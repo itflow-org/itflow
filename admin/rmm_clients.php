@@ -150,13 +150,13 @@ $devices_in = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FRO
             <input type="hidden" name="provider_id" value="<?= $provider_id ?>">
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
             <div class="row g-2 align-items-center">
-                <div class="col-lg-5 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search <?= $words['clients'] ?>..." title="<?= escapeHtml($short) ?>'s <?= $words['client'] ?>, or your client">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="col-lg-7 col-md-6 small text-body-secondary text-md-end">
+                <div class="col-lg-8 col-md-6 small text-body-secondary text-md-end">
                     Link each of <?= escapeHtml($short) ?>'s <?= $words['clients'] ?> to <?= $words['client'] === 'client' ? 'yours' : 'a client' ?> - its devices come in as assets.
                 </div>
             </div>

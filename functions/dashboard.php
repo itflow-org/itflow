@@ -675,7 +675,7 @@ function dashboardMoney($amount) {
 
 /**
  * SQL: a revenue that is income - any that is not the in side of a transfer
- * between accounts, categorised or not, as the Income list counts it
+ * between accounts, categorised or not, as the Payments list counts it
  * (incomeRevenueSql()). The out side of a transfer is never spending: it has
  * no vendor.
  */
@@ -683,7 +683,7 @@ function dashboardRevenueSql() {
     return incomeRevenueSql('revenues.revenue_id');
 }
 
-/** Cash basis, as the Income list and reports: invoice payments plus other income. */
+/** Cash basis, as the Payments list and reports: invoice payments plus other income. */
 function dashboardIncome($start, $end) {
     return dashboardSum("SELECT SUM(payment_amount) FROM payments WHERE payment_date BETWEEN '$start' AND '$end'")
         + dashboardSum("SELECT SUM(revenue_amount) FROM revenues WHERE " . dashboardRevenueSql() . " AND revenue_date BETWEEN '$start' AND '$end'");
@@ -716,12 +716,12 @@ function dashboardMoneyCards($access, $period) {
         $expenses_prev = dashboardExpenses($period['prev_start'], $period['prev_end']);
 
         $cards[] = ['label' => 'Income', 'value' => $income, 'change' => dashboardChange($income, $income_prev), 'good' => 'up',
-            'url' => '/agent/income.php?canned_date=custom&dtf=' . $period['start'] . '&dtt=' . $period['end']];
+            'url' => '/agent/payments.php?canned_date=custom&dtf=' . $period['start'] . '&dtt=' . $period['end']];
         $cards[] = ['label' => 'Expenses', 'value' => $expenses, 'change' => dashboardChange($expenses, $expenses_prev), 'good' => 'down',
             'url' => '/agent/expenses.php?canned_date=custom&dtf=' . $period['start'] . '&dtt=' . $period['end']];
         $cards[] = ['label' => 'Profit', 'value' => $income - $expenses, 'change' => dashboardChange($income - $expenses, $income_prev - $expenses_prev), 'good' => 'up',
             // Profit & Loss for those who may open reports, else the period's money in and out - its income without Bookkeeping
-            'url' => reportCanOpen('profit_loss') ? '/agent/reports/profit_loss.php' : '/agent/' . (moduleOn('bookkeeping') ? 'transactions' : 'income') . '.php?canned_date=custom&dtf=' . $period['start'] . '&dtt=' . $period['end']];
+            'url' => reportCanOpen('profit_loss') ? '/agent/reports/profit_loss.php' : '/agent/' . (moduleOn('bookkeeping') ? 'transactions' : 'payments') . '.php?canned_date=custom&dtf=' . $period['start'] . '&dtt=' . $period['end']];
     }
 
     if ($access['sales']) {

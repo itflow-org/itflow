@@ -270,7 +270,7 @@ $pill_url = function ($view) use ($on_days) {
                 <form autocomplete="off">
                     <?php if ($show !== '') { ?><input type="hidden" name="show" value="<?= $show ?>"><?php } ?>
                     <div class="row g-2 align-items-center">
-                        <div class="col-md-7">
+                        <div class="col-xl-6 col-lg-4 col-md-6">
                             <div class="input-group">
                                 <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>"
                                     placeholder="<?= $on_days ? 'Search closure days...' : 'Search SLAs...' ?>" title="<?= $on_days ? 'Name, date, month or day of the week' : 'Name or description' ?>">

@@ -18,6 +18,10 @@
  * an article (kbFeedbackHtml(), posted back here), and a search that finds
  * nothing goes on the Knowledge Base's Not found list. A session keeps a
  * visit's reads, answer and form token.
+ *
+ * Search engines can reach these pages (robots.txt lets them into /guest/kb and
+ * nowhere else), but are asked to leave them out (noindex) unless Settings >
+ * Modules lets them list the help center - and a search on it is left out either way.
  */
 
 require_once $_SERVER['DOCUMENT_ROOT'] . '/config.php';
@@ -28,7 +32,6 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/inc_set_timezone.php';
 
 header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'");
 header('X-Frame-Options: DENY');
-header('X-Robots-Tag: noindex');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 
 $company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name, company_logo FROM companies WHERE company_id = 1")) ?: ['company_name' => '', 'company_logo' => ''];
@@ -144,13 +147,28 @@ function kbPublicArticleUrl(array $row) {
 
 $title = $article ? $article['kb_article_title'] . ' | ' : '';
 
+// Listed by search engines only when Settings > Modules lets them (database 4.6.8), and never a search
+$listed = $open && version_compare(CURRENT_DATABASE_VERSION, '4.6.8', '>=') && intval(settingsCurrent(['config_kb_public_search'])['config_kb_public_search']) === 1;
+$noindex = !$listed || $q !== '';
+if ($noindex) {
+    header('X-Robots-Tag: noindex');
+}
+
 ?>
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="<?= $theme ?? 'light' ?>" data-lte-color-mode="off" data-lte-print="plain">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex">
+    <?php if ($noindex) { ?>
+        <meta name="robots" content="noindex">
+    <?php } elseif ($article) {
+        // One address for an article however it was reached, and its summary for the search result ?>
+        <link rel="canonical" href="https://<?= escapeHtml($config_base_url) ?>/guest/<?= escapeHtml(kbPublicArticleUrl($article)) ?>">
+        <?php if (trim((string) $article['kb_article_summary']) !== '') { ?>
+            <meta name="description" content="<?= escapeHtml(trim((string) $article['kb_article_summary'])) ?>">
+        <?php } ?>
+    <?php } ?>
     <meta name="color-scheme" content="<?= $theme ?? 'light dark' ?>">
     <script src="<?= staticFileUrl('/js/portal_theme.js') ?>"></script>
     <title><?= escapeHtml($title . $company_name) ?> | Help Center</title>

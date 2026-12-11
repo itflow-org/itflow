@@ -197,7 +197,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/invoice/invoice_add.php?<?= $client_url ?>">
-                        <i class="fas fa-plus me-2"></i>New Invoice
+                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Invoice</span>
                     </button>
                 <?php } ?>
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
@@ -241,9 +241,9 @@ $stat_money = function ($amount) use ($session_company_currency) {
                 <input type="hidden" name="hardware" value="1">
             <?php } ?>
             <div class="row g-2 align-items-center">
-                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-3' ?> col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
-                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search number, scope, client, amount...">
+                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search invoices..." title="Number, scope, client, amount">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
@@ -253,7 +253,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                     <input type="hidden" name="dtf" id="dtf" value="<?= escapeHtml($dtf ?? '') ?>">
                     <input type="hidden" name="dtt" id="dtt" value="<?= escapeHtml($dtt ?? '') ?>">
                 </div>
-                <div class="col-lg-3 col-md-6">
+                <div class="col-lg-2 col-md-6">
                     <select class="form-select select2" name="category" onchange="this.form.submit()">
                         <option value="">- Any category -</option>
                         <?= categoryFilterOptionsHtml('Income', $category_filter, "SELECT DISTINCT invoice_category_id FROM invoices") ?>
@@ -274,7 +274,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                         </select>
                     </div>
                 <?php } ?>
-                <div class="<?= $client_url ? 'col-lg-3' : 'col-lg-2' ?> col-md-6">
+                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-2' ?> col-md-6">
                     <div class="d-flex justify-content-end gap-2">
                         <?php if ($can_bulk) { ?>
                             <div class="dropdown" id="bulkActionButton" hidden>

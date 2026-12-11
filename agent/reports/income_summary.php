@@ -62,11 +62,11 @@ require_once "includes/inc_report_layout.php";
 
     <?= reportStats([
         ['label' => 'Income', 'value' => reportMoney($totals['total']), 'sub' => reportChangeHtml($totals['total'], $prev_total, 'up', $compare),
-            'url' => "/agent/income.php?canned_date=custom&dtf=$from&dtt=$to"],
+            'url' => "/agent/payments.php?canned_date=custom&dtf=$from&dtt=$to"],
         ['label' => 'Invoice payments', 'value' => reportMoney($from_invoices), 'sub' => escapeHtml(reportPercent(reportShare($from_invoices, $totals['total']))) . ' <span class="text-body-tertiary">of income</span>',
-            'url' => "/agent/income.php?show=payments&canned_date=custom&dtf=$from&dtt=$to"],
+            'url' => "/agent/payments.php?show=payments&canned_date=custom&dtf=$from&dtt=$to"],
         ['label' => 'Other income', 'value' => reportMoney($from_other), 'sub' => escapeHtml(reportPercent(reportShare($from_other, $totals['total']))) . ' <span class="text-body-tertiary">of income</span>',
-            'url' => "/agent/income.php?show=other&canned_date=custom&dtf=$from&dtt=$to"],
+            'url' => "/agent/payments.php?show=other&canned_date=custom&dtf=$from&dtt=$to"],
         ['label' => 'Monthly average', 'value' => reportMoney($average), 'sub' => $best_month ? 'Best month <span class="text-body">' . date('F', mktime(0, 0, 0, $best_month, 1)) . '</span>' : ''],
     ]) ?>
 
@@ -87,7 +87,7 @@ require_once "includes/inc_report_layout.php";
     </div>
 
     <?= reportSectionOpen('By category', 'Click an amount to see the payments and other income behind it', 'itflow-report-long') ?>
-        <?= reportCategoryYearTable($categories, $grid, $year, 'income.php', 'Total income', 'show=uncategorised') ?>
+        <?= reportCategoryYearTable($categories, $grid, $year, 'payments.php', 'Total income', 'show=uncategorised') ?>
         <div class="card-footer small text-body-secondary">
             Payments are filed under the category of the invoice they paid, other income under its own - No category when it has none. Transfers between your own accounts are left out.
         </div>

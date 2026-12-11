@@ -39,6 +39,8 @@ $cron_heard = !empty($cron_last_dispatch_at) && (time() - strtotime($cron_last_d
 // A managed instance its manager has made read-only or suspended runs only the jobs that keep it looked after
 $managed_mode = managedMode();
 $managed_kept = $managed_mode === 'active' ? [] : (MANAGED_KEEP_JOBS[$managed_mode] ?? []);
+// ...and one whose manager sets its backups leaves the Backup job's schedule to it
+$backups_managed = managedLocks()['backups'];
 
 // The crontab line, and a job run by hand, as this server runs them - in this folder, as the user that owns the files
 $install_root = dirname(__DIR__);
@@ -446,22 +448,28 @@ $status_looks = [
                                                     <i class="fas fa-fw fa-play text-secondary me-2"></i>Run Now
                                                 </a>
                                             <?php } ?>
-                                            <button class="dropdown-item ajax-modal" type="button" data-modal-url="modals/cron/cron_edit.php?id=<?= $job['id'] ?>" data-cron-edit>
-                                                <i class="fas fa-fw fa-clock text-secondary me-2"></i>Change the Schedule
-                                            </button>
+                                            <?php if ($job['name'] === 'backup' && $backups_managed) { ?>
+                                                <span class="dropdown-item disabled"><i class="fas fa-fw fa-lock me-2"></i>Set by <?= escapeHtml(managedManagerName()) ?></span>
+                                            <?php } else { ?>
+                                                <button class="dropdown-item ajax-modal" type="button" data-modal-url="modals/cron/cron_edit.php?id=<?= $job['id'] ?>" data-cron-edit>
+                                                    <i class="fas fa-fw fa-clock text-secondary me-2"></i>Change the Schedule
+                                                </button>
+                                            <?php } ?>
                                             <button type="button" class="dropdown-item clipboardjs" data-clipboard-text="<?= escapeHtml($by_hand($job['script'])) ?>" title="For running it yourself on the server, where it shows what it does as it goes">
                                                 <i class="fas fa-fw fa-terminal text-secondary me-2"></i>Copy the Command to Run It
                                             </button>
-                                            <div class="dropdown-divider"></div>
-                                            <?php if ($job['enabled']) { ?>
-                                                <a class="dropdown-item text-danger confirm-link" href="post.php?disable_cron_job=<?= $job['id'] ?>&amp;csrf_token=<?= $csrf ?>" data-cron-off
-                                                    data-confirm-title="Turn <?= escapeHtml($job['label']) ?> off?" data-confirm-text="It stops running on its schedule until it's turned back on. Run now still works." data-confirm-button="Turn it off">
-                                                    <i class="fas fa-fw fa-power-off me-2"></i>Turn Off
-                                                </a>
-                                            <?php } else { ?>
-                                                <a class="dropdown-item" href="post.php?enable_cron_job=<?= $job['id'] ?>&amp;csrf_token=<?= $csrf ?>" data-cron-on>
-                                                    <i class="fas fa-fw fa-power-off text-secondary me-2"></i>Turn On
-                                                </a>
+                                            <?php if ($job['name'] !== 'backup' || !$backups_managed) { ?>
+                                                <div class="dropdown-divider"></div>
+                                                <?php if ($job['enabled']) { ?>
+                                                    <a class="dropdown-item text-danger confirm-link" href="post.php?disable_cron_job=<?= $job['id'] ?>&amp;csrf_token=<?= $csrf ?>" data-cron-off
+                                                        data-confirm-title="Turn <?= escapeHtml($job['label']) ?> off?" data-confirm-text="It stops running on its schedule until it's turned back on. Run now still works." data-confirm-button="Turn it off">
+                                                        <i class="fas fa-fw fa-power-off me-2"></i>Turn Off
+                                                    </a>
+                                                <?php } else { ?>
+                                                    <a class="dropdown-item" href="post.php?enable_cron_job=<?= $job['id'] ?>&amp;csrf_token=<?= $csrf ?>" data-cron-on>
+                                                        <i class="fas fa-fw fa-power-off text-secondary me-2"></i>Turn On
+                                                    </a>
+                                                <?php } ?>
                                             <?php } ?>
                                         </div>
                                     </div>

@@ -146,13 +146,13 @@ $own_client = intval($config_internal_client_id ?? 0);
             <input type="hidden" name="phone_system_id" value="<?= $phone_system_id ?>">
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
             <div class="row g-2 align-items-center">
-                <div class="col-lg-5 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search domains..." title="The domain, or your client">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="col-lg-7 col-md-6 small text-body-secondary text-md-end">
+                <div class="col-lg-8 col-md-6 small text-body-secondary text-md-end">
                     Link each client's domain to them - your own company's domain to your own client record.
                 </div>
             </div>

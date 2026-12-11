@@ -240,7 +240,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
             <?php if ($can_edit) { ?>
             <div class="btn-group">
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/contact/contact_add.php?<?= $client_url ?>">
-                    <i class="fas fa-plus me-2"></i>New Contact
+                    <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Contact</span>
                 </button>
                 <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More actions"></button>
                 <div class="dropdown-menu dropdown-menu-end">
@@ -266,30 +266,6 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
             <?php } ?>
         </div>
     </div>
-
-    <?php if ($tab_counts[''] || $show_invites_tab) { ?>
-        <!-- Roles -->
-        <div class="card-header py-2 itflow-asset-tabs">
-            <nav class="nav nav-pills flex-nowrap overflow-auto">
-                <a class="nav-link text-nowrap <?= $role_filter === '' && !$invites_view ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&role=">
-                    All <span class="badge rounded-pill ms-1"><?= number_format(intval($tab_counts[''])) ?></span>
-                </a>
-                <?php foreach ($contact_role_tabs as $tab_key => $tab) {
-                    if (!$tab_counts[$tab_key] && $role_filter !== $tab_key) {
-                        continue;
-                    } ?>
-                    <a class="nav-link text-nowrap <?= $role_filter === $tab_key ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&role=<?= $tab_key ?>">
-                        <i class="fas fa-fw <?= $tab['icon'] ?> me-1"></i><?= $tab['label'] ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($tab_counts[$tab_key])) ?></span>
-                    </a>
-                <?php } ?>
-                <?php if ($show_invites_tab) { ?>
-                    <a class="nav-link text-nowrap <?= $invites_view ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&role=invites" data-contacts-invites-tab>
-                        <i class="fas fa-fw fa-paper-plane me-1"></i>Invites <span class="badge rounded-pill ms-1"><?= number_format(intval($invites_count)) ?></span>
-                    </a>
-                <?php } ?>
-            </nav>
-        </div>
-    <?php } ?>
 
     <?php if ($signup !== null) {
         $signup_ready = $signup['domains'] && $signup['everyone'];
@@ -401,7 +377,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                     <div class="d-flex justify-content-end gap-2">
                         <a href="?<?= $client_url ?>archived=<?= $archived ? 0 : 1 ?>"
                             class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active contacts' : 'Show archived contacts' ?>">
-                            <i class="fas fa-fw fa-archive"></i><span class="d-xl-none ms-2">Archived</span>
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
                         </a>
                         <?php if ($can_edit) { ?>
                         <div class="dropdown" id="bulkActionButton" hidden>
@@ -455,6 +431,28 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
 
             </div>
         </form>
+
+        <!-- Roles -->
+        <?php if ($tab_counts[''] || $show_invites_tab) { ?>
+            <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
+                <a class="nav-link text-nowrap <?= $role_filter === '' && !$invites_view ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&role=">
+                    All <span class="badge rounded-pill ms-1"><?= number_format(intval($tab_counts[''])) ?></span>
+                </a>
+                <?php foreach ($contact_role_tabs as $tab_key => $tab) {
+                    if (!$tab_counts[$tab_key] && $role_filter !== $tab_key) {
+                        continue;
+                    } ?>
+                    <a class="nav-link text-nowrap <?= $role_filter === $tab_key ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&role=<?= $tab_key ?>">
+                        <i class="fas fa-fw <?= $tab['icon'] ?> me-1"></i><?= $tab['label'] ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($tab_counts[$tab_key])) ?></span>
+                    </a>
+                <?php } ?>
+                <?php if ($show_invites_tab) { ?>
+                    <a class="nav-link text-nowrap <?= $invites_view ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&role=invites" data-contacts-invites-tab>
+                        <i class="fas fa-fw fa-paper-plane me-1"></i>Invites <span class="badge rounded-pill ms-1"><?= number_format(intval($invites_count)) ?></span>
+                    </a>
+                <?php } ?>
+            </nav>
+        <?php } ?>
     </div>
     <?php if ($invites_view) { ?>
     <div class="table-responsive">

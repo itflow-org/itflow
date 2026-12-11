@@ -1,7 +1,7 @@
 <?php
 
 /*
- * ITFlow - the Income list's bulk actions and export. The list holds
+ * ITFlow - the Payments list's bulk actions and export. The list holds
  * payments and other income together, so the ticked rows come as
  * payment-12 / revenue-7 (incomeBulkIds()).
  *
@@ -25,7 +25,7 @@ if (isset($_POST['bulk_edit_income'])) {
 
     $ids = incomeBulkIds($_POST['income_ids'] ?? []);
     if (!$ids['payment'] && !$ids['revenue']) {
-        flashAlert('Tick the income to change first', 'error');
+        flashAlert('Tick the payments to change first', 'error');
         redirect();
     }
 
@@ -104,7 +104,7 @@ if (isset($_POST['bulk_edit_income'])) {
                 transferDepositRelease('revenue', $revenue_id, $value);
             }
             mysqli_query($mysqli, "UPDATE revenues SET $revenue_set WHERE revenue_id = $revenue_id");
-            logAudit("Income", "Edit", "$session_name set $label_sql on other income " . escapeSql(incomeRevenueLabel($row)), intval($row['revenue_client_id']), $revenue_id);
+            logAudit("Payment", "Edit", "$session_name set $label_sql on other payment " . escapeSql(incomeRevenueLabel($row)), intval($row['revenue_client_id']), $revenue_id);
             $count++;
         }
 
@@ -126,7 +126,7 @@ if (isset($_POST['bulk_edit_income'])) {
             }
             foreach ($invoice_rows as $invoice_id => $row) {
                 mysqli_query($mysqli, "UPDATE invoices SET invoice_category_id = $value WHERE invoice_id = $invoice_id");
-                logAudit("Invoice", "Edit", "$session_name set $label_sql on invoice " . escapeSql($row['invoice_prefix'] . $row['invoice_number']) . " from the Income list", intval($row['invoice_client_id']), $invoice_id);
+                logAudit("Invoice", "Edit", "$session_name set $label_sql on invoice " . escapeSql($row['invoice_prefix'] . $row['invoice_number']) . " from the Payments list", intval($row['invoice_client_id']), $invoice_id);
                 $invoices++;
             }
         } else {
@@ -147,7 +147,7 @@ if (isset($_POST['bulk_edit_income'])) {
                 $count++;
             }
         }
-        logAudit("Income", "Bulk Edit", "$session_name set $label_sql on $count income record" . ($count === 1 ? '' : 's'));
+        logAudit("Payment", "Bulk Edit", "$session_name set $label_sql on $count payment" . ($count === 1 ? '' : 's'));
 
         $notes = [];
         if ($invoices) {
@@ -185,13 +185,13 @@ if (isset($_POST['bulk_delete_income'])) {
             $cleared += reconcileLock('revenue', $revenue_id) ? 1 : 0;
             continue;
         }
-        logAudit("Income", "Delete", "$session_name deleted other income " . escapeSql(incomeRevenueLabel($row)), intval($row['revenue_client_id']));
+        logAudit("Payment", "Delete", "$session_name deleted other payment " . escapeSql(incomeRevenueLabel($row)), intval($row['revenue_client_id']));
         $count++;
     }
-    logAudit("Income", "Bulk Delete", "$session_name deleted $count other income record" . ($count === 1 ? '' : 's'));
+    logAudit("Payment", "Bulk Delete", "$session_name deleted $count other payment" . ($count === 1 ? '' : 's'));
 
     $kept = count($ids['payment']);
-    flashAlert("<strong>$count</strong> other income deleted" . ($kept ? " - $kept payment" . ($kept === 1 ? ' was' : 's were') . ' kept; a payment is deleted from its invoice' : '')
+    flashAlert("<strong>$count</strong> other payment" . ($count === 1 ? '' : 's') . " deleted" . ($kept ? " - $kept payment" . ($kept === 1 ? ' was' : 's were') . ' kept; a payment is deleted from its invoice' : '')
         . ($cleared ? " - $cleared kept, cleared on a reconciled statement" : ''), 'error');
 
     redirect();
@@ -206,7 +206,7 @@ if (isExportRequest('export_income')) {
 
     $format = resolveExportFormat($_POST['export_income']);
 
-    // The same filters as the Income list, over the income this agent may see
+    // The same filters as the Payments list, over the payments this agent may see
     $src = $_POST;
     if (!empty($_POST['client_id'])) {
         $src['client'] = intval($_POST['client_id']);
@@ -223,13 +223,13 @@ if (isExportRequest('export_income')) {
 
     $num_rows = mysqli_num_rows($sql);
 
-    guardExportHasRows($num_rows, 'income entries');
+    guardExportHasRows($num_rows, 'payments');
 
     if ($num_rows > 0) {
 
         guardExportPdfRowCount($format, $num_rows);
 
-        $export = beginExport('income', $format, ($client_id ? getFieldById('clients', $client_id, 'client_name') : $session_company_name) . '-Income', 'Income', summarizeExportFilters($filter_summary));
+        $export = beginExport('income', $format, ($client_id ? getFieldById('clients', $client_id, 'client_name') : $session_company_name) . '-Payments', 'Payments', summarizeExportFilters($filter_summary));
 
         while ($row = mysqli_fetch_assoc($sql)) {
             $is_payment = $row['income_type'] === 'payment';
@@ -246,7 +246,7 @@ if (isExportRequest('export_income')) {
         finishExport($export);
     }
 
-    logAudit("Income", "Export", "$session_name exported $num_rows income record(s) to a " . strtoupper($format) . " file", $client_id);
+    logAudit("Payment", "Export", "$session_name exported $num_rows payment(s) to a " . strtoupper($format) . " file", $client_id);
 
     exit;
 

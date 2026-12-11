@@ -42,26 +42,9 @@
                 <?php // Payment, AI, texting, RMM, network, phone, warranty and sign-in services, as tabs after an overview (adminNavGroups()) ?>
                 <?= adminNavGroupItemHtml('integrations') ?>
 
-                <!-- One ITFlow managing others (functions/managed.php) - each side only when config.php turns it on -->
-                <?php if (managerEnabled() || managedEnabled()) { ?>
-                    <li class="nav-header">MANAGEMENT</li>
-                <?php } ?>
-
-                <?php if (managerEnabled()) { ?>
-                    <li class="nav-item">
-                        <a href="/admin/managed_instances.php" class="nav-link <?= (in_array(basename($_SERVER['PHP_SELF']), ['managed_instances.php', 'managed_instance.php']) ? 'active' : '') ?>">
-                            <i class="nav-icon fas fa-network-wired"></i>
-                            <p>
-                                Managed Instances
-                                <?php $nav_managed_offline = managedOfflineCount(); ?>
-                                <?php if ($nav_managed_offline) { ?>
-                                    <span class="right badge rounded-pill text-bg-danger" title="Not checking in" data-nav-managed-offline><?= number_format(intval($nav_managed_offline)) ?></span>
-                                <?php } ?>
-                            </p>
-                        </a>
-                    </li>
-                <?php } ?>
+                <!-- This ITFlow managed by another (functions/managed.php) - when config.php turns it on. The ones this one manages are under Support -->
                 <?php if (managedEnabled()) { ?>
+                    <li class="nav-header">MANAGEMENT</li>
                     <li class="nav-item">
                         <a href="/admin/managed_by.php" class="nav-link <?= (basename($_SERVER['PHP_SELF']) == 'managed_by.php' ? 'active' : '') ?>">
                             <i class="nav-icon fas fa-handshake"></i>

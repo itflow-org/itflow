@@ -64,10 +64,10 @@ $after_next = recurringInvoiceAfter($recurring, $recurring['recurring_invoice_ne
 $seat_lines = recurringSeatLines($recurring_invoice_id, $client_id);
 $seat_drift = count(array_filter($seat_lines, function ($line) { return $line['seat_drift']; }));
 $seat_sources = recurringSeatSources();
-$auto_send = intval($recurring['recurring_invoice_auto_send']) === 1;
 // The contract it bills - it starts and stops with it
 $for_contract = contractForRecurring($recurring_invoice_id);
-$email_notify = intval($recurring['recurring_invoice_email_notify']) === 1;
+// Each invoice it makes is emailed to these, while outgoing mail is set up (recurringInvoiceGenerate())
+$send_to = empty($config_smtp_provider) ? [] : billingEmailRecipients($client_id);
 
 $can_edit = lookupUserPermission('module_sales') >= 2;
 $can_delete = lookupUserPermission('module_sales') >= 3;
@@ -151,7 +151,7 @@ echo agentBannersHtml($client_id);
             <?php if ($can_edit) { ?>
                 <a class="btn btn-primary confirm-link" href="post.php?force_recurring=<?= $recurring_invoice_id ?>&run=<?= escapeHtml(urlencode($recurring['recurring_invoice_next_date'])) ?>&csrf_token=<?= $csrf ?>"
                     data-confirm-title="Make an invoice from <?= escapeHtml($number) ?> now?"
-                    data-confirm-text="The invoice for the run due <?= escapeHtml($recurring['recurring_invoice_next_date']) ?> (<?= escapeHtml($next_period['{period}']) ?>) is made now, dated today<?= $auto_send && $email_notify && !empty($config_recurring_auto_send_invoice) && !empty($config_smtp_provider) ? ', and emailed' : ', as a draft to check' ?>. The next one moves to <?= escapeHtml($after_next) ?>."
+                    data-confirm-text="The invoice for the run due <?= escapeHtml($recurring['recurring_invoice_next_date']) ?> (<?= escapeHtml($next_period['{period}']) ?>) is made now, dated today<?= $send_to ? ', and emailed' : ', as a draft to check' ?>. The next one moves to <?= escapeHtml($after_next) ?>."
                     data-confirm-button="Invoice Now">
                     <i class="fas fa-bolt me-2"></i>Invoice Now
                 </a>
@@ -182,12 +182,6 @@ echo agentBannersHtml($client_id);
                     <?php if ($can_edit) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/recurring_invoice/recurring_invoice_copy.php?id=<?= $recurring_invoice_id ?>">
                             <i class="far fa-fw fa-copy text-secondary me-2"></i>Copy to Another Client
-                        </a>
-                    <?php } ?>
-                    <?php if ($can_edit && $auto_send) { ?>
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="post.php?recurring_invoice_email_notify=<?= $email_notify ? 0 : 1 ?>&recurring_invoice_id=<?= $recurring_invoice_id ?>&csrf_token=<?= $csrf ?>">
-                            <i class="fas fa-fw <?= $email_notify ? 'fa-bell-slash' : 'fa-bell' ?> text-secondary me-2"></i><?= $email_notify ? "Don't email the invoices" : 'Email the invoices' ?>
                         </a>
                     <?php } ?>
                     <?php if ($can_delete) { ?>
@@ -270,16 +264,12 @@ echo agentBannersHtml($client_id);
                     <?php } ?>
                     <dt>Sending</dt>
                     <dd>
-                        <?php if (!$auto_send) { ?>
-                            Made as a draft for you to check and send
-                        <?php } elseif (empty($config_recurring_auto_send_invoice)) { ?>
-                            Made as a draft<div class="small text-body-secondary">Emailing them is switched off for every recurring invoice until the database update has run</div>
-                        <?php } elseif ($email_notify && empty($config_smtp_provider)) { ?>
+                        <?php if ($send_to) { ?>
+                            Emailed to <?= escapeHtml(implode(', ', array_column($send_to, 'name'))) ?> as it is made
+                        <?php } elseif (empty($config_smtp_provider)) { ?>
                             Made as a draft<div class="small text-body-secondary">Outgoing mail isn't set up</div>
-                        <?php } elseif ($email_notify) { ?>
-                            Emailed to the primary and billing contacts as it is made
                         <?php } else { ?>
-                            Made as a draft<div class="small text-body-secondary">Emailing is off for this one</div>
+                            Made as a draft<div class="small text-body-secondary">No primary or billing contact has an email address</div>
                         <?php } ?>
                     </dd>
                     <dt>Since</dt><dd title="<?= formatDateTime($recurring['recurring_invoice_created_at']) ?>"><?= formatDate($recurring['recurring_invoice_created_at']) ?></dd>

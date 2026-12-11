@@ -1681,6 +1681,11 @@ if (isset($_GET['ticket_id'])) {
                             <?php if ($ticket['location_hours']) { ?>
                                 <div class="small mt-1 text-body-secondary"><i class="fas fa-fw fa-clock me-1"></i><?= escapeHtml($ticket['location_hours']) ?></div>
                             <?php } ?>
+                            <?php // The time there, when it isn't yours - and isn't the client header's already (functions/user_timezone.php)
+                            $ticket_location_zone = timezoneOfPlace($ticket['location_country'], $ticket['location_state']);
+                            if ($ticket_location_zone !== ($client_head_zone ?? '')) { ?>
+                                <?= timezoneClockHtml($ticket_location_zone) ?>
+                            <?php } ?>
                             <?php if ($ticket_location_notes !== '') { ?>
                                 <div class="small mt-2 pt-2 border-top text-body-secondary itflow-ticket-site-notes" title="Access notes"><i class="fas fa-fw fa-door-open me-1"></i><?= nl2br(escapeHtml($ticket_location_notes)) ?></div>
                             <?php } ?>
