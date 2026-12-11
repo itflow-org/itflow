@@ -144,7 +144,7 @@ $filter_url = function ($changes) {
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/recurring_ticket/recurring_ticket_add.php?<?= $client_url ?>" data-modal-size="lg">
-                        <i class="fas fa-plus me-2"></i>New Recurring Ticket
+                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Recurring Ticket</span>
                     </button>
                 <?php } ?>
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>

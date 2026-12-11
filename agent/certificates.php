@@ -141,7 +141,7 @@ $export_extra = [
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/certificate/certificate_add.php?<?= $client_url ?>">
-                        <i class="fas fa-plus me-2"></i>New Certificate
+                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Certificate</span>
                     </button>
                 <?php } ?>
                 <?php if ($num_rows[0] > 0 || ($can_edit && $client_url)) { ?>
@@ -175,7 +175,7 @@ $export_extra = [
             <div class="row g-2 align-items-center">
                 <div class="<?= $client_url ? 'col-lg-5' : 'col-lg-4' ?> col-md-6">
                     <div class="input-group">
-                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search name, host, names covered, issuer...">
+                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search certificates..." title="Name, host, names covered, issuer">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>

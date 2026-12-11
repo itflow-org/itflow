@@ -111,7 +111,7 @@ foreach ($racks as $rack_id => $row) {
         <?php if ($client_url && $can_edit) { ?>
             <div class="card-tools">
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/rack/rack_add.php?client_id=<?= $client_id ?>">
-                    <i class="fas fa-plus me-2"></i>New Rack
+                    <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Rack</span>
                 </button>
             </div>
         <?php } ?>

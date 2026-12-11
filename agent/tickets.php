@@ -317,7 +317,7 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/ticket/ticket_add.php?<?= $client_url ?>" data-modal-size="lg">
-                        <i class="fas fa-plus me-2"></i>New Ticket
+                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Ticket</span>
                     </button>
                 <?php } ?>
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>

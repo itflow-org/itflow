@@ -74,7 +74,7 @@ $used_text = function (array $u) {
             <div class="card-header bg-dark py-2">
                 <h3 class="card-title mt-2"><i class="fas fa-fw fa-balance-scale me-2"></i>Taxes</h3>
                 <div class="card-tools">
-                    <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/tax/tax_add.php" data-modal-size="lg"><i class="fas fa-plus me-2"></i>New Tax</button>
+                    <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/tax/tax_add.php" data-modal-size="lg"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Tax</span></button>
                 </div>
             </div>
             <div class="card-header py-3">

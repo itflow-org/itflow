@@ -100,7 +100,7 @@ $tell_client = intval($config_ticket_client_general_notifications) === 1;
                     <div class="mt-2 d-flex flex-column gap-1">
                         <div class="input-group input-group-sm">
                             <span class="input-group-text"><i class="fas fa-fw fa-search"></i></span>
-                            <input type="search" class="form-control" placeholder="Search tickets" data-dispatch-filter="q" aria-label="Search tickets">
+                            <input type="search" class="form-control" placeholder="Search tickets..." data-dispatch-filter="q" aria-label="Search tickets">
                         </div>
                         <div class="input-group input-group-sm">
                             <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>

@@ -140,7 +140,7 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
         <div class="card-tools">
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
-                    <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/recurring_expense/recurring_expense_add.php<?= $vendor_filter ? "?vendor_id=$vendor_filter" : '' ?>"><i class="fas fa-plus me-2"></i>New Recurring Expense</button>
+                    <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/recurring_expense/recurring_expense_add.php<?= $vendor_filter ? "?vendor_id=$vendor_filter" : '' ?>"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Recurring Expense</span></button>
                 <?php } ?>
                 <?php if (reportCanOpen('expense_by_vendor')) {
                     // The expenses themselves are the Expenses tab above ?>

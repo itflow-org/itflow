@@ -240,7 +240,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
             <?php if ($can_edit) { ?>
             <div class="btn-group">
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/contact/contact_add.php?<?= $client_url ?>">
-                    <i class="fas fa-plus me-2"></i>New Contact
+                    <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Contact</span>
                 </button>
                 <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More actions"></button>
                 <div class="dropdown-menu dropdown-menu-end">

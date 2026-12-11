@@ -194,7 +194,7 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
                 $more_menu = $client_url || $num_rows[0] > 0; ?>
             <div class="btn-group">
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/software/software_add.php?<?= $client_url ?>">
-                    <i class="fas fa-plus me-2"></i>New License
+                    <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New License</span>
                 </button>
                 <?php if ($more_menu) { ?>
                 <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More actions"></button>
@@ -264,7 +264,7 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
             <div class="row g-2 align-items-center">
                 <div class="<?= $client_url ? 'col-xl-3 col-lg-4' : 'col-lg-3' ?> col-md-6">
                     <div class="input-group">
-                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search licenses, keys, vendors, tags...">
+                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search licenses..." title="Name, keys, vendors, tags">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
