@@ -2,9 +2,9 @@
 
 /*
  * New recurring invoice - an agreement billed every month or year: who it
- * is for, what it is for, how often, the first date it bills and whether the
- * invoices it makes go out by themselves. The lines go on the recurring
- * invoice page; its discount and making it ahead are on Edit.
+ * is for, what it is for, how often and the first date it bills. The lines
+ * go on the recurring invoice page; its discount and making it ahead are on
+ * Edit.
  * ?client_id= starts it for that client; without one, pick the client here.
  */
 

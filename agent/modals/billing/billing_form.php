@@ -10,10 +10,10 @@
  *
  * Posts the fields the existing handlers read: client_id, scope, category,
  * and then by kind - invoice: date, due (edit), invoice_discount; quote:
- * date, expire, quote_discount; recurring: frequency, auto_send, start_date
- * (new) or next_date (edit), and on Edit only recurring_invoice_discount,
- * lead_days and due_mode (after the 3.7.7 update) and status. A new recurring
- * invoice is saved with no discount, made on its date and due on its terms.
+ * date, expire, quote_discount; recurring: frequency, start_date (new) or
+ * next_date (edit), and on Edit only recurring_invoice_discount, lead_days and
+ * due_mode (after the 3.7.7 update) and status. A new recurring invoice is
+ * saved with no discount, made on its date and due on its terms.
  * After the 4.5.8 update the discount can be a percentage: discount_type money
  * or percent, and discount_percent (functions/billing_rules.php).
  *
@@ -170,19 +170,6 @@ $form_scope_placeholder = [
                     value="<?= escapeHtml($form_edit ? $form_value('next_date') : date('Y-m-01', strtotime('first day of next month'))) ?>" required>
             </div>
             <div class="form-text">Made on this date, then every period after.</div>
-        </div>
-        <div class="col-12">
-            <label class="form-label">Each invoice</label>
-            <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-paper-plane"></i></span>
-                <select class="form-select select2" name="auto_send">
-                    <option value="1" <?= $form_value('auto_send', '1') === '1' ? 'selected' : '' ?>>Emailed to the client</option>
-                    <option value="0" <?= $form_value('auto_send', '1') === '0' ? 'selected' : '' ?>>Kept as a draft to check</option>
-                </select>
-            </div>
-            <?php if (empty($config_recurring_auto_send_invoice)) { ?>
-                <div class="form-text text-warning-emphasis">Emailing them is switched off for every recurring invoice until the database update has run.</div>
-            <?php } ?>
         </div>
     <?php } ?>
 

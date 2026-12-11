@@ -2,8 +2,8 @@
 
 /*
  * The recurring invoice that bills a contract - make one (the amount each
- * time, how often, the first invoice's day, its line, category and tax, and
- * whether each is emailed by itself), or link one of the client's. Either
+ * time, how often, the first invoice's day, its line, category and tax), or
+ * link one of the client's. Either
  * way it runs while the contract is active, and is paused while it is a
  * draft and once it ends (functions/contract_billing.php).
  */
@@ -123,12 +123,6 @@ if ($refuse !== '') { ?>
                             <select class="form-select select2" name="tax_id">
                                 <?= taxOptionsHtml($taxes, taxDefaultFor($client_id, 'goods')) ?>
                             </select>
-                        </div>
-                    </div>
-                    <div class="col-sm-6">
-                        <div class="form-check form-switch mb-2">
-                            <input class="form-check-input" type="checkbox" role="switch" name="auto_send" value="1" id="<?= $tab ?>AutoSend" checked>
-                            <label class="form-check-label" for="<?= $tab ?>AutoSend">Email each invoice by itself</label>
                         </div>
                     </div>
                 </div>

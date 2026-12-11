@@ -71,8 +71,6 @@ $config_smtp_port = intval($row['config_smtp_port']);
 $config_smtp_encryption = $row['config_smtp_encryption'];
 $config_mail_from_email = escapeSql($row['config_mail_from_email']);
 $config_mail_from_name = escapeSql($row['config_mail_from_name']);
-// Recurring invoices email what they make as each says - until the 4.5.0 update, only while its switch was on too
-$config_recurring_auto_send_invoice = intval(settingsFolded('config_recurring_auto_send_invoice', '4.5.0') ?? 1);
 
 // Tickets
 $config_ticket_prefix = escapeSql($row['config_ticket_prefix']);

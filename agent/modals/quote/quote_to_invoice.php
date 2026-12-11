@@ -115,16 +115,6 @@ ob_start();
                             <input type="date" class="form-control" name="recurring[<?= $frequency ?>][start]" max="2999-12-31" value="<?= quoteRecurringStart() ?>" required>
                         </div>
                     </div>
-                    <div class="col-sm-6" data-quote-recurring-new>
-                        <label class="form-label">Its invoices</label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-paper-plane"></i></span>
-                            <select class="form-select select2" name="recurring[<?= $frequency ?>][auto_send]">
-                                <option value="1">Emailed as they are made</option>
-                                <option value="0">Left as drafts to check</option>
-                            </select>
-                        </div>
-                    </div>
                 </div>
             </div>
         <?php } ?>

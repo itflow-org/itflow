@@ -17,7 +17,7 @@ $can_see_costs = reportPermission('module_financial') >= 1;
 
 $invoices = [];
 $sql = mysqli_query($mysqli, "SELECT recurring_invoice_id, recurring_invoice_prefix, recurring_invoice_number, recurring_invoice_scope, recurring_invoice_frequency,
-        recurring_invoice_next_date, recurring_invoice_amount, recurring_invoice_auto_send, recurring_invoice_created_at,
+        recurring_invoice_next_date, recurring_invoice_amount, recurring_invoice_created_at,
         recurring_invoice_client_id, client_name, client_abbreviation, category_name, category_id
     FROM recurring_invoices
     JOIN clients ON recurring_invoice_client_id = client_id
@@ -83,9 +83,6 @@ $invoice_columns = [
     'recurring_invoice_amount' => ['label' => 'Amount', 'type' => 'money'],
     'monthly' => ['label' => 'Per month', 'type' => 'money', 'class' => 'fw-semibold'],
     'recurring_invoice_next_date' => ['label' => 'Next bills', 'type' => 'date', 'class' => 'text-nowrap'],
-    'auto' => ['label' => 'Sends', 'csv' => function ($row) { return intval($row['recurring_invoice_auto_send']) ? 'Automatically' : 'Draft for review'; }, 'html' => function ($row) {
-        return intval($row['recurring_invoice_auto_send']) ? '<span class="small text-body-secondary">Automatically</span>' : '<span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal">Draft first</span>';
-    }],
 ];
 
 if (reportExporting('invoices')) {

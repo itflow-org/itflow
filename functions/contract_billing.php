@@ -510,7 +510,7 @@ function contractRecurringUnlink(array $row, $by) {
 /*
  * A new recurring invoice from the Recurring invoice window - [fields,
  * error]: the amount each time, how often, the first invoice's date, the
- * line, the category, the tax and whether it is emailed by itself.
+ * line, the category and the tax.
  */
 function contractRecurringFromInput(array $in) {
     $amount = trim((string) ($in['amount'] ?? '')) === '' ? null : billingNumberInput($in['amount']);
@@ -524,7 +524,6 @@ function contractRecurringFromInput(array $in) {
         'description' => mb_substr(trim(strip_tags((string) ($in['description'] ?? ''))), 0, 1000),
         'category_id' => max(0, intval($in['category'] ?? 0)),
         'tax_id' => intval($in['tax_id'] ?? 0),
-        'auto_send' => !empty($in['auto_send']) ? 1 : 0,
     ];
     if ($amount === null || $f['amount'] <= 0 || $f['amount'] >= 1e9) {
         return [$f, 'Give the amount each time - more than nothing, such as 1,500.00.'];
@@ -560,7 +559,7 @@ function contractRecurringCreate(array $row, array $f, $by) {
     $status = contractRecurringShouldRun($row) ? 1 : 0;
     mysqli_query($mysqli, "INSERT INTO recurring_invoices SET recurring_invoice_prefix = '$prefix', recurring_invoice_number = $number, recurring_invoice_scope = '$scope',
         recurring_invoice_frequency = '" . escapeSql($f['frequency']) . "', recurring_invoice_next_date = '$start', recurring_invoice_anchor_day = DAY('$start'), recurring_invoice_status = $status,
-        recurring_invoice_amount = 0, recurring_invoice_currency_code = '$currency', recurring_invoice_auto_send = " . intval($f['auto_send']) . ", recurring_invoice_email_notify = 1,
+        recurring_invoice_amount = 0, recurring_invoice_currency_code = '$currency',
         recurring_invoice_category_id = " . intval($f['category_id']) . ", recurring_invoice_client_id = $client_id");
     $recurring_id = intval(mysqli_insert_id($mysqli));
     billingItemSave('recurring', $recurring_id, ['name' => $f['item_name'], 'description' => $f['description'], 'qty' => 1, 'price' => $f['amount'], 'tax_id' => taxChoice($f['tax_id'], $client_id, 'goods')]);

@@ -166,7 +166,6 @@ if (isset($_POST['add_quote_to_invoice'])) {
         $recurring[(string) $frequency] = [
             'to' => intval($choice['to'] ?? 0),
             'start' => (string) ($choice['start'] ?? ''),
-            'auto_send' => intval($choice['auto_send'] ?? 1),
         ];
     }
     $result = quoteConvert($quote['quote_id'], [

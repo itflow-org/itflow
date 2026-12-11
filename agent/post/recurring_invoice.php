@@ -106,7 +106,6 @@ if (isset($_POST['add_recurring_invoice'])) {
         redirect();
     }
     [$recurring_invoice_discount, $recurring_invoice_discount_percent] = $recurring_discount_posted;
-    $auto_send = intval($_POST['auto_send'] ?? 1) ? 1 : 0;
     // Made ahead of its date, and when one made ahead is due (functions/billing.php)
     $ahead_sql = recurringAheadReady() ? ", recurring_invoice_lead_days = " . recurringInvoiceLeadDays($_POST['lead_days'] ?? 0, $frequency)
         . ", recurring_invoice_due_mode = '" . (($_POST['due_mode'] ?? '') === 'next' ? 'next' : 'terms') . "'" : '';
@@ -124,7 +123,7 @@ if (isset($_POST['add_recurring_invoice'])) {
 
     $recurring_invoice_number = mysqli_insert_id($mysqli);
 
-    mysqli_query($mysqli,"INSERT INTO recurring_invoices SET recurring_invoice_prefix = '$config_recurring_invoice_prefix', recurring_invoice_number = $recurring_invoice_number, recurring_invoice_scope = '$scope', recurring_invoice_frequency = '$frequency', recurring_invoice_next_date = '$start_date', recurring_invoice_anchor_day = DAY('$start_date'), recurring_invoice_category_id = $category, recurring_invoice_status = 1, " . billingDiscountSetSql('recurring', $recurring_invoice_discount, $recurring_invoice_discount_percent) . ", recurring_invoice_amount = " . (0 - $recurring_invoice_discount) . ", recurring_invoice_auto_send = $auto_send, recurring_invoice_currency_code = '$session_company_currency', recurring_invoice_client_id = $client_id $ahead_sql");
+    mysqli_query($mysqli,"INSERT INTO recurring_invoices SET recurring_invoice_prefix = '$config_recurring_invoice_prefix', recurring_invoice_number = $recurring_invoice_number, recurring_invoice_scope = '$scope', recurring_invoice_frequency = '$frequency', recurring_invoice_next_date = '$start_date', recurring_invoice_anchor_day = DAY('$start_date'), recurring_invoice_category_id = $category, recurring_invoice_status = 1, " . billingDiscountSetSql('recurring', $recurring_invoice_discount, $recurring_invoice_discount_percent) . ", recurring_invoice_amount = " . (0 - $recurring_invoice_discount) . ", recurring_invoice_currency_code = '$session_company_currency', recurring_invoice_client_id = $client_id $ahead_sql");
 
     $recurring_invoice_id = mysqli_insert_id($mysqli);
 
@@ -186,7 +185,6 @@ if (isset($_POST['copy_recurring_invoice'])) {
         recurring_invoice_next_date = '$start_sql', recurring_invoice_anchor_day = DAY('$start_sql'), recurring_invoice_status = 1,
         " . billingDiscountSetSql('recurring', $from['recurring_invoice_discount_amount'], isset($from['recurring_invoice_discount_percent']) ? floatval($from['recurring_invoice_discount_percent']) : null) . ", recurring_invoice_amount = 0,
         recurring_invoice_currency_code = '" . escapeSql($from['recurring_invoice_currency_code']) . "', recurring_invoice_note = '" . escapeSql($from['recurring_invoice_note']) . "',
-        recurring_invoice_auto_send = " . intval($from['recurring_invoice_auto_send']) . ", recurring_invoice_email_notify = " . intval($from['recurring_invoice_email_notify']) . ",
         recurring_invoice_category_id = " . intval($from['recurring_invoice_category_id']) . ", recurring_invoice_client_id = $client_id $ahead_sql");
     $recurring_invoice_id = intval(mysqli_insert_id($mysqli));
 
@@ -233,7 +231,6 @@ if (isset($_POST['edit_recurring_invoice'])) {
         redirect();
     }
     [$recurring_invoice_discount, $recurring_invoice_discount_percent] = $recurring_discount_posted;
-    $auto_send = intval($_POST['auto_send']);
     // Made ahead of its date, and when one made ahead is due - kept as it is by a form without them
     $ahead_sql = recurringAheadReady() && isset($_POST['lead_days']) ? ", recurring_invoice_lead_days = " . recurringInvoiceLeadDays($_POST['lead_days'], $frequency)
         . ", recurring_invoice_due_mode = '" . (($_POST['due_mode'] ?? '') === 'next' ? 'next' : 'terms') . "'" : '';
@@ -255,7 +252,7 @@ if (isset($_POST['edit_recurring_invoice'])) {
     // so a schedule on the 31st that is on the 28th this month keeps the 31st.
     // (Set before next_date: MySQL reads a column already set in the same
     // UPDATE as its new value.)
-    mysqli_query($mysqli,"UPDATE recurring_invoices SET recurring_invoice_scope = '$scope', recurring_invoice_frequency = '$frequency', recurring_invoice_anchor_day = IF(recurring_invoice_next_date = '$next_date' AND recurring_invoice_anchor_day > 0, recurring_invoice_anchor_day, DAY('$next_date')), recurring_invoice_next_date = '$next_date', recurring_invoice_category_id = $category, " . billingDiscountSetSql('recurring', $recurring_invoice_discount, $recurring_invoice_discount_percent) . ", recurring_invoice_auto_send = $auto_send, recurring_invoice_status = $status" . (recurringPauseReady() ? ", recurring_invoice_paused_until = IF($status = 1, NULL, recurring_invoice_paused_until)" : '') . " $ahead_sql WHERE recurring_invoice_id = $recurring_invoice_id");
+    mysqli_query($mysqli,"UPDATE recurring_invoices SET recurring_invoice_scope = '$scope', recurring_invoice_frequency = '$frequency', recurring_invoice_anchor_day = IF(recurring_invoice_next_date = '$next_date' AND recurring_invoice_anchor_day > 0, recurring_invoice_anchor_day, DAY('$next_date')), recurring_invoice_next_date = '$next_date', recurring_invoice_category_id = $category, " . billingDiscountSetSql('recurring', $recurring_invoice_discount, $recurring_invoice_discount_percent) . ", recurring_invoice_status = $status" . (recurringPauseReady() ? ", recurring_invoice_paused_until = IF($status = 1, NULL, recurring_invoice_paused_until)" : '') . " $ahead_sql WHERE recurring_invoice_id = $recurring_invoice_id");
 
     billingRecalc('recurring', $recurring_invoice_id);
 
@@ -569,43 +566,5 @@ if (isExportRequest('export_recurring_invoices')) {
     logAudit("Recurring Invoice", "Export", "$session_name exported $num_rows recurring invoice(s) to a " . strtoupper($format) . " file", $client_id);
 
     exit;
-
-}
-
-if (isset($_GET['recurring_invoice_email_notify'])) {
-
-    validateCSRFToken();
-
-    enforceUserPermission('module_sales', 2);
-
-    $recurring_invoice_email_notify = intval($_GET['recurring_invoice_email_notify']);
-    $recurring_invoice_id = intval($_GET['recurring_invoice_id'] ?? 0);
-
-    $sql = mysqli_query($mysqli,"SELECT recurring_invoice_client_id, recurring_invoice_number, recurring_invoice_prefix FROM recurring_invoices WHERE recurring_invoice_id = $recurring_invoice_id");
-    $row = mysqli_fetch_assoc($sql);
-    if (!$row) {
-        flashAlert('That recurring invoice no longer exists.', 'error');
-        redirect();
-    }
-    $recurring_invoice_prefix = escapeSql($row['recurring_invoice_prefix']);
-    $recurring_invoice_number = intval($row['recurring_invoice_number']);
-    $client_id = intval($row['recurring_invoice_client_id']);
-
-    enforceClientAccess();
-
-    mysqli_query($mysqli,"UPDATE recurring_invoices SET recurring_invoice_email_notify = $recurring_invoice_email_notify WHERE recurring_invoice_id = $recurring_invoice_id");
-
-    // Wording
-    if ($recurring_invoice_email_notify) {
-        $notify_wording = "On";
-    } else {
-        $notify_wording = "Off";
-    }
-
-    logAudit("Recurring Invoice", "Edit", "$session_name turned $notify_wording Email Notifications for Recurring Invoice $recurring_invoice_prefix$recurring_invoice_number", $client_id, $recurring_invoice_id);
-
-    flashAlert("Email Notifications <strong>$notify_wording</strong>", 'error');
-
-    redirect();
 
 }

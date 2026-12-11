@@ -2,8 +2,8 @@
 
 /*
  * Edit a recurring invoice's details - scope, category, how often, its next
- * date, discount, whether its invoices go out by themselves, and whether it
- * is running. Its lines are edited on the recurring invoice itself. ?id=
+ * date, discount, making it ahead and whether it is running. Its lines are
+ * edited on the recurring invoice itself. ?id=
  */
 
 require_once '../../../includes/modal_header.php';

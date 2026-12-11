@@ -1736,7 +1736,7 @@ function quoteRecurringStart() {
  *   date          the invoice's date
  *   first_period  put the recurring lines on the invoice too - the first period billed now
  *   recurring     frequency => [to (0 for new, or a recurring invoice id), start (its first
- *                 invoice date, new ones), auto_send (1 emails them, 0 leaves drafts)]
+ *                 invoice date, new ones)]
  *   by            who, for the history
  * The quote is claimed on the way (Accepted to Invoiced), so it is invoiced
  * once. Returns [invoice_id (0 when nothing one-time), recurring (id =>
@@ -1787,7 +1787,7 @@ function quoteConvert($quote_id, array $opts, &$error = '') {
             $plans[$frequency] = ['to' => $to, 'row' => $existing];
         } else {
             $start = $valid_date($choice['start'] ?? '') ?: quoteRecurringStart();
-            $plans[$frequency] = ['to' => 0, 'start' => $start, 'auto_send' => intval($choice['auto_send'] ?? 1) ? 1 : 0];
+            $plans[$frequency] = ['to' => 0, 'start' => $start];
         }
     }
 
@@ -1881,7 +1881,7 @@ function quoteConvert($quote_id, array $opts, &$error = '') {
                 mysqli_query($mysqli, "INSERT INTO recurring_invoices SET recurring_invoice_prefix = '$prefix', recurring_invoice_number = $recurring_number, recurring_invoice_scope = '$scope',
                     recurring_invoice_frequency = '$frequency', recurring_invoice_next_date = '$start', recurring_invoice_anchor_day = DAY('$start'), recurring_invoice_status = 1,
                     " . billingDiscountSetSql('recurring', $discount, $percent) . ", recurring_invoice_amount = 0, recurring_invoice_currency_code = '$currency', recurring_invoice_note = '$note',
-                    recurring_invoice_auto_send = {$plan['auto_send']}, recurring_invoice_email_notify = 1, recurring_invoice_category_id = $category_id,
+                    recurring_invoice_category_id = $category_id,
                     recurring_invoice_quote_id = $quote_id, recurring_invoice_client_id = $client_id");
                 $recurring_id = intval(mysqli_insert_id($mysqli));
                 billingCopyLines($group['items'], 'recurring', $recurring_id);
@@ -2545,9 +2545,9 @@ function recurringInvoiceRefresh($recurring_invoice_id, $by = 'Cron') {
  * rather than billing the run after. Without $early a run still to come is
  * never billed.
  *
- * When the recurring invoice sends by itself ("Each invoice", its own
- * choice), it goes to the client's primary and billing contacts and is marked
- * sent; otherwise it is left as a draft.
+ * It is emailed to the client's primary and billing contacts and marked sent -
+ * left as a draft only while outgoing mail isn't set up, or when none of them
+ * has an email address.
  * The new invoice's id, or 0.
  */
 function recurringInvoiceGenerate($recurring_invoice_id, $by = 'Cron', $early = false, $run = null) {
@@ -2621,12 +2621,9 @@ function recurringInvoiceGenerate($recurring_invoice_id, $by = 'Cron', $early = 
     billingLog('invoice', $invoice_id, 'Draft', "Made from $recurring_number by $by, for {$period['{period}']}" . ($seat_changes ? ' - seats updated' : ''));
     billingLog('recurring', $recurring_invoice_id, 'Invoiced', "$invoice_number made by $by, for {$period['{period}']} - next on " . formatDate($next));
 
-    // Send it, when it sends itself - to the primary and billing contacts, on the billing email (functions/billing_email.php).
-    // Until the 4.5.0 update, only while Settings > Notifications' switch for it was on too - that update sets each recurring
-    // invoice to keep its invoices as drafts where it was off
+    // Send it - to the primary and billing contacts, on the billing email (functions/billing_email.php)
     $sent_to = [];
-    if (intval($row['recurring_invoice_auto_send']) === 1 && intval($row['recurring_invoice_email_notify']) === 1
-        && !settingsFoldedOff('config_recurring_auto_send_invoice', '4.5.0') && !empty($settings['config_smtp_provider'])) {
+    if (!empty($settings['config_smtp_provider'])) {
         $recipients = billingEmailRecipients($client_id);
         if ($recipients) {
             [$subject, $email] = billingInvoiceEmail($invoice);
@@ -2912,8 +2909,7 @@ function billingLineFromApi($item, $client_id, &$error = '', $label = '') {
  * client_id; frequency (month, quarter or year); start_date (Y-m-d, today
  * when left out - the first run); scope, note, category_id, discount or
  * discount_percent (a percentage of the lines - functions/billing_rules.php);
- * auto_send (1, the default: the invoices it makes are emailed by
- * themselves); and items, each [product_id, name, description, qty, price,
+ * and items, each [product_id, name, description, qty, price,
  * tax_id] - a product gives the name, description and price not sent, and
  * tax_id 'default' is the client's usual rate (taxDefaultFor()). $by is who,
  * raw. [id, null] or [null, why].
@@ -2942,7 +2938,6 @@ function recurringInvoiceCreate(array $in, $by) {
     }
     $discount = round(max(0, floatval($in['discount'] ?? 0)), 2);
     $percent = billingRulesReady() && is_numeric($in['discount_percent'] ?? null) && floatval($in['discount_percent']) > 0 ? round(min(100, floatval($in['discount_percent'])), 3) : null;
-    $auto_send = intval($in['auto_send'] ?? 1) ? 1 : 0;
     $currency = escapeSql((string) ($client['client_currency_code'] ?: (mysqli_fetch_row(mysqli_query($mysqli, "SELECT company_currency FROM companies WHERE company_id = 1"))[0] ?? 'USD')));
 
     // Each line as billingItemSave() takes it - checked before anything is made
@@ -2964,7 +2959,7 @@ function recurringInvoiceCreate(array $in, $by) {
     mysqli_query($mysqli, "INSERT INTO recurring_invoices SET recurring_invoice_prefix = '$prefix', recurring_invoice_number = $number, recurring_invoice_scope = '$scope',
         recurring_invoice_note = '$note', recurring_invoice_frequency = '$frequency', recurring_invoice_next_date = '$start', recurring_invoice_anchor_day = DAY('$start'),
         recurring_invoice_category_id = $category_id, recurring_invoice_status = 1, " . billingDiscountSetSql('recurring', $percent === null ? $discount : 0, $percent) . ", recurring_invoice_amount = " . (0 - $discount) . ",
-        recurring_invoice_auto_send = $auto_send, recurring_invoice_currency_code = '$currency', recurring_invoice_client_id = $client_id");
+        recurring_invoice_currency_code = '$currency', recurring_invoice_client_id = $client_id");
     $recurring_invoice_id = intval(mysqli_insert_id($mysqli));
     if (!$recurring_invoice_id) {
         return [null, 'The recurring invoice could not be saved.'];
