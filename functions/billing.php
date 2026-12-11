@@ -1228,6 +1228,7 @@ function billingUnbilledTickets($client_id = 0, array $ticket_ids = [], $include
         $row['rate'] = $rate['rate'];
         $row['rate_source'] = $rate['source'];
         $row['rate_note'] = $rate['note'];
+        $row['rate_contract_id'] = intval($rate['contract_id'] ?? 0);
         $row['default_rate'] = $rate['source'] === 'default';
         $row['value'] = round($row['hours'] * $row['rate'], 2);
         $rows[intval($row['ticket_id'])] = $row;

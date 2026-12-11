@@ -210,10 +210,16 @@
             if (after) {
                 after.placeholder = unlimited.checked ? 'Covered' : after.dataset.hint;
             }
+            // A rate of 0 leaves tickets in Unbilled Time at 0.00 - Unlimited support hours covers them
+            const rate = pane.querySelector('[data-contract-rate]');
+            const zero = Boolean(rate) && rate.value.trim() !== '' && parseFloat(rate.value) === 0 && !unlimited.checked;
+            pane.querySelectorAll('[data-contract-zero-rate]').forEach(function (note) {
+                note.hidden = !zero;
+            });
         };
         ['change', 'input'].forEach(function (type) {
             document.addEventListener(type, function (e) {
-                const pane = e.target.closest('[data-contract-unlimited], [data-contract-after-hours]') && e.target.closest('.tab-pane');
+                const pane = e.target.closest('[data-contract-unlimited], [data-contract-after-hours], [data-contract-rate]') && e.target.closest('.tab-pane');
                 if (pane) {
                     window.itflowContractUnlimited(pane);
                 }

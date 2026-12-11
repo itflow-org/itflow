@@ -141,7 +141,7 @@ $tab = 'templateTab' . bin2hex(random_bytes(3));
                 <label class="form-label">Hourly rate</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-dollar-sign"></i></span>
-                    <input type="text" inputmode="decimal" class="form-control" name="rate_standard" placeholder="<?= escapeHtml($t_hints['rate']) ?>" value="<?= escapeHtml($t_money($t_value('rate_standard', ''))) ?>">
+                    <input type="text" inputmode="decimal" class="form-control" name="rate_standard" placeholder="<?= escapeHtml($t_hints['rate']) ?>" data-contract-rate value="<?= escapeHtml($t_money($t_value('rate_standard', ''))) ?>">
                 </div>
             </div>
             <div class="col-md-4">
@@ -160,6 +160,9 @@ $tab = 'templateTab' . bin2hex(random_bytes(3));
                 </div>
             </div>
         </div>
+        <?php // A rate of 0 bills nothing and leaves its tickets in Unbilled Time - Unlimited support hours covers them
+        $rate_zero = contractUnlimitedReady() && empty($hours_unlimited) && trim((string) $t_value('rate_standard', '')) !== '' && floatval($t_value('rate_standard', '')) == 0; ?>
+        <small class="text-warning-emphasis d-block mb-2" data-contract-zero-rate<?= $rate_zero ? '' : ' hidden' ?>><i class="fas fa-fw fa-info-circle me-1"></i>A rate of 0 bills nothing, but its tickets still wait in Unbilled Time at 0.00 until they go on an invoice. To cover them instead, switch on <strong>Unlimited support hours</strong> above.</small>
         <small class="text-secondary d-block mb-3">While the contract is in force, time bills at these rates - the after-hours one for tickets opened outside business hours - and new invoices are due on these terms. Leave one empty and the default in Admin > Settings > Billing applies - a rate of 0 bills that time at nothing.</small>
         <?php if (!moduleOn('ticketing')) {
             // SLAs are ticketing's - kept as they are while it is switched off (Admin > Settings > Modules)
