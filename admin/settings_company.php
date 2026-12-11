@@ -54,8 +54,9 @@ $whitelabel_key = trim((string) $config_whitelabel_key);
 $whitelabel = $whitelabel_key !== '' ? validateWhitelabelKey($whitelabel_key) : false;
 $whitelabel_expires = $whitelabel ? strtotime((string) $whitelabel['expires']) : 0;
 
-// A managed instance whose manager sets the key - shown, not changed here (functions/managed.php)
+// A managed instance whose manager sets the key, or is white-labelled itself and so makes this one so - shown, not changed here (functions/managed.php)
 $whitelabel_managed = managedLocks()['white_label'];
+$whitelabel_passed = managedState()['white_label_passed'];
 
 $logo = (string) ($company['company_logo'] ?? '');
 $logo_url = $logo !== '' && basename($logo) === $logo && is_file(dirname(__DIR__) . "/uploads/settings/$logo") ? "/uploads/settings/" . rawurlencode($logo) : '';
@@ -175,7 +176,12 @@ echo settingsPageStart('company');
                 </div>
 
                 <div class="mt-4" id="whitelabel">
-                    <?php if ($whitelabel && $whitelabel_expires >= time()) { ?>
+                    <?php if ($whitelabel_passed) { ?>
+                        <div class="alert alert-success d-flex gap-2 py-2" data-whitelabel-state="passed">
+                            <i class="fas fa-check-circle mt-1"></i>
+                            <div><strong>White-labeled by <?= escapeHtml(managedManagerName()) ?></strong>, who manages this ITFlow - there's no key to put in here.</div>
+                        </div>
+                    <?php } elseif ($whitelabel && $whitelabel_expires >= time()) { ?>
                         <div class="alert alert-success d-flex gap-2 py-2" data-whitelabel-state="active">
                             <i class="fas fa-check-circle mt-1"></i>
                             <div>
@@ -194,9 +200,9 @@ echo settingsPageStart('company');
                             <div>The key below has run out, so "Powered by ITFlow" is back.</div>
                         </div>
                     <?php } ?>
-                    <?php if ($whitelabel_managed) { ?>
+                    <?php if ($whitelabel_managed && !$whitelabel_passed) { ?>
                         <p class="small text-body-secondary mb-0" data-whitelabel-state="managed"><i class="fas fa-fw fa-lock me-1"></i>The white-label key is set by <strong><?= escapeHtml(managedManagerName()) ?></strong>, who manages this ITFlow - it can't be changed here.</p>
-                    <?php } else { ?>
+                    <?php } elseif (!$whitelabel_managed) { ?>
                         <?= settingsTextarea('config_whitelabel_key', $whitelabel_key, ['rows' => 3, 'placeholder' => 'Paste the key here', 'label' => 'White-label key', 'help' => 'A key from the ITFlow project takes "Powered by ITFlow" off the sign-in page, the client portal, shared links and client exports. Left empty, it shows.']) ?>
                     <?php } ?>
                 </div>

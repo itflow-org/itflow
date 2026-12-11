@@ -187,7 +187,7 @@ if (!managerEnabled()) { ?>
                         <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
                         <textarea class="form-control font-monospace small" name="white_label_key" rows="3" placeholder="Paste a key from the ITFlow project"><?= $value('managed_instance_white_label_key') ?></textarea>
                     </div>
-                    <div class="form-text">Takes "Powered by ITFlow" off it - its admins can't change it while it's set here. Left empty, white label is theirs to set.</div>
+                    <div class="form-text">Takes "Powered by ITFlow" off it - its admins can't change it while it's set here. <?= managerOwnWhiteLabelKey() !== null ? 'Left empty, it\'s white-labeled as this ITFlow is - no key needed.' : 'Left empty, white label is theirs to set - this ITFlow isn\'t white-labeled, so it has none to pass on.' ?></div>
                 </div>
             </div>
 

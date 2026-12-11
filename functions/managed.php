@@ -250,6 +250,9 @@ function managedState(): array
         'message' => (string) ($state['message'] ?? ''),
         'seat_limit' => max(0, intval($state['seat_limit'] ?? 0)),
         'white_label_key' => isset($state['white_label_key']) && is_string($state['white_label_key']) ? $state['white_label_key'] : null,
+        // White-labelled because the manager is - its own key, checked at each check-in and never kept here (managedCheckin())
+        'white_label_passed' => !isset($state['white_label_key']) && managedIsManaged() && !empty(managedConfig()['white_label_until'])
+            && strtotime((string) managedConfig()['white_label_until']) > strtotime('-7 days'),
         'update_policy' => ($state['update_policy'] ?? '') === 'auto' ? 'auto' : 'manual',
         'update_delay_days' => max(0, intval($state['update_delay_days'] ?? 7)),
         'backup' => managedBackupPolicy($state['backup'] ?? null),
@@ -291,7 +294,7 @@ function managedLocks(): array
 
     return [
         'seat_limit' => $managed && $state['seat_limit'] > 0,
-        'white_label' => $managed && $state['white_label_key'] !== null,
+        'white_label' => $managed && ($state['white_label_key'] !== null || $state['white_label_passed']),
         'updates' => $managed,
         'backups' => $managed && $state['backup'] !== null,
     ];
@@ -431,7 +434,9 @@ function managedDisconnect(string $why = 'disconnected'): void
         mysqli_query($mysqli, "UPDATE users SET user_archived_at = NOW(), user_status = 0 WHERE user_id = $support_user_id AND user_archived_at IS NULL");
     }
 
-    if (!empty($config['white_label_applied'])) {
+    if (($config['white_label_applied'] ?? '') === 'manager') {
+        managedWhiteLabelOwn();
+    } elseif (!empty($config['white_label_applied'])) {
         $applied = mysqli_real_escape_string($mysqli, (string) $config['white_label_applied']);
         mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_key = '', config_whitelabel_enabled = 0 WHERE company_id = 1 AND config_whitelabel_key = '$applied'");
     }
@@ -439,30 +444,58 @@ function managedDisconnect(string $why = 'disconnected'): void
     managedConfigSave([]);
 }
 
+/* White label back to this ITFlow's own key, once its manager's isn't passed down - on while that key holds */
+function managedWhiteLabelOwn(): void
+{
+    global $mysqli;
+
+    $own = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_whitelabel_key FROM settings WHERE company_id = 1"))[0] ?? '');
+    mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_enabled = " . ($own !== '' && validateWhitelabelKey($own) ? 1 : 0) . " WHERE company_id = 1");
+}
+
 /*
  * Put what the manager set into effect where it lives elsewhere. The seat limit and mode are
- * read from managedState() where they're used; the white-label key goes where Admin >
- * Settings > Modules keeps it, as it is the manager's.
+ * read from managedState() where they're used; a white-label key set for this ITFlow goes where
+ * Admin > Settings > Company keeps it, as it is the manager's, and the manager's own white label,
+ * passed down, turns white label on without a key here.
  */
 function managedApplyState(): void
 {
     global $mysqli;
 
     $config = managedConfig();
-    $key = managedState()['white_label_key'];
+    $state = managedState();
+    $key = $state['white_label_key'];
+    // A key the manager set for this ITFlow, or 'manager' for its own white label passed down
+    $applied = $config['white_label_applied'] ?? null;
 
-    if ($key !== null && $key !== ($config['white_label_applied'] ?? null)) {
+    if ($key !== null && $key !== $applied) {
         $valid = $key !== '' && validateWhitelabelKey($key);
         $key_sql = mysqli_real_escape_string($mysqli, $key);
         mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_key = '$key_sql', config_whitelabel_enabled = " . ($valid ? 1 : 0) . " WHERE company_id = 1");
         $config['white_label_applied'] = $key;
         managedConfigSave($config);
-    } elseif ($key === null && !empty($config['white_label_applied'])) {
+    } elseif ($key === null) {
         // The manager stopped setting one - its key comes out, and the field is the instance's again
-        $applied = mysqli_real_escape_string($mysqli, (string) $config['white_label_applied']);
-        mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_key = '', config_whitelabel_enabled = 0 WHERE company_id = 1 AND config_whitelabel_key = '$applied'");
-        unset($config['white_label_applied']);
-        managedConfigSave($config);
+        if ($applied !== null && $applied !== 'manager') {
+            $applied_sql = mysqli_real_escape_string($mysqli, (string) $applied);
+            mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_key = '', config_whitelabel_enabled = 0 WHERE company_id = 1 AND config_whitelabel_key = '$applied_sql'");
+            unset($config['white_label_applied']);
+            $applied = null;
+            managedConfigSave($config);
+        }
+        if ($state['white_label_passed']) {
+            // White-labelled as its manager is - on, whatever key of its own it has, which stays as it is
+            mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_enabled = 1 WHERE company_id = 1 AND config_whitelabel_enabled <> 1");
+            if ($applied !== 'manager') {
+                $config['white_label_applied'] = 'manager';
+                managedConfigSave($config);
+            }
+        } elseif ($applied === 'manager') {
+            managedWhiteLabelOwn();
+            unset($config['white_label_applied']);
+            managedConfigSave($config);
+        }
     }
 
     // Backups, as the manager sets them - the Backup job's switch and time, what it makes and how
@@ -628,7 +661,8 @@ function managedReport(): array
         WHERE backup_status IN ('Complete', 'Failed') ORDER BY backup_created_at DESC LIMIT 1")) ?: [];
     $backup_ok = mysqli_fetch_row(mysqli_query($mysqli, "SELECT MAX(backup_completed_at) FROM backups WHERE backup_status = 'Complete'"))[0] ?? null;
     $backup_job = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT cron_job_enabled, cron_job_daily_at FROM cron_jobs WHERE cron_job_name = 'backup' LIMIT 1")) ?: [];
-    $backup_settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_backup_retention_count, config_backup_cron_type FROM settings WHERE company_id = 1")) ?: [];
+    $backup_settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_backup_retention_count, config_backup_cron_type, config_whitelabel_enabled FROM settings WHERE company_id = 1")) ?: [];
+    $white_label_on = intval($backup_settings['config_whitelabel_enabled'] ?? 0) === 1;
     $backup_schedule = [
         'on' => intval($backup_job['cron_job_enabled'] ?? 0) === 1,
         'time' => substr((string) ($backup_job['cron_job_daily_at'] ?? ''), 0, 5),
@@ -773,6 +807,9 @@ function managedReport(): array
         'mode' => managedMode(),
         // What the manager can ask of it
         'commands' => MANAGED_COMMANDS,
+        // Whether it's white-labelled, and whether that's its manager's - saying so tells the manager
+        // it can take the manager's own key without keeping it
+        'white_label' => ['on' => !empty($white_label_on), 'from_manager' => managedState()['white_label_passed']],
     ];
 }
 
@@ -867,6 +904,13 @@ function managedCheckin(): array
 
     $json = $response['json'];
     $was_mode = managedMode();
+    // The manager's own white-label key, when it passes it down - checked here, and only how long it
+    // lasts is kept, so the key itself is never stored on this ITFlow
+    if (is_array($json['state'] ?? null)) {
+        $passed = is_string($json['state']['manager_white_label'] ?? null) ? validateWhitelabelKey($json['state']['manager_white_label']) : false;
+        unset($json['state']['manager_white_label']);
+        $config['white_label_until'] = $passed ? (string) ($passed['expires'] ?? '') : '';
+    }
     $config['state'] = is_array($json['state'] ?? null) ? $json['state'] : ($config['state'] ?? []);
     if (!empty($config['state']['manager_name'])) {
         $config['manager_name'] = $config['state']['manager_name'];
@@ -2454,6 +2498,22 @@ function managedClearLogsText(array $options): string
     return $text;
 }
 
+/*
+ * This ITFlow's own white-label key, while it's white-labelled - passed down to every instance it
+ * manages that has no key set from here, so they're white-labelled too. null when it isn't.
+ */
+function managerOwnWhiteLabelKey(): ?string
+{
+    global $mysqli;
+    static $key = false;
+    if ($key === false) {
+        $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_whitelabel_enabled, config_whitelabel_key FROM settings WHERE company_id = 1"));
+        $own = trim((string) ($row[1] ?? ''));
+        $key = intval($row[0] ?? 0) === 1 && $own !== '' && validateWhitelabelKey($own) ? $own : null;
+    }
+    return $key;
+}
+
 /* An instance's backups as set here (managedBackupPolicy()) - null when they're its own admins' */
 function managerBackupPolicyFor(array $row): ?array
 {
@@ -2490,6 +2550,8 @@ function managerStateFor(array $row): array
         'message' => (string) ($row['managed_instance_mode_message'] ?? ''),
         'seat_limit' => intval($row['managed_instance_seat_limit']),
         'white_label_key' => trim((string) ($row['managed_instance_white_label_key'] ?? '')) !== '' ? trim((string) $row['managed_instance_white_label_key']) : null,
+        // With none set for it, this ITFlow's own - to one that says it doesn't keep it (its report's white_label)
+        'manager_white_label' => trim((string) ($row['managed_instance_white_label_key'] ?? '')) === '' && is_array(managedInstanceReport($row)['white_label'] ?? null) ? managerOwnWhiteLabelKey() : null,
         'update_policy' => $row['managed_instance_update_policy'] === 'auto' ? 'auto' : 'manual',
         'update_delay_days' => intval($row['managed_instance_update_delay_days']),
         'backup' => managerBackupPolicyFor($row),
@@ -2703,6 +2765,8 @@ function managerCheckin(string $authorization, array $body, string $ip): array
         mysqli_query($mysqli, "UPDATE managed_instance_commands SET managed_command_status = 'sent', managed_command_sent_at = NOW() WHERE managed_command_id = " . intval($command['managed_command_id']));
     }
 
+    // What it's told goes by the report it has just sent
+    $row['managed_instance_report'] = $report_json;
     return [200, ['state' => managerStateFor($row), 'commands' => $commands, 'report_encoding' => MANAGED_REPORT_ENCODING, 'send_errors' => managedErrorsReady()]];
 }
 

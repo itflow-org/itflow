@@ -907,8 +907,17 @@ if ($error_count > 0) {
                 $key = trim((string) $row['managed_instance_white_label_key']);
                 $key_info = $key !== '' ? validateWhitelabelKey($key) : false;
                 ?>
-                <?= $fact('White label', $key === '' ? '<span class="text-body-secondary">Not set from here</span>'
-                    : ($key_info ? '<span class="fw-semibold">On</span><div class="text-body-secondary">until ' . escapeHtml(date('M j, Y', strtotime((string) $key_info['expires']))) . '</div>' : '<span class="text-warning-emphasis">The key has run out</span>')) ?>
+                <?php
+                // With none set for it, this ITFlow's own white label passes down (managerOwnWhiteLabelKey()) - to one new enough to say so
+                $own_key = $key === '' ? managerOwnWhiteLabelKey() : null;
+                $own_info = $own_key !== null ? validateWhitelabelKey($own_key) : false;
+                $white_label_report = is_array($report['white_label'] ?? null) ? $report['white_label'] : null;
+                ?>
+                <?= $fact('White label', $key !== ''
+                    ? ($key_info ? '<span class="fw-semibold">On</span><div class="text-body-secondary">until ' . escapeHtml(date('M j, Y', strtotime((string) $key_info['expires']))) . '</div>' : '<span class="text-warning-emphasis">The key has run out</span>')
+                    : ($own_info ? '<span class="fw-semibold">On, as this ITFlow is</span><div class="text-body-secondary">'
+                        . ($white_label_report === null ? ($connected ? 'Once it\'s updated' : 'Once it connects') : (!empty($white_label_report['from_manager']) ? 'until ' . escapeHtml(date('M j, Y', strtotime((string) $own_info['expires']))) : 'At its next check-in')) . '</div>'
+                        : '<span class="text-body-secondary">Not set from here</span>')) ?>
                 <?= $fact('Updates', $row['managed_instance_update_policy'] === 'auto'
                     ? '<span class="fw-semibold">Automatic</span><div class="text-body-secondary">' . (intval($row['managed_instance_update_delay_days']) > 0 ? intval($row['managed_instance_update_delay_days']) . ' day' . (intval($row['managed_instance_update_delay_days']) === 1 ? '' : 's') . ' after one comes out' : 'As soon as one comes out') . ' - security fixes straight away</div>'
                     : '<span class="fw-semibold">By hand</span><div class="text-body-secondary">From here - its admins can\'t</div>') ?>
@@ -937,6 +946,10 @@ if ($error_count > 0) {
                     <?= $fact('Agents', $agents ? '<span class="fw-semibold">' . (intval($agents['active'] ?? 0) + intval($agents['invites'] ?? 0)) . '</span>' . (intval($agents['limit'] ?? 0) > 0 ? ' of ' . intval($agents['limit']) : '')
                         . (intval($agents['invites'] ?? 0) > 0 ? '<div class="text-body-secondary">' . intval($agents['invites']) . ' invited</div>' : '') : '<span class="text-body-secondary">-</span>') ?>
                     <?= $fact('Clients', intval($report['clients'] ?? 0)) ?>
+                    <?php if (is_array($report['white_label'] ?? null)) { ?>
+                        <?= $fact('White label', empty($report['white_label']['on']) ? '<span class="text-body-secondary">Off</span>'
+                            : 'On<div class="text-body-secondary">' . (!empty($report['white_label']['from_manager']) ? 'As this ITFlow is' : 'Its own key') . '</div>') ?>
+                    <?php } ?>
                     <?= $fact('Last backup', $when($backup['last_ok_at'] ?? null, 'None')) ?>
                     <?= $fact('Cron', empty($cron['enabled']) ? '<span class="text-danger-emphasis">Switched off</span>' : 'Last ran ' . $when($cron['last_dispatch_at'] ?? null)) ?>
                     <?= $fact('Errors today', $errors_html) ?>
