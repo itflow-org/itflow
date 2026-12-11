@@ -167,7 +167,7 @@ if ($getting_started) {
 
     <div class="row g-3 mb-3">
         <div class="col-xl-8">
-            <div class="card h-100 mb-0 bg-dark">
+            <div class="card h-100 mb-0">
                 <div class="card-header d-flex align-items-center">
                     <h3 class="card-title mb-0 me-auto">Open and assigned to you</h3>
                     <?php if ($my_tickets['total']) { ?>
