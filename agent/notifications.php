@@ -40,6 +40,7 @@ $sql = mysqli_query(
 $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
 
 $unread_count = notificationUnreadCount();
+$all_count = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM notifications WHERE " . notificationVisibilitySql()))[0]);
 
 $sql_types = mysqli_query($mysqli, "SELECT DISTINCT notification_type FROM notifications WHERE " . notificationVisibilitySql() . " ORDER BY notification_type");
 
@@ -76,7 +77,7 @@ $empty_state_skip = true;
     <div class="card-header bg-dark py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-bell me-2"></i>Notifications</h3>
         <div class="card-tools">
-            <button type="button" class="btn btn-light" data-notify-all data-notify-reload <?= $unread_count ? '' : 'disabled' ?>>
+            <button type="button" class="btn btn-outline-light" data-notify-all data-notify-reload <?= $unread_count ? '' : 'disabled' ?>>
                 <i class="fas fa-check-double me-2"></i>Mark All as Read
             </button>
         </div>
@@ -94,21 +95,13 @@ $empty_state_skip = true;
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <select class="form-select" name="type" onchange="this.form.submit()" aria-label="Notification type">
+                    <select class="form-select select2" name="type" onchange="this.form.submit()" aria-label="Notification type">
                         <option value="">- Any type -</option>
                         <?php while ($row = mysqli_fetch_assoc($sql_types)) {
                             $type_option = escapeHtml($row['notification_type']); ?>
                             <option <?php if ($type_filter === $row['notification_type']) { echo "selected"; } ?>><?= $type_option ?></option>
                         <?php } ?>
                     </select>
-                </div>
-                <div class="col-md-4 text-md-end">
-                    <div class="btn-group d-flex d-md-inline-flex" role="group" aria-label="Show">
-                        <a href="<?= escapeHtml(notificationsPageUrl(['view' => null])) ?>" class="btn flex-fill <?= $view === 'unread' ? 'btn-primary' : 'btn-outline-primary' ?>">
-                            Unread <span class="badge rounded-pill text-bg-light ms-1" data-notify-count <?= $unread_count ? '' : 'hidden' ?>><?= $unread_count > 99 ? '99+' : $unread_count ?></span>
-                        </a>
-                        <a href="<?= escapeHtml(notificationsPageUrl(['view' => 'all'])) ?>" class="btn flex-fill <?= $view === 'all' ? 'btn-primary' : 'btn-outline-primary' ?>">All</a>
-                    </div>
                 </div>
             </div>
             <div class="collapse mt-3 <?php if ($notifications_date_filtered) { echo "show"; } ?>" id="advancedFilter">
@@ -123,6 +116,16 @@ $empty_state_skip = true;
                 </div>
             </div>
         </form>
+
+        <!-- Unread, or all of them -->
+        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
+            <a class="nav-link text-nowrap <?= $view === 'unread' ? 'active' : '' ?>" href="<?= escapeHtml(notificationsPageUrl(['view' => null])) ?>">
+                <i class="fas fa-fw fa-bell me-1"></i>Unread <span class="badge rounded-pill ms-1" data-notify-count <?= $unread_count ? '' : 'hidden' ?>><?= $unread_count > 99 ? '99+' : $unread_count ?></span>
+            </a>
+            <a class="nav-link text-nowrap <?= $view === 'all' ? 'active' : '' ?>" href="<?= escapeHtml(notificationsPageUrl(['view' => 'all'])) ?>">
+                <i class="fas fa-fw fa-list me-1"></i>All <span class="badge rounded-pill ms-1"><?= number_format($all_count) ?></span>
+            </a>
+        </nav>
     </div>
 
     <?php if ($num_rows[0] == 0) { ?>

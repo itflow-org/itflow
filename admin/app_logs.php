@@ -136,7 +136,7 @@ $filters_url = function ($modal) use ($dtf, $dtt, $view, $category_filter) {
                 </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs flex-nowrap overflow-auto mt-3">
+        <nav class="nav nav-pills itflow-asset-tabs flex-nowrap overflow-auto mt-2">
             <?php foreach ($views as $key => $definition) { ?>
                 <a class="nav-link text-nowrap <?= $view === $key ? 'active' : '' ?>" href="<?= escapeHtml($view_url($key)) ?>" title="<?= escapeHtml($definition['title']) ?>" data-app-log-view="<?= $key === '' ? 'all' : $key ?>">
                     <i class="fas fa-fw <?= $definition['icon'] ?> me-1 <?= $definition['tone'] !== '' && $view !== $key ? 'text-' . $definition['tone'] : '' ?>"></i><?= $definition['label'] ?>

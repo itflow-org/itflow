@@ -443,7 +443,7 @@ $gap_notice = function () use ($opening, $opening_totals, $opening_gap, $account
     <div class="card-header bg-dark py-2 d-flex align-items-center gap-2">
         <h3 class="card-title text-truncate flex-grow-1 min-w-0 mb-0"><i class="fas fa-fw fa-tasks me-2"></i>Reconcile <?= escapeHtml($account['account_name']) ?></h3>
         <div class="card-tools flex-shrink-0 ms-0">
-            <a class="btn btn-light" href="transactions.php?account=<?= $account_id ?>"><i class="fas fa-list-alt me-2"></i>Transactions</a>
+            <a class="btn btn-outline-light" href="transactions.php?account=<?= $account_id ?>"><i class="fas fa-list-alt me-2"></i>Transactions</a>
         </div>
     </div>
     <div class="card-header py-3">

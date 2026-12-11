@@ -285,7 +285,7 @@ $is_card = $account && $account['type'] === 3;
                 <div class="col-lg-3 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search transactions..." title="Who or what, description, reference, amount, category, client, account">
-                        <button class="btn btn-outline-secondary <?= $more_filters ? 'active' : '' ?>" title="More filters" type="button" data-bs-toggle="collapse" data-bs-target="#ledgerMoreFilters"><i class="fas fa-filter"></i></button>
+                        <button class="btn btn-outline-secondary<?= $more_filters ? ' itflow-filter-on' : '' ?>" title="More filters" type="button" data-bs-toggle="collapse" data-bs-target="#ledgerMoreFilters" aria-expanded="<?= $more_filters ? 'true' : 'false' ?>"><i class="fas fa-sliders-h"></i></button>
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>

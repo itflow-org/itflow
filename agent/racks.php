@@ -182,8 +182,8 @@ foreach ($racks as $rack_id => $row) {
                             <?= number_format($total_used) ?> of <?= number_format($total_units) ?>U in use &middot; <?= number_format($total_items) ?> items<?= intval($num_rows[0]) > count($racks) ? ' on this page' : '' ?>
                         </span>
                     <?php } ?>
-                    <a href="?<?= $client_url ?>archived=<?= $archived ? 0 : 1 ?>" class="btn btn-<?= $archived ? 'primary' : 'default' ?> text-nowrap">
-                        <i class="fas fa-fw fa-archive me-2"></i>Archived
+                    <a href="?<?= $client_url ?>archived=<?= $archived ? 0 : 1 ?>" class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active racks' : 'Show archived racks' ?>">
+                        <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
                     </a>
                 </div>
 

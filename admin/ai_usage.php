@@ -177,7 +177,7 @@ $ms_text = function ($ms) {
                 <a class="ms-1" href="<?= escapeHtml($without_url('model')) ?>" title="Every model"><i class="fas fa-times-circle"></i></a>
             </div>
         <?php } ?>
-        <nav class="nav nav-pills itflow-asset-tabs flex-nowrap overflow-auto mt-3">
+        <nav class="nav nav-pills itflow-asset-tabs flex-nowrap overflow-auto mt-2">
             <?php foreach ($views as $key => $definition) { ?>
                 <a class="nav-link text-nowrap <?= $view === $key ? 'active' : '' ?>" href="<?= escapeHtml($view_url($key)) ?>" title="<?= escapeHtml($definition['title']) ?>" data-usage-view="<?= $key === '' ? 'all' : $key ?>">
                     <i class="fas fa-fw <?= $definition['icon'] ?> me-1"></i><?= $definition['label'] ?>
