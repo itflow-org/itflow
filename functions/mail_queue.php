@@ -364,7 +364,7 @@ function mailQueueDomainProblem($recipient) {
 /* The tabs of the list - key => [label, icon, SQL for what is in it]. */
 function mailQueueTabs() {
     return [
-        '' => ['All', 'fa-inbox', '1 = 1'],
+        '' => ['All', '', '1 = 1'],
         'waiting' => ['Waiting', 'fa-hourglass-half', 'email_status = 0'],
         'sending' => ['Sending', 'fa-paper-plane', 'email_status = 1'],
         'retrying' => ['Retrying', 'fa-redo-alt', mailQueueRetryingSql()],

@@ -1287,7 +1287,7 @@ function smsFailedRecently(): int
 function smsLogTabs(): array
 {
     return [
-        '' => ['All', 'fa-list', '1'],
+        '' => ['All', '', '1'],
         'waiting' => ['Waiting', 'fa-hourglass-half', "sms_message_direction = 'out' AND sms_message_status IN ('queued', 'sending')"],
         'failed' => ['Failed', 'fa-exclamation-triangle', "sms_message_direction = 'out' AND sms_message_status IN ('failed', 'blocked')"],
         'sent' => ['Sent', 'fa-paper-plane', "sms_message_direction = 'out' AND sms_message_status = 'sent'"],

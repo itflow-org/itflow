@@ -517,7 +517,7 @@ $total_leads = intval($row['leads']);
         <!-- position-relative keeps the visually-hidden labels inside the scroll box on narrow screens -->
         <div class="table-responsive position-relative">
             <table class="table table-hover align-middle mb-0 itflow-clients">
-                <thead class="<?php if ($num_rows[0] == 0) { echo "d-none"; } ?> table-light">
+                <thead class="<?php if ($num_rows[0] == 0) { echo "d-none"; } ?> text-nowrap table-light">
                 <tr>
                     <th class="checkbox-column border-end">
                         <div class="form-check">

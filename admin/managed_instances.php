@@ -85,7 +85,7 @@ $csrf = $_SESSION['csrf_token'];
         <form autocomplete="off">
             <?php if ($show_removed) { ?><input type="hidden" name="show" value="removed"><?php } ?>
             <div class="row g-2 align-items-center">
-                <div class="col-md-5">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search instances..." title="Name, address, client or version">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
@@ -93,9 +93,9 @@ $csrf = $_SESSION['csrf_token'];
                 </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2">
-            <a class="nav-link <?= $show_removed ? '' : 'active' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '']))) ?>"><i class="fas fa-fw fa-network-wired me-1"></i>Managed <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
-            <a class="nav-link <?= $show_removed ? 'active' : '' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => 'removed']))) ?>" title="No longer managed - they let go at their next check-in"><i class="fas fa-fw fa-unlink me-1"></i>Removed <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
+        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
+            <a class="nav-link text-nowrap <?= $show_removed ? '' : 'active' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '']))) ?>"><i class="fas fa-fw fa-network-wired me-1"></i>Managed <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
+            <a class="nav-link text-nowrap <?= $show_removed ? 'active' : '' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => 'removed']))) ?>" title="No longer managed - they let go at their next check-in"><i class="fas fa-fw fa-unlink me-1"></i>Removed <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
         </nav>
     </div>
 

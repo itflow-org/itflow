@@ -131,14 +131,14 @@ $csrf = $_SESSION['csrf_token'];
                 </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs flex-nowrap overflow-auto mt-2" aria-label="Where the email is">
+        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto" aria-label="Where the email is">
             <?php foreach ($tabs as $key => [$label, $icon]) {
                 $alert = '';
                 if ($show !== $key && $counts[$key]) {
                     $alert = ['failed' => 'text-bg-danger', 'retrying' => 'text-bg-warning', 'bounced' => 'text-bg-danger'][$key] ?? '';
                 } ?>
                 <a class="nav-link text-nowrap <?= $show === $key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($key)) ?>" data-mail-queue-tab="<?= $key === '' ? 'all' : $key ?>">
-                    <i class="fas fa-fw <?= $icon ?> me-1"></i><?= $label ?> <span class="badge rounded-pill ms-1 <?= $alert ?>"><?= $counts[$key] ?></span>
+                    <?php if ($icon !== '') { ?><i class="fas fa-fw <?= $icon ?> me-1"></i><?php } ?><?= $label ?> <span class="badge rounded-pill ms-1 <?= $alert ?>"><?= $counts[$key] ?></span>
                 </a>
             <?php } ?>
         </nav>

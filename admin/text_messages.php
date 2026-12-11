@@ -134,11 +134,11 @@ $ready = smsReady();
                 </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs flex-nowrap overflow-auto mt-2" aria-label="Which texts">
+        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto" aria-label="Which texts">
             <?php foreach ($tabs as $key => [$label, $icon]) {
                 $alert = $show !== $key && $counts[$key] && $key === 'failed' ? 'text-bg-danger' : ''; ?>
                 <a class="nav-link text-nowrap <?= $show === $key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($key)) ?>" data-sms-log-tab="<?= $key === '' ? 'all' : $key ?>">
-                    <i class="fas fa-fw <?= $icon ?> me-1"></i><?= $label ?> <span class="badge rounded-pill ms-1 <?= $alert ?>"><?= $counts[$key] ?></span>
+                    <?php if ($icon !== '') { ?><i class="fas fa-fw <?= $icon ?> me-1"></i><?php } ?><?= $label ?> <span class="badge rounded-pill ms-1 <?= $alert ?>"><?= $counts[$key] ?></span>
                 </a>
             <?php } ?>
         </nav>

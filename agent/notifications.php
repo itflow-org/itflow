@@ -117,7 +117,7 @@ $empty_state_skip = true;
                 <i class="fas fa-fw fa-bell me-1"></i>Unread <span class="badge rounded-pill ms-1" data-notify-count <?= $unread_count ? '' : 'hidden' ?>><?= $unread_count > 99 ? '99+' : $unread_count ?></span>
             </a>
             <a class="nav-link text-nowrap <?= $view === 'all' ? 'active' : '' ?>" href="<?= escapeHtml(notificationsPageUrl(['view' => 'all'])) ?>">
-                <i class="fas fa-fw fa-list me-1"></i>All <span class="badge rounded-pill ms-1"><?= number_format($all_count) ?></span>
+                All <span class="badge rounded-pill ms-1"><?= number_format($all_count) ?></span>
             </a>
         </nav>
     </div>

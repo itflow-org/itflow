@@ -26,7 +26,7 @@ $can_delete = lookupUserPermission('module_sales') >= 3;
 
 // Tabs
 $views = [
-    'all' => ['label' => 'All', 'icon' => 'fa-th-list', 'sql' => ''],
+    'all' => ['label' => 'All', 'sql' => ''],
     'service' => ['label' => 'Services', 'icon' => 'fa-wrench', 'sql' => "AND product_type = 'service'"],
     'product' => ['label' => 'Products', 'icon' => 'fa-box-open', 'sql' => "AND product_type = 'product'"],
     'hardware' => ['label' => 'Hardware', 'icon' => 'fa-laptop', 'sql' => "AND " . productHardwareSql(), 'title' => 'Becomes a client asset when it is sold'],
@@ -300,7 +300,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
         <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
             <?php foreach ($views as $key => $v) { ?>
                 <a class="nav-link text-nowrap <?= $view === $key ? 'active' : '' ?>" href="<?= escapeHtml($filter_url(['type' => $key === 'all' ? '' : $key])) ?>"<?= !empty($v['title']) ? ' title="' . escapeHtml($v['title']) . '"' : '' ?>>
-                    <i class="fas fa-fw <?= $v['icon'] ?> me-1"></i><?= $v['label'] ?>
+                    <?php if (!empty($v['icon'])) { ?><i class="fas fa-fw <?= $v['icon'] ?> me-1"></i><?php } ?><?= $v['label'] ?>
                     <span class="badge rounded-pill ms-1"><?= intval($counts[$key]) ?></span>
                 </a>
             <?php } ?>
@@ -313,7 +313,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0 itflow-product-table">
                 <?php if ($products) { ?>
-                <thead class="text-nowrap">
+                <thead class="text-nowrap table-light">
                 <tr>
                     <?php if ($can_edit) { ?>
                         <th class="checkbox-column border-end">

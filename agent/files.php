@@ -518,7 +518,7 @@ $preview = []; // the grid's previewer payload
                 </nav>
                 <?php if (!$archived && $search === '') { ?>
                     <div class="dropdown">
-                        <button type="button" class="btn btn-sm btn-light" data-bs-toggle="dropdown" title="This folder"><i class="fas fa-ellipsis-v"></i></button>
+                        <button type="button" class="btn btn-sm btn-light" data-bs-toggle="dropdown" title="This folder"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                         <div class="dropdown-menu dropdown-menu-end">
                             <!-- Everything in it and the folders under it, documents as web pages (agent/post/file.php) -->
                             <a class="dropdown-item" href="post.php?download_folder_zip=<?= $folder_id ?>&client_id=<?= $client_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-fw fa-file-archive me-2"></i><?= $folder_id ? 'Download as zip' : 'Download everything as zip' ?></a>
@@ -667,16 +667,16 @@ $preview = []; // the grid's previewer payload
                                 <thead class="text-nowrap table-light">
                                 <tr>
                                     <?php if ($can_edit) { ?>
-                                        <td class="checkbox-column bg-light border-end">
+                                        <th class="checkbox-column border-end">
                                             <div class="form-check">
                                                 <input class="form-check-input" id="selectAllCheckbox" type="checkbox" onclick="checkAll(this)" aria-label="Select all">
                                             </div>
-                                        </td>
+                                        </th>
                                     <?php } ?>
                                     <?php foreach (['name' => 'Name', 'type' => 'Type', 'size' => 'Size', 'updated' => 'Updated'] as $column => $label) { ?>
                                         <th class="<?= $column === 'size' ? 'd-none d-md-table-cell' : ($column === 'type' ? 'd-none d-sm-table-cell' : '') ?>">
-                                            <a class="text-reset" href="<?= escapeHtml(filesUrl(['sort' => $column, 'order' => $sort === $column && $order === 'ASC' ? 'DESC' : 'ASC'])) ?>">
-                                                <?= $label ?><?php if ($sort === $column) { ?><i class="fas fa-sort-<?= $order === 'ASC' ? 'up' : 'down' ?> ms-1"></i><?php } ?>
+                                            <a class="text-reset text-decoration-none" href="<?= escapeHtml(filesUrl(['sort' => $column, 'order' => $sort === $column ? ($order === 'ASC' ? 'DESC' : 'ASC') : sortFirstOrder($column)])) ?>">
+                                                <?= $label ?><?php if ($sort === $column) { ?> <i class="fas fa-sort-<?= $order === 'ASC' ? 'down' : 'up' ?>"></i><?php } ?>
                                             </a>
                                         </th>
                                     <?php } ?>
@@ -743,7 +743,7 @@ $preview = []; // the grid's previewer payload
                                         <td class="d-none d-lg-table-cell itflow-files-linked"><div class="d-flex flex-wrap gap-1"><?= filesLinkChips($item['kind'], $id) ?></div></td>
                                         <td class="text-end">
                                             <div class="dropdown dropstart">
-                                                <button type="button" class="btn btn-sm btn-light" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-ellipsis-v"></i></button>
+                                                <button type="button" class="btn btn-sm btn-light" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                                 <div class="dropdown-menu"><?= filesItemMenu($item) ?></div>
                                             </div>
                                         </td>

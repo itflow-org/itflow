@@ -130,7 +130,7 @@ $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
             <?php if ($contact_filter) { ?><input type="hidden" name="contact_id" value="<?= $contact_filter ?>"><?php } ?>
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
             <div class="row g-2 align-items-center">
-                <div class="col-lg-5 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search calls..." title="Contact, caller ID name, number, client, extension or agent">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>

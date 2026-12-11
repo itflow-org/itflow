@@ -195,10 +195,10 @@ $view_empty = [
                 </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs flex-nowrap overflow-auto mt-2">
+        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
             <?php foreach ($views as $key => $definition) { ?>
                 <a class="nav-link text-nowrap <?= $view === $key ? 'active' : '' ?>" href="<?= escapeHtml($view_url($key)) ?>" title="<?= escapeHtml($definition['title']) ?>" data-audit-view="<?= $key === '' ? 'all' : $key ?>">
-                    <i class="fas fa-fw <?= $definition['icon'] ?> me-1"></i><?= $definition['label'] ?>
+                    <?php if (!empty($definition['icon'])) { ?><i class="fas fa-fw <?= $definition['icon'] ?> me-1"></i><?php } ?><?= $definition['label'] ?>
                     <span class="badge rounded-pill ms-1"><?= number_format($counts[$key]) ?></span>
                 </a>
             <?php } ?>

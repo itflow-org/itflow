@@ -106,13 +106,13 @@ $provider = smsProvider();
         <form autocomplete="off">
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
             <div class="row g-2 align-items-center">
-                <div class="col-lg-5 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search texts..." title="<?= $codes ? 'The number, or the name it was given' : 'The number, its name, or the words' ?>">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="col-lg-7 col-md-6">
+                <div class="col-lg-8 col-md-6">
                     <div class="d-flex justify-content-end flex-wrap gap-2">
                         <?php if ($can_bulk) { ?>
                             <div class="dropdown" id="bulkActionButton" hidden>
@@ -161,7 +161,7 @@ $provider = smsProvider();
                 </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs flex-nowrap overflow-auto mt-2" aria-label="Which texts">
+        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto" aria-label="Which texts">
             <?php foreach ($tabs as $key => [$label, $icon]) {
                 $alert = $show !== $key && $counts[$key] && $key === 'unmatched' ? 'text-bg-warning' : ''; ?>
                 <a class="nav-link text-nowrap <?= $show === $key ? 'active' : '' ?>" href="?show=<?= $key ?>" data-texts-tab="<?= $key ?>">

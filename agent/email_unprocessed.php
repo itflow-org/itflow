@@ -108,7 +108,7 @@ $csrf = $_SESSION['csrf_token'];
                 </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs flex-nowrap overflow-auto mt-2" aria-label="Which email">
+        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto" aria-label="Which email">
             <?php foreach ($tabs as $key => [$label, $icon]) { ?>
                 <a class="nav-link text-nowrap <?= $show === $key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($key)) ?>" data-unprocessed-tab="<?= $key ?>">
                     <i class="fas fa-fw <?= $icon ?> me-1"></i><?= $label ?> <span class="badge rounded-pill ms-1 <?= $key === 'waiting' && $show !== 'waiting' && $counts[$key] ? 'text-bg-warning' : '' ?>"><?= $counts[$key] ?></span>
