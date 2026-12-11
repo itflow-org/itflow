@@ -1750,7 +1750,7 @@ function reportCategoryChartSeries(array $categories, array $grid, $months_shown
 /**
  * A year of a category grid as a table - a row per category with each month,
  * the year and its share, a totals row, and each amount opening the list it
- * came from ($list: income.php or expenses.php).
+ * came from ($list: payments.php or expenses.php).
  */
 function reportCategoryYearTable(array $categories, array $grid, $year, $list, $total_label, $uncategorised = '') {
     $columns = reportYearColumns('month');

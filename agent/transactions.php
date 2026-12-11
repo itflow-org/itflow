@@ -465,7 +465,7 @@ $is_card = $account && $account['type'] === 3;
         'views' => ['show', 'account'],
         'view' => emptyStatePill($shows, $show, '', ['uncleared']),
         'title' => $account ? 'Nothing on ' . escapeHtml($account['account_name']) . ' yet' : 'No transactions yet',
-        'text' => 'Payments, other income, expenses and transfers show here as they are recorded.',
+        'text' => 'Payments, expenses and transfers show here as they are recorded.',
         'actions' => $can_edit ? [['label' => $is_card ? 'Pay the Card' : 'New Transfer', 'modal' => 'modals/transfer/transfer_add.php' . ($account ? ($is_card ? '?to=' : '?from=') . $account_filter : ''), 'size' => 'lg', 'icon' => $is_card ? 'fa-credit-card' : 'fa-exchange-alt']] : [],
     ];
     require_once "../includes/filter_footer.php";

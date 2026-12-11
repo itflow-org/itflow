@@ -4,7 +4,7 @@
  * Other income's quick look - what it was, the client it came from (and what
  * else came in from them this year), its category, the account it went into,
  * how it was paid, its reference and who entered it. Edit, Copy and Delete.
- * Opened from the Income list, Transactions and the reports. ?id=
+ * Opened from the Payments list, Transactions and the reports. ?id=
  */
 
 require_once '../../../includes/modal_header.php';
@@ -13,7 +13,7 @@ enforceUserPermission('module_financial');
 
 $row = incomeRevenueRow(intval($_GET['id'] ?? 0));
 if (!$row) {
-    echo json_encode(['error' => 'That income no longer exists, or is not one you can see.']);
+    echo json_encode(['error' => 'That payment no longer exists, or is not one you can see.']);
     exit;
 }
 
@@ -26,7 +26,7 @@ $currency = (string) $row['revenue_currency_code'];
 $description = trim((string) $row['revenue_description']);
 $title = trim(strtok($description, "\n"));
 if ($title === '') {
-    $title = $row['category_name'] ?: 'Other income';
+    $title = $row['category_name'] ?: 'Other payment';
 }
 $rest = trim(substr($description, strlen(strtok($description, "\n"))));
 $can_edit = incomeCanEdit();
@@ -42,7 +42,7 @@ ob_start();
         <span class="itflow-asset-icon itflow-asset-icon-lg bg-success-subtle text-success-emphasis" aria-hidden="true"><i class="fas fa-hand-holding-usd"></i></span>
         <div class="min-w-0 flex-grow-1">
             <h5 class="modal-title fw-semibold text-break"><?= escapeHtml($title) ?></h5>
-            <div class="small text-body-secondary mt-1 text-truncate"><?= escapeHtml(date('D, M j, Y', strtotime($row['revenue_date']))) ?> &middot; Other income</div>
+            <div class="small text-body-secondary mt-1 text-truncate"><?= escapeHtml(date('D, M j, Y', strtotime($row['revenue_date']))) ?> &middot; Not for an invoice</div>
         </div>
         <div class="text-end">
             <div class="fs-4 fw-semibold text-nowrap <?= $amount < 0 ? 'text-danger' : 'text-white' ?>"><?= escapeHtml(billingMoney($amount, $currency)) ?></div>
@@ -62,7 +62,7 @@ ob_start();
             <div class="itflow-glance-item" title="From client">
                 <i class="fas fa-fw fa-building"></i>
                 <?php if ($client_id && $row['client_name'] !== null) { ?>
-                    <a class="text-truncate" href="income.php?client_id=<?= $client_id ?>" title="What came in from them"><?= escapeHtml($row['client_name']) ?></a>
+                    <a class="text-truncate" href="payments.php?client_id=<?= $client_id ?>" title="What came in from them"><?= escapeHtml($row['client_name']) ?></a>
                 <?php } else { ?>
                     <span class="text-body-secondary">Not from a client</span>
                 <?php } ?>
@@ -70,7 +70,7 @@ ob_start();
             <div class="itflow-glance-item" title="Category">
                 <i class="fas fa-fw fa-tag"></i>
                 <?php if (intval($row['revenue_category_id']) && $row['category_name'] !== null) { ?>
-                    <a class="text-reset text-truncate" href="income.php?category=<?= intval($row['revenue_category_id']) ?>"><?= expenseCategoryDot($row['category_color'], $row['category_icon'] ?? '') ?><?= escapeHtml($row['category_name']) ?></a>
+                    <a class="text-reset text-truncate" href="payments.php?category=<?= intval($row['revenue_category_id']) ?>"><?= expenseCategoryDot($row['category_color'], $row['category_icon'] ?? '') ?><?= escapeHtml($row['category_name']) ?></a>
                 <?php } else { ?>
                     <span class="text-warning-emphasis">No category - the reports show it as No category</span>
                 <?php } ?>
@@ -113,7 +113,7 @@ ob_start();
         <div class="d-flex align-items-center gap-3 mt-3 p-2 px-3 rounded border bg-body-tertiary small">
             <i class="fas fa-chart-line text-body-secondary"></i>
             <div class="flex-grow-1"><strong><?= escapeHtml(billingMoney($client_year)) ?></strong> in from <?= escapeHtml($row['client_name']) ?> so far this year, invoice payments included</div>
-            <a href="income.php?client_id=<?= $client_id ?>">See it all</a>
+            <a href="payments.php?client_id=<?= $client_id ?>">See it all</a>
         </div>
     <?php } ?>
 

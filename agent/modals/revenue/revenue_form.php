@@ -2,7 +2,7 @@
 
 /*
  * The fields of other income - money in that isn't for an invoice - shared
- * by New Income, Edit and Copy. Set before including:
+ * by New Payment, Edit and Copy. Set before including:
  *
  *   $form_mode       new | edit | copy
  *   $form_row        incomeRevenueRow() for edit and copy; null for new

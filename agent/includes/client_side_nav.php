@@ -350,7 +350,7 @@
                         </li>
 
                         <li class="nav-item">
-                            <?php // Recurring Invoices, Unbilled Time and Income are tabs of Invoices (agentNavGroups()) ?>
+                            <?php // Recurring Invoices, Unbilled Time and Payments are tabs of Invoices (agentNavGroups()) ?>
                             <a href="/agent/invoices.php?client_id=<?= $client_id ?>" class="nav-link <?= agentNavGroupActive('invoices') ? 'active' : '' ?>">
                                 <i class="nav-icon fas fa-file-invoice-dollar"></i>
                                 <p>
@@ -377,13 +377,13 @@
 
                     <?php } ?>
 
-                    <?php // Income is a tab of Invoices - an entry of its own for those who see income but not invoices
+                    <?php // Payments is a tab of Invoices - an entry of its own for those who see payments but not invoices
                     if (lookupUserPermission("module_financial") >= 1 && lookupUserPermission("module_sales") < 1) { ?>
                         <li class="nav-item">
-                            <a href="/agent/income.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "income.php") { echo "active"; } ?>">
+                            <a href="/agent/payments.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "payments.php") { echo "active"; } ?>">
                                 <i class="nav-icon fas fa-hand-holding-usd"></i>
                                 <p>
-                                    Income
+                                    Payments
                                     <?php
                                     if ($num_income > 0) { ?>
                                         <span class="right badge rounded-pill text-light"><?= number_format(intval($num_income)) ?></span>

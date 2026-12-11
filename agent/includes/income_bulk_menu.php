@@ -1,6 +1,6 @@
 <?php
 /*
- * The Income list's Bulk Action menu - shown once rows are ticked (js/bulk_actions.js).
+ * The Payments list's Bulk Action menu - shown once rows are ticked (js/bulk_actions.js).
  * Edit the category, account, payment method and client of the ticked rows,
  * or delete the other income among them. A payment's category is its invoice's,
  * its client is the invoice's, and it is deleted from the invoice.
@@ -16,7 +16,7 @@ isset($mysqli) || die("Direct file access is not allowed");
         <?php if (incomeCanDelete()) { ?>
             <div class="dropdown-divider"></div>
             <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_income"
-                data-confirm-text="The other income ticked goes for good, out of the account balances and the reports. A payment ticked with it stays - a payment is deleted from its invoice."><i class="fas fa-fw fa-trash me-2"></i>Delete</button>
+                data-confirm-text="The other payments ticked go for good, out of the account balances and the reports. A payment ticked with it stays - a payment is deleted from its invoice."><i class="fas fa-fw fa-trash me-2"></i>Delete</button>
         <?php } ?>
     </div>
 </div>

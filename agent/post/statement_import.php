@@ -184,8 +184,8 @@ if (isset($_POST['statement_import_save'])) {
             redirect('statement_import.php?step=review&side=in');
         }
         $count = $result['payments'] + $result['income'] + $result['transfers'];
-        logAudit("Income", "Import", "$session_name imported deposits from " . escapeSql($import['file_name'] . " for $account_name") . ": " . $result['payments'] . " payment(s), "
-            . $result['income'] . " other income, " . $result['transfers'] . " transfer(s)");
+        logAudit("Payment", "Import", "$session_name imported deposits from " . escapeSql($import['file_name'] . " for $account_name") . ": " . $result['payments'] . " payment(s), "
+            . $result['income'] . " other payment(s), " . $result['transfers'] . " transfer(s)");
 
         $parts = [];
         if ($result['payments']) {
@@ -193,7 +193,7 @@ if (isset($_POST['statement_import_save'])) {
                 . ($result['invoices_part'] ? ' (' . $result['invoices_part'] . ' part paid)' : '');
         }
         if ($result['income']) {
-            $parts[] = '<strong>' . escapeHtml(billingMoney($result['income_total'], $currency)) . '</strong> other income';
+            $parts[] = '<strong>' . escapeHtml(billingMoney($result['income_total'], $currency)) . '</strong> other payments';
         }
         if ($result['transfers']) {
             $parts[] = $result['transfers'] . ' transfer' . ($result['transfers'] === 1 ? '' : 's') . ' in';
@@ -209,7 +209,7 @@ if (isset($_POST['statement_import_save'])) {
             $notes[] = $result['skipped'] . ' imported before';
         }
         $message = ($count ? implode(', ', $parts) . ' brought in' : 'Nothing brought in') . ($notes ? ' &middot; ' . escapeHtml(implode(', ', $notes)) : '');
-        $list = 'income.php';
+        $list = 'payments.php';
 
     }
 
@@ -279,7 +279,7 @@ if (isset($_GET['income_import_rule_delete'])) {
     $match = getFieldById('income_import_rules', $rule_id, 'import_rule_match');
     mysqli_query($mysqli, "DELETE FROM income_import_rules WHERE import_rule_id = $rule_id");
     if ($match !== null) {
-        logAudit("Income", "Import Rule Delete", "$session_name removed the deposit match for " . escapeSql($match));
+        logAudit("Payment", "Import Rule Delete", "$session_name removed the deposit match for " . escapeSql($match));
     }
 
     flashAlert($match !== null ? 'Forgotten - <strong>' . escapeHtml($match) . '</strong> will be matched afresh next time' : 'That match was already gone', $match !== null ? 'success' : 'error');

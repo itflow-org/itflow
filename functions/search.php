@@ -609,23 +609,23 @@ function globalSearchGroups($terms, $deep) {
     // transaction number), either by the amount. The union is already in the agent's client scope.
     $income_amount_match = $expense_amount > 0 ? "OR ABS(income.income_amount) = $expense_amount" : '';
     $groups[] = [
-        'key' => 'income', 'label' => 'Income', 'icon' => 'hand-holding-usd', 'module' => 'module_financial', 'enabled' => $accounting,
+        'key' => 'income', 'label' => 'Payments', 'icon' => 'hand-holding-usd', 'module' => 'module_financial', 'enabled' => $accounting,
         'select' => 'income.*',
         'from' => '(' . incomeUnionSql() . ') AS income',
         'where' => "((income.income_type = 'revenue' AND income.income_description LIKE '%$like%') OR income.income_reference LIKE '%$like%' $income_amount_match)",
         'scope' => null,
         'order' => ($expense_amount > 0 ? "(ABS(income.income_amount) = $expense_amount) DESC, " : '') . 'income.income_date DESC, income.income_id DESC',
-        'list_url' => '/agent/income.php?' . http_build_query(['q' => $q]),
+        'list_url' => '/agent/payments.php?' . http_build_query(['q' => $q]),
         'item' => function ($row) {
             $payment = $row['income_type'] === 'payment';
             $what = trim(strtok((string) $row['income_description'], "\n"));
             return [
                 'title' => $payment ? 'Payment on ' . ($row['invoice_number'] !== null ? $row['invoice_prefix'] . $row['invoice_number'] : 'an invoice since deleted')
-                    : ($what !== '' ? mb_strimwidth($what, 0, 80, '...') : ($row['category_name'] ?: 'Other income')),
+                    : ($what !== '' ? mb_strimwidth($what, 0, 80, '...') : ($row['category_name'] ?: 'Other payment')),
                 'subtitle' => globalSearchMoney($row['income_amount'], $row['income_currency_code']) . ' · ' . $row['income_date']
                     . ($row['income_reference'] ? ' · #' . $row['income_reference'] : ''),
                 'context' => implode(' · ', array_filter([$row['client_name'], $payment ? '' : (string) $row['category_name']])),
-                'url' => '/agent/income.php?open=' . $row['income_type'] . '-' . intval($row['income_id']),
+                'url' => '/agent/payments.php?open=' . $row['income_type'] . '-' . intval($row['income_id']),
             ];
         },
     ];
@@ -927,7 +927,7 @@ function globalSearchPages($raw_query) {
         ['Invoices', '/agent/invoices.php', $sales && $accounting],
         ['Recurring Invoices', '/agent/recurring_invoices.php', $sales && $accounting],
         ['Products', '/agent/products.php', $sales && $accounting],
-        ['Income', '/agent/income.php', $financial && $accounting],
+        ['Payments', '/agent/payments.php', $financial && $accounting],
         ['Expenses', '/agent/expenses.php', $financial && $accounting],
         ['Recurring Expenses', '/agent/recurring_expenses.php', $financial && $accounting],
         ['Trips', '/agent/trips.php', moduleOn('trips')],

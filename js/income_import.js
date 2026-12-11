@@ -199,7 +199,7 @@ function itflowIncomeImport(options) {
             if (!part(row, 'payer').value) {
                 applies.textContent = '';
             } else if (!parts.length && !picked(row).length) {
-                applies.textContent = (invoices[part(row, 'payer').value] || []).length ? 'Tick the invoices it pays' : 'Nothing of theirs is owed - bring it in as other income';
+                applies.textContent = (invoices[part(row, 'payer').value] || []).length ? 'Tick the invoices it pays' : 'Nothing of theirs is owed - bring it in as another payment';
             } else {
                 applies.textContent = (parts.length ? 'Pays ' + parts.join(', ') : '') + (remaining > 0 ? (parts.length ? ' - ' : '') + money(remaining / 100) + ' more than they owe' : '');
             }
@@ -209,7 +209,7 @@ function itflowIncomeImport(options) {
             said.push(kinds.payment + ' payment' + (kinds.payment === 1 ? '' : 's'));
         }
         if (kinds.income) {
-            said.push(kinds.income + ' other income');
+            said.push(kinds.income + ' other payment' + (kinds.income === 1 ? '' : 's'));
         }
         if (kinds.transfer) {
             said.push(kinds.transfer + ' transfer' + (kinds.transfer === 1 ? '' : 's'));

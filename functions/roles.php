@@ -48,7 +48,7 @@ function roleModuleInfo() {
             'levels' => [1 => 'See them', 2 => 'Create, edit and send them - and record payments, with Financial at Modify too', 3 => 'Delete them, and edit or refund a payment'],
         ],
         'module_financial' => [
-            'label' => 'Financial', 'icon' => 'fa-piggy-bank', 'about' => 'Payments, income, expenses, accounts, budgets and trips',
+            'label' => 'Financial', 'icon' => 'fa-piggy-bank', 'about' => 'Payments, expenses, accounts, budgets and trips',
             'levels' => [1 => 'See them', 2 => 'Add, edit and archive them, and reconcile accounts', 3 => 'Delete them, and undo a reconciliation'],
         ],
         'module_vendor' => [

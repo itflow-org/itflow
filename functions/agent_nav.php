@@ -52,9 +52,9 @@ function agentNavGroups() {
                 'count' => intval($num_recurring_invoices ?? 0), 'title' => 'Recurring invoices'] : null,
             $sales && (!empty($config_module_enable_ticketing) || lookupUserPermission('module_financial') >= 1)
                 ? ['file' => 'unbilled_time.php', 'icon' => 'fa-user-clock', 'label' => 'Unbilled Time', 'count' => $unbilled, 'title' => $unbilled_title] : null,
-            // What the client paid - the main menu's Income is Finance's own
-            $financial ? ['file' => 'income.php', 'icon' => 'fa-hand-holding-usd', 'label' => 'Income', 'client' => true,
-                'count' => function () { global $num_income; return intval($num_income ?? 0); }, 'title' => 'Payments and other income'] : null,
+            // What the client paid - the main menu's Payments is Finance's own
+            $financial ? ['file' => 'payments.php', 'icon' => 'fa-hand-holding-usd', 'label' => 'Payments', 'client' => true,
+                'count' => function () { global $num_income; return intval($num_income ?? 0); }, 'title' => 'Invoice payments and other payments'] : null,
         ]))],
         'expenses' => ['pages' => array_values(array_filter([
             $financial ? ['file' => 'expenses.php', 'icon' => 'fa-shopping-cart', 'label' => 'Expenses', 'main' => true] : null,

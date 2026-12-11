@@ -135,7 +135,7 @@ require_once "includes/inc_report_layout.php";
 $render = function ($line, $class = '') use ($columns, $year) {
     $kind = $line['kind'];
     $cat = $line['cat'] ?? 0;
-    $list = $kind === 'income' ? 'income.php' : ($kind === 'expense' ? 'expenses.php' : '');
+    $list = $kind === 'income' ? 'payments.php' : ($kind === 'expense' ? 'expenses.php' : '');
     $html = '<tr' . ($class !== '' ? ' class="' . $class . '"' : '') . '><td' . ($list ? ' class="itflow-report-sub"' : '') . '>'
         . escapeHtml($line['name']) . (!empty($line['archived']) ? ' <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal">Archived</span>' : '') . '</td>';
     foreach ($columns as $i => [$label, $first, $last]) {
@@ -170,7 +170,7 @@ $span = count($columns) + 4;
 
     <?= reportStats([
         ['label' => 'Income', 'value' => reportMoney($income_total['total']), 'sub' => reportChangeHtml($income_total['total'], $income_prev_total, 'up', $compare),
-            'url' => "/agent/income.php?canned_date=custom&dtf=$from&dtt=$to"],
+            'url' => "/agent/payments.php?canned_date=custom&dtf=$from&dtt=$to"],
         ['label' => 'Expenses', 'value' => reportMoney($expense_total['total']), 'sub' => reportChangeHtml($expense_total['total'], $expense_prev_total, 'down', $compare),
             'url' => "/agent/expenses.php?canned_date=custom&dtf=$from&dtt=$to"],
         ['label' => 'Net profit', 'value' => reportMoney($profit), 'tone' => $profit < 0 ? 'danger' : '', 'sub' => reportChangeHtml($profit, $profit_prev, 'up', $compare)],
