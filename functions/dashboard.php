@@ -715,12 +715,12 @@ function dashboardMoneyCards($access, $period) {
         $expenses = dashboardExpenses($period['start'], $period['end']);
         $expenses_prev = dashboardExpenses($period['prev_start'], $period['prev_end']);
 
-        $cards[] = ['label' => 'Payments', 'value' => $income, 'change' => dashboardChange($income, $income_prev), 'good' => 'up',
+        $cards[] = ['label' => 'Income', 'value' => $income, 'change' => dashboardChange($income, $income_prev), 'good' => 'up',
             'url' => '/agent/payments.php?canned_date=custom&dtf=' . $period['start'] . '&dtt=' . $period['end']];
         $cards[] = ['label' => 'Expenses', 'value' => $expenses, 'change' => dashboardChange($expenses, $expenses_prev), 'good' => 'down',
             'url' => '/agent/expenses.php?canned_date=custom&dtf=' . $period['start'] . '&dtt=' . $period['end']];
         $cards[] = ['label' => 'Profit', 'value' => $income - $expenses, 'change' => dashboardChange($income - $expenses, $income_prev - $expenses_prev), 'good' => 'up',
-            // Profit & Loss for those who may open reports, else the period's money in and out - its payments without Bookkeeping
+            // Profit & Loss for those who may open reports, else the period's money in and out - its income without Bookkeeping
             'url' => reportCanOpen('profit_loss') ? '/agent/reports/profit_loss.php' : '/agent/' . (moduleOn('bookkeeping') ? 'transactions' : 'payments') . '.php?canned_date=custom&dtf=' . $period['start'] . '&dtt=' . $period['end']];
     }
 
