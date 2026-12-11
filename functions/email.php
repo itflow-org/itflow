@@ -23,6 +23,13 @@ const EMAIL_TONES = ['primary' => '#0d6efd', 'success' => '#198754', 'warning' =
  */
 const EMAIL_REPLY_MARKER = '##- Please type your reply above this line -##';
 
+/*
+ * The widest a picture in a message is drawn, in pixels - inside the card's 536 and the
+ * earlier messages' box within it. Outlook on Windows ignores max-width, so the picture's
+ * own width and height say it (emailPictureFit()).
+ */
+const EMAIL_PICTURE_MAX_WIDTH = 500;
+
 /**
  * One email as HTML. $email, every value raw - it is escaped here, but for
  * message.html, which is HTML:
@@ -72,8 +79,13 @@ function emailHtml(array $email) {
         return '<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:' . $text . ';">' . nl2br($e($text_value)) . '</p>';
     };
 
+    // The logo's size goes in width and height too - Outlook on Windows ignores max-width and
+    // max-height on a picture and draws it as big as the file is
+    $logo_size = !empty($company['logo_path']) ? emailLogoSize($company['logo_path'], 220, 48) : null;
     $logo = !empty($company['logo_url']) && !empty($config_base_url)
-        ? '<img src="' . $e('https://' . $config_base_url . $company['logo_url']) . '" alt="' . $e($company_name) . '" style="display:block;max-height:48px;max-width:220px;border:0;">'
+        ? '<img src="' . $e('https://' . $config_base_url . $company['logo_url']) . '" alt="' . $e($company_name) . '"'
+            . ($logo_size ? ' width="' . $logo_size[0] . '" height="' . $logo_size[1] . '"' : '')
+            . ' style="display:block;' . ($logo_size ? 'width:' . $logo_size[0] . 'px;height:' . $logo_size[1] . 'px;' : '') . 'max-height:48px;max-width:220px;border:0;">'
         : '<div style="font-size:18px;font-weight:700;color:' . $text . ';">' . $e($company_name) . '</div>';
 
     $body = '';
@@ -212,6 +224,8 @@ function emailHtml(array $email) {
         . '<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>' . $e($email['title'] ?? '') . '</title></head>'
         . '<body style="margin:0;padding:0;background:#f1f3f5;' . $font . '">'
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f1f3f5"><tr><td align="center" style="padding:20px 12px 28px;">'
+        // Outlook on Windows ignores max-width, so it gets a table 600 wide to hold the card - other mail programs skip it
+        . '<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" align="center"><tr><td><![endif]-->'
         . ($marker !== '' ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;"><tr><td align="left">' . $marker . '</td></tr></table>' : '')
         . $preview
         . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid ' . $line . ';border-radius:10px;border-top:4px solid ' . $accent . ';">'
@@ -225,7 +239,49 @@ function emailHtml(array $email) {
         . '</table>'
         . (!empty($email['footnote']) || !empty($email['unsubscribe']) ? '<div style="max-width:600px;padding:12px 8px 0;font-size:11px;line-height:1.5;color:#8a9199;' . $font . '">'
             . $e($email['footnote'] ?? '') . (!empty($email['unsubscribe']) ? (!empty($email['footnote']) ? ' ' : '') . '<a href="' . $e($email['unsubscribe']) . '" style="color:#8a9199;text-decoration:underline;">Unsubscribe</a>' : '') . '</div>' : '')
+        . '<!--[if mso]></td></tr></table><![endif]-->'
         . '</td></tr></table></body></html>';
+}
+
+/**
+ * The size to draw the logo at - [width, height] in pixels, no bigger than
+ * $max_width by $max_height and never bigger than the picture itself, its
+ * shape kept - or null for a file whose size can't be read (an SVG, say),
+ * which is drawn as before.
+ */
+function emailLogoSize($path, $max_width, $max_height) {
+    $size = @getimagesize($path);
+    if (!$size || $size[0] < 1 || $size[1] < 1) {
+        return null;
+    }
+    $scale = min(1, $max_width / $size[0], $max_height / $size[1]);
+    return [max(1, (int) round($size[0] * $scale)), max(1, (int) round($size[1] * $scale))];
+}
+
+/*
+ * A picture's <img> tag with the width and height to draw it at, for Outlook on Windows, which
+ * draws a picture at its own size whatever its style says. The width the writer gave it if any
+ * (a picture made smaller in the editor), else its own; no wider than EMAIL_PICTURE_MAX_WIDTH,
+ * its shape kept. max-width:100% and height:auto stay in its style, so a phone still shrinks it.
+ */
+function emailPictureFit($tag, $width, $height) {
+    $width = intval($width);
+    $height = intval($height);
+    if ($width < 1 || $height < 1) {
+        return $tag;
+    }
+    $draw = preg_match('/\swidth\s*=\s*(["\']?)(\d+)(?:px)?\1(?=[\s\/>])/i', $tag, $m) && intval($m[2]) > 0 ? intval($m[2]) : $width;
+    $draw = min($draw, EMAIL_PICTURE_MAX_WIDTH);
+    $draw_height = max(1, (int) round($draw * $height / $width));
+    $tag = preg_replace('/\s(?:width|height)\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', '', $tag) ?? $tag;
+    if (preg_match('/\sstyle\s*=\s*(["\'])(.*?)\1/is', $tag, $s)) {
+        if (stripos($s[2], 'max-width') === false) {
+            $tag = str_replace($s[0], ' style=' . $s[1] . rtrim(trim($s[2]), ';') . ';max-width:100%;height:auto;' . $s[1], $tag);
+        }
+    } else {
+        $tag = preg_replace('/^<img\b/i', '<img style="max-width:100%;height:auto;"', $tag) ?? $tag;
+    }
+    return preg_replace('/^<img\b/i', '<img width="' . $draw . '" height="' . $draw_height . '"', $tag) ?? $tag;
 }
 
 /** The mail settings, read once, as saved - cron scripts load their own copies, or none. */
@@ -395,11 +451,33 @@ function emailMessageHtml($html) {
     // a million) on a pasted picture of 750 KB or more, whose data is that long, and the whole
     // message was lost
     return preg_replace_callback('/<(img|p)\b([^>]*)>/i', function ($m) {
+        if (strtolower($m[1]) === 'img') {
+            $m[2] = emailPictureAltBlank($m[2]);
+            $m[0] = '<' . $m[1] . $m[2] . '>';
+        }
         if (preg_match('/\sstyle\s*=/i', $m[2])) {
             return $m[0];
         }
         return '<' . $m[1] . ' style="' . (strtolower($m[1]) === 'img' ? 'max-width:100%;height:auto;' : 'margin:0 0 10px;') . '"' . $m[2] . '>';
     }, $html) ?? $html;
+}
+
+/*
+ * A picture's attributes with an alt HTML Purifier made up taken out - with none given, it
+ * writes the end of the picture's address there (a file name, ticket_attachment.php?..., or
+ * for a pasted picture the tail of its data, which can run to kilobytes), and a mail program
+ * that holds pictures back shows it in the picture's place. alt="" instead. An alt someone
+ * wrote is kept.
+ */
+function emailPictureAltBlank($attributes) {
+    if (!preg_match('/\ssrc\s*=\s*"([^"]*)"/i', $attributes, $src) || !preg_match('/\salt\s*=\s*"([^"]*)"/i', $attributes, $alt)) {
+        return $attributes;
+    }
+    $made_up = basename(html_entity_decode($src[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    if ($made_up === '' || html_entity_decode($alt[1], ENT_QUOTES | ENT_HTML5, 'UTF-8') !== $made_up) {
+        return $attributes;
+    }
+    return str_replace($alt[0], ' alt=""', $attributes);
 }
 
 /*
@@ -501,7 +579,8 @@ function emailReplyHasText($html) {
  * large picture's data runs out of PCRE's backtracking (emailMessageHtml()); a picture that isn't
  * one, or can't be saved, stays as it was. With $ticket ['id' => ticket id, 'internal' => bool]
  * the ticket's own pictures, kept as its files, go in too (ticketPicturesAsData()) - only those
- * its client can see, unless 'internal' (an email to agents).
+ * its client can see, unless 'internal' (an email to agents). Each picture gets the width and
+ * height to draw it at (emailPictureFit()).
  */
 function emailInlineImages($html, array $ticket = []) {
     $images = [];
@@ -536,7 +615,7 @@ function emailInlineImages($html, array $ticket = []) {
         }
         $cid = substr($hash, 0, 32) . '@itflow';
         $images[$cid] = ['path' => $path, 'name' => 'picture-' . substr($hash, 0, 8) . ".$ext", 'cid' => $cid];
-        return str_replace($m[0], ' src=' . $m[1] . 'cid:' . $cid . $m[1], $tag[0]);
+        return emailPictureFit(str_replace($m[0], ' src=' . $m[1] . 'cid:' . $cid . $m[1], $tag[0]), $info[0], $info[1]);
     }, $html);
     return $out === null ? [$html, []] : [$out, array_values($images)];
 }

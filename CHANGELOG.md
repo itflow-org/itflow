@@ -2,6 +2,22 @@
 
 This file documents all notable changes made to ITFlow.
 
+## [26.12.11]
+
+### Upgrading to 26.12.11
+
+Update from Maintenance > Update as usual. This release has no database changes.
+
+### Bug Fixes
+
+- Email: in classic Outlook for Windows, the company logo and the pictures in a message are drawn at the size they should be. That Outlook ignores the size limits every other mail program goes by, so the logo came out as big as its file, and a pasted screenshot or a ticket's picture came out full size and made the email scroll sideways. A picture made smaller in the editor keeps that size, none is drawn wider than the email, and phones still shrink them to fit.
+- Email: a picture with no description of its own no longer gets one made up from the end of its address - a file name, the ticket picture's link, or the tail of a pasted picture's data - which Outlook shows in the picture's place when it holds pictures back. A description someone wrote is kept.
+
+### Developer Updates
+
+- `functions/email.php`: `emailHtml()` gives the logo `width` and `height` attributes, and the same in its style, from `emailLogoSize($path, $max_width, $max_height)` - its file's size scaled to fit 220 by 48, never larger, or null for a file `getimagesize()` can't read such as an SVG, which is drawn as before - and holds the card in a 600-wide table only Outlook for Windows sees (`<!--[if mso]>`), as that Outlook ignores `max-width`. `emailInlineImages()` passes each picture it takes in through `emailPictureFit($tag, $width, $height)`: `width` and `height` attributes for the width the editor gave it or its own, at most `EMAIL_PICTURE_MAX_WIDTH` (500), the height from its shape, and `max-width:100%;height:auto` kept in or added to its style. Other mail programs draw the email as before.
+- Made-up `alt`: `documentHtmlPurify()` sets HTML Purifier's `Attr.DefaultImageAlt` to '', so a picture with no `alt` gets an empty one rather than `basename()` of its `src`. HTML saved through it before - documents, document and ticket templates, Knowledge Base articles, canned responses - keeps the old one until it is saved again, so `emailMessageHtml()` also blanks an `alt` that is just its `src`'s basename (`emailPictureAltBlank()`); an `alt` someone wrote is kept.
+
 ## [26.12.10]
 
 ### Upgrading to 26.12.10

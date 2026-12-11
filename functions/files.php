@@ -903,6 +903,10 @@ function documentHtmlPurify($html) {
         $config->set('URI.AllowedSchemes', purifierUriSchemes());
         // Classes our scripts act on (ajax-modal fetches a page and runs it) never come from stored HTML
         $config->set('Attr.ForbiddenClasses', ['ajax-modal']);
+        // A picture with no alt gets an empty one - left to itself, HTML Purifier makes one up from the
+        // end of its address (a file name, ticket_attachment.php?..., the tail of a pasted picture's
+        // data), which a mail program holding pictures back shows in its place
+        $config->set('Attr.DefaultImageAlt', '');
         $purifier = new HTMLPurifier($config);
     }
     return $purifier->purify((string) $html);
