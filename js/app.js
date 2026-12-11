@@ -1708,3 +1708,19 @@ document.addEventListener('click', function (event) {
         window.print();
     }, 50);
 });
+
+// Someone else's clock - a client's, where it isn't the agent's (timezoneClockHtml()) - kept to the
+// minute. Once a page, as this file comes again with each window opened
+if (!window.itflowClocks) {
+    window.itflowClocks = setInterval(function () {
+        document.querySelectorAll('[data-itflow-clock-zone]').forEach(function (clock) {
+            try {
+                clock.textContent = new Intl.DateTimeFormat('en-US', {
+                    timeZone: clock.dataset.itflowClockZone, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'
+                }).format(new Date());
+            } catch (e) {
+                // A zone this browser doesn't know keeps the time the page came with
+            }
+        });
+    }, 30000);
+}
