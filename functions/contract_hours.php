@@ -75,9 +75,9 @@ function contractHoursUnlimited(array $row, $prefix = 'contract') {
     return !empty($row["{$prefix}_unlimited_hours"]);
 }
 
-/** Whether a contract (or template) with unlimited support hours bills after-hours work - it has an after-hours rate of its own. */
+/** Whether a contract (or template) with unlimited support hours bills after-hours work - it has an after-hours rate of its own, and there are business hours to be outside of. */
 function contractUnlimitedBillsAfterHours(array $row, $prefix = 'contract') {
-    return contractHoursUnlimited($row, $prefix) && floatval($row["{$prefix}_rate_after_hours"] ?? 0) > 0;
+    return contractHoursUnlimited($row, $prefix) && floatval($row["{$prefix}_rate_after_hours"] ?? 0) > 0 && slaBusinessHoursText() !== '';
 }
 
 /** What is left, as shown - "12.5 h", or "Unlimited" while a month's unlimited hours are good. $hours from contractHoursSummary() or contractHoursLeftFor(). */

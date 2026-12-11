@@ -198,7 +198,7 @@ $terms = [
                     <ul class="list-unstyled small text-body-secondary mb-0">
                         <?php if ($unlimited) { ?>
                             <li><?= contractUnlimitedBillsAfterHours($contract)
-                                ? 'Unlimited support hours during business hours - time on tickets opened outside them is billed at the after-hours rate.'
+                                ? 'Unlimited support hours during business hours (' . escapeHtml(slaBusinessHoursText()) . ') - time on tickets opened outside them is billed at the after-hours rate.'
                                 : 'Unlimited support hours - time on your tickets is covered, after-hours work too.' ?></li>
                         <?php } else { ?>
                             <?php if ($monthly > 0) { ?><li><?= escapeHtml(contractHoursWords($monthly)) ?> included each month</li><?php } ?>

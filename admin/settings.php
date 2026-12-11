@@ -53,14 +53,9 @@ $summaries = [
 ];
 // Tickets' SLAs and Billing's taxes, on their tiles too
 if (moduleOn('ticketing')) {
-    $sla_settings = getSlaSettings();
-    $sla_days = $sla_settings['business_days'];
-    sort($sla_days);
-    $day_names = [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'];
-    $sla_day_text = $sla_days && count($sla_days) > 2 && $sla_days === range($sla_days[0], end($sla_days))
-        ? $day_names[$sla_days[0]] . '-' . $day_names[end($sla_days)] : implode(', ', array_map(function ($day) use ($day_names) { return $day_names[$day]; }, $sla_days));
+    $sla_hours_text = slaBusinessHoursText();
     $sla_count = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM slas WHERE sla_archived_at IS NULL"))[0]);
-    $summaries['sla'] = 'SLAs: ' . $sla_count . ' · ' . ($sla_days ? escapeHtml($sla_day_text . ', ' . substr((string) $sla_settings['business_hours_start'], 0, 5) . '-' . substr((string) $sla_settings['business_hours_end'], 0, 5)) : 'clocks run around the clock');
+    $summaries['sla'] = 'SLAs: ' . $sla_count . ' · ' . ($sla_hours_text !== '' ? escapeHtml($sla_hours_text) : 'clocks run around the clock');
 }
 if (moduleOn('accounting')) {
     $default_tax = taxRow(taxSettings()['default_id']);
