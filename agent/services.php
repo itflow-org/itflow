@@ -168,13 +168,13 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
             <?php if ($archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
-                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-3' ?> col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search services..." title="Name, description, category, notes, client, tags">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="col-lg-2 col-md-6">
+                <div class="col-lg col-md-6">
                     <select class="form-select select2" name="category" onchange="this.form.submit()">
                         <option value="">- Any category -</option>
                         <?php foreach ($categories as $category) { ?>
@@ -182,7 +182,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                         <?php } ?>
                     </select>
                 </div>
-                <div class="col-lg-2 col-md-6">
+                <div class="col-lg col-md-6">
                     <select class="form-select select2" name="importance" onchange="this.form.submit()">
                         <option value="">- Any importance -</option>
                         <?php foreach (SERVICE_IMPORTANCE as $importance) { ?>
@@ -190,13 +190,13 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                         <?php } ?>
                     </select>
                 </div>
-                <div class="col-lg-2 col-md-6">
+                <div class="col-lg col-md-6">
                     <select onchange="this.form.submit()" class="form-select select2" name="tags[]" data-placeholder="- Any tag -" multiple>
                         <?= tagFilterOptionsHtml('service', $tag_filter_ids, '1 ' . clientScopeSql('service_client_id') . ($client_url ? " AND service_client_id = $client_id" : '')) ?>
                     </select>
                 </div>
                 <?php if (!$client_url) { ?>
-                    <div class="col-lg-2 col-md-6">
+                    <div class="col-lg col-md-6">
                         <select class="form-select select2" name="client" onchange="this.form.submit()">
                             <option value="">- Any client -</option>
                             <?php

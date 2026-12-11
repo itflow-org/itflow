@@ -93,13 +93,13 @@ $csrf = $_SESSION['csrf_token'];
         <form autocomplete="off">
             <?php if ($show_expired) { ?><input type="hidden" name="show" value="expired"><?php } ?>
             <div class="row g-2 align-items-center">
-                <div class="col-md-5">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search API keys..." title="Key name or the agent it acts as">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="col-md-7">
+                <div class="col-lg-8 col-md-6">
                     <div class="d-flex justify-content-end gap-2">
                         <div class="dropdown" id="bulkActionButton" hidden>
                             <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">

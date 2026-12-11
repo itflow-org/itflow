@@ -179,13 +179,13 @@ $stat_money = function ($amount) use ($session_company_currency) {
             <?php } ?>
             <input type="hidden" name="status" value="<?= escapeHtml($status) ?>">
             <div class="row g-2 align-items-center">
-                <div class="<?= $client_url ? 'col-lg-8' : 'col-lg-6' ?> col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search recurring invoices..." title="Number, scope, client, category">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-3' ?> col-md-6">
+                <div class="col-lg-3 col-md-6">
                     <select class="form-select select2" name="category" onchange="this.form.submit()" aria-label="Category">
                         <option value="">- Any category -</option>
                         <?= categoryFilterOptionsHtml('Income', $category_filter, "SELECT DISTINCT recurring_invoice_category_id FROM recurring_invoices WHERE recurring_invoice_archived_at IS NULL") ?>

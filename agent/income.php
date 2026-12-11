@@ -48,7 +48,8 @@ $account_filter = intval($_GET['account'] ?? 0);
 $method_filter = (string) ($_GET['method'] ?? '');
 $shows = incomeShows();
 $show = incomeShowFrom($_GET);
-$more_filters = $account_filter || $method_filter !== '';
+// How many of the filters under More filters are on - shown on its button
+$more_filters = ($account_filter ? 1 : 0) + ($method_filter !== '' ? 1 : 0);
 
 // Only these sort - filter_header.php hands through any lowercase word
 $sortable_columns = ['income_date' => 'income.income_date', 'income_amount' => 'income.income_amount', 'client_name' => 'income.client_name',
@@ -188,7 +189,7 @@ $invoices_url = 'invoices.php?' . ($client_page ? "client_id=$client_id&" : '') 
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search income..." title="What for, invoice number, reference, amount, client, category, account">
-                        <button class="btn btn-outline-secondary<?= $more_filters ? ' itflow-filter-on' : '' ?>" title="More filters" type="button" data-bs-toggle="collapse" data-bs-target="#incomeMoreFilters" aria-expanded="<?= $more_filters ? 'true' : 'false' ?>"><i class="fas fa-sliders-h"></i></button>
+                        <button class="btn btn-outline-secondary<?= $more_filters ? ' itflow-filter-on' : '' ?>" title="More filters" type="button" data-bs-toggle="collapse" data-bs-target="#incomeMoreFilters" aria-expanded="<?= $more_filters ? 'true' : 'false' ?>"><i class="fas fa-sliders-h"></i><?php if ($more_filters) { ?><span class="ms-1"><?= $more_filters ?></span><?php } ?></button>
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>

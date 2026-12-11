@@ -92,6 +92,8 @@ if (!empty($_GET['expire_days'])) {
     $expire_days = '';
     $expire_query = '';
 }
+// How many of the filters under More filters are on - shown on its button
+$more_filters = ($tag_filter_ids ? 1 : 0) + ($expire_days !== '' ? 1 : 0);
 
 // Extra columns, picked from the filter bar
 $extra_column_options = [
@@ -234,25 +236,6 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
         </div>
     <?php } ?>
 
-    <?php if ($tab_counts['']) { ?>
-        <!-- What needs a look -->
-        <div class="card-header py-2 itflow-asset-tabs">
-            <nav class="nav nav-pills flex-nowrap overflow-auto">
-                <a class="nav-link text-nowrap <?= $status === '' ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&status=">
-                    All <span class="badge rounded-pill ms-1"><?= number_format(intval($tab_counts[''])) ?></span>
-                </a>
-                <?php foreach ($status_filters as $status_key => $status_filter) {
-                    if (!$tab_counts[$status_key] && $status !== $status_key) {
-                        continue;
-                    }
-                    $tab_tone = ['expired' => 'danger', 'over' => 'danger', 'renewing' => 'warning'][$status_key] ?? ''; ?>
-                    <a class="nav-link text-nowrap <?= $status === $status_key ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&status=<?= $status_key ?>" title="<?= $status_filter['title'] ?>">
-                        <i class="fas fa-fw <?= $status_filter['icon'] ?> me-1 <?= $tab_tone && $status !== $status_key ? "text-$tab_tone" : '' ?>"></i><?= $status_filter['label'] ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($tab_counts[$status_key])) ?></span>
-                    </a>
-                <?php } ?>
-            </nav>
-        </div>
-    <?php } ?>
 
     <div class="card-header py-3">
         <form autocomplete="off">
@@ -262,14 +245,15 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
             <input type="hidden" name="status" value="<?= $status ?>">
             <input type="hidden" name="archived" value="<?= $archived ?>">
             <div class="row g-2 align-items-center">
-                <div class="<?= $client_url ? 'col-xl-3 col-lg-4' : 'col-lg-3' ?> col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search licenses..." title="Name, keys, vendors, tags">
+                        <button class="btn btn-outline-secondary<?= $more_filters ? ' itflow-filter-on' : '' ?>" title="More filters" type="button" data-bs-toggle="collapse" data-bs-target="#licenseMoreFilters" aria-expanded="<?= $more_filters ? 'true' : 'false' ?>"><i class="fas fa-sliders-h"></i><?php if ($more_filters) { ?><span class="ms-1"><?= $more_filters ?></span><?php } ?></button>
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
                 <?php if (!$client_url) { ?>
-                <div class="col-lg-3 col-md-6">
+                <div class="col-lg-2 col-md-6">
                     <select class="form-select select2" name="client" onchange="this.form.submit()">
                         <option value="" <?php if ($client == "") { echo "selected"; } ?>>- Any client -</option>
                         <?php
@@ -290,16 +274,16 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
                     </select>
                 </div>
                 <?php } ?>
-                <div class="<?= $client_url ? 'col-xl col-lg-4' : 'col-lg-3' ?> col-md-6">
+                <div class="col-lg-2 col-md-6">
                     <select class="form-select select2" name="software_type" onchange="this.form.submit()">
-                        <option value="">- Any software type -</option>
+                        <option value="">- Any type -</option>
                         <?= categoryFilterOptionsHtml('software_type', $software_type_filter, "SELECT DISTINCT software_type FROM software
                             LEFT JOIN clients ON client_id = software_client_id
                             WHERE software_type IS NOT NULL AND software_type <> '' AND $archive_query
                             " . clientScopeSql('software_client_id') . " $client_query") ?>
                     </select>
                 </div>
-                <div class="<?= $client_url ? 'col-xl col-lg-4' : 'col-lg-3' ?> col-md-6">
+                <div class="col-lg-2 col-md-6">
                     <select class="form-select select2" name="license_type" onchange="this.form.submit()">
                         <option value="">- Any license type -</option>
                         <?php foreach ($license_type_options as $license_type_option) { ?>
@@ -307,28 +291,7 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
                         <?php } ?>
                     </select>
                 </div>
-                <div class="<?= $client_url ? 'col-xl col-lg-3' : 'col-lg-3' ?> col-md-6">
-                    <select class="form-select select2" name="expire_days" onchange="this.form.submit()">
-                        <option value="" <?php if ($expire_days == "") { echo "selected"; } ?>>- Any renewal -</option>
-                        <option value="expired" <?php if ($expire_days === "expired") { echo "selected"; } ?>>Expired</option>
-                        <?php foreach ([7, 30, 45, 60, 90] as $expire_option) { ?>
-                            <option value="<?= $expire_option ?>" <?php if ($expire_days === $expire_option) { echo "selected"; } ?>>Renews in <?= $expire_option ?> days</option>
-                        <?php } ?>
-                    </select>
-                </div>
-                <div class="<?= $client_url ? 'col-xl col-lg-3' : 'col-lg-3' ?> col-md-6">
-                    <select onchange="this.form.submit()" class="form-select select2" name="tags[]" data-placeholder="- Any tag -" multiple>
-                        <?= tagFilterOptionsHtml('license', $tag_filter_ids, "$archive_query " . clientScopeSql('software_client_id') . " $client_query") ?>
-                    </select>
-                </div>
-                <div class="<?= $client_url ? 'col-xl col-lg-3' : 'col-lg-3' ?> col-md-6">
-                    <select onchange="this.form.submit()" class="form-select select2" name="show_column[]" data-placeholder="- More columns -" multiple>
-                        <?php foreach ($extra_column_options as $column_key => $column_label) { ?>
-                            <option value="<?= $column_key ?>" <?php if (in_array($column_key, $extra_columns, true)) { echo 'selected'; } ?>><?= $column_label ?></option>
-                        <?php } ?>
-                    </select>
-                </div>
-                <div class="<?= $client_url ? 'col-xl-auto col-lg-3' : 'col-lg-3' ?> col-md-12">
+                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-2' ?> col-md-12">
                     <div class="d-flex justify-content-end gap-2">
                         <a href="?<?= $client_url ?>archived=<?= $archived ? 0 : 1 ?>"
                             class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active licenses' : 'Show archived licenses' ?>">
@@ -368,7 +331,50 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
                     </div>
                 </div>
             </div>
+            <div class="collapse <?= $more_filters ? 'show' : '' ?>" id="licenseMoreFilters">
+                <div class="row g-2 mt-0">
+                    <div class="col-lg-3 col-md-6">
+                        <select onchange="this.form.submit()" class="form-select select2" name="tags[]" data-placeholder="- Any tag -" multiple>
+                            <?= tagFilterOptionsHtml('license', $tag_filter_ids, "$archive_query " . clientScopeSql('software_client_id') . " $client_query") ?>
+                        </select>
+                    </div>
+                    <div class="col-lg-3 col-md-6">
+                        <select class="form-select select2" name="expire_days" onchange="this.form.submit()">
+                            <option value="" <?php if ($expire_days == "") { echo "selected"; } ?>>- Any renewal -</option>
+                            <option value="expired" <?php if ($expire_days === "expired") { echo "selected"; } ?>>Expired</option>
+                            <?php foreach ([7, 30, 45, 60, 90] as $expire_option) { ?>
+                                <option value="<?= $expire_option ?>" <?php if ($expire_days === $expire_option) { echo "selected"; } ?>>Renews in <?= $expire_option ?> days</option>
+                            <?php } ?>
+                        </select>
+                    </div>
+                    <div class="col-lg-3 col-md-6">
+                        <select onchange="this.form.submit()" class="form-select select2" name="show_column[]" data-placeholder="- More columns -" multiple>
+                            <?php foreach ($extra_column_options as $column_key => $column_label) { ?>
+                                <option value="<?= $column_key ?>" <?php if (in_array($column_key, $extra_columns, true)) { echo 'selected'; } ?>><?= $column_label ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+                </div>
+            </div>
         </form>
+
+        <!-- What needs a look -->
+        <?php if ($tab_counts['']) { ?>
+            <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
+                <a class="nav-link text-nowrap <?= $status === '' ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&status=">
+                    All <span class="badge rounded-pill ms-1"><?= number_format(intval($tab_counts[''])) ?></span>
+                </a>
+                <?php foreach ($status_filters as $status_key => $status_filter) {
+                    if (!$tab_counts[$status_key] && $status !== $status_key) {
+                        continue;
+                    }
+                    $tab_tone = ['expired' => 'danger', 'over' => 'danger', 'renewing' => 'warning'][$status_key] ?? ''; ?>
+                    <a class="nav-link text-nowrap <?= $status === $status_key ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&status=<?= $status_key ?>" title="<?= $status_filter['title'] ?>">
+                        <i class="fas fa-fw <?= $status_filter['icon'] ?> me-1 <?= $tab_tone && $status !== $status_key ? "text-$tab_tone" : '' ?>"></i><?= $status_filter['label'] ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($tab_counts[$status_key])) ?></span>
+                    </a>
+                <?php } ?>
+            </nav>
+        <?php } ?>
     </div>
     <form id="bulkActions" action="post.php" method="post">
         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">

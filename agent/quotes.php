@@ -182,19 +182,19 @@ $stat_monthly = function ($amount) use ($stat_money) {
             <?php } ?>
             <input type="hidden" name="status" value="<?= escapeHtml($status) ?>">
             <div class="row g-2 align-items-center">
-                <div class="<?= $client_url ? 'col-lg-5' : 'col-lg-4' ?> col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search quotes..." title="Number, scope, client, amount">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="col-lg-3 col-md-6">
+                <div class="col-lg-2 col-md-6">
                     <input type="text" id="dateFilter" value="<?= escapeHtml(dateFilterLabel($dtf ?? '', $dtt ?? '')) ?>" class="form-control" autocomplete="off" title="Quote date" aria-label="Quote date">
                     <input type="hidden" name="canned_date" id="canned_date" value="<?= escapeHtml($_GET['canned_date'] ?? '') ?>">
                     <input type="hidden" name="dtf" id="dtf" value="<?= escapeHtml($dtf ?? '') ?>">
                     <input type="hidden" name="dtt" id="dtt" value="<?= escapeHtml($dtt ?? '') ?>">
                 </div>
-                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-2' ?> col-md-6">
+                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-3' ?> col-md-6">
                     <select class="form-select select2" name="category" onchange="this.form.submit()" aria-label="Category">
                         <option value="">- Any category -</option>
                         <?= categoryFilterOptionsHtml('Income', $category_filter, "SELECT DISTINCT quote_category_id FROM quotes") ?>

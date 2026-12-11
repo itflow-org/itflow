@@ -72,7 +72,7 @@ $csrf = $_SESSION['csrf_token'];
         <form autocomplete="off">
             <?php if ($show_archived) { ?><input type="hidden" name="show" value="archived"><?php } ?>
             <div class="row g-2 align-items-center">
-                <div class="col-md-5">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search roles..." title="Name or description">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>

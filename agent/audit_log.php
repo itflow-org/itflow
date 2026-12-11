@@ -78,7 +78,8 @@ $user_filter = is_string($_GET['user'] ?? null) ? $_GET['user'] : '';
 $type_filter = is_string($_GET['type'] ?? null) ? $_GET['type'] : '';
 $action_filter = is_string($_GET['action'] ?? null) ? $_GET['action'] : '';
 $entity_filter = is_scalar($_GET['entity'] ?? null) ? intval($_GET['entity']) : 0;
-$more_filters = $action_filter !== '' || $entity_filter;
+// How many of the filters under More filters are on - shown on its button
+$more_filters = ($action_filter !== '' ? 1 : 0) + ($entity_filter ? 1 : 0);
 $any_filter = $q !== '' || $user_filter !== '' || $type_filter !== '' || $action_filter !== '' || $entity_filter || $dtf !== '1970-01-01' || $dtt !== '2099-12-31';
 
 $view_url = function ($key) {
@@ -117,7 +118,7 @@ $view_empty = [
                 <div class="col-lg-5 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search the audit log..." title="What was done, who did it, the IP address or the browser">
-                        <button class="btn btn-outline-secondary<?= $more_filters ? ' itflow-filter-on' : '' ?>" title="More filters" type="button" data-bs-toggle="collapse" data-bs-target="#auditMoreFilters" aria-expanded="<?= $more_filters ? 'true' : 'false' ?>"><i class="fas fa-sliders-h"></i></button>
+                        <button class="btn btn-outline-secondary<?= $more_filters ? ' itflow-filter-on' : '' ?>" title="More filters" type="button" data-bs-toggle="collapse" data-bs-target="#auditMoreFilters" aria-expanded="<?= $more_filters ? 'true' : 'false' ?>"><i class="fas fa-sliders-h"></i><?php if ($more_filters) { ?><span class="ms-1"><?= $more_filters ?></span><?php } ?></button>
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>

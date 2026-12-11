@@ -164,7 +164,7 @@ $filter_url = function ($changes) {
             <?php } ?>
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
             <div class="row g-2 align-items-center">
-                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-3' ?> col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search recurring tickets...">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
@@ -189,7 +189,7 @@ $filter_url = function ($changes) {
                     </select>
                 </div>
                 <?php if (!$client_url) { ?>
-                    <div class="col-lg-3 col-md-6">
+                    <div class="col-lg-2 col-md-6">
                         <select class="form-select select2" name="client" onchange="this.form.submit()">
                             <option value="">- Any client -</option>
                             <option value="internal" <?= $client_internal ? 'selected' : '' ?> data-icon="fas fa-building" data-description="Our own work - no client">Internal</option>

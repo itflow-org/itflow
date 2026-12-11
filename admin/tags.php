@@ -116,13 +116,13 @@ $csrf = $_SESSION['csrf_token'];
                     <input type="hidden" name="type" value="<?= $type ?>">
                     <?php if ($show_archived) { ?><input type="hidden" name="show" value="archived"><?php } ?>
                     <div class="row g-2 align-items-center">
-                        <div class="col-lg-6 col-md-8">
+                        <div class="col-lg-5 col-md-8">
                             <div class="input-group">
                                 <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search <?= $kind_word ?> tags..." title="Name or description">
                                 <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                             </div>
                         </div>
-                        <div class="col-lg-6 col-md-4">
+                        <div class="col-lg-7 col-md-4">
                             <div class="d-flex justify-content-end gap-2">
                                 <div class="dropdown" id="bulkActionButton" hidden>
                                     <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">

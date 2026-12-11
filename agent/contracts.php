@@ -170,13 +170,13 @@ $csrf = $_SESSION['csrf_token'];
             <?php } ?>
             <input type="hidden" name="show" value="<?= escapeHtml($view) ?>">
             <div class="row g-2 align-items-center">
-                <div class="<?= $client_url ? 'col-lg-8' : 'col-lg-6' ?> col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search contracts..." title="Name, client, support hours or notes">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-3' ?> col-md-6">
+                <div class="col-lg-3 col-md-6">
                     <select class="form-select select2" name="type" onchange="this.form.submit()" aria-label="Type">
                         <option value="">- Any type -</option>
                         <?php foreach (CONTRACT_TYPES as $key => $type) { ?>

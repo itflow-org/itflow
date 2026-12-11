@@ -96,7 +96,8 @@ $stat_money = function ($amount) use ($session_company_currency) {
 };
 
 // More filters open when one of them is set
-$more_filters = $account_filter || $method_filter !== '';
+// How many of the filters under More filters are on - shown on its button
+$more_filters = ($account_filter ? 1 : 0) + ($method_filter !== '' ? 1 : 0);
 $any_filter = $q || $vendor_filter || $category_filter || $account_filter || $client_filter || $method_filter !== '' || $recurring_filter || $paid_by_filter || $show !== '' || $dtf !== '1970-01-01';
 
 // Who is owed for what they paid personally - above the list on To reimburse
@@ -184,10 +185,10 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                 <input type="hidden" name="paid_by" value="<?= $paid_by_filter ?>">
             <?php } ?>
             <div class="row g-2 align-items-center">
-                <div class="col-lg-3 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search expenses..." title="Vendor, description, reference, amount, client, category">
-                        <button class="btn btn-outline-secondary<?= $more_filters ? ' itflow-filter-on' : '' ?>" title="More filters" type="button" data-bs-toggle="collapse" data-bs-target="#expenseMoreFilters" aria-expanded="<?= $more_filters ? 'true' : 'false' ?>"><i class="fas fa-sliders-h"></i></button>
+                        <button class="btn btn-outline-secondary<?= $more_filters ? ' itflow-filter-on' : '' ?>" title="More filters" type="button" data-bs-toggle="collapse" data-bs-target="#expenseMoreFilters" aria-expanded="<?= $more_filters ? 'true' : 'false' ?>"><i class="fas fa-sliders-h"></i><?php if ($more_filters) { ?><span class="ms-1"><?= $more_filters ?></span><?php } ?></button>
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
@@ -215,7 +216,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                         <?= categoryFilterOptionsHtml('Expense', $category_filter, "SELECT DISTINCT expense_category_id FROM expenses WHERE expense_vendor_id > 0") ?>
                     </select>
                 </div>
-                <div class="col-lg-3 col-md-4">
+                <div class="col-lg-2 col-md-4">
                     <div class="d-flex gap-2">
                         <div class="flex-grow-1 min-w-0">
                             <select class="form-select select2" name="client" onchange="this.form.submit()" aria-label="Client">

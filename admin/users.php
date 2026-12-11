@@ -258,11 +258,11 @@ $csrf = $_SESSION['csrf_token'];
             <div class="btn-group">
                 <?php if ($agent_user_limit_reached && !serviceAccountsReady()) { ?>
                     <button type="button" class="btn btn-primary" disabled title="Every seat is taken - disable or archive a user<?= $agent_invites_holding ? ', or cancel an invite,' : '' ?> first">
-                        <i class="fas fa-user-plus"></i><span class="d-none d-lg-inline ms-2">New User</span>
+                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New User</span>
                     </button>
                 <?php } else { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/user/user_add.php?role=<?= $role_filter ?>">
-                        <i class="fas fa-user-plus"></i><span class="d-none d-lg-inline ms-2">New User</span>
+                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New User</span>
                     </button>
                 <?php } ?>
                 <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More actions"></button>

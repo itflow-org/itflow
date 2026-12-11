@@ -75,13 +75,13 @@ $csrf = $_SESSION['csrf_token'];
     <div class="card-header py-3">
         <form autocomplete="off">
             <div class="row g-2 align-items-center">
-                <div class="col-lg-5 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search texting providers..." title="Name, description or number">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="col-lg-7 col-md-6 small text-body-secondary text-md-end" data-sms-activity>
+                <div class="col-lg-8 col-md-6 small text-body-secondary text-md-end" data-sms-activity>
                     In the last 30 days: <?= $activity['sent'] ?> sent<?php if ($activity['failed']) { ?>, <a class="text-danger-emphasis" href="text_messages.php?show=failed"><?= $activity['failed'] ?> failed</a><?php } ?>, <?= $activity['received'] ?> received
                 </div>
             </div>

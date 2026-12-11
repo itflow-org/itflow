@@ -124,7 +124,7 @@ foreach ($racks as $rack_id => $row) {
             <input type="hidden" name="archived" value="<?= $archived ?>">
             <div class="row g-2 align-items-center">
 
-                <div class="col-lg-3 col-md-4">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search racks..." title="Racks and what's in them">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
@@ -132,7 +132,7 @@ foreach ($racks as $rack_id => $row) {
                 </div>
 
                 <?php if ($client_url) { ?>
-                    <div class="col-lg-2 col-md-4">
+                    <div class="col-lg-2 col-md-6">
                         <select class="form-select select2" name="location" onchange="this.form.submit()">
                             <option value="">- Any location -</option>
                             <?php
@@ -148,7 +148,7 @@ foreach ($racks as $rack_id => $row) {
                         </select>
                     </div>
                 <?php } else { ?>
-                    <div class="col-lg-2 col-md-4">
+                    <div class="col-lg-2 col-md-6">
                         <select class="form-select select2" name="client" onchange="this.form.submit()">
                             <option value="">- Any client -</option>
                             <?php
@@ -166,7 +166,7 @@ foreach ($racks as $rack_id => $row) {
                     </div>
                 <?php } ?>
 
-                <div class="col-lg-2 col-md-4">
+                <div class="col-lg-2 col-md-6">
                     <select class="form-select select2" name="type" onchange="this.form.submit()">
                         <option value="">- Any type -</option>
                         <?= categoryFilterOptionsHtml('rack_type', $type_filter, "SELECT DISTINCT rack_type FROM racks
@@ -176,7 +176,7 @@ foreach ($racks as $rack_id => $row) {
                     </select>
                 </div>
 
-                <div class="col-lg-5 col-md-12 d-flex align-items-center justify-content-md-end gap-3">
+                <div class="col-lg-4 col-md-6 d-flex align-items-center justify-content-md-end gap-3">
                     <?php if ($racks) { ?>
                         <span class="small text-body-secondary d-none d-xl-inline">
                             <?= number_format($total_used) ?> of <?= number_format($total_units) ?>U in use &middot; <?= number_format($total_items) ?> items<?= intval($num_rows[0]) > count($racks) ? ' on this page' : '' ?>

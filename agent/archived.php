@@ -77,9 +77,9 @@ while ($row = mysqli_fetch_assoc($sql_clients)) {
     <div class="card-header py-3">
         <form autocomplete="off">
             <div class="row g-2 align-items-center">
-                <div class="col-lg-3 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
-                        <input type="search" class="form-control" name="q" value="<?= stripslashes(escapeHtml($q)) ?>" placeholder="Search by name...">
+                        <input type="search" class="form-control" name="q" value="<?= stripslashes(escapeHtml($q)) ?>" placeholder="Search archived items..." title="Name">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>

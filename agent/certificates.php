@@ -173,7 +173,7 @@ $export_extra = [
             <input type="hidden" name="archived" value="<?= $archived ?>">
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
             <div class="row g-2 align-items-center">
-                <div class="<?= $client_url ? 'col-lg-5' : 'col-lg-4' ?> col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search certificates..." title="Name, host, names covered, issuer">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
@@ -207,7 +207,7 @@ $export_extra = [
                     </select>
                 </div>
                 <?php } ?>
-                <div class="<?= $client_url ? 'col-lg-3' : 'col-lg-2' ?> col-md-6">
+                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-2' ?> col-md-6 ms-auto">
                     <div class="d-flex justify-content-end gap-2">
                         <a href="<?= escapeHtml($filter_url(['archived' => $archived ? '' : 1])) ?>"
                             class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active certificates' : 'Show archived certificates' ?>">

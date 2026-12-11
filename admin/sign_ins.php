@@ -175,13 +175,13 @@ $audit_url = function (array $query) use ($dates_query) {
         <form autocomplete="off">
             <?php if ($view !== '') { ?><input type="hidden" name="view" value="<?= $view ?>"><?php } ?>
             <div class="row g-2 align-items-center">
-                <div class="col-lg-6 col-md-7">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search sign-ins..." title="Name, email or IP address">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="col-lg-3 col-md-5">
+                <div class="col-lg-2 col-md-6">
                     <input type="text" id="dateFilter" value="<?= escapeHtml(dateFilterLabel($dtf ?? '', $dtt ?? '')) ?>" class="form-control" autocomplete="off" title="When" aria-label="When">
                     <input type="hidden" name="canned_date" id="canned_date" value="<?= escapeHtml(is_string($_GET['canned_date'] ?? null) ? $_GET['canned_date'] : '') ?>">
                     <input type="hidden" name="dtf" id="dtf" value="<?= escapeHtml($dtf ?? '') ?>">

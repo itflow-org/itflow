@@ -186,7 +186,7 @@ $locations_counts = locationCounts(array_keys($locations));
                         <?php } ?>
                     </select>
                 </div>
-                <div class="<?= $client_url ? 'col-lg-5' : 'col-lg-2' ?> col-md-6">
+                <div class="<?= $client_url ? 'col-lg-5' : 'col-lg-2' ?> col-md-6 ms-auto">
                     <div class="d-flex justify-content-end gap-2">
                         <a href="?<?= $client_url ?>archived=<?= $archived ? 0 : 1 ?>"
                             class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active locations' : 'Show archived locations' ?>">

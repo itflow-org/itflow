@@ -352,7 +352,7 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
             <?php } ?>
 
             <div class="row g-2 align-items-center">
-                <div class="<?= $client_url ? 'col-lg-5' : 'col-lg-4' ?> col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search tickets..." title="Number, subject, client, contact, asset, vendor reference...">
                         <button class="btn btn-outline-secondary<?= $hidden_filter_count ? ' itflow-filter-on' : '' ?>" type="button" data-bs-toggle="collapse" data-bs-target="#advancedFilter" title="More filters" aria-expanded="<?= $hidden_filter_count ? 'true' : 'false' ?>">
@@ -393,7 +393,7 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                         </select>
                     </div>
                 <?php } ?>
-                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-3' ?> col-md-6">
+                <div class="<?= $client_url ? 'col-lg-5' : 'col-lg-3' ?> col-md-6">
                     <div class="d-flex justify-content-end gap-2">
                         <?php if ($view === 'list' && $can_edit) { ?>
                             <div class="dropdown" id="bulkActionButton" hidden>

@@ -119,19 +119,25 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
     </div>
 
     <div class="card-header py-3">
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <form autocomplete="off" class="me-auto" style="min-width: 16rem;">
-                <?php if ($archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
-                <div class="input-group">
-                    <input type="search" class="form-control" name="q" value="<?= escapeHtml($q_text) ?>" placeholder="Search accounts...">
-                    <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
+        <form autocomplete="off">
+            <?php if ($archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
+            <div class="row g-2 align-items-center">
+                <div class="col-lg-4 col-md-6">
+                    <div class="input-group">
+                        <input type="search" class="form-control" name="q" value="<?= escapeHtml($q_text) ?>" placeholder="Search accounts..." title="Name, description or notes">
+                        <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
+                    </div>
                 </div>
-            </form>
-            <a href="accounts.php<?= $archived ? '' : '?archived=1' ?>"
-                class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to open accounts' : 'Show archived accounts' ?>">
-                <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
-            </a>
-        </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="accounts.php<?= $archived ? '' : '?archived=1' ?>"
+                            class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to open accounts' : 'Show archived accounts' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
     </div>
 
     <div class="table-responsive">

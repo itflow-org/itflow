@@ -157,13 +157,13 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
         <form autocomplete="off">
             <input type="hidden" name="status" value="<?= escapeHtml($status) ?>">
             <div class="row g-2 align-items-center">
-                <div class="col-lg-3 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search recurring expenses..." title="Vendor, description, reference, amount, client, category">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="col-lg-3 col-md-6">
+                <div class="col-lg-2 col-md-6">
                     <select class="form-select select2" name="vendor" onchange="this.form.submit()" aria-label="Vendor">
                         <option value="">- Any vendor -</option>
                         <?php
