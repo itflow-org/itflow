@@ -27,6 +27,7 @@ A contract with **Unlimited support hours** and an **After hours** rate of its o
 
 ### Bug Fixes
 
+- Managed Instances: **Storage** under **The instance** on an instance's page shows its uploads and database with their units again - KB, MB or GB - rather than bare numbers. The History card's storage chart, which works in one unit, had taken over how the page wrote sizes since it came in.
 - Files: **Archive** in a file's menu, and **Restore** on an archived file there or on the Archived page, work again - since 26.12.8 they opened a blank page and left the file as it was. Archiving or restoring files ticked with **Bulk Action** was not affected.
 - Contracts: picking a template with **Unlimited support hours** in a new contract's window hides **Hours included each month**, as switching it on does - before, they stayed showing.
 

@@ -111,9 +111,9 @@ $fact = function (string $label, string $value_html) {
 $when = function ($datetime, string $never = 'Never') {
     return $datetime ? '<span title="' . escapeHtml($datetime) . '">' . escapeHtml(timeAgo($datetime)) . '</span>' : '<span class="text-body-secondary">' . $never . '</span>';
 };
+// Storage it reports in MB, as KB, MB or GB
 $size = function ($mb) {
-    $mb = floatval($mb);
-    return $mb >= 1024 ? round($mb / 1024, 1) . ' GB' : round($mb) . ' MB';
+    return formatBytes(floatval($mb) * 1024 * 1024);
 };
 
 // The errors it has sent in full (managerErrorsStore()), the newest - once it runs a version that sends them
@@ -712,13 +712,14 @@ if ($error_count > 0) {
 
                         // Storage - uploads and the database, in MB, or GB once it's 2 GB
                         $unit = $history['unit'];
-                        $size = function ($mb) use ($unit) {
+                        // (its own name - the page's $size, for The instance below, gives the unit with the figure)
+                        $in_unit = function ($mb) use ($unit) {
                             return $mb === null ? null : round($unit === 'GB' ? $mb / 1024 : $mb, 1);
                         };
-                        $figure = $history_now ? $size($history_now['uploads'] + $history_now['db']) . " $unit - " . $size($history_now['uploads']) . " $unit uploads, " . $size($history_now['db']) . " $unit database" : '';
+                        $figure = $history_now ? $in_unit($history_now['uploads'] + $history_now['db']) . " $unit - " . $in_unit($history_now['uploads']) . " $unit uploads, " . $in_unit($history_now['db']) . " $unit database" : '';
                         echo $history_block('Storage', $figure, reportChart(['type' => 'line', 'labels' => $history_labels, 'format' => 'number', 'series' => [
-                            ['label' => "Uploads ($unit)", 'data' => array_map($size, $history_column('uploads')), 'tone' => 'accent', 'fill' => true],
-                            ['label' => "Database ($unit)", 'data' => array_map($size, $history_column('db')), 'tone' => 'muted'],
+                            ['label' => "Uploads ($unit)", 'data' => array_map($in_unit, $history_column('uploads')), 'tone' => 'accent', 'fill' => true],
+                            ['label' => "Database ($unit)", 'data' => array_map($in_unit, $history_column('db')), 'tone' => 'muted'],
                         ]], 'sm', 'Storage by day'));
 
                         // Uptime - the minutes each day it wasn't checking in, so the days it went quiet stand out
