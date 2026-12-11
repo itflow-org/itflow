@@ -55,6 +55,24 @@ const MANAGED_SUPPORT_SESSION_HOURS = 2;
  */
 const MANAGED_REPORT_ENCODING = 'base64url';
 
+/*
+ * An instance's errors go to a manager that asks for them (send_errors in its answers) in full,
+ * at most this many at each check-in - a backlog bigger than MANAGED_ERRORS_BACKLOG is cut to
+ * its newest. The manager keeps them MANAGED_ERRORS_KEEP_DAYS, and no more than
+ * MANAGED_ERRORS_KEEP of an instance's (cron/managed_instances.php).
+ */
+const MANAGED_ERRORS_PER_CHECKIN = 50;
+const MANAGED_ERRORS_BACKLOG = 1000;
+const MANAGED_ERRORS_KEEP_DAYS = 90;
+const MANAGED_ERRORS_KEEP = 10000;
+
+/* What a manager can ask of an instance - each one managedRunCommand() knows */
+const MANAGED_COMMANDS = ['update_now', 'check_updates', 'clear_logs'];
+
+/* Clear Errors - what it clears (managedClearLogsOptions()) */
+const MANAGED_CLEAR_WHAT = ['errors' => 'Errors', 'problems' => 'Errors and warnings', 'all' => 'Every entry'];
+const MANAGED_CLEAR_DAYS = [0 => 'Any age', 1 => 'Older than a day', 7 => 'Older than a week', 30 => 'Older than 30 days', 90 => 'Older than 90 days'];
+
 /* The cron jobs that keep running while an instance is read-only or suspended */
 const MANAGED_KEEP_JOBS = [
     'read_only' => ['manager_checkin', 'update_check', 'app_update', 'backup', 'mail_queue'],
@@ -559,8 +577,8 @@ function managedReport(): array
         WHERE backup_status IN ('Complete', 'Failed') ORDER BY backup_created_at DESC LIMIT 1")) ?: [];
     $backup_ok = mysqli_fetch_row(mysqli_query($mysqli, "SELECT MAX(backup_completed_at) FROM backups WHERE backup_status = 'Complete'"))[0] ?? null;
     $errors = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM app_logs WHERE app_log_type = 'error' AND app_log_created_at > NOW() - INTERVAL 1 DAY"))[0] ?? 0);
-    // The categories they were logged under, the most first - names only, never what they say,
-    // which can hold client details (a mail error has the address and subject)
+    // The categories they were logged under, the most first - the errors themselves go in full to
+    // a manager that asks for them (managedReportErrors())
     $error_categories = [];
     if ($errors) {
         $result = mysqli_query($mysqli, "SELECT COALESCE(app_log_category, '') AS category, COUNT(*) AS logged FROM app_logs
@@ -675,7 +693,52 @@ function managedReport(): array
         // An object even when empty - {} rather than []
         'usage' => ['days' => (object) ($usage['days'] ?? []), 'agents_30d' => intval($usage['agents_30d'] ?? 0), 'measured_at' => managedIsoTime($usage['measured_at'] ?? null)],
         'mode' => managedMode(),
+        // What the manager can ask of it
+        'commands' => MANAGED_COMMANDS,
     ];
+}
+
+/*
+ * The errors logged since the last check-in that sent them, in full - for a manager that asks
+ * for them. Oldest first, MANAGED_ERRORS_PER_CHECKIN at a time; the first time, the last day's.
+ * A backlog bigger than MANAGED_ERRORS_BACKLOG is cut to its newest, and a log cleared or
+ * restored to before the last one sent starts again from the last day.
+ * [errors, the app log id to send after next time].
+ */
+function managedReportErrors(array $config): array
+{
+    global $mysqli;
+
+    $after = intval($config['errors_sent_id'] ?? 0);
+    $newest = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT MAX(app_log_id) FROM app_logs"))[0] ?? 0);
+    if ($after > $newest) {
+        $after = 0;
+    }
+    $where = "app_log_type = 'error' AND " . ($after ? "app_log_id > $after" : "app_log_created_at > NOW() - INTERVAL 1 DAY");
+
+    $waiting = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM app_logs WHERE $where"))[0] ?? 0);
+    if ($waiting > MANAGED_ERRORS_BACKLOG) {
+        $cut = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT app_log_id FROM app_logs WHERE $where ORDER BY app_log_id DESC LIMIT 1 OFFSET " . MANAGED_ERRORS_BACKLOG))[0] ?? 0);
+        $where = "app_log_type = 'error' AND app_log_id > $cut";
+    }
+
+    $errors = [];
+    $last = 0;
+    if ($waiting) {
+        $result = mysqli_query($mysqli, "SELECT app_log_id, app_log_category, app_log_details, app_log_created_at FROM app_logs
+            WHERE $where ORDER BY app_log_id ASC LIMIT " . MANAGED_ERRORS_PER_CHECKIN);
+        while ($error = mysqli_fetch_assoc($result)) {
+            $last = intval($error['app_log_id']);
+            $errors[] = [
+                'id' => $last,
+                'at' => managedIsoTime($error['app_log_created_at']),
+                'category' => mb_substr((string) $error['app_log_category'], 0, 200),
+                'details' => mb_substr((string) $error['app_log_details'], 0, 1000),
+            ];
+        }
+    }
+
+    return [$errors, $errors ? $last : max($after, $newest)];
 }
 
 /*
@@ -694,6 +757,11 @@ function managedCheckin(): array
     $report = managedReport();
     $config = managedConfig(true);
     $report['acks'] = array_values((array) ($config['acks'] ?? []));
+    // Its errors in full, to a manager that has asked for them
+    $errors_sent_id = null;
+    if (!empty($config['send_errors'])) {
+        [$report['errors'], $errors_sent_id] = managedReportErrors($config);
+    }
     // To a manager that reads it, the report goes as one base64url string, which a firewall in
     // front of the manager has nothing to read as an attack (MANAGED_REPORT_ENCODING)
     $body = ($config['report_encoding'] ?? '') === MANAGED_REPORT_ENCODING
@@ -728,6 +796,11 @@ function managedCheckin(): array
     $config['last_checkin_at'] = date('Y-m-d H:i:s');
     // How the manager reads the next report - a manager that stops saying gets plain JSON again
     $config['report_encoding'] = ($json['report_encoding'] ?? '') === MANAGED_REPORT_ENCODING ? MANAGED_REPORT_ENCODING : '';
+    // Whether it wants the errors in full - and, if it was sent them and kept them, how far they got
+    $config['send_errors'] = !empty($json['send_errors']);
+    if ($errors_sent_id !== null && $config['send_errors']) {
+        $config['errors_sent_id'] = $errors_sent_id;
+    }
     unset($config['last_error'], $config['last_error_at']);
     $config['acks'] = [];
     managedConfigSave($config);
@@ -745,7 +818,7 @@ function managedCheckin(): array
         if (!is_array($command) || !intval($command['id'] ?? 0)) {
             continue;
         }
-        $acks[] = ['id' => intval($command['id'])] + managedRunCommand((string) ($command['command'] ?? ''));
+        $acks[] = ['id' => intval($command['id'])] + managedRunCommand((string) ($command['command'] ?? ''), is_array($command['options'] ?? null) ? $command['options'] : []);
         $ran++;
     }
     if ($acks) {
@@ -766,9 +839,10 @@ function managedManagerNameFrom(array $config): string
 /*
  * Do what the manager asked - ['ok', 'message']. The update goes through the same queue as
  * Maintenance > Update's button, so cron/app_update.php runs it in its own process and the
- * outcome shows in the next report.
+ * outcome shows in the next report. Clear Errors clears the app log entries $options says
+ * (managedClearLogsOptions()), in the audit log.
  */
-function managedRunCommand(string $command): array
+function managedRunCommand(string $command, array $options = []): array
 {
     global $mysqli;
 
@@ -784,6 +858,22 @@ function managedRunCommand(string $command): array
         case 'check_updates':
             mysqli_query($mysqli, "UPDATE cron_jobs SET cron_job_run_now = 1 WHERE cron_job_name = 'update_check'");
             return ['ok' => true, 'message' => 'Checked for updates'];
+        case 'clear_logs':
+            $options = managedClearLogsOptions($options);
+            $sql = ['errors' => "app_log_type = 'error'", 'problems' => "app_log_type IN ('error', 'warning')", 'all' => '1 = 1'][$options['what']];
+            if ($options['days']) {
+                $sql .= " AND app_log_created_at < NOW() - INTERVAL " . $options['days'] . " DAY";
+            }
+            if ($options['category'] !== '') {
+                $sql .= " AND app_log_category = '" . mysqli_real_escape_string($mysqli, $options['category']) . "'";
+            }
+            mysqli_query($mysqli, "DELETE FROM app_logs WHERE $sql");
+            $cleared = mysqli_affected_rows($mysqli);
+            $what = managedClearLogsText($options);
+            if ($cleared > 0) {
+                logAudit("App Log", "Delete", escapeSql(managedManagerName() . " cleared $cleared app log " . ($cleared === 1 ? 'entry' : 'entries') . " - $what"));
+            }
+            return ['ok' => true, 'message' => $cleared > 0 ? "Cleared $cleared - $what" : "Nothing to clear - $what"];
     }
 
     return ['ok' => false, 'message' => "Not something this version of ITFlow can do ($command)"];
@@ -1302,6 +1392,8 @@ function managedIssueTitle(string $key, string $text): string
 /** What a problem's ticket says - HTML. */
 function managedIssueDetailsHtml(array $row, string $key, string $text): string
 {
+    global $mysqli;
+
     $report = managedInstanceReport($row);
     $app = (array) ($report['app'] ?? []);
     $last = $row['managed_instance_last_checkin_at'] ?? null;
@@ -1312,7 +1404,7 @@ function managedIssueDetailsHtml(array $row, string $key, string $text): string
         'update_failed' => 'Its page in Managed Instances has what the update stopped with.',
         'security_update' => 'Update it from its page in Managed Instances.',
         'backup' => 'Sign in to it as support and look at Maintenance > Backup.',
-        'errors' => 'Its page in Managed Instances links each category to its error log.',
+        'errors' => managedErrorsReady() ? 'Its errors are in full on its page in Managed Instances - each can go on a ticket.' : 'Its page in Managed Instances links each category to its error log.',
     ];
     $facts = [
         'Instance' => (string) $row['managed_instance_name'],
@@ -1325,6 +1417,16 @@ function managedIssueDetailsHtml(array $row, string $key, string $text): string
         $html .= escapeHtml($label) . ': ' . escapeHtml($value) . '<br>';
     }
     $html .= '</p>';
+    // The errors themselves, the newest of the last day - when it sends them
+    if ($key === 'errors' && managedErrorsReady()) {
+        $result = mysqli_query($mysqli, "SELECT managed_error_category, managed_error_details, managed_error_logged_at FROM managed_instance_errors
+            WHERE managed_error_instance_id = " . intval($row['managed_instance_id']) . " AND managed_error_logged_at > NOW() - INTERVAL 1 DAY
+            ORDER BY managed_error_logged_at DESC, managed_error_remote_id DESC LIMIT 10");
+        while ($error = mysqli_fetch_assoc($result)) {
+            $html .= '<p><small>' . escapeHtml(date('M j, g:i A', strtotime($error['managed_error_logged_at'])) . ($error['managed_error_category'] !== '' ? ' - ' . $error['managed_error_category'] : '')) . '</small><br>'
+                . nl2br(escapeHtml($error['managed_error_details'])) . '</p>';
+        }
+    }
     if (isset($what_now[$key])) {
         $html .= '<p>' . escapeHtml($what_now[$key]) . '</p>';
     }
@@ -1662,6 +1764,174 @@ function managedUsageReady(): bool
     return $ready;
 }
 
+/* Whether this ITFlow keeps its instances' errors in full - not before database 4.7.0 */
+function managedErrorsReady(): bool
+{
+    global $mysqli;
+    static $ready = null;
+    if ($ready === null) {
+        try {
+            $ready = (bool) mysqli_query($mysqli, "SELECT 1 FROM managed_instance_errors LIMIT 1");
+        } catch (Throwable $e) {
+            $ready = false;
+        }
+    }
+    return $ready;
+}
+
+/*
+ * The errors an instance sent with a check-in, kept - each once, at this ITFlow's time. How
+ * many were new.
+ */
+function managerErrorsStore(int $instance_id, array $errors): int
+{
+    global $mysqli;
+
+    if (!$errors || !managedErrorsReady()) {
+        return 0;
+    }
+    $values = [];
+    foreach (array_slice($errors, 0, MANAGED_ERRORS_PER_CHECKIN * 2) as $error) {
+        $remote_id = is_array($error) ? intval($error['id'] ?? 0) : 0;
+        if ($remote_id <= 0) {
+            continue;
+        }
+        $time = strtotime((string) ($error['at'] ?? '')) ?: time();
+        $values[] = "($instance_id, $remote_id, '" . mysqli_real_escape_string($mysqli, mb_substr((string) ($error['category'] ?? ''), 0, 200)) . "', '"
+            . mysqli_real_escape_string($mysqli, mb_substr((string) ($error['details'] ?? ''), 0, 1000)) . "', '" . date('Y-m-d H:i:s', $time) . "')";
+    }
+    if (!$values) {
+        return 0;
+    }
+    mysqli_query($mysqli, "INSERT IGNORE INTO managed_instance_errors (managed_error_instance_id, managed_error_remote_id, managed_error_category, managed_error_details, managed_error_logged_at)
+        VALUES " . implode(', ', $values));
+    return max(0, mysqli_affected_rows($mysqli));
+}
+
+/* An instance's errors kept here that Clear Errors cleared there - the same ones, by $options (managedClearLogsOptions()) */
+function managerErrorsClear(int $instance_id, array $options): int
+{
+    global $mysqli;
+
+    if (!managedErrorsReady()) {
+        return 0;
+    }
+    $options = managedClearLogsOptions($options);
+    $sql = "managed_error_instance_id = $instance_id";
+    if ($options['days']) {
+        $sql .= " AND managed_error_logged_at < NOW() - INTERVAL " . $options['days'] . " DAY";
+    }
+    if ($options['category'] !== '') {
+        $sql .= " AND managed_error_category = '" . mysqli_real_escape_string($mysqli, $options['category']) . "'";
+    }
+    mysqli_query($mysqli, "DELETE FROM managed_instance_errors WHERE $sql");
+    return max(0, mysqli_affected_rows($mysqli));
+}
+
+/*
+ * The errors kept past keeping - older than MANAGED_ERRORS_KEEP_DAYS, or beyond an instance's
+ * newest MANAGED_ERRORS_KEEP (cron/managed_instances.php). How many went.
+ */
+function managerErrorsTrim(): int
+{
+    global $mysqli;
+
+    if (!managedErrorsReady()) {
+        return 0;
+    }
+    $trimmed = 0;
+    $result = mysqli_query($mysqli, "SELECT managed_error_instance_id, COUNT(*) AS kept FROM managed_instance_errors GROUP BY managed_error_instance_id");
+    while ($instance = mysqli_fetch_assoc($result)) {
+        $instance_id = intval($instance['managed_error_instance_id']);
+        mysqli_query($mysqli, "DELETE FROM managed_instance_errors WHERE managed_error_instance_id = $instance_id AND managed_error_logged_at < NOW() - INTERVAL " . MANAGED_ERRORS_KEEP_DAYS . " DAY");
+        $old = max(0, mysqli_affected_rows($mysqli));
+        $trimmed += $old;
+        if (intval($instance['kept']) - $old > MANAGED_ERRORS_KEEP) {
+            $cut = mysqli_fetch_row(mysqli_query($mysqli, "SELECT managed_error_id FROM managed_instance_errors WHERE managed_error_instance_id = $instance_id
+                ORDER BY managed_error_logged_at DESC, managed_error_id DESC LIMIT 1 OFFSET " . (MANAGED_ERRORS_KEEP - 1)));
+            if ($cut) {
+                $cut_at = mysqli_fetch_row(mysqli_query($mysqli, "SELECT managed_error_logged_at FROM managed_instance_errors WHERE managed_error_id = " . intval($cut[0])))[0];
+                mysqli_query($mysqli, "DELETE FROM managed_instance_errors WHERE managed_error_instance_id = $instance_id
+                    AND (managed_error_logged_at < '$cut_at' OR (managed_error_logged_at = '$cut_at' AND managed_error_id < " . intval($cut[0]) . "))");
+                $trimmed += max(0, mysqli_affected_rows($mysqli));
+            }
+        }
+    }
+    return $trimmed;
+}
+
+/* An error kept from an instance, with its instance - or null */
+function managedErrorRow($error_id): ?array
+{
+    global $mysqli;
+
+    $error_id = intval($error_id);
+    if (!$error_id || !managedErrorsReady()) {
+        return null;
+    }
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT managed_instance_errors.*, managed_instance_id, managed_instance_name, managed_instance_client_id, managed_instance_archived_at,
+        ticket_id, ticket_prefix, ticket_number, ticket_client_id
+        FROM managed_instance_errors
+        JOIN managed_instances ON managed_instance_id = managed_error_instance_id
+        LEFT JOIN tickets ON ticket_id = managed_error_ticket_id
+        WHERE managed_error_id = $error_id LIMIT 1"));
+    return $row ?: null;
+}
+
+/*
+ * The client an instance's errors go on tickets of - its own, or your own company's when it has
+ * none (as its problem tickets do). 0 with neither.
+ */
+function managedInstanceTicketClient(array $row): int
+{
+    global $mysqli, $config_internal_client_id;
+
+    $client_id = intval($row['managed_instance_client_id']);
+    if (!$client_id || !mysqli_fetch_row(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id AND client_archived_at IS NULL"))) {
+        $client_id = intval($config_internal_client_id ?? 0);
+    }
+    return $client_id;
+}
+
+/* An error in words, for a ticket - the instance, when, its category and what it says */
+function managedErrorText(array $error): string
+{
+    return $error['managed_instance_name'] . ' logged an error ' . date('M j, Y g:i A', strtotime($error['managed_error_logged_at']))
+        . ($error['managed_error_category'] !== '' ? ' in ' . $error['managed_error_category'] : '') . ":\n" . $error['managed_error_details'];
+}
+
+/* New Ticket for an error - New Ticket filled in with it, on the instance's client, that puts the error on the ticket it makes */
+function managedErrorNewTicketUrl(array $error): string
+{
+    $first_line = trim(strtok(trim((string) $error['managed_error_details']), "\n") ?: '');
+    return 'modals/ticket/ticket_add.php?' . http_build_query(array_filter([
+        'client_id' => managedInstanceTicketClient($error) ?: null,
+        'subject' => mb_strimwidth($error['managed_instance_name'] . ': ' . ($first_line !== '' ? $first_line : 'an error' . ($error['managed_error_category'] !== '' ? ' in ' . $error['managed_error_category'] : '')), 0, 200, '...'),
+        'details' => managedErrorText($error),
+        'managed_error_id' => intval($error['managed_error_id']),
+    ]));
+}
+
+/*
+ * An error put on a ticket - an internal note saying what it was, with $note, and the error
+ * marked as on it
+ */
+function managedErrorToTicket(array $error, array $ticket, string $note = ''): void
+{
+    global $mysqli, $session_user_id, $session_name;
+
+    $ticket_id = intval($ticket['ticket_id']);
+    $html = '<p>' . nl2br(escapeHtml(managedErrorText($error))) . '</p>';
+    if (trim($note) !== '') {
+        $html .= '<p>' . nl2br(escapeHtml(trim($note))) . '</p>';
+    }
+    mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '" . mysqli_real_escape_string($mysqli, $html) . "', ticket_reply_type = 'Internal',
+        ticket_reply_time_worked = '00:00:00', ticket_reply_by = " . intval($session_user_id) . ", ticket_reply_ticket_id = $ticket_id");
+    mysqli_query($mysqli, "UPDATE tickets SET ticket_updated_at = NOW() WHERE ticket_id = $ticket_id");
+    mysqli_query($mysqli, "UPDATE managed_instance_errors SET managed_error_ticket_id = $ticket_id WHERE managed_error_id = " . intval($error['managed_error_id']));
+    logTicketHistory($ticket_id, escapeSql("$session_name added an error from " . $error['managed_instance_name']));
+}
+
 /**
  * An instance's history for its page - the last $days days, from the first it has. Each day
  * has its label and agents, invites, seat limit, clients, uploads and database size, errors,
@@ -1814,24 +2084,27 @@ function managedInstanceNewCode(int $instance_id): string
     return 'ITFLOW-MANAGE:' . managedBase64UrlEncode((string) json_encode(['u' => managedRequestBaseUrl(), 't' => $token]));
 }
 
-/* Ask an instance to do something, at its next check-in */
-function managedQueueCommand(int $instance_id, string $command, string $by, string $source = 'manual'): int
+/* Ask an instance to do something, at its next check-in - with $options, what it is asked with (Clear Errors') */
+function managedQueueCommand(int $instance_id, string $command, string $by, string $source = 'manual', array $options = []): int
 {
     global $mysqli;
 
     $command = mysqli_real_escape_string($mysqli, $command);
     $by = mysqli_real_escape_string($mysqli, mb_substr($by, 0, 200));
     $source = mysqli_real_escape_string($mysqli, $source);
+    // Options have a column once database 4.7.0 is in, with the errors' table
+    $options_sql = $options ? "'" . mysqli_real_escape_string($mysqli, (string) json_encode($options, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . "'" : 'NULL';
+    $options_ready = managedErrorsReady();
 
-    // The same thing asked twice before the first was picked up is one request
+    // The same thing asked twice, the same way, before the first was picked up is one request
     $queued = mysqli_fetch_row(mysqli_query($mysqli, "SELECT managed_command_id FROM managed_instance_commands
-        WHERE managed_command_instance_id = $instance_id AND managed_command = '$command' AND managed_command_status = 'queued' LIMIT 1"));
+        WHERE managed_command_instance_id = $instance_id AND managed_command = '$command'" . ($options_ready ? " AND managed_command_options <=> $options_sql" : '') . " AND managed_command_status = 'queued' LIMIT 1"));
     if ($queued) {
         return intval($queued[0]);
     }
 
     mysqli_query($mysqli, "INSERT INTO managed_instance_commands SET managed_command_instance_id = $instance_id, managed_command = '$command',
-        managed_command_source = '$source', managed_command_requested_by = '$by'");
+        " . ($options_ready ? "managed_command_options = $options_sql, " : '') . "managed_command_source = '$source', managed_command_requested_by = '$by'");
 
     return intval(mysqli_insert_id($mysqli));
 }
@@ -1974,10 +2247,50 @@ function managedSetupCommand(array $row, string $code): string
     return implode(" \\\n  ", $lines);
 }
 
+/*
+ * Whether an instance can be asked $command - as its last report says. One too old to say can
+ * be asked what every version could.
+ */
+function managedInstanceCan(array $row, string $command): bool
+{
+    $report = json_decode((string) ($row['managed_instance_report'] ?? ''), true);
+    $commands = is_array($report['commands'] ?? null) ? $report['commands'] : ['update_now', 'check_updates'];
+    return in_array($command, $commands, true);
+}
+
 /* Words for a command */
 function managedCommandLabel(string $command): string
 {
-    return ['update_now' => 'Update ITFlow', 'check_updates' => 'Check for updates'][$command] ?? $command;
+    return ['update_now' => 'Update ITFlow', 'check_updates' => 'Check for updates', 'clear_logs' => 'Clear errors'][$command] ?? $command;
+}
+
+/*
+ * Clear Errors' options, made safe - what (MANAGED_CLEAR_WHAT), older than how many days
+ * (MANAGED_CLEAR_DAYS, 0 any age) and one category or any ('')
+ */
+function managedClearLogsOptions(array $options): array
+{
+    $what = (string) ($options['what'] ?? '');
+    $days = intval($options['days'] ?? 0);
+    return [
+        'what' => isset(MANAGED_CLEAR_WHAT[$what]) ? $what : 'errors',
+        'days' => isset(MANAGED_CLEAR_DAYS[$days]) ? $days : 0,
+        'category' => mb_substr(trim((string) ($options['category'] ?? '')), 0, 200),
+    ];
+}
+
+/* Clear Errors' options in words - "errors older than a week in Mail" */
+function managedClearLogsText(array $options): string
+{
+    $options = managedClearLogsOptions($options);
+    $text = ['errors' => 'errors', 'problems' => 'errors and warnings', 'all' => 'every entry'][$options['what']];
+    if ($options['days']) {
+        $text .= ' ' . lcfirst(MANAGED_CLEAR_DAYS[$options['days']]);
+    }
+    if ($options['category'] !== '') {
+        $text .= ' in ' . $options['category'];
+    }
+    return $text;
 }
 
 /* What an instance is told at each check-in - all it needs to set itself */
@@ -2095,9 +2408,11 @@ function managerCheckin(string $authorization, array $body, string $ip): array
         $body = $decoded;
     }
 
-    // The report, kept as sent - checked for shape where it's read
+    // The report, kept as sent - checked for shape where it's read. The answers to commands and
+    // the errors in full are kept apart
     $acks = (array) ($body['acks'] ?? []);
-    unset($body['acks']);
+    $errors = is_array($body['errors'] ?? null) ? $body['errors'] : [];
+    unset($body['acks'], $body['errors']);
     $report_json = (string) json_encode($body);
     if (strlen($report_json) > 262144) {
         return [413, ['error' => 'Report too large']];
@@ -2139,7 +2454,7 @@ function managerCheckin(string $authorization, array $body, string $ip): array
         if (!$command_id) {
             continue;
         }
-        $command = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT managed_command FROM managed_instance_commands
+        $command = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT managed_command" . (managedErrorsReady() ? ", managed_command_options" : '') . " FROM managed_instance_commands
             WHERE managed_command_id = $command_id AND managed_command_instance_id = $instance_id AND managed_command_status = 'sent'"));
         if (!$command) {
             continue;
@@ -2149,7 +2464,14 @@ function managerCheckin(string $authorization, array $body, string $ip): array
         $status = empty($ack['ok']) ? 'failed' : ($command['managed_command'] === 'update_now' ? 'running' : 'done');
         mysqli_query($mysqli, "UPDATE managed_instance_commands SET managed_command_status = '$status', managed_command_result = '$result'"
             . ($status !== 'running' ? ", managed_command_done_at = NOW()" : '') . " WHERE managed_command_id = $command_id");
+        // Its errors cleared there go here too - before this check-in's are kept, which came after
+        if ($status === 'done' && $command['managed_command'] === 'clear_logs') {
+            managerErrorsClear($instance_id, (array) json_decode((string) ($command['managed_command_options'] ?? ''), true));
+        }
     }
+
+    // The errors it logged since last time, in full
+    managerErrorsStore($instance_id, $errors);
 
     // An update that was running and has since finished - as the instance's report says
     $last = (array) ($update['last'] ?? []);
@@ -2185,14 +2507,15 @@ function managerCheckin(string $authorization, array $body, string $ip): array
 
     // Anything asked of it, handed over now
     $commands = [];
-    $queued = mysqli_query($mysqli, "SELECT managed_command_id, managed_command FROM managed_instance_commands
+    $queued = mysqli_query($mysqli, "SELECT managed_command_id, managed_command" . (managedErrorsReady() ? ", managed_command_options" : '') . " FROM managed_instance_commands
         WHERE managed_command_instance_id = $instance_id AND managed_command_status = 'queued' ORDER BY managed_command_id ASC");
     while ($command = mysqli_fetch_assoc($queued)) {
-        $commands[] = ['id' => intval($command['managed_command_id']), 'command' => $command['managed_command']];
+        $options = json_decode((string) ($command['managed_command_options'] ?? ''), true);
+        $commands[] = ['id' => intval($command['managed_command_id']), 'command' => $command['managed_command']] + (is_array($options) ? ['options' => $options] : []);
         mysqli_query($mysqli, "UPDATE managed_instance_commands SET managed_command_status = 'sent', managed_command_sent_at = NOW() WHERE managed_command_id = " . intval($command['managed_command_id']));
     }
 
-    return [200, ['state' => managerStateFor($row), 'commands' => $commands, 'report_encoding' => MANAGED_REPORT_ENCODING]];
+    return [200, ['state' => managerStateFor($row), 'commands' => $commands, 'report_encoding' => MANAGED_REPORT_ENCODING, 'send_errors' => managedErrorsReady()]];
 }
 
 /*

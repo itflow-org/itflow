@@ -2663,6 +2663,7 @@ CREATE TABLE `managed_instance_commands` (
   `managed_command_id` int(11) NOT NULL AUTO_INCREMENT,
   `managed_command_instance_id` int(11) NOT NULL,
   `managed_command` varchar(40) NOT NULL,
+  `managed_command_options` varchar(1000) DEFAULT NULL,
   `managed_command_status` varchar(20) NOT NULL DEFAULT 'queued',
   `managed_command_source` varchar(20) NOT NULL DEFAULT 'manual',
   `managed_command_requested_by` varchar(200) DEFAULT NULL,
@@ -2672,6 +2673,29 @@ CREATE TABLE `managed_instance_commands` (
   `managed_command_done_at` datetime DEFAULT NULL,
   PRIMARY KEY (`managed_command_id`),
   KEY `managed_command_instance_id` (`managed_command_instance_id`,`managed_command_status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `managed_instance_errors`
+--
+
+DROP TABLE IF EXISTS `managed_instance_errors`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `managed_instance_errors` (
+  `managed_error_id` int(11) NOT NULL AUTO_INCREMENT,
+  `managed_error_instance_id` int(11) NOT NULL,
+  `managed_error_remote_id` int(11) NOT NULL,
+  `managed_error_category` varchar(200) NOT NULL DEFAULT '',
+  `managed_error_details` varchar(1000) NOT NULL DEFAULT '',
+  `managed_error_logged_at` datetime NOT NULL,
+  `managed_error_ticket_id` int(11) NOT NULL DEFAULT 0,
+  `managed_error_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`managed_error_id`),
+  UNIQUE KEY `managed_error_remote` (`managed_error_instance_id`,`managed_error_remote_id`),
+  KEY `managed_error_logged` (`managed_error_instance_id`,`managed_error_logged_at`),
+  KEY `managed_error_ticket_id` (`managed_error_ticket_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 

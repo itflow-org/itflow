@@ -210,6 +210,65 @@ if (isset($_GET['managed_command'])) {
 
 }
 
+if (isset($_POST['managed_clear_errors'])) {
+
+    validateCSRFToken();
+    enforceUserPermission('module_support', 2);
+
+    $row = $managed_instance_for_request($_POST['managed_clear_errors'], true);
+    $instance_id = intval($row['managed_instance_id']);
+    if (!managedErrorsReady()) {
+        flashAlert("This needs this install's database update - apply it from Maintenance &gt; Update first", 'error');
+        redirect($managed_instance_page($instance_id, intval($row['managed_instance_client_id'])));
+    }
+    if (!managedInstanceCan($row, 'clear_logs')) {
+        flashAlert(escapeHtml($row['managed_instance_name']) . " runs a version that can't clear its errors from here - update it first", 'error');
+        redirect($managed_instance_page($instance_id, intval($row['managed_instance_client_id'])));
+    }
+
+    $options = managedClearLogsOptions($_POST);
+    $by = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_name FROM users WHERE user_id = " . intval($session_user_id)))[0] ?? 'An admin');
+    managedQueueCommand($instance_id, 'clear_logs', $by, 'manual', $options);
+
+    logAudit("Managed Instance", "Clear", "$session_name asked " . escapeSql($row['managed_instance_name']) . " to clear its " . escapeSql(managedClearLogsText($options)), intval($row['managed_instance_client_id']), $instance_id);
+
+    flashAlert("Asked - <strong>" . escapeHtml($row['managed_instance_name']) . "</strong> clears its " . escapeHtml(managedClearLogsText($options)) . " at its next check-in, and they go from here once it has");
+
+    redirect();
+
+}
+
+/* An error an instance sent, on one of its client's open tickets - with a note */
+if (isset($_POST['managed_error_ticket'])) {
+
+    validateCSRFToken();
+    enforceUserPermission('module_support', 2);
+
+    $error = managedErrorRow($_POST['managed_error_id'] ?? 0);
+    if (!$error || (intval($error['managed_instance_client_id']) && !hasClientAccess($error['managed_instance_client_id']))) {
+        flashAlert("That error is gone - it may have been cleared", 'error');
+        redirect();
+    }
+    // Its client's ticket - or, with no client to go by, any the agent can reach
+    $client_id = managedInstanceTicketClient($error);
+    $ticket = ticketRow($_POST['ticket_id'] ?? 0);
+    if (!$ticket || ($client_id && intval($ticket['ticket_client_id']) !== $client_id) || !hasClientAccess($ticket['ticket_client_id']) || $ticket['ticket_closed_at'] || $ticket['ticket_resolved_at']) {
+        flashAlert("Pick one of the client's open tickets", 'error');
+        redirect();
+    }
+    $client_id = intval($ticket['ticket_client_id']);
+
+    managedErrorToTicket($error, $ticket, mb_substr((string) ($_POST['note'] ?? ''), 0, 5000));
+    $reference = $ticket['ticket_prefix'] . $ticket['ticket_number'];
+
+    logAudit("Ticket", "Edit", "$session_name added an error from " . escapeSql($error['managed_instance_name'] . " to ticket $reference"), $client_id, intval($ticket['ticket_id']));
+
+    flashAlert('Error added to <strong>' . escapeHtml($reference) . '</strong>');
+
+    redirect();
+
+}
+
 if (isset($_GET['managed_instance_mode'])) {
 
     validateCSRFToken();
@@ -303,6 +362,9 @@ if (isset($_GET['delete_managed_instance'])) {
     }
     if (managedStatsReady()) {
         mysqli_query($mysqli, "DELETE FROM managed_instance_stats WHERE managed_stat_instance_id = $instance_id");
+    }
+    if (managedErrorsReady()) {
+        mysqli_query($mysqli, "DELETE FROM managed_instance_errors WHERE managed_error_instance_id = $instance_id");
     }
     mysqli_query($mysqli, "DELETE FROM managed_instances WHERE managed_instance_id = $instance_id");
 

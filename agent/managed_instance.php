@@ -115,14 +115,35 @@ $size = function ($mb) {
     return $mb >= 1024 ? round($mb / 1024, 1) . ' GB' : round($mb) . ' MB';
 };
 
-// Errors today, and the categories they were logged under - each opening its error log on the
-// instance, signed in as support. Only once it sends the categories: an older instance would
-// land on its start page
+// The errors it has sent in full (managerErrorsStore()), the newest - once it runs a version that sends them
+$errors_sent = managedErrorsReady() && managedInstanceCan($row, 'clear_logs');
+$recent_errors = [];
+$errors_kept = 0;
+if (managedErrorsReady()) {
+    $sql = mysqli_query($mysqli, "SELECT managed_instance_errors.*, ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_client_id
+        FROM managed_instance_errors
+        LEFT JOIN tickets ON ticket_id = managed_error_ticket_id AND managed_error_ticket_id > 0
+        WHERE managed_error_instance_id = $instance_id
+        ORDER BY managed_error_logged_at DESC, managed_error_remote_id DESC LIMIT 5");
+    while ($error = mysqli_fetch_assoc($sql)) {
+        $recent_errors[] = $error + ['managed_instance_name' => $row['managed_instance_name'], 'managed_instance_client_id' => $row['managed_instance_client_id']];
+    }
+    $errors_kept = $recent_errors ? intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM managed_instance_errors WHERE managed_error_instance_id = $instance_id"))[0]) : 0;
+}
+$errors_url = 'managed_instance_errors.php?' . $client_url . "id=$instance_id";
+$can_clear = $can_act && $errors_sent;
+
+// Errors today, and the categories they were logged under - each opening its errors here, once
+// it sends them; before that, its error log on the instance, signed in as support. Only once it
+// sends the categories: an older instance would land on its start page
 $error_count = intval($report['errors_24h'] ?? 0);
-$error_log_link = $can_act && array_key_exists('errors_by_category', $report);
-$error_link = function (string $text_html, string $category = '') use ($instance_id, $csrf, $error_log_link) {
+$error_log_link = $errors_sent || ($can_act && array_key_exists('errors_by_category', $report));
+$error_link = function (string $text_html, string $category = '') use ($instance_id, $csrf, $error_log_link, $errors_sent, $errors_url) {
     if (!$error_log_link) {
         return $text_html;
+    }
+    if ($errors_sent) {
+        return '<a href="' . escapeHtml($errors_url . '&show=day' . ($category !== '' ? '&category=' . rawurlencode($category) : '')) . '">' . $text_html . '</a>';
     }
     $href = "post.php?managed_support_sign_in=$instance_id&to=errors" . ($category !== '' ? '&category=' . rawurlencode($category) : '') . "&csrf_token=$csrf";
     return '<a href="' . escapeHtml($href) . '" target="_blank" rel="noopener" title="Opens its error log in a new tab, signed in as its support user">' . $text_html . '</a>';
@@ -340,6 +361,63 @@ if ($error_count > 0) {
                     </div>
                 <?php } ?>
             </div>
+
+            <?php if (managedErrorsReady()) { ?>
+                <!-- Its errors in full, the newest - each onto a new ticket or one of its client's -->
+                <div class="card mb-3" data-managed-errors-card>
+                    <div class="card-header py-3">
+                        <h3 class="card-title"><i class="fas fa-fw fa-exclamation-circle me-2"></i>Errors</h3>
+                        <?php if ($recent_errors || $can_clear) { ?>
+                            <div class="card-tools d-flex gap-1">
+                                <?php if ($can_clear) { ?>
+                                    <button type="button" class="btn btn-sm btn-light ajax-modal" data-modal-url="modals/managed_instance/managed_errors_clear.php?id=<?= $instance_id ?>" title="Clear its errors"><i class="fas fa-fw fa-broom"></i><span class="d-none d-sm-inline ms-1">Clear</span></button>
+                                <?php } ?>
+                                <?php if ($recent_errors) { ?>
+                                    <a class="btn btn-sm btn-light" href="<?= escapeHtml($errors_url) ?>">View all <?= number_format($errors_kept) ?></a>
+                                <?php } ?>
+                            </div>
+                        <?php } ?>
+                    </div>
+                    <?php if (!$recent_errors) { ?>
+                        <div class="card-body text-body-secondary small"><?= $errors_sent
+                            ? 'None kept - its errors show here in full within a minute of being logged.'
+                            : 'Its errors show here in full once it runs a version that sends them - until then, how many it logged today shows under The instance.' ?></div>
+                    <?php } else { ?>
+                        <ul class="list-group list-group-flush small" data-managed-recent-errors>
+                            <?php foreach ($recent_errors as $error) {
+                                $error_id = intval($error['managed_error_id']);
+                                $on_ticket = intval($error['managed_error_ticket_id']) && $error['ticket_number'] !== null; ?>
+                                <li class="list-group-item d-flex gap-2 align-items-start" data-managed-error-id="<?= $error_id ?>">
+                                    <i class="fas fa-fw fa-exclamation-circle text-danger-emphasis mt-1"></i>
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="text-body-secondary">
+                                            <span title="<?= escapeHtml(formatDateTime($error['managed_error_logged_at'])) ?>"><?= escapeHtml(timeAgo($error['managed_error_logged_at'])) ?></span>
+                                            <?php if ($error['managed_error_category'] !== '') { ?>&middot; <?= escapeHtml($error['managed_error_category']) ?><?php } ?>
+                                        </div>
+                                        <?php if (managedCan(2) && moduleOn('ticketing')) { ?>
+                                            <a href="#" class="text-reset text-break ajax-modal" style="white-space: pre-wrap" data-modal-url="modals/managed_instance/managed_error_ticket.php?id=<?= $error_id ?>" title="Add it to a ticket"><?= escapeHtml($error['managed_error_details']) ?></a>
+                                        <?php } else { ?>
+                                            <span class="text-break" style="white-space: pre-wrap"><?= escapeHtml($error['managed_error_details']) ?></span>
+                                        <?php } ?>
+                                    </div>
+                                    <?php if ($on_ticket) { ?>
+                                        <a class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle fw-normal text-decoration-none mt-1" href="/agent/<?= ticketUrl($error['ticket_id'], $error['ticket_client_id']) ?>" title="<?= escapeHtml((string) $error['ticket_subject']) ?>"><i class="fas fa-fw fa-ticket-alt me-1"></i><?= escapeHtml($error['ticket_prefix'] . $error['ticket_number']) ?></a>
+                                    <?php } ?>
+                                    <?php if (managedCan(2) && moduleOn('ticketing')) { ?>
+                                        <div class="dropdown dropstart">
+                                            <button class="btn btn-sm btn-light py-0" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
+                                            <div class="dropdown-menu">
+                                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= escapeHtml(managedErrorNewTicketUrl($error)) ?>"><i class="fas fa-fw fa-plus text-secondary me-2"></i>New Ticket</a>
+                                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/managed_instance/managed_error_ticket.php?id=<?= $error_id ?>"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Add to Ticket</a>
+                                            </div>
+                                        </div>
+                                    <?php } ?>
+                                </li>
+                            <?php } ?>
+                        </ul>
+                    <?php } ?>
+                </div>
+            <?php } ?>
 
             <!-- Who holds its seats - its active agents, then the invites waiting -->
             <div class="card mb-3" data-managed-agents>
@@ -675,6 +753,9 @@ if ($error_count > 0) {
                             <tr data-managed-command="<?= escapeHtml($command['managed_command']) ?>" data-managed-command-status="<?= escapeHtml($command['managed_command_status']) ?>">
                                 <td class="ps-3">
                                     <div class="fw-semibold"><?= escapeHtml(managedCommandLabel($command['managed_command'])) ?></div>
+                                    <?php if ($command['managed_command'] === 'clear_logs') { ?>
+                                        <div class="text-body-secondary"><?= escapeHtml(ucfirst(managedClearLogsText((array) json_decode((string) ($command['managed_command_options'] ?? ''), true)))) ?></div>
+                                    <?php } ?>
                                     <div class="text-body-secondary"><?= $command['managed_command_source'] === 'auto' ? '<i class="fas fa-fw fa-robot me-1"></i>Automatic' : escapeHtml((string) $command['managed_command_requested_by']) ?></div>
                                     <div class="d-md-none text-body-secondary"><?= escapeHtml((string) $command['managed_command_result']) ?></div>
                                 </td>

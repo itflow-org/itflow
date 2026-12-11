@@ -8,7 +8,8 @@
  * it's back (the check-in clears it - managerCheckin()); a request it took and never answered,
  * or an update that never said it finished, is closed as failed rather than left waiting. When
  * Problem Tickets on Managed Instances says to, an instance's problems open tickets, and clear them
- * (managerIssueTickets()).
+ * (managerIssueTickets()). The errors they sent are kept MANAGED_ERRORS_KEEP_DAYS days, and no
+ * more than MANAGED_ERRORS_KEEP of each one's (managerErrorsTrim()).
  */
 
 // Set working directory to the directory this cron script lives at.
@@ -93,6 +94,12 @@ while ($managed_instance = mysqli_fetch_assoc($managed_instances_stuck)) {
 
     appNotify("Managed Instance", escapeSql("The update on " . $managed_instance['managed_instance_name'] . " hasn't finished in two hours"),
         "/agent/managed_instance.php?id=" . intval($managed_instance['managed_instance_id']), intval($managed_instance['managed_instance_client_id']), intval($managed_instance['managed_instance_id']));
+}
+
+// The errors they sent, kept so long and no more
+$managed_errors_trimmed = managerErrorsTrim();
+if ($managed_errors_trimmed > 0) {
+    echo "Errors - $managed_errors_trimmed past keeping trimmed\n";
 }
 
 // Problems that have lasted open tickets, and those gone clear theirs - when it's set to
