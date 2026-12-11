@@ -3,7 +3,9 @@
  * Client Portal
  * Cards & autopay - the cards saved with Stripe (each saying which
  * recurring invoices it pays), adding one in Stripe's own form, and autopay:
- * which card, if any, pays each recurring invoice on its due date.
+ * which card, if any, pays each recurring invoice on its due date - and,
+ * turning it on, a box to pay what is past due from it now too
+ * (autopayPastDue()).
  *
  * The cards are read from what was saved with them (billingSavedCards()) -
  * the page doesn't ask Stripe about each one every time it opens.
@@ -40,7 +42,7 @@ $cards = billingSavedCards($session_client_id);
 $usable = array_values(array_filter($cards, function ($card) {
     return !$card['card']['expired'];
 }));
-$recurring = mysqli_query($mysqli, "SELECT recurring_invoice_id, recurring_invoice_prefix, recurring_invoice_number, recurring_invoice_scope, recurring_invoice_amount,
+$recurring = mysqli_query($mysqli, "SELECT recurring_invoice_id, recurring_invoice_client_id, recurring_invoice_prefix, recurring_invoice_number, recurring_invoice_scope, recurring_invoice_amount,
         recurring_invoice_currency_code, recurring_invoice_frequency, recurring_invoice_next_date, recurring_payment_saved_payment_id
     FROM recurring_invoices
     LEFT JOIN recurring_payments ON recurring_payment_recurring_invoice_id = recurring_invoice_id
@@ -129,7 +131,10 @@ $fee_terms = $fee_rates ? ' Each card payment has a card fee added: ' . billingC
                 <ul class="itflow-portal-list border-top">
                     <?php while ($row = mysqli_fetch_assoc($recurring)) {
                         $rid = intval($row['recurring_invoice_id']);
-                        $on = intval($row['recurring_payment_saved_payment_id']); ?>
+                        $on = intval($row['recurring_payment_saved_payment_id']);
+                        $past_due = autopayPastDue($row);
+                        // Turning autopay on with something past due takes a button, so the box to pay it too can be ticked first
+                        $with_past_due = $past_due && !$on && $usable; ?>
                         <li class="itflow-portal-panel-body">
                             <div class="d-flex justify-content-between gap-2 mb-2">
                                 <a class="fw-semibold text-body text-decoration-none text-truncate" href="recurring_invoice.php?id=<?= $rid ?>"><?= escapeHtml(trim((string) $row['recurring_invoice_scope']) !== '' ? $row['recurring_invoice_scope'] : $row['recurring_invoice_prefix'] . $row['recurring_invoice_number']) ?></a>
@@ -141,8 +146,10 @@ $fee_terms = $fee_rates ? ' Each card payment has a card fee added: ' . billingC
                                 <input type="hidden" name="recurring_invoice_id" value="<?= $rid ?>">
                                 <div class="input-group input-group-sm">
                                     <span class="input-group-text"><i class="fas fa-fw fa-credit-card"></i></span>
-                                    <select class="form-select" name="saved_payment_id" aria-label="Autopay for this recurring invoice" data-autosubmit<?= !$usable && !$on ? ' disabled' : '' ?>>
-                                        <option value="0">Off - I'll pay each invoice</option>
+                                    <select class="form-select" name="saved_payment_id" aria-label="Autopay for this recurring invoice"<?= $with_past_due ? '' : ' data-autosubmit' ?><?= !$usable && !$on ? ' disabled' : '' ?>>
+                                        <?php if (!$with_past_due) { ?>
+                                            <option value="0">Off - I'll pay each invoice</option>
+                                        <?php } ?>
                                         <?php foreach ($cards as $card) {
                                             if ($card['card']['expired'] && intval($card['saved_payment_id']) !== $on) {
                                                 continue;
@@ -150,7 +157,17 @@ $fee_terms = $fee_rates ? ' Each card payment has a card fee added: ' . billingC
                                             <option value="<?= intval($card['saved_payment_id']) ?>"<?= intval($card['saved_payment_id']) === $on ? ' selected' : '' ?>>Pay with <?= escapeHtml($card['card']['label']) ?><?= $card['card']['expired'] ? ' (expired)' : '' ?></option>
                                         <?php } ?>
                                     </select>
+                                    <?php if ($with_past_due) { ?>
+                                        <button type="submit" class="btn btn-primary">Turn on</button>
+                                    <?php } ?>
                                 </div>
+                                <?php if ($with_past_due) { ?>
+                                    <?= autopayPastDueCheckHtml($past_due, "autopayPastDue$rid") ?>
+                                <?php } elseif ($past_due && $on) { ?>
+                                    <div class="small text-warning-emphasis mt-2">
+                                        <i class="fas fa-exclamation-triangle me-1"></i><?= escapeHtml(implode(', ', $past_due['numbers'])) ?> <?= count($past_due['numbers']) === 1 ? 'is' : 'are' ?> past due, and autopay only charges invoices on their due date. <a href="unpaid_invoices.php?select=<?= escapeHtml(implode(',', array_keys($past_due['cents']))) ?>">Pay <?= count($past_due['numbers']) === 1 ? 'it' : 'them' ?> now</a>
+                                    </div>
+                                <?php } ?>
                             </form>
                         </li>
                     <?php } ?>

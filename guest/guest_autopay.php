@@ -5,7 +5,8 @@
  * an invoice's email and on its page opens it (autopayOffer(),
  * functions/billing_pay.php): what autopay does for the recurring invoice
  * the invoice came from - how much, how often, the card fee and whether this
- * invoice is charged too - then their name, email and agreement, and
+ * invoice is charged too; what is past due from it, with a box to pay that
+ * now too (autopayPastDue()) - then their name, email and agreement, and
  * Stripe's form for the card, on the page (js/guest_autopay_stripe.js).
  * Stripe sends them back through guest_post.php (guest_autopay_done), which
  * turns autopay on and comes back here. Once it is on, this says so.
@@ -55,6 +56,9 @@ if ($autopay) { ?>
         <?php if ($autopay['problem'] !== '') { ?>
             <p class="text-warning-emphasis"><i class="fas fa-exclamation-triangle me-1"></i>It won't go through just now - <?= escapeHtml($autopay['problem']) ?>. Get in touch to change the card.</p>
         <?php } ?>
+        <?php if (!invoiceAutopayWillPay($invoice, ['problem' => '', 'failed' => null]) && invoiceCanPay($invoice, invoiceState($invoice, invoicePaid($invoice['invoice_id'])))) { ?>
+            <p class="text-warning-emphasis"><i class="fas fa-exclamation-triangle me-1"></i>Invoice <?= escapeHtml($number) ?> is past due, and autopay only charges invoices on their due date - pay it from its page.</p>
+        <?php } ?>
         <p class="small text-body-secondary"><?= escapeHtml(autopayChangeText()) ?></p>
         <?= $back ?>
     </div>
@@ -73,6 +77,9 @@ if (autopayOfferBlocked($recurring) !== '') {
 $offer = autopayOfferDetails($invoice, $recurring);
 $state = invoiceState($invoice, invoicePaid($invoice_id));
 $owed = in_array($state['state'], ['open', 'overdue'], true) && $state['balance'] > 0;
+// What autopay won't charge - their due date gone - offered to pay now too
+$past_due = autopayPastDue($recurring);
+$owed = $owed && !isset($past_due['cents'][$invoice_id]);
 $money = function ($amount) use ($offer) {
     return escapeHtml(billingMoney($amount, $offer['currency']));
 };
@@ -117,7 +124,7 @@ if (!empty($_SESSION['client_logged_in']) && intval($_SESSION['client_id'] ?? 0)
                     <?php if ($owed) { ?>
                         <li class="list-group-item d-flex justify-content-between gap-3" data-autopay-this-invoice>
                             <span class="text-body-secondary">Invoice <?= escapeHtml($number) ?></span>
-                            <span class="text-end"><?= $offer['this_invoice'] ? 'Charged too, on its due date, ' . escapeHtml(formatDate($invoice['invoice_due'])) : "Not charged - pay it as usual" ?></span>
+                            <span class="text-end">Charged too, on its due date, <?= escapeHtml(formatDate($invoice['invoice_due'])) ?></span>
                         </li>
                     <?php } ?>
                     <?php if ($offer['fee'] !== '') { ?>
@@ -147,6 +154,10 @@ if (!empty($_SESSION['client_logged_in']) && intval($_SESSION['client_id'] ?? 0)
                         </div>
                         <div class="form-text">For the confirmation.</div>
                     </div>
+
+                    <?php if ($past_due) { ?>
+                        <div class="mb-3"><?= autopayPastDueCheckHtml($past_due, 'autopayPastDue') ?></div>
+                    <?php } ?>
 
                     <div class="form-check mb-3">
                         <input class="form-check-input" type="checkbox" id="autopayAgree" name="agree" value="1" required>

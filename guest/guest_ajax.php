@@ -144,8 +144,9 @@ if (isset($_GET['stripe_create_pi'])) {
  * Starts setting autopay up from an invoice's link (guest_autopay.php,
  * js/guest_autopay_stripe.js) - the client secret of Stripe's form to add
  * the card (autopayCheckoutStart(), functions/billing_pay.php). Posted:
- * invoice_id, url_key, name, email and agree. The invoice's link key is the
- * only proof, matched exactly.
+ * invoice_id, url_key, name, email and agree, and pay_past_due with
+ * pay_past_due_split when they ticked to pay what is past due now too. The
+ * invoice's link key is the only proof, matched exactly.
  */
 // A new card in place of one on autopay running out - from the reminder's link (guest/guest_card_update.php, cardUpdateCheckoutStart())
 if (isset($_GET['guest_card_update_checkout'])) {
@@ -204,7 +205,8 @@ if (isset($_GET['guest_autopay_checkout'])) {
     }
 
     $error = '';
-    $secret = autopayCheckoutStart($invoice, is_string($_POST['name'] ?? null) ? $_POST['name'] : '', is_string($_POST['email'] ?? null) ? $_POST['email'] : '', $error);
+    $pay_split = !empty($_POST['pay_past_due']) && is_string($_POST['pay_past_due_split'] ?? null) ? $_POST['pay_past_due_split'] : '';
+    $secret = autopayCheckoutStart($invoice, is_string($_POST['name'] ?? null) ? $_POST['name'] : '', is_string($_POST['email'] ?? null) ? $_POST['email'] : '', $pay_split, $error);
     if ($secret === '') {
         http_response_code(400);
         echo json_encode(['error' => $error]);

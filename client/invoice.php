@@ -2,7 +2,9 @@
 /*
  * Client Portal
  * An invoice - as it prints, with what is owed and by when alongside, Pay,
- * the PDF, autopay offered when the recurring invoice it came from has none,
+ * the PDF, autopay offered when the recurring invoice it came from has none
+ * (with what is past due from it to pay now too), or, when it has autopay
+ * and this is past its due date, that autopay won't pay it,
  * the payments made with their receipts, and the recurring invoice it came
  * from. On a phone, what is owed comes first.
  *
@@ -63,11 +65,14 @@ if ($recurring && $owing && intval($recurring['recurring_payment_saved_payment_i
         }
     }
 }
+// Autopay on, but this is past its due date - autopay only charges on the day
+$autopay_missed = $recurring && $owing && intval($recurring['recurring_payment_id'] ?? 0) && !invoiceAutopayWillPay($invoice, ['problem' => '', 'failed' => null]);
 // No autopay on it - offered: turned on with a card they have saved, or set up from the invoice's own link with a new one (functions/billing_pay.php)
 $autopay_offer = $recurring ? autopayOffer($invoice) : null;
 $offer_cards = $autopay_offer ? array_filter(billingSavedCards($session_client_id), function ($card) {
     return !$card['card']['expired'];
 }) : [];
+$offer_past_due = $offer_cards ? autopayPastDue($autopay_offer['recurring']) : null;
 
 $paper = [
     'type' => 'invoice',
@@ -134,6 +139,12 @@ $paper = [
                             <span>Autopay will charge <?= escapeHtml($autopay_card['label']) ?><?= $card_fee > 0 ? ' ' . escapeHtml(billingMoney($state['balance'] + $card_fee, $currency)) . ', with a ' . escapeHtml(billingMoney($card_fee, $currency)) . ' card fee,' : '' ?> on <?= escapeHtml(date('M j', strtotime($invoice['invoice_due']))) ?> - nothing to do, unless you would rather pay now.</span>
                         </div>
                     <?php } ?>
+                    <?php if ($autopay_missed) { ?>
+                        <div class="itflow-portal-note mb-3">
+                            <i class="fas fa-exclamation-triangle fa-fw text-warning"></i>
+                            <span>Autopay only charges invoices on their due date, so it won't pay this one<?= $can_pay ? ' - pay it here' : '' ?>.</span>
+                        </div>
+                    <?php } ?>
                     <?php if ($can_pay) { ?>
                         <a class="btn btn-success btn-lg w-100" href="unpaid_invoices.php?select=<?= $invoice_id ?>"><i class="fas fa-credit-card me-2"></i>Pay <?= escapeHtml(billingMoney($state['balance'], $currency)) ?></a>
                         <?php if ($card_fee > 0) { ?>
@@ -169,6 +180,9 @@ $paper = [
                                     <?php } ?>
                                 </select>
                             </div>
+                            <?php if ($offer_past_due) { ?>
+                                <div class="mb-3"><?= autopayPastDueCheckHtml($offer_past_due, 'autopayPastDue') ?></div>
+                            <?php } ?>
                             <button type="submit" class="btn btn-outline-primary w-100"><i class="fas fa-sync-alt me-2"></i>Turn on autopay</button>
                             <div class="form-text"><?= escapeHtml(autopayConsentText($autopay_offer)) ?> <a href="<?= escapeHtml($autopay_offer['url']) ?>">Use another card</a></div>
                         </form>
