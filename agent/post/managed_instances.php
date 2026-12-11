@@ -1,9 +1,10 @@
 <?php
 
 /*
- * Managed Instances (Admin > Managed Instances) - adding and changing them, their connection
- * codes, asking them to update, read-only and suspended, signing in to them as support, and
- * removing them. The workings are in functions/managed.php.
+ * Managed Instances (Support) - adding and changing them, their connection codes, asking them
+ * to update, read-only and suspended, signing in to them as support, and removing them. Support
+ * edit access for all of that, full access to remove and delete (managedCan()); which problems
+ * open tickets is an admin's to set. The workings are in functions/managed.php.
  */
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
@@ -13,29 +14,54 @@ if (!managerEnabled()) {
     return;
 }
 
-/* The instance a request is about, not removed - or back with why */
-$managed_instance_for_request = function ($id, bool $connected = false) {
+/* An instance's page - in its client's view when the request came from there */
+$managed_instance_page = function (int $instance_id, int $client_id) {
+    $from_client = $client_id && strpos((string) ($_SERVER['HTTP_REFERER'] ?? ''), 'client_id=') !== false;
+    return 'managed_instance.php?' . ($from_client ? "client_id=$client_id&" : '') . "id=$instance_id";
+};
+
+/* The instance a request is about, not removed and one of the clients this agent can reach - or back with why */
+$managed_instance_for_request = function ($id, bool $connected = false) use ($managed_instance_page) {
     $row = managedInstanceRow(intval($id));
-    if (!$row) {
+    if (!$row || (intval($row['managed_instance_client_id']) && !hasClientAccess($row['managed_instance_client_id']))) {
         flashAlert("That instance is gone - it may have been deleted", 'error');
         redirect('managed_instances.php');
     }
     if (!empty($row['managed_instance_archived_at'])) {
         flashAlert(escapeHtml($row['managed_instance_name']) . " has been removed", 'error');
-        redirect("managed_instance.php?id=" . intval($row['managed_instance_id']));
+        redirect($managed_instance_page(intval($row['managed_instance_id']), intval($row['managed_instance_client_id'])));
     }
     if ($connected && (empty($row['managed_instance_secret_hash']) || trim((string) $row['managed_instance_url']) === '')) {
         flashAlert(escapeHtml($row['managed_instance_name']) . " isn't connected yet", 'error');
-        redirect("managed_instance.php?id=" . intval($row['managed_instance_id']));
+        redirect($managed_instance_page(intval($row['managed_instance_id']), intval($row['managed_instance_client_id'])));
     }
     return $row;
+};
+
+/* Where to go once an instance is removed or deleted - from its own page, the list (the client's, when it came from there); else back */
+$managed_instance_done = function (array $row, string $show = '') {
+    $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+    if (!preg_match('#/managed_instance\.php#', $referer)) {
+        redirect();
+    }
+    redirect('managed_instances.php?' . http_build_query(array_filter([
+        'client_id' => strpos($referer, 'client_id=') !== false ? intval($row['managed_instance_client_id']) : 0,
+        'show' => $show,
+    ])));
+};
+
+/* A client picked for an instance, when this agent can't reach that client - or '' */
+$managed_client_refused = function (array $fields) {
+    return $fields['client_id'] && !hasClientAccess($fields['client_id']) ? "You can't reach that client" : '';
 };
 
 if (isset($_POST['add_managed_instance'])) {
 
     validateCSRFToken();
+    enforceUserPermission('module_support', 2);
 
     [$fields, $error] = managedInstanceFromInput($_POST);
+    $error = $error !== '' ? $error : $managed_client_refused($fields);
     if ($error !== '') {
         flashAlert(escapeHtml($error), 'error');
         redirect();
@@ -58,18 +84,20 @@ if (isset($_POST['add_managed_instance'])) {
 
     flashAlert("<strong>" . escapeHtml($fields['name']) . "</strong> created - now connect it with the code below");
 
-    redirect("managed_instance.php?id=$instance_id");
+    redirect($managed_instance_page($instance_id, intval($fields['client_id'])));
 
 }
 
 if (isset($_POST['edit_managed_instance'])) {
 
     validateCSRFToken();
+    enforceUserPermission('module_support', 2);
 
     $row = $managed_instance_for_request($_POST['managed_instance_id'] ?? 0);
     $instance_id = intval($row['managed_instance_id']);
 
     [$fields, $error] = managedInstanceFromInput($_POST);
+    $error = $error !== '' ? $error : $managed_client_refused($fields);
     if ($error !== '') {
         flashAlert(escapeHtml($error), 'error');
         redirect();
@@ -117,10 +145,11 @@ if (isset($_POST['edit_managed_instance'])) {
 if (isset($_POST['edit_managed_instance_tickets'])) {
 
     validateCSRFToken();
+    enforceAdminPermission();
 
     if (!managerTicketsReady()) {
         flashAlert("Problem tickets need this install's database update - apply it from Maintenance &gt; Update first", 'error');
-        redirect('managed_instances.php');
+        redirect();
     }
 
     $level = (string) ($_POST['ticket_level'] ?? '');
@@ -136,13 +165,14 @@ if (isset($_POST['edit_managed_instance_tickets'])) {
 
     flashAlert($level === '' ? "Problems no longer open tickets" : "<strong>" . escapeHtml($levels[$level]) . "</strong> now open tickets");
 
-    redirect('managed_instances.php');
+    redirect();
 
 }
 
 if (isset($_GET['managed_instance_new_code'])) {
 
     validateCSRFToken();
+    enforceUserPermission('module_support', 2);
 
     $row = $managed_instance_for_request($_GET['managed_instance_new_code']);
     $instance_id = intval($row['managed_instance_id']);
@@ -151,13 +181,14 @@ if (isset($_GET['managed_instance_new_code'])) {
 
     logAudit("Managed Instance", "Code", "$session_name made a new connection code for " . escapeSql($row['managed_instance_name']), intval($row['managed_instance_client_id']), $instance_id);
 
-    redirect("managed_instance.php?id=$instance_id");
+    redirect($managed_instance_page($instance_id, intval($row['managed_instance_client_id'])));
 
 }
 
 if (isset($_GET['managed_command'])) {
 
     validateCSRFToken();
+    enforceUserPermission('module_support', 2);
 
     $command = (string) $_GET['managed_command'];
     if (!in_array($command, ['update_now', 'check_updates'], true)) {
@@ -182,6 +213,7 @@ if (isset($_GET['managed_command'])) {
 if (isset($_GET['managed_instance_mode'])) {
 
     validateCSRFToken();
+    enforceUserPermission('module_support', 2);
 
     $mode = (string) $_GET['managed_instance_mode'];
     if (!isset(MANAGED_MODES[$mode])) {
@@ -205,6 +237,7 @@ if (isset($_GET['managed_instance_mode'])) {
 if (isset($_GET['managed_support_sign_in'])) {
 
     validateCSRFToken();
+    enforceUserPermission('module_support', 2);
 
     $row = $managed_instance_for_request($_GET['managed_support_sign_in'], true);
     $instance_id = intval($row['managed_instance_id']);
@@ -221,7 +254,7 @@ if (isset($_GET['managed_support_sign_in'])) {
         $link = managedSupportLink($row, (string) ($me['user_name'] ?? ''), (string) ($me['user_email'] ?? ''), $page);
     } catch (Throwable $e) {
         flashAlert(escapeHtml($e->getMessage()), 'error');
-        redirect("managed_instance.php?id=$instance_id");
+        redirect($managed_instance_page($instance_id, intval($row['managed_instance_client_id'])));
     }
 
     logAudit("Managed Instance", "Support", "$session_name signed in to " . escapeSql($row['managed_instance_name']) . " as support" . ($page !== '' ? ' to look at its errors' : ''), intval($row['managed_instance_client_id']), $instance_id);
@@ -233,6 +266,7 @@ if (isset($_GET['managed_support_sign_in'])) {
 if (isset($_GET['remove_managed_instance'])) {
 
     validateCSRFToken();
+    enforceUserPermission('module_support', 3);
 
     $row = $managed_instance_for_request($_GET['remove_managed_instance']);
     $instance_id = intval($row['managed_instance_id']);
@@ -247,18 +281,19 @@ if (isset($_GET['remove_managed_instance'])) {
 
     flashAlert("<strong>" . escapeHtml($row['managed_instance_name']) . "</strong> removed" . (!empty($row['managed_instance_secret_hash']) ? ' - it lets go at its next check-in' : ''), 'error');
 
-    redirect('managed_instances.php');
+    $managed_instance_done($row);
 
 }
 
 if (isset($_GET['delete_managed_instance'])) {
 
     validateCSRFToken();
+    enforceUserPermission('module_support', 3);
 
     $row = managedInstanceRow(intval($_GET['delete_managed_instance']));
-    if (!$row || empty($row['managed_instance_archived_at'])) {
+    if (!$row || empty($row['managed_instance_archived_at']) || (intval($row['managed_instance_client_id']) && !hasClientAccess($row['managed_instance_client_id']))) {
         flashAlert("Only a removed instance can be deleted", 'error');
-        redirect('managed_instances.php');
+        redirect();
     }
     $instance_id = intval($row['managed_instance_id']);
 
@@ -275,6 +310,6 @@ if (isset($_GET['delete_managed_instance'])) {
 
     flashAlert("<strong>" . escapeHtml($row['managed_instance_name']) . "</strong> deleted", 'error');
 
-    redirect('managed_instances.php?show=removed');
+    $managed_instance_done($row, 'removed');
 
 }

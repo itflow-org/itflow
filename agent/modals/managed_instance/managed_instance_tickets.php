@@ -1,12 +1,12 @@
 <?php
 
 /*
- * Problem Tickets (Admin > Managed Instances) - which of the instances' problems open tickets,
- * and the category they get (managerIssueTickets() in functions/managed.php). Posts
- * edit_managed_instance_tickets (admin/post/managed_instances.php).
+ * Problem Tickets (Managed Instances) - which of the instances' problems open tickets, and the
+ * category they get (managerIssueTickets() in functions/managed.php) - an admin's to set. Posts
+ * edit_managed_instance_tickets (agent/post/managed_instances.php).
  */
 
-require_once '../../includes/modal_header.php';
+require_once '../../../includes/modal_header.php';
 
 enforceAdminPermission();
 

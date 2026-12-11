@@ -24,9 +24,10 @@
  * from the menu while that is off). The pages had groups, each a heading on
  * the overview (settingsGroups()), until 26.12.7. One with
  * 'under' is a tab of that admin menu entry (adminNavGroups()) instead - or,
- * for 'update', a card on Maintenance > Update, and for 'maintenance' or
- * 'management' a page under that menu heading - not in the Settings menu or
- * overview, but still found by Find a setting. Pages with the same 'tabs' are
+ * for 'update', a card on Maintenance > Update, for 'maintenance' a page
+ * under that menu heading, and for 'support' a page under Support in the main
+ * menu (its url from admin/) - not in the Settings menu or overview, but still
+ * found by Find a setting. Pages with the same 'tabs' are
  * one Settings menu entry and one overview tile, a tab each - Tickets' Ticket
  * Statuses, SLAs and Email Rules, and Billing's Invoices and Billing, Quotes,
  * Purchase Orders, Taxes and Payment Methods (adminNavGroups()). 'when' is
@@ -87,7 +88,7 @@ function settingsPages() {
             'about' => 'The jobs ITFlow runs by itself, when, whether they are running, and who is emailed when one fails.'],
         'backup' => ['title' => 'Backup', 'icon' => 'fa-cloud-upload-alt', 'url' => 'backup.php', 'under' => 'maintenance',
             'about' => 'Backups made each night or by hand, what they hold and how many are kept.'],
-        'managed' => ['title' => 'Managed Instances', 'icon' => 'fa-network-wired', 'url' => 'managed_instances.php', 'under' => 'management', 'when' => 'managerEnabled',
+        'managed' => ['title' => 'Managed Instances', 'icon' => 'fa-network-wired', 'url' => '../agent/managed_instances.php', 'under' => 'support', 'when' => 'managerEnabled',
             'about' => 'The ITFlow installs this one looks after, and which of their problems open tickets here.'],
     ];
 }
@@ -115,7 +116,7 @@ function settingsPagePlace(array $page) {
     }
     $group = adminNavGroups()[$key] ?? null;
     if ($group === null) {
-        $headings = ['maintenance' => 'Maintenance', 'management' => 'Management'];
+        $headings = ['maintenance' => 'Maintenance', 'support' => 'Support'];
         return [$headings[$key] ?? ucfirst($key), $page['title']];
     }
     $tab = '';

@@ -69,7 +69,7 @@ $lock = '<i class="fas fa-fw fa-lock text-body-secondary ms-1" title="Set by ' .
                             <h2 class="h4 mb-1">Not managed</h2>
                             <p class="text-body-secondary mb-0">
                                 Another ITFlow can manage this one - usually the MSP or provider that looks after it. To connect, paste the code
-                                from its <strong>Admin &gt; Managed Instances</strong> page.
+                                from its <strong>Managed Instances</strong> page.
                             </p>
                         </div>
                     </div>

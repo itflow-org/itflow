@@ -3,8 +3,8 @@
 /*
  * ITFlow - Managed mode: one ITFlow managing others
  *
- * Any ITFlow can be a MANAGER (Admin > Managed Instances) and any can be MANAGED (Admin >
- * Managed By) - or both, for a reseller managed by its provider.
+ * Any ITFlow can be a MANAGER (Managed Instances, under Support) and any can be MANAGED
+ * (Admin > Managed By) - or both, for a reseller managed by its provider.
  *
  * The instance does all the talking. Connecting it uses a one-time code from the manager;
  * from then on its Manager Check-in cron job calls the manager every minute with a health
@@ -66,7 +66,7 @@ const MANAGED_KEEP_JOBS = [
 /*
  * Whether config.php turns each side on - both are off unless it does:
  *
- *   $config_enable_managed_instances = true;   this ITFlow manages others (Admin > Managed Instances,
+ *   $config_enable_managed_instances = true;   this ITFlow manages others (Managed Instances, under Support,
  *                                              api/managed/, the Managed Instances cron job)
  *   $config_enable_managed_by = true;          another ITFlow can manage this one (Admin > Managed By,
  *                                              the Manager Check-in cron job, support sign-in, locks)
@@ -1099,6 +1099,15 @@ function managerIdentity(): array
     return ['name' => (string) ($company['company_name'] ?? 'ITFlow'), 'contact' => implode(' · ', $contact)];
 }
 
+/*
+ * Whether the signed-in agent may - 1 see the instances, 2 change them, connect them, update
+ * them and sign in to them as support, 3 remove and delete them. Their Support access.
+ */
+function managedCan(int $level): bool
+{
+    return lookupUserPermission('module_support') >= $level;
+}
+
 /* One instance this ITFlow manages, with its client's name - null when there is none */
 function managedInstanceRow(int $instance_id): ?array
 {
@@ -1216,7 +1225,7 @@ function managedInstanceHealth(array $row): array
 
 /*
  * ---------- Problems that open tickets ----------
- * When Admin > Managed Instances says to (managerTicketSettings()), a problem an instance has -
+ * When Problem Tickets on Managed Instances says to (managerTicketSettings()), a problem an instance has -
  * one of managedInstanceHealth()'s issues - opens a ticket on its client, or on your own company
  * when it has none, once it has lasted MANAGED_ISSUE_GRACE_MINUTES. The same problem again goes
  * on that ticket while it isn't closed, reopened if it was resolved. When it clears, the ticket
@@ -1245,7 +1254,7 @@ function managerTicketsReady(): bool
     return $ready;
 }
 
-/** What Admin > Managed Instances sets for tickets - ['level', 'category_id', 'ticketing']. */
+/** What Problem Tickets on Managed Instances sets for tickets - ['level', 'category_id', 'ticketing']. */
 function managerTicketSettings(): array
 {
     global $mysqli;
@@ -1319,7 +1328,7 @@ function managedIssueDetailsHtml(array $row, string $key, string $text): string
     if (isset($what_now[$key])) {
         $html .= '<p>' . escapeHtml($what_now[$key]) . '</p>';
     }
-    $html .= '<p><a href="' . escapeHtml(managedRequestBaseUrl() . '/admin/managed_instance.php?id=' . intval($row['managed_instance_id'])) . '">Open it in Managed Instances</a></p>';
+    $html .= '<p><a href="' . escapeHtml(managedRequestBaseUrl() . '/agent/managed_instance.php?id=' . intval($row['managed_instance_id'])) . '">Open it in Managed Instances</a></p>';
     return $html;
 }
 
@@ -2021,7 +2030,7 @@ function managerEnroll(array $body, string $ip): array
 
     $name = (string) $row['managed_instance_name'];
     logAudit("Managed Instance", "Connect", escapeSql("$name connected from " . ($url !== '' ? $url : $ip)), intval($row['managed_instance_client_id']), $instance_id);
-    appNotify("Managed Instance", escapeSql("$name connected" . ($url !== '' ? " - $url" : '')), "/admin/managed_instance.php?id=$instance_id", intval($row['managed_instance_client_id']), $instance_id);
+    appNotify("Managed Instance", escapeSql("$name connected" . ($url !== '' ? " - $url" : '')), "/agent/managed_instance.php?id=$instance_id", intval($row['managed_instance_client_id']), $instance_id);
 
     $identity = managerIdentity();
 
@@ -2069,7 +2078,7 @@ function managerCheckin(string $authorization, array $body, string $ip): array
     if (!empty($body['disconnect'])) {
         mysqli_query($mysqli, "UPDATE managed_instances SET managed_instance_secret_hash = NULL WHERE managed_instance_id = $instance_id");
         logAudit("Managed Instance", "Disconnect", escapeSql("$name disconnected itself from management"), $client_id, $instance_id);
-        appNotify("Managed Instance", escapeSql("$name disconnected itself from management"), "/admin/managed_instance.php?id=$instance_id", $client_id, $instance_id);
+        appNotify("Managed Instance", escapeSql("$name disconnected itself from management"), "/agent/managed_instance.php?id=$instance_id", $client_id, $instance_id);
         return [200, ['disconnected' => true]];
     }
 
@@ -2109,7 +2118,7 @@ function managerCheckin(string $authorization, array $body, string $ip): array
 
     // Back from being offline
     if (!empty($row['managed_instance_offline_notified_at'])) {
-        appNotify("Managed Instance", escapeSql("$name is checking in again"), "/admin/managed_instance.php?id=$instance_id", $client_id, $instance_id);
+        appNotify("Managed Instance", escapeSql("$name is checking in again"), "/agent/managed_instance.php?id=$instance_id", $client_id, $instance_id);
     }
 
     // What it has been asked - first seen and when, for an automatic update's wait
@@ -2155,7 +2164,7 @@ function managerCheckin(string $authorization, array $body, string $ip): array
                 mysqli_query($mysqli, "UPDATE managed_instance_commands SET managed_command_status = '" . ($failed ? 'failed' : 'done') . "', managed_command_result = '$result', managed_command_done_at = NOW()
                     WHERE managed_command_id = " . intval($command['managed_command_id']));
                 if ($failed) {
-                    appNotify("Managed Instance", escapeSql("The update on $name failed"), "/admin/managed_instance.php?id=$instance_id", $client_id, $instance_id);
+                    appNotify("Managed Instance", escapeSql("The update on $name failed"), "/agent/managed_instance.php?id=$instance_id", $client_id, $instance_id);
                 }
             }
         }
@@ -2209,20 +2218,25 @@ function managedSupportLink(array $row, string $name, string $email, string $pag
     return rtrim((string) $row['managed_instance_url'], '/') . '/login_support.php?token=' . rawurlencode($token);
 }
 
-/* How many instances have stopped checking in - for the side nav. 0 before the tables exist */
-function managedOfflineCount(): int
+/*
+ * For the side navs - the instances managed, of the clients the agent can reach or one client's,
+ * and how many of them have stopped checking in: [instances, offline]. [0, 0] before the tables exist
+ */
+function managedNavCounts(int $client_id = 0): array
 {
     global $mysqli;
 
     if (!managerEnabled()) {
-        return 0;
+        return [0, 0];
     }
 
     try {
-        return intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM managed_instances WHERE managed_instance_archived_at IS NULL
-            AND managed_instance_secret_hash IS NOT NULL AND (managed_instance_last_checkin_at IS NULL OR managed_instance_last_checkin_at < NOW() - INTERVAL " . MANAGED_OFFLINE_MINUTES . " MINUTE)"))[0] ?? 0);
+        $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*), COALESCE(SUM(managed_instance_secret_hash IS NOT NULL
+                AND (managed_instance_last_checkin_at IS NULL OR managed_instance_last_checkin_at < NOW() - INTERVAL " . MANAGED_OFFLINE_MINUTES . " MINUTE)), 0)
+            FROM managed_instances WHERE managed_instance_archived_at IS NULL" . ($client_id ? " AND managed_instance_client_id = $client_id" : '') . clientScopeSql('managed_instance_client_id')));
+        return [intval($row[0] ?? 0), intval($row[1] ?? 0)];
     } catch (Throwable $e) {
-        return 0;
+        return [0, 0];
     }
 }
 

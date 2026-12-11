@@ -102,8 +102,10 @@
                 <?php } ?>
 
                 <?php if (lookupUserPermission("module_support") >= 1) { ?>
-                    <?php if ($config_module_enable_ticketing == 1) { ?>
+                    <?php if ($config_module_enable_ticketing == 1 || managerEnabled()) { ?>
                         <li class="nav-header mt-3">SUPPORT</li>
+                    <?php } ?>
+                    <?php if ($config_module_enable_ticketing == 1) { ?>
                         <li class="nav-item">
                             <?php // Recurring Tickets is a tab of Tickets (agentNavGroups()) ?>
                             <a href="/agent/tickets.php" class="nav-link <?= agentNavGroupActive('tickets') ? 'active' : '' ?>">
@@ -144,6 +146,21 @@
                                     Projects
                                     <?php if ($num_active_projects) { ?>
                                         <span class="right badge rounded-pill text-light" title="Open Projects"><?= number_format(intval($num_active_projects)) ?></span>
+                                    <?php } ?>
+                                </p>
+                            </a>
+                        </li>
+                    <?php } ?>
+                    <?php // The ITFlow installs this one manages (functions/managed.php) - once config.php turns it on
+                    if (managerEnabled()) {
+                        [, $nav_managed_offline] = managedNavCounts(); ?>
+                        <li class="nav-item">
+                            <a href="/agent/managed_instances.php" class="nav-link <?= in_array(basename($_SERVER['PHP_SELF']), ['managed_instances.php', 'managed_instance.php']) ? 'active' : '' ?>">
+                                <i class="nav-icon fas fa-network-wired"></i>
+                                <p>
+                                    Managed Instances
+                                    <?php if ($nav_managed_offline) { ?>
+                                        <span class="right badge rounded-pill text-bg-danger" title="Not checking in" data-nav-managed-offline><?= number_format($nav_managed_offline) ?></span>
                                     <?php } ?>
                                 </p>
                             </a>

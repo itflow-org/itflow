@@ -33,9 +33,11 @@ function roleModuleInfo() {
             'label' => 'Clients', 'icon' => 'fa-users', 'about' => 'Clients, contacts, locations and their vendors',
             'levels' => [1 => 'See them', 2 => 'Add, edit, import and archive them', 3 => 'Delete them, and anonymize a contact'],
         ],
+        // Managed instances too, where config.php turns managing other installs on (managerEnabled())
         'module_support' => [
-            'label' => 'Support', 'icon' => 'fa-life-ring', 'about' => 'Tickets, projects, assets and documentation',
-            'levels' => [1 => 'See them', 2 => 'Work tickets and projects, and add, edit and archive assets and documentation', 3 => 'Delete them'],
+            'label' => 'Support', 'icon' => 'fa-life-ring', 'about' => 'Tickets, projects, assets and documentation' . (managerEnabled() ? ', and managed instances' : ''),
+            'levels' => [1 => 'See them', 2 => 'Work tickets and projects, and add, edit and archive assets and documentation' . (managerEnabled() ? ' - and add, update and sign in to managed instances' : ''),
+                3 => 'Delete them' . (managerEnabled() ? ', and remove managed instances' : '')],
         ],
         'module_credential' => [
             'label' => 'Credentials', 'icon' => 'fa-key', 'about' => 'Client usernames, passwords and 2FA codes',
