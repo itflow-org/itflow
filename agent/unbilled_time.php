@@ -88,8 +88,9 @@ $one_rate = $this_client && count($this_client['rates'] ?? []) <= 1;
 // The client's prepaid hours - drawn from each night, or now
 $prepaid = $client_view && $with_time && $this_client && $this_client['tickets'] ? contractClientHours($client_id) : [];
 $prepaid_left = round(array_sum(array_map(function ($c) { return $c['hours']['left']; }, $prepaid)), 2);
-// Unlimited support hours this month - every ticket done in it is covered
+// Unlimited support hours this month - every ticket done in it is covered, but those opened after hours on a contract that bills them
 $prepaid_unlimited = in_array(true, array_map(function ($c) { return $c['hours']['unlimited']; }, $prepaid), true);
+$prepaid_after_hours = in_array(true, array_map(function ($c) { return $c['hours']['unlimited'] && contractUnlimitedBillsAfterHours($c); }, $prepaid), true);
 $show_time = $with_time && (!$client_view || ($this_client && $this_client['tickets']));
 $markup_text = function ($markup) {
     return rtrim(rtrim(number_format(floatval($markup), 2, '.', ''), '0'), '.') . '%';
@@ -330,7 +331,7 @@ $hours_text = function ($hours) {
                     <div class="min-w-0" style="flex: 1 1 14rem;">
                         <strong><?= $prepaid_unlimited ? 'Unlimited support hours' : ($prepaid_left > 0 ? escapeHtml(contractHoursText($prepaid_left)) . ' of prepaid hours left' : 'No prepaid hours left') ?></strong>
                         on <a class="alert-link" href="contract.php?client_id=<?= $client_id ?>&contract_id=<?= intval($first['contract_id']) ?>"><?= escapeHtml($first['contract_name']) ?></a><?= count($prepaid) > 1 ? ' and ' . (count($prepaid) - 1) . ' more' : '' ?>.
-                        Done tickets are drawn from them each night - the tickets here are beyond them, done outside the days they cover, or put back.
+                        Done tickets are drawn from them each night - the tickets here are beyond them, <?= $prepaid_after_hours ? 'opened outside business hours, which bill at the after-hours rate, ' : '' ?>done outside the days they cover, or put back.
                     </div>
                     <?php if ($can_edit && ($prepaid_left > 0 || $prepaid_unlimited)) { ?>
                         <button type="submit" name="draw_contract_hours" value="1" class="btn btn-sm btn-info flex-shrink-0 text-nowrap" formnovalidate title="Draw these tickets from the prepaid hours now"><i class="fas fa-fw fa-arrow-down me-1"></i>Draw Now</button>

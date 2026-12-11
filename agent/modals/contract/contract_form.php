@@ -265,13 +265,16 @@ $tab = 'contractTab' . bin2hex(random_bytes(3));
                 </div>
             </div>
             <?php if (contractHoursReady()) {
-                $hours_unlimited = contractUnlimitedReady() && intval($c_value('unlimited_hours', 0)); ?>
+                $hours_unlimited = contractUnlimitedReady() && intval($c_value('unlimited_hours', 0));
+                // With an after-hours rate of its own, unlimited hours leave out tickets opened outside business hours (contractUnlimitedBillsAfterHours())
+                $hours_after_billed = floatval($c_value('rate_after_hours', '')) > 0; ?>
                 <?php if (contractUnlimitedReady()) { ?>
                     <div class="form-check form-switch mb-2">
                         <input class="form-check-input" type="checkbox" role="switch" name="unlimited_hours" value="1" id="<?= $tab ?>Unlimited"<?= $hours_unlimited ? ' checked' : '' ?> data-contract-field="unlimited_hours" data-contract-unlimited>
                         <label class="form-check-label" for="<?= $tab ?>Unlimited">Unlimited support hours</label>
                     </div>
-                    <small class="text-secondary d-block mb-3" data-contract-unlimited-on<?= $hours_unlimited ? '' : ' hidden' ?>>Every billable ticket is covered - after-hours work too - drawn in full, so nothing goes to bill. The client sees Unlimited support hours.</small>
+                    <small class="text-secondary d-block mb-3" data-contract-unlimited-on="all"<?= $hours_unlimited && !$hours_after_billed ? '' : ' hidden' ?>>Every billable ticket is covered - after-hours work too - drawn in full, so nothing goes to bill. Put in an After hours rate to bill tickets opened outside business hours instead. The client sees Unlimited support hours.</small>
+                    <small class="text-secondary d-block mb-3" data-contract-unlimited-on="business"<?= $hours_unlimited && $hours_after_billed ? '' : ' hidden' ?>>Tickets opened in business hours (Admin > Settings > Tickets > SLAs) are covered, drawn in full. Ones opened outside them bill at the After hours rate. The client sees Unlimited support hours during business hours.</small>
                 <?php } ?>
                 <div data-contract-hours-fields<?= $hours_unlimited ? ' hidden' : '' ?>>
                 <div class="row g-3 mb-1">
@@ -307,7 +310,7 @@ $tab = 'contractTab' . bin2hex(random_bytes(3));
                     <label class="form-label">After hours</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-moon"></i></span>
-                        <input type="text" inputmode="decimal" class="form-control" name="rate_after_hours" placeholder="<?= escapeHtml($c_hints['after_hours']) ?>" value="<?= escapeHtml($c_money($c_value('rate_after_hours', ''))) ?>" data-contract-field="rate_after_hours">
+                        <input type="text" inputmode="decimal" class="form-control" name="rate_after_hours" placeholder="<?= escapeHtml(!empty($hours_unlimited) ? 'Covered' : $c_hints['after_hours']) ?>" data-hint="<?= escapeHtml($c_hints['after_hours']) ?>" value="<?= escapeHtml($c_money($c_value('rate_after_hours', ''))) ?>" data-contract-field="rate_after_hours" data-contract-after-hours>
                     </div>
                 </div>
                 <div class="col-md-4">

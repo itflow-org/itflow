@@ -476,7 +476,9 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                 <?php } ?>
                                 <ul class="list-unstyled small text-body-secondary mb-0 d-flex flex-column gap-1">
                                     <?php if ($unlimited) { ?>
-                                        <li><i class="fas fa-fw fa-infinity me-1"></i>Unlimited support hours each month - every billable ticket is covered, after-hours work too</li>
+                                        <li><i class="fas fa-fw fa-infinity me-1"></i><?= contractUnlimitedBillsAfterHours($contract)
+                                            ? 'Unlimited support hours each month during business hours - tickets opened outside them bill at the after-hours rate'
+                                            : 'Unlimited support hours each month - every billable ticket is covered, after-hours work too' ?></li>
                                     <?php } elseif ($monthly > 0) { ?>
                                         <li><i class="fas fa-fw fa-redo me-1"></i><?= escapeHtml(contractHoursWords($monthly)) ?> included each month, for that month only</li>
                                     <?php } ?>
