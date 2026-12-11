@@ -2,9 +2,10 @@
 
 /*
  * Managed Instances (Support) - adding and changing them, their connection codes, asking them
- * to update, read-only and suspended, signing in to them as support, and removing them. Support
- * edit access for all of that, full access to remove and delete (managedCan()); which problems
- * open tickets is an admin's to set. The workings are in functions/managed.php.
+ * to update, read-only and suspended, signing in to them as support, clearing their errors and
+ * putting them on tickets, and removing them. Support edit access for all of that, full access to
+ * delete their backups, remove and delete them (managedCan()); which problems open tickets is an
+ * admin's to set. The workings are in functions/managed.php.
  */
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
@@ -132,6 +133,14 @@ if (isset($_POST['edit_managed_instance'])) {
     if ($fields['url'] !== null && (string) $row['managed_instance_url'] !== $fields['url']) {
         $changes[] = $fields['url'] === '' ? 'address taken off' : 'address ' . $fields['url'];
     }
+    if (managerBackupsReady()) {
+        $backup_was = managerBackupPolicyFor($row);
+        $backup_now = managerBackupPolicyFor(['managed_instance_backup_schedule' => $fields['backup_schedule'], 'managed_instance_backup_time' => $fields['backup_time'],
+            'managed_instance_backup_type' => $fields['backup_type'], 'managed_instance_backup_keep' => $fields['backup_keep']]);
+        if ($backup_was !== $backup_now) {
+            $changes[] = $backup_now === null ? 'backups left to its admins' : 'backups set to ' . managedBackupPolicyText($backup_now);
+        }
+    }
     if ($changes) {
         logAudit("Managed Instance", "Edit", "$session_name edited managed instance " . escapeSql($fields['name']) . " - " . escapeSql(implode(', ', $changes)), $fields['client_id'], $instance_id);
     }
@@ -233,6 +242,52 @@ if (isset($_POST['managed_clear_errors'])) {
     logAudit("Managed Instance", "Clear", "$session_name asked " . escapeSql($row['managed_instance_name']) . " to clear its " . escapeSql(managedClearLogsText($options)), intval($row['managed_instance_client_id']), $instance_id);
 
     flashAlert("Asked - <strong>" . escapeHtml($row['managed_instance_name']) . "</strong> clears its " . escapeHtml(managedClearLogsText($options)) . " at its next check-in, and they go from here once it has");
+
+    redirect();
+
+}
+
+/*
+ * Delete backups on an instance - one from its list (backup=, its id there), or those of a type
+ * and age with the newest of each type kept. Support full access, as removing an instance is
+ */
+if (isset($_GET['managed_delete_backup']) || isset($_POST['managed_delete_backups'])) {
+
+    validateCSRFToken();
+    enforceUserPermission('module_support', 3);
+
+    $row = $managed_instance_for_request($_GET['managed_delete_backup'] ?? $_POST['managed_delete_backups'], true);
+    $instance_id = intval($row['managed_instance_id']);
+    if (!managedErrorsReady()) {
+        flashAlert("This needs this install's database update - apply it from Maintenance &gt; Update first", 'error');
+        redirect($managed_instance_page($instance_id, intval($row['managed_instance_client_id'])));
+    }
+    if (!managedInstanceCan($row, 'delete_backups')) {
+        flashAlert(escapeHtml($row['managed_instance_name']) . " runs a version that can't delete its backups from here - update it first", 'error');
+        redirect($managed_instance_page($instance_id, intval($row['managed_instance_client_id'])));
+    }
+
+    $options = managedDeleteBackupsOptions(isset($_GET['managed_delete_backup']) ? ['ids' => [intval($_GET['backup'] ?? 0)]] : $_POST);
+    if (isset($_GET['managed_delete_backup']) && !$options['ids']) {
+        flashAlert("Pick a backup to delete", 'error');
+        redirect();
+    }
+    $by = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_name FROM users WHERE user_id = " . intval($session_user_id)))[0] ?? 'An admin');
+    managedQueueCommand($instance_id, 'delete_backups', $by, 'manual', $options);
+
+    // In words - the one picked, as its last report has it
+    $what = managedDeleteBackupsText($options);
+    if (count($options['ids']) === 1) {
+        foreach ((array) (managedInstanceReport($row)['backup']['list'] ?? []) as $backup) {
+            if (is_array($backup) && intval($backup['id'] ?? 0) === $options['ids'][0]) {
+                $what = 'the ' . backupTypeLabel((string) ($backup['type'] ?? '')) . ' from ' . date('M j, Y g:i A', strtotime((string) ($backup['created_at'] ?? 'now')));
+            }
+        }
+    }
+
+    logAudit("Managed Instance", "Delete", "$session_name asked " . escapeSql($row['managed_instance_name']) . " to delete " . escapeSql($what), intval($row['managed_instance_client_id']), $instance_id);
+
+    flashAlert("Asked - <strong>" . escapeHtml($row['managed_instance_name']) . "</strong> deletes " . escapeHtml($what) . " at its next check-in", 'error');
 
     redirect();
 

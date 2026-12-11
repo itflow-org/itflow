@@ -45,6 +45,12 @@ if (isset($_POST['edit_cron_job'])) {
         redirect();
     }
 
+    // The Backup job's schedule is the manager's while it sets this ITFlow's backups (functions/managed.php)
+    if ($row['cron_job_name'] === 'backup' && managedLocks()['backups']) {
+        flashAlert(escapeHtml(managedManagerName()) . " sets when backups are made here.", 'error');
+        redirect();
+    }
+
     $cron_job_name = escapeSql($row['cron_job_name']);
     $enabled = isset($_POST['enabled']) ? 1 : 0;
     // (job_schedule - a web application firewall takes a field named sched... for the Unix command; schedule is from before)
@@ -128,6 +134,11 @@ if (isset($_GET['enable_cron_job']) || isset($_GET['disable_cron_job'])) {
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT cron_job_name FROM cron_jobs WHERE cron_job_id = $cron_job_id LIMIT 1"));
 
     if (!$row) {
+        redirect();
+    }
+
+    if ($row['cron_job_name'] === 'backup' && managedLocks()['backups']) {
+        flashAlert(escapeHtml(managedManagerName()) . " sets when backups are made here.", 'error');
         redirect();
     }
 

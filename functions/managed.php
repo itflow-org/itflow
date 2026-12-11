@@ -67,7 +67,10 @@ const MANAGED_ERRORS_KEEP_DAYS = 90;
 const MANAGED_ERRORS_KEEP = 10000;
 
 /* What a manager can ask of an instance - each one managedRunCommand() knows */
-const MANAGED_COMMANDS = ['update_now', 'check_updates', 'clear_logs'];
+const MANAGED_COMMANDS = ['update_now', 'check_updates', 'clear_logs', 'delete_backups'];
+
+/* An instance's backups, set from its manager (managedBackupPolicy()) - '' leaves them to its own admins */
+const MANAGED_BACKUP_SCHEDULES = ['' => 'Its admins decide', 'nightly' => 'Every night', 'off' => 'Off - none on a schedule'];
 
 /* Clear Errors - what it clears (managedClearLogsOptions()) */
 const MANAGED_CLEAR_WHAT = ['errors' => 'Errors', 'problems' => 'Errors and warnings', 'all' => 'Every entry'];
@@ -249,6 +252,7 @@ function managedState(): array
         'white_label_key' => isset($state['white_label_key']) && is_string($state['white_label_key']) ? $state['white_label_key'] : null,
         'update_policy' => ($state['update_policy'] ?? '') === 'auto' ? 'auto' : 'manual',
         'update_delay_days' => max(0, intval($state['update_delay_days'] ?? 7)),
+        'backup' => managedBackupPolicy($state['backup'] ?? null),
         'manager_name' => (string) ($state['manager_name'] ?? (managedConfig()['manager_name'] ?? '')),
         'contact' => (string) ($state['contact'] ?? ''),
     ];
@@ -289,7 +293,37 @@ function managedLocks(): array
         'seat_limit' => $managed && $state['seat_limit'] > 0,
         'white_label' => $managed && $state['white_label_key'] !== null,
         'updates' => $managed,
+        'backups' => $managed && $state['backup'] !== null,
     ];
+}
+
+/*
+ * Backups as a manager sets them, made safe - nightly or off, the time of the nightly one (HH:MM,
+ * the instance's own), whether it is full or the database only, and how many of each type are
+ * kept - or null, when they're left to the instance's own admins
+ */
+function managedBackupPolicy($backup): ?array
+{
+    if (!is_array($backup) || !in_array($backup['schedule'] ?? '', ['nightly', 'off'], true)) {
+        return null;
+    }
+    $time = (string) ($backup['time'] ?? '');
+    return [
+        'schedule' => $backup['schedule'],
+        'time' => preg_match('/^([01][0-9]|2[0-3]):[0-5][0-9]$/', $time) ? $time : '02:00',
+        'type' => ($backup['type'] ?? '') === 'database' ? 'database' : 'full',
+        'keep' => min(100000, max(1, intval($backup['keep'] ?? 5))),
+    ];
+}
+
+/* Backups as set, in words - "a full backup every night at 02:00, keeping the last 5 of each type" */
+function managedBackupPolicyText(array $policy): string
+{
+    $keep = 'keeping the last ' . intval($policy['keep']) . ' of each type';
+    if ($policy['schedule'] !== 'nightly') {
+        return "none on a schedule, $keep";
+    }
+    return ($policy['type'] === 'database' ? 'a database-only backup' : 'a full backup') . ' every night at ' . $policy['time'] . ", $keep";
 }
 
 /* The support user - while connected, even with Managed By off, so it never takes a seat */
@@ -429,6 +463,23 @@ function managedApplyState(): void
         mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_key = '', config_whitelabel_enabled = 0 WHERE company_id = 1 AND config_whitelabel_key = '$applied'");
         unset($config['white_label_applied']);
         managedConfigSave($config);
+    }
+
+    // Backups, as the manager sets them - the Backup job's switch and time, what it makes and how
+    // many are kept. Put back whenever they differ, so a change made here some other way doesn't last
+    $backup = managedState()['backup'];
+    if ($backup !== null) {
+        $enabled = $backup['schedule'] === 'nightly' ? 1 : 0;
+        $time = $backup['time'] . ':00';
+        mysqli_query($mysqli, "UPDATE cron_jobs SET cron_job_enabled = $enabled, cron_job_schedule = 'Daily', cron_job_daily_at = '$time'
+            WHERE cron_job_name = 'backup' AND (cron_job_enabled <> $enabled OR cron_job_schedule <> 'Daily' OR cron_job_daily_at IS NULL OR cron_job_daily_at <> '$time')");
+        $changed = mysqli_affected_rows($mysqli) > 0;
+        mysqli_query($mysqli, "UPDATE settings SET config_backup_retention_count = " . $backup['keep'] . ", config_backup_cron_type = '" . $backup['type'] . "'
+            WHERE company_id = 1 AND (config_backup_retention_count <> " . $backup['keep'] . " OR config_backup_cron_type <> '" . $backup['type'] . "')");
+        $changed = mysqli_affected_rows($mysqli) > 0 || $changed;
+        if ($changed) {
+            logAudit("Backup", "Edit", escapeSql(managedManagerName() . " set the backups - " . managedBackupPolicyText($backup)));
+        }
     }
 }
 
@@ -576,6 +627,30 @@ function managedReport(): array
     $backup = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT backup_status, backup_created_at, backup_completed_at FROM backups
         WHERE backup_status IN ('Complete', 'Failed') ORDER BY backup_created_at DESC LIMIT 1")) ?: [];
     $backup_ok = mysqli_fetch_row(mysqli_query($mysqli, "SELECT MAX(backup_completed_at) FROM backups WHERE backup_status = 'Complete'"))[0] ?? null;
+    $backup_job = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT cron_job_enabled, cron_job_daily_at FROM cron_jobs WHERE cron_job_name = 'backup' LIMIT 1")) ?: [];
+    $backup_settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_backup_retention_count, config_backup_cron_type FROM settings WHERE company_id = 1")) ?: [];
+    $backup_schedule = [
+        'on' => intval($backup_job['cron_job_enabled'] ?? 0) === 1,
+        'time' => substr((string) ($backup_job['cron_job_daily_at'] ?? ''), 0, 5),
+        'type' => (string) ($backup_settings['config_backup_cron_type'] ?? ''),
+        'keep' => intval($backup_settings['config_backup_retention_count'] ?? 0),
+    ];
+    $backup_list = [];
+    $result = mysqli_query($mysqli, "SELECT backup_id, backup_type, backup_status, backup_size, backup_source, backup_created_by, backup_created_at, backup_completed_at, backup_error
+        FROM backups ORDER BY backup_created_at DESC, backup_id DESC LIMIT 100");
+    while ($result && ($made = mysqli_fetch_assoc($result))) {
+        $backup_list[] = [
+            'id' => intval($made['backup_id']),
+            'type' => (string) $made['backup_type'],
+            'status' => (string) $made['backup_status'],
+            'size' => intval($made['backup_size']),
+            'source' => (string) $made['backup_source'],
+            'by' => mb_substr((string) $made['backup_created_by'], 0, 100),
+            'created_at' => managedIsoTime($made['backup_created_at']),
+            'completed_at' => managedIsoTime($made['backup_completed_at']),
+            'error' => $made['backup_status'] === 'Failed' ? mb_substr((string) $made['backup_error'], 0, 300) : '',
+        ];
+    }
     $errors = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM app_logs WHERE app_log_type = 'error' AND app_log_created_at > NOW() - INTERVAL 1 DAY"))[0] ?? 0);
     // The categories they were logged under, the most first - the errors themselves go in full to
     // a manager that asks for them (managedReportErrors())
@@ -678,6 +753,9 @@ function managedReport(): array
             'last_status' => (string) ($backup['backup_status'] ?? ''),
             'last_at' => managedIsoTime($backup['backup_completed_at'] ?? ($backup['backup_created_at'] ?? null)),
             'last_ok_at' => managedIsoTime($backup_ok),
+            // How they're set here, and the backups there are - never where they are
+            'schedule' => $backup_schedule,
+            'list' => $backup_list,
         ],
         'errors_24h' => $errors,
         // An object even when empty - {} rather than []
@@ -874,6 +952,50 @@ function managedRunCommand(string $command, array $options = []): array
                 logAudit("App Log", "Delete", escapeSql(managedManagerName() . " cleared $cleared app log " . ($cleared === 1 ? 'entry' : 'entries') . " - $what"));
             }
             return ['ok' => true, 'message' => $cleared > 0 ? "Cleared $cleared - $what" : "Nothing to clear - $what"];
+        case 'delete_backups':
+            // The ones picked - or those of a type and age, but never one being made, one waiting,
+            // or the newest finished one of each type
+            $options = managedDeleteBackupsOptions($options);
+            $where = "backup_status <> 'Running'";
+            if ($options['ids']) {
+                $where .= " AND backup_id IN (" . implode(', ', $options['ids']) . ")";
+            } else {
+                $where .= " AND backup_status <> 'Pending'";
+                if ($options['type'] !== '') {
+                    $where .= " AND backup_type = '" . $options['type'] . "'";
+                }
+                if ($options['days']) {
+                    $where .= " AND COALESCE(backup_completed_at, backup_created_at) < NOW() - INTERVAL " . $options['days'] . " DAY";
+                }
+                foreach (backupAllTypes() as $type) {
+                    $newest = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT backup_id FROM backups WHERE backup_status = 'Complete' AND backup_type = '$type'
+                        ORDER BY backup_created_at DESC, backup_id DESC LIMIT 1"))[0] ?? 0);
+                    if ($newest) {
+                        $where .= " AND backup_id <> $newest";
+                    }
+                }
+            }
+            $deleted = 0;
+            $bytes = 0;
+            $what = managedDeleteBackupsText($options);
+            $result = mysqli_query($mysqli, "SELECT backup_id, backup_type, backup_size, backup_created_at FROM backups WHERE $where");
+            while ($backup = mysqli_fetch_assoc($result)) {
+                if (backupDeleteById($mysqli, intval($backup['backup_id']))) {
+                    $deleted++;
+                    $bytes += intval($backup['backup_size']);
+                    // The one picked, by name
+                    if (count($options['ids']) === 1) {
+                        $what = 'the ' . backupTypeLabel($backup['backup_type']) . ' from ' . date('M j, Y g:i A', strtotime($backup['backup_created_at']));
+                    }
+                }
+            }
+            if (!$deleted) {
+                return ['ok' => true, 'message' => "Nothing to delete - $what"];
+            }
+            $text = "$deleted backup" . ($deleted === 1 ? '' : 's') . ($bytes > 0 ? ', ' . backupFormatBytes($bytes) : '');
+            logAudit("Backup", "Delete", escapeSql(managedManagerName() . " deleted $text - $what"));
+            appNotify("Backup", escapeSql(managedManagerName() . " deleted $text"), "/admin/backup.php");
+            return ['ok' => true, 'message' => "Deleted $text - $what"];
     }
 
     return ['ok' => false, 'message' => "Not something this version of ITFlow can do ($command)"];
@@ -2127,6 +2249,11 @@ function managedInstanceFromInput(array $input): array
         'white_label_key' => preg_replace('/\s+/', '', (string) ($input['white_label_key'] ?? '')),
         'mode' => isset(MANAGED_MODES[$input['mode'] ?? '']) ? $input['mode'] : 'active',
         'mode_message' => mb_substr(trim((string) ($input['mode_message'] ?? '')), 0, 500),
+        // Its backups, set from here - or left to its admins ('')
+        'backup_schedule' => in_array($input['backup_schedule'] ?? '', ['nightly', 'off'], true) ? (string) $input['backup_schedule'] : '',
+        'backup_time' => preg_match('/^([01][0-9]|2[0-3]):[0-5][0-9]$/', (string) ($input['backup_time'] ?? '')) ? (string) $input['backup_time'] : '02:00',
+        'backup_type' => ($input['backup_type'] ?? '') === 'database' ? 'database' : 'full',
+        'backup_keep' => min(100000, max(1, intval($input['backup_keep'] ?? 5))),
         // Its address, before it connects - its setup command uses it; once connected, it says its own
         'url' => array_key_exists('url', $input) ? rtrim(preg_replace('#^[a-z][a-z0-9+.-]*://#i', '', trim((string) $input['url'])), '/') : null,
     ];
@@ -2168,6 +2295,8 @@ function managedInstanceSetSql(array $fields): string
         managed_instance_white_label_key = " . $text($fields['white_label_key']) . ",
         managed_instance_mode = '" . $fields['mode'] . "',
         managed_instance_mode_message = " . $text($fields['mode_message'])
+        . (managerBackupsReady() ? ", managed_instance_backup_schedule = '" . $fields['backup_schedule'] . "', managed_instance_backup_time = '" . $fields['backup_time'] . "',
+        managed_instance_backup_type = '" . $fields['backup_type'] . "', managed_instance_backup_keep = " . intval($fields['backup_keep']) : '')
         . (($fields['url'] ?? null) !== null ? ", managed_instance_url = " . $text($fields['url']) : '');
 }
 
@@ -2261,7 +2390,39 @@ function managedInstanceCan(array $row, string $command): bool
 /* Words for a command */
 function managedCommandLabel(string $command): string
 {
-    return ['update_now' => 'Update ITFlow', 'check_updates' => 'Check for updates', 'clear_logs' => 'Clear errors'][$command] ?? $command;
+    return ['update_now' => 'Update ITFlow', 'check_updates' => 'Check for updates', 'clear_logs' => 'Clear errors', 'delete_backups' => 'Delete backups'][$command] ?? $command;
+}
+
+/*
+ * Delete Backups' options, made safe - the ids of the ones picked (at most 100), or a type ('' any)
+ * and how old (MANAGED_CLEAR_DAYS, 0 any age)
+ */
+function managedDeleteBackupsOptions(array $options): array
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($options['ids'] ?? [])), function ($id) {
+        return $id > 0;
+    })));
+    $type = (string) ($options['type'] ?? '');
+    $days = intval($options['days'] ?? 0);
+    return [
+        'ids' => array_slice($ids, 0, 100),
+        'type' => in_array($type, ['full', 'database', 'master_key'], true) ? $type : '',
+        'days' => isset(MANAGED_CLEAR_DAYS[$days]) ? $days : 0,
+    ];
+}
+
+/* Delete Backups' options in words - "database-only backups older than a week, but the newest" */
+function managedDeleteBackupsText(array $options): string
+{
+    $options = managedDeleteBackupsOptions($options);
+    if ($options['ids']) {
+        return count($options['ids']) === 1 ? 'the one picked' : count($options['ids']) . ' picked';
+    }
+    $text = ['' => 'every backup', 'full' => 'full backups', 'database' => 'database-only backups', 'master_key' => 'master key backups'][$options['type']];
+    if ($options['days']) {
+        $text .= ' ' . lcfirst(MANAGED_CLEAR_DAYS[$options['days']]);
+    }
+    return $text . ($options['type'] === '' ? ', but the newest of each type' : ', but the newest');
 }
 
 /*
@@ -2293,6 +2454,32 @@ function managedClearLogsText(array $options): string
     return $text;
 }
 
+/* An instance's backups as set here (managedBackupPolicy()) - null when they're its own admins' */
+function managerBackupPolicyFor(array $row): ?array
+{
+    return managedBackupPolicy([
+        'schedule' => $row['managed_instance_backup_schedule'] ?? '',
+        'time' => $row['managed_instance_backup_time'] ?? '',
+        'type' => $row['managed_instance_backup_type'] ?? '',
+        'keep' => $row['managed_instance_backup_keep'] ?? 5,
+    ]);
+}
+
+/* Whether instances' backups can be set here - not before database 4.7.1 */
+function managerBackupsReady(): bool
+{
+    global $mysqli;
+    static $ready = null;
+    if ($ready === null) {
+        try {
+            $ready = (bool) mysqli_query($mysqli, "SELECT managed_instance_backup_schedule FROM managed_instances LIMIT 1");
+        } catch (Throwable $e) {
+            $ready = false;
+        }
+    }
+    return $ready;
+}
+
 /* What an instance is told at each check-in - all it needs to set itself */
 function managerStateFor(array $row): array
 {
@@ -2305,6 +2492,7 @@ function managerStateFor(array $row): array
         'white_label_key' => trim((string) ($row['managed_instance_white_label_key'] ?? '')) !== '' ? trim((string) $row['managed_instance_white_label_key']) : null,
         'update_policy' => $row['managed_instance_update_policy'] === 'auto' ? 'auto' : 'manual',
         'update_delay_days' => intval($row['managed_instance_update_delay_days']),
+        'backup' => managerBackupPolicyFor($row),
         'manager_name' => $identity['name'],
         'contact' => $identity['contact'],
     ];

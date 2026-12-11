@@ -11,7 +11,8 @@
  * run (backupQueue()), and cron/backup.php builds it - so while one is on its way the page
  * reloads itself (js/auto_reload.js), as Maintenance > Update does. The handlers are
  * admin/post/backup.php; the schedule's own switch and time are the Backup job's, edited
- * in the Cron page's window (modals/cron/cron_edit.php), which comes back here.
+ * in the Cron page's window (modals/cron/cron_edit.php), which comes back here. A manager that
+ * sets this ITFlow's backups (managedLocks()) has the schedule, the type and how many are kept.
  */
 
 // The list: newest first until a heading is clicked
@@ -40,6 +41,8 @@ $backup_job = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT cron_job_id, cron
 $schedule_on = !empty($backup_job) && intval($backup_job['cron_job_enabled']) === 1;
 $schedule_time = substr((string) ($backup_job['cron_job_daily_at'] ?? ''), 0, 5);
 $backup_job_id = intval($backup_job['cron_job_id'] ?? 0);
+// A manager that sets this ITFlow's backups (functions/managed.php) - the schedule and how many are kept are its
+$backups_managed = managedLocks()['backups'];
 
 // The vault's key, and its copies - each agent's, API key's, passkey's and invite's - and which are old (functions/security.php)
 $vault = vaultCopies();
@@ -288,7 +291,7 @@ $status_looks = [
                         <?php } elseif ($state === 'none') { ?>
                             <p class="mb-0 text-body-secondary">
                                 Take a Full Backup now - the database and everything uploaded, in one encrypted file.
-                                <?= $schedule_on ? "After that, one is made every night at $schedule_time." : 'Then turn the schedule on below, and one is made every night.' ?>
+                                <?= $schedule_on ? "After that, one is made every night at $schedule_time." : ($backups_managed ? 'None are made on a schedule - ' . escapeHtml(managedManagerName()) . ' sets that.' : 'Then turn the schedule on below, and one is made every night.') ?>
                             </p>
 
                         <?php } else { ?>
@@ -448,10 +451,10 @@ $status_looks = [
                             <div class="small text-body-secondary">It's the Backup job in <a href="cron.php">Maintenance &gt; Cron</a>.</div>
                         <?php } else { ?>
                             <div class="fw-semibold">Scheduled backups are off</div>
-                            <div class="small text-body-secondary">Backups are only made when someone starts one here. Turn the schedule on and one is made every night<?= $schedule_time !== '' ? " at $schedule_time" : '' ?>.</div>
+                            <div class="small text-body-secondary">Backups are only made when someone starts one here.<?php if (!$backups_managed) { ?> Turn the schedule on and one is made every night<?= $schedule_time !== '' ? " at $schedule_time" : '' ?>.<?php } ?></div>
                         <?php } ?>
                     </div>
-                    <?php if ($backup_job_id) { ?>
+                    <?php if ($backup_job_id && !$backups_managed) { ?>
                         <?php // The Backup job's own switch and time (admin/post/cron.php) - both come back to this page ?>
                         <div class="d-flex gap-2 flex-shrink-0">
                             <?php if (!$schedule_on) { ?>
@@ -467,6 +470,9 @@ $status_looks = [
                 </div>
             </div>
             <div class="card-body">
+                <?php if ($backups_managed) { ?>
+                    <p class="small text-body-secondary" data-backup-managed><i class="fas fa-fw fa-network-wired me-1"></i><strong><?= escapeHtml(managedManagerName()) ?></strong> manages this ITFlow and sets its backups - the schedule, what it makes and how many are kept. Backing up now and downloading are still yours.</p>
+                <?php } ?>
                 <form action="post.php" method="post" autocomplete="off">
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
 
@@ -475,7 +481,7 @@ $status_looks = [
                             <label class="form-label" for="backupCronType">The scheduled backup is a</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-fw fa-box-open"></i></span>
-                                <select class="form-select" name="config_backup_cron_type" id="backupCronType">
+                                <select class="form-select" name="config_backup_cron_type" id="backupCronType" <?= $backups_managed ? 'disabled' : '' ?>>
                                     <?php foreach (backupUnattendedTypes() as $type) { ?>
                                         <option value="<?= $type ?>" <?= $config_backup_cron_type === $type ? 'selected' : '' ?>><?= escapeHtml(backupTypeLabel($type)) ?></option>
                                     <?php } ?>
@@ -487,7 +493,7 @@ $status_looks = [
                             <label class="form-label" for="backupRetentionCount">Keep at most</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
-                                <input type="number" class="form-control" name="config_backup_retention_count" id="backupRetentionCount" min="1" max="100000" value="<?= $config_backup_retention_count ?>">
+                                <input type="number" class="form-control" name="config_backup_retention_count" id="backupRetentionCount" min="1" max="100000" value="<?= $config_backup_retention_count ?>" <?= $backups_managed ? 'disabled' : '' ?>>
                                 <span class="input-group-text">of each type</span>
                             </div>
                             <div class="form-text">The newest of each type are kept, however old - older ones are removed.</div>
@@ -495,7 +501,9 @@ $status_looks = [
                     </div>
 
                     <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
-                        <button type="submit" name="edit_backup_settings" class="btn btn-primary"><i class="fas fa-fw fa-check me-2"></i>Save</button>
+                        <?php if (!$backups_managed) { ?>
+                            <button type="submit" name="edit_backup_settings" class="btn btn-primary"><i class="fas fa-fw fa-check me-2"></i>Save</button>
+                        <?php } ?>
                         <span class="small text-body-secondary">Older backups are removed by the nightly job, not by a backup itself - so one that fails never costs you the one before it.</span>
                     </div>
                 </form>

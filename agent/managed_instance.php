@@ -4,7 +4,8 @@
  * Managed Instances (Support) > one instance. At the top, how it is - waiting to connect,
  * checking in or gone quiet - with what can be done to it: sign in as support, update it,
  * check for updates, make it read-only or suspend it. Under that, what needs a look from its
- * last report, the connection code while it's waiting for one, who holds its seats, its history
+ * last report, the connection code while it's waiting for one, its errors, its backups - to delete,
+ * with how they're made and whether that's set here - who holds its seats, its history
  * a day at a time over 30 days, 90 days or a year (managedInstanceHistory()), and what it has
  * been asked and how that went; alongside, what this manager sets for it and what it reported
  * about itself.
@@ -132,6 +133,26 @@ if (managedErrorsReady()) {
 }
 $errors_url = 'managed_instance_errors.php?' . $client_url . "id=$instance_id";
 $can_clear = $can_act && $errors_sent;
+
+// Its backups and how they're set there, as its last report has them - null from a version that doesn't
+// send them - with those it has been asked to delete and hasn't yet, and how they're set from here
+$backup_list = is_array($backup['list'] ?? null) ? array_values(array_filter($backup['list'], 'is_array')) : null;
+$backup_schedule = is_array($backup['schedule'] ?? null) ? $backup['schedule'] : null;
+$backup_policy = managerBackupsReady() ? managerBackupPolicyFor($row) : null;
+$backups_deleting = [];
+if (managedErrorsReady()) {
+    $sql = mysqli_query($mysqli, "SELECT managed_command_options FROM managed_instance_commands WHERE managed_command_instance_id = $instance_id
+        AND managed_command = 'delete_backups' AND managed_command_status IN ('queued', 'sent')");
+    while ($command = mysqli_fetch_assoc($sql)) {
+        $backups_deleting = array_merge($backups_deleting, managedDeleteBackupsOptions((array) json_decode((string) $command['managed_command_options'], true))['ids']);
+    }
+}
+$can_delete_backups = $can_act && managedCan(3) && managedErrorsReady() && managedInstanceCan($row, 'delete_backups');
+$backup_status_pill = function (string $status) {
+    $tone = ['Complete' => 'success', 'Failed' => 'danger', 'Missing' => 'warning', 'Running' => 'primary', 'Pending' => 'secondary'][$status] ?? 'secondary';
+    $words = ['Complete' => 'Complete', 'Failed' => 'Failed', 'Missing' => 'File gone', 'Running' => 'Being made', 'Pending' => 'Waiting'][$status] ?? $status;
+    return '<span class="badge rounded-pill bg-' . $tone . '-subtle text-' . $tone . '-emphasis border border-' . $tone . '-subtle fw-normal">' . escapeHtml($words) . '</span>';
+};
 
 // Errors today, and the categories they were logged under - each opening its errors here, once
 // it sends them; before that, its error log on the instance, signed in as support. Only once it
@@ -418,6 +439,100 @@ if ($error_count > 0) {
                     <?php } ?>
                 </div>
             <?php } ?>
+
+            <!-- Its backups - what it has, how they're made, and deleting them -->
+            <div class="card mb-3" data-managed-backups>
+                <div class="card-header py-3">
+                    <h3 class="card-title"><i class="fas fa-fw fa-cloud-upload-alt me-2"></i>Backups</h3>
+                    <div class="card-tools d-flex gap-2 align-items-center">
+                        <?php if ($backup_list) {
+                            $backup_bytes = array_sum(array_map(function ($made) {
+                                return ($made['status'] ?? '') === 'Complete' ? intval($made['size'] ?? 0) : 0;
+                            }, $backup_list)); ?>
+                            <span class="small text-body-secondary"><?= count($backup_list) ?> backup<?= count($backup_list) === 1 ? '' : 's' ?> &middot; <?= escapeHtml(backupFormatBytes($backup_bytes)) ?></span>
+                        <?php } ?>
+                        <?php if ($can_delete_backups && $backup_list) { ?>
+                            <button type="button" class="btn btn-sm btn-light ajax-modal" data-modal-url="modals/managed_instance/managed_backups_delete.php?id=<?= $instance_id ?>" title="Delete its backups by type and age"><i class="fas fa-fw fa-trash-alt"></i><span class="d-none d-sm-inline ms-1">Delete</span></button>
+                        <?php } ?>
+                    </div>
+                </div>
+                <?php if ($backup_list === null) { ?>
+                    <div class="card-body text-body-secondary small">Its backups show here once it runs a version that sends them - until then, its last backup shows under The instance.</div>
+                <?php } elseif (!$backup_list) { ?>
+                    <div class="card-body text-body-secondary small">None yet.</div>
+                <?php } else { ?>
+                    <div class="table-responsive" style="max-height: 26rem">
+                        <table class="table table-sm align-middle mb-0 small" data-managed-backup-list>
+                            <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Backup</th>
+                                <th>Made</th>
+                                <th class="text-end">Size</th>
+                                <th class="d-none d-md-table-cell">Status</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <?php foreach ($backup_list as $made) {
+                                $made_id = intval($made['id'] ?? 0);
+                                $made_status = (string) ($made['status'] ?? '');
+                                $made_at = (string) (($made['completed_at'] ?? '') ?: ($made['created_at'] ?? ''));
+                                $made_source = (string) ($made['source'] ?? '');
+                                $deleting = in_array($made_id, $backups_deleting, true); ?>
+                                <tr data-managed-backup-id="<?= $made_id ?>">
+                                    <td class="ps-3">
+                                        <div class="fw-semibold"><?= escapeHtml(backupTypeLabel((string) ($made['type'] ?? ''))) ?></div>
+                                        <div class="text-body-secondary"><?= escapeHtml($made_source === 'Cron' ? 'Scheduled' : ($made_source === 'Manual' ? (($made['by'] ?? '') !== '' ? 'Started by ' . $made['by'] : 'Started by hand') : $made_source)) ?></div>
+                                        <?php if ($made_status === 'Failed' && ($made['error'] ?? '') !== '') { ?>
+                                            <div class="text-danger-emphasis text-break"><?= escapeHtml($made['error']) ?></div>
+                                        <?php } ?>
+                                        <div class="d-md-none"><?= $made_status !== 'Complete' ? $backup_status_pill($made_status) : '' ?></div>
+                                    </td>
+                                    <td class="text-nowrap"><?= $made_at !== '' ? '<span title="' . escapeHtml(formatDateTime(date('Y-m-d H:i:s', strtotime($made_at)))) . '">' . escapeHtml(timeAgo(date('Y-m-d H:i:s', strtotime($made_at)))) . '</span>' : '-' ?></td>
+                                    <td class="text-end text-nowrap"><?= $made_status === 'Complete' ? escapeHtml(backupFormatBytes(intval($made['size'] ?? 0))) : '<span class="text-body-secondary">-</span>' ?></td>
+                                    <td class="d-none d-md-table-cell"><?= $deleting ? $status_pill('queued') : $backup_status_pill($made_status) ?></td>
+                                    <td class="text-end pe-3">
+                                        <?php if ($deleting) { ?>
+                                            <span class="text-body-secondary" title="Deleted at its next check-in"><i class="fas fa-fw fa-hourglass-half"></i></span>
+                                        <?php } elseif ($can_delete_backups && $made_status !== 'Running') { ?>
+                                            <a class="btn btn-sm btn-light py-0 confirm-link" href="post.php?managed_delete_backup=<?= $instance_id ?>&backup=<?= $made_id ?>&csrf_token=<?= $csrf ?>" title="Delete"
+                                                data-confirm-title="Delete this backup?" data-confirm-text="<?= escapeHtml(backupTypeLabel((string) ($made['type'] ?? '')) . ($made_at !== '' ? ' from ' . date('M j, Y g:i A', strtotime($made_at)) : '') . ' - ' . $name . ' deletes it at its next check-in, for good.') ?>" data-confirm-button="Delete">
+                                                <i class="fas fa-fw fa-trash-alt text-danger"></i>
+                                            </a>
+                                        <?php } ?>
+                                    </td>
+                                </tr>
+                            <?php } ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php } ?>
+                <?php if ($backup_schedule !== null || $backup_policy !== null) { ?>
+                    <div class="card-footer bg-body small d-flex flex-wrap align-items-center gap-2" data-managed-backup-schedule>
+                        <i class="fas fa-fw fa-clock text-body-secondary"></i>
+                        <span class="flex-grow-1">
+                            <?php if ($backup_schedule !== null) {
+                                $reported = ['schedule' => !empty($backup_schedule['on']) ? 'nightly' : 'off', 'time' => (string) ($backup_schedule['time'] ?? ''), 'type' => (string) ($backup_schedule['type'] ?? ''), 'keep' => intval($backup_schedule['keep'] ?? 0)]; ?>
+                                <?= escapeHtml(ucfirst(managedBackupPolicyText(managedBackupPolicy($reported)))) ?>
+                            <?php } ?>
+                            <span class="text-body-secondary">-
+                                <?php if ($backup_policy === null) { ?>
+                                    its admins set this
+                                <?php } elseif ($backup_schedule !== null && managedBackupPolicy($reported) == $backup_policy) { ?>
+                                    set from here
+                                <?php } elseif (managedInstanceCan($row, 'delete_backups')) { ?>
+                                    set from here as <?= escapeHtml(managedBackupPolicyText($backup_policy)) ?>, which it takes at its next check-in
+                                <?php } else { ?>
+                                    set from here as <?= escapeHtml(managedBackupPolicyText($backup_policy)) ?>, which it takes once it's updated
+                                <?php } ?>
+                            </span>
+                        </span>
+                        <?php if (!$removed && managedCan(2) && managerBackupsReady()) { ?>
+                            <button type="button" class="btn btn-sm btn-light py-0 ajax-modal" data-modal-url="modals/managed_instance/managed_instance_form.php?id=<?= $instance_id ?>&tab=backups"><?= $backup_policy === null ? 'Set from Here' : 'Change' ?></button>
+                        <?php } ?>
+                    </div>
+                <?php } ?>
+            </div>
 
             <!-- Who holds its seats - its active agents, then the invites waiting -->
             <div class="card mb-3" data-managed-agents>
@@ -755,6 +870,8 @@ if ($error_count > 0) {
                                     <div class="fw-semibold"><?= escapeHtml(managedCommandLabel($command['managed_command'])) ?></div>
                                     <?php if ($command['managed_command'] === 'clear_logs') { ?>
                                         <div class="text-body-secondary"><?= escapeHtml(ucfirst(managedClearLogsText((array) json_decode((string) ($command['managed_command_options'] ?? ''), true)))) ?></div>
+                                    <?php } elseif ($command['managed_command'] === 'delete_backups') { ?>
+                                        <div class="text-body-secondary"><?= escapeHtml(ucfirst(managedDeleteBackupsText((array) json_decode((string) ($command['managed_command_options'] ?? ''), true)))) ?></div>
                                     <?php } ?>
                                     <div class="text-body-secondary"><?= $command['managed_command_source'] === 'auto' ? '<i class="fas fa-fw fa-robot me-1"></i>Automatic' : escapeHtml((string) $command['managed_command_requested_by']) ?></div>
                                     <div class="d-md-none text-body-secondary"><?= escapeHtml((string) $command['managed_command_result']) ?></div>
@@ -794,6 +911,11 @@ if ($error_count > 0) {
                 <?= $fact('Updates', $row['managed_instance_update_policy'] === 'auto'
                     ? '<span class="fw-semibold">Automatic</span><div class="text-body-secondary">' . (intval($row['managed_instance_update_delay_days']) > 0 ? intval($row['managed_instance_update_delay_days']) . ' day' . (intval($row['managed_instance_update_delay_days']) === 1 ? '' : 's') . ' after one comes out' : 'As soon as one comes out') . ' - security fixes straight away</div>'
                     : '<span class="fw-semibold">By hand</span><div class="text-body-secondary">From here - its admins can\'t</div>') ?>
+                <?php if (managerBackupsReady()) { ?>
+                    <?= $fact('Backups', $backup_policy === null ? '<span class="text-body-secondary">Not set from here</span>'
+                        : '<span class="fw-semibold">' . ($backup_policy['schedule'] === 'nightly' ? 'Every night at ' . escapeHtml($backup_policy['time']) : 'None on a schedule') . '</span><div class="text-body-secondary">'
+                        . ($backup_policy['schedule'] === 'nightly' ? escapeHtml(backupTypeLabel($backup_policy['type'])) . ', ' : '') . 'keeping ' . intval($backup_policy['keep']) . ' of each type</div>') ?>
+                <?php } ?>
             </ul>
         </div>
 

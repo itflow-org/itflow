@@ -115,6 +115,7 @@ $lock = '<i class="fas fa-fw fa-lock text-body-secondary ms-1" title="Set by ' .
                     <li class="list-group-item d-flex gap-2"><i class="fas fa-fw fa-heartbeat text-body-secondary mt-1"></i><span>See how it's doing - versions, updates, cron, backups, the errors it logs, who holds its seats and how much it's used.</span></li>
                     <li class="list-group-item d-flex gap-2"><i class="fas fa-fw fa-download text-body-secondary mt-1"></i><span>Update it, by hand or automatically - and then updates come only from there.</span></li>
                     <li class="list-group-item d-flex gap-2"><i class="fas fa-fw fa-broom text-body-secondary mt-1"></i><span>Clear its errors from the app log - each time in the audit log.</span></li>
+                    <li class="list-group-item d-flex gap-2"><i class="fas fa-fw fa-cloud-upload-alt text-body-secondary mt-1"></i><span>Set when backups are made and how many are kept, and delete backups - each time in the audit log.</span></li>
                     <li class="list-group-item d-flex gap-2"><i class="fas fa-fw fa-users text-body-secondary mt-1"></i><span>Set how many agents it can have, and its white-label key.</span></li>
                     <li class="list-group-item d-flex gap-2"><i class="fas fa-fw fa-headset text-body-secondary mt-1"></i><span>Sign in as support, for two hours at a time - each time in the audit log, and you're notified.</span></li>
                     <li class="list-group-item d-flex gap-2"><i class="fas fa-fw fa-lock text-body-secondary mt-1"></i><span>Make it read-only, or suspend it.</span></li>
@@ -195,7 +196,7 @@ $lock = '<i class="fas fa-fw fa-lock text-body-secondary ms-1" title="Set by ' .
                     <ul class="mb-2">
                         <li>its address, company name and time zone</li>
                         <li>its version, database version, PHP version and branch, and whether an update is waiting</li>
-                        <li>how the last update went, whether cron is running, and when the last backup was</li>
+                        <li>how the last update went, whether cron is running, its backups - each one's type, size and when it was made, never the file - and how they're scheduled and kept</li>
                         <li>the errors it logs, in full - when, their category and what they say, which can name a client or an address (a mail error has the address and subject) - how many clients it has, and its storage</li>
                         <li>its agents and the invites waiting - name, email, role, whether they sign in with MFA and when they last signed in</li>
                         <li>how much it's used each day - how many tickets were opened and resolved, replies, invoices, payments, sign-ins and emails sent and failed, and API calls under each key's name - never what any of them say</li>
@@ -221,6 +222,10 @@ $lock = '<i class="fas fa-fw fa-lock text-body-secondary ms-1" title="Set by ' .
                     <?= $fact('White label', $locks['white_label'] ? '<span class="fw-semibold">Set from there</span>' . $lock : '<span class="text-body-secondary">Yours to set</span> <a href="settings_module.php" class="ms-1">Modules</a>') ?>
                     <?= $fact('Updates', '<span class="fw-semibold">' . ($state['update_policy'] === 'auto' ? 'Automatic' : 'From there') . '</span>' . $lock
                         . ($state['update_policy'] === 'auto' ? '<div class="text-body-secondary">' . ($state['update_delay_days'] > 0 ? $state['update_delay_days'] . ' day' . ($state['update_delay_days'] === 1 ? '' : 's') . ' after a release' : 'As soon as a release is out') . ', security fixes straight away</div>' : '')) ?>
+                    <?= $fact('Backups', $locks['backups']
+                        ? '<span class="fw-semibold">' . ($state['backup']['schedule'] === 'nightly' ? 'Every night at ' . escapeHtml($state['backup']['time']) : 'None on a schedule') . '</span>' . $lock
+                            . '<div class="text-body-secondary">' . ($state['backup']['schedule'] === 'nightly' ? escapeHtml(backupTypeLabel($state['backup']['type'])) . ', ' : '') . 'keeping ' . intval($state['backup']['keep']) . ' of each type</div>'
+                        : '<span class="text-body-secondary">Yours to set</span> <a href="backup.php" class="ms-1">Backup</a>') ?>
                     <?= $fact('Support sign-in', $last_support
                         ? 'Last <span title="' . formatDateTime($last_support['log_created_at']) . '">' . escapeHtml(timeAgo($last_support['log_created_at'])) . '</span><div class="text-body-secondary"><a href="audit_logs.php">Audit log</a></div>'
                         : '<span class="text-body-secondary">Not yet</span>') ?>
