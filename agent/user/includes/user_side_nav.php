@@ -46,15 +46,6 @@
                         </a>
                     </li>
                 <?php } ?>
-                <?php if ($session_is_admin) { ?>
-                    <li class="nav-header">ADMINISTRATION</li>
-                    <li class="nav-item">
-                        <a href="/admin/users.php" class="nav-link">
-                            <i class="nav-icon fas fa-users"></i>
-                            <p>Users</p>
-                        </a>
-                    </li>
-                <?php } ?>
             </ul>
         </nav>
         <!-- /.sidebar-menu -->
