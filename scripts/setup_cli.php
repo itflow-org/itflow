@@ -439,9 +439,9 @@ $region_field = function ($field) use ($locales_array, $currencies_array, $timez
     };
 };
 $region = [
-    'locale' => cliAsk('locale', 'Language (e.g. en_US)', true, setupSuggestLocale($iso2, in_array($shell_language, ['', 'C', 'POSIX'], true) ? '' : $shell_language, $locales_array), $region_field('locale')),
-    'currency_code' => strtoupper(cliAsk('currency', 'Currency code (e.g. USD)', true, setupSuggestCurrency($iso2, $currencies_array), $region_field('currency_code'))),
-    'timezone' => cliAsk('timezone', 'Timezone (e.g. America/New_York)', true, setupSuggestTimezone($iso2), $region_field('timezone')),
+    'locale' => cliAsk('locale', 'Language (e.g. en_US)', true, settingsSuggestLocale($iso2, in_array($shell_language, ['', 'C', 'POSIX'], true) ? '' : $shell_language, $locales_array), $region_field('locale')),
+    'currency_code' => strtoupper(cliAsk('currency', 'Currency code (e.g. USD)', true, settingsSuggestCurrency($iso2, $currencies_array), $region_field('currency_code'))),
+    'timezone' => cliAsk('timezone', 'Timezone (e.g. America/New_York)', true, settingsSuggestTimezone($iso2, $company['state']), $region_field('timezone')),
 ];
 
 // ---------- Telling the ITFlow project ----------

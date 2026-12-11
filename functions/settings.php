@@ -1564,6 +1564,122 @@ function settingsLocalizationArrays() {
     return $arrays;
 }
 
+/* The currency a country uses (intl knows) - when it is one ITFlow offers, or ''. */
+function settingsSuggestCurrency($iso2, array $currencies) {
+    $iso2 = strtoupper((string) $iso2);
+    if (!preg_match('/^[A-Z]{2}$/', $iso2) || !class_exists('NumberFormatter')) {
+        return '';
+    }
+    $code = (new NumberFormatter("en_$iso2", NumberFormatter::CURRENCY))->getTextAttribute(NumberFormatter::CURRENCY_CODE);
+    return isset($currencies[$code]) ? $code : '';
+}
+
+/*
+ * The language for a country - the browser's own language there when ITFlow
+ * has it (fr_CA for a French browser in Canada), then English there, then any
+ * language of that country; failing those the browser's language, then en_US.
+ */
+function settingsSuggestLocale($iso2, $accept_language, array $locales) {
+    $iso2 = strtoupper((string) $iso2);
+    $browser = '';
+    if ($accept_language !== '' && function_exists('locale_accept_from_http')) {
+        $browser = (string) locale_accept_from_http($accept_language);
+    }
+    $language = $browser !== '' ? strtolower(strtok(str_replace('-', '_', $browser), '_')) : '';
+
+    $candidates = [];
+    if (preg_match('/^[A-Z]{2}$/', $iso2)) {
+        if ($language !== '') {
+            $candidates[] = "{$language}_$iso2";
+        }
+        $candidates[] = "en_$iso2";
+        foreach (array_keys($locales) as $locale) {
+            if (substr($locale, -3) === "_$iso2") {
+                $candidates[] = $locale;
+            }
+        }
+    }
+    if ($browser !== '') {
+        $candidates[] = str_replace('-', '_', $browser);
+        $candidates[] = $language;
+    }
+    $candidates[] = 'en_US';
+    foreach ($candidates as $candidate) {
+        if (isset($locales[$candidate])) {
+            return $candidate;
+        }
+    }
+    return '';
+}
+
+/*
+ * A country's timezone, when it has only the one - as the UK has, and Canada has not; for the
+ * United States, Canada and Australia, the one most of its state or province keeps, given the
+ * state as an address has it (PA or Pennsylvania). Asked to guess, '' never: else the zone most
+ * of a country with several keeps - the capital's, mostly.
+ */
+function settingsSuggestTimezone($iso2, $state = '', $guess = false) {
+    $iso2 = strtoupper((string) $iso2);
+    if (!preg_match('/^[A-Z]{2}$/', $iso2)) {
+        return '';
+    }
+    $zones = @DateTimeZone::listIdentifiers(DateTimeZone::PER_COUNTRY, $iso2) ?: [];
+    if (count($zones) === 1) {
+        return $zones[0];
+    }
+
+    $by_state = [
+        'US' => [
+            'America/New_York' => 'CT Connecticut DE Delaware DC District-of-Columbia FL Florida GA Georgia KY Kentucky ME Maine MD Maryland MA Massachusetts NH New-Hampshire NJ New-Jersey NY New-York NC North-Carolina OH Ohio PA Pennsylvania RI Rhode-Island SC South-Carolina VT Vermont VA Virginia WV West-Virginia',
+            'America/Detroit' => 'MI Michigan',
+            'America/Indiana/Indianapolis' => 'IN Indiana',
+            'America/Chicago' => 'AL Alabama AR Arkansas IL Illinois IA Iowa KS Kansas LA Louisiana MN Minnesota MS Mississippi MO Missouri NE Nebraska ND North-Dakota OK Oklahoma SD South-Dakota TN Tennessee TX Texas WI Wisconsin',
+            'America/Denver' => 'CO Colorado MT Montana NM New-Mexico UT Utah WY Wyoming',
+            'America/Boise' => 'ID Idaho',
+            'America/Phoenix' => 'AZ Arizona',
+            'America/Los_Angeles' => 'CA California NV Nevada OR Oregon WA Washington',
+            'America/Anchorage' => 'AK Alaska',
+            'Pacific/Honolulu' => 'HI Hawaii',
+        ],
+        'CA' => [
+            'America/St_Johns' => 'NL Newfoundland Newfoundland-and-Labrador',
+            'America/Halifax' => 'NS Nova-Scotia PE PEI Prince-Edward-Island',
+            'America/Moncton' => 'NB New-Brunswick',
+            'America/Toronto' => 'ON Ontario QC Quebec Québec',
+            'America/Iqaluit' => 'NU Nunavut',
+            'America/Winnipeg' => 'MB Manitoba',
+            'America/Regina' => 'SK Saskatchewan',
+            'America/Edmonton' => 'AB Alberta NT Northwest-Territories',
+            'America/Vancouver' => 'BC British-Columbia',
+            'America/Whitehorse' => 'YT Yukon',
+        ],
+        'AU' => [
+            'Australia/Sydney' => 'NSW New-South-Wales ACT Australian-Capital-Territory',
+            'Australia/Melbourne' => 'VIC Victoria',
+            'Australia/Brisbane' => 'QLD Queensland',
+            'Australia/Adelaide' => 'SA South-Australia',
+            'Australia/Perth' => 'WA Western-Australia',
+            'Australia/Hobart' => 'TAS Tasmania',
+            'Australia/Darwin' => 'NT Northern-Territory',
+        ],
+    ];
+    $state = strtolower(str_replace([' ', '.'], ['-', ''], trim((string) $state)));
+    if ($state !== '' && isset($by_state[$iso2])) {
+        foreach ($by_state[$iso2] as $zone => $names) {
+            if (in_array($state, explode(' ', strtolower($names)), true)) {
+                return $zone;
+            }
+        }
+    }
+
+    $main = ['US' => 'America/New_York', 'CA' => 'America/Toronto', 'AU' => 'Australia/Sydney', 'BR' => 'America/Sao_Paulo', 'MX' => 'America/Mexico_City',
+        'AR' => 'America/Argentina/Buenos_Aires', 'CL' => 'America/Santiago', 'EC' => 'America/Guayaquil', 'GL' => 'America/Nuuk', 'ES' => 'Europe/Madrid',
+        'PT' => 'Europe/Lisbon', 'DE' => 'Europe/Berlin', 'UA' => 'Europe/Kyiv', 'RU' => 'Europe/Moscow', 'CY' => 'Asia/Nicosia', 'KZ' => 'Asia/Almaty',
+        'UZ' => 'Asia/Tashkent', 'MN' => 'Asia/Ulaanbaatar', 'CN' => 'Asia/Shanghai', 'MY' => 'Asia/Kuala_Lumpur', 'ID' => 'Asia/Jakarta',
+        'NZ' => 'Pacific/Auckland', 'PG' => 'Pacific/Port_Moresby', 'CD' => 'Africa/Kinshasa'];
+    return $guess && isset($main[$iso2]) && in_array($main[$iso2], $zones, true) ? $main[$iso2] : '';
+}
+
 /* A website as it is kept - without its http:// and a trailing slash. */
 function settingsWebsite($website) {
     return rtrim(preg_replace('#^[a-z][a-z0-9+.-]*://#i', '', trim((string) $website)), '/');

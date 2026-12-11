@@ -1892,21 +1892,40 @@ function managedInstanceSetSql(array $fields): string
 /*
  * The command that sets up a new install for an instance and connects it, in one go
  * (scripts/setup_cli.php) - with its connection code and what this ITFlow knows: its address,
- * and its client's name, primary location, phone, website, tax id and currency, with its primary
- * contact as the first admin and a password made for them. Kept connected (--manager-required),
- * for an install you host. Run in the new install's folder, as the user that owns its files; it
- * asks for the database and anything else it has to (--ask-missing).
+ * and its client's name, primary location, phone, website and tax id, with its primary contact
+ * as the first admin and a password made for them - and their phone, when no location has one.
+ * The language, currency and timezone are guessed from where the client is - its country, and its
+ * state for the timezone - not taken from the currency the client is billed in here. Kept
+ * connected (--manager-required), for an install you host. Run in the new install's folder, as
+ * the user that owns its files; it asks for the database and anything else it has to (--ask-missing).
  */
 function managedSetupCommand(array $row, string $code): string
 {
     global $mysqli;
 
     $client_id = intval($row['managed_instance_client_id']);
-    $client = $client_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name, client_website, client_currency_code, client_tax_id_number FROM clients WHERE client_id = $client_id")) : null;
+    $client = $client_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name, client_website, client_tax_id_number FROM clients WHERE client_id = $client_id")) : null;
     $location = $client_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT location_country, location_address, location_city, location_state, location_zip, location_phone_country_code, location_phone
         FROM locations WHERE location_client_id = $client_id AND location_archived_at IS NULL ORDER BY location_primary DESC, location_id ASC LIMIT 1")) : null;
-    $contact = $client_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_name, contact_email FROM contacts
+    $contact = $client_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_name, contact_email, contact_phone, contact_phone_country_code, contact_mobile, contact_mobile_country_code FROM contacts
         WHERE contact_client_id = $client_id AND contact_archived_at IS NULL AND contact_email <> '' ORDER BY contact_primary DESC, contact_id ASC LIMIT 1")) : null;
+
+    // The company's phone - the primary location's, else another location's, else the primary contact's
+    $phone = ['', ''];
+    if (trim((string) ($location['location_phone'] ?? '')) !== '') {
+        $phone = [$location['location_phone'], $location['location_phone_country_code']];
+    } elseif ($client_id && ($other = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT location_phone, location_phone_country_code FROM locations
+        WHERE location_client_id = $client_id AND location_archived_at IS NULL AND location_phone <> '' ORDER BY location_primary DESC, location_id ASC LIMIT 1")))) {
+        $phone = [$other['location_phone'], $other['location_phone_country_code']];
+    } elseif (trim((string) ($contact['contact_phone'] ?? '')) !== '') {
+        $phone = [$contact['contact_phone'], $contact['contact_phone_country_code']];
+    } elseif (trim((string) ($contact['contact_mobile'] ?? '')) !== '') {
+        $phone = [$contact['contact_mobile'], $contact['contact_mobile_country_code']];
+    }
+
+    // Its language, currency and timezone - where it is says them better than what it's billed in here
+    $localization = settingsLocalizationArrays();
+    $iso2 = $localization['country_iso2'][$location['location_country'] ?? ''] ?? '';
 
     $options = [
         'base-url' => preg_replace('#^https?://#', '', (string) ($row['managed_instance_url'] ?? '')),
@@ -1916,11 +1935,13 @@ function managedSetupCommand(array $row, string $code): string
         'city' => $location['location_city'] ?? '',
         'state' => $location['location_state'] ?? '',
         'zip' => $location['location_zip'] ?? '',
-        'phone-country-code' => !empty($location['location_phone']) ? ($location['location_phone_country_code'] ?? '') : '',
-        'phone' => $location['location_phone'] ?? '',
+        'phone-country-code' => $phone[0] !== '' ? $phone[1] : '',
+        'phone' => $phone[0],
         'website' => $client['client_website'] ?? '',
         'tax-id' => $client['client_tax_id_number'] ?? '',
-        'currency' => $client['client_currency_code'] ?? '',
+        'locale' => $iso2 !== '' ? settingsSuggestLocale($iso2, '', $localization['locales']) : '',
+        'currency' => settingsSuggestCurrency($iso2, $localization['currencies']),
+        'timezone' => settingsSuggestTimezone($iso2, $location['location_state'] ?? '', true),
         'user-name' => $contact['contact_name'] ?? '',
         'user-email' => $contact['contact_email'] ?? '',
     ];
