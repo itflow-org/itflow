@@ -330,7 +330,7 @@ if ($clients) {
     }
 }
 
-// Clients / Leads counts for the header, in the archive state being shown
+// Clients / Leads counts for the pills under the search, in the archive state being shown
 $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COALESCE(SUM(client_lead = 0), 0) AS clients, COALESCE(SUM(client_lead = 1), 0) AS leads
     FROM clients WHERE client_$archive_query $client_scope"));
 $total_clients = intval($row['clients']);
@@ -340,12 +340,7 @@ $total_leads = intval($row['leads']);
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-user-friends me-2"></i>Clients
-            <small class="ms-3">
-                <a href="<?= clientsFilterUrl(['leads' => null, 'industry' => null, 'referral' => null]) ?>" class="badge rounded-pill p-1 <?= $leads_filter ? 'text-light' : 'text-bg-light' ?>"><strong><?= $total_clients ?></strong> Client<?= $total_clients === 1 ? '' : 's' ?></a> |
-                <a href="<?= clientsFilterUrl(['leads' => 1, 'industry' => null, 'referral' => null]) ?>" class="badge rounded-pill p-1 <?= $leads_filter ? 'text-bg-light' : 'text-light' ?>"><strong><?= $total_leads ?></strong> Lead<?= $total_leads === 1 ? '' : 's' ?></a>
-            </small>
-        </h3>
+        <h3 class="card-title mt-2"><i class="fas fa-fw fa-user-friends me-2"></i>Clients</h3>
         <?php if ($can_edit) { ?>
             <div class="card-tools">
                 <div class="btn-group">
@@ -381,18 +376,18 @@ $total_leads = intval($row['leads']);
             <input type="hidden" name="order" value="<?= escapeHtml($order) ?>">
 
             <div class="row g-2 align-items-center">
-                <div class="col-sm-6 col-lg-5">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
-                        <input type="search" class="form-control" name="q" value="<?= stripslashes(escapeHtml($q)) ?>" placeholder="Search <?= $leads_filter ? 'leads' : 'clients' ?>..." title="Name, contacts, addresses, tags" autofocus>
-                        <button class="btn btn-secondary<?= $hidden_filter_count ? ' itflow-filter-on' : '' ?>" type="button" data-bs-toggle="collapse" data-bs-target="#advancedFilter" title="Filters">
-                            <i class="fas fa-filter"></i><?php if ($hidden_filter_count) { ?><span class="ms-1"><?= $hidden_filter_count ?></span><?php } ?>
+                        <input type="search" class="form-control" name="q" value="<?= stripslashes(escapeHtml($q)) ?>" placeholder="Search <?= $leads_filter ? 'leads' : 'clients' ?>..." title="Name, contacts, addresses, tags">
+                        <button class="btn btn-outline-secondary<?= $hidden_filter_count ? ' itflow-filter-on' : '' ?>" type="button" data-bs-toggle="collapse" data-bs-target="#advancedFilter" title="More filters" aria-expanded="<?= $hidden_filter_count ? 'true' : 'false' ?>">
+                            <i class="fas fa-sliders-h"></i><?php if ($hidden_filter_count) { ?><span class="ms-1"><?= $hidden_filter_count ?></span><?php } ?>
                         </button>
-                        <button class="btn btn-primary" title="Search" type="submit"><i class="fas fa-search"></i></button>
+                        <button class="btn btn-dark" title="Search" type="submit"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
 
-                <div class="col-sm-6 col-lg-7">
-                    <div class="d-flex justify-content-sm-end gap-2">
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
                         <div class="dropdown" id="bulkActionButton" hidden>
                             <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
                                 <i class="fas fa-fw fa-layer-group"></i><span class="d-none d-sm-inline ms-2">Bulk Action</span> (<span id="selectedCount">0</span>)
@@ -435,7 +430,7 @@ $total_leads = intval($row['leads']);
                             </div>
                         </div>
                         <a href="<?= clientsFilterUrl(['archived' => $archived ? null : 1]) ?>" class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active ' . ($leads_filter ? 'leads' : 'clients') : 'Show archived ' . ($leads_filter ? 'leads' : 'clients') ?>">
-                            <i class="fas fa-fw fa-archive"></i><span class="d-none d-xl-inline ms-2">Archived</span>
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
                         </a>
                     </div>
                 </div>
@@ -506,6 +501,15 @@ $total_leads = intval($row['leads']);
             </div>
         </form>
 
+        <!-- Clients or leads - in the archive state being shown -->
+        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
+            <a class="nav-link text-nowrap <?= $leads_filter ? '' : 'active' ?>" href="<?= clientsFilterUrl(['leads' => null, 'industry' => null, 'referral' => null]) ?>">
+                <i class="fas fa-fw fa-user-friends me-1"></i>Clients <span class="badge rounded-pill ms-1"><?= number_format($total_clients) ?></span>
+            </a>
+            <a class="nav-link text-nowrap <?= $leads_filter ? 'active' : '' ?>" href="<?= clientsFilterUrl(['leads' => 1, 'industry' => null, 'referral' => null]) ?>">
+                <i class="fas fa-fw fa-bullseye me-1"></i>Leads <span class="badge rounded-pill ms-1"><?= number_format($total_leads) ?></span>
+            </a>
+        </nav>
     </div>
 
     <form id="bulkActions" action="post.php" method="post">

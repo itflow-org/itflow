@@ -264,7 +264,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
                 <div class="col-lg-2 col-md-6">
                     <div class="d-flex justify-content-lg-end gap-2">
                         <a href="<?= escapeHtml($filter_url(['archived' => $archived ? '' : 1])) ?>" class="btn btn-<?= $archived ? 'primary' : 'outline-secondary' ?>" title="<?= $archived ? 'Showing archived - show current' : 'Show archived' ?>">
-                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none d-xl-inline ms-2">Archived</span>
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
                         </a>
                         <?php if ($can_edit) { ?>
                             <div class="dropdown" id="bulkActionButton" hidden>

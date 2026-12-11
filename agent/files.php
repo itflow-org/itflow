@@ -428,7 +428,7 @@ $preview = []; // the grid's previewer payload
                         <a href="<?= escapeHtml(filesUrl(['view' => 1])) ?>" class="btn <?= $view === 1 ? 'btn-dark' : 'btn-outline-dark' ?>" title="Grid with previews"><i class="fas fa-th-large"></i></a>
                     </div>
                     <a href="<?= escapeHtml(filesUrl(['archived' => $archived ? 0 : 1])) ?>" class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Showing archived - back to current' : 'Show archived' ?>">
-                        <i class="fas fa-fw fa-archive"></i><span class="d-none d-xl-inline ms-2">Archived</span>
+                        <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
                     </a>
                     <?php if ($can_edit) { ?>
                         <div class="dropdown" id="bulkActionButton" hidden>
