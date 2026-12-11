@@ -7,7 +7,9 @@
  * the password is and who last looked at it, whether another of the client's
  * logins has the same password, the assets, contacts, vendors, licenses
  * and services it is for, the notes, the share links still open, its
- * earlier passwords (still encrypted, shown on asking) and its history.
+ * earlier passwords (still encrypted, shown on asking) and its history. One
+ * kept in the client's own vault shows the link there in place of the
+ * password and 2FA code, and can't be shared from here.
  * Anyone who may see credentials gets this; changing one takes edit rights.
  */
 
@@ -27,9 +29,11 @@ enforceClientAccess();
 $credential_name = escapeHtml($credential['credential_name']);
 $credential_archived = !empty($credential['credential_archived_at']);
 $can_edit = credentialCan(2) && !$credential_archived;
+// Its password in the client's own vault - nothing here to show, share or rotate
+$external = credentialExternal($credential);
 // Sharing a login: credential access and support write access (shareCanMake() in functions/share.php)
-$can_share = !$credential_archived && shareCanMake('Credential');
-$age = credentialAge($credential['credential_password_changed_at']);
+$can_share = !$credential_archived && $external === '' && shareCanMake('Credential');
+$age = $external === '' ? credentialAge($credential['credential_password_changed_at']) : null;
 $last_viewed = credentialLastViewed($credential_id);
 $links = credentialLinks([$credential_id])[$credential_id];
 $shares = credentialShares([$credential_id])[$credential_id];
@@ -71,8 +75,12 @@ ob_start();
         <dt>Username</dt>
         <dd class="d-flex align-items-center min-w-0"><?= credentialUsernameHtml(credentialUsername($credential), 'None') ?></dd>
         <dt>Password</dt>
-        <dd><?= credentialPasswordHtml($credential_id) ?></dd>
-        <?php if ($has_otp) { ?>
+        <?php if ($external !== '') { ?>
+            <dd class="d-flex flex-wrap align-items-center gap-2 min-w-0"><?= credentialExternalHtml($external) ?></dd>
+        <?php } else { ?>
+            <dd><?= credentialPasswordHtml($credential_id) ?></dd>
+        <?php } ?>
+        <?php if ($has_otp && $external === '') { ?>
             <dt>2FA code</dt>
             <dd><?= credentialOtpHtml($credential_id, true) ?></dd>
         <?php } ?>

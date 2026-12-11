@@ -181,7 +181,7 @@ if ($client && $itdoc) {
 
     if ($credentials_on) {
         $credentials = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(*) AS total,
-                SUM(credential_password_changed_at IS NULL OR credential_password_changed_at < NOW() - INTERVAL " . CREDENTIAL_OVERDUE_DAYS . " DAY) AS stale
+                SUM((credential_password_changed_at IS NULL OR credential_password_changed_at < NOW() - INTERVAL " . CREDENTIAL_OVERDUE_DAYS . " DAY) AND NOT " . credentialExternalSql() . ") AS stale
             FROM credentials WHERE credential_client_id = $client_id AND credential_archived_at IS NULL"));
     }
 }

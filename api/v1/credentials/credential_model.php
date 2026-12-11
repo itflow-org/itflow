@@ -102,6 +102,35 @@ if (isset($_POST['credential_otp_secret'])) {
     $otp_secret = '';
 }
 
+// Kept in the client's own vault - credential_external_url, the link to the login there ('' keeps it in ITFlow
+// again). With one, no password or 2FA secret is kept, so sending either is an error rather than lost
+$external_url = '';
+if (credentialExternalReady()) {
+    if (isset($_POST['credential_external_url'])) {
+        $external_url = credentialExternalUrl($_POST['credential_external_url']);
+        if ($external_url === '' && trim((string) $_POST['credential_external_url']) !== '') {
+            $return_arr['success'] = "False";
+            $return_arr['message'] = "credential_external_url is not a link - send the login's https:// address in the vault, or '' to keep its password in ITFlow.";
+            echo json_encode($return_arr);
+            exit();
+        }
+    } elseif (isset($credential_row)) {
+        $external_url = credentialExternal($credential_row);
+    }
+}
+if ($external_url !== '') {
+    if (trim((string) ($_POST['credential_password'] ?? '')) !== '' || trim((string) ($_POST['credential_otp_secret'] ?? '')) !== '') {
+        $return_arr['success'] = "False";
+        $return_arr['message'] = "A credential kept in an external vault has no password or 2FA secret in ITFlow - send credential_external_url '' to keep them here instead. Nothing was saved.";
+        echo json_encode($return_arr);
+        exit();
+    }
+    $password = '';
+    $otp_secret = '';
+    $password_changed = false;
+}
+$external_url_sql = escapeSql($external_url);
+
 // Sent without the decrypt password, or the vault won't open with it - saving would blank them, so nothing is saved
 if ($username === false || $password === false || $otp_secret === false) {
     $return_arr['success'] = "False";

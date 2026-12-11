@@ -139,7 +139,7 @@ function linkDisplayColumns($type) {
         'document' => 'document_description, document_updated_at, document_created_at',
         'file' => 'file_ext, file_size, file_mime_type, file_description',
         'software' => 'software_type, software_version, software_license_type, software_seats, software_expire, ' . softwareSeatsUsedSql('t.software_id') . ' AS seats_used',
-        'credential' => 'credential_description, credential_uri, credential_username, credential_otp_secret, credential_favorite, credential_password_changed_at',
+        'credential' => 'credential_description, credential_uri, credential_username, credential_otp_secret, ' . credentialExternalColumn() . ', credential_favorite, credential_password_changed_at',
         'vendor' => 'vendor_description, vendor_account_number, vendor_phone, vendor_phone_country_code, vendor_extension',
         'location' => 'location_address, location_city, location_state, location_zip, location_primary, location_photo, location_client_id',
         'service' => 'service_description, service_category, service_importance, service_client_id',
@@ -449,11 +449,11 @@ function linkRowHtml($to, $row, $client_id) {
             $link = "<a class=\"ajax-modal text-truncate\" href=\"#\" data-modal-url=\"modals/credential/credential.php?id=$id\">$name</a>"
                 . (intval($row['credential_favorite'] ?? 0) ? '<i class="fas fa-star text-warning small ms-1 align-self-center" title="Favorite"></i>' : '');
             $detail = $row['credential_description'] ?: $row['credential_uri'];
-            // The login itself - username to copy, the password and 2FA code on asking
+            // The login itself - username to copy, the password and 2FA code on asking, or the vault it is kept in
             $username = credentialUsername($credential);
             $extra = '<div class="small d-flex flex-wrap align-items-center column-gap-3 row-gap-1 mt-1">'
                 . ($username !== '' ? '<span class="d-inline-flex align-items-center min-w-0"><i class="fas fa-fw fa-user text-body-secondary me-1"></i>' . credentialUsernameHtml($username) . '</span>' : '')
-                . credentialPasswordHtml($id) . credentialOtpHtml($id, trim((string) ($row['credential_otp_secret'] ?? '')) !== '')
+                . credentialSecretHtml(['credential_id' => $id] + $row)
                 . '</div>';
             break;
         case 'location':

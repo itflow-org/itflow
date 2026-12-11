@@ -164,7 +164,7 @@ function clientOverviewAttention($client_id, $access, $renewals) {
         // Logins nobody has changed in a while - the same rule as credentials.php?show=due
         $items[] = [
             'count' => dashboardCount("SELECT COUNT(credential_id) FROM credentials WHERE credential_client_id = $client_id AND credential_archived_at IS NULL
-                AND (credential_password_changed_at IS NULL OR credential_password_changed_at < NOW() - INTERVAL " . CREDENTIAL_ROTATE_DAYS . " DAY)"),
+                AND (credential_password_changed_at IS NULL OR credential_password_changed_at < NOW() - INTERVAL " . CREDENTIAL_ROTATE_DAYS . " DAY) AND NOT " . credentialExternalSql()),
             'label' => 'Passwords due for a change', 'one' => 'Password due for a change', 'icon' => 'history', 'tone' => 'warning',
             'detail' => 'Not changed in ' . CREDENTIAL_ROTATE_DAYS . ' days',
             'url' => "/agent/credentials.php?client_id=$client_id&show=due&sort=credential_password_changed_at&order=ASC",
@@ -291,7 +291,7 @@ function clientOverviewFavorites($client_id, $access) {
     }
 
     if ($access['credentials']) {
-        $sql = mysqli_query($mysqli, "SELECT credential_id, credential_name, credential_description, credential_username, credential_otp_secret, credential_uri, credential_password_changed_at
+        $sql = mysqli_query($mysqli, "SELECT credential_id, credential_name, credential_description, credential_username, credential_otp_secret, " . credentialExternalColumn() . ", credential_uri, credential_password_changed_at
             FROM credentials
             WHERE credential_client_id = $client_id AND credential_favorite = 1 AND credential_archived_at IS NULL
             ORDER BY credential_name");

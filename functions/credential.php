@@ -14,6 +14,12 @@
  * A credential is linked to the assets and contacts it is for - as many of
  * each as share it - and to vendors, licenses and services, through link
  * tables (functions/links.php).
+ *
+ * A credential can keep its password in the client's own vault instead -
+ * Bitwarden, 1Password, Keeper, Passbolt: ITFlow then has no password or 2FA
+ * secret for it, only the link to the item there (credential_external_url),
+ * which it opens. Everything else - the name, the username, what it is for,
+ * the tags - is kept as for any other.
  */
 
 /** How long a password can go unchanged before it is called stale - the same 90 days the rotation report uses. */
@@ -24,6 +30,81 @@ const CREDENTIAL_OVERDUE_DAYS = 365;
 
 /** How many earlier passwords each credential keeps - the newest. */
 const CREDENTIAL_PASSWORD_HISTORY_KEEP = 10;
+
+/**
+ * Is credentials.credential_external_url there yet (database update 4.7.2)?
+ * Until it is, every password is kept in ITFlow.
+ */
+function credentialExternalReady() {
+    global $mysqli;
+    static $ready = null;
+    if ($ready === null) {
+        if (defined('CURRENT_DATABASE_VERSION')) {
+            $version = CURRENT_DATABASE_VERSION;
+        } else {
+            $result = mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1");
+            $version = $result && ($row = mysqli_fetch_row($result)) ? (string) $row[0] : '0';
+        }
+        $ready = version_compare($version, '4.7.2', '>=');
+    }
+    return $ready;
+}
+
+/** The vault link as a SELECT column - '' before the 4.7.2 update. $prefix is a table alias with its dot, or ''. */
+function credentialExternalColumn($prefix = '') {
+    return credentialExternalReady() ? "{$prefix}credential_external_url" : "'' AS credential_external_url";
+}
+
+/** SQL that is true for a credential whose password is kept in an external vault - never before the 4.7.2 update. */
+function credentialExternalSql($prefix = '') {
+    return credentialExternalReady() ? "COALESCE({$prefix}credential_external_url, '') <> ''" : '0';
+}
+
+/** Where its password is kept when that isn't ITFlow - the link to the item in the client's own vault - or ''. */
+function credentialExternal($row) {
+    return trim((string) ($row['credential_external_url'] ?? ''));
+}
+
+/** A vault link as it is saved - an http(s) address with a host, and no more than the column takes - or '' when it is not one. */
+function credentialExternalUrl($input) {
+    $url = trim((string) $input);
+    if ($url === '' || mb_strlen($url) > 500 || preg_match('/\s/', $url)) {
+        return '';
+    }
+    $parts = parse_url($url);
+    return $parts && in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true) && !empty($parts['host']) ? $url : '';
+}
+
+/** In place of the password and 2FA code: External, and the link that opens the item in the vault. Raw in. */
+function credentialExternalHtml($url) {
+    $host = (string) (parse_url($url, PHP_URL_HOST) ?: $url);
+    return '<span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle fw-normal" title="Its password is kept in the client\'s own vault, not in ITFlow">'
+        . '<i class="fas fa-lock me-1"></i>External</span>'
+        . '<a class="text-nowrap" href="' . escapeUrl($url) . '" target="_blank" rel="noopener noreferrer" title="Open it in the vault - ' . escapeHtml($url) . '">' . escapeHtml(truncate($host, 34))
+        . '<i class="fas fa-external-link-alt ms-1 small"></i></a>';
+}
+
+/**
+ * The password and 2FA code on asking (credentialPasswordHtml(),
+ * credentialOtpHtml()) - or, kept in an external vault, that and its link
+ * (credentialExternalHtml()). $row needs credential_id, and
+ * credential_otp_secret and credential_external_url where it has them.
+ */
+function credentialSecretHtml(array $row) {
+    $external = credentialExternal($row);
+    if ($external !== '') {
+        return credentialExternalHtml($external);
+    }
+    return credentialPasswordHtml($row['credential_id']) . credentialOtpHtml($row['credential_id'], trim((string) ($row['credential_otp_secret'] ?? '')) !== '');
+}
+
+/** A credential's password has gone to an external vault - none of it stays here, its earlier passwords included. */
+function credentialPasswordHistoryForget($credential_id) {
+    global $mysqli;
+    if (credentialPasswordHistoryReady()) {
+        mysqli_query($mysqli, "DELETE FROM password_history WHERE password_history_credential_id = " . intval($credential_id));
+    }
+}
 
 /** May this agent do this with credentials? 1 is to see them (and reveal, copy and share), 2 to change them, 3 to delete them. */
 function credentialCan($level) {
@@ -243,10 +324,12 @@ function credentialOtpVaultStored($limit = 500) {
 
 /**
  * The credential fields a New / Edit form posts, as a SQL SET list - the
- * username, password and 2FA seed encrypted (the seed tidied first). The
- * assets and contacts it is for are links, set after (linkSet()). Null with
- * $error set when it cannot be saved: no name, a field too long, a 2FA seed
- * that is not one, or a vault that did not open with this session
+ * username, password and 2FA seed encrypted (the seed tidied first). With
+ * storage 'external' (and external_url, the link to the vault item) it keeps
+ * no password or 2FA seed at all. The assets and contacts it is for are
+ * links, set after (linkSet()). Null with $error set when it cannot be saved:
+ * no name, a field too long, a 2FA seed that is not one, a vault link that
+ * is not a web address, or a vault that did not open with this session
  * (encrypting would otherwise write nothing over the password).
  */
 function credentialFormSet($post, $client_id, &$error = '') {
@@ -259,14 +342,21 @@ function credentialFormSet($post, $client_id, &$error = '') {
         $error = "The $too_long is too long to store.";
         return null;
     }
-    $otp = credentialOtpSeed($post['otp_secret'] ?? '');
+    // Kept in the client's own vault - nothing of the password or 2FA here, just where it is
+    $external = credentialExternalReady() && ($post['storage'] ?? '') === 'external';
+    $external_url = $external ? credentialExternalUrl($post['external_url'] ?? '') : '';
+    if ($external && $external_url === '') {
+        $error = 'Paste the link to the login in the vault - its https:// address.';
+        return null;
+    }
+    $otp = $external ? '' : credentialOtpSeed($post['otp_secret'] ?? '');
     if ($otp === false) {
         $error = "That 2FA secret is not one - paste the key the site shows under \"can't scan the code\", or the otpauth:// link.";
         return null;
     }
     $username = encryptCredentialEntry(trim((string) ($post['username'] ?? '')));
-    $password = encryptCredentialEntry(trim((string) ($post['password'] ?? '')));
-    $otp = credentialOtpEncrypt($otp);
+    $password = $external ? '' : encryptCredentialEntry(trim((string) ($post['password'] ?? '')));
+    $otp = $external ? '' : credentialOtpEncrypt($otp);
     if ($username === false || $password === false || $otp === false) {
         $error = vaultLocked() ? 'Your credentials are locked - ' . vaultLockedReason() . '. Unlock them (the lock beside a username), then save again.'
             : 'Your vault session has expired, so the login could not be encrypted - sign out and back in, then try again.';
@@ -286,6 +376,9 @@ function credentialFormSet($post, $client_id, &$error = '') {
         'credential_note' => "'" . escapeSql(trim((string) ($post['note'] ?? ''))) . "'",
         'credential_favorite' => intval($post['favorite'] ?? 0) ? 1 : 0,
     ];
+    if (credentialExternalReady()) {
+        $fields['credential_external_url'] = "'" . escapeSql($external_url) . "'";
+    }
     $set = [];
     foreach ($fields as $column => $value) {
         $set[] = "$column = $value";
@@ -444,7 +537,7 @@ function credentialTableHtml(array $rows, array $options = []) {
         $description = escapeHtml($row['credential_description']);
         $archived = !empty($row['credential_archived_at']);
         $quick = "modals/credential/credential.php?id=$id";
-        $has_otp = trim((string) $row['credential_otp_secret']) !== '';
+        $external = credentialExternal($row) !== '';
 
         $html .= '<tr><td class="itflow-credential-name-cell"><div class="d-flex align-items-center gap-2">' . credentialTile($row, 'sm') . '<div class="min-w-0">'
             . '<a class="fw-semibold text-body ajax-modal" href="#" data-modal-url="' . $quick . '">' . $name . '</a>'
@@ -459,20 +552,20 @@ function credentialTableHtml(array $rows, array $options = []) {
         $html .= '</div></div></td>';
 
         $html .= '<td><div class="d-flex align-items-center small"><i class="fas fa-fw fa-user text-body-secondary me-1"></i>' . credentialUsernameHtml(credentialUsername($row)) . '</div>'
-            . '<div class="d-flex align-items-center flex-wrap gap-2 mt-1 small">' . credentialPasswordHtml($id) . credentialOtpHtml($id, $has_otp) . '</div>';
+            . '<div class="d-flex align-items-center flex-wrap gap-2 mt-1 small">' . credentialSecretHtml($row) . '</div>';
         foreach (array_filter([$row['credential_uri'] ?? '', $row['credential_uri_2'] ?? '']) as $uri) {
             $html .= '<div class="small text-nowrap mt-1">' . credentialUriHtml($uri, 34) . '</div>';
         }
         $html .= '</td>';
 
-        $html .= '<td class="text-nowrap">' . (credentialAgePill(credentialAge($row['credential_password_changed_at']), true) ?: '<span class="text-body-secondary">-</span>') . '</td>';
+        $html .= '<td class="text-nowrap">' . (($external ? '' : credentialAgePill(credentialAge($row['credential_password_changed_at']), true)) ?: '<span class="text-body-secondary">-</span>') . '</td>';
 
         // Its name opens the quick look - the menu has the rest, where there is any
         $actions = '';
         if ($can_edit && !$archived) {
             $actions .= '<a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/credential/credential_edit.php?id=' . $id . '"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>';
         }
-        if ($can_share && !$archived) {
+        if ($can_share && !$archived && !$external) {
             $actions .= '<a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/share/share_add.php?type=Credential&amp;id=' . $id . '"><i class="fas fa-fw fa-share-alt text-secondary me-2"></i>Share</a>';
         }
         $unlink_url = $unlink ? (string) $unlink($row) : '';
@@ -501,7 +594,7 @@ function credentialListHtml(array $rows) {
     foreach ($rows as $row) {
         $link_row = $row + ['id' => $row['credential_id'], 'name' => $row['credential_name']];
         $html .= '<li class="itflow-link-row">' . linkRowHtml('credential', $link_row, $row['credential_client_id'])
-            . credentialAgePill(credentialAge($row['credential_password_changed_at']), true) . '</li>';
+            . (credentialExternal($row) !== '' ? '' : credentialAgePill(credentialAge($row['credential_password_changed_at']), true)) . '</li>';
     }
     return $html . '</ul>';
 }

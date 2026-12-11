@@ -32,6 +32,10 @@ if ($type === 'Credential') {
     if (!$credential) {
         exit(json_encode(['error' => 'That credential no longer exists.']));
     }
+    // Its password is in the client's own vault - nothing here to share
+    if (credentialExternal($credential) !== '') {
+        exit(json_encode(['error' => "Its password is kept in the client's own vault - share it from there."]));
+    }
     $client_id = intval($credential['credential_client_id']);
     $item_label = $credential['credential_name'];
     $otp_seed = credentialOtpSeed(credentialOtpSecret($credential['credential_otp_secret']));

@@ -50,7 +50,8 @@ if ($sql && mysqli_num_rows($sql) > 0) {
     $links = credentialLinks(array_column($rows, 'credential_id'));
     foreach ($rows as $row) {
         $row['credential_username'] = apiDecryptCredentialEntry($row['credential_username'], $api_key_decrypt_hash, $api_key_decrypt_password);
-        $row['credential_password'] = apiDecryptCredentialEntry($row['credential_password'], $api_key_decrypt_hash, $api_key_decrypt_password);
+        // None at all when it is kept in an external vault (credential_external_url)
+        $row['credential_password'] = (string) $row['credential_password'] === '' ? '' : apiDecryptCredentialEntry($row['credential_password'], $api_key_decrypt_hash, $api_key_decrypt_password);
         $row['credential_otp_secret'] = apiCredentialOtpSecret($row['credential_otp_secret'], $api_key_decrypt_hash, $api_key_decrypt_password);
         foreach (['asset', 'contact'] as $type) {
             $ids = [];

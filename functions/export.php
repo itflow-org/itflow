@@ -238,6 +238,7 @@ function getExportColumns($export_type) {
             'credential_username'    => ['label' => 'Username'],
             'credential_password'    => ['label' => 'Password'],
             'credential_otp_secret'  => ['label' => 'TOTP'],
+            'credential_external_url' => ['label' => 'External Vault', 'weight' => 2, 'default' => false],
             'credential_uri'         => ['label' => 'URI', 'weight' => 2],
             'credential_uri_2'       => ['label' => 'URI 2', 'default' => false],
             'credential_tags'        => ['label' => 'Tags', 'default' => false],

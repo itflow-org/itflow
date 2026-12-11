@@ -19,7 +19,7 @@ if ($client_id) {
 $credential_form_mode = 'add';
 $credential_id = 0;
 $credential_name = $credential_description = $credential_username = $credential_password = $credential_otp_secret = '';
-$credential_uri = $credential_uri_2 = $credential_note = '';
+$credential_uri = $credential_uri_2 = $credential_note = $credential_external_url = '';
 $credential_favorite = 0;
 $credential_tag_ids = [];
 $credential_contact_id = $client_id ? assetClientOwnedId('contact', $_GET['contact_id'] ?? 0, $client_id) : 0;

@@ -1531,6 +1531,7 @@ CREATE TABLE `credentials` (
   `credential_username` varchar(600) DEFAULT NULL,
   `credential_password` varchar(600) DEFAULT NULL,
   `credential_otp_secret` varchar(500) DEFAULT NULL,
+  `credential_external_url` varchar(500) DEFAULT NULL,
   `credential_note` text DEFAULT NULL,
   `credential_favorite` tinyint(1) NOT NULL DEFAULT 0,
   `credential_created_at` datetime NOT NULL DEFAULT current_timestamp(),

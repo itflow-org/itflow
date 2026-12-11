@@ -338,7 +338,7 @@ function clientExportDatasets() {
         ] + $archived],
         'credentials' => ['section' => 'credentials', 'label' => 'Credentials', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'description' => 'Description', 'uri' => 'Link', 'uri_2' => 'Link 2', 'username' => 'Username', 'password' => 'Password',
-            'otp_secret' => '2FA secret', 'has_2fa' => '2FA', 'password_changed' => 'Password changed', 'tags' => 'Tags', 'note' => 'Notes',
+            'otp_secret' => '2FA secret', 'has_2fa' => '2FA', 'external' => 'External vault', 'password_changed' => 'Password changed', 'tags' => 'Tags', 'note' => 'Notes',
         ] + $archived],
         'documents' => ['section' => 'documents', 'label' => 'Documents', 'columns' => [
             'id' => 'ID', 'name' => 'Name', 'description' => 'Description', 'folder' => 'Folder', 'client_visible' => 'In client portal', 'created_by' => 'Created by',
@@ -723,7 +723,8 @@ function clientExportRows($dataset, $client_id, $options) {
                 $rows[] = ['id' => $id, 'name' => $row['credential_name'], 'description' => $row['credential_description'], 'uri' => $row['credential_uri'],
                     'uri_2' => $row['credential_uri_2'], 'username' => credentialUsername($row), 'password' => $password,
                     'otp_secret' => $options['secrets'] ? credentialOtpSecret($row['credential_otp_secret']) : '', 'has_2fa' => clientExportYes(trim((string) $row['credential_otp_secret']) !== ''),
-                    'password_changed' => clientExportDate($row['credential_password_changed_at']), 'tags' => $tags[$id] ?? '', 'note' => $row['credential_note'],
+                    'external' => credentialExternal($row),
+                    'password_changed' => credentialExternal($row) === '' ? clientExportDate($row['credential_password_changed_at']) : '', 'tags' => $tags[$id] ?? '', 'note' => $row['credential_note'],
                     'created' => $row['credential_created_at'], 'archived' => clientExportDate($row['credential_archived_at'])];
             }
             break;
@@ -1512,7 +1513,8 @@ function clientExportPdf($client_id, $options) {
         };
         if ($options['secrets']) {
             $write(clientExportPdfTable(['Name' => 24, 'Username' => 20, 'Password' => 20, '2FA secret' => 14, 'Link' => 22], array_map(function ($c) use ($e, $mono) {
-                return ['<b>' . $e($c['name']) . '</b>' . clientExportPdfSub($c['description']), $mono($c['username']), $mono($c['password']),
+                return ['<b>' . $e($c['name']) . '</b>' . clientExportPdfSub($c['description']), $mono($c['username']),
+                    $c['external'] !== '' ? $e('External vault: ' . (parse_url($c['external'], PHP_URL_HOST) ?: $c['external'])) : $mono($c['password']),
                     $c['otp_secret'] !== '' ? $mono($c['otp_secret']) : $e($c['has_2fa'] === 'Yes' ? 'Yes' : ''), $e($c['uri'])];
             }, $credentials)));
         } else {

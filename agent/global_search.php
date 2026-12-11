@@ -26,14 +26,14 @@ $search_total = array_sum(array_column($search_results, 'total'));
 // Usernames for the credentials shown - decrypted here, the same as the
 // credentials list does, and only for rows that already passed the search's gates
 $credential_usernames = [];
-$credential_has_otp = [];
+$credential_rows = [];
 foreach ($search_results as $search_group) {
     if ($search_group['key'] === 'credentials') {
         $credential_ids = implode(',', array_map('intval', array_column($search_group['items'], 'id')));
-        $sql_credential_usernames = mysqli_query($mysqli, "SELECT credential_id, credential_username, credential_otp_secret FROM credentials WHERE credential_id IN ($credential_ids)");
+        $sql_credential_usernames = mysqli_query($mysqli, "SELECT credential_id, credential_username, credential_otp_secret, " . credentialExternalColumn() . " FROM credentials WHERE credential_id IN ($credential_ids)");
         while ($row = mysqli_fetch_assoc($sql_credential_usernames)) {
             $credential_usernames[intval($row['credential_id'])] = credentialUsername($row);
-            $credential_has_otp[intval($row['credential_id'])] = trim((string) $row['credential_otp_secret']) !== '';
+            $credential_rows[intval($row['credential_id'])] = $row;
         }
     }
 }
@@ -208,8 +208,7 @@ function searchResultBadge($badge) {
                                         <?php } ?>
                                     </div>
                                     <div class="text-nowrap d-flex align-items-center gap-2 small">
-                                        <?= credentialPasswordHtml($credential_id) ?>
-                                        <?= credentialOtpHtml($credential_id, !empty($credential_has_otp[$credential_id])) ?>
+                                        <?= credentialSecretHtml($credential_rows[$credential_id] ?? ['credential_id' => $credential_id]) ?>
                                     </div>
                                 <?php } ?>
 

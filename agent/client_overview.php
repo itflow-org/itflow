@@ -314,8 +314,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                                         <?php if ($credential_username !== '') { ?>
                                             <span class="d-inline-flex align-items-center min-w-0"><?= credentialUsernameHtml($credential_username) ?></span>
                                         <?php } ?>
-                                        <?= credentialPasswordHtml($credential_id) ?>
-                                        <?= credentialOtpHtml($credential_id, trim((string) $credential['credential_otp_secret']) !== '') ?>
+                                        <?= credentialSecretHtml($credential) ?>
                                     </span>
                                 </span>
                             </div>
