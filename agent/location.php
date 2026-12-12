@@ -168,8 +168,8 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
             <div class="flex-grow-1 min-w-0">
                 <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
                     <span><?= $location_name ?></span>
-                    <?php if ($location_primary) { ?><span class="badge rounded-pill text-bg-primary fw-normal fs-6">Primary</span><?php } ?>
-                    <?php if ($location_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6">Archived</span><?php } ?>
+                    <?php if ($location_primary) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-primary fw-normal">Primary</span></span><?php } ?>
+                    <?php if ($location_archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
                 </h1>
                 <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
                     <?php if ($location_address_text !== '') { ?>

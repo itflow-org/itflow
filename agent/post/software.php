@@ -296,6 +296,26 @@ if (isset($_GET['delete_software_key'])) {
 
 }
 
+if (isset($_GET['favorite_software']) || isset($_GET['unfavorite_software'])) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_support', 2);
+
+    $favorite = isset($_GET['favorite_software']) ? 1 : 0;
+    $row = softwareForRequest($favorite ? $_GET['favorite_software'] : $_GET['unfavorite_software']);
+    $software_id = intval($row['software_id']);
+
+    mysqli_query($mysqli, "UPDATE software SET software_favorite = $favorite WHERE software_id = $software_id");
+
+    logAudit("License", "Edit", "$session_name " . ($favorite ? 'favorited' : 'unfavorited') . " license " . escapeSql($row['software_name']), $client_id, $software_id);
+
+    flashAlert("License <strong>" . escapeHtml($row['software_name']) . "</strong> " . ($favorite ? 'favorited' : 'unfavorited'));
+
+    redirect();
+
+}
+
 if (isset($_GET['archive_software'])) {
 
     validateCSRFToken();

@@ -117,8 +117,8 @@ if (!$product) {
             <div class="flex-grow-1 min-w-0">
                 <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
                     <span><?= escapeHtml($product['product_name']) ?></span>
-                    <span class="badge rounded-pill text-bg-light border fw-normal fs-6"><?= $type_info['label'] ?></span>
-                    <?php if ($archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6" title="<?= formatDateTime($archived_at) ?>">Archived</span><?php } ?>
+                    <span class="fs-6"><span class="badge rounded-pill text-bg-light border fw-normal"><?= $type_info['label'] ?></span></span>
+                    <?php if ($archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal" title="<?= formatDateTime($archived_at) ?>">Archived</span></span><?php } ?>
                 </h1>
                 <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
                     <?php if ($product['product_code']) { ?><span title="Your code"><i class="fas fa-fw fa-barcode me-1"></i><span class="font-monospace"><?= escapeHtml($product['product_code']) ?></span></span><?php } ?>

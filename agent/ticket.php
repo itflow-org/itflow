@@ -550,6 +550,14 @@ if (isset($_GET['ticket_id'])) {
 
         <link rel="stylesheet" href="<?= staticFileUrl('/agent/css/ticket.css') ?>">
 
+        <ol class="breadcrumb d-print-none">
+            <?php if ($client_url) { ?>
+                <li class="breadcrumb-item"><a href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></li>
+            <?php } ?>
+            <li class="breadcrumb-item"><a href="tickets.php<?= $client_url ? "?client_id=$client_id" : '' ?>">Tickets</a></li>
+            <li class="breadcrumb-item active"><?= $ticket_reference ?></li>
+        </ol>
+
         <!-- Collision detection reads this - keep it outside the reply form so it exists on resolved tickets too -->
         <input type="hidden" id="ticket_id" value="<?= $ticket_id ?>">
 
@@ -647,7 +655,7 @@ if (isset($_GET['ticket_id'])) {
                                             </button>
                                             <div class="dropdown-menu dropdown-menu-end">
                                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_resolve_no_response.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                                    <i class="fas fa-fw fa-comment-slash me-2"></i>Resolve - No Response...
+                                                    <i class="fas fa-fw fa-comment-slash me-2"></i>Resolve - No Response
                                                     <div class="small text-body-secondary ms-4">Tell a client who never answered, and close without asking how we did</div>
                                                 </a>
                                             </div>

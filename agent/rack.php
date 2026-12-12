@@ -109,7 +109,7 @@ if (mysqli_num_rows($sql) == 0) {
                 <h1 class="h4 mb-1 fw-semibold">
                     <?= $rack_name ?>
                     <?php if ($rack_archived_at) { ?>
-                        <span class="badge rounded-pill text-bg-secondary fw-normal align-middle fs-6 ms-1">Archived</span>
+                        <span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal align-middle ms-1">Archived</span></span>
                     <?php } ?>
                 </h1>
                 <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">

@@ -130,7 +130,7 @@ echo agentBannersHtml($client_id);
                         <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More ways to send"></button>
                         <div class="dropdown-menu dropdown-menu-end">
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/quote/quote_mark_sent.php?quote_id=<?= $quote_id ?>">
-                                <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent<span class="text-body-secondary">...</span>
+                                <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent
                             </a>
                         </div>
                     <?php } else { ?>
@@ -191,7 +191,7 @@ echo agentBannersHtml($client_id);
                     <?php if ($can_edit) { ?>
                         <?php if ($status !== 'Draft' && $mail_ready) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/quote/quote_email.php?quote_id=<?= $quote_id ?>">
-                                <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Again<span class="text-body-secondary">...</span>
+                                <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Again
                             </a>
                         <?php } ?>
                         <div class="dropdown-divider"></div>

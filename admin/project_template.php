@@ -70,8 +70,8 @@ $archived = !empty($template['project_template_archived_at']);
         <div class="flex-grow-1 min-w-0">
             <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
                 <span><?= escapeHtml($template['project_template_name']) ?></span>
-                <span class="badge rounded-pill text-bg-info fw-normal fs-6">Template</span>
-                <?php if ($archived) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6">Archived</span><?php } ?>
+                <span class="fs-6"><span class="badge rounded-pill text-bg-info fw-normal">Template</span></span>
+                <?php if ($archived) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
             </h1>
             <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
                 <span><i class="fas fa-fw fa-life-ring me-1"></i><?= count($ticket_templates) ?> ticket<?= count($ticket_templates) === 1 ? '' : 's' ?></span>
@@ -93,7 +93,7 @@ $archived = !empty($template['project_template_archived_at']);
                 <button class="btn btn-outline-secondary" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                 <div class="dropdown-menu">
                     <a class="dropdown-item" href="post.php?duplicate_project_template=<?= $project_template_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                        <i class="far fa-fw fa-copy text-secondary me-2"></i>Duplicate
+                        <i class="far fa-fw fa-copy text-secondary me-2"></i>Copy
                     </a>
                     <div class="dropdown-divider"></div>
                     <?php if ($archived) { ?>

@@ -77,20 +77,19 @@ $form_id = 'domainForm' . ($domain_form_mode === 'edit' ? $domain_id : 'New');
                 </div>
             </div>
         <?php } ?>
-        <div class="col-md-8" data-domain-one>
+        <div class="col-12" data-domain-one>
             <label class="form-label">Domain name <strong class="text-danger">*</strong></label>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-globe"></i></span>
                 <input type="text" class="form-control" name="name" placeholder="example.com" maxlength="200" value="<?= $domain_name ?>" required
                     autocomplete="off" spellcheck="false" data-domain-name <?= $domain_form_mode === 'edit' ? '' : 'autofocus' ?>>
+                <div class="input-group-text">
+                    <label class="star-toggle mb-0" title="Favorite - favorite domains come first">
+                        <input class="form-check-input" type="checkbox" name="favorite" value="1" <?= $domain_favorite ? 'checked' : '' ?>><i class="far fa-star"></i>
+                    </label>
+                </div>
             </div>
             <div class="form-text" data-domain-check>Paste a web address if that is easier - it is tidied to the domain.</div>
-        </div>
-        <div class="col-md-4 d-flex align-items-end" data-domain-one>
-            <div class="form-check form-switch mb-2">
-                <input type="checkbox" class="form-check-input" name="favorite" value="1" id="<?= $form_id ?>Favorite" <?= $domain_favorite ? 'checked' : '' ?>>
-                <label class="form-check-label" for="<?= $form_id ?>Favorite"><i class="fas fa-star text-warning me-1"></i>Favorite</label>
-            </div>
         </div>
         <?php if ($domain_form_mode === 'add') { ?>
             <div class="col-12 d-none" data-domain-several>

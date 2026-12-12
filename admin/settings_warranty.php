@@ -3,7 +3,7 @@
 /*
  * Admin > Integrations > Warranty Lookup - the manufacturers an asset's warranty can be looked up with
  * (functions/warranty.php): Dell's and HP's keys. Lenovo's support site needs none.
- * Each has Save and test, with a serial number to try. Saved by edit_warranty_settings, tested by
+ * Each has Save and Test, with a serial number to try. Saved by edit_warranty_settings, tested by
  * test_warranty_lookup (admin/post/settings_warranty.php).
  */
 
@@ -28,12 +28,12 @@ $saved_secret = function ($stored) {
 };
 $ready = warrantySettings()['ready'];
 
-// Save and test, with a serial number to try - sent with the form, not saved with it
+// Save and Test, with a serial number to try - sent with the form, not saved with it
 $test_field = function ($maker, $placeholder) {
     return '<div class="input-group mt-3" style="max-width: 32rem;">'
         . '<span class="input-group-text"><i class="fas fa-fw fa-barcode"></i></span>'
         . '<input type="text" class="form-control" name="warranty_test_' . $maker . '" placeholder="' . escapeHtml($placeholder) . '" maxlength="40" data-settings-untracked aria-label="Serial number to try">'
-        . '<button type="submit" class="btn btn-outline-primary" name="test_warranty_lookup" value="' . $maker . '"><i class="fas fa-fw fa-vial me-1"></i>Save and test</button>'
+        . '<button type="submit" class="btn btn-outline-secondary" name="test_warranty_lookup" value="' . $maker . '"><i class="fas fa-fw fa-vial me-1"></i>Save and Test</button>'
         . '</div>';
 };
 $state = function ($on, $off_text) {

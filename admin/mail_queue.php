@@ -225,7 +225,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <?php } ?>
                                     <?php if (mailQueueCan($row, 'delete')) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger confirm-link" href="post.php?delete_mail=<?= $email_id ?>&csrf_token=<?= $csrf ?>" data-email-delete
+                                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_mail=<?= $email_id ?>&csrf_token=<?= $csrf ?>" data-email-delete
                                             data-confirm-title="Delete this email?" data-confirm-text="<?= intval($row['email_status']) === 3 ? 'It has been sent - this only takes it off the list.' : 'It won\'t be sent.' ?>" data-confirm-button="Delete"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                     <?php } ?>
                                 </div>

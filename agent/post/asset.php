@@ -736,6 +736,34 @@ if (isset($_POST['bulk_transfer_client_asset'])) {
 
 }
 
+if (isset($_GET['favorite_asset']) || isset($_GET['unfavorite_asset'])) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_support', 2);
+
+    $favorite = isset($_GET['favorite_asset']) ? 1 : 0;
+    $asset_id = intval($favorite ? $_GET['favorite_asset'] : $_GET['unfavorite_asset']);
+
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT asset_name, asset_client_id FROM assets WHERE asset_id = $asset_id"));
+    if (!$row) {
+        flashAlert('That asset no longer exists.', 'error');
+        redirect();
+    }
+    $client_id = intval($row['asset_client_id']);
+
+    enforceClientAccess();
+
+    mysqli_query($mysqli, "UPDATE assets SET asset_favorite = $favorite WHERE asset_id = $asset_id");
+
+    logAudit("Asset", "Edit", "$session_name " . ($favorite ? 'favorited' : 'unfavorited') . " asset " . escapeSql($row['asset_name']), $client_id, $asset_id);
+
+    flashAlert("Asset <strong>" . escapeHtml($row['asset_name']) . "</strong> " . ($favorite ? 'favorited' : 'unfavorited'));
+
+    redirect();
+
+}
+
 if (isset($_POST['bulk_favorite_assets'])) {
 
     validateCSRFToken();

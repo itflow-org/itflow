@@ -258,13 +258,13 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
                     </td>
                     <td class="text-end itflow-money text-nowrap"><?= escapeHtml(billingMoney($row['monthly'], $row_currency)) ?></td>
                     <td class="text-nowrap">
-                        <?= $row_state === 'ended' ? '' : escapeHtml($row_next) ?>
+                        <?= $row_state === 'ended' ? '' : formatDate($row_next) ?>
                         <div><?= recurringExpenseNextPill($row) ?></div>
                         <?php if ($row['recurring_expense_end_date'] && $row_state !== 'ended') { ?><div class="small text-body-secondary" title="Its last run is on or before this date">Ends <?= formatDate($row['recurring_expense_end_date']) ?></div><?php } ?>
                     </td>
                     <td class="text-nowrap small">
                         <?php if ($row['recurring_expense_last_sent']) { ?>
-                            <a class="text-reset" href="expenses.php?recurring_expense_id=<?= $id ?>" title="The expenses it recorded"><?= escapeHtml($row['recurring_expense_last_sent']) ?></a>
+                            <a class="text-reset" href="expenses.php?recurring_expense_id=<?= $id ?>" title="The expenses it recorded"><?= formatDate($row['recurring_expense_last_sent']) ?></a>
                         <?php } else { ?>
                             <span class="text-body-secondary">Not yet</span>
                         <?php } ?>

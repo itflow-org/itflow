@@ -65,10 +65,10 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                 <div class="flex-grow-1 overflow-hidden itflow-ov-hero-name">
                     <h1 class="itflow-dash-greeting mb-1">
                         <?= $client_name ?>
-                        <?php if ($client_is_lead) { ?><span class="badge rounded-pill text-bg-info align-middle fs-6 fw-normal ms-1">Lead</span><?php } ?>
-                        <?php if ($client_archived_at) { ?><span class="badge rounded-pill text-bg-secondary align-middle fs-6 fw-normal ms-1">Archived</span><?php } ?>
+                        <?php if ($client_is_lead) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-info align-middle fw-normal ms-1">Lead</span></span><?php } ?>
+                        <?php if ($client_archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary align-middle fw-normal ms-1">Archived</span></span><?php } ?>
                         <?php if (!empty($config_module_enable_accounting) && ($ov_tax = taxClient($client_id))['exempt']) { ?>
-                            <span class="badge rounded-pill align-middle fs-6 fw-normal ms-1 <?= $ov_tax['expired'] ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success-emphasis' ?>" title="<?= escapeHtml(taxExemptText($ov_tax)) ?>"><?= $ov_tax['expired'] ? 'Tax exempt - certificate expired' : 'Tax exempt' ?></span>
+                            <span class="fs-6"><span class="badge rounded-pill align-middle fw-normal ms-1 <?= $ov_tax['expired'] ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success-emphasis' ?>" title="<?= escapeHtml(taxExemptText($ov_tax)) ?>"><?= $ov_tax['expired'] ? 'Tax exempt - certificate expired' : 'Tax exempt' ?></span></span>
                         <?php } ?>
                     </h1>
                     <div class="d-flex flex-wrap align-items-center gap-1">

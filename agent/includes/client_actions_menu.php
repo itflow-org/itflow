@@ -33,7 +33,7 @@
         // Onboard it a step at a time (functions/client_onboarding.php) - or carry on, or see where it got to
         $client_onboarding_state = clientOnboardingState($client_id); ?>
         <a class="dropdown-item" href="<?= clientOnboardingUrl($client_id, $client_onboarding_state === 'finished' ? 'done' : '') ?>" data-client-onboarding="<?= $client_onboarding_state ?>">
-            <i class="fas fa-fw fa-route me-2"></i><?= ['none' => 'Onboard', 'open' => 'Carry on onboarding', 'finished' => 'Onboarding'][$client_onboarding_state] ?>
+            <i class="fas fa-fw fa-route me-2"></i><?= ['none' => 'Onboard', 'open' => 'Carry On Onboarding', 'finished' => 'Onboarding'][$client_onboarding_state] ?>
         </a>
     <?php } ?>
     <?php if (agentBannersReady() && agentBannerCanEdit($client_id)) {

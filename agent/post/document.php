@@ -413,7 +413,7 @@ if (isset($_GET['toggle_document_favorite'])) {
 
 }
 
-// Show in the portal or hide from it - straight from the document's menu, as Favorite is
+// Show in the portal or hide from it - straight from the document's menu
 if (isset($_GET['toggle_document_visibility'])) {
 
     validateCSRFToken();

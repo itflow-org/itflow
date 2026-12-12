@@ -209,7 +209,7 @@ $csrf = $_SESSION['csrf_token'];
                                     </a>
                                 <?php } else { ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/asset_type/asset_type_add.php?from=<?= $name_url ?>">
-                                        <i class="fas fa-fw fa-clone text-secondary me-2"></i>New Type From It
+                                        <i class="fas fa-fw fa-clone text-secondary me-2"></i>New Type from It
                                     </a>
                                 <?php } ?>
                                 <?php if ($name !== 'Other') { ?>

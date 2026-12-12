@@ -256,7 +256,7 @@ if (!$config_module_enable_ticketing) {
                                     <?php if ($config_ticket_from_email) { ?><option value="4"><?= escapeHtml($config_ticket_from_name) ?> (<?= escapeHtml($config_ticket_from_email) ?>)</option><?php } ?>
                                 </select>
                                 <input type="email" class="form-control" name="email_to" placeholder="recipient@example.com">
-                                <button type="submit" name="test_email_smtp" class="btn btn-success"><i class="fas fa-fw fa-paper-plane me-2"></i>Send</button>
+                                <button type="submit" name="test_email_smtp" class="btn btn-outline-secondary"><i class="fas fa-fw fa-paper-plane me-2"></i>Send</button>
                             </div>
                         </form>
                     </div>
@@ -307,7 +307,7 @@ if (!$config_module_enable_ticketing) {
                         <form action="post.php" method="post" autocomplete="off">
                             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                             <input type="hidden" name="tab" value="receiving">
-                            <button type="submit" name="test_email_imap" class="btn btn-success"><i class="fas fa-fw fa-inbox me-2"></i>Test the Mailbox</button>
+                            <button type="submit" name="test_email_imap" class="btn btn-outline-secondary"><i class="fas fa-fw fa-inbox me-2"></i>Test the Mailbox</button>
                         </form>
                     </div>
                     <?php } else { ?>
@@ -404,7 +404,7 @@ if (!$config_module_enable_ticketing) {
                             <input type="hidden" name="tab" value="oauth">
                             <input type="hidden" name="oauth_provider" value="<?= escapeHtml($oauth_provider_for_test) ?>">
                             <p class="text-body-secondary mb-2">Validates the refresh token and stores a new access token for <?= $oauth_provider_for_test === 'microsoft_oauth' ? 'Microsoft 365' : 'Google Workspace' ?>.</p>
-                            <button type="submit" name="test_oauth_token_refresh" class="btn btn-success"><i class="fas fa-fw fa-sync-alt me-2"></i>Test OAuth Token Refresh</button>
+                            <button type="submit" name="test_oauth_token_refresh" class="btn btn-outline-secondary"><i class="fas fa-fw fa-sync-alt me-2"></i>Test OAuth Token Refresh</button>
                         </form>
                     </div>
                     <?php } else { ?>

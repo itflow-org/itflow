@@ -34,10 +34,6 @@ require_once "includes/inc_all_admin.php";
 // Archived SLAs - the closure days have none
 $archived = !$on_days && ($_GET['archived'] ?? '') === '1';
 
-// filter_header.php fills in canned_date=custom when no range was asked for - not a filter here, so not carried into the page links
-if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
-    unset($_GET['canned_date']);
-}
 
 $csrf = $_SESSION['csrf_token'];
 $today = date('Y-m-d');

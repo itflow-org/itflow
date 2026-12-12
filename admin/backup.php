@@ -367,7 +367,7 @@ $status_looks = [
                         // A finished one is deleted, file and all; one still waiting is taken off the queue; the rest are only rows
                         $remove = [
                             'Complete' => ['Delete', 'Delete this backup?', "The $type_as_noun from $made_at is deleted from this server for good. A copy you've downloaded isn't touched."],
-                            'Pending' => ['Take off the queue', 'Take it off the queue?', "The $type_as_noun asked for at $made_at won't be made."],
+                            'Pending' => ['Take Off the Queue', 'Take it off the queue?', "The $type_as_noun asked for at $made_at won't be made."],
                             'Running' => ['Remove', 'Remove this backup?', "It's taken off this list, along with anything written so far."],
                         ][$status] ?? ['Remove', 'Remove it from the list?', "The $type_as_noun from $made_at is taken off this list. There is no file left to delete."];
                         ?>
@@ -421,7 +421,7 @@ $status_looks = [
                                         <?php if ($status === 'Complete') { ?>
                                             <div class="dropdown-divider"></div>
                                         <?php } ?>
-                                        <a class="dropdown-item text-danger confirm-link" href="post.php?delete_backup=<?= $backup_id ?>&amp;csrf_token=<?= $csrf ?>"
+                                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_backup=<?= $backup_id ?>&amp;csrf_token=<?= $csrf ?>"
                                             data-confirm-title="<?= escapeHtml($remove[1]) ?>" data-confirm-text="<?= escapeHtml($remove[2]) ?>" data-confirm-button="<?= $status === 'Pending' ? 'Take it off' : $remove[0] ?>">
                                             <i class="fas fa-fw fa-<?= $status === 'Pending' ? 'ban' : 'trash' ?> me-2"></i><?= $remove[0] ?>
                                         </a>

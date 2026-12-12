@@ -204,7 +204,7 @@ $can_onboard = $can_edit && clientOnboardingCan();
 if ($clients) {
     $page_ids = implode(',', array_keys($clients));
 
-    // Onboarding begun and not finished - Carry on onboarding in the row's menu (functions/client_onboarding.php)
+    // Onboarding begun and not finished - Carry On Onboarding in the row's menu (functions/client_onboarding.php)
     if ($can_onboard) {
         $sql_onboarding = mysqli_query($mysqli, "SELECT onboarding_client_id FROM client_onboardings
             WHERE onboarding_client_id IN ($page_ids) AND onboarding_finished_at IS NULL AND onboarding_dismissed_at IS NULL");
@@ -714,27 +714,27 @@ $total_leads = intval($row['leads']);
                                     </button>
                                     <div class="dropdown-menu">
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_edit.php?id=<?= $client_id ?>">
-                                            <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                            <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                         </a>
                                         <?= tagMenuItem('client', $client_id) ?>
                                         <?php if ($can_add_ticket && !$client_archived_at) { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add.php?client_id=<?= $client_id ?>" data-modal-size="lg">
-                                                <i class="fas fa-fw fa-life-ring me-2"></i>New Ticket
+                                                <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>New Ticket
                                             </a>
                                         <?php } ?>
                                         <?php if ($can_onboard && !$client_archived_at && (intval($row['client_lead']) || isset($client_onboarding_open[$client_id]))) { ?>
                                             <a class="dropdown-item" href="<?= clientOnboardingUrl($client_id) ?>" data-onboard="<?= $client_id ?>">
-                                                <i class="fas fa-fw fa-route me-2"></i><?= isset($client_onboarding_open[$client_id]) ? 'Carry on onboarding' : 'Onboard' ?>
+                                                <i class="fas fa-fw fa-route text-secondary me-2"></i><?= isset($client_onboarding_open[$client_id]) ? 'Carry On Onboarding' : 'Onboard' ?>
                                             </a>
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>
                                         <?php if ($client_archived_at) { ?>
-                                            <a class="dropdown-item text-info" href="post.php?restore_client=<?= $client_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                                <i class="fas fa-fw fa-redo me-2"></i>Restore
+                                            <a class="dropdown-item" href="post.php?restore_client=<?= $client_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </a>
                                         <?php } else { ?>
                                             <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/client/client_offboard.php?client_id=<?= $client_id ?>">
-                                                <i class="fas fa-fw fa-archive me-2"></i>Archive...
+                                                <i class="fas fa-fw fa-archive me-2"></i>Archive
                                             </a>
                                         <?php } ?>
                                     </div>

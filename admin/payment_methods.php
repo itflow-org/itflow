@@ -203,11 +203,11 @@ $csrf = $_SESSION['csrf_token'];
                                     foreach (['in' => 'payments', 'out' => 'expenses'] as $way => $label) {
                                         if (!in_array($way, $is_default, true) && !($way === 'in' && $use === 2) && !($way === 'out' && $use === 1)) { ?>
                                             <a class="dropdown-item" href="post.php?default_payment_method=<?= $payment_method_id ?>&way=<?= $way ?>&csrf_token=<?= $csrf ?>" title="Picked to start with on a new <?= $way === 'in' ? 'payment' : 'expense' ?>">
-                                                <i class="fas fa-fw fa-star text-secondary me-2"></i>Make the default for <?= $label ?>
+                                                <i class="fas fa-fw fa-star text-secondary me-2"></i>Make the Default for <?= ucfirst($label) ?>
                                             </a>
                                         <?php } elseif (in_array($way, $is_default, true)) { ?>
                                             <a class="dropdown-item" href="post.php?default_payment_method=<?= $payment_method_id ?>&way=<?= $way ?>&clear=1&csrf_token=<?= $csrf ?>" title="A new <?= $way === 'in' ? 'payment' : 'expense' ?> starts with no method picked">
-                                                <i class="far fa-fw fa-star text-secondary me-2"></i>No longer the default for <?= $label ?>
+                                                <i class="far fa-fw fa-star text-secondary me-2"></i>No Longer the Default for <?= ucfirst($label) ?>
                                             </a>
                                         <?php }
                                     }
@@ -223,8 +223,12 @@ $csrf = $_SESSION['csrf_token'];
                                         <i class="fas fa-fw fa-archive me-2"></i>Archive
                                     </a>
                                 <?php } ?>
-                                <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/payment_method/payment_method_delete.php?id=<?= $payment_method_id ?>">
-                                    <i class="fas fa-fw fa-trash me-2"></i><?= $used['total'] ? 'Merge into another' : 'Delete' ?>
+                                <a class="dropdown-item ajax-modal <?= $used['total'] ? '' : 'text-danger fw-bold' ?>" href="#" data-modal-url="modals/payment_method/payment_method_delete.php?id=<?= $payment_method_id ?>">
+                                    <?php if ($used['total']) { ?>
+                                        <i class="fas fa-fw fa-compress-alt text-secondary me-2"></i>Merge into Another
+                                    <?php } else { ?>
+                                        <i class="fas fa-fw fa-trash me-2"></i>Delete
+                                    <?php } ?>
                                 </a>
                             </div>
                         </div>

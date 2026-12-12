@@ -281,8 +281,14 @@ if (mysqli_num_rows($sql) == 0) {
             <div class="flex-grow-1 min-w-0">
                 <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
                     <span><?= $asset_name ?></span>
-                    <?php if ($asset_favorite) { ?><i class="fas fa-star text-warning fs-6" title="Favorite"></i><?php } ?>
-                    <?php if ($asset_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6">Archived</span><?php } ?>
+                    <?php if ($can_edit && !$asset_archived_at) { ?>
+                        <a class="text-decoration-none fs-6" href="post.php?<?= $asset_favorite ? 'unfavorite_asset' : 'favorite_asset' ?>=<?= $asset_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="<?= $asset_favorite ? 'Unfavorite' : 'Favorite - pinned to the client overview' ?>">
+                            <i class="<?= $asset_favorite ? 'fas text-warning' : 'far text-body-secondary' ?> fa-star"></i>
+                        </a>
+                    <?php } elseif ($asset_favorite) { ?>
+                        <i class="fas fa-star text-warning fs-6" title="Favorite"></i>
+                    <?php } ?>
+                    <?php if ($asset_archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
                     <?php if ($can_edit) { ?>
                         <span class="fs-6"><?= quickPick('asset_status', $asset_id, (string) $asset_row['asset_status'], assetQuickHtml('asset_status', $asset_row), 'list', 0, $client_id) ?></span>
                     <?php } else { ?>

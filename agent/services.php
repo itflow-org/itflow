@@ -29,10 +29,6 @@ if (isset($_GET['client_id'])) {
 // Perms
 enforceUserPermission('module_support');
 
-// filter_header.php fills in canned_date=custom when no range was asked for - not a filter here, so not carried into links
-if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
-    unset($_GET['canned_date']);
-}
 
 $can_edit = serviceCan(2);
 $can_delete = serviceCan(3);

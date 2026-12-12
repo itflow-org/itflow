@@ -259,8 +259,8 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                     <?php } elseif ($vendor_favorite) { ?>
                         <i class="fas fa-star text-warning fs-6" title="Favorite"></i>
                     <?php } ?>
-                    <?php if ($is_ours) { ?><span class="badge rounded-pill text-bg-dark fw-normal fs-6">Our vendor</span><?php } ?>
-                    <?php if ($vendor_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6">Archived</span><?php } ?>
+                    <?php if ($is_ours) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-dark fw-normal">Our vendor</span></span><?php } ?>
+                    <?php if ($vendor_archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
                 </h1>
                 <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
                     <?php if ($vendor_description) { ?><span><?= $vendor_description ?></span><?php } ?>

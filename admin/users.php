@@ -34,10 +34,6 @@ $order = "ASC";
 
 require_once "includes/inc_all_admin.php";
 
-// filter_header.php fills in canned_date=custom when no range was asked for - not a filter here, so not carried into links
-if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
-    unset($_GET['canned_date']);
-}
 
 $roles = userRoles();
 // Who has passkeys - resetting two-step sign-in takes them away too (functions/passkey.php)

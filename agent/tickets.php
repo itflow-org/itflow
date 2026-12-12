@@ -61,10 +61,6 @@ if (isset($_GET['billable']) && $_GET['billable'] == '1' && isset($_GET['unbille
 }
 unset($_GET['billable'], $_GET['unbilled']);
 
-// filter_header.php fills in canned_date=custom when no range was asked for - not a filter, so not carried into links
-if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
-    unset($_GET['canned_date']);
-}
 
 // filter_header.php built this from the raw query string - again, from the one above
 $get_copy = $_GET;

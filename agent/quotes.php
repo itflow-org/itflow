@@ -279,17 +279,17 @@ $stat_monthly = function ($amount) use ($stat_money) {
                                     <div class="dropdown-divider"></div>
                                     <?php if ($mail_ready && in_array($row_status, ['Draft', 'Sent', 'Viewed'], true)) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/quote/quote_email.php?quote_id=<?= $quote_id ?>">
-                                            <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Email<span class="text-body-secondary">...</span>
+                                            <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Email
                                         </a>
                                     <?php } ?>
                                     <?php if ($row_status === 'Draft') { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/quote/quote_mark_sent.php?quote_id=<?= $quote_id ?>">
-                                            <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent<span class="text-body-secondary">...</span>
+                                            <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent
                                         </a>
                                     <?php } ?>
                                     <?php if ($row_status === 'Accepted') { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/quote/quote_to_invoice.php?quote_id=<?= $quote_id ?>">
-                                            <i class="fas fa-fw fa-file-invoice-dollar text-secondary me-2"></i>Make Invoice<span class="text-body-secondary">...</span>
+                                            <i class="fas fa-fw fa-file-invoice-dollar text-secondary me-2"></i>Make Invoice
                                         </a>
                                     <?php } ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/quote/quote_edit.php?id=<?= $quote_id ?>">

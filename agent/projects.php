@@ -46,10 +46,6 @@ if (!$archived) {
     unset($_GET['archived']);
 }
 
-// filter_header.php fills in canned_date=custom when no range was asked for - not a filter, so not carried into links
-if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
-    unset($_GET['canned_date']);
-}
 $get_copy = $_GET;
 unset($get_copy['sort'], $get_copy['order']);
 $url_query_strings_sort = http_build_query($get_copy);

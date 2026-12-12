@@ -174,7 +174,7 @@ echo agentBannersHtml($client_id);
                         <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More ways to send"></button>
                         <div class="dropdown-menu dropdown-menu-end">
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/invoice/invoice_mark_sent.php?invoice_id=<?= $invoice_id ?>">
-                                <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent<span class="text-body-secondary">...</span>
+                                <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent
                             </a>
                         </div>
                     <?php } else { ?>
@@ -240,13 +240,13 @@ echo agentBannersHtml($client_id);
                     </a>
                     <?php if ($can_remind && $mail_ready && $owed && $state['balance'] > 0) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/invoice/invoice_email.php?invoice_id=<?= $invoice_id ?>&amp;kind=reminder">
-                            <i class="fas fa-fw fa-bell text-secondary me-2"></i>Send Reminder<span class="text-body-secondary">...</span>
+                            <i class="fas fa-fw fa-bell text-secondary me-2"></i>Send Reminder
                         </a>
                     <?php } ?>
                     <?php if ($can_edit) { ?>
                         <?php if ($status !== 'Draft' && $mail_ready && !in_array($status, invoiceOpenStatuses(), true)) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/invoice/invoice_email.php?invoice_id=<?= $invoice_id ?>">
-                                <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Again<span class="text-body-secondary">...</span>
+                                <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Again
                             </a>
                         <?php } ?>
                         <div class="dropdown-divider"></div>

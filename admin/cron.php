@@ -603,7 +603,7 @@ $status_looks = [
                     </div>
                     <div class="d-flex flex-wrap gap-2 mt-3">
                         <button type="submit" name="edit_cron_alerts" class="btn btn-sm btn-primary"><i class="fas fa-fw fa-check me-1"></i>Save</button>
-                        <button type="submit" name="test_cron_alert" class="btn btn-sm btn-light border"><i class="fas fa-fw fa-paper-plane me-1"></i>Send a Test</button>
+                        <button type="submit" name="test_cron_alert" class="btn btn-sm btn-outline-secondary"><i class="fas fa-fw fa-paper-plane me-1"></i>Send a Test</button>
                     </div>
                 </form>
                 <hr>

@@ -54,7 +54,7 @@ if (isset($_POST['edit_warranty_settings']) || isset($_POST['test_warranty_looku
             redirect();
         }
         if ($serial === '') {
-            flashAlert($saved . 'Type a serial number beside <strong>Save and test</strong> to look one up.', 'warning');
+            flashAlert($saved . 'Type a serial number beside <strong>Save and Test</strong> to look one up.', 'warning');
             redirect();
         }
 

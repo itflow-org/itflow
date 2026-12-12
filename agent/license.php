@@ -126,8 +126,14 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                 <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
                     <span><?= $software_name ?></span>
                     <?php if ($software_version) { ?><span class="text-body-secondary fw-normal"><?= $software_version ?></span><?php } ?>
-                    <?php if ($software_favorite) { ?><i class="fas fa-star text-warning fs-6" title="Favorite"></i><?php } ?>
-                    <?php if ($software_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6">Archived</span><?php } ?>
+                    <?php if ($can_edit) { ?>
+                        <a class="text-decoration-none fs-6" href="post.php?<?= $software_favorite ? 'unfavorite_software' : 'favorite_software' ?>=<?= $software_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="<?= $software_favorite ? 'Unfavorite' : 'Favorite - pinned to the client overview' ?>">
+                            <i class="<?= $software_favorite ? 'fas text-warning' : 'far text-body-secondary' ?> fa-star"></i>
+                        </a>
+                    <?php } elseif ($software_favorite) { ?>
+                        <i class="fas fa-star text-warning fs-6" title="Favorite"></i>
+                    <?php } ?>
+                    <?php if ($software_archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
                     <span class="fs-6"><?= softwareRenewalPill($renewal, true) ?></span>
                     <?php if ($seats['state'] === 'over') { ?>
                         <span class="fs-6"><span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle fw-normal"><i class="fas fa-exclamation-triangle me-1"></i><?= $seats['over'] ?> over seats</span></span>

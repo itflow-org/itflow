@@ -288,7 +288,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                         foreach (invoiceBulkActions() as $bulk_key => [$bulk_label, $bulk_icon]) {
                                             if (in_array($bulk_key, ['cancel', 'delete'], true) === $danger && invoiceBulkCan($bulk_key)) { ?>
                                                 <a class="dropdown-item ajax-modal<?= $danger ? ' text-danger' : '' ?>" href="#" data-modal-url="modals/invoice/invoice_bulk.php?action=<?= $bulk_key ?>" data-bulk="true">
-                                                    <i class="fas fa-fw <?= $bulk_icon ?> me-2"></i><?= escapeHtml($bulk_label) ?><span class="text-body-secondary">...</span>
+                                                    <i class="fas fa-fw <?= $bulk_icon ?> me-2"></i><?= escapeHtml($bulk_label) ?>
                                                 </a>
                                             <?php }
                                         }
@@ -437,12 +437,12 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                         <div class="dropdown-divider"></div>
                                         <?php if ($mail_ready && !in_array($row_status, ['Cancelled', 'Non-Billable'], true)) { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/invoice/invoice_email.php?invoice_id=<?= $invoice_id ?>">
-                                                <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Email<span class="text-body-secondary">...</span>
+                                                <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Email
                                             </a>
                                         <?php } ?>
                                         <?php if ($row_status === 'Draft') { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/invoice/invoice_mark_sent.php?invoice_id=<?= $invoice_id ?>">
-                                                <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent<span class="text-body-secondary">...</span>
+                                                <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent
                                             </a>
                                         <?php } ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/invoice/invoice_edit.php?id=<?= $invoice_id ?>">

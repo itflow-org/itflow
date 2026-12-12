@@ -235,48 +235,48 @@ function filesItemMenu($item) {
     $archived = !empty($item['archived']);
     $html = '';
     if ($item['kind'] === 'file') {
-        $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-size=\"lg\" data-modal-url=\"modals/file/file.php?id=$id\"><i class=\"fas fa-fw fa-info-circle me-2\"></i>Details</a>";
-        $html .= "<a class=\"dropdown-item\" href=\"file.php?file_id=$id\"><i class=\"fas fa-fw fa-download me-2\"></i>Download</a>";
+        $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-size=\"lg\" data-modal-url=\"modals/file/file.php?id=$id\"><i class=\"fas fa-fw fa-info-circle text-secondary me-2\"></i>Details</a>";
+        $html .= "<a class=\"dropdown-item\" href=\"file.php?file_id=$id\"><i class=\"fas fa-fw fa-download text-secondary me-2\"></i>Download</a>";
         if (!$archived && shareCanMake('File')) {
-            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/share/share_add.php?type=File&amp;id=$id\"><i class=\"fas fa-fw fa-share-alt me-2\"></i>Share</a>";
+            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/share/share_add.php?type=File&amp;id=$id\"><i class=\"fas fa-fw fa-share-alt text-secondary me-2\"></i>Share</a>";
         }
         if ($can_edit && !$archived) {
             $html .= '<div class="dropdown-divider"></div>';
-            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_rename.php?id=$id\"><i class=\"fas fa-fw fa-pen me-2\"></i>Rename</a>";
-            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_move.php?file_ids[]=$id\"><i class=\"fas fa-fw fa-folder-open me-2\"></i>Move</a>";
-            $html .= linkPickerButton('file', $id, '', 'Link', 'dropdown-item', 'fas fa-fw fa-link me-2');
+            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_rename.php?id=$id\"><i class=\"fas fa-fw fa-pen text-secondary me-2\"></i>Rename</a>";
+            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_move.php?file_ids[]=$id\"><i class=\"fas fa-fw fa-folder-open text-secondary me-2\"></i>Move</a>";
+            $html .= linkPickerButton('file', $id, '', 'Link', 'dropdown-item', 'fas fa-fw fa-link text-secondary me-2');
             // An uploaded .md can't be edited as a file - it can as a document
             if (documentMarkdownReady() && in_array(strtolower((string) ($item['row']['file_ext'] ?? '')), markdownUploadExtensions(), true)) {
-                $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_make_document.php?id=$id\"><i class=\"fab fa-fw fa-markdown me-2\"></i>Make it a document</a>";
+                $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_make_document.php?id=$id\"><i class=\"fab fa-fw fa-markdown text-secondary me-2\"></i>Make It a Document</a>";
             }
         }
         $archive_name = 'file';
     } else {
-        $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-size=\"lg\" data-modal-url=\"modals/document/document_view.php?id=$id\"><i class=\"fas fa-fw fa-eye me-2\"></i>Quick Look</a>";
+        $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-size=\"lg\" data-modal-url=\"modals/document/document_view.php?id=$id\"><i class=\"fas fa-fw fa-eye text-secondary me-2\"></i>Quick Look</a>";
         if (!$archived && shareCanMake('Document')) {
-            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/share/share_add.php?type=Document&amp;id=$id\"><i class=\"fas fa-fw fa-share-alt me-2\"></i>Share</a>";
+            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/share/share_add.php?type=Document&amp;id=$id\"><i class=\"fas fa-fw fa-share-alt text-secondary me-2\"></i>Share</a>";
         }
         if ($can_edit && !$archived) {
             $html .= '<div class="dropdown-divider"></div>';
-            $html .= "<a class=\"dropdown-item\" href=\"document_edit.php?client_id=$client_id&amp;document_id=$id\"><i class=\"fas fa-fw fa-edit me-2\"></i>Edit</a>";
-            $html .= tagMenuItem('document', $id, '');
-            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/document/document_rename.php?id=$id\"><i class=\"fas fa-fw fa-pen me-2\"></i>Rename</a>";
-            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/document/document_copy.php?id=$id\"><i class=\"far fa-fw fa-copy me-2\"></i>Copy</a>";
+            $html .= "<a class=\"dropdown-item\" href=\"document_edit.php?client_id=$client_id&amp;document_id=$id\"><i class=\"fas fa-fw fa-edit text-secondary me-2\"></i>Edit</a>";
+            $html .= tagMenuItem('document', $id);
+            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/document/document_rename.php?id=$id\"><i class=\"fas fa-fw fa-pen text-secondary me-2\"></i>Rename</a>";
+            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/document/document_copy.php?id=$id\"><i class=\"far fa-fw fa-copy text-secondary me-2\"></i>Copy</a>";
             $favorite = !empty($item['row']['document_favorite']);
-            $html .= "<a class=\"dropdown-item\" href=\"post.php?toggle_document_favorite=$id&amp;csrf_token=$csrf\" title=\"Favorites show on the client's overview\"><i class=\"" . ($favorite ? 'far' : 'fas') . " fa-fw fa-star me-2\"></i>" . ($favorite ? 'Unfavorite' : 'Favorite') . "</a>";
-            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_move.php?document_ids[]=$id\"><i class=\"fas fa-fw fa-folder-open me-2\"></i>Move</a>";
-            $html .= linkPickerButton('document', $id, '', 'Link', 'dropdown-item', 'fas fa-fw fa-link me-2');
+            $html .= "<a class=\"dropdown-item\" href=\"post.php?toggle_document_favorite=$id&amp;csrf_token=$csrf\" title=\"Favorites show on the client's overview\"><i class=\"" . ($favorite ? 'far' : 'fas') . " fa-fw fa-star text-secondary me-2\"></i>" . ($favorite ? 'Unfavorite' : 'Favorite') . "</a>";
+            $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_move.php?document_ids[]=$id\"><i class=\"fas fa-fw fa-folder-open text-secondary me-2\"></i>Move</a>";
+            $html .= linkPickerButton('document', $id, '', 'Link', 'dropdown-item', 'fas fa-fw fa-link text-secondary me-2');
         }
         $archive_name = 'document';
     }
     if ($can_edit) {
         $html .= '<div class="dropdown-divider"></div>';
         if ($archived) {
-            $html .= "<a class=\"dropdown-item\" href=\"post.php?restore_$archive_name=$id&amp;csrf_token=$csrf\"><i class=\"fas fa-fw fa-redo me-2\"></i>Restore</a>";
+            $html .= "<a class=\"dropdown-item\" href=\"post.php?restore_$archive_name=$id&amp;csrf_token=$csrf\"><i class=\"fas fa-fw fa-redo text-secondary me-2\"></i>Restore</a>";
             if ($can_delete) {
                 $html .= $item['kind'] === 'file'
-                    ? "<a class=\"dropdown-item text-danger confirm-link\" href=\"post.php?delete_file=$id&amp;csrf_token=$csrf\" data-confirm-text=\"" . escapeHtml($item['name'] . ' goes for good - removed from the server and unlinked from everything.') . "\"><i class=\"fas fa-fw fa-trash me-2\"></i>Delete</a>"
-                    : "<a class=\"dropdown-item text-danger confirm-link\" href=\"post.php?delete_document=$id&amp;csrf_token=$csrf\"><i class=\"fas fa-fw fa-trash me-2\"></i>Delete</a>";
+                    ? "<a class=\"dropdown-item text-danger fw-bold confirm-link\" href=\"post.php?delete_file=$id&amp;csrf_token=$csrf\" data-confirm-text=\"" . escapeHtml($item['name'] . ' goes for good - removed from the server and unlinked from everything.') . "\"><i class=\"fas fa-fw fa-trash me-2\"></i>Delete</a>"
+                    : "<a class=\"dropdown-item text-danger fw-bold confirm-link\" href=\"post.php?delete_document=$id&amp;csrf_token=$csrf\"><i class=\"fas fa-fw fa-trash me-2\"></i>Delete</a>";
             }
         } else {
             $html .= "<a class=\"dropdown-item text-danger\" href=\"post.php?archive_$archive_name=$id&amp;csrf_token=$csrf\"><i class=\"fas fa-fw fa-archive me-2\"></i>Archive</a>";
@@ -319,7 +319,7 @@ function filesFolderTree($parent_id, $depth = 0) {
         if ($can_edit) {
             $menu = '<div class="dropdown itflow-folder-menu"><button type="button" class="btn btn-sm" data-bs-toggle="dropdown" title="Folder actions"><i class="fas fa-ellipsis-v"></i></button><div class="dropdown-menu dropdown-menu-end">'
                 . "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/folder/folder_add.php?client_id=$client_id&amp;current_folder_id=$id\"><i class=\"fas fa-fw fa-folder-plus me-2\"></i>New Folder Inside</a>"
-                . "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/folder/folder_rename.php?id=$id\"><i class=\"fas fa-fw fa-pen me-2\"></i>Rename or Move</a>"
+                . "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/folder/folder_rename.php?id=$id\"><i class=\"fas fa-fw fa-pen text-secondary me-2\"></i>Rename or Move</a>"
                 . ($can_delete ? "<div class=\"dropdown-divider\"></div><a class=\"dropdown-item text-danger ajax-modal\" href=\"#\" data-modal-url=\"modals/folder/folder_delete.php?id=$id\"><i class=\"fas fa-fw fa-trash me-2\"></i>Delete</a>" : '')
                 . '</div></div>';
         }

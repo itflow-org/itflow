@@ -79,17 +79,16 @@ $has_pem = trim(html_entity_decode($certificate_public_key, ENT_QUOTES, 'UTF-8')
             <div class="form-text" data-certificate-check>Where it is served - a web address is fine, and a port when it isn't 443. Check shows what it serves now; saving a new one checks it.</div>
             <div class="itflow-certificate-check-result mt-2 d-none" data-certificate-result></div>
         </div>
-        <div class="col-md-8">
+        <div class="col-12">
             <label class="form-label">Name</label>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-lock"></i></span>
                 <input type="text" class="form-control" name="name" placeholder="<?= $certificate_domain !== '' ? $certificate_domain : 'The host, if left empty' ?>" maxlength="200" value="<?= $certificate_name ?>" data-certificate-name>
-            </div>
-        </div>
-        <div class="col-md-4 d-flex align-items-end">
-            <div class="form-check form-switch mb-2">
-                <input type="checkbox" class="form-check-input" name="favorite" value="1" id="<?= $form_id ?>Favorite" <?= $certificate_favorite ? 'checked' : '' ?>>
-                <label class="form-check-label" for="<?= $form_id ?>Favorite"><i class="fas fa-star text-warning me-1"></i>Favorite</label>
+                <div class="input-group-text">
+                    <label class="star-toggle mb-0" title="Favorite - favorite certificates come first">
+                        <input class="form-check-input" type="checkbox" name="favorite" value="1" <?= $certificate_favorite ? 'checked' : '' ?>><i class="far fa-star"></i>
+                    </label>
+                </div>
             </div>
         </div>
         <div class="col-12">
