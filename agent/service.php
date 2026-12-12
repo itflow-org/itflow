@@ -165,7 +165,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
 
     <!-- What it is, how much it matters, when it is next checked -->
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
             <?= serviceTile($service['service_category'], 'lg') ?>
 
             <div class="flex-grow-1 min-w-0">
@@ -191,7 +191,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                 <?php } ?>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 d-print-none">
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
                 <?php if ($can_edit) { ?>
                     <?php if (isset($service_tabs['tickets'])) { ?>
                     <button type="button" class="btn btn-outline-danger ajax-modal" data-modal-size="lg" data-modal-url="<?= escapeHtml($report_url) ?>">

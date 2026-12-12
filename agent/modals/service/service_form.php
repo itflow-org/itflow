@@ -94,6 +94,11 @@ $form_tabs = 'serviceForm' . ($is_new ? 'New' : intval($form['service_id']));
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-concierge-bell"></i></span>
                     <input type="text" class="form-control" name="name" placeholder="Email, Backup, Practice management, Phones..." maxlength="200" value="<?= escapeHtml($form['service_name'] ?? '') ?>" required autofocus>
+                    <div class="input-group-text">
+                        <label class="star-toggle mb-0" title="Favorite - favorite services come first">
+                            <input class="form-check-input" type="checkbox" name="favorite" value="1" <?= intval($form['service_favorite'] ?? 0) ? 'checked' : '' ?>><i class="far fa-star"></i>
+                        </label>
+                    </div>
                 </div>
             </div>
             <div class="col-md-5">

@@ -119,7 +119,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
 
     <!-- What it is, when it renews, whether the seats add up -->
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
             <?= softwareTile($license['software_type'], 'lg') ?>
 
             <div class="flex-grow-1 min-w-0">
@@ -150,7 +150,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                 <?php } ?>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 d-print-none">
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
                 <?php if ($can_edit) { ?>
                     <button type="button" class="btn btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/software/software_renew.php?id=<?= $software_id ?>">
                         <i class="fas fa-redo-alt me-2"></i>Renew

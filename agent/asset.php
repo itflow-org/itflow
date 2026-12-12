@@ -269,7 +269,7 @@ if (mysqli_num_rows($sql) == 0) {
 
     <!-- What it is -->
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
             <?php if ($asset_photo) { ?>
                 <a href="<?= "../uploads/clients/$client_id/$asset_photo" ?>" target="_blank" rel="noopener" title="Open photo">
                     <img class="itflow-asset-icon itflow-asset-icon-lg" src="<?= "../uploads/clients/$client_id/$asset_photo" ?>" alt="Photo of <?= $asset_name ?>">
@@ -315,7 +315,7 @@ if (mysqli_num_rows($sql) == 0) {
                 <?php } ?>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 d-print-none">
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
                 <?php if ($rmm_urls) {
                     $rmm_name = rmmProviderName($rmm_device); ?>
                     <div class="btn-group" data-rmm-links>

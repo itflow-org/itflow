@@ -16,7 +16,7 @@ $order = "ASC";
 
 require_once "includes/inc_all_admin.php";
 
-// ?archived=1 is how older links asked for the archived ones
+// Archived by the Archived button (?archived=1; ?show=archived, from before, is the same)
 $show_archived = ($_GET['show'] ?? '') === 'archived' || !empty($_GET['archived']);
 
 // Only these sort - an unknown column would take the page down. Admin roles stay first, as on Users

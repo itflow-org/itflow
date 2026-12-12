@@ -103,7 +103,7 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
 
     <!-- What it is, where, how full -->
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
             <?= networkTile($type, 'lg') ?>
 
             <div class="flex-grow-1 min-w-0">
@@ -133,7 +133,7 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
                 <?php } ?>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 d-print-none">
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
                 <?php if ($can_edit) { ?>
                     <?php if ($plan['next_free']) { ?>
                         <div class="btn-group">

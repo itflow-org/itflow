@@ -49,7 +49,8 @@ if (isset($_POST['add_network'])) {
     }
 
     $notes = escapeSql((string) ($_POST['notes'] ?? ''));
-    mysqli_query($mysqli, "INSERT INTO networks SET $set, network_notes = '$notes', network_client_id = $client_id");
+    $favorite = empty($_POST['favorite']) ? 0 : 1;
+    mysqli_query($mysqli, "INSERT INTO networks SET $set, network_notes = '$notes', network_favorite = $favorite, network_client_id = $client_id");
     $network_id = mysqli_insert_id($mysqli);
 
     logAudit("Network", "Create", "$session_name created network " . escapeSql(trim($_POST['name'])), $client_id, $network_id);
@@ -78,6 +79,8 @@ if (isset($_POST['edit_network'])) {
     if (isset($_POST['notes'])) {
         $set .= ", network_notes = '" . escapeSql((string) $_POST['notes']) . "'";
     }
+    // The star in the Name box - the form always has it
+    $set .= ", network_favorite = " . (empty($_POST['favorite']) ? 0 : 1);
 
     mysqli_query($mysqli, "UPDATE networks SET $set WHERE network_id = $network_id");
 

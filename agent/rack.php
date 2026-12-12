@@ -102,15 +102,13 @@ if (mysqli_num_rows($sql) == 0) {
     </ol>
 
     <!-- Rack header -->
-    <div class="card mb-3 itflow-rack-head">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
-            <span class="itflow-rack-head-icon" aria-hidden="true"><i class="fas fa-server"></i></span>
+    <div class="card mb-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
+            <span class="itflow-asset-icon itflow-asset-icon-lg itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-server"></i></span>
             <div class="flex-grow-1 min-w-0">
-                <h1 class="h4 mb-1 fw-semibold">
-                    <?= $rack_name ?>
-                    <?php if ($rack_archived_at) { ?>
-                        <span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal align-middle ms-1">Archived</span></span>
-                    <?php } ?>
+                <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
+                    <span><?= $rack_name ?></span>
+                    <?php if ($rack_archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
                 </h1>
                 <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
                     <span><i class="fas fa-fw fa-arrows-alt-v me-1"></i><?= $rack_units ?>U</span>
@@ -127,7 +125,7 @@ if (mysqli_num_rows($sql) == 0) {
                     <?php } ?>
                 </div>
             </div>
-            <div class="d-flex flex-wrap gap-2 d-print-none">
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
                 <?php if ($can_edit && !$rack_archived_at) { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/rack/rack_device_add.php?id=<?= $rack_id ?>">
                         <i class="fas fa-plus me-2"></i>Add Item

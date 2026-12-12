@@ -158,7 +158,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
 
     <!-- Where it is and how to get there -->
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
             <?php if ($location['location_photo']) { ?>
                 <a href="<?= "../uploads/clients/$client_id/" . escapeHtml($location['location_photo']) ?>" target="_blank" rel="noopener" title="Open photo"><?= locationTile($location, 'lg') ?></a>
             <?php } else { ?>
@@ -184,7 +184,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                 <?php } ?>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 d-print-none">
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
                 <?php if ($location_directions_url) { ?>
                     <a class="btn btn-outline-primary" href="<?= escapeHtml($location_directions_url) ?>" target="_blank" rel="noopener"><i class="fas fa-directions me-2"></i>Directions</a>
                 <?php } ?>

@@ -83,7 +83,7 @@ $archive_where = $archived ? 'network_archived_at IS NOT NULL' : 'network_archiv
 
 // The views and the type
 $shows = [
-    '' => ['label' => $archived ? 'Archived' : 'Active', 'icon' => $archived ? 'fa-archive' : 'fa-network-wired', 'where' => $archive_where],
+    '' => ['label' => 'All', 'where' => $archive_where],
     'starred' => ['label' => 'Favorites', 'icon' => 'fa-star', 'where' => "$archive_where AND network_favorite = 1"],
 ];
 $show = isset($shows[$_GET['show'] ?? '']) ? ($_GET['show'] ?? '') : '';
@@ -276,7 +276,7 @@ $csrf = $_SESSION['csrf_token'];
         <!-- The types, counted over what the filters above leave - then the favorites -->
         <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
             <a class="nav-link text-nowrap <?= $show === '' && !$type_filter ? 'active' : '' ?>" href="<?= escapeHtml($filter_url(['show' => null, 'type' => null])) ?>">
-                <i class="fas fa-fw <?= $shows['']['icon'] ?> me-1"></i><?= $shows['']['label'] ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($view_counts[''])) ?></span>
+                <?= $shows['']['label'] ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($view_counts[''])) ?></span>
             </a>
             <?php foreach (NETWORK_TYPES as $type => [$icon]) {
                 if (empty($type_counts[$type]) && $type_filter !== $type) {

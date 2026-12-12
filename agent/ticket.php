@@ -664,7 +664,7 @@ if (isset($_GET['ticket_id'])) {
                                 <?php } ?>
 
                                 <?php if ($can_edit_ticket && $ticket_is_resolved && !$ticket_is_closed) { ?>
-                                    <a href="post.php?reopen_ticket=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-light border">
+                                    <a href="post.php?reopen_ticket=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-outline-secondary">
                                         <i class="fas fa-fw fa-redo me-2"></i>Reopen
                                     </a>
                                     <a href="post.php?close_ticket=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
@@ -677,13 +677,13 @@ if (isset($_GET['ticket_id'])) {
                                 <?php } ?>
 
                                 <?php if ($show_invoice_button && !$ticket_is_open) { ?>
-                                    <a href="#" class="btn btn-light border ajax-modal" data-modal-url="modals/ticket/ticket_invoice_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
+                                    <a href="#" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/ticket/ticket_invoice_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
                                         <i class="fas fa-fw fa-file-invoice-dollar me-2"></i>Invoice
                                     </a>
                                 <?php } ?>
 
                                 <div class="dropdown">
-                                    <button class="btn btn-light border" type="button" data-bs-toggle="dropdown" title="More actions">
+                                    <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" title="More actions">
                                         <i class="fas fa-fw fa-ellipsis-v"></i>
                                     </button>
                                     <div class="dropdown-menu dropdown-menu-end">

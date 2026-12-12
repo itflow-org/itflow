@@ -246,7 +246,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
 
     <!-- Who they are and how to reach them -->
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
             <?= vendorTile($vendor['vendor_name'], 'lg') ?>
 
             <div class="flex-grow-1 min-w-0">
@@ -278,7 +278,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                 <?php } ?>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 d-print-none">
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
                 <?php if ($vendor_dial) { ?>
                     <a class="btn btn-outline-primary" href="tel:<?= escapeHtml($vendor_dial) ?><?= $vendor['vendor_extension'] ? ',' . escapeHtml($vendor['vendor_extension']) : '' ?>" title="<?= escapeHtml($vendor_phone_text) ?>"><i class="fas fa-phone me-2"></i>Call Support</a>
                 <?php } ?>

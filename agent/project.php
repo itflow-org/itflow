@@ -176,7 +176,7 @@ echo agentBannersHtml($project_client_id);
 
 <!-- What it is -->
 <div class="card mb-3">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
         <span class="itflow-asset-icon itflow-asset-icon-lg itflow-project-icon <?= $is_open ? '' : 'is-done' ?>" aria-hidden="true"><i class="fas fa-fw fa-<?= $state === 'completed' ? 'flag-checkered' : 'project-diagram' ?>"></i></span>
 
         <div class="flex-grow-1 min-w-0">
@@ -206,7 +206,7 @@ echo agentBannersHtml($project_client_id);
             </div>
         </div>
 
-        <div class="d-flex flex-wrap gap-2 d-print-none">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
             <?php if ($can_edit && $is_open) { ?>
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="<?= $new_ticket_url ?>">
                     <i class="fas fa-plus me-2"></i>New Ticket

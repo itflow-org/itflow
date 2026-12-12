@@ -14,12 +14,8 @@ $order = "ASC";
 
 require_once "includes/inc_all_admin.php";
 
-$views = [
-    '' => ['label' => 'In use', 'icon' => 'fa-check-circle', 'where' => 'charge_code_archived_at IS NULL', 'title' => 'Offered on timesheets'],
-    'archived' => ['label' => 'Archived', 'icon' => 'fa-archive', 'where' => 'charge_code_archived_at IS NOT NULL', 'title' => 'Their hours kept, but they take no more'],
-];
-$show = (string) ($_GET['show'] ?? '');
-$show = isset($views[$show]) ? $show : '';
+// Archived by the Archived button (?archived=1; ?show=archived, from before, is the same) - their hours kept, but they take no more
+$show_archived = !empty($_GET['archived']) || ($_GET['show'] ?? '') === 'archived';
 
 $sortable_columns = [
     'charge_code_order' => "charge_code_order $order, charge_code_name ASC",
@@ -36,13 +32,10 @@ $filters = "charge_code_name LIKE '%$q%'";
 $sql = mysqli_query($mysqli, "SELECT SQL_CALC_FOUND_ROWS charge_code_id, charge_code_name, charge_code_kind, charge_code_paid, charge_code_color, charge_code_roles,
         charge_code_note_required, charge_code_daily_max, charge_code_closure_fill, charge_code_archived_at,
         (SELECT COUNT(*) FROM timesheet_entries WHERE timesheet_entry_charge_code_id = charge_code_id AND timesheet_entry_source = 'manual') AS entries
-    FROM charge_codes WHERE $filters AND {$views[$show]['where']}
+    FROM charge_codes WHERE $filters AND charge_code_archived_at IS " . ($show_archived ? 'NOT NULL' : 'NULL') . "
     ORDER BY {$sortable_columns[$sort]}
     LIMIT $record_from, $record_to");
 $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
-$view_counts = array_combine(array_keys($views), mysqli_fetch_row(mysqli_query($mysqli, "SELECT " . implode(', ', array_map(function ($view) {
-    return "COALESCE(SUM({$view['where']}), 0)";
-}, $views)) . " FROM charge_codes WHERE $filters")));
 
 $roles = [];
 $result = mysqli_query($mysqli, "SELECT role_id, role_name FROM user_roles");
@@ -50,11 +43,8 @@ while ($row = mysqli_fetch_row($result)) {
     $roles[intval($row[0])] = $row[1];
 }
 // Moved up and down: the ones in use, in their order, with nothing searched
-$can_move = $show === '' && $sort === 'charge_code_order' && $order === 'ASC' && $q === '';
+$can_move = !$show_archived && $sort === 'charge_code_order' && $order === 'ASC' && $q === '';
 $csrf = $_SESSION['csrf_token'];
-$pill_url = function ($view) {
-    return '?' . http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => $view]));
-};
 
 ?>
 
@@ -71,7 +61,7 @@ $pill_url = function ($view) {
     </div>
     <div class="card-header py-3">
         <form autocomplete="off">
-            <?php if ($show !== '') { ?><input type="hidden" name="show" value="<?= escapeHtml($show) ?>"><?php } ?>
+            <?php if ($show_archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
@@ -79,13 +69,15 @@ $pill_url = function ($view) {
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'archived' => $show_archived ? '' : 1]))) ?>" class="btn <?= $show_archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $show_archived ? 'Back to charge codes in use' : 'Show archived charge codes' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <?php foreach ($views as $view_key => $view) { ?>
-                <a class="nav-link text-nowrap <?= $show === (string) $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key)) ?>" title="<?= escapeHtml($view['title']) ?>"><i class="fas fa-fw <?= $view['icon'] ?> me-1"></i><?= escapeHtml($view['label']) ?> <span class="badge rounded-pill ms-1"><?= intval($view_counts[$view_key]) ?></span></a>
-            <?php } ?>
-        </nav>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -165,8 +157,7 @@ $pill_url = function ($view) {
         'thing' => 'charge codes',
         'icon' => 'fa-tags',
         'filtered' => $q !== '',
-        'archived' => $show === 'archived',
-        'views' => ['show'],
+        'archived' => $show_archived,
         'text' => 'What people put hours against besides ticket time - Admin, Training, PTO, Holiday, Lunch.',
         'actions' => [['label' => 'New Charge Code', 'modal' => 'modals/timesheet/charge_code_add.php']],
     ];

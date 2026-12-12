@@ -100,7 +100,7 @@ echo agentBannersHtml($client_id);
 
 <!-- What it is, where it stands, and the next thing to do -->
 <div class="card mb-3 d-print-none" data-billing-live="head">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
         <?= billingTile('quote', 'lg') ?>
 
         <div class="flex-grow-1 min-w-0">
@@ -120,7 +120,7 @@ echo agentBannersHtml($client_id);
             </div>
         </div>
 
-        <div class="d-flex flex-wrap gap-2">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2">
             <?php if ($can_edit && $status === 'Draft') { ?>
                 <div class="btn-group">
                     <?php if ($mail_ready) { ?>

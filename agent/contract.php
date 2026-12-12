@@ -112,7 +112,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
     </ol>
 
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
             <span class="itflow-asset-icon itflow-asset-icon-lg itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw <?= $type['icon'] ?>"></i></span>
             <div class="flex-grow-1 min-w-0">
                 <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
@@ -126,7 +126,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                 </div>
             </div>
             <?php if ($can_edit) { ?>
-                <div class="d-flex flex-wrap gap-2 d-print-none">
+                <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
                     <?php if ($latest_state && $latest_state['key'] === 'countersign') { ?>
                         <button type="button" class="btn btn-success ajax-modal" data-modal-url="modals/contract/contract_countersign.php?id=<?= intval($latest['contract_signature_id']) ?>"><i class="fas fa-pen-nib me-2"></i>Countersign</button>
                     <?php } elseif ($can_send && $status === 'Draft' && (!$latest_state || !contractSignaturePending($latest))) { ?>

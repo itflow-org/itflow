@@ -229,7 +229,7 @@ if (!$contact_ticketing) {
 
 <!-- Who they are -->
 <div class="card mb-3">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
         <?php if ($contact_row['contact_photo']) { ?>
             <a href="<?= "../uploads/clients/$client_id/" . escapeHtml($contact_row['contact_photo']) ?>" target="_blank" rel="noopener" title="Open photo">
                 <?= contactAvatar($client_id, $contact_id, $contact_row['contact_name'], $contact_row['contact_photo'], 'lg') ?>
@@ -252,7 +252,7 @@ if (!$contact_ticketing) {
             <?php } ?>
         </div>
 
-        <div class="d-flex flex-wrap gap-2 d-print-none">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
             <?php if ($contact_dial === 'phone') { ?>
                 <a class="btn btn-outline-primary" href="tel:<?= escapeHtml(phoneDialNumber($contact_row['contact_phone'], $contact_row['contact_phone_country_code']) . ($contact_row['contact_extension'] ? ',' . preg_replace('/[^0-9]/', '', $contact_row['contact_extension']) : '')) ?>" title="Call <?= $contact_phone_copy ?>">
                     <i class="fas fa-phone me-2"></i>Call

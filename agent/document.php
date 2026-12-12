@@ -84,7 +84,7 @@ $page_title = $row['document_name'];
 
 <!-- What it is, and what you can do with it -->
 <div class="card mb-3 itflow-document-head">
-    <div class="card-body d-flex flex-wrap align-items-start gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
         <?= documentTile('lg') ?>
         <div class="min-w-0 flex-grow-1">
             <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center column-gap-2">
@@ -151,7 +151,7 @@ $page_title = $row['document_name'];
                 <div class="mt-2"><?= $document_tags_display ?></div>
             <?php } ?>
         </div>
-        <div class="d-flex flex-wrap gap-2 d-print-none">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
             <?php if ($can_edit && !$document_archived) { ?>
                 <a class="btn btn-primary" href="document_edit.php?client_id=<?= $client_id ?>&document_id=<?= $document_id ?>">
                     <i class="fas fa-edit me-2"></i>Edit

@@ -28,7 +28,7 @@ $type = isset($kinds[$type]) ? $type : 1;
 $_GET['type'] = $type;
 $url_query_strings_sort = http_build_query(['type' => $type] + array_diff_key($_GET, ['sort' => 1, 'order' => 1]));
 $kind = $kinds[$type];
-// ?archived=1 is how older links asked for the archived ones
+// Archived by the Archived button (?archived=1; ?show=archived, from before, is the same)
 $show_archived = ($_GET['show'] ?? '') === 'archived' || !empty($_GET['archived']);
 
 // Only these sort - by name, and by how many records have each, which is worked out here rather than in the query
@@ -64,8 +64,6 @@ if ($sort === 'used') {
 $num_rows = [count($tags)];
 $tags = array_slice($tags, $record_from, $record_to);
 
-$counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COALESCE(SUM(tag_archived_at IS NULL), 0), COALESCE(SUM(tag_archived_at IS NOT NULL), 0) FROM tags WHERE $search"));
-
 // Current tags of each kind for the nav
 $kind_counts = [];
 $sql = mysqli_query($mysqli, "SELECT tag_type, SUM(tag_archived_at IS NULL) FROM tags GROUP BY tag_type");
@@ -73,9 +71,7 @@ while ($row = mysqli_fetch_row($sql)) {
     $kind_counts[intval($row[0])] = intval($row[1]);
 }
 
-$pill_url = function ($archived) use ($type) {
-    return '?' . http_build_query(array_filter(['type' => $type, 'q' => $_GET['q'] ?? '', 'show' => $archived ? 'archived' : '']));
-};
+$archived_url = '?' . http_build_query(array_filter(['type' => $type, 'q' => $_GET['q'] ?? '', 'archived' => $show_archived ? '' : 1]));
 
 // "12 assets" / "1 asset"
 $records_text = function ($n) use ($kind) {
@@ -114,7 +110,7 @@ $csrf = $_SESSION['csrf_token'];
             <div class="card-header py-3">
                 <form autocomplete="off">
                     <input type="hidden" name="type" value="<?= $type ?>">
-                    <?php if ($show_archived) { ?><input type="hidden" name="show" value="archived"><?php } ?>
+                    <?php if ($show_archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
                     <div class="row g-2 align-items-center">
                         <div class="col-lg-5 col-md-8">
                             <div class="input-group">
@@ -124,6 +120,9 @@ $csrf = $_SESSION['csrf_token'];
                         </div>
                         <div class="col-lg-7 col-md-4">
                             <div class="d-flex justify-content-end gap-2">
+                                <a href="<?= escapeHtml($archived_url) ?>" class="btn <?= $show_archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= ($show_archived ? 'Back to active ' : 'Show archived ') . $kind_word . ' tags' ?>">
+                                    <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                                </a>
                                 <div class="dropdown" id="bulkActionButton" hidden>
                                     <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
                                         <i class="fas fa-fw fa-layer-group me-2"></i>Bulk Action (<span id="selectedCount">0</span>)
@@ -154,10 +153,6 @@ $csrf = $_SESSION['csrf_token'];
                         </div>
                     </div>
                 </form>
-                <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-                    <a class="nav-link text-nowrap <?= $show_archived ? '' : 'active' ?>" href="<?= escapeHtml($pill_url(false)) ?>"><i class="fas fa-fw fa-tags me-1"></i>Active <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
-                    <a class="nav-link text-nowrap <?= $show_archived ? 'active' : '' ?>" href="<?= escapeHtml($pill_url(true)) ?>" title="They stay on their records, but aren't offered for tagging or in the filters"><i class="fas fa-fw fa-archive me-1"></i>Archived <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
-                </nav>
             </div>
 
             <form id="bulkActions" action="post.php" method="post">
@@ -263,7 +258,7 @@ $csrf = $_SESSION['csrf_token'];
                 'icon' => 'fa-tags',
                 'filtered' => $q !== '',
                 'archived' => $show_archived,
-                'views' => ['type', 'show'],
+                'views' => ['type'],
                 'text' => 'Tags sort and filter ' . $kind['plural'] . ' - "VIP", "Managed", "Retiring soon".',
                 'actions' => [['label' => "New {$kind['title']} Tag", 'modal' => "modals/tag/tag_add.php?type=$type"]],
             ];

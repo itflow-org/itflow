@@ -104,14 +104,14 @@ if (!$product) {
     ?>
 
     <ol class="breadcrumb d-print-none">
-        <li class="breadcrumb-item"><a href="products.php">Products</a></li>
+        <li class="breadcrumb-item"><a href="products.php">Products and Services</a></li>
         <li class="breadcrumb-item"><a href="products.php?type=<?= $type ?>"><?= $type_info['plural'] ?></a></li>
         <li class="breadcrumb-item active"><?= escapeHtml($product['product_name']) ?></li>
     </ol>
 
     <!-- What it is -->
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
             <?= productTile($type, 'lg') ?>
 
             <div class="flex-grow-1 min-w-0">
@@ -128,14 +128,14 @@ if (!$product) {
                 </div>
             </div>
 
-            <?php if (poLevel() >= 2 && $type === 'product' && !$archived_at) { ?>
-                <!-- Onto Purchasing's To Order (functions/purchase_orders.php) -->
-                <button type="button" class="btn btn-outline-primary ajax-modal d-print-none" data-modal-url="modals/purchasing/order_item.php?product_id=<?= $product_id ?>" title="Put it on To Order">
-                    <i class="fas fa-cart-plus me-2"></i><?= $needs_reorder ? 'Order More' : 'Order' ?>
-                </button>
-            <?php } ?>
-            <?php if ($can_edit) { ?>
-                <div class="d-flex flex-wrap gap-2 d-print-none">
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
+                <?php if (poLevel() >= 2 && $type === 'product' && !$archived_at) { ?>
+                    <!-- Onto Purchasing's To Order (functions/purchase_orders.php) -->
+                    <button type="button" class="btn btn-outline-primary ajax-modal" data-modal-url="modals/purchasing/order_item.php?product_id=<?= $product_id ?>" title="Put it on To Order">
+                        <i class="fas fa-cart-plus me-2"></i><?= $needs_reorder ? 'Order More' : 'Order' ?>
+                    </button>
+                <?php } ?>
+                <?php if ($can_edit) { ?>
                     <?php if ($tracked && !$archived_at) { ?>
                         <div class="btn-group">
                             <button type="button" class="btn btn-primary ajax-modal" data-modal-url="<?= $stock_url('receive') ?>">
@@ -177,8 +177,8 @@ if (!$product) {
                             <?php } ?>
                         </div>
                     </div>
-                </div>
-            <?php } ?>
+                <?php } ?>
+            </div>
         </div>
     </div>
 

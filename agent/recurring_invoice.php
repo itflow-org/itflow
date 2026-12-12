@@ -123,7 +123,7 @@ echo agentBannersHtml($client_id);
 
 <!-- What it is, whether it is running, and when it bills next -->
 <div class="card mb-3 d-print-none" data-billing-live="head">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
         <?= billingTile('recurring', 'lg') ?>
 
         <div class="flex-grow-1 min-w-0">
@@ -147,7 +147,7 @@ echo agentBannersHtml($client_id);
             </div>
         </div>
 
-        <div class="d-flex flex-wrap gap-2">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2">
             <?php if ($can_edit) { ?>
                 <a class="btn btn-primary confirm-link" href="post.php?force_recurring=<?= $recurring_invoice_id ?>&run=<?= escapeHtml(urlencode($recurring['recurring_invoice_next_date'])) ?>&csrf_token=<?= $csrf ?>"
                     data-confirm-title="Make an invoice from <?= escapeHtml($number) ?> now?"

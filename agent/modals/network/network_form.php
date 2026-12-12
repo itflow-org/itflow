@@ -87,6 +87,11 @@ $value = function ($key) use ($form) {
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
                 <input type="text" class="form-control" name="name" placeholder="Office LAN, Guest Wireless, Comcast Fiber" maxlength="200" value="<?= $value('network_name') ?>" required <?= $is_new ? 'autofocus' : '' ?> data-network-name>
+                <div class="input-group-text">
+                    <label class="star-toggle mb-0" title="Favorite - favorite networks come first">
+                        <input class="form-check-input" type="checkbox" name="favorite" value="1" <?= intval($form['network_favorite'] ?? 0) ? 'checked' : '' ?>><i class="far fa-star"></i>
+                    </label>
+                </div>
             </div>
         </div>
         <div class="col-md-5">

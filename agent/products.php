@@ -121,6 +121,8 @@ $money = function ($amount, $currency = null) use ($session_company_currency) {
     return escapeHtml(billingMoney($amount, $currency ?: $session_company_currency));
 };
 $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true) ? 'product' : 'service';
+// New says what it adds - a product on the product views, a service on Services, either on the rest
+$add_label = $add_type === 'product' ? 'New Product' : ($view === 'service' ? 'New Service' : 'New Product or Service');
 
 ?>
 
@@ -199,7 +201,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/product/product_add.php?type=<?= $add_type ?>">
-                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New</span>
+                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2"><?= $add_label ?></span>
                     </button>
                 <?php } ?>
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>

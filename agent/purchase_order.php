@@ -76,7 +76,7 @@ if (!$po || !poAccessible($po['po_id'])) {
 
     <!-- What it is, and the next step -->
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
             <span class="itflow-asset-icon itflow-asset-icon-lg itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-file-signature"></i></span>
 
             <div class="flex-grow-1 min-w-0">
@@ -96,7 +96,7 @@ if (!$po || !poAccessible($po['po_id'])) {
                 </div>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 d-print-none" data-po-actions>
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none" data-po-actions>
                 <?php if ($may_approve) { ?>
                     <button type="button" class="btn btn-success ajax-modal" data-modal-url="<?= $modal('po_decide', 'approve=1') ?>"><i class="fas fa-thumbs-up me-2"></i>Approve</button>
                     <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="<?= $modal('po_decide', 'approve=0') ?>"><i class="fas fa-undo me-2"></i>Send Back</button>

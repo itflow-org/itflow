@@ -30,7 +30,8 @@ if (isset($_POST['add_service'])) {
         redirect();
     }
 
-    mysqli_query($mysqli, "INSERT INTO services SET $set, service_client_id = $client_id");
+    $favorite = empty($_POST['favorite']) ? 0 : 1;
+    mysqli_query($mysqli, "INSERT INTO services SET $set, service_favorite = $favorite, service_client_id = $client_id");
     $service_id = mysqli_insert_id($mysqli);
     $service_name = escapeSql(trim($_POST['name']));
 
@@ -67,7 +68,9 @@ if (isset($_POST['edit_service'])) {
         redirect();
     }
 
-    mysqli_query($mysqli, "UPDATE services SET $set WHERE service_id = $service_id");
+    // The star in the Name box - the form always has it
+    $favorite = empty($_POST['favorite']) ? 0 : 1;
+    mysqli_query($mysqli, "UPDATE services SET $set, service_favorite = $favorite WHERE service_id = $service_id");
 
     // Only a form that showed the tags changes them
     if (isset($_POST['tags_form'])) {
