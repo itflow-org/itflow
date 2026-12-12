@@ -379,7 +379,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                             </td>
                         <?php } ?>
                         <td class="itflow-billing-number">
-                            <a class="fw-semibold" href="<?= $row_url ?>"><?= escapeHtml($row_number) ?></a>
+                            <a class="fw-semibold text-body" href="<?= $row_url ?>"><?= escapeHtml($row_number) ?></a>
                             <?php if (intval($row['invoice_recurring_invoice_id'])) { ?>
                                 <a class="text-body-secondary small ms-1" href="recurring_invoice.php?recurring_invoice_id=<?= intval($row['invoice_recurring_invoice_id']) ?>" title="Made by <?= escapeHtml($row['recurring_invoice_prefix'] . $row['recurring_invoice_number']) ?>"><i class="fas fa-redo-alt"></i></a>
                             <?php } ?>

@@ -77,8 +77,8 @@ $empty_state_skip = true;
     <div class="card-header bg-dark py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-bell me-2"></i>Notifications</h3>
         <div class="card-tools">
-            <button type="button" class="btn btn-outline-light" data-notify-all data-notify-reload <?= $unread_count ? '' : 'disabled' ?>>
-                <i class="fas fa-check-double me-2"></i>Mark All as Read
+            <button type="button" class="btn btn-outline-light" data-notify-all data-notify-reload <?= $unread_count ? '' : 'disabled' ?> title="Mark All as Read">
+                <i class="fas fa-check-double"></i><span class="d-none d-lg-inline ms-2">Mark All as Read</span>
             </button>
         </div>
     </div>
@@ -99,7 +99,7 @@ $empty_state_skip = true;
                     <input type="hidden" name="dtf" id="dtf" value="<?= escapeHtml($dtf ?? '') ?>">
                     <input type="hidden" name="dtt" id="dtt" value="<?= escapeHtml($dtt ?? '') ?>">
                 </div>
-                <div class="col-lg-3 col-md-6">
+                <div class="col-lg col-md-6">
                     <select class="form-select select2" name="type" onchange="this.form.submit()" aria-label="Notification type">
                         <option value="">- Any type -</option>
                         <?php while ($row = mysqli_fetch_assoc($sql_types)) {
@@ -108,18 +108,23 @@ $empty_state_skip = true;
                         <?php } ?>
                     </select>
                 </div>
+                <div class="col-lg-auto col-md-6 ms-auto">
+                    <div class="d-flex justify-content-end gap-2">
+                        <!-- Unread, or all of them - with how many of each; as wide as its buttons, the type picker takes what is left -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="Unread or all">
+                            <a href="<?= escapeHtml(notificationsPageUrl(['view' => null])) ?>" class="btn <?= $view === 'unread' ? 'btn-dark' : 'btn-outline-dark' ?>" title="Unread">
+                                <i class="fas fa-fw fa-bell"></i><span class="d-none d-xl-inline ms-1">Unread</span>
+                                <span class="badge rounded-pill <?= $view === 'unread' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1" data-notify-count <?= $unread_count ? '' : 'hidden' ?>><?= $unread_count > 99 ? '99+' : $unread_count ?></span>
+                            </a>
+                            <a href="<?= escapeHtml(notificationsPageUrl(['view' => 'all'])) ?>" class="btn <?= $view === 'all' ? 'btn-dark' : 'btn-outline-dark' ?>" title="All">
+                                <i class="fas fa-fw fa-inbox"></i><span class="d-none d-xl-inline ms-1">All</span>
+                                <span class="badge rounded-pill <?= $view === 'all' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format($all_count) ?></span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </form>
-
-        <!-- Unread, or all of them -->
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <a class="nav-link text-nowrap <?= $view === 'unread' ? 'active' : '' ?>" href="<?= escapeHtml(notificationsPageUrl(['view' => null])) ?>">
-                <i class="fas fa-fw fa-bell me-1"></i>Unread <span class="badge rounded-pill ms-1" data-notify-count <?= $unread_count ? '' : 'hidden' ?>><?= $unread_count > 99 ? '99+' : $unread_count ?></span>
-            </a>
-            <a class="nav-link text-nowrap <?= $view === 'all' ? 'active' : '' ?>" href="<?= escapeHtml(notificationsPageUrl(['view' => 'all'])) ?>">
-                All <span class="badge rounded-pill ms-1"><?= number_format($all_count) ?></span>
-            </a>
-        </nav>
     </div>
 
     <?php if ($num_rows[0] == 0) { ?>

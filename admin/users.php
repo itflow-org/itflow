@@ -4,7 +4,8 @@
  * Administration > Users - the agents who sign in to ITFlow. Each row is who
  * they are, their role, whether they can sign in and how (MFA, browsers that
  * skip the code), the clients they can see and when they last signed in. The
- * pills split them: everyone, admins, no MFA, disabled - and the archived.
+ * pills split them: everyone, admins, no MFA, disabled; the Archived button
+ * shows the archived ones (?archived=1; ?show=archived, from before, is the same).
  * Invited is the people asked to join who aren't in yet: the invites waiting
  * or run out (functions/user_invite.php), to send again, get the link to
  * pass on, or cancel. A link made to pass on is shown once, at the top.
@@ -52,6 +53,16 @@ $filters = "user_type = 1 AND (user_name LIKE '%$agent_q%' OR user_email LIKE '%
 $joins = "LEFT JOIN user_roles ON user_role_id = role_id
     LEFT JOIN user_settings ON user_settings.user_id = users.user_id";
 
+// Old query strings, into the ones this page reads
+if (($_GET['show'] ?? '') === 'archived') {
+    $_GET['archived'] = '1';
+    unset($_GET['show']);
+}
+$archived = ($_GET['archived'] ?? '') === '1' ? 1 : 0;
+if (!$archived) {
+    unset($_GET['archived']);
+}
+
 // The views
 $shows = [
     '' => ['label' => 'Users', 'icon' => 'fa-users', 'where' => 'user_archived_at IS NULL', 'title' => 'Everyone not archived'],
@@ -59,20 +70,23 @@ $shows = [
     'nomfa' => ['label' => 'No MFA', 'icon' => 'fa-unlock', 'where' => "user_archived_at IS NULL AND user_status = 1 AND (user_token IS NULL OR user_token = '')", 'title' => 'Active, and signing in with a password alone'],
     'disabled' => ['label' => 'Disabled', 'icon' => 'fa-ban', 'where' => 'user_archived_at IS NULL AND user_status <> 1', 'title' => 'Cannot sign in'],
     'invited' => ['label' => 'Invited', 'icon' => 'fa-paper-plane', 'where' => null, 'title' => 'Asked to join and not in yet - their invite waiting, or run out'],
-    'archived' => ['label' => 'Archived', 'icon' => 'fa-archive', 'where' => 'user_archived_at IS NOT NULL', 'title' => 'Gone - restore one with a new password'],
     'portal' => ['label' => 'Client portal', 'icon' => 'fa-user-circle', 'where' => null, 'title' => 'The contacts who sign in to the client portal, at every client'],
 ];
 if (!userInvitesReady()) {
     unset($shows['invited']);
 }
-// API / service accounts (functions/service_account.php) - a view of their own, out of the others but Archived
+// API / service accounts (functions/service_account.php) - a view of their own, out of the others but the archived
 if (serviceAccountsReady()) {
     foreach (['', 'admins', 'nomfa', 'disabled'] as $view_key) {
         $shows[$view_key]['where'] .= ' AND user_service_account = 0';
     }
-    $shows = array_slice($shows, 0, array_search('archived', array_keys($shows), true), true)
+    $shows = array_slice($shows, 0, array_search('portal', array_keys($shows), true), true)
         + ['service' => ['label' => 'API accounts', 'icon' => 'fa-plug', 'where' => 'user_archived_at IS NULL AND user_service_account = 1', 'title' => 'Logins only for API keys to act as - left out of every agent list, unable to sign in, and taking no seat']]
         + $shows;
+}
+// Archived ones are the one view there
+if ($archived) {
+    $shows = ['' => ['label' => 'Archived', 'icon' => 'fa-archive', 'where' => 'user_archived_at IS NOT NULL', 'title' => 'Gone - restore one with a new password']];
 }
 $show = isset($shows[$_GET['show'] ?? '']) ? ($_GET['show'] ?? '') : '';
 
@@ -273,7 +287,7 @@ $csrf = $_SESSION['csrf_token'];
                         </a>
                         <div class="dropdown-divider"></div>
                     <?php } ?>
-                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/user/user_export.php', ['q', 'role'], ['archived' => $show === 'archived' ? 1 : null]) ?>">
+                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/user/user_export.php', ['q', 'role'], ['archived' => $archived ? 1 : null]) ?>">
                         <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                     </a>
                     <a class="dropdown-item" href="roles.php">
@@ -299,6 +313,7 @@ $csrf = $_SESSION['csrf_token'];
     <div class="card-header py-3">
         <form autocomplete="off">
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
+            <?php if ($archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
@@ -334,6 +349,12 @@ $csrf = $_SESSION['csrf_token'];
                 <?php } ?>
                 <div class="<?= $show === 'portal' ? 'col-lg-3' : 'col-lg-5' ?> col-md-12">
                     <div class="d-flex justify-content-end gap-2">
+                        <?php if ($show !== 'portal') { ?>
+                            <a href="<?= escapeHtml($filter_url(['archived' => $archived ? null : 1, 'show' => null, 'sort' => null, 'order' => null])) ?>"
+                                class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active users' : 'Show archived users' ?>">
+                                <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                            </a>
+                        <?php } ?>
                         <div class="dropdown" id="bulkActionButton" hidden>
                             <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
                                 <i class="fas fa-fw fa-layer-group me-2"></i>Bulk Action (<span id="selectedCount">0</span>)
@@ -376,7 +397,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_revoke_remember_users">
                                     <i class="fas fa-fw fa-laptop text-secondary me-2"></i>Forget Remembered Browsers
                                 </button>
-                                <?php if ($show !== 'archived') { ?>
+                                <?php if (!$archived) { ?>
                                     <div class="dropdown-divider"></div>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_activate_users">
                                         <i class="fas fa-fw fa-user-check text-secondary me-2"></i>Activate
@@ -401,7 +422,7 @@ $csrf = $_SESSION['csrf_token'];
                 if ($key === 'service' && !$view_counts['service'] && $show !== 'service') {
                     continue;
                 }
-                if ($key === 'archived' || $key === 'portal') { ?><span class="vr mx-1 my-1"></span><?php }
+                if ($key === 'portal') { ?><span class="vr mx-1 my-1"></span><?php }
                 // The search and role narrow agents, and the search, client and sign-in narrow portal users - none follow to the other side
                 $view_filters = ($key === 'portal') === ($show === 'portal') ? [] : ['q' => null, 'role' => null, 'client' => null, 'access' => null, 'sort' => null, 'order' => null]; ?>
                 <a class="nav-link text-nowrap <?= $show === $key ? 'active' : '' ?>" href="<?= escapeHtml($filter_url(['show' => $key === '' || $show === $key ? null : $key] + $view_filters)) ?>" title="<?= escapeHtml($view['title']) ?>">
@@ -894,7 +915,7 @@ $csrf = $_SESSION['csrf_token'];
         'thing' => 'users',
         'icon' => 'fa-users',
         'filtered' => $q !== '' || $role_filter,
-        'archived' => $show === 'archived',
+        'archived' => (bool) $archived,
         'views' => ['show'],
         'view' => $show === 'nomfa' ? ['title' => 'Everyone active signs in with MFA', 'icon' => 'fa-check']
             : ($show === 'invited' ? ['title' => 'No invites waiting', 'text' => 'Everyone invited has joined. Invite someone with New User.', 'icon' => 'fa-paper-plane'] : emptyStatePill($shows, $show)),

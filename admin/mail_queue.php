@@ -198,7 +198,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <div class="small text-body-secondary" title="<?= escapeHtml(implode(', ', array_column($cc, 'email'))) ?>" data-email-cc>+ <?= count($cc) ?> copied in</div>
                             <?php } ?>
                             <!-- On smaller screens the subject comes along under who it is to, and on a phone where it stands -->
-                            <div class="d-md-none small"><a class="ajax-modal" href="#" <?= $view ?>><?= $subject ?></a></div>
+                            <div class="d-md-none small"><a class="ajax-modal text-body" href="#" <?= $view ?>><?= $subject ?></a></div>
                             <div class="d-sm-none small mt-1"><span class="badge rounded-pill <?= $state['badge'] ?>"><?= $state['label'] ?></span> <span class="text-body-secondary"><?= escapeHtml($state['detail']) ?></span></div>
                             <?php if ($state['error'] !== '') { ?><div class="d-sm-none small text-danger-emphasis"><?= escapeHtml(mb_strimwidth($state['error'], 0, 160, '...')) ?></div><?php } ?>
                         </td>

@@ -235,7 +235,7 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
                     <td class="ps-3">
                         <div class="d-flex align-items-center gap-1">
                             <?= vendorTile((string) $row['vendor_name'], 'xs') ?>
-                            <a class="fw-semibold ajax-modal text-truncate" style="max-width: 16rem;" href="#" <?= $row_open ?>><?= escapeHtml($row['vendor_name'] ?: 'No vendor') ?></a>
+                            <a class="fw-semibold text-body ajax-modal text-truncate" style="max-width: 16rem;" href="#" <?= $row_open ?>><?= escapeHtml($row['vendor_name'] ?: 'No vendor') ?></a>
                         </div>
                         <div class="small text-body-secondary text-truncate" style="max-width: 18rem;" title="<?= escapeHtml((string) $row['recurring_expense_description']) ?>"><?= escapeHtml((string) $row['recurring_expense_description']) ?: '&nbsp;' ?></div>
                     </td>

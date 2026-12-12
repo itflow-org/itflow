@@ -252,7 +252,7 @@ $stat_monthly = function ($amount) use ($stat_money) {
                 ?>
                 <tr>
                     <td class="ps-3 itflow-billing-number">
-                        <a class="fw-semibold" href="<?= $row_url ?>"><?= escapeHtml($row_number) ?></a>
+                        <a class="fw-semibold text-body" href="<?= $row_url ?>"><?= escapeHtml($row_number) ?></a>
                         <div class="small text-body-secondary text-truncate" style="max-width: 24rem;"><?= escapeHtml(implode(' · ', array_filter([$row['quote_scope'], $row['category_name']]))) ?: '&nbsp;' ?></div>
                     </td>
                     <?php if (!$client_url) { ?>

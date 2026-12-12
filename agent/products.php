@@ -358,7 +358,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
                             <div class="d-flex align-items-center gap-2">
                                 <?= productTile($row_type, 'sm') ?>
                                 <div class="min-w-0">
-                                    <a class="fw-semibold" href="<?= $row_url ?>"><?= escapeHtml($row['product_name']) ?></a>
+                                    <a class="fw-semibold text-body" href="<?= $row_url ?>"><?= escapeHtml($row['product_name']) ?></a>
                                     <?php if ($row['product_archived_at']) { ?><span class="badge rounded-pill text-bg-secondary fw-normal ms-1">Archived</span><?php } ?>
                                     <div class="small text-body-secondary text-truncate" style="max-width: 28rem;"><?= implode(' &middot; ', $row_meta) ?: '&nbsp;' ?></div>
                                 </div>
@@ -403,7 +403,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
                             <?php if ($can_edit) {
                                 // Its name opens it - the menu has the rest ?>
                             <div class="dropdown dropstart">
-                                <button class="btn btn-sm btn-link text-body-secondary" title="More actions" type="button" data-bs-toggle="dropdown">
+                                <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown">
                                     <i class="fas fa-fw fa-ellipsis-v"></i>
                                 </button>
                                 <div class="dropdown-menu">

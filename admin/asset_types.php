@@ -93,7 +93,7 @@ $csrf = $_SESSION['csrf_token'];
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-layer-group me-2"></i>Asset Types</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/asset_type/asset_type_add.php">
-                <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Type</span>
+                <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Asset Type</span>
             </button>
         </div>
     </div>
@@ -107,13 +107,22 @@ $csrf = $_SESSION['csrf_token'];
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <!-- In use, or switched off - with how many of each -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="In use or switched off">
+                            <?php foreach ($views as $view_key => $view) {
+                                $on = $show === (string) $view_key; ?>
+                                <a href="<?= escapeHtml($pill_url($view_key)) ?>" class="btn <?= $on ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= escapeHtml($view['title']) ?>">
+                                    <i class="fas fa-fw <?= $view['icon'] ?>"></i><span class="d-none d-sm-inline ms-1"><?= escapeHtml($view['label']) ?></span>
+                                    <span class="badge rounded-pill <?= $on ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($view_counts[$view_key])) ?></span>
+                                </a>
+                            <?php } ?>
+                        </div>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <?php foreach ($views as $view_key => $view) { ?>
-                <a class="nav-link text-nowrap <?= $show === (string) $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key)) ?>" title="<?= escapeHtml($view['title']) ?>"><i class="fas fa-fw <?= $view['icon'] ?> me-1"></i><?= escapeHtml($view['label']) ?> <span class="badge rounded-pill ms-1"><?= intval($view_counts[$view_key]) ?></span></a>
-            <?php } ?>
-        </nav>
     </div>
     <?php if ($not_set_up && $show === '' && $search === '') { ?>
         <!-- On assets, but not a type - an import, the API or an older ITFlow made them; until set up they show as Other -->
@@ -240,7 +249,7 @@ $csrf = $_SESSION['csrf_token'];
             'text' => 'A type you switch off is kept here - its assets keep it, but it can\'t be picked.',
         ] : [],
         'text' => 'Every kind of asset - add your own, like a Badge Reader or a Vehicle.',
-        'actions' => [['label' => 'New Type', 'modal' => 'modals/asset_type/asset_type_add.php', 'size' => 'lg']],
+        'actions' => [['label' => 'New Asset Type', 'modal' => 'modals/asset_type/asset_type_add.php', 'size' => 'lg']],
     ];
     require_once "../includes/filter_footer.php";
     ?>

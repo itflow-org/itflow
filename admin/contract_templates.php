@@ -15,12 +15,7 @@ $order = "ASC";
 
 require_once "includes/inc_all_admin.php";
 
-$views = [
-    '' => ['label' => 'In use', 'icon' => 'fa-file-contract', 'where' => 'contract_template_archived_at IS NULL', 'title' => 'Offered on a new contract'],
-    'archived' => ['label' => 'Archived', 'icon' => 'fa-archive', 'where' => 'contract_template_archived_at IS NOT NULL', 'title' => 'Kept, but not offered'],
-];
-$show = (string) ($_GET['show'] ?? '');
-$show = isset($views[$show]) ? $show : '';
+$show_archived = !empty($_GET['archived']) || ($_GET['show'] ?? '') === 'archived';
 
 $sortable_columns = [
     'contract_template_name' => "contract_template_name $order",
@@ -34,22 +29,17 @@ if (!isset($sortable_columns[$sort])) {
 
 $rows = [];
 $num_rows = [0];
-$view_counts = ['' => 0, 'archived' => 0];
 if (contractsReady()) {
     $filters = "(contract_template_name LIKE '%$q%' OR contract_template_description LIKE '%$q%' OR contract_template_support_hours LIKE '%$q%')";
     $sql = mysqli_query($mysqli, "SELECT SQL_CALC_FOUND_ROWS contract_templates.*,
             (SELECT COUNT(*) FROM contracts WHERE contracts.contract_template_id = contract_templates.contract_template_id) AS n_contracts
         FROM contract_templates
-        WHERE $filters AND {$views[$show]['where']}
+        WHERE $filters AND contract_template_archived_at IS " . ($show_archived ? 'NOT NULL' : 'NULL') . "
         ORDER BY {$sortable_columns[$sort]} LIMIT $record_from, $record_to");
     $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
     while ($row = mysqli_fetch_assoc($sql)) {
         $rows[] = $row;
     }
-    $counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT " . implode(', ', array_map(function ($v) {
-        return "COALESCE(SUM({$v['where']}), 0)";
-    }, $views)) . " FROM contract_templates WHERE $filters"));
-    $view_counts = array_combine(array_keys($views), array_map('intval', $counts));
 }
 $slas = contractSlaChoices();
 // What a template leaves empty, a contract made from it gets from the defaults (Admin > Settings > Billing, Admin > Settings > Tickets > SLAs) - shown as such
@@ -59,9 +49,6 @@ foreach (CONTRACT_SLA_PRIORITIES as $priority => $part) {
     $template_default_slas[$priority] = intval(getTicketSlaId(0, $priority, false));
 }
 
-$pill_url = function ($view) {
-    return '?' . http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => $view]));
-};
 $csrf = $_SESSION['csrf_token'];
 
 ?>
@@ -73,13 +60,13 @@ $csrf = $_SESSION['csrf_token'];
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-file-contract me-2"></i>Contract Templates</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/contract_template/contract_template_add.php" data-modal-size="lg">
-                <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Template</span>
+                <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Contract Template</span>
             </button>
         </div>
     </div>
     <div class="card-header py-3">
         <form autocomplete="off">
-            <?php if ($show !== '') { ?><input type="hidden" name="show" value="<?= escapeHtml($show) ?>"><?php } ?>
+            <?php if ($show_archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
@@ -87,13 +74,15 @@ $csrf = $_SESSION['csrf_token'];
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'archived' => $show_archived ? '' : 1]))) ?>" class="btn <?= $show_archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $show_archived ? 'Back to active contract templates' : 'Show archived contract templates' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <?php foreach ($views as $view_key => $view) { ?>
-                <a class="nav-link text-nowrap <?= $show === (string) $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key)) ?>" title="<?= escapeHtml($view['title']) ?>"><i class="fas fa-fw <?= $view['icon'] ?> me-1"></i><?= escapeHtml($view['label']) ?> <span class="badge rounded-pill ms-1"><?= intval($view_counts[$view_key]) ?></span></a>
-            <?php } ?>
-        </nav>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -195,10 +184,10 @@ $csrf = $_SESSION['csrf_token'];
         'thing' => 'contract templates',
         'icon' => 'fa-file-contract',
         'filtered' => $q !== '',
-        'archived' => $show === 'archived',
+        'archived' => $show_archived,
         'views' => ['show'],
         'text' => 'The agreements you offer - Fully managed, Block hours, Break/fix - to start a client\'s contract from.',
-        'actions' => [['label' => 'New Template', 'modal' => 'modals/contract_template/contract_template_add.php', 'size' => 'lg']],
+        'actions' => [['label' => 'New Contract Template', 'modal' => 'modals/contract_template/contract_template_add.php', 'size' => 'lg']],
     ];
     require_once "../includes/filter_footer.php";
     ?>

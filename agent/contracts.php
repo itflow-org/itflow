@@ -241,7 +241,7 @@ $csrf = $_SESSION['csrf_token'];
                         <div class="d-flex align-items-center gap-3">
                             <span class="itflow-asset-icon itflow-asset-tone-other d-none d-sm-inline-flex" aria-hidden="true" title="<?= escapeHtml($type['label']) ?>"><i class="fas fa-fw <?= $type['icon'] ?>"></i></span>
                             <div class="min-w-0">
-                                <a class="fw-semibold" href="<?= $row_url ?>"><?= escapeHtml($row['contract_name']) ?></a>
+                                <a class="fw-semibold text-body" href="<?= $row_url ?>"><?= escapeHtml($row['contract_name']) ?></a>
                                 <div class="small text-body-secondary"><?= escapeHtml(contractTypeLabel($row['contract_type'])) ?>
                                     <?php $sign = $signing[$contract_id] ?? null;
                                     if ($sign && in_array($sign['key'], ['sent', 'viewed', 'countersign'], true)) { ?>

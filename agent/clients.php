@@ -587,7 +587,7 @@ $total_leads = intval($row['leads']);
                             <div class="d-flex align-items-center gap-3">
                                 <span class="itflow-client-avatar d-none d-sm-inline-flex bg-<?= $client_tone ?>-subtle text-<?= $client_tone ?>-emphasis" aria-hidden="true"><?= $client_initials ?></span>
                                 <div class="overflow-hidden">
-                                    <a class="fw-semibold stretched-link" href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a>
+                                    <a class="fw-semibold stretched-link text-body" href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a>
                                     <?php if ($client_type) { ?>
                                         <div class="small text-body-secondary"><?= $client_type ?></div>
                                     <?php } ?>
@@ -708,11 +708,11 @@ $total_leads = intval($row['leads']);
 
                         <?php if ($can_edit) { ?>
                             <td class="text-end">
-                                <div class="dropdown">
-                                    <button class="btn btn-sm btn-link text-body-secondary" title="More actions" type="button" data-bs-toggle="dropdown">
+                                <div class="dropdown dropstart">
+                                    <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown">
                                         <i class="fas fa-fw fa-ellipsis-v"></i>
                                     </button>
-                                    <div class="dropdown-menu dropdown-menu-end">
+                                    <div class="dropdown-menu">
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_edit.php?id=<?= $client_id ?>">
                                             <i class="fas fa-fw fa-edit me-2"></i>Edit
                                         </a>

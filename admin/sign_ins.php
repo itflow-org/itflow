@@ -187,16 +187,23 @@ $audit_url = function (array $query) use ($dates_query) {
                     <input type="hidden" name="dtf" id="dtf" value="<?= escapeHtml($dtf ?? '') ?>">
                     <input type="hidden" name="dtt" id="dtt" value="<?= escapeHtml($dtt ?? '') ?>">
                 </div>
+                <div class="col-lg-auto col-md-6 ms-auto">
+                    <div class="d-flex justify-content-end gap-2">
+                        <!-- People, or the IP addresses they signed in from - with how many of each -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="People or IP addresses">
+                            <a href="<?= escapeHtml($view_url('')) ?>" class="btn <?= $view === '' ? 'btn-dark' : 'btn-outline-dark' ?>" title="Agents and portal contacts">
+                                <i class="fas fa-fw fa-user"></i><span class="d-none d-sm-inline ms-1">People</span>
+                                <span class="badge rounded-pill <?= $view === '' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[0])) ?></span>
+                            </a>
+                            <a href="<?= escapeHtml($view_url('ips')) ?>" class="btn <?= $view === 'ips' ? 'btn-dark' : 'btn-outline-dark' ?>" title="Where sign-ins came from">
+                                <i class="fas fa-fw fa-network-wired"></i><span class="d-none d-sm-inline ms-1">IP addresses</span>
+                                <span class="badge rounded-pill <?= $view === 'ips' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[1])) ?></span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <a class="nav-link text-nowrap <?= $view === '' ? 'active' : '' ?>" href="<?= escapeHtml($view_url('')) ?>" data-sign-in-view="people" title="Agents and portal contacts">
-                <i class="fas fa-fw fa-user me-1"></i>People <span class="badge rounded-pill ms-1"><?= number_format(intval($counts[0])) ?></span>
-            </a>
-            <a class="nav-link text-nowrap <?= $view === 'ips' ? 'active' : '' ?>" href="<?= escapeHtml($view_url('ips')) ?>" data-sign-in-view="ips" title="Where sign-ins came from">
-                <i class="fas fa-fw fa-network-wired me-1"></i>IP addresses <span class="badge rounded-pill ms-1"><?= number_format(intval($counts[1])) ?></span>
-            </a>
-        </nav>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

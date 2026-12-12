@@ -18,26 +18,18 @@ $order = "ASC";
 
 require_once "includes/inc_all_admin.php";
 
-$views = [
-    '' => ['label' => 'In use', 'icon' => 'fa-credit-card', 'title' => 'Offered in the pickers'],
-    'archived' => ['label' => 'Archived', 'icon' => 'fa-archive', 'title' => 'Kept for the records that used them, but not offered'],
-];
-$show = (string) ($_GET['show'] ?? '');
-$show = isset($views[$show]) ? $show : '';
+$show_archived = !empty($_GET['archived']) || ($_GET['show'] ?? '') === 'archived';
 
 // Every method that matches, then sorted and paged here - their use is counted across several tables
 $search = mb_strtolower(trim(stripslashes((string) ($q ?? ''))));
 $usage = paymentMethodUsage();
 $defaults = paymentMethodDefaults();
 $rows = [];
-$view_counts = ['' => 0, 'archived' => 0];
 foreach (paymentMethodsAll() as $id => $row) {
     if ($search !== '' && mb_strpos(mb_strtolower($row['payment_method_name'] . ' ' . $row['payment_method_description']), $search) === false) {
         continue;
     }
-    $view = empty($row['payment_method_archived_at']) ? '' : 'archived';
-    $view_counts[$view]++;
-    if ($view !== $show) {
+    if (empty($row['payment_method_archived_at']) === $show_archived) {
         continue;
     }
     $row['usage'] = paymentMethodUsageFor($row['payment_method_name']);
@@ -70,11 +62,8 @@ foreach ($rows as $row) {
     $defaults_shown = array_merge($defaults_shown, paymentMethodDefaultFor($row['payment_method_name'], $defaults));
 }
 
-$missing = $show === '' && $search === '' ? paymentMethodsNotSetUp() : [];
+$missing = !$show_archived && $search === '' ? paymentMethodsNotSetUp() : [];
 
-$pill_url = function ($view) {
-    return '?' . http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => $view]));
-};
 $csrf = $_SESSION['csrf_token'];
 
 ?>
@@ -86,7 +75,7 @@ $csrf = $_SESSION['csrf_token'];
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-credit-card me-2"></i>Payment Methods</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/payment_method/payment_method_add.php">
-                <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Method</span>
+                <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Payment Method</span>
             </button>
         </div>
     </div>
@@ -113,7 +102,7 @@ $csrf = $_SESSION['csrf_token'];
 
     <div class="card-header py-3">
         <form autocomplete="off">
-            <?php if ($show !== '') { ?><input type="hidden" name="show" value="<?= escapeHtml($show) ?>"><?php } ?>
+            <?php if ($show_archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
@@ -121,13 +110,15 @@ $csrf = $_SESSION['csrf_token'];
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'archived' => $show_archived ? '' : 1]))) ?>" class="btn <?= $show_archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $show_archived ? 'Back to active payment methods' : 'Show archived payment methods' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <?php foreach ($views as $view_key => $view) { ?>
-                <a class="nav-link text-nowrap <?= $show === (string) $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key)) ?>" title="<?= escapeHtml($view['title']) ?>"><i class="fas fa-fw <?= $view['icon'] ?> me-1"></i><?= escapeHtml($view['label']) ?> <span class="badge rounded-pill ms-1"><?= intval($view_counts[$view_key]) ?></span></a>
-            <?php } ?>
-        </nav>
         <?php foreach (['in' => 'payments', 'out' => 'expenses'] as $way => $label) {
             if (in_array($way, $defaults_shown, true)) {
                 continue;
@@ -248,10 +239,10 @@ $csrf = $_SESSION['csrf_token'];
         'thing' => 'payment methods',
         'icon' => 'fa-credit-card',
         'filtered' => $q !== '',
-        'archived' => $show === 'archived',
+        'archived' => $show_archived,
         'views' => ['show'],
         'text' => 'How clients pay you and how you pay for things - Check, ACH, Cash, the company card.',
-        'actions' => [['label' => 'New Method', 'modal' => 'modals/payment_method/payment_method_add.php']],
+        'actions' => [['label' => 'New Payment Method', 'modal' => 'modals/payment_method/payment_method_add.php']],
     ];
     require_once "../includes/filter_footer.php";
     ?>

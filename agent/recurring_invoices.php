@@ -284,7 +284,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                         </td>
                     <?php } ?>
                     <td class="ps-3 itflow-billing-number">
-                        <a class="fw-semibold" href="<?= $row_url ?>"><?= escapeHtml($row_number) ?></a>
+                        <a class="fw-semibold text-body" href="<?= $row_url ?>"><?= escapeHtml($row_number) ?></a>
                         <?php if (intval($row['recurring_payment_id'])) { ?><i class="fas fa-wallet text-success small ms-1" title="Autopay - charged to a card on file"></i><?php } ?>
                         <?php $row_seats = recurringSeatLines($recurring_invoice_id, $row_client_id);
                         if ($row_seats) {

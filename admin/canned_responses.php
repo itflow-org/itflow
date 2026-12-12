@@ -12,9 +12,10 @@
  * button's menu imports and exports them as a file, and leads to the
  * Canned Responses report and the starter ones.
  *
- * Active and Archived hold the shared ones; Agents' own the ones agents made
+ * Shared holds the ones offered to everyone; Agents' own the ones agents made
  * for themselves (in their account, or saved from a reply), each with whose
- * it is - one can be shared with everyone from its menu. The work is in
+ * it is - one can be shared with everyone from its menu. The Archived button
+ * shows the archived ones of either. The work is in
  * functions/canned_response.php; the handlers are admin/post/canned_response.php.
  */
 
@@ -24,15 +25,16 @@ $order = "ASC";
 
 require_once "includes/inc_all_admin.php";
 
-// The views: the shared ones offered now, the agents' own, and the archived ones
+// The views: the shared ones, or the agents' own - in the archive state shown: archived ones by the
+// Archived button (?archived=1; ?show=archived, from before, is the same)
+$show_archived = !empty($_GET['archived']) || ($_GET['show'] ?? '') === 'archived';
 $views = [
-    '' => ['label' => 'Active', 'icon' => 'fa-comment-dots', 'where' => 'canned_response_archived_at IS NULL AND canned_response_user_id = 0', 'title' => 'Shared - offered to everyone'],
-    'personal' => ['label' => "Agents' own", 'icon' => 'fa-user', 'where' => 'canned_response_archived_at IS NULL AND canned_response_user_id > 0', 'title' => 'Offered to the agent who made each - share one with everyone from its menu'],
-    'archived' => ['label' => 'Archived', 'icon' => 'fa-archive', 'where' => 'canned_response_archived_at IS NOT NULL', 'title' => 'Not offered on tickets'],
+    '' => ['label' => 'Shared', 'icon' => 'fa-comment-dots', 'where' => 'canned_response_user_id = 0', 'title' => 'Offered to everyone'],
+    'personal' => ['label' => "Agents' own", 'icon' => 'fa-user', 'where' => 'canned_response_user_id > 0', 'title' => 'Offered to the agent who made each - share one with everyone from its menu'],
 ];
 $show = (string) ($_GET['show'] ?? '');
 $show = isset($views[$show]) ? $show : '';
-$show_archived = $show === 'archived';
+$archived_where = 'canned_response_archived_at IS ' . ($show_archived ? 'NOT NULL' : 'NULL');
 
 // Where it is offered: any, every ticket (no category), or one ticket category
 $category_filter = (string) ($_GET['category'] ?? '');
@@ -64,7 +66,7 @@ $sql = mysqli_query($mysqli, "SELECT SQL_CALC_FOUND_ROWS canned_responses.canned
         SELECT canned_response_use_canned_response_id AS used_id, COUNT(*) AS use_count, MAX(canned_response_use_created_at) AS last_used
         FROM canned_response_uses GROUP BY canned_response_use_canned_response_id
     ) used ON used.used_id = canned_responses.canned_response_id
-    WHERE $filters AND {$views[$show]['where']}
+    WHERE $filters AND $archived_where AND {$views[$show]['where']}
     ORDER BY {$sortable_columns[$sort]}, canned_responses.canned_response_id ASC
     LIMIT $record_from, $record_to");
 
@@ -77,13 +79,14 @@ while ($row = mysqli_fetch_assoc($sql)) {
 $response_categories = cannedResponseCategoriesFor(array_keys($responses));
 $response_files = cannedResponseFilesFor(array_keys($responses));
 
-$counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT " . implode(', ', array_map(function ($view) {
-    return "COALESCE(SUM({$view['where']}), 0)";
+$counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT " . implode(', ', array_map(function ($view) use ($archived_where) {
+    return "COALESCE(SUM($archived_where AND {$view['where']}), 0)";
 }, $views)) . " FROM canned_responses WHERE $filters"));
 $view_counts = array_combine(array_keys($views), $counts);
 
-$pill_url = function ($view) use ($category_filter) {
-    return '?' . http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'category' => $category_filter, 'show' => $view]));
+// Each view's link - the search, category, view and archive state kept unless changed
+$view_url = function (array $changes) use ($category_filter, $show, $show_archived) {
+    return '?' . http_build_query(array_filter($changes + ['q' => $_GET['q'] ?? '', 'category' => $category_filter, 'show' => $show, 'archived' => $show_archived ? 1 : '']));
 };
 
 $add_url = 'modals/canned_response/canned_response_add.php' . (intval($category_filter) > 0 ? '?category=' . intval($category_filter) : '');
@@ -123,6 +126,7 @@ $csrf = $_SESSION['csrf_token'];
     <div class="card-header py-3">
         <form autocomplete="off">
             <?php if ($show !== '') { ?><input type="hidden" name="show" value="<?= escapeHtml($show) ?>"><?php } ?>
+            <?php if ($show_archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
@@ -139,13 +143,25 @@ $csrf = $_SESSION['csrf_token'];
                         <?php } ?>
                     </select>
                 </div>
+                <div class="col-lg-auto col-md-6 ms-auto">
+                    <div class="d-flex justify-content-end gap-2">
+                        <!-- Shared, or the agents' own - in the archive state being shown -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="Shared or agents' own">
+                            <?php foreach ($views as $view_key => $view) {
+                                $on = $show === $view_key; ?>
+                                <a href="<?= escapeHtml($view_url(['show' => $view_key])) ?>" class="btn <?= $on ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= escapeHtml($view['title']) ?>">
+                                    <i class="fas fa-fw <?= $view['icon'] ?>"></i><span class="d-none d-sm-inline ms-1"><?= escapeHtml($view['label']) ?></span>
+                                    <span class="badge rounded-pill <?= $on ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($view_counts[$view_key])) ?></span>
+                                </a>
+                            <?php } ?>
+                        </div>
+                        <a href="<?= escapeHtml($view_url(['archived' => $show_archived ? '' : 1])) ?>" class="btn <?= $show_archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $show_archived ? 'Back to active canned responses' : 'Show archived canned responses' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <?php foreach ($views as $view_key => $view) { ?>
-                <a class="nav-link text-nowrap <?= $show === $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key)) ?>" title="<?= escapeHtml($view['title']) ?>"><i class="fas fa-fw <?= $view['icon'] ?> me-1"></i><?= escapeHtml($view['label']) ?> <span class="badge rounded-pill ms-1"><?= intval($view_counts[$view_key]) ?></span></a>
-            <?php } ?>
-        </nav>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

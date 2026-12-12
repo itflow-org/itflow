@@ -7,7 +7,7 @@
  * hours and SLA, how many clients have a vendor made from it, when one was
  * last added and when it last changed, and by whom - with how many of the
  * clients it is required of have it, and how many of its vendors are out of
- * step with it (the Required and Out of step tabs). Each opens its page
+ * step with it (Required and Out of step, beside the search). Each opens its page
  * (vendor_template.php). A template can be added to several clients at once,
  * changed, copied as the start of another, archived - not offered for new
  * vendors, while the vendors made from it stay - or deleted, and they go to
@@ -31,19 +31,12 @@ while ($row = mysqli_fetch_row($sql)) {
 $out_of_step = vendorTemplateOutOfStep($made_from);
 $out_ids = implode(',', array_keys($out_of_step) ?: [0]);
 
-// '' current, 'required' the current ones someone should have, 'out' the current ones with vendors out of step, 'archived'
-$show = (string) ($_GET['show'] ?? '');
-if (($_GET['archived'] ?? '') === '1') {
-    $show = 'archived';
-}
-$show = in_array($show, ['required', 'out', 'archived'], true) ? $show : '';
-$show_archived = $show === 'archived';
-$show_where = [
-    '' => 'vendor_template_archived_at IS NULL',
-    'required' => 'vendor_template_archived_at IS NULL AND vendor_template_required > 0',
-    'out' => "vendor_template_archived_at IS NULL AND vendor_templates.vendor_template_id IN ($out_ids)",
-    'archived' => 'vendor_template_archived_at IS NOT NULL',
-][$show];
+// All of them, 'required' - the ones someone should have - or 'out' - with clients' vendors out of step -
+// in the archive state shown: archived ones by the Archived button (?archived=1; ?show=archived is the same)
+$show_archived = !empty($_GET['archived']) || ($_GET['show'] ?? '') === 'archived';
+$show = in_array($_GET['show'] ?? '', ['required', 'out'], true) ? $_GET['show'] : '';
+$archived_where = 'vendor_template_archived_at IS ' . ($show_archived ? 'NOT NULL' : 'NULL');
+$show_where = $archived_where . ['' => '', 'required' => ' AND vendor_template_required > 0', 'out' => " AND vendor_templates.vendor_template_id IN ($out_ids)"][$show];
 
 // Tab title - the file is named for the table, the page for what it holds
 $page_title = 'Vendor Templates';
@@ -100,12 +93,13 @@ foreach ($rows as $template_id => $row) {
     }
 }
 
-$counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COALESCE(SUM(vendor_template_archived_at IS NULL), 0), COALESCE(SUM(vendor_template_archived_at IS NOT NULL), 0),
-    COALESCE(SUM(vendor_template_archived_at IS NULL AND vendor_template_required > 0), 0), COALESCE(SUM(vendor_template_archived_at IS NULL AND vendor_template_id IN ($out_ids)), 0)
+$counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COALESCE(SUM($archived_where), 0), COALESCE(SUM($archived_where AND vendor_template_required > 0), 0),
+    COALESCE(SUM($archived_where AND vendor_template_id IN ($out_ids)), 0)
     FROM vendor_templates WHERE $search"));
 
-$pill_url = function ($show) {
-    return '?' . http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => $show]));
+// Each view's link - the search, view and archive state kept unless changed
+$view_url = function (array $changes) use ($show, $show_archived) {
+    return '?' . http_build_query(array_filter($changes + ['q' => $_GET['q'] ?? '', 'show' => $show, 'archived' => $show_archived ? 1 : '']));
 };
 
 $add_url = 'modals/vendor_template/vendor_template_add.php';
@@ -150,6 +144,7 @@ $csrf = $_SESSION['csrf_token'];
     <div class="card-header py-3">
         <form autocomplete="off">
             <?php if ($show !== '') { ?><input type="hidden" name="show" value="<?= $show ?>"><?php } ?>
+            <?php if ($show_archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
@@ -157,14 +152,30 @@ $csrf = $_SESSION['csrf_token'];
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <!-- All, the required ones, or those out of step - in the archive state being shown; their names from xl up -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="All, required or out of step">
+                            <a href="<?= escapeHtml($view_url(['show' => ''])) ?>" class="btn <?= $show === '' ? 'btn-dark' : 'btn-outline-dark' ?>" title="All of them">
+                                <i class="fas fa-fw fa-building"></i><span class="d-none d-xl-inline ms-1">All</span>
+                                <span class="badge rounded-pill <?= $show === '' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[0])) ?></span>
+                            </a>
+                            <a href="<?= escapeHtml($view_url(['show' => 'required'])) ?>" class="btn <?= $show === 'required' ? 'btn-dark' : 'btn-outline-dark' ?>" title="Every client, or the clients with a tag, should have it">
+                                <i class="fas fa-fw fa-clipboard-check"></i><span class="d-none d-xl-inline ms-1">Required</span>
+                                <span class="badge rounded-pill <?= $show === 'required' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[1])) ?></span>
+                            </a>
+                            <a href="<?= escapeHtml($view_url(['show' => 'out'])) ?>" class="btn <?= $show === 'out' ? 'btn-dark' : 'btn-outline-dark' ?>" title="Clients' vendors made from it that say something other than it does">
+                                <i class="fas fa-fw fa-not-equal"></i><span class="d-none d-xl-inline ms-1">Out of step</span>
+                                <span class="badge rounded-pill <?= $show === 'out' ? 'bg-white bg-opacity-25 text-reset' : ($counts[2] ? 'text-bg-warning' : 'bg-secondary bg-opacity-25 text-reset') ?> ms-1"><?= number_format(intval($counts[2])) ?></span>
+                            </a>
+                        </div>
+                        <a href="<?= escapeHtml($view_url(['archived' => $show_archived ? '' : 1])) ?>" class="btn <?= $show_archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $show_archived ? 'Back to active vendor templates' : 'Show archived vendor templates' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <a class="nav-link text-nowrap <?= $show === '' ? 'active' : '' ?>" href="<?= escapeHtml($pill_url('')) ?>"><i class="fas fa-fw fa-building me-1"></i>Active <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
-            <a class="nav-link text-nowrap <?= $show === 'required' ? 'active' : '' ?>" href="<?= escapeHtml($pill_url('required')) ?>" title="Every client, or the clients with a tag, should have it"><i class="fas fa-fw fa-clipboard-check me-1"></i>Required <span class="badge rounded-pill ms-1"><?= intval($counts[2]) ?></span></a>
-            <a class="nav-link text-nowrap <?= $show === 'out' ? 'active' : '' ?>" href="<?= escapeHtml($pill_url('out')) ?>" title="Clients' vendors made from it that say something other than it does"><i class="fas fa-fw fa-not-equal me-1"></i>Out of step <span class="badge rounded-pill ms-1 <?= $show !== 'out' && intval($counts[3]) ? 'text-bg-warning' : '' ?>"><?= intval($counts[3]) ?></span></a>
-            <a class="nav-link text-nowrap <?= $show_archived ? 'active' : '' ?>" href="<?= escapeHtml($pill_url('archived')) ?>" title="Not offered for new vendors - the vendors made from them stay"><i class="fas fa-fw fa-archive me-1"></i>Archived <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
-        </nav>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

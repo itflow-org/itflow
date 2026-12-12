@@ -112,14 +112,21 @@ $csrf = $_SESSION['csrf_token'];
                                 </button>
                             </div>
                         </div>
+                        <!-- Active, or expired and revoked - with how many of each -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="Active or expired">
+                                <a href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '']))) ?>" class="btn <?= !$show_expired ? 'btn-dark' : 'btn-outline-dark' ?>" title="Active">
+                                    <i class="fas fa-fw fa-key"></i><span class="d-none d-sm-inline ms-1">Active</span>
+                                    <span class="badge rounded-pill <?= !$show_expired ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[0])) ?></span>
+                                </a>
+                                <a href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => 'expired']))) ?>" class="btn <?= $show_expired ? 'btn-dark' : 'btn-outline-dark' ?>" title="Expired or revoked - nothing can use them">
+                                    <i class="fas fa-fw fa-ban"></i><span class="d-none d-sm-inline ms-1">Expired</span>
+                                    <span class="badge rounded-pill <?= $show_expired ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[1])) ?></span>
+                                </a>
+                        </div>
                     </div>
                 </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <a class="nav-link text-nowrap <?= $show_expired ? '' : 'active' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '']))) ?>"><i class="fas fa-fw fa-key me-1"></i>Active <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
-            <a class="nav-link text-nowrap <?= $show_expired ? 'active' : '' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => 'expired']))) ?>" title="Expired or revoked - nothing can use them"><i class="fas fa-fw fa-ban me-1"></i>Expired <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
-        </nav>
     </div>
 
     <form id="bulkActions" action="post.php" method="post">

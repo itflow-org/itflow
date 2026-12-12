@@ -5,9 +5,10 @@
  * policies written once. Each row has its category's icon, its title and what
  * it is for, its tags, its category, who can read it, when it last changed
  * and when it is next reviewed, and how its readers found it. The pills are the views - every
- * article, the published ones, the drafts, the ones due for review, the ones
- * readers said didn't help that nobody has dealt with, and the archived ones -
- * counted over what the search, category and tags leave. Ticked rows can be
+ * article, the published ones, the drafts, the ones due for review, and the ones
+ * readers said didn't help that nobody has dealt with - counted over what the
+ * search, category and tags leave. Archived ones by the Archived button, as on
+ * the other lists (?archived=1; ?show=archived, from before, is the same). Ticked rows can be
  * put in a category, published, made drafts, archived, restored or deleted.
  * Not found, in the header, lists what readers searched for and didn't find.
  *
@@ -55,20 +56,31 @@ $filters = "1 $search_query $category_query $tag_query $who_query";
 $joins = "LEFT JOIN categories ON category_id = kb_article_category_id AND kb_article_category_id > 0
     LEFT JOIN users updater ON updater.user_id = COALESCE(NULLIF(kb_article_updated_by, 0), kb_article_created_by)";
 
+// Old query strings, into the ones this page reads
+if (($_GET['show'] ?? '') === 'archived') {
+    $_GET['archived'] = '1';
+    unset($_GET['show']);
+}
+$archived = ($_GET['archived'] ?? '') === '1' ? 1 : 0;
+if (!$archived) {
+    unset($_GET['archived']);
+}
+
 // The views
 $shows = [
     '' => ['label' => 'All', 'where' => 'kb_article_archived_at IS NULL', 'title' => 'Every article, published or not'],
     'published' => ['label' => 'Published', 'icon' => 'fa-check-circle', 'where' => 'kb_article_archived_at IS NULL AND kb_article_published_at IS NOT NULL', 'title' => 'Finished'],
     'drafts' => ['label' => 'Drafts', 'icon' => 'fa-pencil-alt', 'where' => 'kb_article_archived_at IS NULL AND kb_article_published_at IS NULL', 'title' => 'Not finished - publish one when it is'],
     'review' => ['label' => 'Review due', 'icon' => 'fa-calendar-check', 'where' => kbReviewDueSql(), 'title' => 'Published articles due for a read-through - an edit, or Mark reviewed, counts', 'alarm' => 'warning'],
-    'archived' => ['label' => 'Archived', 'icon' => 'fa-archive', 'where' => 'kb_article_archived_at IS NOT NULL', 'title' => 'Kept, out of the way'],
 ];
-// Readers' feedback, from database 3.9.7 - before Archived
+// Readers' feedback, from database 3.9.7
 $feedback_ready = kbFeedbackReady();
 if ($feedback_ready) {
-    $shows = array_slice($shows, 0, 4, true)
-        + ['attention' => ['label' => 'Needs a look', 'icon' => 'fa-thumbs-down', 'where' => kbNeedsLookSql(), 'title' => "Readers said these didn't help - and nobody has dealt with that yet", 'alarm' => 'warning']]
-        + array_slice($shows, 4, null, true);
+    $shows['attention'] = ['label' => 'Needs a look', 'icon' => 'fa-thumbs-down', 'where' => kbNeedsLookSql(), 'title' => "Readers said these didn't help - and nobody has dealt with that yet", 'alarm' => 'warning'];
+}
+// Archived ones are the one view there
+if ($archived) {
+    $shows = ['' => ['label' => 'Archived', 'icon' => 'fa-archive', 'where' => 'kb_article_archived_at IS NOT NULL', 'title' => 'Kept, out of the way']];
 }
 $show = isset($shows[$_GET['show'] ?? '']) ? ($_GET['show'] ?? '') : '';
 
@@ -165,6 +177,7 @@ $csrf = $_SESSION['csrf_token'];
     <div class="card-header py-3">
         <form autocomplete="off">
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
+            <?php if ($archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
@@ -196,6 +209,10 @@ $csrf = $_SESSION['csrf_token'];
                 </div>
                 <div class="col-lg-2 col-md-6">
                     <div class="d-flex justify-content-end gap-2">
+                        <a href="<?= escapeHtml($filter_url(['archived' => $archived ? null : 1, 'show' => null, 'sort' => null, 'order' => null])) ?>"
+                            class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active articles' : 'Show archived articles' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
                         <?php if ($can_edit) { ?>
                             <div class="dropdown" id="bulkActionButton" hidden>
                                 <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -237,7 +254,6 @@ $csrf = $_SESSION['csrf_token'];
         <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
             <?php foreach ($shows as $key => $s) {
                 $alarm = $counts[$key] && !empty($s['alarm']) && $show !== $key ? $s['alarm'] : ''; ?>
-                <?php if ($key === 'archived') { ?><span class="vr mx-1 my-1"></span><?php } ?>
                 <a class="nav-link text-nowrap <?= $show === $key ? 'active' : '' ?>" href="<?= escapeHtml($filter_url(['show' => $key, 'sort' => null, 'order' => null])) ?>" title="<?= escapeHtml($s['title']) ?>">
                     <?php if (!empty($s['icon'])) { ?><i class="fas fa-fw <?= $s['icon'] ?> me-1"></i><?php } ?><?= $s['label'] ?>
                     <span class="badge rounded-pill ms-1 <?= $alarm ? "text-bg-$alarm" : '' ?>"><?= $counts[$key] ?></span>
@@ -386,7 +402,7 @@ $csrf = $_SESSION['csrf_token'];
         'thing' => 'articles',
         'icon' => 'fa-book',
         'filtered' => $q !== '' || $category_filter !== '' || $tag_filter_ids || $who_filter !== '',
-        'archived' => $show === 'archived',
+        'archived' => (bool) $archived,
         'views' => ['show'],
         'view' => emptyStatePill($shows, $show, '', ['review', 'attention']),
         'text' => 'Write down the fixes and how-tos your team gives again and again - setting up email on a phone, connecting to the VPN, the printer that needs a nudge - once, for every client.',
