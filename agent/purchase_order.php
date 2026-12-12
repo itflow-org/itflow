@@ -76,7 +76,7 @@ if (!$po || !poAccessible($po['po_id'])) {
 
     <!-- What it is, and the next step -->
     <div class="card mb-3">
-        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
             <span class="itflow-asset-icon itflow-asset-icon-lg itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-file-signature"></i></span>
 
             <div class="flex-grow-1 min-w-0">
@@ -88,7 +88,7 @@ if (!$po || !poAccessible($po['po_id'])) {
                     <span><i class="fas fa-fw fa-building me-1"></i><?= vendorNameHtml($po['po_vendor_id'], (string) $po['vendor_name'], 'text-reset') ?></span>
                     <span title="<?= formatDateTime($po['po_created_at']) ?>"><i class="fas fa-fw fa-pencil-alt me-1"></i>Made <?= escapeHtml(date('M j, Y', strtotime($po['po_created_at']))) ?><?= $po['created_by_name'] ? ' by ' . escapeHtml($po['created_by_name']) : '' ?></span>
                     <?php if ($po['po_approved_at'] && $po['approved_by_name'] && in_array($status, ['approved', 'ordered', 'partial', 'received'], true)) { ?>
-                        <span title="<?= escapeHtml((string) $po['po_approval_note']) ?>"><i class="fas fa-fw fa-thumbs-up me-1"></i>Approved by <?= escapeHtml($po['approved_by_name']) ?></span>
+                        <span title="<?= escapeHtml((string) $po['po_approval_note']) ?>"><i class="fas fa-fw fa-check me-1"></i>Approved by <?= escapeHtml($po['approved_by_name']) ?></span>
                     <?php } ?>
                     <?php if ($po['po_order_date']) { ?><span><i class="fas fa-fw fa-paper-plane me-1"></i>Ordered <?= escapeHtml(date('M j, Y', strtotime($po['po_order_date']))) ?></span><?php } ?>
                     <?php if ($po['po_vendor_reference']) { ?><span title="Their order number"><i class="fas fa-fw fa-hashtag me-1"></i><?= escapeHtml($po['po_vendor_reference']) ?></span><?php } ?>
@@ -98,7 +98,7 @@ if (!$po || !poAccessible($po['po_id'])) {
 
             <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none" data-po-actions>
                 <?php if ($may_approve) { ?>
-                    <button type="button" class="btn btn-success ajax-modal" data-modal-url="<?= $modal('po_decide', 'approve=1') ?>"><i class="fas fa-thumbs-up me-2"></i>Approve</button>
+                    <button type="button" class="btn btn-success ajax-modal" data-modal-url="<?= $modal('po_decide', 'approve=1') ?>"><i class="fas fa-check me-2"></i>Approve</button>
                     <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="<?= $modal('po_decide', 'approve=0') ?>"><i class="fas fa-undo me-2"></i>Send Back</button>
                 <?php } elseif ($can_edit && $draft && $needs_approval && $items) { ?>
                     <form action="post.php" method="post" class="m-0">
@@ -160,8 +160,8 @@ if (!$po || !poAccessible($po['po_id'])) {
         <div class="col-lg-8">
             <!-- The lines -->
             <div class="card mb-3">
-                <div class="card-header d-flex flex-wrap align-items-center gap-2">
-                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-list me-2 text-secondary"></i>Lines <span class="text-body-secondary fw-normal">(<?= count($items) ?>)</span></h3>
+                <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
+                    <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-list me-2 text-secondary"></i>Lines <span class="text-body-secondary fw-normal">(<?= count($items) ?>)</span></h3>
                     <?php if ($can_edit && $draft) { ?>
                         <?php if ($waiting_count) { ?>
                             <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="<?= $modal('po_add_items') ?>"><i class="fas fa-cart-plus me-1"></i>From To Order</button>
@@ -277,8 +277,8 @@ if (!$po || !poAccessible($po['po_id'])) {
         <div class="col-lg-4">
             <!-- Who it is from, and where it goes -->
             <div class="card mb-3">
-                <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-info-circle me-2 text-secondary"></i>Details</h3>
+                <div class="card-header py-2 d-flex align-items-center">
+                    <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-info-circle me-2 text-secondary"></i>Details</h3>
                     <?php if ($can_edit && !in_array($status, ['received', 'cancelled'], true)) { ?>
                         <button type="button" class="btn btn-sm btn-light ajax-modal" title="Edit details" data-modal-url="<?= $modal('po_details') ?>"><i class="fas fa-fw fa-edit"></i></button>
                     <?php } ?>
@@ -304,8 +304,8 @@ if (!$po || !poAccessible($po['po_id'])) {
             <?php if ($ordered_or_after || $tracking) { ?>
                 <!-- Tracking -->
                 <div class="card mb-3">
-                    <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-shipping-fast me-2 text-secondary"></i>Tracking</h3>
+                    <div class="card-header py-2 d-flex align-items-center">
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-shipping-fast me-2 text-secondary"></i>Tracking</h3>
                         <?php if ($can_edit && $ordered_or_after) { ?>
                             <button type="button" class="btn btn-sm btn-light ajax-modal" title="Add tracking" data-modal-url="<?= $modal('po_tracking') ?>"><i class="fas fa-fw fa-plus"></i></button>
                         <?php } ?>

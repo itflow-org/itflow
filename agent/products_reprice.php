@@ -68,7 +68,7 @@ $page_title = 'Update Prices';
 
     <div class="card">
         <div class="card-header bg-dark py-2">
-            <h3 class="card-title mt-1 mb-1"><i class="fas fa-fw fa-tags me-2"></i>Update Prices</h3>
+            <h3 class="card-title my-2"><i class="fas fa-fw fa-tags me-2"></i>Update Prices</h3>
         </div>
 
         <div class="card-header py-3">

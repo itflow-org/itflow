@@ -228,7 +228,7 @@ $pill_url = function ($view, $to_archived = false) use ($on_days) {
 
         <div class="card mb-3">
             <div class="card-header bg-dark py-2">
-                <h3 class="card-title mt-2"><i class="fas fa-fw fa-stopwatch me-2"></i>SLAs</h3>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-stopwatch me-2"></i>SLAs</h3>
                 <div class="card-tools">
                     <div class="btn-group">
                         <?php if ($on_days) { ?>

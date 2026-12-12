@@ -133,7 +133,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-stream me-2"></i>Services</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-stream me-2"></i>Services</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <?php if ($can_edit) { ?>

@@ -48,7 +48,7 @@ $form_agents = calendarEventAgentChoices($form_attendees['agents']);
     <div class="col-md-<?= count($form_calendars) > 1 ? '8' : '4' ?>">
         <label class="form-label">Assigned to</label>
         <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-user-tie"></i></span>
+            <span class="input-group-text"><i class="fas fa-fw fa-user-check"></i></span>
             <select class="form-select select2" name="agents[]" multiple data-placeholder="- Select agents -">
                 <?php foreach ($form_agents as $user_id => $row) { ?>
                     <option value="<?= $user_id ?>"<?= selectOptionUser($user_id, $row['user_name'], $row['user_avatar']) ?> <?= in_array($user_id, $form_attendees['agents'], true) ? 'selected' : '' ?>><?= escapeHtml($row['user_name']) ?></option>
@@ -207,7 +207,7 @@ $form_agents = calendarEventAgentChoices($form_attendees['agents']);
             <div class="<?= $form_locked_client ? 'col-md-6' : 'col-md-6' ?>" id="eventSiteField" <?= $form_client_id ? '' : 'hidden' ?>>
                 <label class="form-label">Site</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-building"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-map-marker-alt"></i></span>
                     <select class="form-select select2" name="location_id" id="eventSiteSelect" data-selected="<?= intval($form['event_location_id'] ?? 0) ?>">
                         <option value="0">- No site -</option>
                         <?php

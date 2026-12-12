@@ -91,7 +91,7 @@ echo settingsPageStart('calendar_sync');
 
 <div class="card mt-3">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-users me-2"></i>Connected calendars</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-users me-2"></i>Connected calendars</h3>
     </div>
     <?php if (!$connections) { ?>
         <div class="card-body text-body-secondary">No agent has connected their calendar yet - each does under Account &gt; Calendar.</div>

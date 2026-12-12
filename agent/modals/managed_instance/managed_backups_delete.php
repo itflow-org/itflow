@@ -31,7 +31,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-trash-alt me-2"></i>Delete Backups</h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-trash me-2"></i>Delete Backups</h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">
@@ -66,7 +66,7 @@ ob_start();
         </div>
     </div>
     <div class="modal-footer">
-        <button type="submit" name="managed_delete_backups" value="<?= $instance_id ?>" class="btn btn-danger fw-bold"><i class="fas fa-trash-alt me-2"></i>Delete</button>
+        <button type="submit" name="managed_delete_backups" value="<?= $instance_id ?>" class="btn btn-danger fw-bold"><i class="fas fa-trash me-2"></i>Delete</button>
         <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
     </div>
 </form>

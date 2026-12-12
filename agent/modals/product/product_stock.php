@@ -133,14 +133,14 @@ ob_start();
             <div class="col-sm-5" data-stock-for="write_off">
                 <label class="form-label">How many <strong class="text-danger">*</strong></label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-minus"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-hashtag"></i></span>
                     <input type="text" class="form-control text-end" name="qty" inputmode="decimal" placeholder="Off the shelf" required data-stock-qty>
                 </div>
             </div>
             <div class="col-sm-7" data-stock-for="write_off">
                 <label class="form-label">Why</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-question-circle"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-sticky-note"></i></span>
                     <select class="form-select select2" name="reason">
                         <?php foreach (productWriteOffReasons() as $reason) { ?>
                             <option><?= escapeHtml($reason) ?></option>

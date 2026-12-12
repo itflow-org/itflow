@@ -74,7 +74,7 @@ $ready = smsReady();
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-sms me-2"></i>Text Messages</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-sms me-2"></i>Text Messages</h3>
         <div class="card-tools">
             <a class="btn btn-outline-light" href="text_messaging.php"><i class="fas fa-fw fa-cog"></i><span class="d-none d-lg-inline ms-2">Text Messaging</span></a>
         </div>

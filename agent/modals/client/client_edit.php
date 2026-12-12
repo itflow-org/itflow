@@ -49,13 +49,13 @@ ob_start();
     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
     <input type="hidden" name="client_id" value="<?= $client_id ?>">
 
-    <ul class="modal-header nav nav-pills nav-justified mb-3">
+    <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto px-3 pt-3 itflow-asset-form-tabs" role="tablist">
         <li class="nav-item">
-            <a class="nav-link active" data-bs-toggle="pill" href="#pills-client-details<?= $client_id ?>">Details</a>
+            <a class="nav-link active" data-bs-toggle="pill" href="#pills-client-details<?= $client_id ?>"><i class="fas fa-fw fa-user-friends me-2 d-none d-lg-inline"></i>Details</a>
         </li>
         <?php if ($config_module_enable_accounting) { ?>
             <li class="nav-item">
-                <a class="nav-link" data-bs-toggle="pill" href="#pills-client-billing<?= $client_id ?>">Billing</a>
+                <a class="nav-link" data-bs-toggle="pill" href="#pills-client-billing<?= $client_id ?>"><i class="fas fa-fw fa-file-invoice-dollar me-2 d-none d-lg-inline"></i>Billing</a>
             </li>
         <?php } ?>
     </ul>

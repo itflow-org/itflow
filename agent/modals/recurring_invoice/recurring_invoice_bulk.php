@@ -74,7 +74,7 @@ ob_start();
             <div class="mb-0">
                 <label class="form-label">Billed</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-sync-alt"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-redo-alt"></i></span>
                     <select class="form-select select2" name="frequency">
                         <?= bulkEditNoChangeOption() ?>
                         <?php foreach (recurringInvoiceFrequencies() as $frequency => $label) { ?>

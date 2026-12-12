@@ -39,7 +39,7 @@ if (!$contract || !contractHoursReady() || !($contract['contract_status'] === 'D
             <div class="col-sm-6">
                 <label class="form-label">Hours <strong class="text-danger">*</strong></label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-hourglass-half"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-clock"></i></span>
                     <input type="text" inputmode="decimal" class="form-control" name="hours" placeholder="20" required autofocus>
                     <span class="input-group-text">hours</span>
                 </div>

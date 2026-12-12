@@ -67,15 +67,15 @@ ob_start();
 
     <div class="modal-body">
 
-        <ul class="nav nav-pills nav-justified mb-3">
+        <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
             <li class="nav-item">
-                <a class="nav-link <?= $edit_tab === 'details' ? 'active' : '' ?>" data-bs-toggle="pill" href="#pills-edit-details"><i class="fas fa-fw fa-life-ring me-2"></i>Details</a>
+                <a class="nav-link <?= $edit_tab === 'details' ? 'active' : '' ?>" data-bs-toggle="pill" href="#pills-edit-details"><i class="fas fa-fw fa-life-ring me-2 d-none d-lg-inline"></i>Details</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link <?= $edit_tab === 'planning' ? 'active' : '' ?>" data-bs-toggle="pill" href="#pills-edit-planning"><i class="fas fa-fw fa-calendar-alt me-2"></i>Planning</a>
+                <a class="nav-link <?= $edit_tab === 'planning' ? 'active' : '' ?>" data-bs-toggle="pill" href="#pills-edit-planning"><i class="fas fa-fw fa-calendar-alt me-2 d-none d-lg-inline"></i>Planning</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link <?= $edit_tab === 'related' ? 'active' : '' ?>" data-bs-toggle="pill" href="#pills-edit-related"><i class="fas fa-fw fa-link me-2"></i>Related</a>
+                <a class="nav-link <?= $edit_tab === 'related' ? 'active' : '' ?>" data-bs-toggle="pill" href="#pills-edit-related"><i class="fas fa-fw fa-link me-2 d-none d-lg-inline"></i>Related</a>
             </li>
         </ul>
 
@@ -145,7 +145,7 @@ ob_start();
                         <div class="mb-3">
                             <label class="form-label">Category</label>
                             <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                                <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                                 <select class="form-select select2" name="category_id">
                                     <option value="0">- Not categorized -</option>
                                     <?= categoryOptionsHtml('Ticket', $ticket_category) ?>

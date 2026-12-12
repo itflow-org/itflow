@@ -164,7 +164,7 @@ $form_markup = $form_row && !$form_refund ? floatval($form_row['expense_markup']
                 <div class="col-md-7">
                     <label class="form-label">Category <strong class="text-danger">*</strong></label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                         <select class="form-select select2" name="category" required data-expense-category>
                             <option value="">- Select a category -</option>
                             <?= categoryOptionsHtml('Expense', $form_category) ?>

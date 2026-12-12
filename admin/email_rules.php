@@ -113,7 +113,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card" data-email-rules>
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-route me-2"></i>Email Rules</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-route me-2"></i>Email Rules</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/email_routing_rule/email_routing_rule.php"<?= $route_ready ? '' : ' disabled' ?>>

@@ -42,7 +42,7 @@ if (!$row) { ?>
         <div class="mb-3">
             <label class="form-label">Expires <strong class="text-danger">*</strong></label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-calendar"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-calendar-times"></i></span>
                 <input type="date" class="form-control" name="expire" max="2999-12-31" value="<?= escapeHtml($row['api_key_expire']) ?>" required>
             </div>
             <div class="form-text">It works until the start of that day. A later day brings an expired key back.</div>

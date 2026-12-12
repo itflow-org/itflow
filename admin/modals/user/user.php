@@ -122,7 +122,7 @@ ob_start();
     <?php } elseif ($is_archived) { ?>
         <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/user/user_restore.php?id=<?= $user_id ?>"><i class="fas fa-redo me-2"></i>Restore</button>
     <?php } else { ?>
-        <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/user/user_edit.php?id=<?= $user_id ?>"><i class="fas fa-user-edit me-2"></i>Edit</button>
+        <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/user/user_edit.php?id=<?= $user_id ?>"><i class="fas fa-edit me-2"></i>Edit</button>
     <?php } ?>
     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
 </div>

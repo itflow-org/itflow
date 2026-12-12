@@ -1370,7 +1370,7 @@ function reportHeader($key, array $options = []) {
     <?= reportTabsHtml($key) ?>
     <div class="card itflow-report-head">
         <div class="card-header bg-dark py-2 d-flex flex-wrap align-items-center gap-2">
-            <h3 class="card-title mt-2 me-auto">
+            <h3 class="card-title my-2 me-auto">
                 <i class="fas fa-fw <?= escapeHtml($holder['icon']) ?> me-2"></i><?= escapeHtml($title) ?>
                 <?php if ($subtitle !== '') { ?><span class="itflow-report-subtitle"><?= escapeHtml($subtitle) ?></span><?php } ?>
             </h3>

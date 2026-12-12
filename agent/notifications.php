@@ -75,7 +75,7 @@ $empty_state_skip = true;
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-bell me-2"></i>Notifications</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-bell me-2"></i>Notifications</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-outline-light" data-notify-all data-notify-reload <?= $unread_count ? '' : 'disabled' ?> title="Mark All as Read">
                 <i class="fas fa-check-double"></i><span class="d-none d-lg-inline ms-2">Mark All as Read</span>

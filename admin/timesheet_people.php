@@ -67,7 +67,7 @@ $pill_url = function ($view) {
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-user-clock me-2"></i>Timesheet People</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-user-clock me-2"></i>Timesheet People</h3>
     </div>
     <div class="card-header py-3">
         <form autocomplete="off">

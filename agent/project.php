@@ -176,7 +176,7 @@ echo agentBannersHtml($project_client_id);
 
 <!-- What it is -->
 <div class="card mb-3">
-    <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
         <span class="itflow-asset-icon itflow-asset-icon-lg itflow-project-icon <?= $is_open ? '' : 'is-done' ?>" aria-hidden="true"><i class="fas fa-fw fa-<?= $state === 'completed' ? 'flag-checkered' : 'project-diagram' ?>"></i></span>
 
         <div class="flex-grow-1 min-w-0">

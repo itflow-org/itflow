@@ -189,7 +189,7 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-cube me-2"></i>Licenses</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-cube me-2"></i>Licenses</h3>
         <div class="card-tools">
             <?php if ($can_edit) {
                 // More ways to add - importing into a client's, and exporting what's listed

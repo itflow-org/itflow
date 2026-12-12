@@ -111,18 +111,20 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
 </ol>
 
 <div class="card mb-3">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3">
-        <span class="itflow-asset-icon itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-life-ring"></i></span>
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
+        <span class="itflow-asset-icon itflow-asset-icon-lg itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-life-ring"></i></span>
         <div class="min-w-0 flex-grow-1">
-            <h1 class="h4 mb-0"><?= $name ?></h1>
+            <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
+                <span class="text-break"><?= $name ?></span>
+            </h1>
             <?php if (trim((string) $template['ticket_template_description']) !== '') { ?>
-                <div class="text-secondary"><?= escapeHtml($template['ticket_template_description']) ?></div>
+                <div class="text-body-secondary"><?= escapeHtml($template['ticket_template_description']) ?></div>
             <?php } ?>
             <?php if ($archived) { ?>
-                <div class="small text-secondary"><i class="fas fa-fw fa-archive me-1"></i>Archived <?= date('M j, Y', strtotime($template['ticket_template_archived_at'])) ?> - not offered for new tickets</div>
+                <div class="small text-body-secondary"><i class="fas fa-fw fa-archive me-1"></i>Archived <?= date('M j, Y', strtotime($template['ticket_template_archived_at'])) ?> - not offered for new tickets</div>
             <?php } ?>
         </div>
-        <div class="d-flex flex-wrap gap-2">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
             <?php if (!$archived) { ?>
                 <a class="btn btn-primary" href="/agent/tickets.php?new_from_template=<?= $ticket_template_id ?>"><i class="fas fa-fw fa-plus me-2"></i>New Ticket from It</a>
             <?php } ?>
@@ -150,8 +152,8 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
     <div class="col-lg-8">
 
         <div class="card mb-3">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-life-ring me-2"></i>The ticket it starts</h3>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-life-ring me-2"></i>The ticket it starts</h3>
                 <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body">
@@ -163,8 +165,8 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
         </div>
 
         <div class="card mb-3">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-pen-square me-2"></i>Fill-ins</h3>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-pen-square me-2"></i>Fill-ins</h3>
                 <span class="ms-auto small text-secondary me-2"><?= $fill_ins ? count($fill_ins) . ' asked for' : '' ?></span>
                 <button type="button" class="btn btn-sm btn-link ajax-modal" data-modal-url="<?= $fill_in_url ?>"><i class="fas fa-plus me-1"></i>Add</button>
             </div>
@@ -289,8 +291,8 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
     <div class="col-lg-4">
 
         <div class="card mb-3">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-sliders-h me-2"></i>Sets up</h3>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-sliders-h me-2"></i>Sets up</h3>
                 <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body">
@@ -319,8 +321,8 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
         </div>
 
         <div class="card mb-3">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-door-open me-2"></i>Client portal</h3>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-door-open me-2"></i>Client portal</h3>
                 <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body">

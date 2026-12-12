@@ -54,7 +54,7 @@ $searching = trim((string) ($_GET['q'] ?? '')) !== '';
 $all_action = [
     'unmatched' => ['dismiss', 'Dismiss All', 'fa-check-double', 'btn-outline-secondary', 'Dismiss all %d unmatched texts?', 'They leave Texts and stay in the text log for ' . SMS_SPAM_KEEP_DAYS . ' days. No number is blocked.'],
     'codes' => ['clear', 'Clear All', 'fa-broom', 'btn-outline-secondary', 'Clear all %d codes?', 'Their words and codes are wiped now - ones that could still be revealed too.'],
-    'spam' => ['delete', 'Delete All', 'fa-trash-alt', 'btn-outline-danger', 'Delete all %d spam texts?', 'They are gone for good. Their numbers stay blocked.'],
+    'spam' => ['delete', 'Delete All', 'fa-trash', 'btn-outline-danger', 'Delete all %d spam texts?', 'They are gone for good. Their numbers stay blocked.'],
 ][$show];
 
 // Only these sort - an unknown column would take the page down
@@ -99,8 +99,8 @@ $provider = smsProvider();
 <?= agentNavGroupTabsHtml('phone') ?>
 
 <div class="card">
-    <div class="card-header py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-sms me-2"></i>Texts <span class="small text-body-secondary fw-normal ms-1">to <?= escapeHtml(smsNumberText($provider['sms_provider_number'])) ?></span></h3>
+    <div class="card-header bg-dark py-2">
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-sms me-2"></i>Texts <span class="small text-white-50 fw-normal ms-1">to <?= escapeHtml(smsNumberText($provider['sms_provider_number'])) ?></span></h3>
     </div>
     <div class="card-header py-3">
         <form autocomplete="off">
@@ -144,7 +144,7 @@ $provider = smsProvider();
                                         <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_texts" value="delete"
                                             data-confirm-title="Delete the ticked spam texts?" data-confirm-button="Delete"
                                             data-confirm-text="They are gone for good. Their numbers stay blocked.">
-                                            <i class="fas fa-fw fa-trash-alt me-2"></i>Delete
+                                            <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
                                     <?php } ?>
                                 </div>

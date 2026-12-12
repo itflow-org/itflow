@@ -57,7 +57,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-file-contract me-2"></i>Contract Templates</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-file-contract me-2"></i>Contract Templates</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/contract_template/contract_template_add.php" data-modal-size="lg">
                 <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Contract Template</span>

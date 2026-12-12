@@ -116,11 +116,11 @@ $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
 <?= agentNavGroupTabsHtml('phone') ?>
 
 <div class="card">
-    <div class="card-header py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-phone-volume me-2"></i>Calls
+    <div class="card-header bg-dark py-2">
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-phone-volume me-2"></i>Calls
             <?php if ($contact_filter_name !== '') { ?>
-                <span class="small text-body-secondary fw-normal ms-1">with <?= escapeHtml($contact_filter_name) ?></span>
-                <a class="small ms-2" href="<?= escapeHtml($filter_url(['contact_id' => null])) ?>" title="Every call"><i class="fas fa-times"></i></a>
+                <span class="small text-white-50 fw-normal ms-1">with <?= escapeHtml($contact_filter_name) ?></span>
+                <a class="small ms-2 text-white-50" href="<?= escapeHtml($filter_url(['contact_id' => null])) ?>" title="Every call"><i class="fas fa-times"></i></a>
             <?php } ?>
         </h3>
     </div>

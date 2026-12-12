@@ -111,7 +111,7 @@ if (!$product) {
 
     <!-- What it is -->
     <div class="card mb-3">
-        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
             <?= productTile($type, 'lg') ?>
 
             <div class="flex-grow-1 min-w-0">

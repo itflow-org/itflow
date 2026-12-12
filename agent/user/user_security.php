@@ -117,11 +117,11 @@ $passkeys = $passkeys_ready ? passkeyList($session_user_id) : [];
         <!-- Passkeys -->
         <div class="col-12">
             <div class="card mb-0">
-                <div class="card-header bg-dark">
-                    <h3 class="card-title"><i class="fas fa-fw fa-fingerprint me-2"></i>Passkeys</h3>
+                <div class="card-header bg-dark py-2">
+                    <h3 class="card-title my-2"><i class="fas fa-fw fa-fingerprint me-2"></i>Passkeys</h3>
                     <?php if ($passkeys_on) { ?>
                         <div class="card-tools">
-                            <button type="button" class="btn btn-sm btn-outline-light" data-bs-toggle="modal" data-bs-target="#addPasskeyModal"><i class="fas fa-plus me-2"></i>Add a Passkey</button>
+                            <button type="button" class="btn btn-outline-light" data-bs-toggle="modal" data-bs-target="#addPasskeyModal"><i class="fas fa-plus me-2"></i>Add a Passkey</button>
                         </div>
                     <?php } ?>
                 </div>

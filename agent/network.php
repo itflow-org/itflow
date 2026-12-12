@@ -103,7 +103,7 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
 
     <!-- What it is, where, how full -->
     <div class="card mb-3">
-        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
             <?= networkTile($type, 'lg') ?>
 
             <div class="flex-grow-1 min-w-0">
@@ -569,7 +569,7 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
                                             <td class="min-w-0"><?= interfaceAssetRef($interface['asset_id'], $interface['asset_name'], $interface['asset_type']) ?></td>
                                             <td>
                                                 <span class="fw-semibold"><?= escapeHtml($interface['interface_name']) ?></span>
-                                                <?php if (intval($interface['interface_primary'])) { ?><span class="badge rounded-pill bg-body-secondary text-body-secondary fw-normal ms-1">Primary</span><?php } ?>
+                                                <?php if (intval($interface['interface_primary'])) { ?><span class="badge rounded-pill text-bg-primary fw-normal ms-1">Primary</span><?php } ?>
                                                 <?php if ($interface['interface_description'] || $interface['interface_vlans']) { ?>
                                                     <div class="small text-body-secondary"><?= escapeHtml(implode(' · ', array_filter([$interface['interface_description'], $interface['interface_vlans'] ? 'VLAN ' . $interface['interface_vlans'] : '']))) ?></div>
                                                 <?php } ?>

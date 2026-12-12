@@ -136,7 +136,7 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-redo-alt me-2"></i>Recurring Expenses</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-redo-alt me-2"></i>Recurring Expenses</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <?php if ($can_edit) { ?>

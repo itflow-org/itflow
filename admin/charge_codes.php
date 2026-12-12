@@ -52,7 +52,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-tags me-2"></i>Charge Codes</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-tags me-2"></i>Charge Codes</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/timesheet/charge_code_add.php">
                 <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Charge Code</span>
@@ -136,7 +136,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <?php if ($row['charge_code_archived_at'] === null) { ?>
                                     <a class="dropdown-item text-danger confirm-link" href="post.php?archive_charge_code=<?= $code_id ?>&csrf_token=<?= $csrf ?>" data-confirm-text="The hours on it stay - it just takes no more."><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
                                 <?php } else { ?>
-                                    <a class="dropdown-item" href="post.php?restore_charge_code=<?= $code_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Restore</a>
+                                    <a class="dropdown-item" href="post.php?restore_charge_code=<?= $code_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
                                 <?php } ?>
                                 <?php if (!$entries) { ?>
                                     <a class="dropdown-item text-danger confirm-link" href="post.php?delete_charge_code=<?= $code_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>

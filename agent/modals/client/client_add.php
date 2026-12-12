@@ -14,23 +14,23 @@ ob_start();
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
-<ul class="modal-header nav nav-pills nav-justified">
+<ul class="nav nav-pills nav-fill flex-nowrap overflow-auto px-3 pt-3 itflow-asset-form-tabs" role="tablist">
     <li class="nav-item">
-        <a class="nav-link active" data-bs-toggle="pill" href="#pills-details">Details</a>
+        <a class="nav-link active" data-bs-toggle="pill" href="#pills-details"><i class="fas fa-fw fa-user-friends me-2 d-none d-lg-inline"></i>Details</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#pills-location">Location</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#pills-location"><i class="fas fa-fw fa-map-marker-alt me-2 d-none d-lg-inline"></i>Location</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#pills-contact" id="contactNavPill">Contact</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#pills-contact" id="contactNavPill"><i class="fas fa-fw fa-user me-2 d-none d-lg-inline"></i>Contact</a>
     </li>
     <?php if ($config_module_enable_accounting) { ?>
         <li class="nav-item">
-            <a class="nav-link" data-bs-toggle="pill" href="#pills-billing">Billing</a>
+            <a class="nav-link" data-bs-toggle="pill" href="#pills-billing"><i class="fas fa-fw fa-file-invoice-dollar me-2 d-none d-lg-inline"></i>Billing</a>
         </li>
     <?php } ?>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#pills-notes">Notes</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#pills-notes"><i class="fas fa-fw fa-sticky-note me-2 d-none d-lg-inline"></i>Notes</a>
     </li>
 </ul>
 
@@ -133,7 +133,7 @@ ob_start();
                 <div class="mb-3">
                     <label class="form-label">Postal code</label>
                     <div class="input-group">
-                            <span class="input-group-text"><i class="fab fa-fw fa-usps"></i></span>
+                            <span class="input-group-text"><i class="fas fa-fw fa-mail-bulk"></i></span>
                         <input type="text" class="form-control" name="zip" placeholder="Zip or Postal Code" maxlength="200">
                     </div>
                 </div>

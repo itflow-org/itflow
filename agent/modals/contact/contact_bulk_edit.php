@@ -64,7 +64,7 @@ ob_start();
         </div>
 
         <div class="mb-3">
-            <?= bulkEditTextHtml('department', 'Department / group', 'fa-users', ['maxlength' => 200]) ?>
+            <?= bulkEditTextHtml('department', 'Department / group', 'fa-sitemap', ['maxlength' => 200]) ?>
         </div>
 
         <?php foreach ($roles as $role => [$label, $icon, $hint]) { ?>

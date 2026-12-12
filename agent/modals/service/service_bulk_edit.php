@@ -49,7 +49,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Category</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-folder"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                 <input type="text" class="form-control" name="category" list="serviceBulkCategories" maxlength="50" placeholder="- No change -">
             </div>
             <datalist id="serviceBulkCategories">

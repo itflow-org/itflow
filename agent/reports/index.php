@@ -17,7 +17,7 @@ $group_tones = ['finance' => 'success', 'billing' => 'primary', 'service' => 'in
 
     <div class="card">
         <div class="card-header bg-dark py-2 d-flex flex-wrap align-items-center gap-2">
-            <h3 class="card-title mt-2 me-auto"><i class="fas fa-fw fa-chart-bar me-2"></i>Reports</h3>
+            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-chart-bar me-2"></i>Reports</h3>
         </div>
         <div class="card-body py-3">
             <div class="row g-2 align-items-center">

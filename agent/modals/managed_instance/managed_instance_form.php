@@ -125,7 +125,7 @@ if (!managerEnabled()) { ?>
                 <div class="mb-3">
                     <label class="form-label">Client</label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-building"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
                         <select class="form-select select2" name="client_id">
                             <option value="0">- None - one of your own -</option>
                             <?php

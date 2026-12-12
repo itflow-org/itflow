@@ -386,8 +386,8 @@ if ($error_count > 0) {
             <?php if (managedErrorsReady()) { ?>
                 <!-- Its errors in full, the newest - each onto a new ticket or one of its client's -->
                 <div class="card mb-3" data-managed-errors-card>
-                    <div class="card-header py-3">
-                        <h3 class="card-title"><i class="fas fa-fw fa-exclamation-circle me-2"></i>Errors</h3>
+                    <div class="card-header py-2">
+                        <h3 class="card-title my-2"><i class="fas fa-fw fa-exclamation-circle me-2"></i>Errors</h3>
                         <?php if ($recent_errors || $can_clear) { ?>
                             <div class="card-tools d-flex gap-1">
                                 <?php if ($can_clear) { ?>
@@ -442,8 +442,8 @@ if ($error_count > 0) {
 
             <!-- Its backups - what it has, how they're made, and deleting them -->
             <div class="card mb-3" data-managed-backups>
-                <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-cloud-upload-alt me-2"></i>Backups</h3>
+                <div class="card-header py-2">
+                    <h3 class="card-title my-2"><i class="fas fa-fw fa-cloud-upload-alt me-2"></i>Backups</h3>
                     <div class="card-tools d-flex gap-2 align-items-center">
                         <?php if ($backup_list) {
                             $backup_bytes = array_sum(array_map(function ($made) {
@@ -452,7 +452,7 @@ if ($error_count > 0) {
                             <span class="small text-body-secondary"><?= count($backup_list) ?> backup<?= count($backup_list) === 1 ? '' : 's' ?> &middot; <?= escapeHtml(backupFormatBytes($backup_bytes)) ?></span>
                         <?php } ?>
                         <?php if ($can_delete_backups && $backup_list) { ?>
-                            <button type="button" class="btn btn-sm btn-light ajax-modal" data-modal-url="modals/managed_instance/managed_backups_delete.php?id=<?= $instance_id ?>" title="Delete its backups by type and age"><i class="fas fa-fw fa-trash-alt"></i><span class="d-none d-sm-inline ms-1">Delete</span></button>
+                            <button type="button" class="btn btn-sm btn-light ajax-modal" data-modal-url="modals/managed_instance/managed_backups_delete.php?id=<?= $instance_id ?>" title="Delete its backups by type and age"><i class="fas fa-fw fa-trash"></i><span class="d-none d-sm-inline ms-1">Delete</span></button>
                         <?php } ?>
                     </div>
                 </div>
@@ -497,7 +497,7 @@ if ($error_count > 0) {
                                         <?php } elseif ($can_delete_backups && $made_status !== 'Running') { ?>
                                             <a class="btn btn-sm btn-light py-0 confirm-link" href="post.php?managed_delete_backup=<?= $instance_id ?>&backup=<?= $made_id ?>&csrf_token=<?= $csrf ?>" title="Delete"
                                                 data-confirm-title="Delete this backup?" data-confirm-text="<?= escapeHtml(backupTypeLabel((string) ($made['type'] ?? '')) . ($made_at !== '' ? ' from ' . date('M j, Y g:i A', strtotime($made_at)) : '') . ' - ' . $name . ' deletes it at its next check-in, for good.') ?>" data-confirm-button="Delete">
-                                                <i class="fas fa-fw fa-trash-alt text-danger"></i>
+                                                <i class="fas fa-fw fa-trash text-danger"></i>
                                             </a>
                                         <?php } ?>
                                     </td>
@@ -894,8 +894,8 @@ if ($error_count > 0) {
 
         <!-- What this manager sets for it -->
         <div class="card mb-3">
-            <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-sliders-h me-2"></i>Set from here</h3>
+            <div class="card-header py-2">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-sliders-h me-2"></i>Set from here</h3>
                 <?php if (!$removed && managedCan(2)) { ?>
                     <div class="card-tools"><button type="button" class="btn btn-sm btn-light ajax-modal" data-modal-url="modals/managed_instance/managed_instance_form.php?id=<?= $instance_id ?>"><i class="fas fa-fw fa-edit"></i><span class="visually-hidden">Edit</span></button></div>
                 <?php } ?>

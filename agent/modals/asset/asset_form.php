@@ -354,7 +354,7 @@ $asset_form_icons = [
                 <label class="form-label">Assigned to</label>
                 <input type="hidden" name="contacts_form" value="1">
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-user fa-fw"></i></span>
+                    <span class="input-group-text"><i class="fas fa-user-check fa-fw"></i></span>
                     <select class="form-select select2" name="contacts[]" data-placeholder="Who uses it - everyone, at a shared one" multiple>
                         <?php foreach ($contact_options as $contact_option) {
                             $contact_option_id = intval($contact_option['contact_id']); ?>

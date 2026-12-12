@@ -67,7 +67,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-credit-card me-2"></i>Payment Providers</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-credit-card me-2"></i>Payment Providers</h3>
         <div class="card-tools">
             <a class="btn btn-outline-light me-1" href="saved_payment_methods.php"><i class="fas fa-fw fa-wallet"></i><span class="d-none d-lg-inline ms-2">Saved Cards</span></a>
             <?php if ($can_add) { ?>

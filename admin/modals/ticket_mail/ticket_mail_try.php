@@ -53,7 +53,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Subject</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-heading"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
                 <input type="text" class="form-control" name="subject" maxlength="500" placeholder="Re: [<?= escapeHtml($config_ticket_prefix) ?>123] Printer offline">
             </div>
             <div class="form-text">A reply to one of our emails has the ticket number in brackets.</div>

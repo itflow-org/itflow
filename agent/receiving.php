@@ -34,7 +34,7 @@ $line_count = array_sum(array_map('count', $by_po));
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-truck-loading me-2"></i>Receiving</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-truck-loading me-2"></i>Receiving</h3>
         <div class="card-tools">
             <a class="btn btn-outline-light" href="purchase_orders.php?show=ordered"><i class="fas fa-file-signature"></i><span class="d-none d-lg-inline ms-2">Ordered POs</span></a>
         </div>

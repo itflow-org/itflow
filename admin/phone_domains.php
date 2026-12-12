@@ -95,7 +95,7 @@ $own_client = intval($config_internal_client_id ?? 0);
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="<?= escapeHtml($kind['icon']) ?> fa-fw me-2"></i><?= escapeHtml($name) ?> <span class="fw-normal opacity-75">&middot; Domains</span>
+        <h3 class="card-title my-2"><i class="<?= escapeHtml($kind['icon']) ?> fa-fw me-2"></i><?= escapeHtml($name) ?> <span class="fw-normal opacity-75">&middot; Domains</span>
             <?php if (!$on) { ?><span class="badge rounded-pill text-bg-secondary ms-2 fw-normal" data-phone-system-state="off" title="What it sends is turned away">Off</span><?php } ?>
         </h3>
         <div class="card-tools">

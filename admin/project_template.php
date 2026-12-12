@@ -65,7 +65,7 @@ $archived = !empty($template['project_template_archived_at']);
 </ol>
 
 <div class="card mb-3">
-    <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
         <span class="itflow-asset-icon itflow-asset-icon-lg itflow-project-icon" aria-hidden="true"><i class="fas fa-fw fa-cubes"></i></span>
         <div class="flex-grow-1 min-w-0">
             <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
@@ -118,8 +118,8 @@ $archived = !empty($template['project_template_archived_at']);
 <div class="row g-3">
     <div class="col-xl-8">
         <div class="card mb-3">
-            <div class="card-header d-flex align-items-center gap-2">
-                <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-list-ol text-secondary me-2"></i>Tickets it raises</h3>
+            <div class="card-header py-2 d-flex align-items-center gap-2">
+                <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-list-ol text-secondary me-2"></i>Tickets it raises</h3>
                 <?php if (count($ticket_templates) > 1 || $template_phases) { ?><span class="small text-body-secondary">Drag to change the order<?= $template_phases ? ' or the phase' : '' ?></span><?php } ?>
                 <?php if (projectPhasesReady()) { ?>
                     <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/project_template/project_template_phase_add.php?project_template_id=<?= $project_template_id ?>">

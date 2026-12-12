@@ -106,7 +106,7 @@ $locations_counts = locationCounts(array_keys($locations));
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-map-marker-alt me-2"></i>Locations</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-map-marker-alt me-2"></i>Locations</h3>
         <div class="card-tools">
             <?php if ($can_edit) { ?>
             <div class="btn-group">

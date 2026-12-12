@@ -158,7 +158,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
 
     <!-- Where it is and how to get there -->
     <div class="card mb-3">
-        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
             <?php if ($location['location_photo']) { ?>
                 <a href="<?= "../uploads/clients/$client_id/" . escapeHtml($location['location_photo']) ?>" target="_blank" rel="noopener" title="Open photo"><?= locationTile($location, 'lg') ?></a>
             <?php } else { ?>

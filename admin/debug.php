@@ -75,9 +75,9 @@ $action_link = function (array $item, $class) {
 
 <?= adminNavGroupTabsHtml('update') ?>
 
-<div class="card card-dark">
-    <div class="card-header py-3">
-        <h3 class="card-title mt-1"><i class="fas fa-fw fa-bug me-2"></i>Debug</h3>
+<div class="card">
+    <div class="card-header bg-dark py-2">
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-bug me-2"></i>Debug</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-outline-light clipboardjs" data-clipboard-target="#debugReport" title="Everything here as plain text, for a forum post or a support email - without host names, paths or keys" data-debug-copy>
                 <i class="far fa-fw fa-copy"></i><span class="d-none d-md-inline ms-2">Copy for Support</span>

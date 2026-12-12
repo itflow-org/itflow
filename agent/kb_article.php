@@ -82,10 +82,10 @@ $page_title = $row['kb_article_title'];
 
 <!-- What it is, and what you can do with it -->
 <div class="card mb-3">
-    <div class="card-body d-flex flex-wrap align-items-start gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
         <?= kbArticleTile($row, 'lg') ?>
         <div class="min-w-0 flex-grow-1">
-            <h1 class="h3 mb-1 d-flex flex-wrap align-items-center column-gap-2">
+            <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center column-gap-2">
                 <span class="text-break"><?= $title ?></span>
                 <?= kbArticleBadges($row, 'lg') ?>
             </h1>
@@ -102,7 +102,7 @@ $page_title = $row['kb_article_title'];
                 <?php if (($row['kb_article_markdown'] ?? null) !== null) { ?>&middot; <span title="Written in Markdown - Edit shows the Markdown"><i class="fab fa-fw fa-markdown me-1"></i>Markdown</span><?php } ?>
             </div>
         </div>
-        <div class="d-flex flex-wrap gap-2 d-print-none">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
             <?php if ($can_edit && !$archived) { ?>
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-size="xl" data-modal-url="<?= $edit_url ?>">
                     <i class="fas fa-edit me-2"></i>Edit

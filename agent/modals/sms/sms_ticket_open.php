@@ -54,7 +54,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label" for="client_select">Client</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-users"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
                 <select class="form-select select2" name="client_id" id="client_select">
                     <option value="">- No client -</option>
                     <?php

@@ -141,7 +141,7 @@ $approve_link = "guest_post.php?approve_ticket_task=$task_id&approval_id=$approv
 
     <div class="card">
         <div class="card-header">
-            <h5 class="card-title mt-2">Ticket details</h5>
+            <h5 class="card-title">Ticket details</h5>
             <div class="card-tools">
                 <span class="p-2 badge rounded-pill text-bg-secondary"><?= $ticket_status ?></span>
                 <span class="p-2 badge rounded-pill text-bg-<?= $ticket_priority_color ?>"><?= $ticket_priority ?></span>

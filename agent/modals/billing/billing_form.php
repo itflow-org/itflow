@@ -66,7 +66,7 @@ $form_scope_placeholder = [
         <div class="col-12">
             <label class="form-label">Client <strong class="text-danger">*</strong></label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-building"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
                 <select class="form-select select2" name="client_id" required data-billing-client>
                     <option value="">- Select a client -</option>
                     <?php foreach ($form_clients as $form_client) { ?>
@@ -99,7 +99,7 @@ $form_scope_placeholder = [
     <div class="col-12">
         <label class="form-label">Category <strong class="text-danger">*</strong></label>
         <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
+            <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
             <select class="form-select select2" name="category" required>
                 <option value="">- Select a category -</option>
                 <?= categoryOptionsHtml('Income', $form_category_id, ['since' => $form_edit ? $form_value('created_at') : null]) ?>
@@ -154,7 +154,7 @@ $form_scope_placeholder = [
         <div class="col-sm-6">
             <label class="form-label">Billed <strong class="text-danger">*</strong></label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-sync-alt"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-redo-alt"></i></span>
                 <select class="form-select select2" name="frequency" required>
                     <?php foreach (recurringInvoiceFrequencies() as $frequency => $label) { ?>
                         <option value="<?= $frequency ?>" <?= $form_value('frequency', 'month') === $frequency ? 'selected' : '' ?>><?= $label ?></option>

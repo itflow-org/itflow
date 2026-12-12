@@ -246,7 +246,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
 
     <!-- Who they are and how to reach them -->
     <div class="card mb-3">
-        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
             <?= vendorTile($vendor['vendor_name'], 'lg') ?>
 
             <div class="flex-grow-1 min-w-0">
@@ -461,8 +461,8 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
 
             <!-- The people there - the main contact first -->
             <div class="card mb-3">
-                <div class="card-header d-flex align-items-center gap-2">
-                    <h3 class="card-title mb-0 flex-grow-1"><i class="fas fa-fw fa-address-book text-secondary me-2"></i>Contacts<?php if ($vendor_contacts) { ?> <span class="badge rounded-pill text-bg-secondary ms-1"><?= count($vendor_contacts) ?></span><?php } ?></h3>
+                <div class="card-header py-2 d-flex align-items-center gap-2">
+                    <h3 class="card-title my-2 flex-grow-1"><i class="fas fa-fw fa-address-book text-secondary me-2"></i>Contacts<?php if ($vendor_contacts) { ?> <span class="badge rounded-pill text-bg-secondary ms-1"><?= count($vendor_contacts) ?></span><?php } ?></h3>
                     <?php if ($can_edit && !$vendor_archived_at) { ?>
                         <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/vendor/vendor_contact_add.php?vendor_id=<?= $vendor_id ?>" title="Add a contact - the account manager, a support engineer, billing"><i class="fas fa-plus me-1"></i>Add</button>
                     <?php } ?>

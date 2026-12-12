@@ -25,7 +25,7 @@ $roles = mysqli_fetch_all(mysqli_query($mysqli, "SELECT role_id, role_name FROM 
     <div class="col-sm-8">
         <label class="form-label">Kind</label>
         <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+            <span class="input-group-text"><i class="fas fa-fw fa-shapes"></i></span>
             <select class="form-select select2" name="charge_code_kind" <?= $code_locked ? 'disabled' : '' ?>>
                 <?php foreach (TIMESHEET_KINDS as $kind => $label) { ?>
                     <option value="<?= $kind ?>" <?= $kind === $code['charge_code_kind'] ? 'selected' : '' ?>><?= escapeHtml($label) ?></option>

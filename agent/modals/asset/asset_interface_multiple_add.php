@@ -55,7 +55,7 @@ ob_start();
             <div class="col-md-4 col-6">
                 <label class="form-label">How many <strong class="text-danger">*</strong></label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-ethernet"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-hashtag"></i></span>
                     <input type="number" class="form-control" name="interfaces" min="1" max="128" value="<?= $count ?>" required data-series="count">
                 </div>
             </div>
@@ -103,7 +103,7 @@ ob_start();
             <div class="col-12">
                 <label class="form-label">Notes</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-pen"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-sticky-note"></i></span>
                     <input type="text" class="form-control" name="notes" placeholder="On every one of them">
                 </div>
             </div>

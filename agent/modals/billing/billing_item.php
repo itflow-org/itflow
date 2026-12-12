@@ -75,7 +75,7 @@ ob_start();
             <div class="col-12">
                 <label class="form-label">Item <strong class="text-danger">*</strong></label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-cube"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
                     <input type="text" class="form-control" name="name" maxlength="200" value="<?= escapeHtml($item['item_name']) ?>" required data-line-name>
                 </div>
                 <?php if ($product_name !== '' && $product_name !== null) { ?>

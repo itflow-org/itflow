@@ -49,7 +49,7 @@ ob_start();
         </div>
 
         <div class="mb-3">
-            <?= bulkEditTextHtml('due_date', 'Due', 'fa-flag-checkered', ['type' => 'date', 'hint' => "Left empty, each keeps its own. Not on one that starts after it."]) ?>
+            <?= bulkEditTextHtml('due_date', 'Due', 'fa-calendar-check', ['type' => 'date', 'hint' => "Left empty, each keeps its own. Not on one that starts after it."]) ?>
         </div>
 
         <div class="form-text">Open projects only - completed and archived ones stay as they are.</div>

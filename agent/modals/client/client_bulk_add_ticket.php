@@ -61,7 +61,7 @@ ob_start();
                 <div class="mb-3">
                     <label class="form-label">Category</label>
                     <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                            <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                         <select class="form-select select2" name="bulk_category" data-template-field="category">
                             <option value="0">- Not categorized -</option>
                             <?= categoryOptionsHtml('Ticket') ?>

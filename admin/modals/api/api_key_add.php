@@ -25,12 +25,12 @@ ob_start();
     <input type="hidden" name="password" value="<?= $decryptPW ?>">
     <div class="modal-body">
 
-        <ul class="nav nav-pills nav-justified mb-3">
+        <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
             <li class="nav-item">
-                <a class="nav-link active" data-bs-toggle="pill" href="#pills-api-details"><i class="fas fa-fw fa-sliders-h me-1"></i>Details</a>
+                <a class="nav-link active" data-bs-toggle="pill" href="#pills-api-details"><i class="fas fa-fw fa-sliders-h me-2 d-none d-lg-inline"></i>Details</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" data-bs-toggle="pill" href="#pills-api-keys"><i class="fas fa-fw fa-key me-1"></i>Key</a>
+                <a class="nav-link" data-bs-toggle="pill" href="#pills-api-keys"><i class="fas fa-fw fa-key me-2 d-none d-lg-inline"></i>Key</a>
             </li>
         </ul>
 
@@ -48,7 +48,7 @@ ob_start();
                 <div class="mb-3">
                     <label class="form-label">Expires <strong class="text-danger">*</strong></label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-calendar"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-calendar-times"></i></span>
                         <input type="date" class="form-control" name="expire" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" max="2999-12-31" value="<?= date('Y-m-d', strtotime('+1 year')) ?>" required>
                     </div>
                     <div class="form-text">It works until the start of that day.</div>

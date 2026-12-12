@@ -55,7 +55,7 @@ $value = function ($key) use ($form) {
         <a class="nav-link" data-bs-toggle="pill" href="#<?= $form_id ?>Addressing"><i class="fas fa-fw fa-sitemap me-2 d-none d-lg-inline"></i>Addressing</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#<?= $form_id ?>Notes"><i class="fas fa-fw fa-pen me-2 d-none d-lg-inline"></i>Notes</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#<?= $form_id ?>Notes"><i class="fas fa-fw fa-sticky-note me-2 d-none d-lg-inline"></i>Notes</a>
     </li>
 </ul>
 

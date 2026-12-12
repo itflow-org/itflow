@@ -235,7 +235,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-address-book me-2"></i>Contacts</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-address-book me-2"></i>Contacts</h3>
         <div class="card-tools">
             <?php if ($can_edit) { ?>
             <div class="btn-group">

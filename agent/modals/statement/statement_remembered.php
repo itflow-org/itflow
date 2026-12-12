@@ -49,16 +49,16 @@ ob_start();
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
-<ul class="nav nav-pills nav-justified px-3 pt-3" role="tablist">
+<ul class="nav nav-pills nav-fill flex-nowrap overflow-auto px-3 pt-3 itflow-asset-form-tabs" role="tablist">
     <li class="nav-item" role="presentation">
         <a class="nav-link <?= $tab === 'out' ? 'active' : '' ?>" data-bs-toggle="pill" href="#rememberedOut" role="tab">
-            <i class="fas fa-fw fa-arrow-up me-2"></i>Money out
+            <i class="fas fa-fw fa-arrow-up me-2 d-none d-lg-inline"></i>Money out
             <span class="badge rounded-pill <?= $merchants ? 'text-bg-primary' : 'bg-secondary-subtle text-secondary-emphasis' ?> ms-1"><?= count($merchants) ?></span>
         </a>
     </li>
     <li class="nav-item" role="presentation">
         <a class="nav-link <?= $tab === 'in' ? 'active' : '' ?>" data-bs-toggle="pill" href="#rememberedIn" role="tab">
-            <i class="fas fa-fw fa-arrow-down me-2"></i>Money in
+            <i class="fas fa-fw fa-arrow-down me-2 d-none d-lg-inline"></i>Money in
             <span class="badge rounded-pill <?= $payers ? 'text-bg-primary' : 'bg-secondary-subtle text-secondary-emphasis' ?> ms-1"><?= count($payers) ?></span>
         </a>
     </li>

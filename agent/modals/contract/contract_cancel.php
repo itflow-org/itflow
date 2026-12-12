@@ -49,7 +49,7 @@ if (!$contract || $contract['contract_status'] !== 'Active') { ?>
         <div class="mb-1">
             <label class="form-label">Why</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-comment"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-sticky-note"></i></span>
                 <input type="text" class="form-control" name="reason" maxlength="255" placeholder="Moving to another provider, bought out, closing down">
             </div>
         </div>

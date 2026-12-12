@@ -65,7 +65,7 @@ ob_start();
         <div class="mb-3 d-none" id="specific_user_wrapper">
             <label class="form-label">Agent <strong class="text-danger">*</strong></label>
             <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-user-circle"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-user-check"></i></span>
                 <select class="form-select select2" name="approval_required_user_id" id="specific_user_select">
                     <option value="">- Select an agent -</option>
                 </select>

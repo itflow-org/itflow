@@ -52,7 +52,7 @@ $add_url = 'modals/identity_provider/identity_provider_edit.php?kind=';
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-id-badge me-2"></i>Identity Providers</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-id-badge me-2"></i>Identity Providers</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Identity Provider</span></button>

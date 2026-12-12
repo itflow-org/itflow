@@ -135,7 +135,7 @@ ob_start();
                             <?php } ?>
                         </select>
                     </div>
-                    <button type="submit" name="assign_event" class="btn btn-outline-primary"><i class="fas fa-user-check me-1"></i>Save</button>
+                    <button type="submit" name="assign_event" class="btn btn-outline-primary"><i class="fas fa-check me-2"></i>Save</button>
                 </form>
                 <?php
                 $agents_sent = array_filter($agents, function ($attendee) {

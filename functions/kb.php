@@ -643,20 +643,22 @@ function kbArticleTile(array $row, $size = '') {
         . ' aria-hidden="true"><i class="fas fa-fw fa-' . $icon . '"></i></span>';
 }
 
-/** The badges after an article's title - Draft, Archived, Review due. */
+/** The badges after an article's title - Draft, Archived, Review due. 'lg' for its page's title, each the size of the other record pages' title badges. */
 function kbArticleBadges(array $row, $size = '') {
-    $fs = $size === 'lg' ? ' fs-6' : '';
-    $html = '';
+    $badges = [];
     if (!empty($row['kb_article_archived_at'])) {
-        $html .= '<span class="badge rounded-pill text-bg-secondary fw-normal' . $fs . '">Archived</span>';
+        $badges[] = '<span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span>';
     } elseif (empty($row['kb_article_published_at'])) {
-        $html .= '<span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border fw-normal' . $fs . '" title="Not finished - publish it when it is">Draft</span>';
+        $badges[] = '<span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border fw-normal" title="Not finished - publish it when it is">Draft</span>';
     }
     $review = kbReviewState($row);
     if ($review && $review['due']) {
-        $html .= '<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-normal' . $fs . '" title="Due ' . date('M j, Y', strtotime($review['next'])) . '"><i class="fas fa-calendar-check me-1"></i>Review due</span>';
+        $badges[] = '<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-normal" title="Due ' . date('M j, Y', strtotime($review['next'])) . '"><i class="fas fa-calendar-check me-1"></i>Review due</span>';
     }
-    return $html;
+    if ($size === 'lg') {
+        $badges = array_map(fn($badge) => '<span class="fs-6">' . $badge . '</span>', $badges);
+    }
+    return implode('', $badges);
 }
 
 /* Delete an article for good, with its versions, tags and images. Its title, or null. */

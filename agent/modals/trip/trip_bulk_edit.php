@@ -68,7 +68,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Client</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-building"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
                 <select class="form-select select2" name="client">
                     <?= bulkEditNoChangeOption() ?>
                     <option value="0" data-icon="fas fa-times">- Our own - not for a client -</option>

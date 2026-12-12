@@ -32,7 +32,7 @@ $budget_value = floatval($form['project_phase_budget_hours'] ?? 0) > 0 ? rtrim(r
     <div class="col-md-6">
         <label class="form-label">Due</label>
         <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-flag-checkered"></i></span>
+            <span class="input-group-text"><i class="fas fa-fw fa-calendar-check"></i></span>
             <input type="date" class="form-control" name="due_date" value="<?= escapeHtml($form['project_phase_due'] ?? '') ?>" max="2999-12-31">
         </div>
     </div>

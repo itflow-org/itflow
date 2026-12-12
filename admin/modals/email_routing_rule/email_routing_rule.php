@@ -78,7 +78,7 @@ ob_start();
             <div class="col-md-6">
                 <label class="form-label">Client</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-user-friends"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
                     <select class="form-select select2" name="routing_rule_client_id" data-routing-client>
                         <option value="0">- Whoever it's from -</option>
                         <?php
@@ -111,7 +111,7 @@ ob_start();
             <div class="col-md-6">
                 <label class="form-label">Category</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                     <select class="form-select select2" name="routing_rule_category_id">
                         <option value="0">- Leave as it is -</option>
                         <?= categoryOptionsHtml('Ticket', $category_id ?: null) ?>

@@ -132,7 +132,7 @@ $pill_url = function ($view) use ($period) {
 
 <div class="card">
     <div class="card-header bg-dark py-2 d-flex flex-wrap align-items-center gap-2">
-        <h3 class="card-title mt-2 me-auto"><i class="fas fa-fw fa-users me-2"></i>Team Timesheets</h3>
+        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-users me-2"></i>Team Timesheets</h3>
         <div class="btn-group">
             <a class="btn btn-light btn-sm" href="<?= escapeHtml($url(timesheetPeriodShift($period, -1)['start'])) ?>" title="The period before"><i class="fas fa-chevron-left"></i></a>
             <a class="btn btn-light btn-sm fw-semibold" href="<?= escapeHtml($url(timesheetPeriodFor()['start'])) ?>" title="This period"><?= escapeHtml($period['label']) ?></a>

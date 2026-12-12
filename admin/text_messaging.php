@@ -61,7 +61,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-sms me-2"></i>Text Messaging</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-sms me-2"></i>Text Messaging</h3>
         <div class="card-tools">
             <a class="btn btn-outline-light me-1 ajax-modal" href="#" data-modal-url="modals/sms_provider/sms_numbers.php" title="Numbers that replied STOP, and numbers blocked as spam">
                 <i class="fas fa-fw fa-ban"></i><span class="d-none d-lg-inline ms-2">Opted Out and Blocked</span><?php if ($opted_out + $blocked) { ?> <span class="badge rounded-pill text-bg-light ms-1"><?= $opted_out + $blocked ?></span><?php } ?>

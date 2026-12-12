@@ -345,12 +345,12 @@ $preview = []; // the grid's previewer payload
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-folder me-2"></i>Files</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-folder me-2"></i>Files</h3>
         <div class="card-tools">
             <?php if ($can_edit) { ?>
                 <div class="btn-group">
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-url="<?= $upload_url ?>">
-                        <i class="fas fa-cloud-upload-alt me-2"></i>Upload
+                        <i class="fas fa-upload me-2"></i>Upload
                     </button>
                     <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More ways to add"></button>
                     <div class="dropdown-menu dropdown-menu-end">
@@ -556,7 +556,7 @@ $preview = []; // the grid's previewer payload
                         'text' => $can_edit ? ($type_filter === 'document' ? 'Write one here - a procedure, a how-to, notes on the site.' : 'Drop files here to upload them.') : '',
                     ] : null),
                     'actions' => $can_edit ? [
-                        ['label' => 'Upload Files', 'modal' => $upload_url, 'icon' => 'fa-cloud-upload-alt'],
+                        ['label' => 'Upload Files', 'modal' => $upload_url, 'icon' => 'fa-upload'],
                         ['label' => 'New Document', 'modal' => "modals/document/document_add.php?client_id=$client_id&folder_id=$folder_id", 'size' => 'xl', 'icon' => 'fa-file-alt'],
                     ] : [],
                 ]) ?>

@@ -119,7 +119,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
 
     <!-- What it is, when it renews, whether the seats add up -->
     <div class="card mb-3">
-        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
             <?= softwareTile($license['software_type'], 'lg') ?>
 
             <div class="flex-grow-1 min-w-0">

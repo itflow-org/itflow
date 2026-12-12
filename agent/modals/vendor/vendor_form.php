@@ -172,7 +172,7 @@ $form_id = 'vendorForm' . ($vendor_form_mode === 'edit' ? $vendor_id : 'New');
         <div class="col-md-6">
             <label class="form-label">SLA</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-handshake"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-stopwatch"></i></span>
                 <input type="text" class="form-control" name="sla" placeholder="4 hour response, next business day" maxlength="200" value="<?= $vendor_sla ?>">
             </div>
         </div>

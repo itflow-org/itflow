@@ -178,7 +178,7 @@ $hours_text = function ($hours) {
 <?php } elseif (!$clients) { ?>
     <div class="card">
         <div class="card-header bg-dark py-2">
-            <h3 class="card-title mt-2"><i class="fas fa-fw fa-user-clock me-2"></i>Unbilled Time</h3>
+            <h3 class="card-title my-2"><i class="fas fa-fw fa-user-clock me-2"></i>Unbilled Time</h3>
         </div>
         <div class="itflow-asset-empty py-5">
             <i class="fas fa-check-circle fa-2x mb-2 opacity-50"></i>
@@ -199,8 +199,8 @@ $hours_text = function ($hours) {
             <?php if ($client_view && !empty($this_client['expenses'])) { ?>
                 <!-- What we paid for them, to bill on -->
                 <div class="card mb-3">
-                    <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Expenses to bill <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($this_client['expenses']) ?></span></h3>
+                    <div class="card-header py-2 d-flex align-items-center">
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Expenses to bill <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($this_client['expenses']) ?></span></h3>
                         <a class="btn btn-sm btn-outline-secondary" href="expenses.php?client=<?= $client_id ?>&amp;show=to_bill" title="In the expenses list"><i class="fas fa-shopping-cart me-1"></i>Expenses</a>
                     </div>
                     <div class="table-responsive">
@@ -266,8 +266,8 @@ $hours_text = function ($hours) {
             <?php if ($client_view && !empty($this_client['trips'])) { ?>
                 <!-- The driving out to them, to bill -->
                 <div class="card mb-3">
-                    <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-route text-secondary me-2"></i>Travel to bill <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($this_client['trips']) ?></span></h3>
+                    <div class="card-header py-2 d-flex align-items-center">
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-route text-secondary me-2"></i>Travel to bill <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($this_client['trips']) ?></span></h3>
                         <a class="btn btn-sm btn-outline-secondary" href="trips.php?client_id=<?= $client_id ?>&amp;show=to_bill" title="In the trips list"><i class="fas fa-route me-1"></i>Trips</a>
                     </div>
                     <div class="table-responsive">
@@ -367,10 +367,12 @@ $hours_text = function ($hours) {
             <?php } ?>
 
             <div class="card">
-                <div class="card-header bg-dark py-2 d-flex align-items-center">
-                    <h3 class="card-title mt-2 me-auto"><i class="fas fa-fw fa-user-clock me-2"></i>Unbilled Time<?= $client_view ? '' : ' by client' ?></h3>
+                <div class="card-header bg-dark py-2">
+                    <h3 class="card-title my-2"><i class="fas fa-fw fa-user-clock me-2"></i>Unbilled Time<?= $client_view ? '' : ' by client' ?></h3>
                     <?php if ($client_view) { ?>
-                        <a class="btn btn-dark btn-sm me-1" href="unbilled_time.php" title="Every client's unbilled time"><i class="fas fa-users me-1"></i>All Clients</a>
+                        <div class="card-tools">
+                            <a class="btn btn-outline-light" href="unbilled_time.php" title="Every client's unbilled time"><i class="fas fa-fw fa-users"></i><span class="d-none d-lg-inline ms-2">All Clients</span></a>
+                        </div>
                     <?php } ?>
                 </div>
                 <?php if ($client_view && !$show_time) { ?>
@@ -577,7 +579,7 @@ $hours_text = function ($hours) {
                             <div class="col-sm-6 col-xl-12" data-unbilled-new>
                                 <label class="form-label">Category <strong class="text-danger">*</strong></label>
                                 <div class="input-group">
-                                    <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
+                                    <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                                     <select class="form-select" name="category" required>
                                         <option value="">- Select a category -</option>
                                         <?= categoryOptionsHtml('Income') ?>

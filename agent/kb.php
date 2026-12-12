@@ -134,7 +134,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-book me-2"></i>Knowledge Base</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-book me-2"></i>Knowledge Base</h3>
         <div class="card-tools d-flex gap-2">
             <?php if ($search_misses) { ?>
                 <!-- What readers searched for and didn't find (modals/kb/kb_search_misses.php) -->

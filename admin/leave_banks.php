@@ -41,7 +41,7 @@ $hours = function ($minutes) {
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-umbrella-beach me-2"></i>Leave Banks</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-umbrella-beach me-2"></i>Leave Banks</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/timesheet/leave_bank_add.php">
                 <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Leave Bank</span>
@@ -106,7 +106,7 @@ $hours = function ($minutes) {
                                 <?php if ($bank['leave_bank_archived_at'] === null) { ?>
                                     <a class="dropdown-item text-danger confirm-link" href="post.php?archive_leave_bank=<?= $bank_id ?>&csrf_token=<?= $csrf ?>" data-confirm-text="Its balances stop showing - its history stays."><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
                                 <?php } else { ?>
-                                    <a class="dropdown-item" href="post.php?restore_leave_bank=<?= $bank_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Restore</a>
+                                    <a class="dropdown-item" href="post.php?restore_leave_bank=<?= $bank_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
                                 <?php } ?>
                             </div>
                         </div>

@@ -158,7 +158,7 @@ $data = [
             <button type="button" class="btn btn-success ajax-modal" data-modal-url="modals/timesheet/timesheet_decide.php?user_id=<?= $user_id ?>&start=<?= $period['start'] ?>&decision=approve"><i class="fas fa-check me-2"></i>Approve</button>
         <?php } ?>
         <?php if ($may_approve && $status === 'approved') { ?>
-            <button type="submit" name="reopen_timesheet" value="<?= intval($sheet['timesheet_id']) ?>" class="btn btn-outline-secondary confirm-link" data-confirm-title="Reopen this timesheet?" data-confirm-text="Its ticket and unaccounted time count as they are now again, and it needs approving again."><i class="fas fa-lock-open me-2"></i>Reopen</button>
+            <button type="submit" name="reopen_timesheet" value="<?= intval($sheet['timesheet_id']) ?>" class="btn btn-outline-secondary confirm-link" data-confirm-title="Reopen this timesheet?" data-confirm-text="Its ticket and unaccounted time count as they are now again, and it needs approving again."><i class="fas fa-redo me-2"></i>Reopen</button>
         <?php } ?>
         <?php if ($can_submit || $can_sign) { ?>
             <button type="submit" name="timesheet_save" value="submit" class="btn btn-primary" data-timesheet-submit>

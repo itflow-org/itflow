@@ -122,7 +122,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Status</label>
             <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-circle"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-info-circle"></i></span>
                 <select class="form-select select2" name="status">
                     <option value="">- Any status -</option>
                     <?= categoryFilterOptionsHtml('asset_status', $status_filter, "SELECT DISTINCT asset_status FROM assets WHERE asset_status IS NOT NULL AND asset_status <> ''" . ($client_id ? " AND asset_client_id = $client_id" : '') . clientScopeSql('asset_client_id')) ?>

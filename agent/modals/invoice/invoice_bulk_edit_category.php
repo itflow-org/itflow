@@ -25,7 +25,7 @@ ob_start();
     <div class="modal-body">
         <label class="form-label">Category <strong class="text-danger">*</strong></label>
         <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
+            <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
             <select class="form-select select2" name="bulk_category_id" required>
                 <option value="">- Select a category -</option>
                 <?= categoryOptionsHtml('Income') ?>

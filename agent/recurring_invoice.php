@@ -123,7 +123,7 @@ echo agentBannersHtml($client_id);
 
 <!-- What it is, whether it is running, and when it bills next -->
 <div class="card mb-3 d-print-none" data-billing-live="head">
-    <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
         <?= billingTile('recurring', 'lg') ?>
 
         <div class="flex-grow-1 min-w-0">
@@ -280,8 +280,8 @@ echo agentBannersHtml($client_id);
         <?php if ($seat_lines) { ?>
             <!-- Per user, per device: what it bills and what the client has now -->
             <div class="card mb-3">
-                <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-users text-secondary me-2"></i>Seats</h3>
+                <div class="card-header py-2 d-flex align-items-center">
+                    <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-users text-secondary me-2"></i>Seats</h3>
                     <?php if ($can_edit && $seat_drift) { ?>
                         <a class="btn btn-sm btn-outline-warning" href="post.php?recurring_invoice_sync=<?= $recurring_invoice_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-sync-alt me-1"></i>Update Now</a>
                     <?php } ?>
@@ -315,8 +315,8 @@ echo agentBannersHtml($client_id);
         <?php if ($costs) { ?>
             <!-- What it costs us: the recurring expenses it covers, and the margin left -->
             <div class="card mb-3">
-                <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Costs <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($costs['rows']) ?></span></h3>
+                <div class="card-header py-2 d-flex align-items-center">
+                    <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Costs <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($costs['rows']) ?></span></h3>
                     <?php if ($can_add_costs) { ?>
                         <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/recurring_expense/recurring_expense_add.php?recurring_invoice_id=<?= $recurring_invoice_id ?>" title="A recurring expense this covers">
                             <i class="fas fa-plus me-1"></i>Add

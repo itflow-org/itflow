@@ -106,7 +106,7 @@ $filter_url = function ($changes) {
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-share-alt me-2"></i>Shared Links</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-share-alt me-2"></i>Shared Links</h3>
         <div class="card-tools">
             <?php if ($can_note || $can_request || $can_export || ($client_url && $can_end && $counts[''])) { ?>
             <div class="btn-group">

@@ -69,7 +69,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Category</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                 <select class="form-select select2" name="category">
                     <?= bulkEditNoChangeOption() ?>
                     <option value="0" data-icon="fas fa-times">- Not categorized -</option>

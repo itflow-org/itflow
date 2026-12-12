@@ -165,7 +165,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
 
     <!-- What it is, how much it matters, when it is next checked -->
     <div class="card mb-3">
-        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
             <?= serviceTile($service['service_category'], 'lg') ?>
 
             <div class="flex-grow-1 min-w-0">
@@ -329,8 +329,8 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
 
             <!-- Who to call - the vendors and the people at the client -->
             <div class="card mb-3">
-                <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-phone text-secondary me-2"></i>Who to call</h3>
+                <div class="card-header py-2 d-flex align-items-center">
+                    <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-phone text-secondary me-2"></i>Who to call</h3>
                     <?php if ($can_edit) { ?>
                         <div class="dropdown">
                             <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-link me-1"></i>Link</button>

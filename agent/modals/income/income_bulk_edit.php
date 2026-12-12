@@ -63,7 +63,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Category</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                 <select class="form-select select2" name="category">
                     <?= bulkEditNoChangeOption() ?>
                     <?= categoryOptionsHtml('Income', null, ['exclude' => ['Account Transfer']]) ?>
@@ -112,7 +112,7 @@ ob_start();
         <div class="mb-0">
             <label class="form-label">Client</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-building"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
                 <select class="form-select select2" name="client">
                     <?= bulkEditNoChangeOption() ?>
                     <option value="0" data-icon="fas fa-times">- Not from a client -</option>

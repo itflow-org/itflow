@@ -229,7 +229,7 @@ if (!$contact_ticketing) {
 
 <!-- Who they are -->
 <div class="card mb-3">
-    <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
         <?php if ($contact_row['contact_photo']) { ?>
             <a href="<?= "../uploads/clients/$client_id/" . escapeHtml($contact_row['contact_photo']) ?>" target="_blank" rel="noopener" title="Open photo">
                 <?= contactAvatar($client_id, $contact_id, $contact_row['contact_name'], $contact_row['contact_photo'], 'lg') ?>
@@ -334,7 +334,7 @@ if (!$contact_ticketing) {
                 </div>
                 <?php } ?>
                 <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/contact/contact_edit.php?id=<?= $contact_id ?>">
-                    <i class="fas fa-user-edit me-2"></i>Edit
+                    <i class="fas fa-edit me-2"></i>Edit
                 </button>
                 <?php if (!$contact_primary) { ?>
                     <div class="dropdown dropstart">

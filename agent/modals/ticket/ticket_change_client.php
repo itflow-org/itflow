@@ -39,7 +39,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Client <strong class="text-danger">*</strong></label>
             <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-users"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
                 <select class="form-select select2" name="new_client_id" id="client_select" required>
                     <?php if (!$client_id && !$is_internal) { ?>
                         <option value="">- Select a client -</option>

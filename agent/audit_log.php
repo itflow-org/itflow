@@ -101,7 +101,7 @@ $view_empty = [
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-history me-2"></i>Audit Log</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-history me-2"></i>Audit Log</h3>
         <?php if ($session_is_admin) { ?>
             <div class="card-tools">
                 <a class="btn btn-outline-light" href="/admin/audit_logs.php?<?= escapeHtml(http_build_query(array_filter(['client' => $client_id, 'view' => $view, 'q' => $_GET['q'] ?? '', 'type' => $type_filter, 'entity' => $entity_filter ?: '']))) ?>" title="Every client's, with each entry's quick look and export">

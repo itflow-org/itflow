@@ -79,14 +79,14 @@ if (!$person) { ?>
             <div class="col-sm-3">
                 <label class="form-label small">Hours <strong class="text-danger">*</strong></label>
                 <div class="input-group input-group-sm">
-                    <span class="input-group-text"><i class="fas fa-fw fa-exchange-alt"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-clock"></i></span>
                     <input type="text" class="form-control" name="hours" placeholder="16 or -4" required>
                 </div>
             </div>
             <div class="col-sm-5">
                 <label class="form-label small">Date <strong class="text-danger">*</strong></label>
                 <div class="input-group input-group-sm">
-                    <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-calendar"></i></span>
                     <input type="date" class="form-control" name="date" value="<?= date('Y-m-d') ?>" required>
                 </div>
             </div>

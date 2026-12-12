@@ -269,7 +269,7 @@ if (mysqli_num_rows($sql) == 0) {
 
     <!-- What it is -->
     <div class="card mb-3">
-        <div class="card-body itflow-record-head d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
             <?php if ($asset_photo) { ?>
                 <a href="<?= "../uploads/clients/$client_id/$asset_photo" ?>" target="_blank" rel="noopener" title="Open photo">
                     <img class="itflow-asset-icon itflow-asset-icon-lg" src="<?= "../uploads/clients/$client_id/$asset_photo" ?>" alt="Photo of <?= $asset_name ?>">
@@ -443,8 +443,8 @@ if (mysqli_num_rows($sql) == 0) {
                 }
                 $rmm_suggested = !empty($rmm_suggested) || $rmm_user_contact; ?>
                 <div class="card mb-3" data-rmm-card="<?= escapeHtml($rmm_state['key']) ?>">
-                    <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0"><i class="<?= escapeHtml($rmm_each_kind['icon'] ?? 'fas fa-laptop-medical') ?> fa-fw text-secondary me-2"></i><?= escapeHtml($rmm_each_name) ?></h3>
+                    <div class="card-header py-2 d-flex align-items-center">
+                        <h3 class="card-title my-2"><i class="<?= escapeHtml($rmm_each_kind['icon'] ?? 'fas fa-laptop-medical') ?> fa-fw text-secondary me-2"></i><?= escapeHtml($rmm_each_name) ?></h3>
                         <?php if (isset($rmm_each_urls['open'])) { ?>
                             <a class="ms-auto ps-2 text-secondary" href="<?= escapeHtml($rmm_each_urls['open']) ?>" target="_blank" rel="noopener noreferrer" title="<?= escapeHtml(($rmm_each_kind['links']['open'] ?? 'Open') . " - $rmm_each_name") ?>"><i class="fas fa-fw fa-external-link-alt"></i></a>
                         <?php } ?>
@@ -804,8 +804,8 @@ if (mysqli_num_rows($sql) == 0) {
             <?php if (assetLinksReady() && ($asset_linked || ($can_edit && !$asset_archived_at))) { ?>
                 <!-- Linked assets - a printer and the knife unit on it; each shows the other -->
                 <div class="card mb-3">
-                    <div class="card-header d-flex align-items-center gap-2">
-                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-link text-secondary me-2"></i>Linked assets<?php if ($asset_linked) { ?> <span class="text-body-secondary fw-normal">(<?= count($asset_linked) ?>)</span><?php } ?></h3>
+                    <div class="card-header py-2 d-flex align-items-center gap-2">
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-link text-secondary me-2"></i>Linked assets<?php if ($asset_linked) { ?> <span class="text-body-secondary fw-normal">(<?= count($asset_linked) ?>)</span><?php } ?></h3>
                         <?php if ($can_edit && !$asset_archived_at) { ?>
                             <?= linkPickerButton('asset', $asset_id, 'asset', 'Link', 'btn btn-sm btn-outline-secondary', 'fas fa-link me-2', 'Link it to another of this client\'s assets') ?>
                         <?php } ?>

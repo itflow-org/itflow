@@ -16,8 +16,8 @@ $phase_count = count($phases);
 ?>
 
 <div class="card mb-3 itflow-project-phases" id="projectPhases">
-    <div class="card-header d-flex align-items-center gap-2">
-        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-layer-group text-secondary me-2"></i>Phases</h3>
+    <div class="card-header py-2 d-flex align-items-center gap-2">
+        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-layer-group text-secondary me-2"></i>Phases</h3>
         <?php if ($phases) {
             $phases_done = count(array_filter(array_column($phases, 'project_phase_completed_at'))); ?>
             <span class="small text-body-secondary"><?= $phases_done ?>/<?= $phase_count ?> done</span>

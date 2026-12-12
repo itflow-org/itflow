@@ -47,9 +47,9 @@ if ($refuse !== '') { ?>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body pb-0">
-    <ul class="nav nav-pills nav-justified mb-3" role="tablist">
-        <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#<?= $tab ?>Make" role="tab"><i class="fas fa-fw fa-plus me-1"></i>Make one</a></li>
-        <li class="nav-item"><a class="nav-link<?= $choices ? '' : ' disabled' ?>" data-bs-toggle="pill" href="#<?= $tab ?>Link" role="tab"><i class="fas fa-fw fa-link me-1"></i>Link one<?= $choices ? ' (' . count($choices) . ')' : '' ?></a></li>
+    <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
+        <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#<?= $tab ?>Make" role="tab"><i class="fas fa-fw fa-plus me-2 d-none d-lg-inline"></i>Make one</a></li>
+        <li class="nav-item"><a class="nav-link<?= $choices ? '' : ' disabled' ?>" data-bs-toggle="pill" href="#<?= $tab ?>Link" role="tab"><i class="fas fa-fw fa-link me-2 d-none d-lg-inline"></i>Link one<?= $choices ? ' (' . count($choices) . ')' : '' ?></a></li>
     </ul>
     <div class="small text-body-secondary mb-3">
         It runs while the contract is active<?= $draft ? ' - until then it is paused' : '' ?>, and is paused once the contract ends or its cancellation takes effect.
@@ -72,7 +72,7 @@ if ($refuse !== '') { ?>
                     <div class="col-sm-6">
                         <label class="form-label">How often</label>
                         <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-sync-alt"></i></span>
+                            <span class="input-group-text"><i class="fas fa-fw fa-redo-alt"></i></span>
                             <select class="form-select select2" name="frequency">
                                 <?php foreach (recurringInvoiceFrequencies() as $key => $label) { ?>
                                     <option value="<?= $key ?>"<?= $key === 'month' ? ' selected' : '' ?>><?= escapeHtml($label) ?></option>
@@ -92,7 +92,7 @@ if ($refuse !== '') { ?>
                     <div class="col-sm-6">
                         <label class="form-label">Category</label>
                         <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
+                            <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                             <select class="form-select select2" name="category">
                                 <option value="0">- Select a category -</option>
                                 <?= categoryOptionsHtml('Income') ?>

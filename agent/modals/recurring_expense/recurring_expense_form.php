@@ -125,7 +125,7 @@ while ($row = mysqli_fetch_assoc($sql)) {
                 <div class="col-md-4">
                     <label class="form-label">How often <strong class="text-danger">*</strong></label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-sync-alt"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-redo-alt"></i></span>
                         <select class="form-select select2" name="frequency" required data-recurring-frequency>
                             <?php foreach (recurringInvoiceFrequencies() as $key => $label) { ?>
                                 <option value="<?= $key ?>" <?= $form_frequency === $key ? 'selected' : '' ?>><?= $label ?></option>
@@ -145,7 +145,7 @@ while ($row = mysqli_fetch_assoc($sql)) {
                 <div class="col-md-4">
                     <label class="form-label">Ends</label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-flag-checkered"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
                         <input type="date" class="form-control" name="end_date" max="2999-12-31" value="<?= escapeHtml($form_end) ?>" data-recurring-end>
                     </div>
                 </div>
@@ -157,7 +157,7 @@ while ($row = mysqli_fetch_assoc($sql)) {
                 <div class="col-md-7">
                     <label class="form-label">Category <strong class="text-danger">*</strong></label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                         <select class="form-select select2" name="category" required data-expense-category>
                             <option value="">- Select a category -</option>
                             <?= categoryOptionsHtml('Expense', $form_category) ?>

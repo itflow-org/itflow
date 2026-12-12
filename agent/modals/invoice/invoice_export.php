@@ -54,7 +54,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Status</label>
             <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-file-invoice-dollar"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-info-circle"></i></span>
                 <select class="form-select select2" name="status">
                     <option value="">- Any status -</option>
                     <option <?php if ($status_filter === 'Draft') { echo "selected"; } ?> value="Draft">Draft</option>
@@ -69,7 +69,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Category</label>
             <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                 <select class="form-select select2" name="category">
                     <option value="">- Any category -</option>
                     <?= categoryFilterOptionsHtml('Income', $category_filter, "SELECT DISTINCT invoice_category_id FROM invoices") ?>

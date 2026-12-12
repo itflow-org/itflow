@@ -23,7 +23,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw <?= $approve ? 'fa-thumbs-up' : 'fa-undo' ?> me-2"></i><?= $approve ? 'Approve' : 'Send Back' ?> <span class="fw-normal text-white-50 ms-1"><?= escapeHtml(poNumber($po)) ?></span></h5>
+    <h5 class="modal-title"><i class="fas fa-fw <?= $approve ? 'fa-check' : 'fa-undo' ?> me-2"></i><?= $approve ? 'Approve' : 'Send Back' ?> <span class="fw-normal text-white-50 ms-1"><?= escapeHtml(poNumber($po)) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">
@@ -51,7 +51,7 @@ ob_start();
     </div>
 
     <div class="modal-footer">
-        <button type="submit" name="po_decide" class="btn <?= $approve ? 'btn-success' : 'btn-secondary' ?> fw-bold"><i class="fas <?= $approve ? 'fa-thumbs-up' : 'fa-undo' ?> me-2"></i><?= $approve ? 'Approve' : 'Send Back' ?></button>
+        <button type="submit" name="po_decide" class="btn <?= $approve ? 'btn-success' : 'btn-secondary' ?> fw-bold"><i class="fas <?= $approve ? 'fa-check' : 'fa-undo' ?> me-2"></i><?= $approve ? 'Approve' : 'Send Back' ?></button>
         <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
     </div>
 </form>

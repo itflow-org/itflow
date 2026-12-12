@@ -12,7 +12,7 @@
                     <div class="mb-3">
                         <label class="form-label">Expire</label>
                         <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
+                                <span class="input-group-text"><i class="fas fa-fw fa-calendar-times"></i></span>
                             <input type="date" class="form-control" name="expire" max="2999-12-31">
                         </div>
                     </div>
@@ -41,7 +41,7 @@
                     <div class="mb-3">
                         <label class="form-label">Note <strong class="text-danger">*</strong></label>
                         <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-fw fa-file-alt"></i></span>
+                                <span class="input-group-text"><i class="fas fa-fw fa-sticky-note"></i></span>
                             <input type="text" class="form-control" name="note" placeholder="What the credit is for" maxlength="250" required>
                         </div>
                     </div>

@@ -90,7 +90,7 @@ $steps = ['upload' => 'Statement', 'columns' => 'Columns', 'review' => 'Review']
         <div class="col-lg-7">
             <div class="card">
                 <div class="card-header bg-dark py-2">
-                    <h3 class="card-title mt-2"><i class="fas fa-fw fa-file-import me-2"></i>Import Statement</h3>
+                    <h3 class="card-title my-2"><i class="fas fa-fw fa-file-import me-2"></i>Import Statement</h3>
                 </div>
                 <form action="post.php" method="post" enctype="multipart/form-data" autocomplete="off">
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>">

@@ -86,7 +86,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-network-wired me-2"></i>Managed Instances</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-network-wired me-2"></i>Managed Instances</h3>
         <div class="card-tools">
             <?php if ($session_is_admin && managerTicketsReady()) {
                 $ticket_level = managerTicketSettings()['level']; ?>

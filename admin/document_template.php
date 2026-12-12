@@ -70,18 +70,20 @@ $required_url = "modals/document_template/document_template_required.php?id=$doc
 </ol>
 
 <div class="card mb-3">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3">
-        <span class="itflow-asset-icon itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-file-alt"></i></span>
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
+        <span class="itflow-asset-icon itflow-asset-icon-lg itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-file-alt"></i></span>
         <div class="min-w-0 flex-grow-1">
-            <h1 class="h4 mb-0"><?= $name ?></h1>
+            <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
+                <span class="text-break"><?= $name ?></span>
+            </h1>
             <?php if (trim((string) $template['document_template_description']) !== '') { ?>
-                <div class="text-secondary"><?= escapeHtml($template['document_template_description']) ?></div>
+                <div class="text-body-secondary"><?= escapeHtml($template['document_template_description']) ?></div>
             <?php } ?>
             <?php if ($archived) { ?>
-                <div class="small text-secondary"><i class="fas fa-fw fa-archive me-1"></i>Archived <?= date('M j, Y', strtotime($template['document_template_archived_at'])) ?> - not offered for new documents</div>
+                <div class="small text-body-secondary"><i class="fas fa-fw fa-archive me-1"></i>Archived <?= date('M j, Y', strtotime($template['document_template_archived_at'])) ?> - not offered for new documents</div>
             <?php } ?>
         </div>
-        <div class="d-flex flex-wrap gap-2 d-print-none">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
             <?php if (!$archived) { ?>
                 <div class="btn-group">
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="<?= $use_url ?>"><i class="fas fa-fw fa-plus me-2"></i>New Document for a Client</button>
@@ -118,8 +120,8 @@ $required_url = "modals/document_template/document_template_required.php?id=$doc
 <div class="row g-3">
     <div class="col-lg-8">
         <div class="card mb-3">
-            <div class="card-header d-flex align-items-center d-print-none">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-file-alt me-2"></i>What it says</h3>
+            <div class="card-header py-2 d-flex align-items-center d-print-none">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-file-alt me-2"></i>What it says</h3>
                 <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="xl" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body prettyContent">
@@ -131,8 +133,8 @@ $required_url = "modals/document_template/document_template_required.php?id=$doc
     <div class="col-lg-4 d-print-none">
 
         <div class="card mb-3" id="documentTemplateCoverage">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who should have one</h3>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who should have one</h3>
                 <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-url="<?= $required_url ?>"><i class="fas fa-edit me-1"></i>Set up</button>
             </div>
             <div class="card-body">
@@ -230,8 +232,8 @@ $required_url = "modals/document_template/document_template_required.php?id=$doc
         </div>
 
         <div class="card mb-3">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-pen-square me-2"></i>Fill-ins</h3>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-pen-square me-2"></i>Fill-ins</h3>
                 <span class="ms-auto small text-secondary me-2"><?= $fill_ins ? count($fill_ins) . ' asked for' : '' ?></span>
                 <button type="button" class="btn btn-sm btn-link ajax-modal" data-modal-url="<?= $fill_in_url ?>"><i class="fas fa-plus me-1"></i>Add</button>
             </div>

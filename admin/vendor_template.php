@@ -129,18 +129,20 @@ foreach (vendorTemplateFieldLabels() as $field) {
 </ol>
 
 <div class="card mb-3">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
         <?= vendorTemplateTile($template['vendor_template_name'], 'lg') ?>
         <div class="min-w-0 flex-grow-1">
-            <h1 class="h4 mb-0"><?= $name ?></h1>
+            <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
+                <span class="text-break"><?= $name ?></span>
+            </h1>
             <?php if (trim((string) $template['vendor_template_description']) !== '') { ?>
-                <div class="text-secondary"><?= escapeHtml($template['vendor_template_description']) ?></div>
+                <div class="text-body-secondary"><?= escapeHtml($template['vendor_template_description']) ?></div>
             <?php } ?>
             <?php if ($archived) { ?>
-                <div class="small text-secondary"><i class="fas fa-fw fa-archive me-1"></i>Archived <?= date('M j, Y', strtotime($template['vendor_template_archived_at'])) ?> - not offered for new vendors</div>
+                <div class="small text-body-secondary"><i class="fas fa-fw fa-archive me-1"></i>Archived <?= date('M j, Y', strtotime($template['vendor_template_archived_at'])) ?> - not offered for new vendors</div>
             <?php } ?>
         </div>
-        <div class="d-flex flex-wrap gap-2 d-print-none">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
             <?php if (!$archived) { ?>
                 <?php if ($missing_text) { ?>
                     <div class="btn-group">
@@ -180,8 +182,8 @@ foreach (vendorTemplateFieldLabels() as $field) {
     <div class="col-lg-8">
 
         <div class="card mb-3">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-building me-2"></i>What a vendor starts with</h3>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-building me-2"></i>What a vendor starts with</h3>
                 <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body">
@@ -208,8 +210,8 @@ foreach (vendorTemplateFieldLabels() as $field) {
         </div>
 
         <div class="card mb-3" id="vendorTemplateVendors">
-            <div class="card-header d-flex flex-wrap align-items-center gap-2">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-users me-2"></i>Clients with it</h3>
+            <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-users me-2"></i>Clients with it</h3>
                 <div class="ms-auto d-flex flex-wrap align-items-center gap-2">
                 <?php if ($current) { ?>
                     <div class="dropdown" id="bulkActionButton" hidden>
@@ -413,8 +415,8 @@ foreach (vendorTemplateFieldLabels() as $field) {
         <?php } ?>
 
         <div class="card mb-3" id="vendorTemplateCoverage">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who should have it</h3>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who should have it</h3>
                 <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-url="<?= $required_url ?>"><i class="fas fa-edit me-1"></i>Set up</button>
             </div>
             <div class="card-body">

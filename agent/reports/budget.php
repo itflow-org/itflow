@@ -156,8 +156,8 @@ $used_meter = function ($spent, $plan) {
             <input type="hidden" name="year" value="<?= $year ?>">
 
             <div class="card itflow-report-section itflow-report-long">
-                <div class="card-header d-flex flex-wrap align-items-center gap-2">
-                    <h3 class="card-title mb-0 me-auto">Plan for <?= $year ?></h3>
+                <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
+                    <h3 class="card-title my-2 me-auto">Plan for <?= $year ?></h3>
                     <?php if ($has_prev_budget) { ?>
                         <button type="submit" name="copy_budget" value="1" class="btn btn-outline-secondary btn-sm confirm-link"
                                 data-confirm-title="Copy <?= $year - 1 ?>'s budget?" data-confirm-text="Every amount in <?= $year ?> is replaced with <?= $year - 1 ?>'s, month for month." data-confirm-button="Copy it">

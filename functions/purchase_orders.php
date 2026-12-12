@@ -30,7 +30,7 @@
 const PO_STATUSES = [
     'draft' => ['label' => 'Draft', 'tone' => 'secondary', 'icon' => 'fa-pencil-alt'],
     'pending' => ['label' => 'Awaiting approval', 'tone' => 'warning', 'icon' => 'fa-hourglass-half'],
-    'approved' => ['label' => 'Approved', 'tone' => 'info', 'icon' => 'fa-thumbs-up'],
+    'approved' => ['label' => 'Approved', 'tone' => 'info', 'icon' => 'fa-check'],
     'ordered' => ['label' => 'Ordered', 'tone' => 'primary', 'icon' => 'fa-paper-plane'],
     'partial' => ['label' => 'Partly received', 'tone' => 'warning', 'icon' => 'fa-truck-loading'],
     'received' => ['label' => 'Received', 'tone' => 'success', 'icon' => 'fa-check-double'],

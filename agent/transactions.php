@@ -230,7 +230,7 @@ $is_card = $account && $account['type'] === 3;
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2 text-truncate">
+        <h3 class="card-title my-2 text-truncate">
             <?php if ($account) { ?>
                 <i class="fas fa-fw <?= $types[$account['type']]['icon'] ?> me-2"></i><?= escapeHtml($account['account_name']) ?>
             <?php } else { ?>

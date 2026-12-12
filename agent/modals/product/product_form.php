@@ -96,7 +96,7 @@ if ($form_vendor_id && !isset($form_vendors[$form_vendor_id]) && $form_value('ve
                 <div class="col-sm-7">
                     <label class="form-label">Category <strong class="text-danger">*</strong></label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                         <select class="form-select select2" name="category" required>
                             <option value="">- Select a category -</option>
                             <?= categoryOptionsHtml('Income', $form_category_id) ?>
@@ -107,7 +107,7 @@ if ($form_vendor_id && !isset($form_vendors[$form_vendor_id]) && $form_value('ve
                 <div class="col-sm-5">
                     <label class="form-label">Tax</label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-balance-scale"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-percent"></i></span>
                         <select class="form-select select2" name="tax">
                             <?= taxOptionsHtml($form_taxes, $form_tax_id) ?>
                         </select>
@@ -301,7 +301,7 @@ if ($form_vendor_id && !isset($form_vendors[$form_vendor_id]) && $form_value('ve
                 <div class="col-sm-6" data-product-only data-product-asset>
                     <label class="form-label">Model</label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-cube"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-box"></i></span>
                         <input type="text" class="form-control" name="model" maxlength="200" value="<?= escapeHtml($form_value('product_model')) ?>" placeholder="OptiPlex 7020, U6-Pro, RS1221+">
                     </div>
                 </div>

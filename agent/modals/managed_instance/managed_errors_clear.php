@@ -74,7 +74,7 @@ ob_start();
         <div>
             <label class="form-label" for="managedClearCategory">Category</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                 <select class="form-select select2" name="category" id="managedClearCategory">
                     <option value="">Any category</option>
                     <?php foreach ($categories as $category => $kept) { ?>

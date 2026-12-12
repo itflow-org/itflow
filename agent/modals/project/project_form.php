@@ -127,7 +127,7 @@ $form_manager_id = intval($form['project_manager'] ?? 0);
     <div class="col-md-4">
         <label class="form-label">Due</label>
         <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-flag-checkered"></i></span>
+            <span class="input-group-text"><i class="fas fa-fw fa-calendar-check"></i></span>
             <input type="date" class="form-control" name="due_date" id="projectDue" value="<?= escapeHtml($form['project_due'] ?? '') ?>" min="<?= escapeHtml($form['project_start'] ?? '') ?>">
         </div>
     </div>
