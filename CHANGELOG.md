@@ -12,6 +12,7 @@ Update from Maintenance > Update as usual. This release has no database changes.
 
 - Clients: **Clients** and **Leads**, with how many of each, sit beside **Archived** at the top of the list, rather than on a row of their own under the search.
 - Vendors: **Ours** and **Clients'**, with how many of each, sit beside **Archived** in the same way. On a narrower screen they show their icons and counts, and the client and tag pickers make room for them.
+- Managed Instances: **Managed** and **Removed**, with how many of each, sit at the right of the search in the same way, rather than on a row of their own under it.
 - Across Clients no longer has **Vendors**, in the top bar or its side menu - every client's vendors are **Vendors > Clients'** in the main menu, the same list, which now keeps the main menu rather than switching to Across Clients'. With IT documentation off, Across Clients has just Contacts and Locations.
 
 ### Bug Fixes
