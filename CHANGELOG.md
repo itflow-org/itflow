@@ -8,6 +8,10 @@ This file documents all notable changes made to ITFlow.
 
 Update from Maintenance > Update as usual. This release has no database changes.
 
+### New Features & Updates
+
+- Clients: **Clients** and **Leads**, with how many of each, sit beside **Archived** at the top of the list, rather than on a row of their own under the search.
+
 ### Bug Fixes
 
 - API: a contact's phone or mobile sent with its dial code in front - +353 87 679 9972, say, as the itflow.org sign-up sends them - keeps that country code, so it shows as an Irish number rather than a string of digits in your own country's format. A country code can also be sent on its own.

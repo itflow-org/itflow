@@ -330,7 +330,7 @@ if ($clients) {
     }
 }
 
-// Clients / Leads counts for the pills under the search, in the archive state being shown
+// Clients / Leads counts for the switch beside Archived, in the archive state being shown
 $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COALESCE(SUM(client_lead = 0), 0) AS clients, COALESCE(SUM(client_lead = 1), 0) AS leads
     FROM clients WHERE client_$archive_query $client_scope"));
 $total_clients = intval($row['clients']);
@@ -429,6 +429,17 @@ $total_leads = intval($row['leads']);
                                 <?php } // can_edit ?>
                             </div>
                         </div>
+                        <!-- Clients or leads - in the archive state being shown -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="Clients or leads">
+                            <a href="<?= clientsFilterUrl(['leads' => null, 'industry' => null, 'referral' => null]) ?>" class="btn <?= $leads_filter ? 'btn-outline-dark' : 'btn-dark' ?>" title="Clients">
+                                <i class="fas fa-fw fa-user-friends"></i><span class="d-none d-sm-inline ms-1">Clients</span>
+                                <span class="badge rounded-pill <?= $leads_filter ? 'bg-secondary' : 'bg-white' ?> bg-opacity-25 text-reset ms-1"><?= number_format($total_clients) ?></span>
+                            </a>
+                            <a href="<?= clientsFilterUrl(['leads' => 1, 'industry' => null, 'referral' => null]) ?>" class="btn <?= $leads_filter ? 'btn-dark' : 'btn-outline-dark' ?>" title="Leads">
+                                <i class="fas fa-fw fa-bullseye"></i><span class="d-none d-sm-inline ms-1">Leads</span>
+                                <span class="badge rounded-pill <?= $leads_filter ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format($total_leads) ?></span>
+                            </a>
+                        </div>
                         <a href="<?= clientsFilterUrl(['archived' => $archived ? null : 1]) ?>" class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active ' . ($leads_filter ? 'leads' : 'clients') : 'Show archived ' . ($leads_filter ? 'leads' : 'clients') ?>">
                             <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
                         </a>
@@ -500,16 +511,6 @@ $total_leads = intval($row['leads']);
                 </div>
             </div>
         </form>
-
-        <!-- Clients or leads - in the archive state being shown -->
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <a class="nav-link text-nowrap <?= $leads_filter ? '' : 'active' ?>" href="<?= clientsFilterUrl(['leads' => null, 'industry' => null, 'referral' => null]) ?>">
-                <i class="fas fa-fw fa-user-friends me-1"></i>Clients <span class="badge rounded-pill ms-1"><?= number_format($total_clients) ?></span>
-            </a>
-            <a class="nav-link text-nowrap <?= $leads_filter ? 'active' : '' ?>" href="<?= clientsFilterUrl(['leads' => 1, 'industry' => null, 'referral' => null]) ?>">
-                <i class="fas fa-fw fa-bullseye me-1"></i>Leads <span class="badge rounded-pill ms-1"><?= number_format($total_leads) ?></span>
-            </a>
-        </nav>
     </div>
 
     <form id="bulkActions" action="post.php" method="post">
