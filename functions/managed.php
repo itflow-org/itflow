@@ -444,6 +444,73 @@ function managedDisconnect(string $why = 'disconnected'): void
     managedConfigSave([]);
 }
 
+/*
+ * A restore and the manager. The connection is this install's, not its data's: a backup
+ * carries settings.config_managed as it was where and when the backup was made - another
+ * install's, this one's before it was given a new code, or none - so a restore puts back the
+ * one this install had (backupRestoreArchive()). Connected before, it stays connected, with
+ * what its manager set; not connected before, a backup doesn't connect it.
+ *
+ * Before the database is replaced: this install's connection, or [] when it has none.
+ */
+function managedRestoreKeep(): array
+{
+    managedConfig(true);
+    return managedConnected() ? managedConfig() : [];
+}
+
+/*
+ * After the database is replaced: the backup's connection goes the way a disconnect takes it -
+ * its support user archived, its white label off - without telling its manager, as it belongs
+ * to another install, or to this one, still in use. Then the connection kept goes back in.
+ * Its support user is found again by its address, as the backup's users have their own ids,
+ * and its white label and backups are put back as its manager set them - now, or at the next
+ * check-in for a backup from before this version. What happened, for the restore to say; ''
+ * for nothing.
+ */
+function managedRestorePut(array $kept): string
+{
+    global $mysqli;
+
+    $restored = managedConfig(true);
+    if ($restored) {
+        managedDisconnect('restored');
+    }
+
+    if (!$kept) {
+        return $restored ? 'This ITFlow was not managed before the restore, so the backup\'s connection to ' . managedManagerNameFrom($restored) . ' was left out' : '';
+    }
+
+    // A backup from before managed mode - its column, as that database update adds it
+    if (!settingsColumnExists($mysqli, 'config_managed')) {
+        $after = settingsColumnExists($mysqli, 'config_manager_keys') ? ' AFTER `config_manager_keys`' : '';
+        mysqli_query($mysqli, "ALTER TABLE `settings` ADD `config_managed` MEDIUMTEXT DEFAULT NULL$after");
+    }
+
+    $email = mysqli_real_escape_string($mysqli, managedSupportEmail($kept));
+    $support_user_id = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_id FROM users WHERE user_email = '$email' AND user_type = 1 ORDER BY user_id DESC LIMIT 1"))[0] ?? 0);
+    if ($support_user_id) {
+        $kept['support_user_id'] = $support_user_id;
+        // Active while it is managed - taking the backup's connection off just now may have archived it
+        mysqli_query($mysqli, "UPDATE users SET user_status = 1, user_archived_at = NULL WHERE user_id = $support_user_id");
+    } else {
+        unset($kept['support_user_id']);
+    }
+
+    // The backup's settings are what's in effect now - nothing of the manager's is applied yet
+    unset($kept['white_label_applied']);
+
+    managedConfigSave($kept);
+
+    try {
+        managedApplyState();
+    } catch (Throwable $e) {
+        // A backup from before this version - its next check-in does it, once the database is updated
+    }
+
+    return 'Kept this ITFlow\'s connection to ' . managedManagerNameFrom($kept);
+}
+
 /* White label back to this ITFlow's own key, once its manager's isn't passed down - on while that key holds */
 function managedWhiteLabelOwn(): void
 {
@@ -1107,6 +1174,13 @@ function managedVerifySupportToken(string $token, &$error = ''): ?array
     ];
 }
 
+/* The support user's address for a manager - managed-support@<its host>.invalid, which no mail reaches */
+function managedSupportEmail(array $config): string
+{
+    $host = preg_replace('/[^a-z0-9.-]/', '', strtolower((string) parse_url((string) ($config['manager_url'] ?? ''), PHP_URL_HOST))) ?: 'manager';
+    return "managed-support@$host.invalid";
+}
+
 /*
  * The user support signs in as - made on the first sign-in, and kept an active admin while
  * the instance is managed (signing in again undoes an archive). No password anyone knows, no
@@ -1125,10 +1199,10 @@ function managedSupportUser(): int
     }
 
     $name = mysqli_real_escape_string($mysqli, mb_substr("Support - $manager", 0, 200));
-    $host = preg_replace('/[^a-z0-9.-]/', '', strtolower((string) parse_url((string) $config['manager_url'], PHP_URL_HOST))) ?: 'manager';
-    $email = mysqli_real_escape_string($mysqli, "managed-support@$host.invalid");
+    $email = mysqli_real_escape_string($mysqli, managedSupportEmail($config));
 
-    $exists = $user_id ? mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_id FROM users WHERE user_id = $user_id AND user_type = 1")) : null;
+    // By its id and its address both - an id alone, carried over from another database, could be anyone's
+    $exists = $user_id ? mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_id FROM users WHERE user_id = $user_id AND user_email = '$email' AND user_type = 1")) : null;
     if (!$exists) {
         // Connected again after a disconnect - the support user from before, rather than a second one
         $exists = mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_id FROM users WHERE user_email = '$email' AND user_type = 1 ORDER BY user_id DESC LIMIT 1"));

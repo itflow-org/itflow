@@ -1236,6 +1236,9 @@ function backupRestoreArchive(mysqli $mysqli, string $zip_path, string $key, ?st
         }
     }
 
+    // Who manages this ITFlow is its own, not the backup's - put back once the database is in (functions/managed.php)
+    $managed_kept = function_exists('managedRestoreKeep') ? managedRestoreKeep() : [];
+
     $say("Replacing the database");
 
     backupDropAllTables($mysqli);
@@ -1278,6 +1281,17 @@ function backupRestoreArchive(mysqli $mysqli, string $zip_path, string $key, ?st
     }
 
     @unlink($rollback);
+
+    if (function_exists('managedRestorePut')) {
+        try {
+            $managed_said = managedRestorePut($managed_kept);
+            if ($managed_said !== '') {
+                $say($managed_said);
+            }
+        } catch (Throwable $e) {
+            $say("This ITFlow's connection to its manager couldn't be put back (" . $e->getMessage() . ") - connect it again with a new code from its manager");
+        }
+    }
 
     // --- uploads ---
     $uploads_zip = $temp_dir . "/uploads.zip";

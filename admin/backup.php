@@ -640,6 +640,9 @@ $config_dev_mail_to = '<?= escapeHtml($dev_mail_to !== '' ? $dev_mail_to : 'dev@
             </div>
             <div class="card-body small">
                 <p class="text-body-secondary">Restoring replaces the database - and, from a Full Backup, everything uploaded - with what's in the backup. Pick <strong class="text-body">Restore</strong> in a backup's menu, or upload one - from another ITFlow, say. ITFlow is backed up as it is first, as <strong class="text-body">Before restore</strong>, so a restore can be undone.</p>
+                <?php if (managedIsManaged()) { ?>
+                    <p class="text-body-secondary" data-backup-restore-managed><i class="fas fa-fw fa-network-wired me-1"></i>A restore doesn't change who manages this ITFlow - <strong class="text-body"><?= escapeHtml(managedManagerName()) ?></strong> still does afterwards, with what it sets, whatever ITFlow the backup came from.</p>
+                <?php } ?>
                 <form action="post.php" method="post" enctype="multipart/form-data" autocomplete="off" data-backup-upload data-max="<?= BACKUP_RESTORE_MAX_BYTES ?>">
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
                     <label class="form-label" for="backupUploadFile">Upload a backup to restore</label>
