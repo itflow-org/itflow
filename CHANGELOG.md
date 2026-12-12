@@ -11,6 +11,7 @@ Update from Maintenance > Update as usual. This release has no database changes.
 ### New Features & Updates
 
 - Clients: **Clients** and **Leads**, with how many of each, sit beside **Archived** at the top of the list, rather than on a row of their own under the search.
+- Vendors: **Ours** and **Clients'**, with how many of each, sit beside **Archived** in the same way. On a narrower screen they show their icons and counts, and the client and tag pickers make room for them.
 
 ### Bug Fixes
 

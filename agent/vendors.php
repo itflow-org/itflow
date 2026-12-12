@@ -181,7 +181,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                     </div>
                 </div>
                 <?php if ($view === 'clients') { ?>
-                <div class="col-lg-3 col-md-6">
+                <div class="col-lg col-md-6">
                     <select class="form-select select2" name="client" onchange="this.form.submit()">
                         <option value="" <?php if ($client == "") { echo "selected"; } ?>>- Any client -</option>
                         <?php
@@ -200,7 +200,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                     </select>
                 </div>
                 <?php } ?>
-                <div class="col-lg-3 col-md-6">
+                <div class="<?= $view === 'clients' ? 'col-lg' : 'col-lg-3' ?> col-md-6">
                     <select onchange="this.form.submit()" class="form-select select2" name="tags[]" data-placeholder="- Any tag -" multiple>
                         <?php
                         // Tags in use on vendors in this scope, plus any already picked
@@ -220,8 +220,22 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                         <?php } ?>
                     </select>
                 </div>
-                <div class="<?= $view === 'clients' ? 'col-lg-2' : 'col-lg-5' ?> col-md-6 ms-auto">
+                <!-- As wide as its buttons - the client and tag pickers share what's left -->
+                <div class="col-lg-auto col-md-6 ms-auto">
                     <div class="d-flex justify-content-end gap-2">
+                        <?php if ($scope_counts) { ?>
+                            <!-- Ours, or every client's -->
+                            <div class="btn-group text-nowrap" role="group" aria-label="Ours or clients'">
+                                <a href="vendors.php<?= $archived ? '?archived=1' : '' ?>" class="btn <?= $view === 'ours' ? 'btn-dark' : 'btn-outline-dark' ?>" title="Ours">
+                                    <i class="fas fa-fw fa-building"></i><span class="d-none d-xl-inline ms-1">Ours</span>
+                                    <span class="badge rounded-pill <?= $view === 'ours' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format($scope_counts['ours']) ?></span>
+                                </a>
+                                <a href="vendors.php?view=clients<?= $archived ? '&archived=1' : '' ?>" class="btn <?= $view === 'clients' ? 'btn-dark' : 'btn-outline-dark' ?>" title="Clients'">
+                                    <i class="fas fa-fw fa-users"></i><span class="d-none d-xl-inline ms-1">Clients'</span>
+                                    <span class="badge rounded-pill <?= $view === 'clients' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format($scope_counts['clients']) ?></span>
+                                </a>
+                            </div>
+                        <?php } ?>
                         <a href="?<?= $client_url ?>archived=<?= $archived ? 0 : 1 ?>"
                             class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active vendors' : 'Show archived vendors' ?>">
                             <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
@@ -258,17 +272,6 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                 </div>
             </div>
         </form>
-        <?php if ($scope_counts) { ?>
-            <!-- Ours, or every client's -->
-            <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-                <a class="nav-link text-nowrap <?= $view === 'ours' ? 'active' : '' ?>" href="vendors.php<?= $archived ? '?archived=1' : '' ?>">
-                    <i class="fas fa-fw fa-building me-1"></i>Ours <span class="badge rounded-pill ms-1"><?= number_format($scope_counts['ours']) ?></span>
-                </a>
-                <a class="nav-link text-nowrap <?= $view === 'clients' ? 'active' : '' ?>" href="vendors.php?view=clients<?= $archived ? '&archived=1' : '' ?>">
-                    <i class="fas fa-fw fa-users me-1"></i>Clients' <span class="badge rounded-pill ms-1"><?= number_format($scope_counts['clients']) ?></span>
-                </a>
-            </nav>
-        <?php } ?>
     </div>
     <?php if ($missing_templates) { ?>
         <!-- The vendor templates this client should have a vendor from, and hasn't -->
