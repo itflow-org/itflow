@@ -12,6 +12,7 @@ Update from Maintenance > Update as usual. This release has no database changes.
 
 - Clients: **Clients** and **Leads**, with how many of each, sit beside **Archived** at the top of the list, rather than on a row of their own under the search.
 - Vendors: **Ours** and **Clients'**, with how many of each, sit beside **Archived** in the same way. On a narrower screen they show their icons and counts, and the client and tag pickers make room for them.
+- Across Clients no longer has **Vendors**, in the top bar or its side menu - every client's vendors are **Vendors > Clients'** in the main menu, the same list, which now keeps the main menu rather than switching to Across Clients'. With IT documentation off, Across Clients has just Contacts and Locations.
 
 ### Bug Fixes
 
@@ -22,6 +23,7 @@ Update from Maintenance > Update as usual. This release has no database changes.
 
 ### Developer Updates
 
+- `agent/vendors.php?view=clients` loads `includes/inc_all.php`, the main menu, rather than `inc_client_overview_all.php`. `includes/top_nav.php`'s Across Clients groups and `agent/includes/client_overview_side_nav.php` lose Vendors and its `$num_vendors` count, and that side menu's Documentation heading shows only with IT documentation on, as its Licenses and Services do.
 - `api/v1/contacts/contact_model.php`: `contact_phone` and `contact_mobile` go through `importPhone()` (functions/import.php), so a number starting `+` or `00` keeps the dial code it fits as `contact_phone_country_code` / `contact_mobile_country_code`; those two are taken as sent too, digits only. A number with neither keeps the code it had - none for a new contact. `create.php` and `update.php` now write both country code columns.
 - `functions/email.php`: `emailHtml()` gives the logo `width` and `height` attributes, and the same in its style, from `emailLogoSize($path, $max_width, $max_height)` - its file's size scaled to fit 220 by 48, never larger, or null for a file `getimagesize()` can't read such as an SVG, which is drawn as before - and holds the card in a 600-wide table only Outlook for Windows sees (`<!--[if mso]>`), as that Outlook ignores `max-width`. `emailInlineImages()` passes each picture it takes in through `emailPictureFit($tag, $width, $height)`: `width` and `height` attributes for the width the editor gave it or its own, at most `EMAIL_PICTURE_MAX_WIDTH` (500), the height from its shape, and `max-width:100%;height:auto` kept in or added to its style. Other mail programs draw the email as before.
 - Made-up `alt`: `documentHtmlPurify()` sets HTML Purifier's `Attr.DefaultImageAlt` to '', so a picture with no `alt` gets an empty one rather than `basename()` of its `src`. HTML saved through it before - documents, document and ticket templates, Knowledge Base articles, canned responses - keeps the old one until it is saved again, so `emailMessageHtml()` also blanks an `alt` that is just its `src`'s basename (`emailPictureAltBlank()`); an `alt` someone wrote is kept.

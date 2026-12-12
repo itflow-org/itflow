@@ -2,9 +2,10 @@
 
 /*
  * Vendors - one client's (their ISP, phone provider, software maker), ours
- * (our suppliers - what expenses are booked against), or every client's from
- * Across clients (?view=clients) - which is how an outage at one ISP is
- * checked against every client that uses it.
+ * (our suppliers - what expenses are booked against), or every client's
+ * (?view=clients) - which is how an outage at one ISP is checked against every
+ * client that uses it. Ours and every client's are the main menu's Vendors,
+ * with the Ours and Clients' switch between them.
  *
  * Favorite vendors come first. Each row is what a tech needs to make the call -
  * the support line and hours, the account number and PIN - and what the
@@ -23,8 +24,8 @@ if (isset($_GET['client_id'])) {
     $client_query = "AND vendor_client_id = $client_id";
     $client_url = "client_id=$client_id&";
 } elseif (($_GET['view'] ?? '') === 'clients') {
-    // Every client's vendors
-    require_once "includes/inc_client_overview_all.php";
+    // Every client's vendors - in the main menu, as the other half of Vendors
+    require_once "includes/inc_all.php";
     $view = 'clients';
     $client_query = "AND vendor_client_id > 0";
     $client_url = "view=clients&";

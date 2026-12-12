@@ -15,7 +15,7 @@
                 '' => [['Contacts', 'contacts.php', 'fa-address-book', true], ['Locations', 'locations.php', 'fa-map-marker-alt', true]],
                 'Infrastructure' => [['Assets', 'assets.php', 'fa-desktop', $across_docs], ['Networks', 'networks.php', 'fa-network-wired', $across_docs]],
                 'Web & Security' => [['Credentials', 'credentials.php', 'fa-key', $across_docs && lookupUserPermission('module_credential') >= 1], ['Domains', 'domains.php', 'fa-globe', $across_docs], ['Shared Links', 'shares.php', 'fa-share-alt', $across_docs]],
-                'Documentation' => [['Licenses', 'software.php', 'fa-cube', $across_docs], ['Vendors', 'vendors.php?view=clients', 'fa-building', true], ['Services', 'services.php', 'fa-stream', $across_docs]],
+                'Documentation' => [['Licenses', 'software.php', 'fa-cube', $across_docs], ['Services', 'services.php', 'fa-stream', $across_docs]],
             ];
             $across_here = !empty($nav_across_clients) ? basename($_SERVER['PHP_SELF']) : ''; ?>
             <li class="nav-item dropdown">

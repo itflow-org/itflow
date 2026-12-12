@@ -2,8 +2,8 @@
 
 /*
  * New vendor - the client's it was opened from (?client_id=), one of ours
- * (no client), or for a client picked here (?view=clients, the all-clients
- * list). ?template_id= starts it from that template - or pick one at the top.
+ * (no client), or for a client picked here (?view=clients, Vendors'
+ * Clients' view). ?template_id= starts it from that template - or pick one at the top.
  */
 
 require_once '../../../includes/modal_header.php';
