@@ -317,7 +317,7 @@
                     <!-- Allow files even without module_support for things like contracts, etc. ) -->
                     <li class="nav-item">
                         <a href="/agent/files.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "files.php" || basename($_SERVER["PHP_SELF"]) == "document.php") { echo "active"; } ?>">
-                            <i class="nav-icon fas fa-folder"></i>
+                            <i class="nav-icon fas fa-paperclip"></i>
                             <p>
                                 Files
                                 <?php

@@ -169,7 +169,7 @@ ob_start();
         <div class="d-flex align-items-center mt-3 mb-1">
             <span class="small text-body-secondary fw-semibold text-uppercase me-auto">Services that use it</span>
             <?php if ($can_edit) { ?>
-                <?= linkPickerButton('domain', $domain_id, 'service', 'Link a service', 'small', 'fas fa-link me-1') ?>
+                <?= linkPickerButton('domain', $domain_id, 'service', 'Link a Service', 'small', 'fas fa-link me-1') ?>
             <?php } ?>
         </div>
         <?php if ($services) { ?>
@@ -182,7 +182,7 @@ ob_start();
     <?php } ?>
 
     <?php if ($logins) { ?>
-        <div class="small text-body-secondary fw-semibold text-uppercase mt-3 mb-1">Logins for the registrar and hosts</div>
+        <div class="small text-body-secondary fw-semibold text-uppercase mt-3 mb-1">Credentials for the registrar and hosts</div>
         <?= credentialListHtml($logins) ?>
     <?php } ?>
 

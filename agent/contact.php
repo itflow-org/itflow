@@ -623,7 +623,7 @@ if (!$contact_ticketing) {
                 <!-- Credentials -->
                 <div class="tab-pane fade" id="contact-pane-credentials" role="tabpanel">
                     <div class="itflow-asset-pane-bar">
-                        <span class="text-body-secondary small">Their logins. Passwords and codes are fetched only when you ask for them.</span>
+                        <span class="text-body-secondary small">Their credentials. Passwords and codes are fetched only when you ask for them.</span>
                         <?php if ($can_edit && $can_credentials_edit) { ?>
                             <div class="d-flex gap-2">
                                 <?= linkPickerButton('contact', $contact_id, 'credential', 'Link', 'btn btn-sm btn-outline-secondary', 'fas fa-link me-2') ?>

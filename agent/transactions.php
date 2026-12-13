@@ -311,7 +311,7 @@ $is_card = $account && $account['type'] === 3;
                 <div class="row g-2 mt-0">
                     <div class="col-lg-3 col-md-6">
                         <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-user-friends"></i></span>
+                            <span class="input-group-text"><i class="fas fa-fw fa-users"></i></span>
                             <select class="form-select select2" name="client" onchange="this.form.submit()" aria-label="Client">
                                 <option value="">- Any client -</option>
                                 <?php

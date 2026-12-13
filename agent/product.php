@@ -84,7 +84,7 @@ if (!$product) {
         foreach ($tabs as $tab_key => $tab) {
             $with_assets[$tab_key] = $tab;
             if ($tab_key === 'invoices') {
-                $with_assets['assets'] = ['label' => 'Assets', 'icon' => 'fa-laptop', 'count' => count($assets)];
+                $with_assets['assets'] = ['label' => 'Assets', 'icon' => 'fa-desktop', 'count' => count($assets)];
             }
         }
         $tabs = $with_assets;
@@ -347,7 +347,7 @@ if (!$product) {
             <?php if ($type === 'product') { ?>
                 <div class="card mb-3">
                     <div class="card-header">
-                        <h3 class="card-title mb-0"><i class="fas fa-fw fa-laptop text-secondary me-2"></i>Client asset</h3>
+                        <h3 class="card-title mb-0"><i class="fas fa-fw fa-desktop text-secondary me-2"></i>Client asset</h3>
                     </div>
                     <?php if ($asset_type !== '') { ?>
                         <div class="card-body">
@@ -551,7 +551,7 @@ if (!$product) {
                                 <div class="small text-body-secondary px-3 py-2 border-top">The latest 200.</div>
                             <?php } ?>
                         <?php } else { ?>
-                            <div class="itflow-asset-empty"><i class="fas fa-laptop fa-2x mb-2 opacity-50"></i><div>Not on any client's assets yet. When it is sold, the invoice offers to add it.</div></div>
+                            <div class="itflow-asset-empty"><i class="fas fa-desktop fa-2x mb-2 opacity-50"></i><div>Not on any client's assets yet. When it is sold, the invoice offers to add it.</div></div>
                         <?php } ?>
                     </div>
                     <?php } ?>

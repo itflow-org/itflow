@@ -330,7 +330,7 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
 
             <div class="card mb-3">
                 <div class="card-header">
-                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-pen text-secondary me-2"></i>Notes</h3>
+                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-sticky-note text-secondary me-2"></i>Notes</h3>
                 </div>
                 <textarea class="form-control border-0 rounded-0 rounded-bottom itflow-service-notes" rows="7" placeholder="Firewall rules, what it can reach, the switch ports it is on, the DHCP server - saves when you click away"
                     data-network-id="<?= $network_id ?>" data-csrf="<?= escapeHtml($csrf) ?>" <?= $can_edit ? '' : 'readonly' ?>><?= escapeHtml($network['network_notes']) ?></textarea>

@@ -78,7 +78,7 @@ $quick_tabs = array_filter([
     'cases' => ['label' => 'Open cases', 'count' => count($cases)],
     'licenses' => ['label' => 'Licenses', 'count' => count($licenses)],
     'assets' => ['label' => 'Assets', 'count' => count($assets)],
-    'logins' => ['label' => 'Logins', 'count' => count($logins)],
+    'logins' => ['label' => 'Credentials', 'count' => count($logins)],
 ], function ($tab) {
     return $tab['count'] > 0;
 });

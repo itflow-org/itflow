@@ -16,7 +16,7 @@ ob_start();
 
 <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto px-3 pt-3 itflow-asset-form-tabs" role="tablist">
     <li class="nav-item">
-        <a class="nav-link active" data-bs-toggle="pill" href="#pills-details"><i class="fas fa-fw fa-user-friends me-2 d-none d-lg-inline"></i>Details</a>
+        <a class="nav-link active" data-bs-toggle="pill" href="#pills-details"><i class="fas fa-fw fa-users me-2 d-none d-lg-inline"></i>Details</a>
     </li>
     <li class="nav-item">
         <a class="nav-link" data-bs-toggle="pill" href="#pills-location"><i class="fas fa-fw fa-map-marker-alt me-2 d-none d-lg-inline"></i>Location</a>
@@ -45,7 +45,7 @@ ob_start();
                 <div class="mb-3">
                     <label class="form-label">Name <strong class="text-danger">*</strong> / <span class="text-secondary">Is Lead</span></label>
                     <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
+                            <span class="input-group-text"><i class="fas fa-fw fa-users"></i></span>
                         <input type="text" class="form-control" name="name" id="client_name" placeholder="Name or Company" maxlength="200" onfocusout="checkClientDuplicate()" required autofocus>
                             <div class="input-group-text">
                                 <input class="form-check-input" type="checkbox" name="lead" value="1" <?php if($leads_filter == 1){ echo "checked"; } ?>>

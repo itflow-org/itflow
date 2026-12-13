@@ -31,7 +31,7 @@ const CLIENT_EXPORT_PASSWORD_MIN = 8;
  */
 function clientExportSections() {
     return [
-        'contacts' => ['label' => 'Contacts', 'icon' => 'fa-users', 'module' => 'module_client', 'feature' => '', 'pdf' => true],
+        'contacts' => ['label' => 'Contacts', 'icon' => 'fa-address-book', 'module' => 'module_client', 'feature' => '', 'pdf' => true],
         'locations' => ['label' => 'Locations', 'icon' => 'fa-map-marker-alt', 'module' => 'module_client', 'feature' => '', 'pdf' => true],
         'vendors' => ['label' => 'Vendors', 'icon' => 'fa-building', 'module' => 'module_client', 'feature' => '', 'pdf' => true],
         'networks' => ['label' => 'Networks and IP addresses', 'icon' => 'fa-network-wired', 'module' => 'module_support', 'feature' => 'itdoc', 'pdf' => true],
@@ -1479,7 +1479,7 @@ function clientExportPdf($client_id, $options) {
                 'Runs on' => $e(implode(', ', $on['Asset'] ?? [])),
                 'Domains' => $e(implode(', ', $on['Domain'] ?? [])),
                 'Certificates' => $e(implode(', ', $on['Certificate'] ?? [])),
-                'Logins' => $e(implode(', ', $on['Credential'] ?? [])),
+                'Credentials' => $e(implode(', ', $on['Credential'] ?? [])),
                 'Supported by' => $e(implode(', ', array_merge($on['Vendor'] ?? [], $on['Contact'] ?? []))),
                 'Documents' => $e(implode(', ', $on['Document'] ?? [])),
                 'Backup' => $e($service['backup']),

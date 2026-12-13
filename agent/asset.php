@@ -1072,7 +1072,7 @@ if (mysqli_num_rows($sql) == 0) {
                     <!-- Credentials -->
                     <div class="tab-pane fade" id="asset-pane-credentials" role="tabpanel">
                         <div class="itflow-asset-pane-bar">
-                            <span class="text-body-secondary small">Logins for this asset. Passwords and codes are fetched only when you ask for them.</span>
+                            <span class="text-body-secondary small">Credentials for this asset. Passwords and codes are fetched only when you ask for them.</span>
                             <?php if ($can_edit && $can_credentials_edit) { ?>
                                 <div class="d-flex gap-2">
                                     <?= linkPickerButton('asset', $asset_id, 'credential', 'Link', 'btn btn-sm btn-outline-secondary', 'fas fa-link me-2') ?>

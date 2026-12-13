@@ -82,7 +82,7 @@ ob_start();
             <div class="mb-3">
                 <label class="form-label">Billing</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-dollar-sign"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-file-invoice-dollar"></i></span>
                     <select class="form-select select2" name="billable">
                         <?= bulkEditNoChangeOption() ?>
                         <option value="1" data-icon="fas fa-dollar-sign">Billable</option>

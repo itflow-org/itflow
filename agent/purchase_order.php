@@ -193,7 +193,7 @@ if (!$po || !poAccessible($po['po_id'])) {
                                     <div class="small text-body-secondary d-flex flex-wrap column-gap-3">
                                         <?php if ($item['po_item_vendor_part']) { ?><span title="Their part number"><i class="fas fa-fw fa-barcode me-1"></i><span class="font-monospace"><?= escapeHtml($item['po_item_vendor_part']) ?></span></span><?php } ?>
                                         <?php if (intval($item['po_item_client_id'])) { ?>
-                                            <span><i class="fas fa-fw fa-user-friends me-1"></i><a class="text-reset" href="client_overview.php?client_id=<?= intval($item['po_item_client_id']) ?>"><?= escapeHtml((string) $item['client_name']) ?></a></span>
+                                            <span><i class="fas fa-fw fa-users me-1"></i><a class="text-reset" href="client_overview.php?client_id=<?= intval($item['po_item_client_id']) ?>"><?= escapeHtml((string) $item['client_name']) ?></a></span>
                                         <?php } else { ?>
                                             <span><i class="fas fa-fw fa-warehouse me-1"></i>Our stock<?= intval($item['product_track_stock']) ? ' - goes on the shelf' : '' ?></span>
                                         <?php } ?>

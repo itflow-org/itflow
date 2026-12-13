@@ -62,7 +62,7 @@ function notificationsDayLabel($timestamp) {
     if ($day === date('Y-m-d', strtotime('-1 day'))) {
         return 'Yesterday';
     }
-    return date('l, F j' . (date('Y', $timestamp) === date('Y') ? '' : ', Y'), $timestamp);
+    return date('l, M j' . (date('Y', $timestamp) === date('Y') ? '' : ', Y'), $timestamp);
 }
 
 $notifications_date_filtered = $dtf !== '1970-01-01' || $dtt !== '2099-12-31';

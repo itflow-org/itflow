@@ -508,7 +508,7 @@ if (isExportRequest('export_recurring_invoices')) {
     $dtt = escapeSql(!empty($_POST['dtt']) ? $_POST['dtt'] : '2099-12-31');
     $date_range = formatExportDateRange($dtf, $dtt);
     if ($date_range) {
-        $filter_summary['Created'] = $date_range;
+        $filter_summary['Added'] = $date_range;
     }
 
     // Search Filter

@@ -51,7 +51,7 @@ ob_start();
 
     <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto px-3 pt-3 itflow-asset-form-tabs" role="tablist">
         <li class="nav-item">
-            <a class="nav-link active" data-bs-toggle="pill" href="#pills-client-details<?= $client_id ?>"><i class="fas fa-fw fa-user-friends me-2 d-none d-lg-inline"></i>Details</a>
+            <a class="nav-link active" data-bs-toggle="pill" href="#pills-client-details<?= $client_id ?>"><i class="fas fa-fw fa-users me-2 d-none d-lg-inline"></i>Details</a>
         </li>
         <?php if ($config_module_enable_accounting) { ?>
             <li class="nav-item">
@@ -69,7 +69,7 @@ ob_start();
                 <div class="mb-3">
                     <label class="form-label">Name <strong class="text-danger">*</strong> / <span class="text-secondary">Is Lead</span></label>
                     <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-id-badge"></i></span>
+                            <span class="input-group-text"><i class="fas fa-fw fa-users"></i></span>
                         <input type="text" class="form-control" name="name" placeholder="Name or Company" maxlength="200"
                                value="<?= $client_name ?>" required>
                             <div class="input-group-text">

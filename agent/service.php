@@ -123,7 +123,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
 
     $service_tabs = [
         'assets' => ['label' => 'Runs on', 'icon' => 'fa-desktop', 'count' => count($assets)],
-        'logins' => ['label' => 'Logins', 'icon' => 'fa-key', 'count' => count($credentials) + count($asset_credentials) + count($archived_credentials)],
+        'logins' => ['label' => 'Credentials', 'icon' => 'fa-key', 'count' => count($credentials) + count($asset_credentials) + count($archived_credentials)],
         'web' => ['label' => 'Domains &amp; SSL', 'icon' => 'fa-globe', 'count' => count($domains) + count($certificates)],
         'documents' => ['label' => 'Documents', 'icon' => 'fa-file-alt', 'count' => count($documents)],
         'tickets' => ['label' => 'Tickets', 'icon' => 'fa-life-ring', 'count' => count($tickets), 'alarm' => $open_tickets],
@@ -204,11 +204,11 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                         <div class="dropdown-menu dropdown-menu-end">
                             <?= linkPickerButton('service', $service_id, 'asset', 'Asset It Runs On', 'dropdown-item', 'fas fa-fw fa-desktop text-secondary me-2') ?>
                             <?php if ($can_link_credentials) { ?>
-                                <?= linkPickerButton('service', $service_id, 'credential', 'Login', 'dropdown-item', 'fas fa-fw fa-key text-secondary me-2') ?>
+                                <?= linkPickerButton('service', $service_id, 'credential', 'Credential', 'dropdown-item', 'fas fa-fw fa-key text-secondary me-2') ?>
                             <?php } ?>
                             <?= linkPickerButton('service', $service_id, 'domain', 'Domain', 'dropdown-item', 'fas fa-fw fa-globe text-secondary me-2') ?>
                             <?= linkPickerButton('service', $service_id, 'certificate', 'Certificate', 'dropdown-item', 'fas fa-fw fa-lock text-secondary me-2') ?>
-                            <?= linkPickerButton('service', $service_id, 'contact', 'Person', 'dropdown-item', 'fas fa-fw fa-user text-secondary me-2') ?>
+                            <?= linkPickerButton('service', $service_id, 'contact', 'Person', 'dropdown-item', 'fas fa-fw fa-address-book text-secondary me-2') ?>
                             <?= linkPickerButton('service', $service_id, 'vendor', 'Vendor', 'dropdown-item', 'fas fa-fw fa-building text-secondary me-2') ?>
                             <?= linkPickerButton('service', $service_id, 'document', 'Document', 'dropdown-item', 'fas fa-fw fa-file-alt text-secondary me-2') ?>
                             <?= linkPickerButton('service', $service_id, 'ticket', 'Ticket', 'dropdown-item', 'fas fa-fw fa-life-ring text-secondary me-2') ?>
@@ -233,7 +233,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                                 </a>
                                 <?php if ($can_delete) { ?>
                                     <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this service?" href="post.php?delete_service=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
-                                        data-confirm-text="<?= $service_name ?> goes for good. What it linked to - assets, logins, documents - stays.">
+                                        data-confirm-text="<?= $service_name ?> goes for good. What it linked to - assets, credentials, documents - stays.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
                                 <?php } ?>
@@ -337,7 +337,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                             <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-link me-1"></i>Link</button>
                             <div class="dropdown-menu dropdown-menu-end">
                                 <?= linkPickerButton('service', $service_id, 'vendor', 'Vendor', 'dropdown-item', 'fas fa-fw fa-building text-secondary me-2') ?>
-                                <?= linkPickerButton('service', $service_id, 'contact', 'Person at the Client', 'dropdown-item', 'fas fa-fw fa-user text-secondary me-2') ?>
+                                <?= linkPickerButton('service', $service_id, 'contact', 'Person at the Client', 'dropdown-item', 'fas fa-fw fa-address-book text-secondary me-2') ?>
                             </div>
                         </div>
                     <?php } ?>
@@ -405,7 +405,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
 
             <div class="card mb-3">
                 <div class="card-header">
-                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-pen text-secondary me-2"></i>Notes</h3>
+                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-sticky-note text-secondary me-2"></i>Notes</h3>
                 </div>
                 <textarea class="form-control border-0 rounded-0 rounded-bottom itflow-service-notes" rows="7" placeholder="How it fits together, the quirks, what to check first when it breaks - saves when you click away"
                     data-service-id="<?= $service_id ?>" data-csrf="<?= escapeHtml($_SESSION['csrf_token']) ?>" <?= $can_edit ? '' : 'readonly' ?>><?= escapeHtml($service['service_notes']) ?></textarea>
@@ -524,7 +524,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                             <?= credentialTableHtml($asset_credentials, ['for' => true]) ?>
                         <?php } ?>
                         <?php if (!$credentials && !$asset_credentials && !$archived_credentials) { ?>
-                            <div class="itflow-asset-empty">No logins linked, and none on the assets it runs on.</div>
+                            <div class="itflow-asset-empty">No credentials linked, and none on the assets it runs on.</div>
                         <?php } ?>
                     </div>
                     <?php } ?>

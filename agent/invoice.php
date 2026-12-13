@@ -187,7 +187,7 @@ echo agentBannersHtml($client_id);
             <?php if ($can_take_payment) { ?>
                 <div class="btn-group">
                     <button type="button" class="btn btn-success ajax-modal" data-modal-url="modals/payment/payment_add.php?id=<?= $invoice_id ?>">
-                        <i class="fas fa-credit-card me-2"></i>Add Payment
+                        <i class="fas fa-hand-holding-usd me-2"></i>Add Payment
                     </button>
                     <?php if ($saved_card) { ?>
                         <button type="button" class="btn btn-success dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More ways to pay"></button>
@@ -289,7 +289,7 @@ echo agentBannersHtml($client_id);
 
         <div class="card mb-3">
             <div class="card-header">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-coins text-secondary me-2"></i>Payment</h3>
+                <h3 class="card-title mb-0"><i class="fas fa-fw fa-hand-holding-usd text-secondary me-2"></i>Payment</h3>
             </div>
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-end mb-2">
@@ -354,7 +354,7 @@ echo agentBannersHtml($client_id);
 
         <div class="card mb-3">
             <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-credit-card text-secondary me-2"></i>Payments <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($payments) ?></span></h3>
+                <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-hand-holding-usd text-secondary me-2"></i>Payments <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($payments) ?></span></h3>
             </div>
             <?php if ($payments) { ?>
                 <div class="list-group list-group-flush">

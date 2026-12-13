@@ -114,7 +114,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
     $history = auditLogHistory('Location', $location_id);
 
     $location_tabs = [
-        'people' => ['label' => 'People', 'icon' => 'fa-users', 'count' => count($people)],
+        'people' => ['label' => 'People', 'icon' => 'fa-address-book', 'count' => count($people)],
         'assets' => ['label' => 'Assets', 'icon' => 'fa-desktop', 'count' => count($assets)],
         'networks' => ['label' => 'Networks', 'icon' => 'fa-network-wired', 'count' => count($networks)],
         'racks' => ['label' => 'Racks', 'icon' => 'fa-server', 'count' => count($racks)],
@@ -208,7 +208,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                                 </a>
                                 <?php } ?>
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/contact/contact_add.php?client_id=<?= $client_id ?>&location_id=<?= $location_id ?>">
-                                    <i class="fas fa-fw fa-user text-secondary me-2"></i>Contact
+                                    <i class="fas fa-fw fa-address-book text-secondary me-2"></i>Contact
                                 </a>
                             <?php } ?>
                             <?php if ($can_support_edit && $location_itdoc) { ?>

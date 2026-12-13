@@ -1536,7 +1536,7 @@ if (isset($_GET['ticket_id'])) {
                 if ($contact_id || $can_set_contact) { ?>
                     <div class="card mb-3">
                         <div class="card-header py-2 d-flex align-items-center gap-2">
-                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-user text-secondary me-2"></i>Contact</h3>
+                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-address-book text-secondary me-2"></i>Contact</h3>
                             <?php if ($can_set_contact) { ?>
                                 <div class="card-tools">
                                     <a class="btn btn-tool ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>" title="<?= $contact_id ? 'Change contact' : 'Set contact' ?>">
@@ -2105,7 +2105,7 @@ if (isset($_GET['ticket_id'])) {
                     <div class="card-body p-3" style="display: none;">
 
                         <dl class="ticket-history-facts mb-0">
-                            <dt>Created</dt>
+                            <dt>Opened</dt>
                             <dd title="<?= formatDateTime($ticket_created_at) ?>"><?= date('M j, Y g:i A', strtotime($ticket_created_at)) ?></dd>
 
                             <?php if ($ticket_first_response_at) { ?>

@@ -179,9 +179,9 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                         <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-link me-2"></i>Link</button>
                         <div class="dropdown-menu dropdown-menu-end">
                             <?= linkPickerButton('software', $software_id, 'asset', 'Device', 'dropdown-item', 'fas fa-fw fa-desktop text-secondary me-2') ?>
-                            <?= linkPickerButton('software', $software_id, 'contact', 'User', 'dropdown-item', 'fas fa-fw fa-user text-secondary me-2') ?>
+                            <?= linkPickerButton('software', $software_id, 'contact', 'User', 'dropdown-item', 'fas fa-fw fa-address-book text-secondary me-2') ?>
                             <?php if ($can_link_credentials) { ?>
-                                <?= linkPickerButton('software', $software_id, 'credential', 'Credential', 'dropdown-item', 'fas fa-fw fa-lock text-secondary me-2') ?>
+                                <?= linkPickerButton('software', $software_id, 'credential', 'Credential', 'dropdown-item', 'fas fa-fw fa-key text-secondary me-2') ?>
                             <?php } ?>
                             <?= linkPickerButton('software', $software_id, 'document', 'Document', 'dropdown-item', 'fas fa-fw fa-file-alt text-secondary me-2') ?>
                             <?= linkPickerButton('software', $software_id, 'file', 'File', 'dropdown-item', 'fas fa-fw fa-paperclip text-secondary me-2') ?>
@@ -318,7 +318,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
 
             <div class="card mb-3">
                 <div class="card-header">
-                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-pen text-secondary me-2"></i>Notes</h3>
+                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-sticky-note text-secondary me-2"></i>Notes</h3>
                 </div>
                 <textarea class="form-control border-0 rounded-0 rounded-bottom itflow-license-notes" rows="6" placeholder="Admin portal, how it is billed, who to call to renew - saves when you click away"
                     data-software-id="<?= $software_id ?>" data-csrf="<?= escapeHtml($_SESSION['csrf_token']) ?>" <?= $can_edit ? '' : 'readonly' ?>><?= $software_notes ?></textarea>
@@ -513,7 +513,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                     <!-- Credentials: the vendor portal, the admin console -->
                     <div class="tab-pane fade" id="license-pane-credentials" role="tabpanel">
                         <div class="itflow-asset-pane-bar">
-                            <span class="text-body-secondary small">Logins that go with it - the vendor portal, the admin console. Passwords are fetched only when you ask.</span>
+                            <span class="text-body-secondary small">Credentials that go with it - the vendor portal, the admin console. Passwords are fetched only when you ask.</span>
                             <?php if ($can_link_credentials) { ?>
                                 <?= linkPickerButton('software', $software_id, 'credential', 'Link', 'btn btn-sm btn-outline-secondary', 'fas fa-link me-2') ?>
                             <?php } ?>

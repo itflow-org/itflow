@@ -75,7 +75,7 @@ ob_start();
         </div>
 
         <div class="mb-3">
-            <label class="form-label">Created from</label>
+            <label class="form-label">Added from</label>
             <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-calendar"></i></span>
                 <input type="date" class="form-control" name="dtf" value="<?= $date_from_filter ?>" max="2999-12-31">
@@ -83,7 +83,7 @@ ob_start();
         </div>
 
         <div class="mb-3">
-            <label class="form-label">Created to</label>
+            <label class="form-label">Added to</label>
             <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-calendar"></i></span>
                 <input type="date" class="form-control" name="dtt" value="<?= $date_to_filter ?>" max="2999-12-31">

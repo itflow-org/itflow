@@ -81,7 +81,7 @@ $shows = [
     'starred' => ['label' => 'Favorites', 'icon' => 'fa-star', 'where' => 'c.credential_favorite = 1'],
     'nootp' => ['label' => 'No 2FA', 'icon' => 'fa-unlock', 'where' => "(c.credential_otp_secret IS NULL OR c.credential_otp_secret = '') AND NOT $external_sql"],
     'due' => ['label' => "Not changed in $rotate_days days", 'icon' => 'fa-history', 'where' => "(c.credential_password_changed_at IS NULL OR c.credential_password_changed_at < NOW() - INTERVAL $rotate_days DAY) AND NOT $external_sql"],
-    'reused' => ['label' => 'Reused password', 'icon' => 'fa-clone', 'where' => $reused_where, 'title' => 'No two of these logins share a password.'],
+    'reused' => ['label' => 'Reused password', 'icon' => 'fa-clone', 'where' => $reused_where, 'title' => 'No two of these credentials share a password.'],
     'shared' => ['label' => 'Shared', 'icon' => 'fa-share-alt', 'where' => "c.credential_id IN (SELECT item_related_id FROM shared_items WHERE item_type = 'Credential' AND " . shareOpenSql() . ")"],
 ];
 if (credentialExternalReady()) {
@@ -461,7 +461,7 @@ $filter_url = function ($changes) use ($client_url) {
         'filtered' => $q || $tag_query,
         'views' => ['show'],
         'view' => emptyStatePill($shows, $show, '', ['nootp', 'due', 'reused']),
-        'text' => 'The logins for their systems, encrypted in the vault.',
+        'text' => 'The usernames and passwords for their systems, encrypted in the vault.',
         'actions' => $can_edit ? array_merge(
             [['label' => 'New Credential', 'modal' => "modals/credential/credential_add.php?$client_url", 'size' => 'lg']],
             $client_url ? [['label' => 'Import', 'modal' => "modals/import/import.php?{$client_url}kind=credentials", 'icon' => 'fa-upload', 'size' => 'lg']] : []

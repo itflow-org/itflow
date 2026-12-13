@@ -174,7 +174,7 @@ ob_start();
         <div class="d-flex align-items-center mt-1 mb-1">
             <span class="small text-body-secondary fw-semibold text-uppercase me-auto">Services that use it</span>
             <?php if ($can_edit) { ?>
-                <?= linkPickerButton('certificate', $certificate_id, 'service', 'Link a service', 'small', 'fas fa-link me-1') ?>
+                <?= linkPickerButton('certificate', $certificate_id, 'service', 'Link a Service', 'small', 'fas fa-link me-1') ?>
             <?php } ?>
         </div>
         <?php if ($services) { ?>

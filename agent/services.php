@@ -243,7 +243,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                                         </button>
                                         <?php if ($can_delete) { ?>
                                             <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked services?" type="submit" form="bulkActions" name="bulk_delete_services"
-                                                data-confirm-text="The services go for good. What they linked to - assets, logins, documents - stays.">
+                                                data-confirm-text="The services go for good. What they linked to - assets, credentials, documents - stays.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </button>
                                         <?php } ?>
@@ -364,7 +364,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                             <?php if ($chips) { ?>
                                 <a class="d-flex flex-wrap gap-1 text-decoration-none itflow-service-chips" href="<?= $url ?>"><?= $chips ?></a>
                             <?php } else { ?>
-                                <span class="small text-body-secondary" title="Link the assets, logins and vendors it depends on from its page">Nothing linked</span>
+                                <span class="small text-body-secondary" title="Link the assets, credentials and vendors it depends on from its page">Nothing linked</span>
                             <?php } ?>
                         </td>
 
@@ -418,7 +418,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                                             </a>
                                             <?php if ($can_delete) { ?>
                                                 <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this service?" href="post.php?delete_service=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
-                                                    data-confirm-text="<?= $name ?> goes for good. What it linked to - assets, logins, documents - stays.">
+                                                    data-confirm-text="<?= $name ?> goes for good. What it linked to - assets, credentials, documents - stays.">
                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                 </a>
                                             <?php } ?>

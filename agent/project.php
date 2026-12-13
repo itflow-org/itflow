@@ -800,7 +800,7 @@ echo agentBannersHtml($project_client_id);
                     <?php } ?>
                     <dt>Due</dt><dd><?= $project['project_due'] ? escapeHtml(date('D, M j, Y', strtotime($project['project_due']))) : '<span class="text-body-secondary">-</span>' ?></dd>
                     <dt>Budget</dt><dd><?= $budget_hours > 0 ? projectHoursText($budget_hours * 3600) : '<span class="text-body-secondary">-</span>' ?></dd>
-                    <dt>Created</dt><dd title="<?= formatDateTime($project['project_created_at']) ?>"><?= escapeHtml(date('M j, Y', strtotime($project['project_created_at']))) ?></dd>
+                    <dt>Added</dt><dd title="<?= formatDateTime($project['project_created_at']) ?>"><?= timeAgo($project['project_created_at']) ?></dd>
                     <?php if ($project['project_completed_at']) { ?>
                         <dt>Completed</dt><dd><?= escapeHtml(date('M j, Y', strtotime($project['project_completed_at']))) ?></dd>
                     <?php } ?>

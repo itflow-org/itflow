@@ -112,7 +112,7 @@ $line_count = array_sum(array_map('count', $by_po));
                                         <div class="fw-semibold"><?= escapeHtml($line['po_item_name']) ?></div>
                                         <div class="small text-body-secondary">
                                             <?php if ($client_id) { ?>
-                                                <i class="fas fa-fw fa-user-friends me-1"></i><?= escapeHtml((string) $line['client_name']) ?>
+                                                <i class="fas fa-fw fa-users me-1"></i><?= escapeHtml((string) $line['client_name']) ?>
                                             <?php } elseif ($stock) { ?>
                                                 <i class="fas fa-fw fa-warehouse me-1"></i>Our stock - goes on the shelf<?= $can_stock ? '' : ' (needs Sales edit access)' ?>
                                             <?php } else { ?>

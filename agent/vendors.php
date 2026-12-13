@@ -415,7 +415,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                                         <?php }
                                     } ?>
                                     <?php if ($can_credentials && $counts['credential']) { ?>
-                                        <a class="itflow-contact-chip" href="<?= $vendor_url ?>#logins" title="<?= $counts['credential'] ?> login<?= $counts['credential'] === 1 ? '' : 's' ?>"><i class="fas fa-key"></i><?= $counts['credential'] ?></a>
+                                        <a class="itflow-contact-chip" href="<?= $vendor_url ?>#logins" title="<?= $counts['credential'] ?> credential<?= $counts['credential'] === 1 ? '' : 's' ?>"><i class="fas fa-key"></i><?= $counts['credential'] ?></a>
                                     <?php } ?>
                                 <?php } ?>
                                 <?php

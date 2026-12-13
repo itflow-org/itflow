@@ -1734,12 +1734,12 @@ function ticketWorkTimeWorked(array $range, $time_worked) {
     return abs($length - ticketTimeSeconds($time_worked)) < 60 ? (string) $time_worked : ticketTimeClock($length);
 }
 
-/** "Tue Nov 17, 9:10 - 9:40 AM" - the end's day too when it runs past midnight. */
+/** "Tue, Nov 17, 9:10 - 9:40 AM" - the end's day too when it runs past midnight. */
 function ticketWorkTimesWords($start, $end) {
     $from = strtotime((string) $start);
     $to = strtotime((string) $end);
     $same_day = date('Y-m-d', $from) === date('Y-m-d', $to);
-    return date('D M j, ', $from) . date($same_day && date('A', $from) === date('A', $to) ? 'g:i' : 'g:i A', $from) . ' - '
+    return date('D, M j, ', $from) . date($same_day && date('A', $from) === date('A', $to) ? 'g:i' : 'g:i A', $from) . ' - '
         . ($same_day ? '' : date('D ', $to)) . date('g:i A', $to);
 }
 
@@ -2889,12 +2889,12 @@ function ticketScheduleLengthText($minutes) {
     return trim(($hours ? "{$hours}h" : '') . ($rest ? " {$rest}m" : ''));
 }
 
-/** "Tuesday, October 20, 2026, 1:00pm - 3:00pm" - both dates in full when it runs past midnight. */
+/** "Tuesday, Oct 20, 2026, 1:00 PM - 3:00 PM" - both dates when it runs past midnight. */
 function ticketScheduleWhenText($start, $end = null) {
     $end = ticketScheduleEnd($start, $end);
     $from = strtotime($start);
     $to = strtotime($end);
-    return date('l, F j, Y, g:i A', $from) . ' - ' . (date('Y-m-d', $from) === date('Y-m-d', $to) ? date('g:i A', $to) : date('l, F j, Y, g:i A', $to));
+    return date('l, M j, Y, g:i A', $from) . ' - ' . (date('Y-m-d', $from) === date('Y-m-d', $to) ? date('g:i A', $to) : date('l, M j, Y, g:i A', $to));
 }
 
 /** "Oct 20, 2026 · 1:00 PM - 3:00 PM", for the ticket page - on the viewer's own clock, with its zone, when they work away from the company's. */

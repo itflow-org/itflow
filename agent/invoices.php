@@ -425,7 +425,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                     <?php if ($row_can_pay) { ?>
                                         <div class="dropdown-divider"></div>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/payment/payment_add.php?id=<?= $invoice_id ?>">
-                                            <i class="fas fa-fw fa-credit-card text-secondary me-2"></i>Add Payment
+                                            <i class="fas fa-fw fa-hand-holding-usd text-secondary me-2"></i>Add Payment
                                         </a>
                                         <?php if (isset($saved_card_clients[$row_client_id]) && in_array($row_status, ['Sent', 'Viewed'], true)) { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/payment/payment_saved_method_add.php?id=<?= $invoice_id ?>">

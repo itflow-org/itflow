@@ -511,7 +511,7 @@
         titleEl.textContent = state.view === 'workload' ? 'Workload - open tickets and the hours booked this week'
             : (state.view === 'week'
                 ? r[0].toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) + ' - ' + r[1].toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})
-                : state.date.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'}));
+                : state.date.toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric', year: 'numeric'}));
         if (!shownAgents().length) {
             board.innerHTML = '<div class="p-4 text-body-secondary">Pick the agents to show under Agents.</div>';
             return;

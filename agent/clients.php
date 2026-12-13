@@ -340,7 +340,7 @@ $total_leads = intval($row['leads']);
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title my-2"><i class="fas fa-fw fa-user-friends me-2"></i>Clients</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-users me-2"></i>Clients</h3>
         <?php if ($can_edit) { ?>
             <div class="card-tools">
                 <div class="btn-group">
@@ -432,7 +432,7 @@ $total_leads = intval($row['leads']);
                         <!-- Clients or leads - in the archive state being shown -->
                         <div class="btn-group text-nowrap" role="group" aria-label="Clients or leads">
                             <a href="<?= clientsFilterUrl(['leads' => null, 'industry' => null, 'referral' => null]) ?>" class="btn <?= $leads_filter ? 'btn-outline-dark' : 'btn-dark' ?>" title="Clients">
-                                <i class="fas fa-fw fa-user-friends"></i><span class="d-none d-sm-inline ms-1">Clients</span>
+                                <i class="fas fa-fw fa-users"></i><span class="d-none d-sm-inline ms-1">Clients</span>
                                 <span class="badge rounded-pill <?= $leads_filter ? 'bg-secondary' : 'bg-white' ?> bg-opacity-25 text-reset ms-1"><?= number_format($total_clients) ?></span>
                             </a>
                             <a href="<?= clientsFilterUrl(['leads' => 1, 'industry' => null, 'referral' => null]) ?>" class="btn <?= $leads_filter ? 'btn-dark' : 'btn-outline-dark' ?>" title="Leads">
@@ -502,7 +502,7 @@ $total_leads = intval($row['leads']);
                         </div>
                     <?php } ?>
                     <div class="col-md-3">
-                        <label class="form-label">Created</label>
+                        <label class="form-label">Added</label>
                         <input type="text" id="dateFilter" value="<?= escapeHtml(dateFilterLabel($dtf ?? '', $dtt ?? '')) ?>" class="form-control" autocomplete="off">
                         <input type="hidden" name="canned_date" id="canned_date" value="<?= escapeHtml($_GET['canned_date'] ?? '') ?>">
                         <input type="hidden" name="dtf" id="dtf" value="<?= escapeHtml($dtf ?? '') ?>">
@@ -751,7 +751,7 @@ $total_leads = intval($row['leads']);
     <?php
     $empty_state = [
         'thing' => $leads_filter ? 'leads' : 'clients',
-        'icon' => 'fa-user-friends',
+        'icon' => 'fa-users',
         'views' => ['leads'],
         'text' => $leads_filter ? 'Prospects you are talking to, kept apart from your clients.' : 'Add the companies you look after, or import them all at once.',
         'actions' => $can_edit ? array_merge(

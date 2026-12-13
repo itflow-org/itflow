@@ -21,7 +21,7 @@
 function archivedKinds() {
     global $config_module_enable_ticketing, $config_module_enable_accounting;
     $kinds = [
-        'client' => ['label' => 'Client', 'icon' => 'fa-user-friends', 'table' => 'clients', 'id' => 'client_id', 'name' => 'client_name', 'client' => 'client_id', 'archived' => 'client_archived_at', 'module' => 'module_client', 'log' => 'Client'],
+        'client' => ['label' => 'Client', 'icon' => 'fa-users', 'table' => 'clients', 'id' => 'client_id', 'name' => 'client_name', 'client' => 'client_id', 'archived' => 'client_archived_at', 'module' => 'module_client', 'log' => 'Client'],
         'contact' => ['label' => 'Contact', 'icon' => 'fa-address-book', 'table' => 'contacts', 'id' => 'contact_id', 'name' => 'contact_name', 'client' => 'contact_client_id', 'archived' => 'contact_archived_at', 'module' => 'module_client', 'log' => 'Contact'],
         'location' => ['label' => 'Location', 'icon' => 'fa-map-marker-alt', 'table' => 'locations', 'id' => 'location_id', 'name' => 'location_name', 'client' => 'location_client_id', 'archived' => 'location_archived_at', 'module' => 'module_client', 'log' => 'Location'],
         'vendor' => ['label' => 'Vendor', 'icon' => 'fa-building', 'table' => 'vendors', 'id' => 'vendor_id', 'name' => 'vendor_name', 'client' => 'vendor_client_id', 'archived' => 'vendor_archived_at', 'module' => 'module_client', 'log' => 'Vendor'],

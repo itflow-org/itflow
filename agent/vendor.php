@@ -176,7 +176,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
 
     if ($is_ours) {
         $vendor_tabs = [
-            'expenses' => ['label' => 'Expenses', 'icon' => 'fa-receipt', 'count' => $spend ? $spend['count'] : 0],
+            'expenses' => ['label' => 'Expenses', 'icon' => 'fa-shopping-cart', 'count' => $spend ? $spend['count'] : 0],
             'recurring' => ['label' => 'Recurring', 'icon' => 'fa-redo-alt', 'count' => count($recurring)],
             'products' => ['label' => 'Products', 'icon' => 'fa-box-open', 'count' => count($vendor_products)],
             'cases' => ['label' => 'Cases', 'icon' => 'fa-life-ring', 'count' => $case_count, 'badge' => $case_open_count],
@@ -202,7 +202,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
             'assets' => ['label' => 'Assets', 'icon' => 'fa-desktop', 'count' => count($assets)],
             'domains' => ['label' => 'Domains', 'icon' => 'fa-globe', 'count' => count($domains)],
             'services' => ['label' => 'Services', 'icon' => 'fa-stream', 'count' => count($services)],
-            'logins' => ['label' => 'Logins', 'icon' => 'fa-key', 'count' => count($logins)],
+            'logins' => ['label' => 'Credentials', 'icon' => 'fa-key', 'count' => count($logins)],
             'documents' => ['label' => 'Documents', 'icon' => 'fa-file-alt', 'count' => count($documents)],
             'files' => ['label' => 'Files', 'icon' => 'fa-paperclip', 'count' => count($files)],
             'history' => ['label' => 'History', 'icon' => 'fa-history', 'count' => $history['count']],
@@ -712,7 +712,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                     <?php } ?>
 
                     <!-- Portal logins, documents and files -->
-                    <?php foreach (['logins' => ['credential', $logins, 'Their portal and support logins - linked from the client\'s credentials.', 'No logins linked.', $can_credentials_edit],
+                    <?php foreach (['logins' => ['credential', $logins, 'Their portal and support credentials - linked from the client\'s.', 'No credentials linked.', $can_credentials_edit],
                                     'documents' => ['document', $documents, 'The contract, the escalation sheet, how to raise a case with them.', 'No documents linked.', $can_support_edit],
                                     'files' => ['file', $files, 'Quotes, invoices, the signed agreement.', 'No files linked.', $can_support_edit]] as $pane => [$to, $linked, $hint, $empty, $can_link]) {
                         if (!isset($vendor_tabs[$pane])) {

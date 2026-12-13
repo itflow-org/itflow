@@ -149,7 +149,7 @@ $form_agents = calendarEventAgentChoices($form_attendees['agents']);
             <div class="col-6 col-md-4" id="eventRepeatUntilField" <?= $form_repeat ? '' : 'hidden' ?>>
                 <label class="form-label" for="eventRepeatUntil">Until</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-hourglass-end"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-calendar-times"></i></span>
                     <input type="date" class="form-control" name="repeat_until" id="eventRepeatUntil" value="<?= escapeHtml($form['event_repeat_until'] ?? '') ?>">
                 </div>
             </div>
