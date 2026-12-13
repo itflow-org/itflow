@@ -16,9 +16,9 @@ $delete = ($_GET['action'] ?? '') === 'delete';
 
 ob_start();
 
-if (!$ticket_status || ticketStatusIsBuiltIn($ticket_status['ticket_status_id'])) { ?>
-    <div class="modal-body text-center text-secondary py-5"><?= $ticket_status ? 'ITFlow\'s own statuses can\'t be switched off or deleted.' : 'That status is gone - it may have been deleted.' ?></div>
-<?php } else {
+if (!$ticket_status || ticketStatusIsBuiltIn($ticket_status['ticket_status_id'])) {
+    modalRefuse($ticket_status ? "ITFlow's own statuses can't be switched off or deleted." : 'That status is gone - it may have been deleted.');
+} else {
     $ticket_status_id = intval($ticket_status['ticket_status_id']);
     $name = escapeHtml($ticket_status['ticket_status_name']);
     $counts = ticketStatusTicketCounts()[$ticket_status_id] ?? ['all' => 0, 'open' => 0, 'shown' => 0];

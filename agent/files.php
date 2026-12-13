@@ -517,7 +517,7 @@ $preview = []; // the grid's previewer payload
                         <button type="button" class="btn btn-sm btn-light" data-bs-toggle="dropdown" title="This folder"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                         <div class="dropdown-menu dropdown-menu-end">
                             <!-- Everything in it and the folders under it, documents as web pages (agent/post/file.php) -->
-                            <a class="dropdown-item" href="post.php?download_folder_zip=<?= $folder_id ?>&client_id=<?= $client_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-fw fa-file-archive text-secondary me-2"></i><?= $folder_id ? 'Download as zip' : 'Download everything as zip' ?></a>
+                            <a class="dropdown-item" href="post.php?download_folder_zip=<?= $folder_id ?>&client_id=<?= $client_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-fw fa-file-archive text-secondary me-2"></i><?= $folder_id ? 'Download as ZIP' : 'Download Everything as ZIP' ?></a>
                             <?php if ($folder_id && $can_edit) { ?>
                                 <div class="dropdown-divider"></div>
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/folder/folder_rename.php?id=<?= $folder_id ?>"><i class="fas fa-fw fa-pen text-secondary me-2"></i>Rename or Move</a>

@@ -143,7 +143,7 @@ $paper = [
                     <div>
                         <div class="fw-semibold">Pay automatically from now on</div>
                         <p class="small text-body-secondary mb-2">Set up autopay once, and the invoice for <?= escapeHtml($autopay_offer['title']) ?> each <?= escapeHtml($autopay_offer['period']) ?> is charged to your card on its due date<?= $autopay_offer['this_invoice'] ? ' - this one too' : '' ?>. It takes a minute, with no sign-in.</p>
-                        <a class="btn btn-outline-primary btn-sm" href="guest_autopay.php?invoice_id=<?= $invoice_id ?>&url_key=<?= $query_key ?>"><i class="fas fa-sync-alt me-2"></i>Set up autopay</a>
+                        <a class="btn btn-outline-primary btn-sm" href="guest_autopay.php?invoice_id=<?= $invoice_id ?>&url_key=<?= $query_key ?>"><i class="fas fa-sync-alt me-2"></i>Set Up Autopay</a>
                     </div>
                 </div>
             </div>

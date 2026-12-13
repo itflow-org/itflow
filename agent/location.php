@@ -248,7 +248,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $move_url . $kind ?>"><i class="fas fa-fw <?= $k['icon'] ?> text-secondary me-2"></i><?= $k['plural'] ?></a>
                             <?php } ?>
                             <div class="dropdown-divider"></div>
-                            <?= linkPickerButton('location', $location_id, '', 'Link a document or file', 'dropdown-item', 'fas fa-fw fa-link text-secondary me-2') ?>
+                            <?= linkPickerButton('location', $location_id, '', 'Link a Document or File', 'dropdown-item', 'fas fa-fw fa-link text-secondary me-2') ?>
                         </div>
                     </div>
                 <?php } ?>

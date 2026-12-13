@@ -122,7 +122,7 @@ if ($getting_started) {
                         </li>
                     <?php } ?>
                 </ul>
-                <a href="<?= gettingStartedUrl($gs_card_progress['next']) ?>" class="btn btn-primary btn-sm" data-gs-card-continue>Carry on<i class="fas fa-arrow-right ms-2"></i></a>
+                <a href="<?= gettingStartedUrl($gs_card_progress['next']) ?>" class="btn btn-primary btn-sm" data-gs-card-continue>Carry On<i class="fas fa-arrow-right ms-2"></i></a>
             </div>
         </div>
     </section>

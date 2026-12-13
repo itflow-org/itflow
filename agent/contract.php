@@ -238,7 +238,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                 <?php if ($can_edit && $latest_state['key'] === 'countersign') { ?>
                                     <button type="button" class="btn btn-success btn-sm ajax-modal" data-modal-url="modals/contract/contract_countersign.php?id=<?= intval($latest['contract_signature_id']) ?>"><i class="fas fa-pen-nib me-2"></i>Countersign</button>
                                 <?php } ?>
-                                <a class="btn btn-outline-secondary btn-sm" href="contract_document.php?client_id=<?= $client_id ?>&contract_id=<?= $contract_id ?>&round=<?= intval($latest['contract_signature_id']) ?>"><i class="fas fa-eye me-2"></i><?= $latest_state['key'] === 'signed' ? 'Signed copy' : 'Copy sent' ?></a>
+                                <a class="btn btn-outline-secondary btn-sm" href="contract_document.php?client_id=<?= $client_id ?>&contract_id=<?= $contract_id ?>&round=<?= intval($latest['contract_signature_id']) ?>"><i class="fas fa-eye me-2"></i><?= $latest_state['key'] === 'signed' ? 'Signed Copy' : 'Copy Sent' ?></a>
                                 <a class="btn btn-outline-secondary btn-sm" href="post.php?export_contract_pdf=<?= $contract_id ?>&round=<?= intval($latest['contract_signature_id']) ?>" title="Download PDF"><i class="fas fa-file-pdf"></i></a>
                                 <?php if ($can_edit && contractSignaturePending($latest)) { ?>
                                     <div class="dropdown">
@@ -573,7 +573,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                         <span class="fw-semibold text-nowrap"><?= $use['hours'] > 0 ? escapeHtml(contractHoursText($use['hours'])) : '<span class="text-body-secondary fw-normal" title="Covered - no time to bill">No time</span>' ?></span>
                                         <?php if ($can_edit && !intval($use['ticket_invoice_id'])) { ?>
                                             <a class="btn btn-sm btn-outline-secondary confirm-link" href="post.php?put_back_contract_hours=<?= intval($use['ticket_id']) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Put the hours back"
-                                                data-confirm-title="Put <?= escapeHtml($reference) ?> back?" data-confirm-text="<?= $use['hours'] > 0 ? 'Its ' . escapeHtml(contractHoursText($use['hours'])) . ' go back on the prepaid hours, and the ticket goes' : 'It had no time to bill, and goes' ?> to Unbilled Time to bill as usual. Tonight's draw leaves it alone." data-confirm-button="Put back"><i class="fas fa-fw fa-undo"></i></a>
+                                                data-confirm-title="Put <?= escapeHtml($reference) ?> back?" data-confirm-text="<?= $use['hours'] > 0 ? 'Its ' . escapeHtml(contractHoursText($use['hours'])) . ' go back on the prepaid hours, and the ticket goes' : 'It had no time to bill, and goes' ?> to Unbilled Time to bill as usual. Tonight's draw leaves it alone." data-confirm-button="Put Back"><i class="fas fa-fw fa-undo"></i></a>
                                         <?php } ?>
                                     </li>
                                 <?php } ?>

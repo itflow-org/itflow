@@ -285,7 +285,7 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
                                     <?php } ?>
                                     <?php if ($row_state === 'active' && $row_next < date('Y-m-d')) { ?>
                                         <a class="dropdown-item confirm-link" href="<?= $row_post('recurring_expense_catch_up') ?>"
-                                            data-confirm-title="Skip the missed runs?" data-confirm-text="The next date moves on to <?= escapeHtml(recurringExpenseCatchUp($row)) ?>. Nothing is recorded for the runs it missed." data-confirm-button="Move on">
+                                            data-confirm-title="Skip the missed runs?" data-confirm-text="The next date moves on to <?= escapeHtml(recurringExpenseCatchUp($row)) ?>. Nothing is recorded for the runs it missed." data-confirm-button="Move On">
                                             <i class="fas fa-fw fa-forward text-secondary me-2"></i>Move On to <?= escapeHtml(recurringExpenseCatchUp($row)) ?>
                                         </a>
                                     <?php } ?>

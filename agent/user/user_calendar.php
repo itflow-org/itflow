@@ -67,10 +67,10 @@ if ($connection) {
                         </div>
                         <div class="d-flex flex-wrap gap-2">
                             <?php if ($error === '' || $can_sign_in) { ?>
-                                <a class="btn btn-outline-secondary" href="post.php?sync_your_calendar&csrf_token=<?= $csrf ?>" title="Bring it in line now, and check it for changes made there"><i class="fas fa-fw fa-sync-alt me-1"></i>Sync now</a>
+                                <a class="btn btn-outline-secondary" href="post.php?sync_your_calendar&csrf_token=<?= $csrf ?>" title="Bring it in line now, and check it for changes made there"><i class="fas fa-fw fa-sync-alt me-1"></i>Sync Now</a>
                             <?php } ?>
                             <?php if ($can_sign_in && !empty($kind['calendars']) && $error === '') { ?>
-                                <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/calendar_sync_calendar.php" title="Keep your work in another of its calendars"><i class="fas fa-fw fa-exchange-alt me-1"></i>Change calendar</button>
+                                <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/calendar_sync_calendar.php" title="Keep your work in another of its calendars"><i class="fas fa-fw fa-exchange-alt me-1"></i>Change Calendar</button>
                             <?php } ?>
                             <?php if ($can_sign_in) { ?>
                                 <?= $connect_button($connection['calendar_connection_kind'], $kind, 'Reconnect', $error !== '' ? 'btn-primary' : 'btn-outline-secondary', 'Sign in to it again') ?>
@@ -102,7 +102,7 @@ if ($connection) {
                         <?= $connect_button($key, $info, 'Connect ' . $info['name'], 'btn-primary', $info['about']) ?>
                     <?php } ?>
                 </div>
-                <div class="small text-body-secondary mt-2">If your calendar has subscribed to your ITFlow calendar link (Calendar &gt; My calendar link), remove that subscription once this is connected, or your work shows twice.</div>
+                <div class="small text-body-secondary mt-2">If your calendar has subscribed to your ITFlow calendar link (Calendar &gt; My Calendar Link), remove that subscription once this is connected, or your work shows twice.</div>
             <?php } ?>
 
         <?php } ?>

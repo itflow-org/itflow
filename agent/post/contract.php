@@ -105,7 +105,7 @@ if (isset($_POST['activate_contract'])) {
     $end = contractActivate($row, $start);
     contractHoursSync(intval($row['contract_id']));
     $recurring_state = contractRecurringFollow(intval($row['contract_id']), stripslashes($session_name));
-    logAudit("Contract", "Edit", "$session_name made contract " . escapeSql($row['contract_name']) . " active from " . escapeSql($start) . ($end !== '' ? " to " . escapeSql($end) : ''), $client_id, intval($row['contract_id']));
+    logAudit("Contract", "Edit", "$session_name made contract " . escapeSql($row['contract_name']) . " active from " . escapeSql(formatDate($start)) . ($end !== '' ? " to " . escapeSql(formatDate($end)) : ''), $client_id, intval($row['contract_id']));
     flashAlert("Contract <strong>" . escapeHtml($row['contract_name']) . "</strong> is active" . ($recurring_state === 'started' ? ' - its recurring invoice is running' : ''));
 
     redirect();
@@ -127,7 +127,7 @@ if (isset($_POST['renew_contract'])) {
     contractRenew($row, $end);
     contractHoursSync(intval($row['contract_id']));
     $recurring_state = contractRecurringFollow(intval($row['contract_id']), stripslashes($session_name));
-    logAudit("Contract", "Edit", "$session_name renewed contract " . escapeSql($row['contract_name']) . " to " . escapeSql($end), $client_id, intval($row['contract_id']));
+    logAudit("Contract", "Edit", "$session_name renewed contract " . escapeSql($row['contract_name']) . " to " . escapeSql(formatDate($end)), $client_id, intval($row['contract_id']));
     flashAlert("Contract <strong>" . escapeHtml($row['contract_name']) . "</strong> renewed to " . date('M j, Y', strtotime($end)) . ($recurring_state === 'started' ? ' - its recurring invoice is running again' : ''));
 
     redirect();

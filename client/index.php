@@ -173,7 +173,7 @@ $first_name = strtok(trim((string) $contact['contact_name']), ' ') ?: '';
     </div>
     <div class="d-flex flex-wrap gap-2">
         <?php if ($can_billing && $balance > 0) { ?>
-            <a class="btn btn-outline-primary" href="<?= $pay_href ?>"><i class="fas fa-<?= $pay_href === 'unpaid_invoices.php' ? 'credit-card' : 'file-invoice-dollar' ?> me-2"></i><?= $pay_href === 'unpaid_invoices.php' ? 'Pay invoices' : 'Invoices' ?></a>
+            <a class="btn btn-outline-primary" href="<?= $pay_href ?>"><i class="fas fa-<?= $pay_href === 'unpaid_invoices.php' ? 'credit-card' : 'file-invoice-dollar' ?> me-2"></i><?= $pay_href === 'unpaid_invoices.php' ? 'Pay Invoices' : 'Invoices' ?></a>
         <?php } ?>
     </div>
 </div>

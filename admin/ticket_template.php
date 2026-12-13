@@ -153,8 +153,8 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
 
         <div class="card mb-3">
             <div class="card-header py-2 d-flex align-items-center">
-                <h3 class="card-title my-2"><i class="fas fa-fw fa-life-ring me-2"></i>The ticket it starts</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>The ticket it starts</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body">
                 <div class="small text-secondary">Subject</div>
@@ -166,9 +166,9 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
 
         <div class="card mb-3">
             <div class="card-header py-2 d-flex align-items-center">
-                <h3 class="card-title my-2"><i class="fas fa-fw fa-pen-square me-2"></i>Fill-ins</h3>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-pen-square text-secondary me-2"></i>Fill-ins</h3>
                 <span class="ms-auto small text-secondary me-2"><?= $fill_ins ? count($fill_ins) . ' asked for' : '' ?></span>
-                <button type="button" class="btn btn-sm btn-link ajax-modal" data-modal-url="<?= $fill_in_url ?>"><i class="fas fa-plus me-1"></i>Add</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="<?= $fill_in_url ?>"><i class="fas fa-plus me-1"></i>Add</button>
             </div>
             <div class="card-body">
                 <?php if ($fill_ins) { ?>
@@ -223,7 +223,7 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
 
         <div class="card mb-3">
             <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-tasks me-2"></i>Tasks</h3>
+                <h3 class="card-title mb-0"><i class="fas fa-fw fa-tasks text-secondary me-2"></i>Tasks</h3>
                 <span class="ms-auto small text-secondary"><?= count($tasks) ?> task<?= count($tasks) === 1 ? '' : 's' ?><?= $task_minutes ? ' · <i class="far fa-clock me-1"></i>' . escapeHtml(ticketTemplateMinutesText($task_minutes)) : '' ?></span>
             </div>
             <div class="card-body">
@@ -292,8 +292,8 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
 
         <div class="card mb-3">
             <div class="card-header py-2 d-flex align-items-center">
-                <h3 class="card-title my-2"><i class="fas fa-fw fa-sliders-h me-2"></i>Sets up</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-sliders-h text-secondary me-2"></i>Sets up</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body">
                 <?php
@@ -322,8 +322,8 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
 
         <div class="card mb-3">
             <div class="card-header py-2 d-flex align-items-center">
-                <h3 class="card-title my-2"><i class="fas fa-fw fa-door-open me-2"></i>Client portal</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-door-open text-secondary me-2"></i>Client portal</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body">
                 <?php if ($portal) { ?>
@@ -361,7 +361,7 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
 
         <?php if ($filled) { ?>
             <div class="card mb-3">
-                <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-code me-2"></i>Placeholders</h3></div>
+                <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-code text-secondary me-2"></i>Placeholders</h3></div>
                 <div class="card-body small">
                     <div class="text-secondary mb-1">Filled in from the ticket</div>
                     <div class="d-flex flex-wrap gap-1">
@@ -374,7 +374,7 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
         <?php } ?>
 
         <div class="card mb-3">
-            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line me-2"></i>Used</h3></div>
+            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line text-secondary me-2"></i>Used</h3></div>
             <div class="card-body">
                 <?php if ($usage['count']) { ?>
                     <div class="mb-2"><strong><?= $usage['count'] ?></strong> ticket<?= $usage['count'] === 1 ? '' : 's' ?> raised<?= $usage['open'] ? ', <strong>' . $usage['open'] . '</strong> still open' : '' ?> <span class="small text-secondary">- last <?= timeAgo($usage['last']) ?></span></div>

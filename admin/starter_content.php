@@ -69,7 +69,7 @@ if (!$total_missing) {
                             <form action="post.php" method="POST" autocomplete="off" class="mt-3">
                                 <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                                 <button type="submit" name="load_starter_content" value="all" class="btn btn-primary">
-                                    <i class="fas fa-fw fa-download me-2"></i>Add all <?= $total_missing ?>
+                                    <i class="fas fa-fw fa-download me-2"></i>Add All <?= $total_missing ?>
                                 </button>
                             </form>
                         <?php } ?>
@@ -81,7 +81,7 @@ if (!$total_missing) {
         <!-- The packs - each with what it would add, Pick which, Add and, for templates, Update -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-box-open me-2"></i>Packs</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-box-open text-secondary me-2"></i>Packs</h3>
             </div>
             <div class="list-group list-group-flush itflow-starter-packs">
                 <?php foreach ($starter_content_packs as $pack => $pack_details) {
@@ -112,7 +112,7 @@ if (!$total_missing) {
                                             <!-- The ones here that nothing uses, archived from a window that lists them -->
                                             <span class="small text-body-secondary">·
                                                 <button type="button" class="btn btn-link btn-sm p-0 align-baseline text-decoration-none ajax-modal" data-modal-url="/admin/modals/starter_content/starter_clear.php?pack=<?= urlencode($pack) ?>" data-modal-size="lg" data-starter-clear>
-                                                    <i class="fas fa-broom me-1"></i>Clear out <?= intval($pack_status['unused']) ?> unused
+                                                    <i class="fas fa-broom me-1"></i>Clear Out <?= intval($pack_status['unused']) ?> Unused
                                                 </button>
                                             </span>
                                         <?php } ?>
@@ -133,8 +133,8 @@ if (!$total_missing) {
                                             <button type="submit" name="<?= escapeHtml($pack_details['update']['button']) ?>" value="1" class="btn btn-outline-secondary btn-sm text-nowrap confirm-link"
                                                     data-confirm-title="Update the <?= intval($pack_status['present']) ?> you have?"
                                                     data-confirm-text="<?= escapeHtml(sprintf($pack_details['update']['confirm'], intval($pack_status['present']))) ?>"
-                                                    data-confirm-button="Update them" data-confirm-icon="warning">
-                                                <i class="fas fa-fw fa-sync-alt me-2"></i>Update the <?= intval($pack_status['present']) ?> you have
+                                                    data-confirm-button="Update Them" data-confirm-icon="warning">
+                                                <i class="fas fa-fw fa-sync-alt me-2"></i>Update the <?= intval($pack_status['present']) ?> You Have
                                             </button>
                                         </form>
                                     <?php } ?>
@@ -157,7 +157,7 @@ if (!$total_missing) {
         <!-- Demo data - a made-up book of business, added and removed whole -->
         <div class="card mb-3" id="demo-data">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-flask me-2"></i>Demo data</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-flask text-secondary me-2"></i>Demo data</h3>
             </div>
             <div class="card-body">
                 <div class="d-flex flex-wrap align-items-baseline column-gap-2 mb-1">
@@ -200,7 +200,7 @@ if (!$total_missing) {
                         <form action="post.php" method="POST" autocomplete="off">
                             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                             <button type="submit" name="load_demo_data" value="1" class="btn btn-primary">
-                                <i class="fas fa-fw fa-flask me-2"></i><?= $demo_data_loaded ? 'Add the missing ' . ($demo_data_total - $demo_data_loaded) : 'Add demo data' ?>
+                                <i class="fas fa-fw fa-flask me-2"></i><?= $demo_data_loaded ? 'Add the Missing ' . ($demo_data_total - $demo_data_loaded) : 'Add Demo Data' ?>
                             </button>
                         </form>
                     <?php } ?>
@@ -210,7 +210,7 @@ if (!$total_missing) {
                             <button type="submit" name="remove_demo_data" value="1" class="btn btn-outline-danger confirm-link"
                                     data-confirm-title="Remove the demo data?"
                                     data-confirm-text="The demo clients go, with all of their contacts, assets, documentation, credentials, tickets, quotes, invoices and payments, and so do the demo suppliers, accounts, response targets and company expenses. This can't be undone."
-                                    data-confirm-button="Remove it">
+                                    data-confirm-button="Remove It">
                                 <i class="fas fa-fw fa-trash me-2"></i>Remove Demo Data
                             </button>
                         </form>
@@ -225,7 +225,7 @@ if (!$total_missing) {
 
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-seedling me-2"></i>At a glance</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-seedling text-secondary me-2"></i>At a glance</h3>
             </div>
             <ul class="list-group list-group-flush small" data-starter-glance>
                 <li class="list-group-item d-flex justify-content-between gap-3">
@@ -253,7 +253,7 @@ if (!$total_missing) {
 
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-info-circle me-2"></i>How adding works</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-info-circle text-secondary me-2"></i>How adding works</h3>
             </div>
             <div class="card-body small">
                 <ul class="ps-3 mb-0 d-grid gap-2">
@@ -268,7 +268,7 @@ if (!$total_missing) {
 
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-flask me-2"></i>About demo data</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-flask text-secondary me-2"></i>About demo data</h3>
             </div>
             <div class="card-body small">
                 <ul class="ps-3 mb-0 d-grid gap-2">

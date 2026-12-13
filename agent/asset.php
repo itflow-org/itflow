@@ -453,7 +453,7 @@ if (mysqli_num_rows($sql) == 0) {
                                 <button class="btn btn-sm btn-link text-secondary p-0 px-1" type="button" data-bs-toggle="dropdown" title="More" aria-label="More"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/asset/asset_rmm_link.php?device_id=<?= intval($rmm_each['rmm_device_id']) ?>">
-                                        <i class="fas fa-fw fa-link text-secondary me-2"></i>Link to another asset
+                                        <i class="fas fa-fw fa-link text-secondary me-2"></i>Link to Another Asset
                                     </a>
                                 </div>
                             </div>

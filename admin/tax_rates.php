@@ -194,9 +194,9 @@ $used_text = function (array $u) {
     </div>
 
     <div class="col-xl-4">
-        <div class="card card-dark">
+        <div class="card">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-sliders-h me-2"></i>How lines are taxed</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-sliders-h text-secondary me-2"></i>How lines are taxed</h3>
             </div>
             <form action="post.php" method="post" autocomplete="off">
                 <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">

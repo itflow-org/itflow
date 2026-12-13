@@ -42,7 +42,7 @@ ob_start();
                             <span class="fw-semibold"><?= $money($hourly) ?> / h</span>
                             <span class="text-body-secondary small">from <?= escapeHtml(date('M j, Y', strtotime($from))) ?><?= $i === count($list) - 1 ? ', and before' : '' ?></span>
                             <a class="btn btn-sm btn-link text-danger ms-auto confirm-link" href="post.php?delete_labor_cost_rate=<?= intval($rate_id) ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
-                                data-confirm-title="Take this rate away?" data-confirm-text="<?= escapeHtml($agent['user_name']) ?>'s time is costed at the rate before it<?= count($list) === 1 ? ', or the company default' : '' ?>." data-confirm-button="Take it away" title="Take this rate away">
+                                data-confirm-title="Take this rate away?" data-confirm-text="<?= escapeHtml($agent['user_name']) ?>'s time is costed at the rate before it<?= count($list) === 1 ? ', or the company default' : '' ?>." data-confirm-button="Take It Away" title="Take this rate away">
                                 <i class="fas fa-fw fa-times"></i>
                             </a>
                         </li>

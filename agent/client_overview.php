@@ -138,7 +138,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                             </li>
                         <?php } ?>
                     </ul>
-                    <a href="<?= clientOnboardingUrl($client_id, $ob_progress['next']) ?>" class="btn btn-primary btn-sm" data-co-card-continue>Carry on<i class="fas fa-arrow-right ms-2"></i></a>
+                    <a href="<?= clientOnboardingUrl($client_id, $ob_progress['next']) ?>" class="btn btn-primary btn-sm" data-co-card-continue>Carry On<i class="fas fa-arrow-right ms-2"></i></a>
                 </div>
             </div>
         </section>

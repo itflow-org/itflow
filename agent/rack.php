@@ -36,7 +36,7 @@ $sql = mysqli_query(
 
 if (mysqli_num_rows($sql) == 0) {
 
-    echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='racks.php?client_id=$client_id'><i class='fas fa-fw fa-arrow-left'></i> Back to racks</a></center>";
+    echo "<div class='text-center'><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='racks.php?client_id=$client_id'><i class='fas fa-fw fa-arrow-left me-2'></i>Back to Racks</a></div>";
 
 } else {
 

@@ -11,9 +11,9 @@ $ticket_status = ticketStatusRow(intval($_GET['id'] ?? 0));
 
 ob_start();
 
-if (!$ticket_status) { ?>
-    <div class="modal-body text-center text-secondary py-5">That status is gone - it may have been deleted.</div>
-<?php } else {
+if (!$ticket_status) {
+    modalRefuse('That status is gone - it may have been deleted.');
+} else {
     $ticket_status_id = intval($ticket_status['ticket_status_id']); ?>
 
 <div class="modal-header bg-dark">

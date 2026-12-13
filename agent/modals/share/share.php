@@ -216,7 +216,7 @@ ob_start();
     <?php } ?>
     <?php if ($can_end && $is_open) { ?>
         <a class="btn btn-outline-danger confirm-link" href="post.php?share_revoke=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="The link stops working straight away.">
-            <i class="fas fa-unlink me-2"></i><?= $type === 'Request' ? 'Cancel the request' : 'Turn off' ?>
+            <i class="fas fa-unlink me-2"></i><?= $type === 'Request' ? 'Cancel the Request' : 'Turn Off' ?>
         </a>
     <?php } ?>
     <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button>

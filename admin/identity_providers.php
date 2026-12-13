@@ -177,7 +177,7 @@ $add_url = 'modals/identity_provider/identity_provider_edit.php?kind=';
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                     <?php if ($on) { ?>
                                         <a class="dropdown-item confirm-link" href="post.php?turn_identity_provider_off=<?= $identity_provider_id ?>&amp;csrf_token=<?= $csrf ?>"
-                                            data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn off"
+                                            data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn Off"
                                             data-confirm-text="<?= escapeHtml($off_text) ?>">
                                             <i class="fas fa-fw fa-toggle-off text-secondary me-2"></i>Turn Off
                                         </a>

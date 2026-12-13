@@ -15,9 +15,9 @@ $csrf = $_SESSION['csrf_token'];
 
 ob_start();
 
-if (!$person) { ?>
-    <div class="modal-body text-center text-secondary py-5">That person isn't an agent here.</div>
-<?php } else { ?>
+if (!$person) {
+    modalRefuse("That person isn't an agent here.");
+} else { ?>
 
 <div class="modal-header bg-dark">
     <h5 class="modal-title"><i class="fas fa-fw fa-umbrella-beach me-2"></i>Leave <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($person['user_name']) ?></span></h5>

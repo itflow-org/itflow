@@ -126,7 +126,7 @@ $provider = smsProvider();
                                         </button>
                                         <div class="dropdown-divider"></div>
                                         <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_texts" value="spam"
-                                            data-confirm-title="Mark the ticked texts as spam?" data-confirm-button="Mark as spam"
+                                            data-confirm-title="Mark the ticked texts as spam?" data-confirm-button="Mark as Spam"
                                             data-confirm-text="Their numbers are blocked - what they send goes straight to Spam, and their texts here go there now.">
                                             <i class="fas fa-fw fa-ban me-2"></i>Mark as Spam
                                         </button>
@@ -259,7 +259,7 @@ $provider = smsProvider();
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/sms/sms_label.php?id=<?= $message_id ?>"><i class="fas fa-fw fa-tag text-secondary me-2"></i>Name This Number</a>
                                         <div class="dropdown-divider"></div>
                                         <a class="dropdown-item text-danger confirm-link" href="post.php?sms_mark_spam=<?= $message_id ?>&csrf_token=<?= $csrf ?>"
-                                            data-confirm-title="Mark as spam?" data-confirm-button="Mark as spam"
+                                            data-confirm-title="Mark as spam?" data-confirm-button="Mark as Spam"
                                             data-confirm-text="<?= escapeHtml(smsNumberText($number)) ?> is blocked - what it sends goes straight to Spam, and its texts here go there now."><i class="fas fa-fw fa-ban me-2"></i>Mark as Spam</a>
                                     <?php } elseif ($codes) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/sms/sms_label.php?id=<?= $message_id ?>"><i class="fas fa-fw fa-tag text-secondary me-2"></i>Name This Sender</a>

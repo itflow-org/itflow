@@ -10,9 +10,9 @@ $bank = leaveBanks(true)[intval($_GET['id'] ?? 0)] ?? null;
 
 ob_start();
 
-if (!$bank) { ?>
-    <div class="modal-body text-center text-secondary py-5">That leave bank is gone.</div>
-<?php } else { ?>
+if (!$bank) {
+    modalRefuse('That leave bank is gone.');
+} else { ?>
 
 <div class="modal-header bg-dark">
     <h5 class="modal-title"><i class="fas fa-fw fa-umbrella-beach me-2"></i>Edit Leave Bank <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($bank['leave_bank_name']) ?></span></h5>

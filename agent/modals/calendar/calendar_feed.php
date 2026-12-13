@@ -101,10 +101,10 @@ ob_start();
                 <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-ellipsis-v"></i></button>
                 <div class="dropdown-menu">
                     <a class="dropdown-item confirm-link" href="post.php?calendar_feed_regenerate=1&csrf_token=<?= $csrf ?>"
-                        data-confirm-title="Make a new link?" data-confirm-button="New link"
+                        data-confirm-title="Make a new link?" data-confirm-button="New Link"
                         data-confirm-text="The link you have now stops working - anywhere it is subscribed needs the new one."><i class="fas fa-fw fa-sync text-secondary me-2"></i>Make a New Link</a>
                     <a class="dropdown-item text-danger confirm-link" href="post.php?calendar_feed_stop=1&csrf_token=<?= $csrf ?>"
-                        data-confirm-title="Stop the link?" data-confirm-button="Stop it"
+                        data-confirm-title="Stop the link?" data-confirm-button="Stop It"
                         data-confirm-text="Calendars subscribed to it stop updating."><i class="fas fa-fw fa-unlink me-2"></i>Stop the Link</a>
                 </div>
             </div>

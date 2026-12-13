@@ -41,7 +41,7 @@ $field = function ($name, $label, $icon, $type = 'text', $placeholder = '', $aut
             <a href="?<?= $resume_step ?>" class="btn btn-primary" data-setup-next>Continue<i class="fas fa-arrow-right ms-2"></i></a>
         <?php } elseif (!$install_is_live) { ?>
             <div class="alert alert-info mb-3"><i class="fas fa-info-circle me-2"></i>Your account comes first.</div>
-            <a href="?<?= $resume_step ?>" class="btn btn-primary">Carry on where setup is<i class="fas fa-arrow-right ms-2"></i></a>
+            <a href="?<?= $resume_step ?>" class="btn btn-primary">Carry On Where Setup Is<i class="fas fa-arrow-right ms-2"></i></a>
         <?php } else { ?>
             <?php if ($company_errors) { ?>
                 <div class="alert alert-danger d-flex gap-2" role="alert" data-step-errors>
@@ -109,7 +109,7 @@ $field = function ($name, $label, $icon, $type = 'text', $placeholder = '', $aut
                     </div>
                 </div>
                 <div class="d-flex justify-content-end mt-4">
-                    <button type="submit" name="add_company_settings" class="btn btn-primary" data-setup-next>Save and carry on<i class="fas fa-arrow-right ms-2"></i></button>
+                    <button type="submit" name="add_company_settings" class="btn btn-primary" data-setup-next>Save and Carry On<i class="fas fa-arrow-right ms-2"></i></button>
                 </div>
             </form>
         <?php } ?>

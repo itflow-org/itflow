@@ -547,7 +547,7 @@ function expenseReceiptRemove($expense_id) {
  * Raw.
  */
 function expenseLabel(array $row) {
-    return trim(($row['vendor_name'] ?? 'Expense') . ' ' . billingMoney($row['expense_amount'], $row['expense_currency_code']) . ' on ' . $row['expense_date']);
+    return trim(($row['vendor_name'] ?? 'Expense') . ' ' . billingMoney($row['expense_amount'], $row['expense_currency_code']) . ' on ' . formatDate($row['expense_date']));
 }
 
 /* ------------------------------------------------------- Recurring expenses */

@@ -6,9 +6,9 @@ $tag = tagRow(intval($_GET['id'] ?? 0));
 
 ob_start();
 
-if (!$tag) { ?>
-    <div class="modal-body text-center text-secondary py-5">That tag is gone - it may have been merged into another, or deleted.</div>
-<?php } else {
+if (!$tag) {
+    modalRefuse('That tag is gone - it may have been merged into another, or deleted.');
+} else {
     $tag_id = intval($tag['tag_id']);
     $type = intval($tag['tag_type']);
     $tag_used = tagUsage($tag_id);

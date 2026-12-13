@@ -48,7 +48,7 @@ ob_start();
     </div>
     <div class="modal-footer">
         <?php if ($is_markdown && !$row['file_archived_at'] && documentMarkdownReady()) { ?>
-            <button type="submit" name="make_file_document" class="btn btn-primary fw-bold"><i class="fas fa-file-alt me-2"></i>Make it a document</button>
+            <button type="submit" name="make_file_document" class="btn btn-primary fw-bold"><i class="fas fa-file-alt me-2"></i>Make It a Document</button>
         <?php } ?>
         <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
     </div>

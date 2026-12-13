@@ -11,9 +11,9 @@ $template = ticketTemplateRow($_GET['id'] ?? 0);
 
 ob_start();
 
-if (!$template) { ?>
-    <div class="modal-body text-center text-secondary py-5">That ticket template is gone - it may have been deleted.</div>
-<?php } else {
+if (!$template) {
+    modalRefuse('That ticket template is gone - it may have been deleted.');
+} else {
     $ticket_template_id = intval($template['ticket_template_id']);
     $template_tag_ids = ticketTemplateTagIds($ticket_template_id); ?>
 

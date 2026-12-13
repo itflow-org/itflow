@@ -25,9 +25,9 @@ if ($template && $name !== '') {
 
 ob_start();
 
-if (!$template || ($name !== '' && !$fill_in)) { ?>
-    <div class="modal-body text-center text-secondary py-5">That fill-in is gone - it may have been taken out of the template.</div>
-<?php } else {
+if (!$template || ($name !== '' && !$fill_in)) {
+    modalRefuse('That fill-in is gone - it may have been taken out of the template.');
+} else {
     $type = $fill_in['type'] ?? 'text';
     ?>
 

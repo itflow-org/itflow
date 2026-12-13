@@ -343,7 +343,7 @@ $filter_url = function ($changes) {
                                         <div class="dropdown-divider"></div>
                                         <a class="dropdown-item text-danger confirm-link" href="post.php?share_revoke=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                             data-confirm-text="The link stops working straight away.">
-                                            <i class="fas fa-fw fa-unlink me-2"></i><?= $type === 'Request' ? 'Cancel the request' : 'Turn off' ?>
+                                            <i class="fas fa-fw fa-unlink me-2"></i><?= $type === 'Request' ? 'Cancel the Request' : 'Turn Off' ?>
                                         </a>
                                     <?php } ?>
                                 </div>

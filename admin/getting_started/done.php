@@ -38,11 +38,11 @@ $gs_todo = $gs_progress['total'] - $gs_progress['done'];
                 <div class="fw-semibold"><?= escapeHtml($gs_step_row['title']) ?></div>
                 <div class="small text-body-secondary"><?= escapeHtml($gs_step_row['status']) ?><?= !$gs_step_row['done'] && $gs_step_row['skipped'] ? ' - skipped for now' : '' ?></div>
             </div>
-            <a href="<?= gettingStartedUrl($gs_key) ?>" class="btn btn-sm <?= $gs_step_row['done'] ? 'btn-link text-decoration-none' : 'btn-outline-primary' ?> flex-shrink-0"><?= $gs_step_row['done'] ? 'Change' : 'Set up' ?></a>
+            <a href="<?= gettingStartedUrl($gs_key) ?>" class="btn btn-sm <?= $gs_step_row['done'] ? 'btn-link text-decoration-none' : 'btn-outline-primary' ?> flex-shrink-0"><?= $gs_step_row['done'] ? 'Change' : 'Set Up' ?></a>
         </li>
     <?php } ?>
 </ul>
 
 <div class="d-flex flex-wrap justify-content-center gap-2">
-    <a href="/agent/dashboard.php" class="btn btn-primary" data-gs-finish>Go to the dashboard<i class="fas fa-arrow-right ms-2"></i></a>
+    <a href="/agent/dashboard.php" class="btn btn-primary" data-gs-finish>Go to the Dashboard<i class="fas fa-arrow-right ms-2"></i></a>
 </div>

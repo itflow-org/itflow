@@ -218,7 +218,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <?php } ?>
                                 <?php if ($on) { ?>
                                     <a class="dropdown-item confirm-link" href="post.php?turn_rmm_provider_off=<?= $provider_id ?>&amp;csrf_token=<?= $csrf ?>"
-                                        data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn off"
+                                        data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn Off"
                                         data-confirm-text="Nothing more is brought in from it. Assets keep what it last said about them until it is on again.">
                                         <i class="fas fa-fw fa-toggle-off text-secondary me-2"></i>Turn Off
                                     </a>

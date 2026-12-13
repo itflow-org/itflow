@@ -33,7 +33,7 @@ $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT document_archived_at, do
     LIMIT 1"));
 
 if (!$row) {
-    echo "<div class='text-center'><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='files.php?client_id=$client_id'><i class='fas fa-fw fa-arrow-left me-2'></i>Back to files</a></div>";
+    echo "<div class='text-center'><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='files.php?client_id=$client_id'><i class='fas fa-fw fa-arrow-left me-2'></i>Back to Files</a></div>";
     require_once "../includes/footer.php";
     exit();
 }
@@ -188,7 +188,7 @@ $page_title = $row['document_name'];
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_copy.php?id=<?= $document_id ?>" title="For this client or another"><i class="far fa-fw fa-copy text-secondary me-2"></i>Copy</a>
                             <?= linkPickerButton('document', $document_id, '', 'Link', 'dropdown-item', 'fas fa-fw fa-link text-secondary me-2') ?>
                             <?php if ($config_client_portal_enable) { ?>
-                                <a class="dropdown-item" href="post.php?toggle_document_visibility=<?= $document_id ?>&csrf_token=<?= $csrf ?>" title="Only the client's technical contacts see documents there, and only to read"><i class="fas fa-fw fa-eye<?= $document_visible ? '-slash' : '' ?> text-secondary me-2"></i><?= $document_visible ? 'Hide from' : 'Show in' ?> client portal</a>
+                                <a class="dropdown-item" href="post.php?toggle_document_visibility=<?= $document_id ?>&csrf_token=<?= $csrf ?>" title="Only the client's technical contacts see documents there, and only to read"><i class="fas fa-fw fa-eye<?= $document_visible ? '-slash' : '' ?> text-secondary me-2"></i><?= $document_visible ? 'Hide from' : 'Show in' ?> Client Portal</a>
                             <?php } ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_template_link.php?id=<?= $document_id ?>" title="The template it counts as made from"><i class="fas fa-fw fa-puzzle-piece text-secondary me-2"></i>Template</a>
                             <?php if (kbCan(2)) { ?>

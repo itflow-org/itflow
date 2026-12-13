@@ -167,7 +167,7 @@ foreach ($sources as $key => $source) {
                         In Outlook, Google, Apple or Nextcloud, kept up to date
                     <?php } ?>
                 </div>
-                <button type="button" class="btn btn-sm btn-outline-secondary w-100 ajax-modal" data-modal-size="lg" data-modal-url="modals/calendar/calendar_feed.php" id="calendarMyLink"><i class="fas fa-link me-1"></i><?= $my_feed ? 'My calendar link' : 'Set it up' ?></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary w-100 ajax-modal" data-modal-size="lg" data-modal-url="modals/calendar/calendar_feed.php" id="calendarMyLink"><i class="fas fa-link me-1"></i><?= $my_feed ? 'My Calendar Link' : 'Set It Up' ?></button>
                 <?php $my_sync = calendarSyncConnection($session_user_id); // Your own calendar, synced both ways (functions/calendar_sync.php)
                 if ($my_sync || calendarSyncKindsReady()) { ?>
                     <a class="d-block small text-center mt-2" href="user/user_calendar.php"><i class="fas fa-calendar-check me-1"></i><?= $my_sync ? 'Your own calendar is synced' : 'Or sync your own calendar, both ways' ?></a>

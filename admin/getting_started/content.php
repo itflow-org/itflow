@@ -49,6 +49,6 @@ $gs_packs = starterContentPacks();
     </div>
     <p class="small text-body-secondary">Nothing you already have is changed. Each pack can be added later, or brought up to date, in Maintenance &gt; Starter Content.</p>
 
-    <button type="submit" name="getting_started_content" value="1" class="btn btn-primary" data-gs-save>Add the ones ticked<i class="fas fa-arrow-right ms-2"></i></button>
+    <button type="submit" name="getting_started_content" value="1" class="btn btn-primary" data-gs-save>Add the Ones Ticked<i class="fas fa-arrow-right ms-2"></i></button>
 </form>
 <?= starterPreviewModalHtml() ?>

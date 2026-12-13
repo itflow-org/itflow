@@ -655,7 +655,7 @@ if ($show_1099) {
         'export' => $export,
         'print_meta' => $range . ($ended ? '' : ' (the year so far)') . ' · Cash basis',
         'actions' => '<a class="btn btn-success" href="' . escapeHtml(reportUrl(['export' => 'package', 'table' => null])) . '" title="The summary, every table, payment, expense, invoice and trip, and the receipts, as one ZIP">'
-            . '<i class="fas fa-fw fa-file-archive"></i><span class="d-none d-md-inline ms-2">Download package</span></a>',
+            . '<i class="fas fa-fw fa-file-archive"></i><span class="d-none d-md-inline ms-2">Download Package</span></a>',
     ]); ?>
 
     <?php if (!$ended) { ?>

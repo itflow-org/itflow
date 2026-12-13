@@ -19,11 +19,11 @@ ob_start();
     <h5 class="modal-title"><i class="fas fa-fw fa-ticket-alt me-2"></i>Problem Tickets</h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
-<?php if (!managerEnabled()) { ?>
-    <div class="modal-body text-center text-secondary py-5">Managing other ITFlow installs is off in this install's config.php.</div>
-<?php } elseif (!managerTicketsReady()) { ?>
-    <div class="modal-body text-center text-secondary py-5">This needs this install's database update - apply it from Maintenance &gt; Update first.</div>
-<?php } else { ?>
+<?php if (!managerEnabled()) {
+    modalRefuse("Managing other ITFlow installs is off in this install's config.php.", 'Switched Off', 'fa-power-off');
+} elseif (!managerTicketsReady()) {
+    modalRefuse("This needs this install's database update - apply it from Maintenance > Update first.");
+} else { ?>
 <form action="post.php" method="post" autocomplete="off" data-managed-tickets-form>
     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
 

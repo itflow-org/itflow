@@ -19,6 +19,6 @@ unset($_SESSION['setup_restored']);
         <?php if (!$setup_closed) { ?>
             <div class="alert alert-warning text-start"><i class="fas fa-exclamation-triangle me-2"></i>config.php could not be written to, so setup is still open. Add this line to the end of it now: <code>$config_enable_setup = 0;</code></div>
         <?php } ?>
-        <a href="../login.php" class="btn btn-primary btn-lg" data-setup-next>Sign in<i class="fas fa-arrow-right ms-2"></i></a>
+        <a href="../login.php" class="btn btn-primary btn-lg" data-setup-next>Sign In<i class="fas fa-arrow-right ms-2"></i></a>
     </div>
 </div>

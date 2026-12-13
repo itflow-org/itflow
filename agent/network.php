@@ -161,9 +161,9 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
                                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
                                     <input type="hidden" name="network_id" value="<?= $network_id ?>">
                                     <button type="submit" name="document_network_interfaces" class="dropdown-item confirm-link"
-                                        data-confirm-title="Document <?= $undocumented ?> device address<?= $undocumented === 1 ? '' : 'es' ?>?" data-confirm-button="Document them"
+                                        data-confirm-title="Document <?= $undocumented ?> device address<?= $undocumented === 1 ? '' : 'es' ?>?" data-confirm-button="Document Them"
                                         data-confirm-text="Each address a device has here, and is not documented yet, is added as a fixed address named for the device, with its MAC.">
-                                        <i class="fas fa-fw fa-clipboard-list text-secondary me-2"></i>Document device addresses (<?= $undocumented ?>)
+                                        <i class="fas fa-fw fa-clipboard-list text-secondary me-2"></i>Document Device Addresses (<?= $undocumented ?>)
                                     </button>
                                 </form>
                             <?php } ?>

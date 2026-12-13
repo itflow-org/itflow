@@ -12,13 +12,9 @@ $template = vendorTemplateInfo($_GET['id'] ?? 0);
 
 ob_start();
 
-if (!$template) { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="fas fa-fw fa-building me-2"></i>Vendor Template</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5">That vendor template is gone - it may have been deleted.</div>
-<?php } else {
+if (!$template) {
+    modalRefuse('That vendor template is gone - it may have been deleted.');
+} else {
     $vt_id = intval($template['vendor_template_id']);
     $vt = vendorTemplateRowFields($template);
     $vt_vendors = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM vendors WHERE vendor_template_id = $vt_id"))[0]);

@@ -451,10 +451,10 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <h6 class="dropdown-header">Sort each column</h6>
                                     <a class="dropdown-item <?= $board_by_hand ? '' : 'active' ?>" href="post.php?board_by_hand=0&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                        <i class="fas fa-fw fa-exclamation-circle me-2"></i>By priority, then newest
+                                        <i class="fas fa-fw fa-exclamation-circle me-2"></i>By Priority, Then Newest
                                     </a>
                                     <a class="dropdown-item <?= $board_by_hand ? 'active' : '' ?>" href="post.php?board_by_hand=1&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                        <i class="fas fa-fw fa-hand-paper me-2"></i>By hand - drag cards into order
+                                        <i class="fas fa-fw fa-hand-paper me-2"></i>By Hand - Drag Cards into Order
                                     </a>
                                     <div class="dropdown-divider"></div>
                                     <span class="dropdown-item-text small text-body-secondary" style="max-width: 18rem">The order dragged by hand is the same for everyone who sorts by hand.</span>

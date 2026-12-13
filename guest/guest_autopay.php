@@ -35,7 +35,7 @@ $client_id = intval($invoice['invoice_client_id']);
 $number = billingNumber('invoice', $invoice);
 $company = billingCompany();
 $invoice_url = "guest_view_invoice.php?invoice_id=$invoice_id&url_key=" . rawurlencode($url_key);
-$back = '<a class="btn btn-outline-primary" href="' . escapeHtml($invoice_url) . '"><i class="fas fa-file-invoice-dollar me-2"></i>View invoice ' . escapeHtml($number) . '</a>';
+$back = '<a class="btn btn-outline-primary" href="' . escapeHtml($invoice_url) . '"><i class="fas fa-file-invoice-dollar me-2"></i>View Invoice ' . escapeHtml($number) . '</a>';
 
 $recurring = intval($invoice['invoice_recurring_invoice_id'] ?? 0) ? billingRow('recurring', $invoice['invoice_recurring_invoice_id'], false) : null;
 if (!$recurring || intval($recurring['recurring_invoice_client_id']) !== $client_id) {
@@ -167,7 +167,7 @@ if (!empty($_SESSION['client_logged_in']) && intval($_SESSION['client_id'] ?? 0)
                     <div class="alert alert-danger small py-2" data-autopay-error role="alert" hidden></div>
 
                     <button type="submit" class="btn btn-primary btn-lg w-100" data-autopay-submit>
-                        <span data-autopay-idle><i class="fas fa-credit-card me-2"></i>Continue to card details</span>
+                        <span data-autopay-idle><i class="fas fa-credit-card me-2"></i>Continue to Card Details</span>
                         <span data-autopay-busy hidden><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>One moment</span>
                     </button>
                 </form>

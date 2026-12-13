@@ -14,13 +14,9 @@ $template = vendorTemplateInfo($_GET['id'] ?? 0);
 
 ob_start();
 
-if (!$template) { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who Should Have It</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5">That vendor template no longer exists.</div>
-<?php } else {
+if (!$template) {
+    modalRefuse('That vendor template no longer exists.');
+} else {
     $vendor_template_id = intval($template['vendor_template_id']);
     $required = intval($template['vendor_template_required']);
     $tag_ids = array_keys(vendorTemplateRequiredTags([$vendor_template_id])[$vendor_template_id]);

@@ -158,8 +158,9 @@ $rack_slot_order = $rack_units_descending ? 'Slot 1 is at the top left, counting
     <div class="col-sm-4">
         <label class="form-label" for="rackItemStart">Lowest U <strong class="text-danger">*</strong></label>
         <div class="input-group">
-            <span class="input-group-text">U</span>
+            <span class="input-group-text"><i class="fas fa-fw fa-sort-numeric-up"></i></span>
             <input type="number" class="form-control" name="unit_start" id="rackItemStart" min="1" max="<?= $rack_units ?>" value="<?= $unit_start ?: '' ?>" required>
+            <span class="input-group-text">U</span>
         </div>
     </div>
     <div class="col-sm-4">

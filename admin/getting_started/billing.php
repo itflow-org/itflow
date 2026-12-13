@@ -83,5 +83,5 @@ $gs_stripe_on = settingsChecked('stripe_on', false);
         </div>
     <?php } ?>
 
-    <button type="submit" name="getting_started_billing" value="1" class="btn btn-primary" data-gs-save>Save and continue<i class="fas fa-arrow-right ms-2"></i></button>
+    <button type="submit" name="getting_started_billing" value="1" class="btn btn-primary" data-gs-save>Save and Continue<i class="fas fa-arrow-right ms-2"></i></button>
 </form>

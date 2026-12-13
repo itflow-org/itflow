@@ -13,9 +13,9 @@ $tax = taxRow($tax_id);
 
 ob_start();
 
-if (!$tax || $tax['tax_archived_at']) { ?>
-    <div class="modal-body text-center text-secondary py-5">That tax is already archived.</div>
-<?php } else {
+if (!$tax || $tax['tax_archived_at']) {
+    modalRefuse('That tax is already archived.');
+} else {
     $usage = taxUsage($tax_id);
     $drafts = count(taxDocIds('invoice', $tax_id)) + count(taxDocIds('quote', $tax_id));
     $uses = [];

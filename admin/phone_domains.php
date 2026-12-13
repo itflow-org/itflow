@@ -114,16 +114,16 @@ $own_client = intval($config_internal_client_id ?? 0);
                 <div class="dropdown-menu">
                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $edit_url ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                     <?php if ($suggestions) { ?>
-                        <a class="dropdown-item" href="post.php?link_phone_suggested=all&amp;phone_system_id=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-link text-secondary me-2"></i>Link the <?= count($suggestions) ?> suggested</a>
+                        <a class="dropdown-item" href="post.php?link_phone_suggested=all&amp;phone_system_id=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-link text-secondary me-2"></i>Link the <?= count($suggestions) ?> Suggested</a>
                     <?php } ?>
                     <a class="dropdown-item confirm-link" href="post.php?new_phone_system_key=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"
-                        data-confirm-title="Make a new key?" data-confirm-button="New key"
+                        data-confirm-title="Make a new key?" data-confirm-button="New Key"
                         data-confirm-text="Its addresses change, and the ones in <?= escapeHtml($short) ?> now stop working until you put in the new ones.">
                         <i class="fas fa-fw fa-key text-secondary me-2"></i>New Key
                     </a>
                     <?php if ($on) { ?>
                         <a class="dropdown-item confirm-link" href="post.php?turn_phone_system_off=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"
-                            data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn off"
+                            data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn Off"
                             data-confirm-text="What it sends is turned away - calls aren't kept and caller ID gets no names - until it is on again.">
                             <i class="fas fa-fw fa-toggle-off text-secondary me-2"></i>Turn Off
                         </a>
@@ -239,7 +239,7 @@ $own_client = intval($config_internal_client_id ?? 0);
                             <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                             <div class="dropdown-menu">
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $link_url ?>">
-                                    <i class="fas fa-fw fa-link text-secondary me-2"></i><?= $client_id ? 'Link to another client' : 'Link to a client' ?>
+                                    <i class="fas fa-fw fa-link text-secondary me-2"></i><?= $client_id ? 'Link to Another Client' : 'Link to a Client' ?>
                                 </a>
                                 <?php if ($client_id) { ?>
                                     <div class="dropdown-divider"></div>

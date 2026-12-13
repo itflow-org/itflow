@@ -516,7 +516,7 @@ function timesheetCaChangesBox($user_id, array $period, $own) {
             : 'Changes made by someone else (acknowledged)') . '</strong>';
     if ($own && $waiting) {
         $html .= '<form action="post.php" method="post" class="m-0"><input type="hidden" name="csrf_token" value="' . escapeHtml($_SESSION['csrf_token']) . '">'
-            . '<button type="submit" name="acknowledge_timesheet_changes" value="' . escapeHtml($period['start']) . '" class="btn btn-sm btn-warning"><i class="fas fa-check me-1"></i>I have reviewed these</button></form>';
+            . '<button type="submit" name="acknowledge_timesheet_changes" value="' . escapeHtml($period['start']) . '" class="btn btn-sm btn-warning"><i class="fas fa-check me-1"></i>I Have Reviewed These</button></form>';
     }
     return $html . '</div>' . timesheetCaChangesTable($others)
         . (count($changes) > count($others) ? '<details class="mt-2"><summary>All changes (' . count($changes) . ')</summary>' . timesheetCaChangesTable($changes) . '</details>' : '') . '</div>';
@@ -560,7 +560,7 @@ function timesheetCaSignModal($user_id, array $period, $form_id) {
         . '<label class="form-label" for="timesheetCaSignature">Type your full name to sign <span class="text-body-secondary small">(' . escapeHtml($name) . ')</span></label>'
         . '<div class="input-group"><span class="input-group-text"><i class="fas fa-fw fa-signature"></i></span><input type="text" class="form-control" id="timesheetCaSignature" name="timesheet_ca_signature" maxlength="200" autocomplete="off"' . $form . '></div>'
         . '<div class="form-text">Signed electronically with the date, time and where it was sent from. Your manager is told about anything you report.</div>'
-        . '</div><div class="modal-footer"><button type="submit" name="timesheet_save" value="submit" class="btn btn-success"' . $form . '><i class="fas fa-file-signature me-2"></i>Sign and submit</button>'
+        . '</div><div class="modal-footer"><button type="submit" name="timesheet_save" value="submit" class="btn btn-success"' . $form . '><i class="fas fa-file-signature me-2"></i>Sign and Submit</button>'
         . '<button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button></div></div></div></div>';
 }
 

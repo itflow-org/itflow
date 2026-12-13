@@ -195,7 +195,7 @@ $urgent = $open && $company_phone !== '' && in_array($ticket['ticket_priority'],
 <div class="d-flex flex-wrap align-items-center gap-2 py-3">
     <span class="itflow-portal-brand"><?= $brand_html ?></span>
     <?php if ($portal_url) { ?>
-        <a class="btn btn-sm btn-light border ms-auto" href="<?= escapeHtml($portal_url) ?>"><i class="fas fa-sign-in-alt me-2"></i>Client portal</a>
+        <a class="btn btn-sm btn-light border ms-auto" href="<?= escapeHtml($portal_url) ?>"><i class="fas fa-sign-in-alt me-2"></i>Client Portal</a>
     <?php } ?>
 </div>
 
@@ -234,7 +234,7 @@ $urgent = $open && $company_phone !== '' && in_array($ticket['ticket_priority'],
                                 <div>Booked for <?= escapeHtml(date('l, F j', strtotime($ticket['ticket_schedule'])) . ', ' . date($config_time_format, strtotime($ticket['ticket_schedule'])) . ' - ' . date($config_time_format, strtotime(ticketScheduleEnd($ticket['ticket_schedule'], $ticket['ticket_schedule_end'])))) ?></div>
                                 <div><?= !empty($ticket['ticket_onsite']) ? 'Onsite' . ($booked_where !== '' ? ' at ' . escapeHtml($booked_where) : '') : 'Remote - we will connect to you' ?></div>
                             </span>
-                            <a class="btn btn-sm btn-light border" href="guest_post.php?ticket_calendar=<?= $ticket_id ?>&amp;url_key=<?= rawurlencode($url_key) ?>"><i class="far fa-calendar-plus me-1"></i>Add to calendar</a>
+                            <a class="btn btn-sm btn-light border" href="guest_post.php?ticket_calendar=<?= $ticket_id ?>&amp;url_key=<?= rawurlencode($url_key) ?>"><i class="far fa-calendar-plus me-1"></i>Add to Calendar</a>
                         </li>
                     <?php } ?>
                     <?php foreach ($approvals as $approval) {
@@ -296,10 +296,10 @@ $urgent = $open && $company_phone !== '' && in_array($ticket['ticket_priority'],
                     </p>
                     <div class="d-flex flex-wrap gap-2">
                         <?php if ($reply_mailto) { ?>
-                            <a class="btn btn-primary" href="<?= escapeHtml($reply_mailto) ?>"><i class="fas fa-envelope me-2"></i>Reply by email</a>
+                            <a class="btn btn-primary" href="<?= escapeHtml($reply_mailto) ?>"><i class="fas fa-envelope me-2"></i>Reply by Email</a>
                         <?php } ?>
                         <?php if ($portal_url) { ?>
-                            <a class="btn <?= $reply_mailto ? 'btn-outline-primary' : 'btn-primary' ?>" href="<?= escapeHtml($portal_url) ?>"><i class="fas fa-sign-in-alt me-2"></i>Reply in the client portal</a>
+                            <a class="btn <?= $reply_mailto ? 'btn-outline-primary' : 'btn-primary' ?>" href="<?= escapeHtml($portal_url) ?>"><i class="fas fa-sign-in-alt me-2"></i>Reply in the Client Portal</a>
                         <?php } ?>
                         <?php if ($urgent) { ?>
                             <a class="btn btn-outline-secondary" href="tel:<?= escapeHtml($company_tel) ?>"><i class="fas fa-phone me-2"></i>Call <?= escapeHtml($company_phone) ?></a>
@@ -318,8 +318,8 @@ $urgent = $open && $company_phone !== '' && in_array($ticket['ticket_priority'],
                 <form action="guest_post.php" method="post" class="d-flex flex-wrap justify-content-center gap-2 pb-4 px-3">
                     <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
                     <input type="hidden" name="url_key" value="<?= escapeHtml($url_key) ?>">
-                    <button type="submit" class="btn btn-success confirm-link" name="close_ticket" value="1" data-confirm-title="Close this ticket?" data-confirm-text="Glad it is sorted." data-confirm-button="Close it" data-confirm-icon="question"><i class="fas fa-check-circle me-2"></i>Yes, close it</button>
-                    <button type="submit" class="btn btn-outline-secondary confirm-link" name="reopen_ticket" value="1" data-confirm-title="Reopen this ticket?" data-confirm-text="We will pick it up again. Then reply to our email, or call us, and tell us what is still wrong." data-confirm-button="Reopen it" data-confirm-icon="question"><i class="fas fa-redo me-2"></i>No, reopen it</button>
+                    <button type="submit" class="btn btn-success confirm-link" name="close_ticket" value="1" data-confirm-title="Close this ticket?" data-confirm-text="Glad it is sorted." data-confirm-button="Close It" data-confirm-icon="question"><i class="fas fa-check-circle me-2"></i>Yes, Close It</button>
+                    <button type="submit" class="btn btn-outline-secondary confirm-link" name="reopen_ticket" value="1" data-confirm-title="Reopen this ticket?" data-confirm-text="We will pick it up again. Then reply to our email, or call us, and tell us what is still wrong." data-confirm-button="Reopen It" data-confirm-icon="question"><i class="fas fa-redo me-2"></i>No, Reopen It</button>
                 </form>
             </section>
 
@@ -331,7 +331,7 @@ $urgent = $open && $company_phone !== '' && in_array($ticket['ticket_priority'],
                     <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
                     <input type="hidden" name="url_key" value="<?= escapeHtml($url_key) ?>">
                     <button type="submit" class="btn btn-outline-success" name="add_ticket_feedback" value="Good"><i class="far fa-smile me-2"></i>Good</button>
-                    <button type="submit" class="btn btn-outline-danger" name="add_ticket_feedback" value="Bad"><i class="far fa-frown me-2"></i>Not good</button>
+                    <button type="submit" class="btn btn-outline-danger" name="add_ticket_feedback" value="Bad"><i class="far fa-frown me-2"></i>Not Good</button>
                 </form>
             </section>
 

@@ -147,7 +147,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <?php } ?>
                                 <?php if ($on) { ?>
                                     <a class="dropdown-item confirm-link" href="post.php?turn_phone_system_off=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"
-                                        data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn off"
+                                        data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn Off"
                                         data-confirm-text="What it sends is turned away - calls aren't kept and caller ID gets no names - until it is on again.">
                                         <i class="fas fa-fw fa-toggle-off text-secondary me-2"></i>Turn Off
                                     </a>

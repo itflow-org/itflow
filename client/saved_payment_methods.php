@@ -158,7 +158,7 @@ $fee_terms = $fee_rates ? ' Each card payment has a card fee added: ' . billingC
                                         <?php } ?>
                                     </select>
                                     <?php if ($with_past_due) { ?>
-                                        <button type="submit" class="btn btn-primary">Turn on</button>
+                                        <button type="submit" class="btn btn-primary">Turn On</button>
                                     <?php } ?>
                                 </div>
                                 <?php if ($with_past_due) { ?>

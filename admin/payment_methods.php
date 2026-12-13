@@ -95,7 +95,7 @@ $csrf = $_SESSION['csrf_token'];
                 <?php foreach (array_keys($missing) as $name) { ?>
                     <input type="hidden" name="names[]" value="<?= escapeHtml($name) ?>">
                 <?php } ?>
-                <button type="submit" name="add_payment_method_names" class="btn btn-sm btn-warning"><i class="fas fa-plus me-1"></i>Add <?= count($missing) === 1 ? 'it' : 'them all' ?></button>
+                <button type="submit" name="add_payment_method_names" class="btn btn-sm btn-warning"><i class="fas fa-plus me-1"></i>Add <?= count($missing) === 1 ? 'It' : 'Them All' ?></button>
             </form>
         </div>
     <?php } ?>

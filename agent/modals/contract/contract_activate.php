@@ -17,9 +17,9 @@ if ($contract) {
 
 ob_start();
 
-if (!$contract || $contract['contract_status'] !== 'Draft') { ?>
-    <div class="modal-body text-center text-secondary py-5"><?= $contract ? 'It is already in force.' : 'That contract is gone - it may have been deleted.' ?></div>
-<?php } else {
+if (!$contract || $contract['contract_status'] !== 'Draft') {
+    modalRefuse($contract ? 'It is already in force.' : 'That contract is gone - it may have been deleted.');
+} else {
     $start = $contract['contract_start_date'] ?: date('Y-m-d'); ?>
 
 <div class="modal-header bg-dark">

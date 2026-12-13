@@ -433,7 +433,7 @@ if (isset($_POST['bulk_edit_recurring_tickets'])) {
             if (byDayReady()) {
                 $sets[] = "recurring_ticket_by_day = " . recurringTicketByDaySql($row['recurring_ticket_frequency'], $next_run, null, $row['recurring_ticket_by_day'] ?? '');
             }
-            logAudit("Recurring Ticket", "Edit", "$session_name moved the next run of recurring ticket $subject from " . escapeSql($row['recurring_ticket_next_run']) . " to $next_run", $client_id, $recurring_ticket_id);
+            logAudit("Recurring Ticket", "Edit", "$session_name moved the next run of recurring ticket $subject from " . escapeSql(formatDate($row['recurring_ticket_next_run'])) . " to " . escapeSql(formatDate($next_run)), $client_id, $recurring_ticket_id);
         }
         if (!$sets) {
             continue; // an internal one asked to be billable, and nothing else

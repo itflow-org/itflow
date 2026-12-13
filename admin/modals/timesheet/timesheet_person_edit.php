@@ -13,9 +13,9 @@ $person = timesheetUsers([$user_id], true)[$user_id] ?? null;
 
 ob_start();
 
-if (!$person) { ?>
-    <div class="modal-body text-center text-secondary py-5">That person isn't an agent here.</div>
-<?php } else {
+if (!$person) {
+    modalRefuse("That person isn't an agent here.");
+} else {
     $details = timesheetPerson($user_id);
     $week = $details['schedule'] === '' ? null : timesheetSchedule($user_id);
     $company = timesheetCompanySchedule(); ?>

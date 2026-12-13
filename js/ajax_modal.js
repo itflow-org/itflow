@@ -96,9 +96,23 @@ document.addEventListener('click', function (e) {
         .then(function (response) {
             clearSpinner();
 
+            // A window that can't open says why in a window like the rest - a title (Not Available
+            // unless it sends its own, as Switched Off and Not for Your Role do), the reason, and Close
+            let size = modalSize;
             if (response.error) {
-                alert(response.error);
-                return;
+                const plain = document.createElement('textarea');
+                plain.innerHTML = response.error;    // what was sent escaped reads as it was meant
+                const text = function (value) {
+                    const holder = document.createElement('div');
+                    holder.textContent = value;
+                    return holder.innerHTML;
+                };
+                response = {content:
+                    '<div class="modal-header bg-dark"><h5 class="modal-title"><i class="fas fa-fw ' + text(response.icon || 'fa-info-circle') + ' me-2"></i>' + text(response.title || 'Not Available') + '</h5>' +
+                    '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+                    '<div class="modal-body"><p class="mb-0">' + text(plain.value) + '</p></div>' +
+                    '<div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button></div>'};
+                size = 'md';
             }
 
             const wrapper = document.createElement('div');
@@ -108,7 +122,7 @@ document.addEventListener('click', function (e) {
             // What it was opened with, so it can load again in place (js/link_picker.js)
             wrapper.dataset.modalUrl = modalUrl;
             wrapper.innerHTML =
-                '<div class="modal-dialog modal-' + modalSize + '">' +
+                '<div class="modal-dialog modal-' + size + '">' +
                     '<div class="modal-content border-dark">' +
                         response.content +
                     '</div>' +

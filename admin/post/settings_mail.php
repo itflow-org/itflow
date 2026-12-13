@@ -558,6 +558,6 @@ if (isset($_POST['test_oauth_token_refresh'])) {
 
     logAudit("Settings", "Edit", "$session_name tested OAuth token refresh for Google Workspace mail settings");
 
-    flashAlert("OAuth token refresh successful for Google Workspace. Access token expires at $new_expires_at.");
+    flashAlert("OAuth token refresh successful for Google Workspace. Access token expires at " . formatDateTime($new_expires_at) . ".");
     redirect($mail_tab_redirect);
 }

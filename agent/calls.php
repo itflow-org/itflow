@@ -231,7 +231,7 @@ $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/phone/phone_call_ticket.php?id=<?= $phone_call_id ?>"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Add to Ticket</a>
                                     <?php } ?>
                                     <?php if ($call_web !== '') { ?>
-                                        <a class="dropdown-item" href="<?= escapeHtml($call_web) ?>" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-external-link-alt text-secondary me-2"></i>Open in <?= escapeHtml(phoneKind($row)['short'] ?? 'the phone system') ?></a>
+                                        <a class="dropdown-item" href="<?= escapeHtml($call_web) ?>" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-external-link-alt text-secondary me-2"></i>Open in <?= escapeHtml(phoneKind($row)['short'] ?? 'the Phone System') ?></a>
                                     <?php } ?>
                                 </div>
                             </div>

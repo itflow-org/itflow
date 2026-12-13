@@ -165,7 +165,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <span class="badge rounded-pill <?= $show === 'required' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[1])) ?></span>
                             </a>
                             <a href="<?= escapeHtml($view_url(['show' => 'out'])) ?>" class="btn <?= $show === 'out' ? 'btn-dark' : 'btn-outline-dark' ?>" title="Clients' vendors made from it that say something other than it does">
-                                <i class="fas fa-fw fa-not-equal"></i><span class="d-none d-xl-inline ms-1">Out of step</span>
+                                <i class="fas fa-fw fa-not-equal"></i><span class="d-none d-xl-inline ms-1">Out of Step</span>
                                 <span class="badge rounded-pill <?= $show === 'out' ? 'bg-white bg-opacity-25 text-reset' : ($counts[2] ? 'text-bg-warning' : 'bg-secondary bg-opacity-25 text-reset') ?> ms-1"><?= number_format(intval($counts[2])) ?></span>
                             </a>
                         </div>

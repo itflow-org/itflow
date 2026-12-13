@@ -11,9 +11,9 @@ $payment_method = paymentMethodRow(intval($_GET['id'] ?? 0));
 
 ob_start();
 
-if (!$payment_method) { ?>
-    <div class="modal-body text-center text-secondary py-5">That payment method is gone - it may have been deleted.</div>
-<?php } else { ?>
+if (!$payment_method) {
+    modalRefuse('That payment method is gone - it may have been deleted.');
+} else { ?>
 
 <div class="modal-header bg-dark">
     <h5 class="modal-title"><i class="fas fa-fw fa-credit-card me-2"></i>Edit Payment Method <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($payment_method['payment_method_name']) ?></span></h5>

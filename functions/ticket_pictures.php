@@ -458,5 +458,5 @@ function ticketRemoteImagesHold($html) {
 function ticketRemoteImagesNote() {
     return '<div class="alert alert-secondary d-flex flex-wrap align-items-center gap-2 py-2 small d-none d-print-none" data-remote-images-note>'
         . '<i class="fas fa-fw fa-image"></i><span class="me-auto">Pictures from other sites are hidden, so their senders can\'t see when this is read, or from where.</span>'
-        . '<button type="button" class="btn btn-sm btn-outline-secondary" data-show-remote-images><i class="fas fa-fw fa-eye me-1"></i>Show pictures</button></div>';
+        . '<button type="button" class="btn btn-sm btn-outline-secondary" data-show-remote-images><i class="fas fa-fw fa-eye me-1"></i>Show Pictures</button></div>';
 }

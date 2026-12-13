@@ -386,7 +386,7 @@ $status_looks = [
         <!-- Every job: what it does, its schedule, and how its last run went -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-tasks me-2"></i>Jobs</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-tasks text-secondary me-2"></i>Jobs</h3>
             </div>
             <div class="table-responsive">
                 <table class="table align-middle mb-0" data-cron-jobs>
@@ -462,7 +462,7 @@ $status_looks = [
                                                 <div class="dropdown-divider"></div>
                                                 <?php if ($job['enabled']) { ?>
                                                     <a class="dropdown-item text-danger confirm-link" href="post.php?disable_cron_job=<?= $job['id'] ?>&amp;csrf_token=<?= $csrf ?>" data-cron-off
-                                                        data-confirm-title="Turn <?= escapeHtml($job['label']) ?> off?" data-confirm-text="It stops running on its schedule until it's turned back on. Run now still works." data-confirm-button="Turn it off">
+                                                        data-confirm-title="Turn <?= escapeHtml($job['label']) ?> off?" data-confirm-text="It stops running on its schedule until it's turned back on. Run now still works." data-confirm-button="Turn It Off">
                                                         <i class="fas fa-fw fa-power-off me-2"></i>Turn Off
                                                     </a>
                                                 <?php } else { ?>
@@ -529,7 +529,7 @@ $status_looks = [
         <!-- Cron, at a glance -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-heartbeat me-2"></i>At a glance</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-heartbeat text-secondary me-2"></i>At a glance</h3>
             </div>
             <ul class="list-group list-group-flush small" data-cron-glance>
                 <li class="list-group-item d-flex justify-content-between gap-3">
@@ -578,7 +578,7 @@ $status_looks = [
         <!-- Alerts: the Cron Watch job's emails and the health address (functions/cron_health.php) -->
         <div class="card mb-3" data-cron-alerts>
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-bell me-2"></i>Alerts</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-bell text-secondary me-2"></i>Alerts</h3>
             </div>
             <div class="card-body small">
                 <p class="text-body-secondary">
@@ -617,7 +617,7 @@ $status_looks = [
                     <input type="text" class="form-control font-monospace" value="<?= escapeHtml($health_url) ?>" readonly aria-label="Health address" data-cron-health-url>
                     <button type="button" class="btn btn-light border clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($health_url) ?>"><i class="far fa-fw fa-copy"></i></button>
                     <a class="btn btn-light border text-danger confirm-link" href="post.php?renew_cron_health_key=1&amp;csrf_token=<?= $csrf ?>" title="Make a new address"
-                        data-confirm-title="Make a new health address?" data-confirm-text="The old address stops working - give your uptime monitor the new one." data-confirm-button="Make a new one">
+                        data-confirm-title="Make a new health address?" data-confirm-text="The old address stops working - give your uptime monitor the new one." data-confirm-button="Make a New One">
                         <i class="fas fa-fw fa-sync-alt"></i>
                     </a>
                 </div>
@@ -630,7 +630,7 @@ $status_looks = [
         <!-- The one crontab line everything on this page runs from -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-terminal me-2"></i>The cron job</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-terminal text-secondary me-2"></i>The cron job</h3>
             </div>
             <div class="card-body small">
                 <p class="text-body-secondary">Everything on this page runs from one line in the server's crontab - that of the user that owns ITFlow's files<?= $owner_note ?>:</p>
@@ -644,12 +644,12 @@ $status_looks = [
         <!-- The switch that stops every job at once -->
         <div class="card mb-3" data-setting="config_enable_cron">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-power-off me-2"></i>Turning cron off</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-power-off text-secondary me-2"></i>Turning cron off</h3>
             </div>
             <div class="card-body small">
                 <p class="text-body-secondary">Stops every job at once, without touching their schedules. It's for a restored backup or a test copy, which would otherwise email your clients and charge their cards. Turning it back on picks up exactly where this leaves off.</p>
                 <a class="btn btn-sm btn-light border text-danger confirm-link" href="post.php?disable_cron=1&amp;csrf_token=<?= $csrf ?>" data-cron-switch="off"
-                    data-confirm-title="Turn cron off?" data-confirm-text="No email is sent, no email becomes a ticket, and nothing is invoiced or backed up until it's turned back on." data-confirm-button="Turn it off">
+                    data-confirm-title="Turn cron off?" data-confirm-text="No email is sent, no email becomes a ticket, and nothing is invoiced or backed up until it's turned back on." data-confirm-button="Turn It Off">
                     <i class="fas fa-fw fa-power-off me-2"></i>Turn Cron Off
                 </a>
             </div>

@@ -55,7 +55,7 @@ $check_list = function (array $checks, $tone) {
         <?= $check_list($setup_checks['recommended'], 'warning') ?>
     </div>
     <div class="card-footer d-flex flex-wrap gap-2 justify-content-between p-3">
-        <a href="?checks" class="btn btn-outline-secondary"><i class="fas fa-redo me-2"></i>Check again</a>
+        <a href="?checks" class="btn btn-outline-secondary"><i class="fas fa-redo me-2"></i>Check Again</a>
         <?php if ($required_failed) { ?>
             <button type="button" class="btn btn-primary" disabled>Continue<i class="fas fa-arrow-right ms-2"></i></button>
         <?php } else { ?>

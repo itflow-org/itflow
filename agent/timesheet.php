@@ -149,7 +149,7 @@ $data = [
             <span class="small text-success d-none d-md-inline"><i class="fas fa-file-signature me-1"></i>Signed by <?= escapeHtml($attest['attestation_signature_name']) ?>, <?= date('M j, g:i A', strtotime($attest['attestation_at'])) ?></span>
         <?php } ?>
         <?php if ($approval && $own && $status === 'submitted') { ?>
-            <button type="submit" name="withdraw_timesheet" value="<?= intval($sheet['timesheet_id']) ?>" class="btn btn-outline-secondary"><i class="fas fa-undo me-2"></i>Take it back</button>
+            <button type="submit" name="withdraw_timesheet" value="<?= intval($sheet['timesheet_id']) ?>" class="btn btn-outline-secondary"><i class="fas fa-undo me-2"></i>Take It Back</button>
         <?php } ?>
         <?php if ($may_approve && $approval && $status === 'submitted') { ?>
             <button type="button" class="btn btn-outline-danger ajax-modal" data-modal-url="modals/timesheet/timesheet_decide.php?user_id=<?= $user_id ?>&start=<?= $period['start'] ?>&decision=return"><i class="fas fa-undo me-2"></i>Send Back</button>

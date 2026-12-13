@@ -361,20 +361,20 @@ $csrf = $_SESSION['csrf_token'];
                                     <button class="dropdown-item confirm-link" type="submit" form="bulkActions" name="bulk_portal_reset_links"
                                         data-confirm-title="Email them a password link?" data-confirm-icon="info"
                                         data-confirm-text="Each one who signs in with a password is emailed a link to choose a new one, good for <?= PORTAL_RESET_LINK_MINUTES ?> minutes. Their password stays as it is until they use it."
-                                        data-confirm-button="Email the links">
+                                        data-confirm-button="Email the Links">
                                         <i class="fas fa-fw fa-key text-secondary me-2"></i>Email a Password Link
                                     </button>
                                 <?php } ?>
                                 <button class="dropdown-item confirm-link" type="submit" form="bulkActions" name="bulk_portal_reset_mfa"
                                     data-confirm-text="They sign in with their password alone until they set two-step sign-in up again, and are emailed that it was turned off. For a lost or replaced phone."
-                                    data-confirm-button="Turn off two-step">
+                                    data-confirm-button="Turn Off Two-Step">
                                     <i class="fas fa-fw fa-mobile-alt text-secondary me-2"></i>Turn Off Two-step Sign-in
                                 </button>
                                 <?php if ($portal_access !== 'off') { ?>
                                     <div class="dropdown-divider"></div>
                                     <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_portal_access_off"
                                         data-confirm-text="They are signed out of the client portal and can't sign in. Their contact stays as it is - turn their access back on here or from the contact."
-                                        data-confirm-button="Turn off access">
+                                        data-confirm-button="Turn Off Access">
                                         <i class="fas fa-fw fa-user-slash me-2"></i>Turn Off Portal Access
                                     </button>
                                 <?php } ?>
@@ -548,7 +548,7 @@ $csrf = $_SESSION['csrf_token'];
                                             <a class="dropdown-item confirm-link" href="post.php?portal_user_reset_link=<?= $user_id ?>&csrf_token=<?= $csrf ?>"
                                                 data-confirm-title="Email <?= $name ?> a password link?" data-confirm-icon="info"
                                                 data-confirm-text="<?= $name ?> is emailed a link to choose a new password, good for <?= PORTAL_RESET_LINK_MINUTES ?> minutes. Their password stays as it is until they use it."
-                                                data-confirm-button="Email the link">
+                                                data-confirm-button="Email the Link">
                                                 <i class="fas fa-fw fa-key text-secondary me-2"></i>Email a Password Link
                                             </a>
                                         <?php } ?>
@@ -561,13 +561,13 @@ $csrf = $_SESSION['csrf_token'];
                                     <?php if ($has_mfa || $has_passkeys) { ?>
                                         <a class="dropdown-item confirm-link" href="post.php?portal_user_reset_mfa=<?= $user_id ?>&csrf_token=<?= $csrf ?>"
                                             data-confirm-text="<?= $name ?> signs in with their password alone until they set two-step sign-in up again<?= $has_passkeys ? ', and their passkeys are removed' : '' ?>, and is emailed that it was turned off. For a lost or replaced phone."
-                                            data-confirm-button="Turn off two-step">
+                                            data-confirm-button="Turn Off Two-Step">
                                             <i class="fas fa-fw fa-mobile-alt text-secondary me-2"></i>Turn Off Two-step Sign-in
                                         </a>
                                     <?php } ?>
                                     <?php if ($remember_count) { ?>
                                         <a class="dropdown-item" href="post.php?portal_user_forget_browsers=<?= $user_id ?>&csrf_token=<?= $csrf ?>">
-                                            <i class="fas fa-fw fa-laptop text-secondary me-2"></i>Forget <?= $remember_count ?> remembered browser<?= $remember_count === 1 ? '' : 's' ?>
+                                            <i class="fas fa-fw fa-laptop text-secondary me-2"></i>Forget <?= $remember_count ?> Remembered Browser<?= $remember_count === 1 ? '' : 's' ?>
                                         </a>
                                     <?php } ?>
                                     <?php if ($is_on) { ?>
@@ -575,7 +575,7 @@ $csrf = $_SESSION['csrf_token'];
                                         <a class="dropdown-item text-danger confirm-link" href="post.php?portal_user_access_off=<?= $user_id ?>&csrf_token=<?= $csrf ?>"
                                             data-confirm-title="Turn off portal access for <?= $name ?>?"
                                             data-confirm-text="<?= $name ?> is signed out of the client portal and can't sign in. Their contact stays as it is - turn their access back on here or from the contact."
-                                            data-confirm-button="Turn off access">
+                                            data-confirm-button="Turn Off Access">
                                             <i class="fas fa-fw fa-user-slash me-2"></i>Turn Off Portal Access
                                         </a>
                                     <?php } elseif ($can_turn_on) { ?>
@@ -686,7 +686,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <a class="dropdown-item confirm-link" href="post.php?link_user_invite=<?= $invite_id ?>&csrf_token=<?= $csrf ?>"
                                     data-confirm-title="Get a new invite link?" data-confirm-icon="info"
                                     data-confirm-text="A new link is made for you to send <?= $invite_name ?> yourself, shown once. Any link sent before stops working, and it works for <?= USER_INVITE_LINK_DAYS ?> days."
-                                    data-confirm-button="Get the link">
+                                    data-confirm-button="Get the Link">
                                     <i class="fas fa-fw fa-link text-secondary me-2"></i>Get the Link
                                 </a>
                                 <a class="dropdown-item" href="audit_logs.php?q=<?= rawurlencode($invite['invite_email']) ?>">
@@ -696,7 +696,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <a class="dropdown-item text-danger confirm-link" href="post.php?cancel_user_invite=<?= $invite_id ?>&csrf_token=<?= $csrf ?>"
                                     data-confirm-title="Cancel <?= $invite_name ?>'s invite?"
                                     data-confirm-text="The link <?= $invite_name ?> has stops working<?= $agent_user_limit > 0 && !$invite_expired ? ', and the seat it holds is free again' : '' ?>. Invite them again any time."
-                                    data-confirm-button="Cancel invite">
+                                    data-confirm-button="Cancel Invite">
                                     <i class="fas fa-fw fa-ban me-2"></i>Cancel Invite
                                 </a>
                             </div>
@@ -869,7 +869,7 @@ $csrf = $_SESSION['csrf_token'];
                                         <?php } ?>
                                         <?php if ($remember_count) { ?>
                                             <a class="dropdown-item" href="post.php?revoke_remember_me=<?= $user_id ?>&csrf_token=<?= $csrf ?>">
-                                                <i class="fas fa-fw fa-laptop text-secondary me-2"></i>Forget <?= $remember_count ?> remembered browser<?= $remember_count === 1 ? '' : 's' ?>
+                                                <i class="fas fa-fw fa-laptop text-secondary me-2"></i>Forget <?= $remember_count ?> Remembered Browser<?= $remember_count === 1 ? '' : 's' ?>
                                             </a>
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>

@@ -24,7 +24,7 @@ $first_error = array_key_first($user_errors);
             <a href="?<?= $resume_step ?>" class="btn btn-primary" data-setup-next>Continue<i class="fas fa-arrow-right ms-2"></i></a>
         <?php } elseif (!$database_ready) { ?>
             <div class="alert alert-info mb-3"><i class="fas fa-info-circle me-2"></i>The database comes first.</div>
-            <a href="?<?= $resume_step ?>" class="btn btn-primary">Set up the database<i class="fas fa-arrow-right ms-2"></i></a>
+            <a href="?<?= $resume_step ?>" class="btn btn-primary">Set Up the Database<i class="fas fa-arrow-right ms-2"></i></a>
         <?php } else { ?>
             <?php if ($user_errors) { ?>
                 <div class="alert alert-danger d-flex gap-2" role="alert" data-step-errors>
@@ -80,7 +80,7 @@ $first_error = array_key_first($user_errors);
                     </div>
                 </div>
                 <div class="d-flex justify-content-end mt-4">
-                    <button type="submit" name="add_user" class="btn btn-primary" data-setup-next>Create my account<i class="fas fa-arrow-right ms-2"></i></button>
+                    <button type="submit" name="add_user" class="btn btn-primary" data-setup-next>Create My Account<i class="fas fa-arrow-right ms-2"></i></button>
                 </div>
             </form>
         <?php } ?>

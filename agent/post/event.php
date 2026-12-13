@@ -461,7 +461,7 @@ if (isset($_POST['calendar_feed_save'])) {
         $feed_key = escapeSql(randomString(40));
         mysqli_query($mysqli, "INSERT INTO user_calendar_feeds SET feed_user_id = $session_user_id, feed_key = '$feed_key', $fields");
         logAudit("Calendar", "Share", "$session_name created a subscription link to their schedule");
-        flashAlert('Your calendar link is ready - copy it from My calendar link');
+        flashAlert('Your calendar link is ready - copy it from My Calendar Link');
     }
 
     redirect();

@@ -11,9 +11,9 @@ $row = apiKeyRow($_GET['id'] ?? 0);
 
 ob_start();
 
-if (!$row) { ?>
-    <div class="modal-body text-center text-secondary py-5">That key is gone - it may have been deleted.</div>
-<?php } else {
+if (!$row) {
+    modalRefuse('That key is gone - it may have been deleted.');
+} else {
     $api_key_id = intval($row['api_key_id']);
     $role = roleRow($row['user_role_id'] ?? 0); ?>
 

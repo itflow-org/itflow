@@ -40,7 +40,7 @@ $co_finished = !empty($co_row['onboarding_finished_at']);
                 <div class="fw-semibold"><?= escapeHtml($co_step_row['title']) ?></div>
                 <div class="small text-body-secondary"><?= escapeHtml($co_step_row['status']) ?><?= $co_state === 'skipped' ? ' - skipped for now' : '' ?></div>
             </div>
-            <a href="<?= clientOnboardingUrl($client_id, $co_key) ?>" class="btn btn-sm <?= $co_state === 'done' ? 'btn-link text-decoration-none' : 'btn-outline-primary' ?> flex-shrink-0"><?= $co_state === 'done' ? 'Change' : 'Do it now' ?></a>
+            <a href="<?= clientOnboardingUrl($client_id, $co_key) ?>" class="btn btn-sm <?= $co_state === 'done' ? 'btn-link text-decoration-none' : 'btn-outline-primary' ?> flex-shrink-0"><?= $co_state === 'done' ? 'Change' : 'Do It Now' ?></a>
         </li>
     <?php } ?>
 </ul>
@@ -53,7 +53,7 @@ $co_finished = !empty($co_row['onboarding_finished_at']);
             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
             <input type="hidden" name="client_id" value="<?= $client_id ?>">
             <button type="submit" name="client_onboarding_finish" value="1" class="btn btn-primary" data-co-finish>
-                <i class="fas fa-flag-checkered me-2"></i><?= $co_progress['finished'] ? 'Finish' : 'Finish for now' ?>
+                <i class="fas fa-flag-checkered me-2"></i><?= $co_progress['finished'] ? 'Finish' : 'Finish for Now' ?>
             </button>
         </form>
     <?php } ?>

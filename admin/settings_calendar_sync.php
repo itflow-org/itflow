@@ -130,7 +130,7 @@ echo settingsPageStart('calendar_sync');
                             <span class="small text-body-secondary"><?= $row['calendar_connection_synced_at'] ? 'Last synced ' . escapeHtml(timeAgo($row['calendar_connection_synced_at'])) : 'Not yet' ?></span>
                         </td>
                         <td class="text-end pe-3 text-nowrap">
-                            <a class="btn btn-sm btn-outline-secondary" href="post.php?sync_agent_calendar=<?= $user_id ?>&csrf_token=<?= $csrf ?>" title="Bring it in line now, and check it for changes made there"><i class="fas fa-fw fa-sync-alt"></i><span class="d-none d-lg-inline ms-1">Sync now</span></a>
+                            <a class="btn btn-sm btn-outline-secondary" href="post.php?sync_agent_calendar=<?= $user_id ?>&csrf_token=<?= $csrf ?>" title="Bring it in line now, and check it for changes made there"><i class="fas fa-fw fa-sync-alt"></i><span class="d-none d-lg-inline ms-1">Sync Now</span></a>
                             <a class="btn btn-sm btn-outline-danger confirm-link" href="post.php?disconnect_agent_calendar=<?= $user_id ?>&csrf_token=<?= $csrf ?>" title="ITFlow's events are taken out of it, and it is no longer synced"><i class="fas fa-fw fa-unlink"></i><span class="d-none d-lg-inline ms-1">Disconnect</span></a>
                         </td>
                     </tr>

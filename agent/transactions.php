@@ -251,7 +251,7 @@ $is_card = $account && $account['type'] === 3;
                         <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                     </a>
                     <?php if ($account) { ?>
-                        <a class="dropdown-item" href="reconcile.php?account=<?= $account_filter ?>"><i class="fas fa-fw fa-tasks text-secondary me-2"></i><?= $account['reconciling_id'] ? 'Carry on reconciling' : 'Reconcile' ?></a>
+                        <a class="dropdown-item" href="reconcile.php?account=<?= $account_filter ?>"><i class="fas fa-fw fa-tasks text-secondary me-2"></i><?= $account['reconciling_id'] ? 'Carry On Reconciling' : 'Reconcile' ?></a>
                     <?php } ?>
                     <?php if ($account && $can_edit) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/account/account_edit.php?id=<?= $account_filter ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit Account</a>

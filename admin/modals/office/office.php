@@ -21,11 +21,11 @@ $phone_code = (string) ($office['phone_country_code'] ?? $company['company_phone
 
 ob_start();
 
-if (!officesReady()) { ?>
-    <div class="modal-body text-center text-secondary py-5">Offices need the database update - run it from Maintenance &gt; Update first.</div>
-<?php } elseif (intval($_GET['office_id'] ?? 0) && !$office) { ?>
-    <div class="modal-body text-center text-secondary py-5">That office is gone - it may have been removed.</div>
-<?php } else { ?>
+if (!officesReady()) {
+    modalRefuse('Offices need the database update - run it from Maintenance > Update first.');
+} elseif (intval($_GET['office_id'] ?? 0) && !$office) {
+    modalRefuse('That office is gone - it may have been removed.');
+} else { ?>
 
 <div class="modal-header bg-dark">
     <h5 class="modal-title"><i class="fas fa-fw fa-map-marker-alt me-2"></i><?= $office ? 'Edit Office <span class="fw-normal text-white-50 ms-1">' . escapeHtml($office['name']) . '</span>' : 'New Office' ?></h5>

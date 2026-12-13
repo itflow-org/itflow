@@ -183,8 +183,8 @@ foreach (vendorTemplateFieldLabels() as $field) {
 
         <div class="card mb-3">
             <div class="card-header py-2 d-flex align-items-center">
-                <h3 class="card-title my-2"><i class="fas fa-fw fa-building me-2"></i>What a vendor starts with</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-building text-secondary me-2"></i>What a vendor starts with</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body">
                 <dl class="row mb-0" data-vendor-template-facts>
@@ -211,7 +211,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
 
         <div class="card mb-3" id="vendorTemplateVendors">
             <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
-                <h3 class="card-title my-2"><i class="fas fa-fw fa-users me-2"></i>Clients with it</h3>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-users text-secondary me-2"></i>Clients with it</h3>
                 <div class="ms-auto d-flex flex-wrap align-items-center gap-2">
                 <?php if ($current) { ?>
                     <div class="dropdown" id="bulkActionButton" hidden>
@@ -224,7 +224,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
                     </div>
                 <?php } ?>
                 <?php if (!$archived) { ?>
-                    <button type="button" class="btn btn-sm btn-link ajax-modal" data-modal-url="<?= $clients_url ?>"><i class="fas fa-plus me-1"></i>Add to clients</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="<?= $clients_url ?>"><i class="fas fa-plus me-1"></i>Add to Clients</button>
                 <?php } ?>
                 </div>
             </div>
@@ -331,7 +331,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
             <!-- Vendors made by hand that look like it -->
             <div class="card mb-3" id="vendorTemplateMatches">
                 <div class="card-header d-flex flex-wrap align-items-center gap-2">
-                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-link me-2"></i>Not linked yet <span class="badge rounded-pill text-bg-light border fw-normal ms-1"><?= count($matches) ?></span></h3>
+                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-link text-secondary me-2"></i>Not linked yet <span class="badge rounded-pill text-bg-light border fw-normal ms-1"><?= count($matches) ?></span></h3>
                 </div>
                 <div class="card-body small text-secondary pb-2">Vendors made by hand with its name or support site, at clients without one from it. Linked, they count as made from it and are kept in step with it - nothing on them changes unless you say so.</div>
                 <div class="list-group list-group-flush">
@@ -367,7 +367,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
                             <input class="form-check-input" type="checkbox" role="switch" name="bring" value="1" id="vendorTemplateLinkBring">
                             <label class="form-check-label small" for="vendorTemplateLinkBring">and take the template's support details, notes and name</label>
                         </div>
-                        <button type="submit" name="link_vendors_to_template" class="btn btn-sm btn-outline-primary ms-auto"><i class="fas fa-link me-1"></i>Link <?= count($matches) === 1 ? 'it' : 'all ' . count($matches) ?></button>
+                        <button type="submit" name="link_vendors_to_template" class="btn btn-sm btn-outline-primary ms-auto"><i class="fas fa-link me-1"></i>Link <?= count($matches) === 1 ? 'It' : 'All ' . count($matches) ?></button>
                     </form>
                 <?php } ?>
             </div>
@@ -378,7 +378,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
     <div class="col-lg-4 d-print-none">
 
         <div class="card mb-3">
-            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line me-2"></i>Used</h3></div>
+            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line text-secondary me-2"></i>Used</h3></div>
             <div class="card-body" data-vendor-template-used>
                 <?php if ($usage['clients'] || $usage['ours']) { ?>
                     <div class="mb-2">
@@ -400,7 +400,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
 
         <?php if ($license_templates) { ?>
             <div class="card mb-3">
-                <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-cube me-2"></i>License templates</h3></div>
+                <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-cube text-secondary me-2"></i>License templates</h3></div>
                 <div class="list-group list-group-flush small" data-vendor-template-licenses>
                     <?php foreach ($license_templates as $software_template_id => $license_template) { ?>
                         <a class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="software_template.php?software_template_id=<?= $software_template_id ?>">
@@ -416,8 +416,8 @@ foreach (vendorTemplateFieldLabels() as $field) {
 
         <div class="card mb-3" id="vendorTemplateCoverage">
             <div class="card-header py-2 d-flex align-items-center">
-                <h3 class="card-title my-2"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who should have it</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-url="<?= $required_url ?>"><i class="fas fa-edit me-1"></i>Set up</button>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>Who should have it</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-url="<?= $required_url ?>"><i class="fas fa-edit me-1"></i>Set Up</button>
             </div>
             <div class="card-body">
                 <?php if (!$required) { ?>
@@ -459,7 +459,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
         </div>
 
         <div class="card mb-3">
-            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-info-circle me-2"></i>Details</h3></div>
+            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-info-circle text-secondary me-2"></i>Details</h3></div>
             <div class="card-body">
                 <dl class="row mb-0 small">
                     <dt class="col-5 fw-normal text-secondary">Made</dt>

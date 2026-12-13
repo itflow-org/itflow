@@ -13,13 +13,9 @@ $portal_user = portalUserRow($_GET['id'] ?? 0);
 
 ob_start();
 
-if (!$portal_user) { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="fas fa-fw fa-user-circle me-2"></i>Portal Access</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5">That portal user is gone - their contact may have been deleted.</div>
-<?php } else {
+if (!$portal_user) {
+    modalRefuse('That portal user is gone - their contact may have been deleted.');
+} else {
     $user_id = intval($portal_user['user_id']);
     $name = escapeHtml($portal_user['contact_name']);
     $methods = portalSignInMethods($portal_user['user_email']);

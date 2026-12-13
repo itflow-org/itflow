@@ -91,5 +91,5 @@ $co_country = (string) settingsValue('country', $session_company_country);
             </div>
         <?php } ?>
     </div>
-    <button type="submit" name="client_onboarding_location" value="1" class="btn btn-primary" data-gs-save><i class="fas fa-plus me-2"></i>Add <?= $co_locations ? 'it' : 'the location' ?></button>
+    <button type="submit" name="client_onboarding_location" value="1" class="btn btn-primary" data-gs-save><i class="fas fa-plus me-2"></i>Add <?= $co_locations ? 'It' : 'the Location' ?></button>
 </form>

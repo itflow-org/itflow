@@ -459,7 +459,7 @@ $pill_url = function ($view, $to_archived = false) use ($on_days) {
         <!-- What is on tickets now - each count is the list its link opens -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-life-ring me-2"></i>On tickets now</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>On tickets now</h3>
             </div>
             <div class="row g-0 text-center" data-sla-now>
                 <div class="col-4 p-3 border-end">
@@ -501,9 +501,9 @@ $pill_url = function ($view, $to_archived = false) use ($on_days) {
     <div class="col-xl-4">
 
         <!-- Which SLA a new ticket gets, by its priority -->
-        <div class="card card-dark mb-3">
+        <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-flag me-2"></i>Default SLA by priority</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-flag text-secondary me-2"></i>Default SLA by priority</h3>
             </div>
             <form action="post.php" method="post" autocomplete="off">
                 <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
@@ -535,9 +535,9 @@ $pill_url = function ($view, $to_archived = false) use ($on_days) {
         </div>
 
         <!-- When the clocks run, and who is warned -->
-        <div class="card card-dark mb-3">
+        <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-business-time me-2"></i>Business hours and alerts</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-business-time text-secondary me-2"></i>Business hours and alerts</h3>
             </div>
             <form action="post.php" method="post" autocomplete="off">
                 <input type="hidden" name="csrf_token" value="<?= $csrf ?>">

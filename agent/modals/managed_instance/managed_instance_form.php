@@ -21,25 +21,13 @@ $is_new = $instance === null;
 
 ob_start();
 
-if (!managerEnabled()) { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="fas fa-fw fa-server me-2"></i>Instance</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5">Managing other ITFlow installs is off in this install's config.php.</div>
-<?php } elseif (!$is_new && !empty($instance['managed_instance_archived_at'])) { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="fas fa-fw fa-server me-2"></i><?= escapeHtml($instance['managed_instance_name']) ?></h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5">It has been removed, so there's nothing to set for it.</div>
-<?php } elseif (isset($_GET['id']) && $is_new) { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="fas fa-fw fa-server me-2"></i>Instance</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5">That instance is gone - it may have been deleted.</div>
-<?php } else {
+if (!managerEnabled()) {
+    modalRefuse("Managing other ITFlow installs is off in this install's config.php.", 'Switched Off', 'fa-power-off');
+} elseif (!$is_new && !empty($instance['managed_instance_archived_at'])) {
+    modalRefuse("It has been removed, so there's nothing to set for it.");
+} elseif (isset($_GET['id']) && $is_new) {
+    modalRefuse('That instance is gone - it may have been deleted.');
+} else {
 
     $form = $instance ?? [
         'managed_instance_id' => 0,

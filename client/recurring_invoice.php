@@ -106,7 +106,7 @@ $paper = [
                         </div>
                         <?php if ($with_past_due) { ?>
                             <?= autopayPastDueCheckHtml($past_due, 'autopayPastDue') ?>
-                            <button type="submit" class="btn btn-primary w-100 mt-3"><i class="fas fa-sync-alt me-2"></i>Turn on autopay</button>
+                            <button type="submit" class="btn btn-primary w-100 mt-3"><i class="fas fa-sync-alt me-2"></i>Turn On Autopay</button>
                         <?php } elseif ($past_due && $autopay) { ?>
                             <div class="itflow-portal-note mt-3">
                                 <i class="fas fa-exclamation-triangle fa-fw text-warning"></i>

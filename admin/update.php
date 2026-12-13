@@ -302,12 +302,12 @@ $hero = [
                         <?php if ($show_update_button) { ?>
                             <a class="btn <?= $state === 'unknown' ? 'btn-outline-primary' : 'btn-primary' ?> confirm-link" href="<?= escapeHtml($queue_url) ?>" data-update-button
                                 data-confirm-title="<?= $state === 'database' ? 'Finish updating ITFlow?' : 'Update ITFlow?' ?>" data-confirm-text="<?= escapeHtml($confirm_text) ?>" data-confirm-button="Update" data-confirm-icon="question">
-                                <i class="fas fa-fw fa-download me-2"></i><?= $state === 'database' ? 'Finish updating' : 'Update ITFlow' ?>
+                                <i class="fas fa-fw fa-download me-2"></i><?= $state === 'database' ? 'Finish Updating' : 'Update ITFlow' ?>
                             </a>
                         <?php } ?>
                         <?php if ($show_check_button) { ?>
                             <a class="btn <?= $state === 'available' ? 'btn-light' : ($state === 'unknown' ? 'btn-primary' : 'btn-outline-secondary') ?>" href="<?= escapeHtml($check_url) ?>">
-                                <i class="fas fa-fw fa-sync-alt me-2"></i><?= $state === 'available' ? 'Check again' : 'Check now' ?>
+                                <i class="fas fa-fw fa-sync-alt me-2"></i><?= $state === 'available' ? 'Check Again' : 'Check Now' ?>
                             </a>
                         <?php } ?>
                         </div>
@@ -398,7 +398,7 @@ $hero = [
             <!-- What the update brings - the release notes, then the commits behind them -->
             <div class="card mb-3">
                 <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-gift me-2"></i>What's new</h3>
+                    <h3 class="card-title"><i class="fas fa-fw fa-gift text-secondary me-2"></i>What's new</h3>
                 </div>
                 <div class="card-body itflow-changelog">
                     <?php if ($changelog) { ?>
@@ -456,7 +456,7 @@ $hero = [
         <!-- This install, at a glance -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-server me-2"></i>This install</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-server text-secondary me-2"></i>This install</h3>
             </div>
             <ul class="list-group list-group-flush small" data-update-install>
                 <li class="list-group-item d-flex justify-content-between gap-3">
@@ -514,7 +514,7 @@ $hero = [
         <?php $telemetry_company = settingsCurrent(['company_name', 'company_website', 'company_city', 'company_state', 'company_country', 'company_currency'], 'companies'); ?>
         <div class="card mb-3" id="section-telemetry">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-satellite-dish me-2"></i>Nightly report</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-satellite-dish text-secondary me-2"></i>Nightly report</h3>
             </div>
             <form action="post.php" method="post" autocomplete="off" class="card-body small">
                 <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
@@ -544,12 +544,12 @@ $hero = [
         <!-- The same update from a shell - for an install cron can't reach, or a person who'd rather watch -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-terminal me-2"></i>From the command line</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-terminal text-secondary me-2"></i>From the command line</h3>
             </div>
             <div class="card-body small">
                 <p class="text-body-secondary">
                     <?php if ($is_git_checkout) { ?>
-                        Does the same as <?= $state === 'database' ? 'Finish updating' : 'Update ITFlow' ?> - the files, then the database - without waiting for cron:
+                        Does the same as <?= $state === 'database' ? 'Finish Updating' : 'Update ITFlow' ?> - the files, then the database - without waiting for cron:
                     <?php } else { ?>
                         Updates the database once the new release's files are in place:
                     <?php } ?>

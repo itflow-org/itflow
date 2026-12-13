@@ -138,7 +138,7 @@ $action_link = function (array $item, $class) {
                 <div class="col">
                     <section class="card h-100 mb-0 itflow-debug-section" data-debug-section="<?= $section['key'] ?>">
                         <div class="card-header py-2 d-flex align-items-center gap-2">
-                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw <?= $section['icon'] ?> me-2"></i><?= escapeHtml($section['title']) ?></h3>
+                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw <?= $section['icon'] ?> text-secondary me-2"></i><?= escapeHtml($section['title']) ?></h3>
                             <?php if ($bad) { ?>
                                 <span class="badge rounded-pill text-bg-<?= $worst ?>"><?= $bad ?> to look at</span>
                             <?php } elseif ($section['key'] !== 'server') { ?>
@@ -176,7 +176,7 @@ $action_link = function (array $item, $class) {
             <div class="col-xl-7">
                 <section class="card h-100 mb-0" id="debug-database" data-debug-database>
                     <div class="card-header py-2 d-flex align-items-center gap-2">
-                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-database me-2"></i>Database</h3>
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-database text-secondary me-2"></i>Database</h3>
                         <span class="small text-body-secondary"><?= $plural(count($database_stats['tables']), 'table', 'tables') ?> · <?= $exact ? '' : 'about ' ?><?= number_format($database_stats['rows']) ?> rows · <?= escapeHtml(formatBytes($database_stats['size'], 1)) ?></span>
                     </div>
                     <div class="card-body">
@@ -269,7 +269,7 @@ $action_link = function (array $item, $class) {
                             </table>
                         </div>
                         <?php if (count($database_stats['tables']) > 10) { ?>
-                            <button type="button" class="btn btn-link btn-sm px-0" data-debug-show-tables>Show all <?= count($database_stats['tables']) ?> tables</button>
+                            <button type="button" class="btn btn-link btn-sm px-0" data-debug-show-tables>Show All <?= count($database_stats['tables']) ?> Tables</button>
                         <?php } ?>
                         <p class="small text-body-secondary mt-2 mb-0" data-debug-rows="<?= $exact ? 'exact' : 'estimate' ?>">
                             <?php if ($exact) { ?>
@@ -286,7 +286,7 @@ $action_link = function (array $item, $class) {
             <div class="col-xl-5">
                 <section class="card h-100 mb-0" data-debug-uploads>
                     <div class="card-header py-2 d-flex align-items-center gap-2">
-                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-folder-open me-2"></i>Uploads</h3>
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-folder-open text-secondary me-2"></i>Uploads</h3>
                         <span class="small text-body-secondary"><?= $plural($uploads['files'], 'file', 'files') ?> · <?= escapeHtml(formatBytes($uploads['bytes'], 1)) ?><?= $uploads['partial'] ? ' at least' : '' ?></span>
                     </div>
                     <div class="card-body">

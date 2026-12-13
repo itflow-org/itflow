@@ -221,7 +221,7 @@ $status_looks = [
                 <strong>A restore is waiting to start</strong> - the <?= escapeHtml($restore_label) ?>, asked for by <?= escapeHtml((string) ($restore_status['who'] ?? '')) ?> <?= $ago((string) ($restore_status['queued'] ?? $restore_status['at'] ?? '')) ?>.
                 <?= $cron_is_running ? 'Cron starts it within a minute.' : 'Cron isn\'t running, so it starts when cron does - and not at all once ' . BACKUP_RESTORE_WAIT_MINUTES . ' minutes have gone by.' ?>
                 <div class="mt-2">
-                    <a class="btn btn-sm btn-light border confirm-link" href="post.php?cancel_restore=1&amp;csrf_token=<?= $csrf ?>" data-confirm-title="Cancel the restore?" data-confirm-text="Nothing is changed, and nothing is restored." data-confirm-button="Cancel it"><i class="fas fa-fw fa-ban me-1"></i>Cancel the Restore</a>
+                    <a class="btn btn-sm btn-light border confirm-link" href="post.php?cancel_restore=1&amp;csrf_token=<?= $csrf ?>" data-confirm-title="Cancel the restore?" data-confirm-text="Nothing is changed, and nothing is restored." data-confirm-button="Cancel It"><i class="fas fa-fw fa-ban me-1"></i>Cancel the Restore</a>
                 </div>
             <?php } elseif ($restore_state === 'running') { ?>
                 <strong>Restoring</strong> the <?= escapeHtml($restore_label) ?> - started <?= $ago((string) ($restore_status['started'] ?? $restore_status['at'] ?? '')) ?> by <?= escapeHtml((string) ($restore_status['who'] ?? '')) ?>.
@@ -341,7 +341,7 @@ $status_looks = [
         <!-- The backups on this server -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-archive me-2"></i>Backups</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-archive text-secondary me-2"></i>Backups</h3>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0" data-backup-list>
@@ -422,7 +422,7 @@ $status_looks = [
                                             <div class="dropdown-divider"></div>
                                         <?php } ?>
                                         <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_backup=<?= $backup_id ?>&amp;csrf_token=<?= $csrf ?>"
-                                            data-confirm-title="<?= escapeHtml($remove[1]) ?>" data-confirm-text="<?= escapeHtml($remove[2]) ?>" data-confirm-button="<?= $status === 'Pending' ? 'Take it off' : $remove[0] ?>">
+                                            data-confirm-title="<?= escapeHtml($remove[1]) ?>" data-confirm-text="<?= escapeHtml($remove[2]) ?>" data-confirm-button="<?= $status === 'Pending' ? 'Take It Off' : $remove[0] ?>">
                                             <i class="fas fa-fw fa-<?= $status === 'Pending' ? 'ban' : 'trash' ?> me-2"></i><?= $remove[0] ?>
                                         </a>
                                     </div>
@@ -440,7 +440,7 @@ $status_looks = [
         <!-- The schedule, and how long backups are kept -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-clock me-2"></i>Schedule and retention</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-clock text-secondary me-2"></i>Schedule and retention</h3>
             </div>
             <div class="list-group list-group-flush border-bottom">
                 <div class="list-group-item d-flex flex-wrap flex-md-nowrap align-items-center gap-3 py-3<?= $schedule_on ? '' : ' bg-warning-subtle' ?>" data-backup-schedule="<?= $schedule_on ? 'on' : 'off' ?>">
@@ -517,7 +517,7 @@ $status_looks = [
         <!-- Where backups stand, at a glance -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-shield-alt me-2"></i>At a glance</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-shield-alt text-secondary me-2"></i>At a glance</h3>
             </div>
             <ul class="list-group list-group-flush small" data-backup-glance>
                 <li class="list-group-item d-flex justify-content-between gap-3">
@@ -571,7 +571,7 @@ $status_looks = [
         <!-- The key every backup is encrypted with -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-lock me-2"></i>Encryption key</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-lock text-secondary me-2"></i>Encryption key</h3>
             </div>
             <div class="card-body small">
                 <p class="text-body-secondary">Every backup is encrypted with this key, and can't be opened or restored without it - not by you, not by anyone. <strong class="text-body">Keep a copy somewhere other than this server.</strong></p>
@@ -597,7 +597,7 @@ $status_looks = [
         <?php $dev_on = devModeOn(); $dev_mail_to = devModeMailTo(); ?>
         <div class="card mb-3<?= $dev_on ? ' border-danger' : '' ?>" id="dev-mode" data-dev-mode-card="<?= $dev_on ? 'on' : 'off' ?>">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-flask me-2"></i>Development mode
+                <h3 class="card-title"><i class="fas fa-fw fa-flask text-secondary me-2"></i>Development mode
                     <span class="badge rounded-pill <?= $dev_on ? 'text-bg-danger' : 'text-bg-secondary' ?> ms-1"><?= $dev_on ? 'On' : 'Off' ?></span>
                 </h3>
             </div>
@@ -636,7 +636,7 @@ $config_dev_mail_to = '<?= escapeHtml($dev_mail_to !== '' ? $dev_mail_to : 'dev@
         <!-- Restoring - a backup in the list, one uploaded, or from the command line (functions/backup_restore.php) -->
         <div class="card mb-3" id="restoring">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-undo me-2"></i>Restoring</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-undo text-secondary me-2"></i>Restoring</h3>
             </div>
             <div class="card-body small">
                 <p class="text-body-secondary">Restoring replaces the database - and, from a Full Backup, everything uploaded - with what's in the backup. Pick <strong class="text-body">Restore</strong> in a backup's menu, or upload one - from another ITFlow, say. ITFlow is backed up as it is first, as <strong class="text-body">Before restore</strong>, so a restore can be undone.</p>
@@ -676,7 +676,7 @@ $config_dev_mail_to = '<?= escapeHtml($dev_mail_to !== '' ? $dev_mail_to : 'dev@
         <!-- The credential vault's own key - not part of a backup, and rarely needed -->
         <div class="card mb-3" id="vault">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-key me-2"></i>Credential vault key</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-key text-secondary me-2"></i>Credential vault key</h3>
             </div>
             <div class="card-body small">
                 <p class="text-body-secondary">The master key that opens every saved credential. A restore brings the vault back by itself, as long as one user still knows their password - this is for when none does.</p>
@@ -728,7 +728,7 @@ $config_dev_mail_to = '<?= escapeHtml($dev_mail_to !== '' ? $dev_mail_to : 'dev@
                         $vault_retire_text = $vault_old . ' old cop' . ($vault_old === 1 ? 'y stops' : 'ies stop') . ' opening the vault. An agent gets it back when an admin resets their password; an API key has to be made again to read credentials'
                             . ($vault_old_key_kept ? '; a passkey opens them again once its agent has typed their password; an invite has to be sent again. The key from before the re-key goes with them.' : '.'); ?>
                         <a class="btn btn-sm btn-outline-danger confirm-link" href="post.php?retire_old_vault_copies=1&amp;csrf_token=<?= $csrf ?>" data-confirm-title="Retire the old copies?"
-                            data-confirm-text="<?= escapeHtml($vault_retire_text) ?>" data-confirm-button="Retire them">
+                            data-confirm-text="<?= escapeHtml($vault_retire_text) ?>" data-confirm-button="Retire Them">
                             <i class="fas fa-fw fa-user-slash me-1"></i>Retire the Old Copies
                         </a>
                     <?php } ?>

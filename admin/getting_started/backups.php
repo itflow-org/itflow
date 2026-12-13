@@ -60,5 +60,5 @@ $gs_backup_on = settingsChecked('backup_enabled', true);
 
     <p class="small text-body-secondary mt-3">Backups are kept in <code><?= escapeHtml(backupStorageDir()) ?></code>. Copy them somewhere else too - a backup on the same disk goes with it. Maintenance &gt; Backup downloads one, or takes one now.</p>
 
-    <button type="submit" name="getting_started_backups" value="1" class="btn btn-primary" data-gs-save<?= $gs_key === '' ? ' disabled' : '' ?>>Save and continue<i class="fas fa-arrow-right ms-2"></i></button>
+    <button type="submit" name="getting_started_backups" value="1" class="btn btn-primary" data-gs-save<?= $gs_key === '' ? ' disabled' : '' ?>>Save and Continue<i class="fas fa-arrow-right ms-2"></i></button>
 </form>

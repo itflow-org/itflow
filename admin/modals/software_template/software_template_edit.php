@@ -10,13 +10,9 @@ $template = softwareTemplateRow($_GET['id'] ?? 0);
 
 ob_start();
 
-if (!$template) { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="fas fa-fw fa-cube me-2"></i>License Template</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5">That license template is gone - it may have been deleted.</div>
-<?php } else { ?>
+if (!$template) {
+    modalRefuse('That license template is gone - it may have been deleted.');
+} else { ?>
 
 <div class="modal-header bg-dark">
     <h5 class="modal-title"><i class="fas fa-fw fa-cube me-2"></i>Edit License Template <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($template['software_template_name']) ?></span></h5>

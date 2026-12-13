@@ -16,13 +16,9 @@ if ($response && intval($response['canned_response_user_id']) !== intval($sessio
 
 ob_start();
 
-if (!$response) { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="fas fa-fw fa-comment-dots me-2"></i>Canned Response</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5">That canned response isn't one of yours now - it may have been deleted or shared with everyone.</div>
-<?php } else {
+if (!$response) {
+    modalRefuse("That canned response isn't one of yours now - it may have been deleted or shared with everyone.");
+} else {
     $canned_response_id = intval($response['canned_response_id']);
     $response_category_ids = cannedResponseCategoryIds($canned_response_id); ?>
 

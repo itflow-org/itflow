@@ -7,9 +7,9 @@ $tax = taxRow($tax_id);
 
 ob_start();
 
-if (!$tax) { ?>
-    <div class="modal-body text-center text-secondary py-5">That tax is gone.</div>
-<?php } else {
+if (!$tax) {
+    modalRefuse('That tax is gone.');
+} else {
     $usage = taxUsage($tax_id);
     $billed = taxBilled($tax_id);
     $drafts = count(taxDocIds('invoice', $tax_id)) + count(taxDocIds('quote', $tax_id));

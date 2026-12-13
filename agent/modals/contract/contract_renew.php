@@ -18,9 +18,9 @@ if ($contract) {
 
 ob_start();
 
-if (!$contract || $contract['contract_status'] === 'Draft' || !$contract['contract_end_date']) { ?>
-    <div class="modal-body text-center text-secondary py-5"><?= $contract ? 'Only a contract with an end date can be renewed - a draft is made active first.' : 'That contract is gone - it may have been deleted.' ?></div>
-<?php } else {
+if (!$contract || $contract['contract_status'] === 'Draft' || !$contract['contract_end_date']) {
+    modalRefuse($contract ? 'Only a contract with an end date can be renewed - a draft is made active first.' : 'That contract is gone - it may have been deleted.');
+} else {
     $end = (string) $contract['contract_end_date'];
     $from = $end >= date('Y-m-d', strtotime('-1 day')) ? $end : date('Y-m-d', strtotime('-1 day'));
     // Carried on from its last day, on the day of the month it started; from today, a term from today

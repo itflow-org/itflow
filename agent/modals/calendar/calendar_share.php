@@ -91,11 +91,11 @@ ob_start();
                 <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-ellipsis-v"></i></button>
                 <div class="dropdown-menu">
                     <a class="dropdown-item confirm-link" href="post.php?regenerate_calendar_feed=<?= $calendar_id ?>&csrf_token=<?= $csrf ?>"
-                        data-confirm-title="Make a new link?" data-confirm-button="New link"
+                        data-confirm-title="Make a new link?" data-confirm-button="New Link"
                         data-confirm-text="The current link stops working - everyone subscribed needs the new one."><i class="fas fa-fw fa-sync text-secondary me-2"></i>Make a New Link</a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item text-danger confirm-link" href="post.php?unshare_calendar=<?= $calendar_id ?>&csrf_token=<?= $csrf ?>"
-                        data-confirm-title="Stop sharing?" data-confirm-button="Stop sharing"
+                        data-confirm-title="Stop sharing?" data-confirm-button="Stop Sharing"
                         data-confirm-text="Calendars subscribed to it stop updating."><i class="fas fa-fw fa-unlink me-2"></i>Stop Sharing</a>
                 </div>
             </div>

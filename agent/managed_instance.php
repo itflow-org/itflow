@@ -257,7 +257,7 @@ if ($error_count > 0) {
                                     <?php if (!empty($update['available']) && !$updating) { ?>
                                         <a class="btn btn-outline-primary confirm-link" href="post.php?managed_command=update_now&id=<?= $instance_id ?>&csrf_token=<?= $csrf ?>"
                                             data-confirm-title="Update <?= $name ?>?" data-confirm-text="It updates its files and then its database, starting at its next check-in. Make sure it has a backup." data-confirm-button="Update" data-confirm-icon="question">
-                                            <i class="fas fa-fw fa-download me-2"></i>Update<?= !empty($update['release']) ? ' to ' . escapeHtml($update['release']) : ' now' ?>
+                                            <i class="fas fa-fw fa-download me-2"></i>Update<?= !empty($update['release']) ? ' to ' . escapeHtml($update['release']) : ' Now' ?>
                                         </a>
                                     <?php } ?>
                                 <?php } ?>
@@ -285,7 +285,7 @@ if ($error_count > 0) {
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>
                                         <a class="dropdown-item confirm-link" href="post.php?managed_instance_new_code=<?= $instance_id ?>&csrf_token=<?= $csrf ?>"
-                                            data-confirm-title="Make a new connection code?" data-confirm-text="<?= $connected ? 'For moving it to a new server, or connecting a restored copy. Whatever connects with the new code takes the place of what\'s connected now.' : 'The code made before stops working.' ?>" data-confirm-button="Make a code">
+                                            data-confirm-title="Make a new connection code?" data-confirm-text="<?= $connected ? 'For moving it to a new server, or connecting a restored copy. Whatever connects with the new code takes the place of what\'s connected now.' : 'The code made before stops working.' ?>" data-confirm-button="Make a Code">
                                             <i class="fas fa-fw fa-key text-secondary me-2"></i>New Connection Code
                                         </a>
                                         <?php if (managedCan(3)) { ?>
@@ -315,7 +315,7 @@ if ($error_count > 0) {
             <!-- Connecting it - the code, the once it's shown, and where it goes -->
             <div class="card mb-3 border-primary-subtle" data-managed-connect>
                 <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-plug me-2"></i>Connect it</h3>
+                    <h3 class="card-title"><i class="fas fa-fw fa-plug text-secondary me-2"></i>Connect it</h3>
                 </div>
                 <div class="card-body">
                     <ol class="mb-3 ps-3">
@@ -362,7 +362,7 @@ if ($error_count > 0) {
             <!-- What needs a look, from its last report -->
             <div class="card mb-3">
                 <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-heartbeat me-2"></i>Health</h3>
+                    <h3 class="card-title"><i class="fas fa-fw fa-heartbeat text-secondary me-2"></i>Health</h3>
                     <div class="card-tools small text-body-secondary pt-1">Reported <?= $when($report['reported_at'] ?? null) ?></div>
                 </div>
                 <?php if (!$health['issues']) { ?>
@@ -393,14 +393,14 @@ if ($error_count > 0) {
                 <!-- Its errors in full, the newest - each onto a new ticket or one of its client's -->
                 <div class="card mb-3" data-managed-errors-card>
                     <div class="card-header py-2">
-                        <h3 class="card-title my-2"><i class="fas fa-fw fa-exclamation-circle me-2"></i>Errors</h3>
+                        <h3 class="card-title my-2"><i class="fas fa-fw fa-exclamation-circle text-secondary me-2"></i>Errors</h3>
                         <?php if ($recent_errors || $can_clear) { ?>
                             <div class="card-tools d-flex gap-1">
                                 <?php if ($can_clear) { ?>
-                                    <button type="button" class="btn btn-sm btn-light ajax-modal" data-modal-url="modals/managed_instance/managed_errors_clear.php?id=<?= $instance_id ?>" title="Clear its errors"><i class="fas fa-fw fa-broom"></i><span class="d-none d-sm-inline ms-1">Clear</span></button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/managed_instance/managed_errors_clear.php?id=<?= $instance_id ?>" title="Clear its errors"><i class="fas fa-fw fa-broom"></i><span class="d-none d-sm-inline ms-1">Clear</span></button>
                                 <?php } ?>
                                 <?php if ($recent_errors) { ?>
-                                    <a class="btn btn-sm btn-light" href="<?= escapeHtml($errors_url) ?>">View all <?= number_format($errors_kept) ?></a>
+                                    <a class="btn btn-sm btn-outline-secondary" href="<?= escapeHtml($errors_url) ?>">View All <?= number_format($errors_kept) ?></a>
                                 <?php } ?>
                             </div>
                         <?php } ?>
@@ -449,7 +449,7 @@ if ($error_count > 0) {
             <!-- Its backups - what it has, how they're made, and deleting them -->
             <div class="card mb-3" data-managed-backups>
                 <div class="card-header py-2">
-                    <h3 class="card-title my-2"><i class="fas fa-fw fa-cloud-upload-alt me-2"></i>Backups</h3>
+                    <h3 class="card-title my-2"><i class="fas fa-fw fa-cloud-upload-alt text-secondary me-2"></i>Backups</h3>
                     <div class="card-tools d-flex gap-2 align-items-center">
                         <?php if ($backup_list) {
                             $backup_bytes = array_sum(array_map(function ($made) {
@@ -458,7 +458,7 @@ if ($error_count > 0) {
                             <span class="small text-body-secondary"><?= count($backup_list) ?> backup<?= count($backup_list) === 1 ? '' : 's' ?> &middot; <?= escapeHtml(backupFormatBytes($backup_bytes)) ?></span>
                         <?php } ?>
                         <?php if ($can_delete_backups && $backup_list) { ?>
-                            <button type="button" class="btn btn-sm btn-light ajax-modal" data-modal-url="modals/managed_instance/managed_backups_delete.php?id=<?= $instance_id ?>" title="Delete its backups by type and age"><i class="fas fa-fw fa-trash"></i><span class="d-none d-sm-inline ms-1">Delete</span></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/managed_instance/managed_backups_delete.php?id=<?= $instance_id ?>" title="Delete its backups by type and age"><i class="fas fa-fw fa-trash"></i><span class="d-none d-sm-inline ms-1">Delete</span></button>
                         <?php } ?>
                     </div>
                 </div>
@@ -543,7 +543,7 @@ if ($error_count > 0) {
             <!-- Who holds its seats - its active agents, then the invites waiting -->
             <div class="card mb-3" data-managed-agents>
                 <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-users me-2"></i>Agents</h3>
+                    <h3 class="card-title"><i class="fas fa-fw fa-users text-secondary me-2"></i>Agents</h3>
                     <?php if ($agents) { ?>
                         <div class="card-tools small text-body-secondary pt-1"><?= intval($agents['active'] ?? 0) + intval($agents['invites'] ?? 0) ?><?= intval($agents['limit'] ?? 0) > 0 ? ' of ' . intval($agents['limit']) : '' ?> seats taken</div>
                     <?php } ?>
@@ -668,7 +668,7 @@ if ($error_count > 0) {
         <!-- How it has done, day by day -->
         <div class="card mb-3" id="history" data-managed-history>
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-chart-line me-2"></i>History</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-chart-line text-secondary me-2"></i>History</h3>
                 <?php if ($history['since']) { ?>
                     <div class="card-tools">
                         <div class="btn-group btn-group-sm" role="group" aria-label="Period">
@@ -855,7 +855,7 @@ if ($error_count > 0) {
         <!-- What it has been asked, and how that went -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-history me-2"></i>Requests</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-history text-secondary me-2"></i>Requests</h3>
             </div>
             <?php if (!$commands) { ?>
                 <div class="card-body text-body-secondary small">Nothing asked of it yet. Updates you start here, and automatic ones, show here with how they went.</div>
@@ -901,9 +901,9 @@ if ($error_count > 0) {
         <!-- What this manager sets for it -->
         <div class="card mb-3">
             <div class="card-header py-2">
-                <h3 class="card-title my-2"><i class="fas fa-fw fa-sliders-h me-2"></i>Set from here</h3>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-sliders-h text-secondary me-2"></i>Set from here</h3>
                 <?php if (!$removed && managedCan(2)) { ?>
-                    <div class="card-tools"><button type="button" class="btn btn-sm btn-light ajax-modal" data-modal-url="modals/managed_instance/managed_instance_form.php?id=<?= $instance_id ?>"><i class="fas fa-fw fa-edit"></i><span class="visually-hidden">Edit</span></button></div>
+                    <div class="card-tools"><button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/managed_instance/managed_instance_form.php?id=<?= $instance_id ?>"><i class="fas fa-fw fa-edit"></i><span class="visually-hidden">Edit</span></button></div>
                 <?php } ?>
             </div>
             <ul class="list-group list-group-flush small" data-managed-policy>
@@ -938,7 +938,7 @@ if ($error_count > 0) {
         <!-- What it says about itself -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-server me-2"></i>The instance</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-server text-secondary me-2"></i>The instance</h3>
             </div>
             <?php if (!$report) { ?>
                 <div class="card-body small text-body-secondary">Its details show once it has checked in.</div>
@@ -973,7 +973,7 @@ if ($error_count > 0) {
         <?php if (trim((string) $row['managed_instance_notes']) !== '') { ?>
             <div class="card mb-3">
                 <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-sticky-note me-2"></i>Notes</h3>
+                    <h3 class="card-title"><i class="fas fa-fw fa-sticky-note text-secondary me-2"></i>Notes</h3>
                 </div>
                 <div class="card-body small" style="white-space: pre-wrap"><?= escapeHtml($row['managed_instance_notes']) ?></div>
             </div>

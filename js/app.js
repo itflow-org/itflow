@@ -1192,7 +1192,7 @@ if (!window.itflowWindowGuard) {
             icon: 'warning',
             showCancelButton: true,
             confirmButtonText: 'Discard',
-            cancelButtonText: 'Keep editing',
+            cancelButtonText: 'Keep Editing',
             reverseButtons: true,
             focusCancel: true,
             buttonsStyling: false,

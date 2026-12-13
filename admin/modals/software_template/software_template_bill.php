@@ -16,13 +16,9 @@ $template = softwareTemplateRow($_GET['id'] ?? 0);
 
 ob_start();
 
-if (!$template) { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="fas fa-fw fa-file-invoice-dollar me-2"></i>Bill Seats</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5">That license template no longer exists.</div>
-<?php } else {
+if (!$template) {
+    modalRefuse('That license template no longer exists.');
+} else {
     $software_template_id = intval($template['software_template_id']);
     $product_id = intval($template['software_template_product_id']);
     $sellable = $template['product_name'] !== null && !$template['product_archived_at'];

@@ -315,7 +315,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                     <div class="dropdown-divider"></div>
                                     <?php if ($row_active && $row['recurring_invoice_next_date'] < date('Y-m-d')) { ?>
                                         <a class="dropdown-item confirm-link" href="post.php?recurring_invoice_catch_up=<?= $recurring_invoice_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
-                                            data-confirm-title="Skip the missed runs?" data-confirm-text="The next date moves on to <?= escapeHtml(recurringInvoiceCatchUp($row)) ?>. Nothing is billed for the runs it missed." data-confirm-button="Move on">
+                                            data-confirm-title="Skip the missed runs?" data-confirm-text="The next date moves on to <?= escapeHtml(recurringInvoiceCatchUp($row)) ?>. Nothing is billed for the runs it missed." data-confirm-button="Move On">
                                             <i class="fas fa-fw fa-forward text-secondary me-2"></i>Move On to <?= formatDate(recurringInvoiceCatchUp($row)) ?>
                                         </a>
                                     <?php } ?>

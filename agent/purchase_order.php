@@ -280,7 +280,7 @@ if (!$po || !poAccessible($po['po_id'])) {
                 <div class="card-header py-2 d-flex align-items-center">
                     <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-info-circle me-2 text-secondary"></i>Details</h3>
                     <?php if ($can_edit && !in_array($status, ['received', 'cancelled'], true)) { ?>
-                        <button type="button" class="btn btn-sm btn-light ajax-modal" title="Edit details" data-modal-url="<?= $modal('po_details') ?>"><i class="fas fa-fw fa-edit"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" title="Edit details" data-modal-url="<?= $modal('po_details') ?>"><i class="fas fa-fw fa-edit"></i></button>
                     <?php } ?>
                 </div>
                 <div class="card-body small" data-po-details>
@@ -307,7 +307,7 @@ if (!$po || !poAccessible($po['po_id'])) {
                     <div class="card-header py-2 d-flex align-items-center">
                         <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-shipping-fast me-2 text-secondary"></i>Tracking</h3>
                         <?php if ($can_edit && $ordered_or_after) { ?>
-                            <button type="button" class="btn btn-sm btn-light ajax-modal" title="Add tracking" data-modal-url="<?= $modal('po_tracking') ?>"><i class="fas fa-fw fa-plus"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" title="Add tracking" data-modal-url="<?= $modal('po_tracking') ?>"><i class="fas fa-fw fa-plus"></i></button>
                         <?php } ?>
                     </div>
                     <ul class="list-group list-group-flush small" data-po-tracking>

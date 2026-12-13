@@ -157,8 +157,8 @@ $facts = array_filter([
 
         <div class="card mb-3">
             <div class="card-header py-2 d-flex align-items-center">
-                <h3 class="card-title my-2"><i class="fas fa-fw fa-cube me-2"></i>What a license starts with</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-cube text-secondary me-2"></i>What a license starts with</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body">
                 <dl class="row mb-0">
@@ -182,7 +182,7 @@ $facts = array_filter([
 
         <div class="card mb-3" id="softwareTemplateLicenses">
             <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
-                <h3 class="card-title my-2"><i class="fas fa-fw fa-list me-2"></i>Clients with it</h3>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-list text-secondary me-2"></i>Clients with it</h3>
                 <?php if ($all_licenses) { ?>
                     <div class="dropdown ms-auto" id="bulkActionButton" hidden>
                         <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -289,7 +289,7 @@ $facts = array_filter([
     <div class="col-lg-4 d-print-none">
 
         <div class="card mb-3">
-            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line me-2"></i>Used</h3></div>
+            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line text-secondary me-2"></i>Used</h3></div>
             <div class="card-body">
                 <?php if ($usage['count']) { ?>
                     <div class="mb-2"><strong><?= $usage['count'] ?></strong> license<?= $usage['count'] === 1 ? '' : 's' ?> made from it<?= $usage['clients'] > 1 ? ', for <strong>' . $usage['clients'] . '</strong> clients' : '' ?> <span class="small text-secondary">- last <?= timeAgo($usage['last']) ?></span></div>
@@ -309,8 +309,8 @@ $facts = array_filter([
 
         <div class="card mb-3" id="softwareTemplateCoverage">
             <div class="card-header py-2 d-flex align-items-center">
-                <h3 class="card-title my-2"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who should have it</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-url="<?= $required_url ?>"><i class="fas fa-edit me-1"></i>Set up</button>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>Who should have it</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-url="<?= $required_url ?>"><i class="fas fa-edit me-1"></i>Set Up</button>
             </div>
             <div class="card-body">
                 <?php if (!$required) { ?>
@@ -352,7 +352,7 @@ $facts = array_filter([
         </div>
 
         <div class="card mb-3">
-            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-info-circle me-2"></i>Details</h3></div>
+            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-info-circle text-secondary me-2"></i>Details</h3></div>
             <div class="card-body">
                 <dl class="row mb-0 small">
                     <dt class="col-5 fw-normal text-secondary">Made</dt>

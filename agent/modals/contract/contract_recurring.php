@@ -33,9 +33,9 @@ if (!$contract) {
     $refuse = 'It already has a recurring invoice - unlink that one first.';
 }
 
-if ($refuse !== '') { ?>
-    <div class="modal-body text-center text-secondary py-5"><?= escapeHtml($refuse) ?></div>
-<?php } else {
+if ($refuse !== '') {
+    modalRefuse($refuse);
+} else {
     $contract_id = intval($contract['contract_id']);
     $choices = contractRecurringChoices($client_id, $contract_id);
     $draft = $contract['contract_status'] === 'Draft';

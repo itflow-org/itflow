@@ -183,11 +183,11 @@ $paper = [
                             <?php if ($offer_past_due) { ?>
                                 <div class="mb-3"><?= autopayPastDueCheckHtml($offer_past_due, 'autopayPastDue') ?></div>
                             <?php } ?>
-                            <button type="submit" class="btn btn-outline-primary w-100"><i class="fas fa-sync-alt me-2"></i>Turn on autopay</button>
+                            <button type="submit" class="btn btn-outline-primary w-100"><i class="fas fa-sync-alt me-2"></i>Turn On Autopay</button>
                             <div class="form-text"><?= escapeHtml(autopayConsentText($autopay_offer)) ?> <a href="<?= escapeHtml($autopay_offer['url']) ?>">Use another card</a></div>
                         </form>
                     <?php } else { ?>
-                        <a class="btn btn-outline-primary w-100" href="<?= escapeHtml($autopay_offer['url']) ?>"><i class="fas fa-sync-alt me-2"></i>Set up autopay</a>
+                        <a class="btn btn-outline-primary w-100" href="<?= escapeHtml($autopay_offer['url']) ?>"><i class="fas fa-sync-alt me-2"></i>Set Up Autopay</a>
                     <?php } ?>
                 </div>
             </section>

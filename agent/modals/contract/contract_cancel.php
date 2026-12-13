@@ -17,9 +17,9 @@ if ($contract) {
 
 ob_start();
 
-if (!$contract || $contract['contract_status'] !== 'Active') { ?>
-    <div class="modal-body text-center text-secondary py-5"><?= $contract ? 'Only an active contract can be cancelled.' : 'That contract is gone - it may have been deleted.' ?></div>
-<?php } else {
+if (!$contract || $contract['contract_status'] !== 'Active') {
+    modalRefuse($contract ? 'Only an active contract can be cancelled.' : 'That contract is gone - it may have been deleted.');
+} else {
     $notice = contractNoticeDate($contract);
     $last_day = date('Y-m-d');
     if ($contract['contract_end_date'] && $notice !== '' && $notice >= date('Y-m-d')) {

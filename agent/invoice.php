@@ -408,7 +408,7 @@ echo agentBannersHtml($client_id);
                 <div class="card-header py-2 d-flex align-items-center">
                     <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-laptop text-secondary me-2"></i>Hardware <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= number_format(intval($hardware_units)) ?></span></h3>
                     <?php if ($can_add_assets) { ?>
-                        <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="xl" data-modal-url="modals/invoice/invoice_assets.php?invoice_id=<?= $invoice_id ?>">
+                        <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-size="xl" data-modal-url="modals/invoice/invoice_assets.php?invoice_id=<?= $invoice_id ?>">
                             <i class="fas fa-plus me-1"></i>Add to Assets <span class="badge rounded-pill text-bg-primary ms-1" title="Not on their assets yet"><?= number_format(intval($hardware_to_add)) ?></span>
                         </button>
                     <?php } ?>
@@ -462,7 +462,7 @@ echo agentBannersHtml($client_id);
                 <div class="card-header py-2 d-flex align-items-center">
                     <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Tickets <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($tickets) ?></span></h3>
                     <?php if ($unbilled_tickets) { ?>
-                        <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=tickets">
+                        <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=tickets">
                             <i class="fas fa-plus me-1"></i>Add <span class="badge rounded-pill text-bg-primary ms-1" title="Unbilled"><?= number_format(intval($unbilled_tickets)) ?></span>
                         </button>
                     <?php } ?>
@@ -498,7 +498,7 @@ echo agentBannersHtml($client_id);
                 <div class="card-header py-2 d-flex align-items-center">
                     <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Expenses <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($billed_expenses) ?></span></h3>
                     <?php if ($unbilled_expenses) { ?>
-                        <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=expenses">
+                        <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=expenses">
                             <i class="fas fa-plus me-1"></i>Add <span class="badge rounded-pill text-bg-primary ms-1" title="To bill"><?= number_format(intval($unbilled_expenses)) ?></span>
                         </button>
                     <?php } ?>
@@ -545,7 +545,7 @@ echo agentBannersHtml($client_id);
                 <div class="card-header py-2 d-flex align-items-center">
                     <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-route text-secondary me-2"></i>Travel <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($billed_trips) ?></span></h3>
                     <?php if ($unbilled_trips) { ?>
-                        <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=trips">
+                        <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=trips">
                             <i class="fas fa-plus me-1"></i>Add <span class="badge rounded-pill text-bg-primary ms-1" title="To bill"><?= number_format(intval($unbilled_trips)) ?></span>
                         </button>
                     <?php } ?>

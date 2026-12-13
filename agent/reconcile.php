@@ -197,7 +197,7 @@ $gap_notice = function () use ($opening, $opening_totals, $opening_gap, $account
         <?php if ($can_edit) { ?>
             <a class="btn btn-sm btn-warning confirm-link" href="post.php?reconcile_correct_opening=<?= intval($opening['reconciliation_id']) ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
                 data-confirm-title="Correct the opening balance?" data-confirm-text="<?= escapeHtml($account['account_name']) ?>'s opening balance moves by <?= $money($opening_gap) ?>, to <?= $money(floatval($account['opening_balance']) + $opening_gap) ?>, and every balance after it with it. Undoing the brought forward reconciliation puts it back."
-                data-confirm-button="Correct it"><i class="fas fa-wrench me-1"></i>Correct the Opening Balance</a>
+                data-confirm-button="Correct It"><i class="fas fa-wrench me-1"></i>Correct the Opening Balance</a>
         <?php } ?>
     </div>
     <?php

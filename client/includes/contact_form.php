@@ -114,6 +114,6 @@ $mobile_input = $value('contact_mobile') !== '' ? formatPhoneNumber($value('cont
             </fieldset>
         <?php } ?>
 
-        <button type="submit" class="btn btn-primary" name="portal_contact_save"><i class="fas fa-check me-2"></i><?= $new ? 'Add them' : 'Save' ?></button>
+        <button type="submit" class="btn btn-primary" name="portal_contact_save"><i class="fas fa-check me-2"></i><?= $new ? 'Add Them' : 'Save' ?></button>
     </div>
 </form>

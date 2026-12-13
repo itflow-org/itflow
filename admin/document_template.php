@@ -121,8 +121,8 @@ $required_url = "modals/document_template/document_template_required.php?id=$doc
     <div class="col-lg-8">
         <div class="card mb-3">
             <div class="card-header py-2 d-flex align-items-center d-print-none">
-                <h3 class="card-title my-2"><i class="fas fa-fw fa-file-alt me-2"></i>What it says</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="xl" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-file-alt text-secondary me-2"></i>What it says</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-size="xl" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body prettyContent">
                 <?= $content !== '' ? $content : '<span class="text-secondary">Nothing yet - edit it to write what each document starts with.</span>' ?>
@@ -134,8 +134,8 @@ $required_url = "modals/document_template/document_template_required.php?id=$doc
 
         <div class="card mb-3" id="documentTemplateCoverage">
             <div class="card-header py-2 d-flex align-items-center">
-                <h3 class="card-title my-2"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who should have one</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-url="<?= $required_url ?>"><i class="fas fa-edit me-1"></i>Set up</button>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>Who should have one</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-url="<?= $required_url ?>"><i class="fas fa-edit me-1"></i>Set Up</button>
             </div>
             <div class="card-body">
                 <?php if (!$required && !$review_months) { ?>
@@ -209,7 +209,7 @@ $required_url = "modals/document_template/document_template_required.php?id=$doc
         </div>
 
         <div class="card mb-3">
-            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line me-2"></i>Used</h3></div>
+            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line text-secondary me-2"></i>Used</h3></div>
             <div class="card-body">
                 <?php if ($usage['count']) { ?>
                     <div class="mb-2"><strong><?= $usage['count'] ?></strong> document<?= $usage['count'] === 1 ? '' : 's' ?> made from it<?= $usage['clients'] > 1 ? ', for <strong>' . $usage['clients'] . '</strong> clients' : '' ?> <span class="small text-secondary">- last <?= timeAgo($usage['last']) ?></span></div>
@@ -233,9 +233,9 @@ $required_url = "modals/document_template/document_template_required.php?id=$doc
 
         <div class="card mb-3">
             <div class="card-header py-2 d-flex align-items-center">
-                <h3 class="card-title my-2"><i class="fas fa-fw fa-pen-square me-2"></i>Fill-ins</h3>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-pen-square text-secondary me-2"></i>Fill-ins</h3>
                 <span class="ms-auto small text-secondary me-2"><?= $fill_ins ? count($fill_ins) . ' asked for' : '' ?></span>
-                <button type="button" class="btn btn-sm btn-link ajax-modal" data-modal-url="<?= $fill_in_url ?>"><i class="fas fa-plus me-1"></i>Add</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="<?= $fill_in_url ?>"><i class="fas fa-plus me-1"></i>Add</button>
             </div>
             <div class="card-body">
                 <?php if ($fill_ins) { ?>
@@ -289,7 +289,7 @@ $required_url = "modals/document_template/document_template_required.php?id=$doc
 
         <?php if ($used['placeholder'] || $used['table']) { ?>
             <div class="card mb-3">
-                <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-magic me-2"></i>Filled in from the client</h3></div>
+                <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-magic text-secondary me-2"></i>Filled in from the client</h3></div>
                 <div class="card-body small">
                     <?php if ($used['placeholder']) { ?>
                         <div class="d-flex flex-wrap gap-1 mb-2">
@@ -314,7 +314,7 @@ $required_url = "modals/document_template/document_template_required.php?id=$doc
         <?php } ?>
 
         <div class="card mb-3">
-            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-info-circle me-2"></i>Details</h3></div>
+            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-info-circle text-secondary me-2"></i>Details</h3></div>
             <div class="card-body">
                 <dl class="row mb-0 small">
                     <dt class="col-5 fw-normal text-secondary">Made</dt>

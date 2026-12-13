@@ -33,13 +33,9 @@ if (!$client) {
     $refuse = 'Outgoing mail isn\'t set up, so an invite can\'t be sent - set it up in Admin > Settings > Mail.';
 }
 
-if ($refuse !== '') { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="fas fa-fw fa-user-plus me-2"></i>Invite People</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5"><?= escapeHtml($refuse) ?></div>
-<?php } else {
+if ($refuse !== '') {
+    modalRefuse($refuse);
+} else {
     $field = 'contactInvite' . bin2hex(random_bytes(3)); ?>
 
 <div class="modal-header bg-dark">

@@ -51,10 +51,13 @@ ob_start();
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
-<?php if (!$template || !$vendors) { ?>
-    <div class="modal-body text-center text-secondary py-5"><?= !$template ? 'That template no longer exists.' : 'None of those vendors are made from it, or yours to change.' ?></div>
-<?php } elseif (!$differing) { ?>
+<?php if (!$template || !$vendors) {
+    modalRefuse(!$template ? 'That template no longer exists.' : 'None of those vendors are made from it, or yours to change.');
+} elseif (!$differing) { ?>
     <div class="modal-body text-center text-secondary py-5" data-in-step><i class="fas fa-check-circle text-success fa-2x d-block mb-2"></i><?= count($vendors) === 1 ? 'It says' : 'They say' ?> what the template says already.</div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button>
+    </div>
 <?php } else { ?>
 <form action="/agent/post.php" method="post" autocomplete="off" data-vendor-template-update>
     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">

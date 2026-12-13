@@ -101,6 +101,22 @@ function permissionRefusedText($module, $level, $has = 0) {
 }
 
 /*
+ * A window that can't open, and why: js/ajax_modal.js shows the reason in a window with a title
+ * (Not Available unless one is given), an icon and Close. Whatever the window had drawn so far is
+ * dropped. $message is plain text. Doesn't return.
+ */
+function modalRefuse($message, $title = '', $icon = '') {
+    while (ob_get_level()) {
+        ob_end_clean();
+    }
+    if (!headers_sent()) {
+        header('Content-Type: application/json');
+    }
+    echo json_encode(array_filter(['error' => (string) $message, 'title' => $title, 'icon' => $icon], 'strlen'));
+    exit;
+}
+
+/*
  * Turn the agent away, in the way that fits what they asked for: a window
  * says why in the window; a form or link goes back to its page, which says
  * why; a page already being drawn says why in its place; ajax.php answers
@@ -111,14 +127,7 @@ function permissionRefuse($message) {
 
     // A window - includes/modal_header.php
     if (defined('ITFLOW_MODAL')) {
-        while (ob_get_level()) {
-            ob_end_clean();
-        }
-        echo json_encode(['content' => '<div class="modal-header bg-dark"><h5 class="modal-title"><i class="fas fa-fw fa-lock me-2"></i>Not for Your Role</h5>'
-            . '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>'
-            . '<div class="modal-body"><p class="mb-0">' . $html . '</p></div>'
-            . '<div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button></div>']);
-        exit;
+        modalRefuse($message, 'Not for Your Role', 'fa-lock');
     }
 
     if (basename($_SERVER['SCRIPT_NAME'] ?? '') === 'ajax.php') {

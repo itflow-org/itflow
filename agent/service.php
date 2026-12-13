@@ -201,7 +201,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                     <div class="dropdown">
                         <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-link me-2"></i>Link</button>
                         <div class="dropdown-menu dropdown-menu-end">
-                            <?= linkPickerButton('service', $service_id, 'asset', 'Asset it runs on', 'dropdown-item', 'fas fa-fw fa-desktop text-secondary me-2') ?>
+                            <?= linkPickerButton('service', $service_id, 'asset', 'Asset It Runs On', 'dropdown-item', 'fas fa-fw fa-desktop text-secondary me-2') ?>
                             <?php if ($can_link_credentials) { ?>
                                 <?= linkPickerButton('service', $service_id, 'credential', 'Login', 'dropdown-item', 'fas fa-fw fa-key text-secondary me-2') ?>
                             <?php } ?>
@@ -336,7 +336,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                             <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-link me-1"></i>Link</button>
                             <div class="dropdown-menu dropdown-menu-end">
                                 <?= linkPickerButton('service', $service_id, 'vendor', 'Vendor', 'dropdown-item', 'fas fa-fw fa-building text-secondary me-2') ?>
-                                <?= linkPickerButton('service', $service_id, 'contact', 'Person at the client', 'dropdown-item', 'fas fa-fw fa-user text-secondary me-2') ?>
+                                <?= linkPickerButton('service', $service_id, 'contact', 'Person at the Client', 'dropdown-item', 'fas fa-fw fa-user text-secondary me-2') ?>
                             </div>
                         </div>
                     <?php } ?>
@@ -490,7 +490,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                             <div class="itflow-asset-empty">
                                 <div>Nothing linked as what it runs on.</div>
                                 <?php if ($can_edit) { ?>
-                                    <?= linkPickerButton('service', $service_id, 'asset', 'Link assets', 'btn btn-sm btn-outline-primary mt-3', 'fas fa-link me-2') ?>
+                                    <?= linkPickerButton('service', $service_id, 'asset', 'Link Assets', 'btn btn-sm btn-outline-primary mt-3', 'fas fa-link me-2') ?>
                                 <?php } ?>
                             </div>
                         <?php } ?>

@@ -30,7 +30,7 @@ $error_html = $database_error !== '' ? '<div class="alert alert-danger d-flex ga
                 <button type="button" class="btn btn-sm btn-light position-absolute top-0 end-0 m-2 clipboardjs" data-clipboard-text="<?= escapeHtml($config_manual) ?>"><i class="far fa-copy me-1"></i>Copy</button>
             </div>
             <p class="small text-body-secondary">It holds the database password - make it readable by the web server only.</p>
-            <a href="?database" class="btn btn-primary">I have created it<i class="fas fa-arrow-right ms-2"></i></a>
+            <a href="?database" class="btn btn-primary">I Have Created It<i class="fas fa-arrow-right ms-2"></i></a>
 
         <?php } elseif (file_exists('../config.php')) { ?>
 
@@ -39,7 +39,7 @@ $error_html = $database_error !== '' ? '<div class="alert alert-danger d-flex ga
                     <i class="fas fa-times-circle me-2"></i><strong>config.php is there, but it can't connect to the database</strong><?= $config_error !== '' ? ': ' . escapeHtml($config_error) : '' ?>.
                     Correct the details in config.php, then check again.
                 </div>
-                <a href="?database" class="btn btn-outline-secondary"><i class="fas fa-redo me-2"></i>Check again</a>
+                <a href="?database" class="btn btn-outline-secondary"><i class="fas fa-redo me-2"></i>Check Again</a>
             <?php } elseif ($database_ready) { ?>
                 <div class="d-flex gap-3 align-items-start mb-4" data-database-state="ready">
                     <i class="fas fa-check-circle text-success fa-lg mt-1"></i>
@@ -59,7 +59,7 @@ $error_html = $database_error !== '' ? '<div class="alert alert-danger d-flex ga
                     </div>
                 </div>
                 <form method="post" autocomplete="off">
-                    <button type="submit" name="create_tables" class="btn btn-primary">Create the tables<i class="fas fa-arrow-right ms-2"></i></button>
+                    <button type="submit" name="create_tables" class="btn btn-primary">Create the Tables<i class="fas fa-arrow-right ms-2"></i></button>
                 </form>
             <?php } ?>
 
@@ -101,7 +101,7 @@ $error_html = $database_error !== '' ? '<div class="alert alert-danger d-flex ga
                 <div class="form-text mt-3">Setup checks it can connect and that the database is empty, creates ITFlow's tables, and only then writes the details to config.php.</div>
                 <div class="d-flex justify-content-between align-items-center gap-2 mt-4">
                     <a href="?checks" class="btn btn-link px-0 text-nowrap text-decoration-none"><i class="fas fa-arrow-left me-2"></i>Back</a>
-                    <button type="submit" name="add_database" class="btn btn-primary" data-setup-next>Connect and create the tables<i class="fas fa-arrow-right ms-2"></i></button>
+                    <button type="submit" name="add_database" class="btn btn-primary" data-setup-next>Connect and Create the Tables<i class="fas fa-arrow-right ms-2"></i></button>
                 </div>
             </form>
 

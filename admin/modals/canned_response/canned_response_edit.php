@@ -10,9 +10,9 @@ $response = cannedResponseRow($_GET['id'] ?? 0);
 
 ob_start();
 
-if (!$response) { ?>
-    <div class="modal-body text-center text-secondary py-5">That canned response is gone - it may have been deleted.</div>
-<?php } else {
+if (!$response) {
+    modalRefuse('That canned response is gone - it may have been deleted.');
+} else {
     $canned_response_id = intval($response['canned_response_id']);
     $response_category_ids = cannedResponseCategoryIds($canned_response_id); ?>
 

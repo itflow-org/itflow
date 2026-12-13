@@ -17,13 +17,9 @@ $picked_client_id = intval($_GET['client_id'] ?? 0);
 
 ob_start();
 
-if (!$template || $template['document_template_archived_at']) { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="fas fa-fw fa-file-alt me-2"></i>New Document</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5">That document template is gone or archived.</div>
-<?php } else { ?>
+if (!$template || $template['document_template_archived_at']) {
+    modalRefuse('That document template is gone or archived.');
+} else { ?>
 
 <div class="modal-header bg-dark">
     <h5 class="modal-title"><i class="fas fa-fw fa-file-alt me-2"></i>New Document <span class="fw-normal text-white-50 ms-1">from <?= escapeHtml($template['document_template_name']) ?></span></h5>

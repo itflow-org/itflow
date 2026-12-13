@@ -196,7 +196,7 @@ $page_title = $row['kb_article_title'];
                                 <a class="btn btn-sm btn-light border" href="kb_file.php?file_id=<?= $file_id ?>" title="Download"><i class="fas fa-download"></i></a>
                                 <?php if ($can_edit) { ?>
                                     <a class="itflow-copy text-danger confirm-link" href="post.php?delete_kb_article_file=<?= $file_id ?>&csrf_token=<?= $csrf ?>" title="Take it off"
-                                        data-confirm-title="Take <?= escapeHtml($file['kb_article_file_name']) ?> off?" data-confirm-text="It goes for good." data-confirm-button="Take it off"><i class="fas fa-trash"></i></a>
+                                        data-confirm-title="Take <?= escapeHtml($file['kb_article_file_name']) ?> off?" data-confirm-text="It goes for good." data-confirm-button="Take It Off"><i class="fas fa-trash"></i></a>
                                 <?php } ?>
                             </li>
                         <?php } ?>

@@ -223,7 +223,7 @@ $csrf = $_SESSION['csrf_token'];
                                             </a>
                                             <?php if ($used) { ?>
                                                 <a class="dropdown-item" href="<?= escapeHtml($list_url) ?>">
-                                                    <i class="fas fa-fw <?= $kind['icon'] ?> text-secondary me-2"></i>Show the <?= $kind['plural'] ?>
+                                                    <i class="fas fa-fw <?= $kind['icon'] ?> text-secondary me-2"></i>Show the <?= ucwords($kind['plural']) ?>
                                                 </a>
                                             <?php } ?>
                                             <div class="dropdown-divider"></div>

@@ -112,8 +112,8 @@ $approve_link = "guest_post.php?approve_ticket_task=$task_id&approval_id=$approv
                     <a href="<?= $approve_link ?>" class="btn btn-success btn-lg confirm-link"
                        data-confirm-title="Approve this task?"
                        data-confirm-text="<?= ucfirst($task_name) ?>"
-                       data-confirm-button="Yes, approve">
-                        <i class="fas fa-fw fa-check me-2"></i>Approve task
+                       data-confirm-button="Yes, Approve">
+                        <i class="fas fa-fw fa-check me-2"></i>Approve Task
                     </a>
                 </div>
 

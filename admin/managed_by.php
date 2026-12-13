@@ -109,7 +109,7 @@ $lock = '<i class="fas fa-fw fa-lock text-body-secondary ms-1" title="Set by ' .
         <div class="col-lg-4">
             <div class="card mb-3">
                 <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-info-circle me-2"></i>What a manager can do</h3>
+                    <h3 class="card-title"><i class="fas fa-fw fa-info-circle text-secondary me-2"></i>What a manager can do</h3>
                 </div>
                 <ul class="list-group list-group-flush small">
                     <li class="list-group-item d-flex gap-2"><i class="fas fa-fw fa-heartbeat text-body-secondary mt-1"></i><span>See how it's doing - versions, updates, cron, backups, the errors it logs, who holds its seats and how much it's used.</span></li>
@@ -189,7 +189,7 @@ $lock = '<i class="fas fa-fw fa-lock text-body-secondary ms-1" title="Set by ' .
             <!-- What it tells the manager - all of it -->
             <div class="card mb-3">
                 <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-paper-plane me-2"></i>What it tells <?= escapeHtml($manager) ?></h3>
+                    <h3 class="card-title"><i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>What it tells <?= escapeHtml($manager) ?></h3>
                 </div>
                 <div class="card-body small">
                     <p class="mb-2">Each check-in sends how this ITFlow is doing, and nothing about your clients beyond how many there are and what its errors say:</p>
@@ -212,7 +212,7 @@ $lock = '<i class="fas fa-fw fa-lock text-body-secondary ms-1" title="Set by ' .
             <!-- What the manager sets here, and so what's locked -->
             <div class="card mb-3">
                 <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-sliders-h me-2"></i>Set by <?= escapeHtml($manager) ?></h3>
+                    <h3 class="card-title"><i class="fas fa-fw fa-sliders-h text-secondary me-2"></i>Set by <?= escapeHtml($manager) ?></h3>
                 </div>
                 <ul class="list-group list-group-flush small" data-managed-locks>
                     <?= $fact('Access', managedModePill($mode) . ($state['message'] !== '' && $mode !== 'active' ? '<div class="text-body-secondary mt-1">' . escapeHtml($state['message']) . '</div>' : '')) ?>

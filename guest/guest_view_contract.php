@@ -46,7 +46,7 @@ $signature_pad = [
 ?>
 
 <?php if ($waiting) { ?>
-    <a class="btn btn-success w-100 mt-3 d-lg-none d-print-none" href="#sign"><i class="fas fa-file-signature me-2"></i>Read it through - you sign at the end</a>
+    <a class="btn btn-success w-100 mt-3 d-lg-none d-print-none" href="#sign"><i class="fas fa-file-signature me-2"></i>Read It Through - You Sign at the End</a>
 <?php } ?>
 
 <div class="row g-3 my-1">

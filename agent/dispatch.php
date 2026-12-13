@@ -46,7 +46,7 @@ $tell_client = intval($config_ticket_client_general_notifications) === 1;
     <div class="card mb-3">
         <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
             <h3 class="card-title me-auto my-2">
-                <i class="fas fa-fw fa-people-arrows me-2"></i>Dispatch
+                <i class="fas fa-fw fa-people-arrows text-secondary me-2"></i>Dispatch
                 <?php if (!$can_edit) { ?>
                     <span class="badge rounded-pill text-bg-secondary ms-2 align-middle" title="Booking and moving tickets takes Support at Modify in your role">View only</span>
                 <?php } ?>

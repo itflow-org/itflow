@@ -68,7 +68,7 @@ ob_start();
                         <td class="text-end pe-3 text-nowrap">
                             <?php if ($row['sms_number_opted_out_at']) { ?>
                                 <a class="btn btn-sm btn-light border confirm-link" href="post.php?sms_number_opt_in=<?= urlencode($number) ?>&csrf_token=<?= $csrf ?>"
-                                    data-confirm-title="Text <?= escapeHtml(smsNumberText($number)) ?> again?" data-confirm-button="Opt back in"
+                                    data-confirm-title="Text <?= escapeHtml(smsNumberText($number)) ?> again?" data-confirm-button="Opt Back In"
                                     data-confirm-text="Only when they've asked for texts again - by phone, email or in person. Otherwise they text START themselves.">Opt Back In</a>
                             <?php } ?>
                             <?php if ($row['sms_number_blocked_at']) { ?>

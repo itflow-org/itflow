@@ -11,9 +11,9 @@ $template = contractTemplateRow(intval($_GET['id'] ?? 0));
 
 ob_start();
 
-if (!$template) { ?>
-    <div class="modal-body text-center text-secondary py-5">That template is gone - it may have been deleted.</div>
-<?php } else { ?>
+if (!$template) {
+    modalRefuse('That template is gone - it may have been deleted.');
+} else { ?>
 
 <div class="modal-header bg-dark">
     <h5 class="modal-title"><i class="fas fa-fw fa-file-contract me-2"></i>Edit Contract Template <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($template['contract_template_name']) ?></span></h5>

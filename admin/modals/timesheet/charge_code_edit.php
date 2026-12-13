@@ -10,9 +10,9 @@ $code = timesheetCodes(true)[intval($_GET['id'] ?? 0)] ?? null;
 
 ob_start();
 
-if (!$code) { ?>
-    <div class="modal-body text-center text-secondary py-5">That charge code is gone - it may have been deleted.</div>
-<?php } else {
+if (!$code) {
+    modalRefuse('That charge code is gone - it may have been deleted.');
+} else {
     $code_locked = timesheetCodeLocked($code['charge_code_id']); ?>
 
 <div class="modal-header bg-dark">

@@ -288,7 +288,7 @@
             text('[data-pay-total]', amount);
             text('[data-pay-count]', count + (count === 1 ? ' invoice' : ' invoices'));
             text('[data-pay-label]', !count ? 'Tick an invoice to pay' : (tooMany ? 'Pay up to ' + max + ' invoices at a time'
-                : (method && method.value === 'new' ? 'Continue to pay ' : 'Pay ') + amount));
+                : (method && method.value === 'new' ? 'Continue to Pay ' : 'Pay ') + amount));
             var note = form.querySelector('[data-pay-limit-note]');
             if (note) {
                 note.hidden = !over;

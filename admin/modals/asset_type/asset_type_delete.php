@@ -14,9 +14,9 @@ $asset_type = assetTypeRow(intval($_GET['id'] ?? 0));
 
 ob_start();
 
-if (!$asset_type) { ?>
-    <div class="modal-body text-center text-secondary py-5">That type is gone - it may have been deleted.</div>
-<?php } else {
+if (!$asset_type) {
+    modalRefuse('That type is gone - it may have been deleted.');
+} else {
     $name = $asset_type['asset_type_name'];
     $info = assetTypeInfo($name);
     $usage = assetTypeUsage($name);

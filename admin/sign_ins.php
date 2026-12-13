@@ -196,7 +196,7 @@ $audit_url = function (array $query) use ($dates_query) {
                                 <span class="badge rounded-pill <?= $view === '' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[0])) ?></span>
                             </a>
                             <a href="<?= escapeHtml($view_url('ips')) ?>" class="btn <?= $view === 'ips' ? 'btn-dark' : 'btn-outline-dark' ?>" title="Where sign-ins came from">
-                                <i class="fas fa-fw fa-network-wired"></i><span class="d-none d-sm-inline ms-1">IP addresses</span>
+                                <i class="fas fa-fw fa-network-wired"></i><span class="d-none d-sm-inline ms-1">IP Addresses</span>
                                 <span class="badge rounded-pill <?= $view === 'ips' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[1])) ?></span>
                             </a>
                         </div>

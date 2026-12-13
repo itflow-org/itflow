@@ -144,7 +144,7 @@ if (!empty($_SESSION['client_logged_in']) && intval($_SESSION['client_id'] ?? 0)
                     <div class="alert alert-danger small py-2" data-autopay-error role="alert" hidden></div>
 
                     <button type="submit" class="btn btn-primary btn-lg w-100" data-autopay-submit>
-                        <span data-autopay-idle><i class="fas fa-credit-card me-2"></i>Continue to card details</span>
+                        <span data-autopay-idle><i class="fas fa-credit-card me-2"></i>Continue to Card Details</span>
                         <span data-autopay-busy hidden><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>One moment</span>
                     </button>
                 </form>
