@@ -518,7 +518,7 @@ function timesheetSheets(array $user_ids, array $period) {
 /** A status badge. */
 function timesheetBadge($status) {
     [$label, $class] = TIMESHEET_STATUSES[$status] ?? TIMESHEET_STATUSES['open'];
-    return '<span class="badge ' . $class . '">' . $label . '</span>';
+    return '<span class="badge rounded-pill ' . $class . '">' . $label . '</span>';
 }
 
 /** The people whose own approver is the signed-in agent. */

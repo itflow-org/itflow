@@ -67,10 +67,10 @@ ob_start();
             <div class="tab-pane fade show active" id="pills-client-details<?= $client_id ?>">
 
                 <div class="mb-3">
-                    <label class="form-label">Name <strong class="text-danger">*</strong> / <span class="text-secondary">Is Lead</span></label>
+                    <label class="form-label">Name <strong class="text-danger">*</strong> / <span class="text-secondary">is lead</span></label>
                     <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-users"></i></span>
-                        <input type="text" class="form-control" name="name" placeholder="Name or Company" maxlength="200"
+                        <input type="text" class="form-control" name="name" placeholder="Name or company" maxlength="200"
                                value="<?= $client_name ?>" required>
                             <div class="input-group-text">
                                 <input class="form-check-input" type="checkbox" name="lead" value="1" <?php if($client_is_lead == 1){ echo "checked"; } ?>>
@@ -144,7 +144,7 @@ ob_start();
                         <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-fw fa-balance-scale"></i></span>
                             <input type="text" class="form-control" name="tax_id_number" maxlength="255"
-                                   placeholder="Tax ID Number" value="<?= $client_tax_id_number ?>">
+                                   placeholder="Tax ID number" value="<?= $client_tax_id_number ?>">
                         </div>
                     </div>
 

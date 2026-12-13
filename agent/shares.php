@@ -124,7 +124,7 @@ $filter_url = function ($changes) {
                     <?php } ?>
                     <?php if ($can_request) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/share/share_add.php?type=Request&amp;client_id=<?= intval($client_id) ?>">
-                            <i class="fas fa-fw fa-inbox text-secondary me-2"></i>Ask the Client for a Login
+                            <i class="fas fa-fw fa-inbox text-secondary me-2"></i>Ask the Client for a Credential
                         </a>
                     <?php } ?>
                     <?php if ($client_url && $can_end && $counts['']) { ?>
@@ -365,11 +365,11 @@ $filter_url = function ($changes) {
         'views' => ['show'],
         'view' => emptyStatePill($shows, $show),
         'title' => 'No open links' . ($client_url ? ' for this client' : ''),
-        'text' => 'Share a credential, document or file from its menu' . ($can_note || $can_request || $can_export ? ', or send a secure note, the IT documentation or ask for a login here' : '') . '.',
+        'text' => 'Share a credential, document or file from its menu' . ($can_note || $can_request || $can_export ? ', or send a secure note, the IT documentation or ask for a credential here' : '') . '.',
         'actions' => array_merge(
             $can_note ? [['label' => 'Secure Note', 'modal' => 'modals/share/share_add.php?type=Note&client_id=' . intval($client_id), 'icon' => 'fa-user-secret']] : [],
             $can_export ? [['label' => 'IT Documentation', 'modal' => 'modals/share/share_add.php?type=Export&client_id=' . intval($client_id), 'icon' => 'fa-book', 'size' => 'lg']] : [],
-            $can_request ? [['label' => 'Ask the Client for a Login', 'modal' => 'modals/share/share_add.php?type=Request&client_id=' . intval($client_id), 'icon' => 'fa-inbox']] : []
+            $can_request ? [['label' => 'Ask the Client for a Credential', 'modal' => 'modals/share/share_add.php?type=Request&client_id=' . intval($client_id), 'icon' => 'fa-inbox']] : []
         ),
     ];
     require_once "../includes/filter_footer.php";

@@ -174,7 +174,7 @@ $instance_url = 'managed_instance.php?' . $client_url . "id=$instance_id";
                 <tr data-managed-error-id="<?= $error_id ?>">
                     <td class="ps-3 small text-nowrap align-top">
                         <span title="<?= escapeHtml(formatDateTime($error['managed_error_logged_at'])) ?>"><?= escapeHtml(timeAgo($error['managed_error_logged_at'])) ?></span>
-                        <div class="text-body-secondary"><?= escapeHtml(date('M j, g:i a', strtotime($error['managed_error_logged_at']))) ?></div>
+                        <div class="text-body-secondary"><?= escapeHtml(date('M j, g:i A', strtotime($error['managed_error_logged_at']))) ?></div>
                     </td>
                     <td class="d-none d-md-table-cell small text-nowrap align-top">
                         <?php if ($error['managed_error_category'] !== '') { ?>

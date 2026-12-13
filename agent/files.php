@@ -345,7 +345,7 @@ $preview = []; // the grid's previewer payload
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title my-2"><i class="fas fa-fw fa-paperclip me-2"></i>Files</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-folder me-2"></i>Files</h3>
         <div class="card-tools d-flex gap-2">
             <?php if ($can_edit) { ?>
                 <button type="button" class="btn btn-outline-light ajax-modal" data-modal-size="xl" data-modal-url="modals/document/document_add.php?client_id=<?= $client_id ?>&folder_id=<?= $folder_id ?>">

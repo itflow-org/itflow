@@ -205,7 +205,7 @@ $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
                     </td>
                     <td class="small text-nowrap">
                         <span title="<?= formatDateTime($row['phone_call_started_at']) ?>"><?= escapeHtml(timeAgo($row['phone_call_started_at'])) ?></span>
-                        <div class="text-body-secondary"><?= escapeHtml(date('M j, g:i a', strtotime($row['phone_call_started_at']))) ?></div>
+                        <div class="text-body-secondary"><?= escapeHtml(date('M j, g:i A', strtotime($row['phone_call_started_at']))) ?></div>
                     </td>
                     <td class="d-none d-sm-table-cell small text-end text-nowrap"><?= $answered ? escapeHtml(phoneSecondsText($row['phone_call_talk_seconds'])) : '<span class="text-body-secondary">-</span>' ?></td>
                     <?php if (moduleOn('ticketing')) { ?>

@@ -121,7 +121,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
         'tickets' => ['label' => 'Tickets', 'icon' => 'fa-life-ring', 'count' => $ticket_count, 'badge' => $ticket_open_count],
         'trips' => ['label' => 'Trips', 'icon' => 'fa-route', 'count' => $trip_count],
         'documents' => ['label' => 'Documents', 'icon' => 'fa-file-alt', 'count' => count($documents)],
-        'files' => ['label' => 'Files', 'icon' => 'fa-paperclip', 'count' => count($files)],
+        'files' => ['label' => 'Files', 'icon' => 'fa-folder', 'count' => count($files)],
         'history' => ['label' => 'History', 'icon' => 'fa-history', 'count' => $history['count']],
     ];
     if (!$show_trips) {

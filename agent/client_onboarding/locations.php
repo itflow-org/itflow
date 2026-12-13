@@ -59,7 +59,7 @@ $co_country = (string) settingsValue('country', $session_company_country);
             <?= settingsInput('state', '', ['id' => 'coLocState', 'icon' => 'fa-flag', 'label' => 'State or province', 'maxlength' => 200]) ?>
         </div>
         <div class="col-sm-3">
-            <?= settingsInput('zip', '', ['id' => 'coLocZip', 'icon' => 'fa-mail-bulk', 'label' => 'Zip or postal code', 'maxlength' => 200]) ?>
+            <?= settingsInput('zip', '', ['id' => 'coLocZip', 'icon' => 'fa-mail-bulk', 'label' => 'Postal code', 'maxlength' => 200]) ?>
         </div>
         <div class="col-sm-6">
             <div class="itflow-settings-field">

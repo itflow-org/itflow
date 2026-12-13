@@ -232,7 +232,7 @@ echo agentBannersHtml($client_id);
                     </a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item clipboardjs" href="#" data-clipboard-text="<?= escapeHtml($guest_url) ?>"<?= $guest_expired ? ' title="It was paid more than ' . guestLinkDays() . ' days ago, so the link has expired - emailing it again makes it work" data-guest-link-expired' : '' ?>>
-                        <i class="fas fa-fw fa-link text-secondary me-2"></i>Copy Client Link<?php if ($guest_expired) { ?> <span class="badge text-bg-secondary ms-1">Expired</span><?php } ?>
+                        <i class="fas fa-fw fa-link text-secondary me-2"></i>Copy Client Link<?php if ($guest_expired) { ?> <span class="badge rounded-pill text-bg-secondary ms-1">Expired</span><?php } ?>
                     </a>
                     <a class="dropdown-item" href="<?= escapeHtml($guest_url) ?>" target="_blank" rel="noopener">
                         <i class="fas fa-fw fa-external-link-alt text-secondary me-2"></i>View as Client

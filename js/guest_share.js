@@ -19,7 +19,7 @@
     const id = page.dataset.id;
     const key = window.location.hash.replace(/^#/, '') || query.get('key') || '';
     const ek = query.get('ek') || '';
-    const typeIcons = { Credential: 'fa-key', Note: 'fa-user-secret', Document: 'fa-file-alt', File: 'fa-paperclip', Export: 'fa-book', Request: 'fa-paper-plane' };
+    const typeIcons = { Credential: 'fa-key', Note: 'fa-user-secret', Document: 'fa-file-alt', File: 'fa-folder', Export: 'fa-book', Request: 'fa-paper-plane' };
     // These come down as a download rather than showing on the page
     const downloads = ['File', 'Export'];
     let link = null;

@@ -178,11 +178,11 @@ $pill_url = function ($view) use ($period) {
                         <?php if ($bulk) { ?><th style="width: 36px"></th><?php } ?>
                         <th class="ps-3"><?= sortLink('user_name', 'Person') ?></th>
                         <th class="text-end"><?= sortLink('billable_minutes', 'Billable') ?></th>
-                        <th class="text-end d-none d-md-table-cell"><?= sortLink('other_minutes', 'Other Tickets') ?></th>
-                        <th class="text-end d-none d-lg-table-cell"><?= sortLink('work_minutes', 'Admin &amp; Work', null, 'Hours on work codes, paid breaks, and clocked time not on a code') ?></th>
+                        <th class="text-end d-none d-md-table-cell"><?= sortLink('other_minutes', 'Other tickets') ?></th>
+                        <th class="text-end d-none d-lg-table-cell"><?= sortLink('work_minutes', 'Admin &amp; work', null, 'Hours on work codes, paid breaks, and clocked time not on a code') ?></th>
                         <th class="text-end d-none d-lg-table-cell"><?= sortLink('lost_minutes', 'Lost', null, 'Lost time codes and unaccounted time') ?></th>
                         <th class="text-end d-none d-md-table-cell"><?= sortLink('leave_minutes', 'Leave') ?></th>
-                        <?php if ($not_clocked) { ?><th class="text-end"><?= sortLink('not_clocked_minutes', 'Not Clocked', null, 'California rules: ticket time and hours on codes outside the start and end times typed for the day - not paid until the times are put right') ?></th><?php } ?>
+                        <?php if ($not_clocked) { ?><th class="text-end"><?= sortLink('not_clocked_minutes', 'Not clocked', null, 'California rules: ticket time and hours on codes outside the start and end times typed for the day - not paid until the times are put right') ?></th><?php } ?>
                         <th class="text-end"><?= sortLink('total_minutes', 'Total', null, 'Billable + Other tickets + Admin & work + Lost + Leave, less Not clocked') ?></th>
                         <?php if ($overtime) { ?><th class="text-end d-none d-sm-table-cell"><?= sortLink('overtime_minutes', 'Overtime') ?></th><?php } ?>
                         <th class="text-end d-none d-sm-table-cell"><?= sortLink('billable_percent', 'Billable %') ?></th>
@@ -198,7 +198,7 @@ $pill_url = function ($view) use ($period) {
                             <?php } ?>
                             <td class="ps-3">
                                 <a class="fw-semibold" href="timesheet.php?user_id=<?= $user_id ?>&start=<?= $period['start'] ?>"><?= escapeHtml($row['user_name']) ?></a>
-                                <?php if ($row['user_status'] !== 1) { ?><span class="badge text-bg-secondary ms-1">Inactive</span><?php } ?>
+                                <?php if ($row['user_status'] !== 1) { ?><span class="badge rounded-pill text-bg-secondary ms-1">Inactive</span><?php } ?>
                             </td>
                             <td class="text-end"><?= timesheetHours($row['billable'], false) ?></td>
                             <td class="text-end d-none d-md-table-cell"><?= timesheetHours($row['other'], false) ?></td>
@@ -210,7 +210,7 @@ $pill_url = function ($view) use ($period) {
                             <?php if ($overtime) { ?><td class="text-end d-none d-sm-table-cell"><?= timesheetHours($row['overtime'], false) ?></td><?php } ?>
                             <td class="text-end d-none d-sm-table-cell"><?= timesheetBillableShare($row) ?></td>
                             <?php if ($approval) { ?>
-                                <td class="text-nowrap"><?= timesheetBadge($row['status']) ?><?= $period_ended && in_array($row['status'], ['open', 'returned'], true) && isset($behind[$user_id]) ? ' <span class="badge text-bg-danger">Late</span>' : '' ?></td>
+                                <td class="text-nowrap"><?= timesheetBadge($row['status']) ?><?= $period_ended && in_array($row['status'], ['open', 'returned'], true) && isset($behind[$user_id]) ? ' <span class="badge rounded-pill text-bg-danger">Late</span>' : '' ?></td>
                                 <td class="text-end text-nowrap">
                                     <?php if ($row['status'] === 'submitted' && $row['can_approve']) { ?>
                                         <button type="button" class="btn btn-sm btn-outline-danger ajax-modal" data-modal-url="modals/timesheet/timesheet_decide.php?user_id=<?= $user_id ?>&start=<?= $period['start'] ?>&decision=return"><i class="fas fa-undo me-1"></i>Send Back</button>

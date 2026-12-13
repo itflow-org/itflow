@@ -48,7 +48,7 @@ echo settingsPageStart('calendar_sync');
                 </div>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('microsoft', 'Microsoft 365', (isset($ready['microsoft']) ? '<span class="badge text-bg-success me-1">On</span> ' : '<span class="badge bg-body-tertiary text-body border me-1">Not set up</span> ')
+            <?= settingsSectionStart('microsoft', 'Microsoft 365', (isset($ready['microsoft']) ? '<span class="badge rounded-pill text-bg-success me-1">On</span> ' : '<span class="badge rounded-pill bg-body-tertiary text-body border me-1">Not set up</span> ')
                 . 'Outlook calendars of your Microsoft 365 work accounts. In the Microsoft Entra admin center, under App registrations, make a New registration with a Web redirect address of the one here - or use the one mail or sign-in uses, adding it. Under API permissions, add Microsoft Graph\'s delegated User.Read and Calendars.ReadWrite, and grant admin consent; under Certificates &amp; secrets, make a client secret.') ?>
                 <div class="mb-3">
                     <label class="form-label" for="calendarSyncReturn">Redirect address</label>
@@ -75,7 +75,7 @@ echo settingsPageStart('calendar_sync');
                 </div>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('caldav', 'CalDAV', (isset($ready['caldav']) ? '<span class="badge text-bg-success me-1">On</span> ' : '<span class="badge text-bg-secondary me-1">Off</span> ')
+            <?= settingsSectionStart('caldav', 'CalDAV', (isset($ready['caldav']) ? '<span class="badge rounded-pill text-bg-success me-1">On</span> ' : '<span class="badge rounded-pill text-bg-secondary me-1">Off</span> ')
                 . 'Nextcloud, Stalwart, Fastmail, iCloud and any other CalDAV calendar - each agent signs in with their username and an app password. Give your server here and agents type only those; leave it empty and each types their own server\'s address, which has to be reached by https on the public internet.') ?>
                 <div class="mb-3">
                     <?= settingsSwitch('config_calendar_sync_caldav', $calendar_sync['config_calendar_sync_caldav'], ['label' => 'Agents can connect a CalDAV calendar']) ?>
@@ -116,7 +116,7 @@ echo settingsPageStart('calendar_sync');
                         <td class="ps-3">
                             <?= escapeHtml($row['user_name']) ?>
                             <?php if ($row['user_archived_at'] !== null) { ?>
-                                <span class="badge text-bg-secondary ms-1" title="Archived agents' calendars aren't synced">Archived</span>
+                                <span class="badge rounded-pill text-bg-secondary ms-1" title="Archived agents' calendars aren't synced">Archived</span>
                             <?php } ?>
                         </td>
                         <td class="d-none d-md-table-cell">

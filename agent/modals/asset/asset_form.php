@@ -7,7 +7,7 @@
  * agent/post/asset_model.php reads.
  *
  * Tabs like the other add / edit modals: Details, Assignment, Network,
- * Purchase, then Login on a new asset or History on an existing one, and
+ * Purchase, then Credential on a new asset or History on an existing one, and
  * Notes (Photo on an existing one - its notes are the Quick notes on its page). Every field is always in the form, whatever the asset type: fields
  * that came and went with the type used to drop out of the POST entirely,
  * and the handler then saved them as empty - editing an access point wiped
@@ -113,7 +113,7 @@ $asset_form_icons = [
 
 ?>
 
-<!-- Tabs, like the other add / edit modals - Login on a new asset, History on an existing one -->
+<!-- Tabs, like the other add / edit modals - Credential on a new asset, History on an existing one -->
 <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
     <li class="nav-item">
         <a class="nav-link active" data-bs-toggle="pill" href="#assetFormDetails"><i class="fas fa-fw fa-desktop me-2 d-none d-lg-inline"></i>Details</a>
@@ -129,7 +129,7 @@ $asset_form_icons = [
     </li>
     <?php if ($asset_form_mode !== 'edit') { ?>
         <li class="nav-item">
-            <a class="nav-link" data-bs-toggle="pill" href="#assetFormLogin"><i class="fas fa-fw fa-key me-2 d-none d-lg-inline"></i>Login</a>
+            <a class="nav-link" data-bs-toggle="pill" href="#assetFormLogin"><i class="fas fa-fw fa-key me-2 d-none d-lg-inline"></i>Credential</a>
         </li>
     <?php } ?>
     <li class="nav-item">

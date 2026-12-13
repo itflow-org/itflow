@@ -752,7 +752,7 @@ function importCredentialRow(array $row, $client_id, $existing_id, $write) {
             return ['error' => "That External Vault isn't a link - use the login's https:// address in the vault."];
         }
         if ($secret_given) {
-            return ['error' => 'Give a Password or an External Vault, not both - a login kept in an external vault has no password in ITFlow.'];
+            return ['error' => 'Give a Password or an External Vault, not both - a credential kept in an external vault has no password in ITFlow.'];
         }
         $post['storage'] = 'external';
         $post['external_url'] = $external;

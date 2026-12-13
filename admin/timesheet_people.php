@@ -101,7 +101,7 @@ $pill_url = function ($view) {
             <tr>
                 <th class="ps-3"><?= sortLink('user_name', 'Person') ?></th>
                 <th class="d-none d-lg-table-cell"><?= sortLink('role', 'Role') ?></th>
-                <th class="d-none d-md-table-cell">Normal Week</th>
+                <th class="d-none d-md-table-cell">Normal week</th>
                 <th class="d-none d-lg-table-cell">Approver</th>
                 <th class="d-none d-md-table-cell"><?= sortLink('employee_id', 'Employee ID') ?></th>
                 <th><?= sortLink('pay_type', 'Pay') ?></th>
@@ -126,7 +126,7 @@ $pill_url = function ($view) {
                     <td class="d-none d-md-table-cell small font-monospace"><?= escapeHtml($row['employee_id'] ?: '-') ?></td>
                     <td class="small text-nowrap">
                         <?= escapeHtml(TIMESHEET_PAY_TYPE_SHORT[$row['pay_type']]) ?>
-                        <?php if (timesheetCaOn($user_id)) { ?><span class="badge text-bg-warning ms-1" title="California non-exempt rules from <?= date('M j, Y', strtotime($row['california_from'])) ?>">California</span><?php } ?>
+                        <?php if (timesheetCaOn($user_id)) { ?><span class="badge rounded-pill text-bg-warning ms-1" title="California non-exempt rules from <?= date('M j, Y', strtotime($row['california_from'])) ?>">California</span><?php } ?>
                     </td>
                     <td class="d-none d-sm-table-cell small">
                         <?php foreach (leaveBanksFor($user_id) as $bank) {

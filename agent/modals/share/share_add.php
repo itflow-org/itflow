@@ -84,10 +84,10 @@ while ($row = mysqli_fetch_assoc($sql)) {
 $titles = [
     'Credential' => ['fa-key', 'Share <span class="fw-normal text-white-50 ms-1">' . escapeHtml($item_label) . '</span>'],
     'Document' => ['fa-file-alt', 'Share <span class="fw-normal text-white-50 ms-1">' . escapeHtml($item_label) . '</span>'],
-    'File' => ['fa-paperclip', 'Share <span class="fw-normal text-white-50 ms-1">' . escapeHtml($item_label) . '</span>'],
+    'File' => ['fa-folder', 'Share <span class="fw-normal text-white-50 ms-1">' . escapeHtml($item_label) . '</span>'],
     'Export' => ['fa-book', 'Share the IT Documentation'],
     'Note' => ['fa-user-secret', 'Send a Secure Note'],
-    'Request' => ['fa-inbox', 'Ask for a Login'],
+    'Request' => ['fa-inbox', 'Ask for a Credential'],
 ];
 [$title_icon, $title_html] = $titles[$type];
 $intros = [

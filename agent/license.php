@@ -84,7 +84,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
         'keys' => ['label' => 'Keys', 'icon' => 'fa-key', 'count' => count($keys) + ($software_key ? 1 : 0)],
         'credentials' => ['label' => 'Credentials', 'icon' => 'fa-key', 'count' => count($credentials)],
         'documents' => ['label' => 'Documents', 'icon' => 'fa-file-alt', 'count' => count($documents)],
-        'files' => ['label' => 'Files', 'icon' => 'fa-paperclip', 'count' => count($files)],
+        'files' => ['label' => 'Files', 'icon' => 'fa-folder', 'count' => count($files)],
         'history' => ['label' => 'History', 'icon' => 'fa-history', 'count' => $history['count']],
     ];
     if (!$can_credentials) {
@@ -184,7 +184,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                                 <?= linkPickerButton('software', $software_id, 'credential', 'Credential', 'dropdown-item', 'fas fa-fw fa-key text-secondary me-2') ?>
                             <?php } ?>
                             <?= linkPickerButton('software', $software_id, 'document', 'Document', 'dropdown-item', 'fas fa-fw fa-file-alt text-secondary me-2') ?>
-                            <?= linkPickerButton('software', $software_id, 'file', 'File', 'dropdown-item', 'fas fa-fw fa-paperclip text-secondary me-2') ?>
+                            <?= linkPickerButton('software', $software_id, 'file', 'File', 'dropdown-item', 'fas fa-fw fa-folder text-secondary me-2') ?>
                         </div>
                     </div>
                     <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/software/software_edit.php?id=<?= $software_id ?>">

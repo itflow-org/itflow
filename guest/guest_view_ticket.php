@@ -231,7 +231,7 @@ $urgent = $open && $company_phone !== '' && in_array($ticket['ticket_priority'],
                         <li class="itflow-portal-todo itflow-portal-todo-wrap">
                             <span class="itflow-portal-todo-icon is-info"><i class="fas fa-calendar-check"></i></span>
                             <span class="itflow-portal-todo-main">
-                                <div>Booked for <?= escapeHtml(date('l, F j', strtotime($ticket['ticket_schedule'])) . ', ' . date($config_time_format, strtotime($ticket['ticket_schedule'])) . ' - ' . date($config_time_format, strtotime(ticketScheduleEnd($ticket['ticket_schedule'], $ticket['ticket_schedule_end'])))) ?></div>
+                                <div>Booked for <?= escapeHtml(date('l, M j', strtotime($ticket['ticket_schedule'])) . ', ' . date($config_time_format, strtotime($ticket['ticket_schedule'])) . ' - ' . date($config_time_format, strtotime(ticketScheduleEnd($ticket['ticket_schedule'], $ticket['ticket_schedule_end'])))) ?></div>
                                 <div><?= !empty($ticket['ticket_onsite']) ? 'Onsite' . ($booked_where !== '' ? ' at ' . escapeHtml($booked_where) : '') : 'Remote - we will connect to you' ?></div>
                             </span>
                             <a class="btn btn-sm btn-light border" href="guest_post.php?ticket_calendar=<?= $ticket_id ?>&amp;url_key=<?= rawurlencode($url_key) ?>"><i class="far fa-calendar-plus me-1"></i>Add to Calendar</a>

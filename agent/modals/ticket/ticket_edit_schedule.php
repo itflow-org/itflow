@@ -40,7 +40,7 @@ ob_start();
             <label class="form-label">Date and time</label>
             <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
-                <input type="datetime-local" class="form-control" name="book_at" id="scheduleDateTime" placeholder="Scheduled Date & Time" min="<?= substr(timezoneNow(), 0, 16) ?>" <?php if ($ticket_scheduled_for) { echo "value='$ticket_scheduled_for'"; } ?>>
+                <input type="datetime-local" class="form-control" name="book_at" id="scheduleDateTime" placeholder="Scheduled date & time" min="<?= substr(timezoneNow(), 0, 16) ?>" <?php if ($ticket_scheduled_for) { echo "value='$ticket_scheduled_for'"; } ?>>
             </div>
             <?= timezoneFormHint() ?>
         </div>

@@ -204,24 +204,24 @@ $csrf = $_SESSION['csrf_token'];
                     }
                     if (intval($route['routing_rule_category_id'])) {
                         if ($route['category_name'] !== null && $route['category_archived_at'] === null) {
-                            $sets[] = '<span class="badge bg-body-tertiary text-body border fw-normal" title="Category"><i class="fas fa-fw fa-layer-group me-1 text-body-secondary"></i>' . escapeHtml($route['category_name']) . '</span>';
+                            $sets[] = '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Category"><i class="fas fa-fw fa-layer-group me-1 text-body-secondary"></i>' . escapeHtml($route['category_name']) . '</span>';
                         } else {
                             $gone[] = 'Category archived or deleted';
                         }
                     }
                     if ((string) $route['routing_rule_priority'] !== '') {
-                        $sets[] = '<span class="badge text-bg-' . ticketPriorityColor($route['routing_rule_priority']) . '" title="Priority">' . escapeHtml($route['routing_rule_priority']) . '</span>';
+                        $sets[] = '<span class="badge rounded-pill text-bg-' . ticketPriorityColor($route['routing_rule_priority']) . '" title="Priority">' . escapeHtml($route['routing_rule_priority']) . '</span>';
                     }
                     if (intval($route['routing_rule_assigned_to'])) {
                         if ($route['agent_name'] !== null && intval($route['agent_status']) === 1 && $route['agent_archived_at'] === null) {
-                            $sets[] = '<span class="badge bg-body-tertiary text-body border fw-normal" title="Assigned to"><i class="fas fa-fw fa-user-check me-1 text-body-secondary"></i>' . escapeHtml($route['agent_name']) . '</span>';
+                            $sets[] = '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Assigned to"><i class="fas fa-fw fa-user-check me-1 text-body-secondary"></i>' . escapeHtml($route['agent_name']) . '</span>';
                         } else {
                             $gone[] = 'Agent disabled or archived';
                         }
                     }
                     if (intval($route['routing_rule_ticket_template_id'])) {
                         if ($route['ticket_template_name'] !== null && $route['ticket_template_archived_at'] === null) {
-                            $sets[] = '<span class="badge bg-body-tertiary text-body border fw-normal" title="Ticket template"><i class="fas fa-fw fa-life-ring me-1 text-body-secondary"></i>' . escapeHtml($route['ticket_template_name']) . '</span>';
+                            $sets[] = '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Ticket template"><i class="fas fa-fw fa-life-ring me-1 text-body-secondary"></i>' . escapeHtml($route['ticket_template_name']) . '</span>';
                         } else {
                             $gone[] = 'Template archived or deleted';
                         }

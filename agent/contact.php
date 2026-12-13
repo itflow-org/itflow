@@ -190,7 +190,7 @@ $contact_tabs = [
     'recurring' => ['label' => 'Recurring', 'icon' => 'fa-redo-alt', 'count' => $recurring_ticket_count],
     'licenses' => ['label' => 'Licenses', 'icon' => 'fa-cube', 'count' => $software_count],
     'documents' => ['label' => 'Documents', 'icon' => 'fa-file-alt', 'count' => $document_count],
-    'files' => ['label' => 'Files', 'icon' => 'fa-paperclip', 'count' => $file_count],
+    'files' => ['label' => 'Files', 'icon' => 'fa-folder', 'count' => $file_count],
     'services' => ['label' => 'Services', 'icon' => 'fa-stream', 'count' => $service_count],
     'notes' => ['label' => 'Notes', 'icon' => 'fa-sticky-note', 'count' => $note_count],
     'history' => ['label' => 'History', 'icon' => 'fa-history', 'count' => $history['count']],
@@ -330,7 +330,7 @@ if (!$contact_ticketing) {
                             <?= linkPickerButton('contact', $contact_id, 'service', 'Service', 'dropdown-item', 'fas fa-fw fa-stream text-secondary me-2') ?>
                         <?php } ?>
                         <?= linkPickerButton('contact', $contact_id, 'document', 'Document', 'dropdown-item', 'fas fa-fw fa-file-alt text-secondary me-2') ?>
-                        <?= linkPickerButton('contact', $contact_id, 'file', 'File', 'dropdown-item', 'fas fa-fw fa-paperclip text-secondary me-2') ?>
+                        <?= linkPickerButton('contact', $contact_id, 'file', 'File', 'dropdown-item', 'fas fa-fw fa-folder text-secondary me-2') ?>
                     </div>
                 </div>
                 <?php } ?>

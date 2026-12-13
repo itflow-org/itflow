@@ -242,7 +242,7 @@ if (mysqli_num_rows($sql) == 0) {
         'recurring' => ['label' => 'Recurring', 'icon' => 'fa-redo-alt', 'count' => $recurring_ticket_count],
         'licenses' => ['label' => 'Licenses', 'icon' => 'fa-cube', 'count' => $software_count],
         'documents' => ['label' => 'Documents', 'icon' => 'fa-file-alt', 'count' => $document_count],
-        'files' => ['label' => 'Files', 'icon' => 'fa-paperclip', 'count' => $files_count],
+        'files' => ['label' => 'Files', 'icon' => 'fa-folder', 'count' => $files_count],
         'services' => ['label' => 'Services', 'icon' => 'fa-stream', 'count' => $service_count],
         'notes' => ['label' => 'Notes', 'icon' => 'fa-sticky-note', 'count' => $note_count],
         'history' => ['label' => 'History', 'icon' => 'fa-history', 'count' => $history['count']],
@@ -388,7 +388,7 @@ if (mysqli_num_rows($sql) == 0) {
                             <?php } ?>
                             <?= linkPickerButton('asset', $asset_id, 'service', 'Service', 'dropdown-item', 'fas fa-fw fa-stream text-secondary me-2') ?>
                             <?= linkPickerButton('asset', $asset_id, 'document', 'Document', 'dropdown-item', 'fas fa-fw fa-file-alt text-secondary me-2') ?>
-                            <?= linkPickerButton('asset', $asset_id, 'file', 'File', 'dropdown-item', 'fas fa-fw fa-paperclip text-secondary me-2') ?>
+                            <?= linkPickerButton('asset', $asset_id, 'file', 'File', 'dropdown-item', 'fas fa-fw fa-folder text-secondary me-2') ?>
                         </div>
                     </div>
                     <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/asset/asset_edit.php?id=<?= $asset_id ?>">

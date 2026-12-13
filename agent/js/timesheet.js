@@ -237,7 +237,7 @@
         return '<button type="button" class="list-group-item list-group-item-action itflow-timesheet-day' + (d.today ? ' is-today' : '') + (off ? ' is-off' : '') + (date === current ? ' is-open' : '') + '" data-date="' + date + '">'
             + '<div class="itflow-timesheet-day-date"><div class="itflow-timesheet-dow">' + d.dow + '</div><div class="fw-semibold">' + esc(d.label) + '</div></div>'
             + '<div class="flex-grow-1 min-w-0">'
-            + (d.closure ? '<span class="badge text-bg-success-subtle text-success-emphasis me-2">' + esc(d.closure) + '</span>' : '')
+            + (d.closure ? '<span class="badge rounded-pill bg-success-subtle text-success-emphasis me-2">' + esc(d.closure) + '</span>' : '')
             + (times ? '<div class="mb-1">' + times + '</div>' : '')
             + (parts.length || flags.length ? '<div class="itflow-timesheet-chips">' + parts.join('') + flags.join('') + '</div>' : '')
             + (empty && !d.closure ? '<span class="text-body-tertiary small">' + (d.future ? '' : (readOnly ? 'Nothing logged' : (off ? 'Day off' : 'Add your time'))) + '</span>' : '')
@@ -269,7 +269,7 @@
         const dis = readOnly ? ' disabled' : '';
         return '<div class="itflow-timesheet-code" data-code="' + id + '">'
             + '<div class="d-flex align-items-center gap-2"><span class="itflow-timesheet-dot" style="background:' + esc(c.color) + '"></span>'
-            + '<span class="flex-grow-1">' + esc(c.name) + (c.paid ? '' : ' <span class="badge bg-body-tertiary text-body border">Unpaid</span>') + (c.kind === 'leave' ? ' <span class="badge bg-body-tertiary text-body border">Leave</span>' : '') + '</span>'
+            + '<span class="flex-grow-1">' + esc(c.name) + (c.paid ? '' : ' <span class="badge rounded-pill bg-body-tertiary text-body border">Unpaid</span>') + (c.kind === 'leave' ? ' <span class="badge rounded-pill bg-body-tertiary text-body border">Leave</span>' : '') + '</span>'
             + '<input type="text" inputmode="decimal" class="form-control form-control-sm text-end itflow-timesheet-hours" data-hours value="' + hours(e.m) + '" placeholder="0" aria-label="' + esc(c.name) + ' hours"' + dis + '>'
             + (readOnly ? '' : '<button type="button" class="btn btn-sm btn-link text-body-secondary px-1" data-note-toggle title="Note"><i class="far fa-comment-dots"></i></button>'
                 + '<button type="button" class="btn btn-sm btn-link text-body-secondary px-1" data-remove title="Take it off"><i class="fas fa-times"></i></button>') + '</div>'
@@ -295,7 +295,7 @@
         }
         return '<ul class="list-unstyled small mb-3">' + d.entries.map(function (e) {
             const when = e.start ? esc(clock(e.start)) + ' - ' + esc(clock(e.end)) : '<span class="text-body-tertiary" title="This note has no start and end - it counts as ending when it was posted">no times</span>';
-            const warn = (e.overlap ? '<span class="badge text-bg-warning ms-1">Overlaps</span>' : '') + (e.outside ? '<span class="badge text-bg-warning ms-1">Outside your times</span>' : '');
+            const warn = (e.overlap ? '<span class="badge rounded-pill text-bg-warning ms-1">Overlaps</span>' : '') + (e.outside ? '<span class="badge rounded-pill text-bg-warning ms-1">Outside your times</span>' : '');
             const name = e.url ? '<a href="' + esc(e.url) + '" target="_blank" rel="noopener">' + esc(e.ticket) + '</a>' : esc(e.ticket);
             return '<li class="d-flex gap-2 py-1 border-bottom align-items-center"><span class="text-nowrap font-monospace">' + when + '</span>'
                 + '<span class="flex-grow-1 text-truncate">' + name + warn + '</span><span class="text-nowrap">' + hours(e.minutes) + '</span></li>';
@@ -333,7 +333,7 @@
         // Unaccounted time, beside the codes so it is plain what the day is charged with - it goes down as time is added
         if (d.auto_lost) {
             html += '<div class="itflow-timesheet-code" data-auto-lost><div class="d-flex align-items-center gap-2"><span class="itflow-timesheet-dot" style="background:#ffc107"></span>'
-                + '<span class="flex-grow-1">Lost time <span class="badge text-bg-warning">Unaccounted</span>' + (D.lost_paid ? '' : ' <span class="badge bg-body-tertiary text-body border">Unpaid</span>')
+                + '<span class="flex-grow-1">Lost time <span class="badge rounded-pill text-bg-warning">Unaccounted</span>' + (D.lost_paid ? '' : ' <span class="badge rounded-pill bg-body-tertiary text-body border">Unpaid</span>')
                 + '<span class="d-block small text-body-secondary">The part of the normal day not on ticket time or a code - it goes down as you add time</span></span>'
                 + '<span class="fw-semibold text-end pe-2" data-auto-lost-hours>' + hours(d.auto_lost) + '</span></div></div>';
         }
@@ -541,7 +541,7 @@
                 removed = new Set();
                 refresh(r);
                 draw();
-                const at = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+                const at = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
                 if (r.ok) {
                     status('<i class="fas fa-check-circle text-success me-1"></i>Saved ' + at);
                     topStatus('<i class="fas fa-check-circle text-success me-1"></i>All changes saved');

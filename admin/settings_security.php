@@ -41,7 +41,7 @@ echo settingsPageStart('security');
 
             <?php // Shared links and Links in emails - one section since 26.12.7
             $guest_links = guestLinkReady(); ?>
-            <?= settingsSectionStart('shares', 'Links', 'How long a link outside ITFlow keeps working. When an agent shares a login, note, document or file with someone outside ITFlow, they pick how long its link lasts, up to the longest below.'
+            <?= settingsSectionStart('shares', 'Links', 'How long a link outside ITFlow keeps working. When an agent shares a credential, note, document or file with someone outside ITFlow, they pick how long its link lasts, up to the longest below.'
                 . ($guest_links ? ' The link in an email about a ticket, an invoice or a quote opens it without signing in - for anyone the email reaches, forwarded or kept for years. Once it is done, the link can stop working.' : '')) ?>
                 <?= settingsSelect('config_share_max_hours', intval($config_share_max_hours), shareMaxOptions(), ['icon' => 'fa-hourglass-half',
                     'help' => 'The longest an agent can pick - a link stops working then, or sooner.']) ?>

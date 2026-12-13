@@ -448,7 +448,7 @@ if (!$config_module_enable_ticketing) {
                                 <?php foreach ($preview_entries as $preview_key => $preview_entry) { ?>
                                     <button type="button" class="list-group-item list-group-item-action <?= $preview_key === $preview_first ? 'active' : '' ?>" data-preview="<?= escapeHtml($preview_key) ?>"
                                         data-preview-text="<?= escapeHtml(strtolower($preview_group . ' ' . $preview_entry['label'] . ' ' . $preview_entry['to'] . ' ' . $preview_entry['when'])) ?>">
-                                        <div class="fw-semibold"><?= escapeHtml($preview_entry['label']) ?><?php if (emailTemplateEdited($preview_key)) { ?> <span class="badge text-bg-info ms-1" data-preview-edited title="Its wording is your own">Edited</span><?php } ?></div>
+                                        <div class="fw-semibold"><?= escapeHtml($preview_entry['label']) ?><?php if (emailTemplateEdited($preview_key)) { ?> <span class="badge rounded-pill text-bg-info ms-1" data-preview-edited title="Its wording is your own">Edited</span><?php } ?></div>
                                         <div class="small opacity-75"><?= escapeHtml($preview_entry['to']) ?></div>
                                     </button>
                                 <?php } ?>

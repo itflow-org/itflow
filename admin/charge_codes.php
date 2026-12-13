@@ -83,7 +83,7 @@ $csrf = $_SESSION['csrf_token'];
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light text-nowrap <?= $num_rows[0] ? '' : 'd-none' ?>">
             <tr>
-                <th class="ps-3"><?= sortLink('charge_code_name', 'Charge Code') ?></th>
+                <th class="ps-3"><?= sortLink('charge_code_name', 'Charge code') ?></th>
                 <th class="d-none d-md-table-cell"><?= sortLink('charge_code_kind', 'Kind') ?></th>
                 <th class="d-none d-sm-table-cell"><?= sortLink('charge_code_paid', 'Paid', 'DESC') ?></th>
                 <th class="d-none d-lg-table-cell">Who</th>
@@ -117,7 +117,7 @@ $csrf = $_SESSION['csrf_token'];
                         <div class="d-md-none small text-body-secondary"><?= escapeHtml(TIMESHEET_KINDS[$row['charge_code_kind']] ?? $row['charge_code_kind']) ?></div>
                     </td>
                     <td class="d-none d-md-table-cell"><?= escapeHtml(TIMESHEET_KINDS[$row['charge_code_kind']] ?? $row['charge_code_kind']) ?></td>
-                    <td class="d-none d-sm-table-cell"><?= intval($row['charge_code_paid']) ? 'Paid' : '<span class="badge bg-body-tertiary text-body border">Unpaid</span>' ?></td>
+                    <td class="d-none d-sm-table-cell"><?= intval($row['charge_code_paid']) ? 'Paid' : '<span class="badge rounded-pill bg-body-tertiary text-body border">Unpaid</span>' ?></td>
                     <td class="d-none d-lg-table-cell small"><?= $code_roles ? escapeHtml(implode(', ', array_map(function ($id) use ($roles) { return $roles[$id] ?? "Role $id"; }, $code_roles))) : '<span class="text-body-secondary">Everyone</span>' ?></td>
                     <td class="d-none d-lg-table-cell small"><?= $rules ? escapeHtml(implode(' · ', $rules)) : '<span class="text-body-tertiary">-</span>' ?></td>
                     <td class="text-end text-nowrap"><?= $entries ? number_format($entries) . ' entr' . ($entries === 1 ? 'y' : 'ies') : '<span class="text-body-tertiary">Not used yet</span>' ?></td>

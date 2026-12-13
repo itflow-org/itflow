@@ -72,11 +72,11 @@ $hours = function ($minutes) {
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light text-nowrap <?= $num_rows[0] ? '' : 'd-none' ?>">
             <tr>
-                <th class="ps-3"><?= sortLink('leave_bank_name', 'Leave Bank') ?></th>
-                <th class="d-none d-md-table-cell">Uses Up</th>
+                <th class="ps-3"><?= sortLink('leave_bank_name', 'Leave bank') ?></th>
+                <th class="d-none d-md-table-cell">Uses up</th>
                 <th><?= sortLink('leave_bank_method', 'Earned') ?></th>
-                <th class="d-none d-lg-table-cell">At Most</th>
-                <th class="d-none d-lg-table-cell">Year End</th>
+                <th class="d-none d-lg-table-cell">At most</th>
+                <th class="d-none d-lg-table-cell">Year end</th>
                 <th class="d-none d-xl-table-cell">Other</th>
                 <th></th>
             </tr>

@@ -204,7 +204,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
             'services' => ['label' => 'Services', 'icon' => 'fa-stream', 'count' => count($services)],
             'logins' => ['label' => 'Credentials', 'icon' => 'fa-key', 'count' => count($logins)],
             'documents' => ['label' => 'Documents', 'icon' => 'fa-file-alt', 'count' => count($documents)],
-            'files' => ['label' => 'Files', 'icon' => 'fa-paperclip', 'count' => count($files)],
+            'files' => ['label' => 'Files', 'icon' => 'fa-folder', 'count' => count($files)],
             'history' => ['label' => 'History', 'icon' => 'fa-history', 'count' => $history['count']],
         ];
         if (!$can_support) {
@@ -319,7 +319,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                                 <?php } ?>
                                 <?php if ($can_credentials_edit && $vendor_itdoc) { ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/credential/credential_add.php?client_id=<?= $client_id ?>&vendor_id=<?= $vendor_id ?>">
-                                        <i class="fas fa-fw fa-key text-secondary me-2"></i>Portal Login
+                                        <i class="fas fa-fw fa-key text-secondary me-2"></i>Portal Credential
                                     </a>
                                 <?php } ?>
                                 <?php if ($can_support_edit && $vendor_itdoc) { ?>

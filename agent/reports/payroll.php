@@ -94,7 +94,7 @@ $columns = [
     }],
     'employee_id' => ['label' => 'Employee ID', 'screen' => $with_ids],
     'billable' => ['label' => 'Billable', 'type' => 'hours', 'decimals' => 2, 'title' => 'Ticket time on billable tickets'],
-    'other' => ['label' => 'Other Tickets', 'type' => 'hours', 'decimals' => 2, 'title' => 'Ticket time on tickets that aren\'t billable'],
+    'other' => ['label' => 'Other tickets', 'type' => 'hours', 'decimals' => 2, 'title' => 'Ticket time on tickets that aren\'t billable'],
 ];
 foreach ($code_columns as $code_id => $code) {
     $columns["code_$code_id"] = ['label' => $code['charge_code_name'], 'type' => 'hours', 'decimals' => 2,
@@ -103,34 +103,34 @@ foreach ($code_columns as $code_id => $code) {
 $columns += [
     'auto_lost' => ['label' => 'Unaccounted', 'type' => 'hours', 'decimals' => 2, 'screen' => (bool) $settings['auto_lost'], 'csv' => $settings['auto_lost'] ? null : false,
         'title' => 'Normal hours nothing accounted for - lost time' . ($settings['auto_lost_paid'] ? ', and paid' : ', not paid')],
-    'break_paid' => ['label' => 'Paid Breaks', 'type' => 'hours', 'decimals' => 2, 'screen' => array_sum(array_column($rows, 'break_paid')) > 0, 'title' => 'Paid breaks - on break codes set as paid, or as approved'],
-    'unallocated' => ['label' => 'Not on a Code', 'type' => 'hours', 'decimals' => 2, 'screen' => array_sum(array_column($rows, 'unallocated')) > 0, 'csv' => $any_ca ? null : false,
+    'break_paid' => ['label' => 'Paid breaks', 'type' => 'hours', 'decimals' => 2, 'screen' => array_sum(array_column($rows, 'break_paid')) > 0, 'title' => 'Paid breaks - on break codes set as paid, or as approved'],
+    'unallocated' => ['label' => 'Not on a code', 'type' => 'hours', 'decimals' => 2, 'screen' => array_sum(array_column($rows, 'unallocated')) > 0, 'csv' => $any_ca ? null : false,
         'title' => 'California rules: clocked time (the start and end times typed) not on a ticket or a code - worked and paid'],
-    'not_clocked' => ['label' => 'Not Clocked', 'type' => 'hours', 'decimals' => 2, 'screen' => array_sum(array_column($rows, 'not_clocked')) > 0, 'csv' => $any_ca ? null : false, 'class' => 'text-warning-emphasis',
+    'not_clocked' => ['label' => 'Not clocked', 'type' => 'hours', 'decimals' => 2, 'screen' => array_sum(array_column($rows, 'not_clocked')) > 0, 'csv' => $any_ca ? null : false, 'class' => 'text-warning-emphasis',
         'title' => 'California rules: ticket time and hours on codes outside the start and end times typed - not worked or paid until the times are put right'],
     'worked' => ['label' => 'Worked', 'type' => 'hours', 'decimals' => 2, 'title' => 'Ticket time, admin and other work, and lost time - not breaks or lunch'],
     'leave' => ['label' => 'Leave', 'type' => 'hours', 'decimals' => 2],
     'unpaid' => ['label' => 'Unpaid', 'type' => 'hours', 'decimals' => 2],
-    'paid' => ['label' => 'Paid Hours', 'type' => 'hours', 'decimals' => 2, 'class' => 'fw-semibold',
+    'paid' => ['label' => 'Paid hours', 'type' => 'hours', 'decimals' => 2, 'class' => 'fw-semibold',
         'title' => 'What payroll pays: worked, paid breaks and paid leave, less unpaid codes' . ($settings['auto_lost_paid'] ? '' : ' and unaccounted time')],
     'regular' => ['label' => 'Regular', 'type' => 'hours', 'decimals' => 2, 'screen' => $overtime || $any_ca, 'title' => 'Paid hours less overtime and double time'],
     'overtime' => ['label' => 'Overtime', 'type' => 'hours', 'decimals' => 2, 'screen' => $overtime || $any_ca,
         'title' => 'Over the daily and weekly limits (Admin > Settings > Timesheets) for hourly people; California non-exempt: over 8 a day, 40 a week, and the first 8 of a 7th day in a row'],
-    'double' => ['label' => 'Double Time', 'type' => 'hours', 'decimals' => 2, 'screen' => $any_ca, 'csv' => $any_ca ? null : false, 'title' => 'California non-exempt: over 12 hours a day, and over 8 on a 7th day in a row'],
-    'meal_premium' => ['label' => 'Meal Premium', 'type' => 'count', 'screen' => $any_ca, 'csv' => $any_ca ? null : false, 'title' => 'Hours of premium pay owed for days a meal period couldn\'t be taken'],
-    'rest_premium' => ['label' => 'Rest Premium', 'type' => 'count', 'screen' => $any_ca, 'csv' => $any_ca ? null : false, 'title' => 'Hours of premium pay owed for days a rest break couldn\'t be taken'],
+    'double' => ['label' => 'Double time', 'type' => 'hours', 'decimals' => 2, 'screen' => $any_ca, 'csv' => $any_ca ? null : false, 'title' => 'California non-exempt: over 12 hours a day, and over 8 on a 7th day in a row'],
+    'meal_premium' => ['label' => 'Meal premium', 'type' => 'count', 'screen' => $any_ca, 'csv' => $any_ca ? null : false, 'title' => 'Hours of premium pay owed for days a meal period couldn\'t be taken'],
+    'rest_premium' => ['label' => 'Rest premium', 'type' => 'count', 'screen' => $any_ca, 'csv' => $any_ca ? null : false, 'title' => 'Hours of premium pay owed for days a rest break couldn\'t be taken'],
     'share' => ['label' => 'Billable %', 'type' => 'percent'],
     'miles' => ['label' => ucfirst(tripUnit()), 'type' => 'decimal', 'decimals' => 1, 'screen' => $any_pay_back, 'csv' => $any_pay_back ? null : false, 'title' => 'Driven in their own vehicle'],
     'mileage' => ['label' => 'Mileage', 'type' => 'money', 'screen' => $any_pay_back, 'csv' => $any_pay_back ? null : false, 'title' => 'Their own-vehicle trips - at the rate, or as paid'],
     'purchases' => ['label' => 'Purchases', 'type' => 'money', 'screen' => $any_pay_back, 'csv' => $any_pay_back ? null : false, 'title' => 'Expenses they paid personally'],
-    'owed' => ['label' => 'To Pay Back', 'type' => 'money', 'screen' => $any_pay_back, 'csv' => $any_pay_back ? null : false, 'class' => 'fw-semibold',
+    'owed' => ['label' => 'To pay back', 'type' => 'money', 'screen' => $any_pay_back, 'csv' => $any_pay_back ? null : false, 'class' => 'fw-semibold',
         'title' => 'Mileage and purchases not paid back yet - in Trips (Pay Mileage) and Expenses (Reimburse)'],
 ];
 foreach ($banks as $bank_id => $bank) {
     $columns["bank_$bank_id"] = ['label' => $bank['leave_bank_name'] . ' Left', 'type' => 'hours', 'decimals' => 2, 'title' => $bank['leave_bank_name'] . ' balance at the end of these dates'];
 }
 $columns['approved'] = ['label' => 'Approved', 'title' => 'Pay periods approved', 'screen' => (bool) $approval, 'csv' => $approval ? null : false, 'html' => function ($r) use ($periods) {
-    return '<span class="badge ' . (intval($r['approved']) === count($periods) ? 'text-bg-success' : 'text-bg-warning') . '">' . escapeHtml($r['approved']) . '</span>';
+    return '<span class="badge rounded-pill ' . (intval($r['approved']) === count($periods) ? 'text-bg-success' : 'text-bg-warning') . '">' . escapeHtml($r['approved']) . '</span>';
 }];
 $table_totals = ['person' => 'Total'];
 foreach ($columns as $key => $column) {

@@ -205,14 +205,14 @@ $tell_client = intval($config_ticket_client_general_notifications) === 1;
 <div class="modal fade" id="dispatchConfirmModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content">
-            <div class="modal-header">
+            <div class="modal-header bg-dark">
                 <h5 class="modal-title" data-dispatch-confirm-title></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body small" data-dispatch-confirm-text></div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-danger" data-dispatch-confirm-ok>Take It Off</button>
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger fw-bold" data-dispatch-confirm-ok><i class="fas fa-calendar-times me-2"></i>Take It Off</button>
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
             </div>
         </div>
     </div>

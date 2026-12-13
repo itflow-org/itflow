@@ -61,7 +61,7 @@ ob_start();
         <?php } ?>
 
         <div class="mb-3">
-            <label class="form-label">Payment Method</label>
+            <label class="form-label">Payment method</label>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-credit-card"></i></span>
                 <select class="form-select select2" name="method">
