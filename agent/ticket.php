@@ -403,13 +403,15 @@ if (isset($_GET['ticket_id'])) {
          * contact, CC and asset changes here all along - the page fetched
          * the rows and then never rendered them.
          */
-        $sql_ticket_history = mysqli_query($mysqli, "SELECT ticket_history_description, ticket_history_created_at
+        $sql_ticket_history = mysqli_query($mysqli, "SELECT ticket_history_id, ticket_history_description, ticket_history_created_at
             FROM ticket_history
             WHERE ticket_history_ticket_id = $ticket_id
             ORDER BY ticket_history_id DESC"
         );
         $ticket_history_rows = mysqli_fetch_all($sql_ticket_history, MYSQLI_ASSOC);
         $ticket_history_count = count($ticket_history_rows);
+        // Its newest change - for the page to say when someone changes it after it was opened (agent/js/ticket_collision_detection.js)
+        $ticket_last_change_id = $ticket_history_rows ? intval($ticket_history_rows[0]['ticket_history_id']) : 0;
 
         /*
          * The single most useful thing on the page: which clock is running and
@@ -740,6 +742,11 @@ if (isset($_GET['ticket_id'])) {
                                     </button>
                                     <?php if ($can_change_fields) { ?>
                                         <?= tagMenuItem('ticket', $ticket_id) ?>
+                                        <?php if (!$ticket_due_at) { ?>
+                                            <button type="button" class="dropdown-item" data-due-set>
+                                                <i class="fas fa-fw fa-calendar-times text-secondary me-2"></i>Set a Due Date
+                                            </button>
+                                        <?php } ?>
                                     <?php } ?>
                                     <?php if ($ai_summary_available || $ai_triage_available || $ai_document_available || $kb_write_up_available || $show_trips || $can_edit_ticket) { ?>
                                         <div class="dropdown-divider"></div>
@@ -1286,15 +1293,15 @@ if (isset($_GET['ticket_id'])) {
                 $show_tasks_tab = !$ticket_is_resolved || $task_count;
                 $open_task_count = $task_count - $completed_task_count;
                 ?>
-                <!-- A reply from someone else since the page was opened, floating at the foot of the screen wherever it is
-                     scrolled to (agent/js/ticket_collision_detection.js) - Show It draws the page again with it -->
+                <!-- A reply, or a change, from someone else since the page was opened, floating at the foot of the screen wherever
+                     it is scrolled to (agent/js/ticket_collision_detection.js) - Show It draws the page again with it -->
                 <div class="ticket-new-reply d-print-none" role="status" data-new-reply hidden>
                     <i class="fas fa-fw fa-comment-dots"></i>
                     <span data-new-reply-text></span>
                     <button type="button" class="btn btn-sm btn-light rounded-pill fw-semibold" data-new-reply-show><i class="fas fa-fw fa-sync-alt me-1"></i>Show It</button>
                 </div>
 
-                <div class="card ticket-work mb-3" data-live="work" data-last-reply-id="<?= $ticket_last_reply_id ?>">
+                <div class="card ticket-work mb-3" data-live="work" data-last-reply-id="<?= $ticket_last_reply_id ?>" data-last-change-id="<?= $ticket_last_change_id ?>">
                     <div class="card-header ticket-work-head d-print-none">
                         <ul class="nav nav-tabs card-header-tabs ticket-work-tabs" role="tablist" id="ticketWorkTabs" data-ticket-id="<?= $ticket_id ?>">
                             <li class="nav-item" role="presentation">
@@ -1978,17 +1985,31 @@ if (isset($_GET['ticket_id'])) {
                                 </dd>
                             </div>
 
-                            <?php if ($ticket_due_at) {
-                                $due_value = "<span class='" . ($ticket_due_overdue ? 'text-danger fw-bold' : '') . "' title='$ticket_due_at'>" . date('M j, Y g:i A', strtotime($ticket_due_at)) . "</span>";
+                            <?php
+                            // When it's due - changed in place (Set a Due Date in the menu shows the row while it has none)
+                            if ($ticket_due_at || $can_change_fields) {
+                                $due_value = $ticket_due_at ? "<span class='" . ($ticket_due_overdue ? 'text-danger fw-bold' : '') . "' title='$ticket_due_at'>" . date('M j, Y g:i A', strtotime($ticket_due_at)) . "</span>" : '';
                                 ?>
-                                <div class="ticket-prop">
+                                <div class="ticket-prop" data-due-row<?= $ticket_due_at ? '' : ' hidden' ?>>
                                     <dt>Due</dt>
                                     <dd>
                                         <?php if ($can_change_fields) { ?>
-                                            <a href="#" class="ticket-prop-edit ajax-modal" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=planning" data-modal-size="lg" title="Change due date">
+                                            <button type="button" class="ticket-prop-edit" data-due-edit title="Change when it's due"<?= $ticket_due_at ? '' : ' hidden' ?>>
                                                 <span><?= $due_value ?></span>
                                                 <i class="fas fa-pen ticket-prop-edit-icon"></i>
-                                            </a>
+                                            </button>
+                                            <form action="post.php" method="post" class="ticket-prop-form" data-due-form hidden>
+                                                <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                                                <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
+                                                <input type="datetime-local" class="form-control form-control-sm" name="due" value="<?= $ticket_due_at ? date('Y-m-d\TH:i', strtotime($ticket_due_at)) : '' ?>" aria-label="Due">
+                                                <div class="d-flex gap-1 mt-1">
+                                                    <button type="submit" name="set_ticket_due" class="btn btn-sm btn-primary fw-bold"><i class="fas fa-check me-1"></i>Save</button>
+                                                    <?php if ($ticket_due_at) { ?>
+                                                        <button type="submit" name="set_ticket_due" value="clear" class="btn btn-sm btn-light border" title="No due date">Clear</button>
+                                                    <?php } ?>
+                                                    <button type="button" class="btn btn-sm btn-light border ms-auto" data-due-cancel title="Keep it as it was (Esc)"><i class="fas fa-times"></i></button>
+                                                </div>
+                                            </form>
                                         <?php } else { ?>
                                             <span class="ticket-prop-static"><?= $due_value ?></span>
                                         <?php } ?>
@@ -2086,25 +2107,25 @@ if (isset($_GET['ticket_id'])) {
                 // Rendered even with no contact set, so there is somewhere to set one - and to copy people in
                 $can_set_contact = $can_edit_ticket && !$ticket_is_resolved && $client_id;
                 if ($contact_id || $can_set_contact || $cc_count || $can_link) { ?>
-                    <!-- No heading - who it is says what the card is; the contact is picked from the button in its corner -->
-                    <div class="card mb-3 ticket-side-card" data-ticket-contact>
+                    <!-- No heading - who it is says what the card is; another contact is picked from the button at the end of that line -->
+                    <?php $contact_tools = $can_set_contact ? '<div class="ticket-side-tools">' . quickPick('contact', $ticket_id, (string) intval($contact_id), '<i class="fas fa-fw fa-exchange-alt"></i>', 'tool', 0, $client_id) . '</div>' : ''; ?>
+                    <div class="card mb-3" data-ticket-contact>
                         <div class="card-body p-3">
-                            <?php if ($can_set_contact) { ?>
-                                <div class="ticket-side-tools">
-                                    <?= quickPick('contact', $ticket_id, (string) intval($contact_id), '<i class="fas fa-fw fa-' . ($contact_id ? 'user-edit' : 'user-plus') . '"></i>', 'tool', 0, $client_id) ?>
-                                </div>
-                            <?php } ?>
 
                             <?php if (!$contact_id) { ?>
-                                <div class="text-body-secondary small ticket-side-lead"><i class="fas fa-fw fa-address-book me-2"></i>No contact on this ticket yet.</div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="text-body-secondary small flex-grow-1"><i class="fas fa-fw fa-address-book me-2"></i>No contact on this ticket yet.</div>
+                                    <?= $contact_tools ?>
+                                </div>
                             <?php } else { ?>
 
-                                <div class="d-flex align-items-center gap-2 ticket-side-lead">
+                                <div class="d-flex align-items-center gap-2">
                                     <?= contactAvatar($contact_client_id, $contact_id, $contact_name, $contact_photo) ?>
-                                    <div class="min-w-0">
+                                    <div class="min-w-0 flex-grow-1">
                                         <a href="#" class="ajax-modal fw-bold text-break" data-modal-size="lg" data-modal-url="modals/contact/contact.php?id=<?= $contact_id ?>"><?= $contact_name ?></a>
                                         <?php if ($contact_title) { ?><div class="text-body-secondary small text-truncate"><?= $contact_title ?></div><?php } ?>
                                     </div>
+                                    <?= $contact_tools ?>
                                 </div>
 
                                 <?php if (!empty($contact_phone)) { ?>
@@ -2143,7 +2164,7 @@ if (isset($_GET['ticket_id'])) {
                                     <div class="d-flex align-items-center gap-2 mb-1">
                                         <span class="ticket-link-heading me-auto">CC <span class="text-lowercase fw-normal">&middot; copied in on its emails</span></span>
                                         <?php if ($can_link) { ?>
-                                            <a class="small text-nowrap ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add_cc.php?ticket_id=<?= $ticket_id ?>"><i class="fas fa-plus me-1"></i>Add CC</a>
+                                            <?= linkPickerButton('ticket', $ticket_id, 'cc', 'Add CC', 'small text-nowrap', 'fas fa-plus me-1', 'Pick contacts or type email addresses - untick one to stop copying them in') ?>
                                         <?php } ?>
                                     </div>
                                     <?php if (!$cc_count) { ?>
@@ -2158,6 +2179,11 @@ if (isset($_GET['ticket_id'])) {
                                             <i class="fas fa-fw fa-envelope text-secondary"></i>
                                             <span class="text-truncate flex-grow-1" title="<?= $cc_email_html ?>"><?= $cc_name_html !== '' ? "$cc_name_html <span class=\"small text-body-secondary\">$cc_email_html</span>" : $cc_email_html ?></span>
                                             <?php if ($can_link) { ?>
+                                                <?php if (!empty($config_smtp_provider)) { ?>
+                                                    <a class="ticket-cc-remove" href="post.php?email_ticket_cc=<?= $cc_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Email <?= $cc_email_html ?> a link to this ticket">
+                                                        <i class="fas fa-fw fa-paper-plane"></i>
+                                                    </a>
+                                                <?php } ?>
                                                 <a class="ticket-cc-remove confirm-link" data-confirm-title="Stop copying them in?" href="post.php?delete_ticket_cc=<?= $cc_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Stop copying <?= $cc_email_html ?> in">
                                                     <i class="fas fa-fw fa-times"></i>
                                                 </a>
@@ -2247,8 +2273,9 @@ if (isset($_GET['ticket_id'])) {
                             <?php } ?>
                             <?php if ($can_link) { ?>
                                 <div class="dropdown ticket-linked-plus">
-                                    <button class="btn btn-tool" type="button" data-bs-toggle="dropdown" title="Link something to this ticket">
-                                        <i class="fas fa-plus"></i>
+                                    <button class="ticket-linked-tab w-100" type="button" data-bs-toggle="dropdown" title="Link something to this ticket">
+                                        <i class="fas fa-fw fa-plus"></i>
+                                        <span class="ticket-linked-tab-label">Link</span>
                                     </button>
                                     <div class="dropdown-menu dropdown-menu-end">
                                         <?php if (isset($linked_tabs['asset'])) { ?>
@@ -2361,21 +2388,44 @@ if (isset($_GET['ticket_id'])) {
                     $vendor_when = escapeHtml(implode(' · ', array_filter([$ticket['vendor_hours'], $ticket['vendor_sla']])));
                     $vendor_status_url = vendorWebsiteUrl($ticket['vendor_status_page']);
                     ?>
-                    <div class="card mb-3 ticket-side-card" data-ticket-vendor>
+                    <div class="card mb-3" data-ticket-vendor>
                         <div class="card-body p-3">
-                            <?php if ($can_link) { ?>
-                                <div class="ticket-side-tools">
-                                    <?= quickPick('vendor', $ticket_id, (string) intval($vendor_id), '<i class="fas fa-fw fa-exchange-alt"></i>', 'tool', 0, $client_id) ?>
-                                    <a class="btn btn-tool ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related" title="Their ticket number"><i class="fas fa-hashtag"></i></a>
-                                </div>
-                            <?php } ?>
-                            <div class="ticket-link-heading mb-1">Vendor</div>
-                            <div class="d-flex min-w-0 fw-semibold ticket-side-lead">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="ticket-link-heading flex-grow-1">Vendor</span>
+                                <?php if ($can_link) { ?>
+                                    <div class="ticket-side-tools">
+                                        <?= quickPick('vendor', $ticket_id, (string) intval($vendor_id), '<i class="fas fa-fw fa-exchange-alt"></i>', 'tool', 0, $client_id) ?>
+                                    </div>
+                                <?php } ?>
+                            </div>
+                            <div class="d-flex min-w-0 fw-semibold">
                                 <?= vendorLink($vendor_id, $ticket['vendor_name'], ['archived' => !empty($ticket['vendor_archived_at'])]) ?>
                             </div>
-                            <?php if ($ticket_vendor_ticket_number) { ?>
-                                <!-- Labelled - a bare reference beside a tag icon read as nothing in particular -->
-                                <div class="mt-2 text-truncate"><i class="fas fa-fw fa-hashtag text-secondary me-2"></i><span class="text-body-secondary">Their ticket</span> <span class="font-monospace"><?= $ticket_vendor_ticket_number ?></span><button type="button" class="itflow-copy clipboardjs" title="Copy their ticket number" data-clipboard-text="<?= $ticket_vendor_ticket_number ?>"><i class="far fa-copy"></i></button></div>
+                            <?php if ($ticket_vendor_ticket_number || $can_link) { ?>
+                                <!-- Their ticket number - labelled, as a bare reference beside a tag icon read as nothing in particular. A click on
+                                     the pencil changes it in place -->
+                                <div class="mt-2" data-vendor-number-row>
+                                    <div class="d-flex align-items-center min-w-0">
+                                        <i class="fas fa-fw fa-hashtag text-secondary me-2"></i>
+                                        <?php if ($ticket_vendor_ticket_number) { ?>
+                                            <span class="text-body-secondary me-1">Their ticket</span><span class="font-monospace text-truncate"><?= $ticket_vendor_ticket_number ?></span><button type="button" class="itflow-copy clipboardjs" title="Copy their ticket number" data-clipboard-text="<?= $ticket_vendor_ticket_number ?>"><i class="far fa-copy"></i></button>
+                                            <?php if ($can_link) { ?><button type="button" class="itflow-copy" data-vendor-number-edit title="Change their ticket number"><i class="fas fa-pen"></i></button><?php } ?>
+                                        <?php } else { ?>
+                                            <a href="#" class="small" data-vendor-number-edit>Add Their Ticket Number</a>
+                                        <?php } ?>
+                                    </div>
+                                    <?php if ($can_link) { ?>
+                                        <form action="post.php" method="post" class="mt-1" data-vendor-number-form hidden>
+                                            <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                                            <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
+                                            <div class="input-group input-group-sm">
+                                                <input type="text" class="form-control font-monospace" name="vendor_ticket_number" value="<?= $ticket_vendor_ticket_number ?>" maxlength="255" placeholder="Their case number" aria-label="Their ticket number">
+                                                <button type="submit" name="set_ticket_vendor_number" class="btn btn-primary" title="Save"><i class="fas fa-check"></i></button>
+                                                <button type="button" class="btn btn-light border" data-vendor-number-cancel title="Keep it as it was (Esc)"><i class="fas fa-times"></i></button>
+                                            </div>
+                                        </form>
+                                    <?php } ?>
+                                </div>
                             <?php } ?>
                             <?php if ($vendor_phone_link) { ?>
                                 <div class="mt-1"><i class="fas fa-fw fa-phone text-secondary me-2"></i><?= $vendor_phone_link ?></div>
@@ -2409,17 +2459,19 @@ if (isset($_GET['ticket_id'])) {
                     $ticket_location_directions = locationDirectionsUrl($ticket);
                     $ticket_location_phone = contactPhoneLink($ticket['location_phone'], $ticket['location_phone_country_code'], $ticket['location_phone_extension']);
                     $ticket_location_notes = trim((string) $ticket['location_notes']); ?>
-                    <div class="card mb-3 ticket-side-card" data-ticket-site>
+                    <div class="card mb-3" data-ticket-site>
                         <div class="card-body p-3">
-                            <div class="ticket-side-tools">
-                                <?php if ($ticket_location_directions) { ?>
-                                    <a class="btn btn-tool" href="<?= escapeHtml($ticket_location_directions) ?>" target="_blank" rel="noopener" title="Directions"><i class="fas fa-directions"></i></a>
-                                <?php } ?>
-                                <?php if ($can_edit_ticket && !$ticket_is_closed) { ?>
-                                    <?= quickPick('location', $ticket_id, (string) intval($location_id), '<i class="fas fa-fw fa-exchange-alt"></i>', 'tool', 0, $client_id) ?>
-                                <?php } ?>
+                            <div class="d-flex align-items-center gap-2">
+                                <a class="fw-semibold ajax-modal flex-grow-1 min-w-0" href="#" data-modal-size="lg" data-modal-url="modals/location/location.php?id=<?= $location_id ?>"><i class="fas fa-fw fa-map-marker-alt text-secondary me-1"></i><?= $location_name ?></a>
+                                <div class="ticket-side-tools">
+                                    <?php if ($ticket_location_directions) { ?>
+                                        <a class="btn btn-tool" href="<?= escapeHtml($ticket_location_directions) ?>" target="_blank" rel="noopener" title="Directions"><i class="fas fa-fw fa-directions"></i></a>
+                                    <?php } ?>
+                                    <?php if ($can_edit_ticket && !$ticket_is_closed) { ?>
+                                        <?= quickPick('location', $ticket_id, (string) intval($location_id), '<i class="fas fa-fw fa-exchange-alt"></i>', 'tool', 0, $client_id) ?>
+                                    <?php } ?>
+                                </div>
                             </div>
-                            <a class="fw-semibold ajax-modal ticket-side-lead" href="#" data-modal-size="lg" data-modal-url="modals/location/location.php?id=<?= $location_id ?>"><i class="fas fa-fw fa-map-marker-alt text-secondary me-1"></i><?= $location_name ?></a>
                             <?php if ($ticket_location_address !== '') { ?>
                                 <div class="small mt-1">
                                     <a class="text-reset" href="<?= escapeHtml(locationMapUrl($ticket)) ?>" target="_blank" rel="noopener" title="Open in maps"><?= escapeHtml($ticket_location_address) ?></a><button type="button" class="itflow-copy clipboardjs" title="Copy address" data-clipboard-text="<?= escapeHtml($ticket_location_address) ?>"><i class="far fa-copy"></i></button>
@@ -2550,6 +2602,12 @@ if (isset($_GET['ticket_id'])) {
                             <?php } ?>
                             <?php if ($can_change_fields && $ticket_is_open && intval($ticket['ticket_assigned_to']) !== intval($session_user_id)) { ?>
                                 <dt><kbd>M</kbd></dt><dd>Assign it to me</dd>
+                            <?php } ?>
+                            <?php if ($ticket_status_options) { ?>
+                                <dt><kbd>S</kbd></dt><dd>Change the status</dd>
+                            <?php } ?>
+                            <?php if ($can_link) { ?>
+                                <dt><kbd>C</kbd></dt><dd>Copy someone in (CC)</dd>
                             <?php } ?>
                             <dt><kbd>J</kbd> / <kbd>K</kbd></dt><dd>Next / previous reply</dd>
                             <dt><kbd>A</kbd></dt><dd>The whole conversation</dd>
@@ -3215,6 +3273,67 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
         }
     });
 
+    /*
+     * Changed in place - when it's due, in Details, and the vendor's ticket number on their card: the pencil (or Set a Due
+     * Date in the menu, Add Their Ticket Number) shows the box in place of the value, Esc or x puts it back. Asked for each
+     * time, as the side is drawn again once one is saved.
+     */
+    function dueEditing(on) {
+        const row = document.querySelector('[data-due-row]');
+        const form = row ? row.querySelector('[data-due-form]') : null;
+        if (!form) {
+            return;
+        }
+        const value = row.querySelector('[data-due-edit]');
+        const input = form.querySelector('input[name="due"]');
+        form.hidden = !on;
+        value.hidden = on || input.defaultValue === '';
+        row.hidden = !on && input.defaultValue === '';
+        if (on) {
+            input.focus();
+        } else {
+            input.value = input.defaultValue;
+        }
+    }
+    function vendorNumberEditing(on) {
+        const form = document.querySelector('[data-vendor-number-form]');
+        if (!form) {
+            return;
+        }
+        const input = form.querySelector('input[name="vendor_ticket_number"]');
+        form.hidden = !on;
+        form.previousElementSibling.hidden = on;
+        if (on) {
+            input.focus();
+            input.select();
+        } else {
+            input.value = input.defaultValue;
+        }
+    }
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('[data-due-edit], [data-due-set]')) {
+            e.preventDefault();
+            dueEditing(true);
+        } else if (e.target.closest('[data-due-cancel]')) {
+            dueEditing(false);
+        } else if (e.target.closest('[data-vendor-number-edit]')) {
+            e.preventDefault();
+            vendorNumberEditing(true);
+        } else if (e.target.closest('[data-vendor-number-cancel]')) {
+            vendorNumberEditing(false);
+        }
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') {
+            return;
+        }
+        if (e.target.closest('[data-due-form]')) {
+            dueEditing(false);
+        } else if (e.target.closest('[data-vendor-number-form]')) {
+            vendorNumberEditing(false);
+        }
+    });
+
     // Copy Ticket Number and Copy Link, from the ticket's menu - said in a message, as the menu shuts
     document.addEventListener('click', function (e) {
         const copy = e.target.closest('[data-copy-text]');
@@ -3332,8 +3451,8 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
     });
 
     /*
-     * Keyboard shortcuts - R, N and P open the reply box on a type, E edits the ticket, M assigns it to you, J and K
-     * step through the replies, A, T and H open those tabs, ? lists them (#ticketShortcuts). Never while typing in a
+     * Keyboard shortcuts - R, N and P open the reply box on a type, E edits the ticket, M assigns it to you, S and C open
+     * the status and CC pickers, J and K step through the replies, A, T and H open those tabs, ? lists them (#ticketShortcuts). Never while typing in a
      * box, or with Ctrl, Alt or Cmd held - those are the browser's.
      */
     let shortcutAt = -1;
@@ -3372,6 +3491,13 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
             }
         } else if (key === 'm' || key === 'M') {
             done = assignToMe();
+        } else if (key === 's' || key === 'S' || key === 'c' || key === 'C') {
+            // The status picker, or the CC one
+            const opener = document.querySelector(key.toLowerCase() === 's' ? '.ticket-meta-pills [data-quick-pick="status"]' : '[data-link-picker][data-link-to="cc"]');
+            if (opener) {
+                opener.click();
+                done = true;
+            }
         } else if (key === 'a' || key === 'A') {
             done = tab('all');
         } else if (key === 't' || key === 'T') {

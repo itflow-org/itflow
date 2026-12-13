@@ -30,6 +30,7 @@ const LINK_PICKER_OWN = [
     'ticket|ticket' => ['module_support' => 2],
     'ticket|kb' => ['module_support' => 2],
     'ticket|asset' => ['module_support' => 2],
+    'ticket|cc' => ['module_support' => 2],
     'asset|asset' => ['module_support' => 2],
 ];
 
@@ -105,7 +106,7 @@ function linkPickerSource($from, $id, $to) {
     if ($from === 'ticket' && $to === 'asset' && !$client_id) {
         return [null, 'A ticket with no client has no assets to add.'];
     }
-    if ($from === 'ticket' && $to === 'asset' && !empty($row['ticket']['ticket_closed_at'])) {
+    if ($from === 'ticket' && ($to === 'asset' || $to === 'cc') && !empty($row['ticket']['ticket_closed_at'])) {
         return [null, 'Ticket ' . ticketReference($row['ticket']) . ' is closed - a closed ticket stays as it was.'];
     }
     if ($from === 'ticket' && $to === 'ticket' && !ticketLinksReady()) {
@@ -325,6 +326,34 @@ function linkPickerOptions($from, $id, $to) {
             }
             return ['title' => 'Assets ' . ticketReference($ticket) . ' is about', 'options' => $options, 'count' => $count, 'linked' => $linked];
 
+        case 'ticket|cc':
+            // Who is copied in, then the client's other contacts with an email - not the one it is for. Any address can be
+            // typed (tags), so it opens with none of them too
+            $ticket = $source['ticket'];
+            $have = [];
+            // Named as they were copied in, or as the client's contact with that address - one copied in before names were kept
+            $sql = mysqli_query($mysqli, "SELECT ticket_cc_email, COALESCE(NULLIF(ticket_cc_name, ''), (SELECT contact_name FROM contacts WHERE contact_client_id = $client_id
+                    AND contact_email = ticket_cc_email AND contact_archived_at IS NULL LIMIT 1), '') AS cc_name
+                FROM ticket_ccs WHERE ticket_cc_ticket_id = " . intval($source['id']) . " ORDER BY ticket_cc_id");
+            while ($row = mysqli_fetch_assoc($sql)) {
+                $email = strtolower((string) $row['ticket_cc_email']);
+                $have[$email] = true;
+                $named = (string) $row['cc_name'] !== '';
+                $add($email, $named ? $row['cc_name'] : $email, true, selectOptionData(['description' => $named ? $email : '', 'keywords' => $email]));
+            }
+            if ($client_id) {
+                $sql = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id, contact_photo, contact_email FROM contacts
+                    WHERE contact_client_id = $client_id AND contact_email <> '' AND contact_archived_at IS NULL AND contact_id <> " . intval($ticket['ticket_contact_id']) . "
+                    ORDER BY contact_name ASC");
+                while ($row = mysqli_fetch_assoc($sql)) {
+                    $email = strtolower((string) $row['contact_email']);
+                    if (!isset($have[$email])) {
+                        $add($email, $row['contact_name'], false, selectOptionContact($row['contact_client_id'], $row['contact_name'], $row['contact_photo'], $row['contact_email'], $row['contact_id']));
+                    }
+                }
+            }
+            return ['title' => 'Copied in on ' . ticketReference($ticket), 'options' => $options, 'count' => $count, 'linked' => $linked, 'tags' => true];
+
         case 'ticket|kb':
             // The ones linked, then every other article - published ones first, saying how its client could read each
             $ticket_id = intval($source['id']);
@@ -532,6 +561,34 @@ function linkPickerSave($from, $id, $to, array $add, array $remove) {
                 logAudit("Ticket", "Edit", "$session_name changed the assets on ticket " . escapeSql(ticketReference($ticket)), $client_id, $source_id);
             }
             break;
+
+        case 'ticket|cc':
+            // As Add CC did - addresses only, not ITFlow's own - and taken off as the x beside one does
+            $reference = escapeSql(ticketReference($source['ticket']));
+            $added = ticketAddCcs($source_id, ticketCcEmails($add));
+            foreach ($added as $email) {
+                logTicketHistory($source_id, "$session_name added " . escapeSql($email) . " as a CC");
+                logAudit("Ticket", "Edit", "$session_name added " . escapeSql($email) . " as a CC on ticket $reference", $client_id, $source_id);
+            }
+            $removed = [];
+            foreach (ticketCcEmails($remove) as $email) {
+                mysqli_query($mysqli, "DELETE FROM ticket_ccs WHERE ticket_cc_ticket_id = $source_id AND ticket_cc_email = '" . escapeSql($email) . "'");
+                if (mysqli_affected_rows($mysqli) > 0) {
+                    $removed[] = $email;
+                    logTicketHistory($source_id, "$session_name removed " . escapeSql($email) . " as a CC");
+                    logAudit("Ticket", "Edit", "$session_name removed " . escapeSql($email) . " as a CC on ticket $reference", $client_id, $source_id);
+                }
+            }
+            if (!$added && !$removed) {
+                return ['message' => $add ? 'No new CCs - those are copied in already, not email addresses, or ITFlow\'s own' : 'Nothing changed', 'type' => $add ? 'error' : 'info'];
+            }
+            $said = function (array $list) {
+                return count($list) === 1 ? '<strong>' . escapeHtml($list[0]) . '</strong>' : '<strong>' . count($list) . '</strong> people';
+            };
+            return ['message' => implode(', ', array_filter([
+                $added ? 'Copied in ' . $said($added) : '',
+                $removed ? ($added ? 'stopped copying in ' : 'Stopped copying in ') . $said($removed) : '',
+            ])), 'type' => 'success'];
 
         case 'ticket|kb':
             $reference = ticketReference($source['ticket']);

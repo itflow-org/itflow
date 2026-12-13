@@ -762,9 +762,9 @@
     border-bottom: 1px solid var(--bs-border-color-translucent);
 }
 
-/* + at the end of the tabs - as narrow as its button */
+/* + Link at the end of the tabs - a tab like them, a little narrower */
 .ticket-linked-tabs:has(.ticket-linked-plus) {
-    grid-template-columns: repeat(var(--linked-tabs, 5), minmax(0, 1fr)) auto;
+    grid-template-columns: repeat(var(--linked-tabs, 5), minmax(0, 1fr)) 2.6rem;
     grid-auto-flow: row;
 }
 
@@ -776,11 +776,7 @@
 }
 
 .ticket-linked-plus {
-    align-self: center;
-}
-
-.ticket-linked-plus .btn-tool {
-    padding: 0.25rem 0.3rem;
+    display: flex;
 }
 
 .ticket-linked-tab {
@@ -1319,24 +1315,26 @@
 }
 
 /*
- * The side cards with no heading - Contact, Vendor, Site: what is in them says what they are, with their buttons in the
- * top corner (.ticket-side-tools) and the first line kept clear of them. Related and Also open have a label line in
+ * The side cards with no heading - Contact, Vendor, Site: what is in them says what they are, with their buttons at the
+ * end of the first line (.ticket-side-tools), grey as a card header's are. Related and Also open have a label line in
  * place of a heading, the size of the CC one.
  */
-.ticket-side-card .card-body {
-    position: relative;
-}
-
 .ticket-side-tools {
-    position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
     display: flex;
+    flex-shrink: 0;
     gap: 0.125rem;
+    margin: -0.25rem -0.4rem -0.25rem 0;
 }
 
-.ticket-side-card:has(.ticket-side-tools) .ticket-side-lead {
-    padding-right: 3.75rem;
+.ticket-side-tools .btn-tool {
+    padding: 0.25rem 0.4rem;
+    color: var(--bs-secondary-color);
+    line-height: 1;
+}
+
+.ticket-side-tools .btn-tool:hover,
+.ticket-side-tools .btn-tool:focus-visible {
+    color: var(--bs-emphasis-color);
 }
 
 .ticket-side-label {
@@ -1403,4 +1401,9 @@
         animation: none;
         opacity: 0.6;
     }
+}
+
+/* Their due date and the vendor's ticket number, changed in place */
+.ticket-prop-form {
+    padding: 0.25rem 0.5rem;
 }

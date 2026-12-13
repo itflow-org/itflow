@@ -316,6 +316,72 @@ if (isset($_POST['rename_ticket'])) {
 
 }
 
+// The vendor's own ticket number - set in place on the ticket's Vendor card, or cleared
+if (isset($_POST['set_ticket_vendor_number'])) {
+
+    validateCSRFToken();
+
+    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
+    $ticket_id = intval($row['ticket_id']);
+
+    if (!empty($row['ticket_closed_at'])) {
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed - a closed ticket stays as it was", 'error');
+        redirect();
+    }
+
+    $number = mb_substr(trim((string) ($_POST['vendor_ticket_number'] ?? '')), 0, 255);
+    if ($number === (string) $row['ticket_vendor_ticket_number']) {
+        redirect();
+    }
+    $number_sql = escapeSql($number);
+
+    mysqli_query($mysqli, "UPDATE tickets SET ticket_vendor_ticket_number = '$number_sql' WHERE ticket_id = $ticket_id");
+
+    logTicketHistory($ticket_id, $number !== '' ? "$session_name set the vendor's ticket number to $number_sql" : "$session_name cleared the vendor's ticket number");
+    logAudit("Ticket", "Edit", "$session_name changed the vendor's ticket number on ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
+
+    flashAlert($number !== '' ? "Their ticket number is <strong>" . escapeHtml($number) . "</strong>" : 'Their ticket number cleared');
+
+    redirect();
+
+}
+
+// When it's due - set from the Due row on the ticket page, or cleared
+if (isset($_POST['set_ticket_due'])) {
+
+    validateCSRFToken();
+
+    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
+    $ticket_id = intval($row['ticket_id']);
+
+    if (!empty($row['ticket_closed_at'])) {
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed - a closed ticket stays as it was", 'error');
+        redirect();
+    }
+
+    $clear = ($_POST['set_ticket_due'] ?? '') === 'clear';
+    $due = $clear ? 'NULL' : ticketDueSql($_POST['due'] ?? '');
+    if (!$clear && $due === 'NULL') {
+        flashAlert('Pick a date and time it is due - or Clear for none', 'error');
+        redirect();
+    }
+    $due_at = $due === 'NULL' ? null : trim($due, "'");
+    if ($due_at === ($row['ticket_due_at'] ?: null)) {
+        redirect();
+    }
+
+    mysqli_query($mysqli, "UPDATE tickets SET ticket_due_at = $due WHERE ticket_id = $ticket_id");
+
+    $due_words = $due_at ? date('M j, Y g:i A', strtotime($due_at)) : '';
+    logTicketHistory($ticket_id, $due_at ? "$session_name set the due date to $due_words" : "$session_name cleared the due date");
+    logAudit("Ticket", "Edit", "$session_name " . ($due_at ? "set ticket " . escapeSql(ticketReference($row)) . " due $due_words" : "cleared the due date on ticket " . escapeSql(ticketReference($row))), $client_id, $ticket_id);
+
+    flashAlert($due_at ? "Due <strong>$due_words</strong>" : 'No due date now');
+
+    redirect();
+
+}
+
 if (isset($_POST['edit_ticket'])) {
 
     validateCSRFToken();
@@ -473,29 +539,29 @@ if (isset($_POST['edit_ticket'])) {
 
 }
 
-if (isset($_POST['add_ticket_cc'])) {
+// A link to the ticket emailed to one who is copied in - the email Add CC sent when asked, now from the paper plane beside them
+if (isset($_GET['email_ticket_cc'])) {
 
     validateCSRFToken();
 
-    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
+    $cc_id = intval($_GET['email_ticket_cc']);
+    $cc = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_cc_email, ticket_cc_ticket_id FROM ticket_ccs WHERE ticket_cc_id = $cc_id"));
+    if (!$cc) {
+        flashAlert('They are no longer copied in', 'error');
+        redirect();
+    }
+    $row = ticketForRequest($cc['ticket_cc_ticket_id'], 2);
     $ticket_id = intval($row['ticket_id']);
-    $notify = intval($_POST['cc_notify'] ?? 0);
-    $reference = escapeSql(ticketReference($row));
 
-    $added = ticketAddCcs($ticket_id, ticketCcEmails($_POST['cc_email'] ?? ''));
-
-    // Let each new CC know, when asked
-    if ($added && $notify) {
-        ticketMailCcsAdded($ticket_id, $added, stripslashes($session_name));
+    if (empty($config_smtp_provider) || !ticketMailCcsAdded($ticket_id, [$cc['ticket_cc_email']], stripslashes($session_name))) {
+        flashAlert('That email could not be queued - check the mail settings', 'error');
+        redirect();
     }
 
-    foreach ($added as $cc_email) {
-        logTicketHistory($ticket_id, "$session_name added " . escapeSql($cc_email) . " as a CC");
-        logAudit("Ticket", "Edit", "$session_name added " . escapeSql($cc_email) . " as a CC on ticket $reference", $client_id, $ticket_id);
-    }
+    logTicketHistory($ticket_id, "$session_name emailed " . escapeSql($cc['ticket_cc_email']) . " a link to the ticket");
+    logAudit("Ticket", "Edit", "$session_name emailed CC " . escapeSql($cc['ticket_cc_email']) . " a link to ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
 
-    $count = count($added);
-    flashAlert($count ? "Added <strong>$count</strong> CC" . ($count === 1 ? '' : 's') : 'No new CCs - those addresses are CC\'d already, are not email addresses, or are ITFlow\'s own', $count ? 'success' : 'error');
+    flashAlert("Emailed <strong>" . escapeHtml($cc['ticket_cc_email']) . "</strong> a link to the ticket");
 
     redirect();
 

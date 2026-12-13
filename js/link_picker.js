@@ -123,6 +123,11 @@
         select.dataset.placeholder = data.title;
         select.dataset.search = 'true';
         select.dataset.recent = 'false';
+        // Anything can be typed in, as well as picked - a ticket's CCs, any email address
+        if (data.tags) {
+            select.dataset.tags = 'true';
+            select.dataset.avatar = 'initials';
+        }
         select.innerHTML = data.options;
         holder.appendChild(select);
 
@@ -183,7 +188,7 @@
                 delete button.dataset.loading;
                 if (data.error) {
                     toast(data.error, 'error');
-                } else if (!data.count) {
+                } else if (!data.count && !data.tags) {
                     toast('There is nothing of this client\'s to link here yet', 'info');
                 } else {
                     show(button, data);
