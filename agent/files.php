@@ -346,23 +346,14 @@ $preview = []; // the grid's previewer payload
 <div class="card">
     <div class="card-header bg-dark py-2">
         <h3 class="card-title my-2"><i class="fas fa-fw fa-folder me-2"></i>Files</h3>
-        <div class="card-tools">
+        <div class="card-tools d-flex gap-2">
             <?php if ($can_edit) { ?>
-                <div class="btn-group">
-                    <button type="button" class="btn btn-primary ajax-modal" data-modal-url="<?= $upload_url ?>">
-                        <i class="fas fa-upload me-2"></i>Upload
-                    </button>
-                    <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More ways to add"></button>
-                    <div class="dropdown-menu dropdown-menu-end">
-                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="xl" data-modal-url="modals/document/document_add.php?client_id=<?= $client_id ?>&folder_id=<?= $folder_id ?>">
-                            <i class="fas fa-fw fa-file-alt me-2"></i>New Document
-                        </a>
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/folder/folder_add.php?client_id=<?= $client_id ?>&current_folder_id=<?= $folder_id ?>">
-                            <i class="fas fa-fw fa-folder-plus me-2"></i>New Folder
-                        </a>
-                    </div>
-                </div>
+                <button type="button" class="btn btn-outline-light ajax-modal" data-modal-size="xl" data-modal-url="modals/document/document_add.php?client_id=<?= $client_id ?>&folder_id=<?= $folder_id ?>">
+                    <i class="fas fa-file-alt"></i><span class="d-none d-lg-inline ms-2">New Document</span>
+                </button>
+                <button type="button" class="btn btn-primary ajax-modal" data-modal-url="<?= $upload_url ?>">
+                    <i class="fas fa-upload"></i><span class="d-none d-lg-inline ms-2">Upload</span>
+                </button>
             <?php } ?>
         </div>
     </div>
@@ -480,6 +471,11 @@ $preview = []; // the grid's previewer payload
             <div class="collapse d-lg-block" id="filesFolderTree">
                 <div class="d-flex align-items-center px-3 pt-3 pb-1">
                     <span class="small fw-semibold text-uppercase text-body-secondary me-auto">Folders</span>
+                    <?php if ($can_edit) { ?>
+                        <button type="button" class="btn btn-sm btn-link text-decoration-none p-0 me-3 ajax-modal" data-modal-url="modals/folder/folder_add.php?client_id=<?= $client_id ?>&current_folder_id=<?= $folder_id ?>" title="A folder inside the one you are in">
+                            <i class="fas fa-folder-plus me-1"></i>New Folder
+                        </button>
+                    <?php } ?>
                     <button type="button" class="btn btn-sm btn-link text-body-secondary p-0 me-2" data-folder-expand-all title="Open every folder"><i class="fas fa-angle-double-down"></i></button>
                     <button type="button" class="btn btn-sm btn-link text-body-secondary p-0" data-folder-collapse-all title="Close every folder"><i class="fas fa-angle-double-up"></i></button>
                 </div>
