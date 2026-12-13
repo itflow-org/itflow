@@ -43,7 +43,7 @@ if (isset($_POST['order_items_remove']) || isset($_GET['order_item_remove'])) {
     if ($removed) {
         logAudit('Purchase Order', 'Delete', "$session_name took $removed item" . ($removed === 1 ? '' : 's') . " off To Order");
     }
-    flashAlert($removed ? "$removed item" . ($removed === 1 ? '' : 's') . ' taken off To Order' : 'Nothing was taken off - they may have been ordered already.', $removed ? 'error' : 'warning');
+    flashAlert($removed ? "$removed item" . ($removed === 1 ? '' : 's') . ' taken off To Order' : 'Nothing was taken off - they may have been ordered already', $removed ? 'error' : 'warning');
     redirect();
 
 }
@@ -57,7 +57,7 @@ if (isset($_POST['order_items_low_stock'])) {
     if ($added) {
         logAudit('Purchase Order', 'Create', "$session_name put $added low-stock product" . ($added === 1 ? '' : 's') . " on To Order");
     }
-    flashAlert($added ? "$added low-stock product" . ($added === 1 ? ' is' : 's are') . ' on To Order' : 'Nothing is low on stock and not on order.');
+    flashAlert($added ? "$added low-stock product" . ($added === 1 ? ' is' : 's are') . ' on To Order' : 'Nothing is low on stock and not on order');
     redirect();
 
 }
@@ -85,7 +85,7 @@ if (isset($_POST['po_add_items'])) {
     $po = poForRequest(intval($_POST['po_id'] ?? 0), 2);
     $added = poAddItems($po, (array) ($_POST['order_item_ids'] ?? []), $error);
     if (!$added) {
-        flashAlert(escapeHtml($error ?: 'Tick what goes on it.'), 'error');
+        flashAlert(escapeHtml($error ?: 'Tick what goes on it'), 'error');
         redirect();
     }
     flashAlert("$added item" . ($added === 1 ? '' : 's') . ' put on <strong>' . escapeHtml(poNumber($po)) . '</strong>');
@@ -157,7 +157,7 @@ if (isset($_POST['po_decide'])) {
     $po = poForRequest(intval($_POST['po_id'] ?? 0), 3);
     $approve = intval($_POST['approve'] ?? 0) === 1;
     if (!$approve && trim((string) ($_POST['note'] ?? '')) === '') {
-        flashAlert('Say what to change before it comes back.', 'error');
+        flashAlert('Say what to change before it comes back', 'error');
         redirect(poPageUrl($po['po_id']));
     }
     if (!poDecide($po, $approve, $_POST['note'] ?? '', $error)) {
@@ -203,7 +203,7 @@ if (isset($_POST['po_email'])) {
 
     $po = poForRequest(intval($_POST['po_id'] ?? 0), 2);
     if (!poCanOrder($po) && !in_array($po['po_status'], ['ordered', 'partial', 'received'], true)) {
-        flashAlert(escapeHtml(poNumber($po) . ' needs approving before it goes to the vendor.'), 'error');
+        flashAlert(escapeHtml(poNumber($po) . ' needs approving before it goes to the vendor'), 'error');
         redirect(poPageUrl($po['po_id']));
     }
     // Marked ordered first, so the PDF that goes is the order itself, not a draft
@@ -274,7 +274,7 @@ if (isset($_POST['po_receive'])) {
 
     $done = poReceive((array) ($_POST['received'] ?? []));
     if (!$done['lines']) {
-        flashAlert('Type how many came in on at least one line.', 'error');
+        flashAlert('Type how many came in on at least one line', 'error');
         redirect();
     }
     $said = $done['lines'] . ' line' . ($done['lines'] === 1 ? '' : 's') . ' received on ' . implode(', ', $done['pos'])

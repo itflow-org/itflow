@@ -32,7 +32,7 @@ if (isset($_POST['bulk_link_tickets'])) {
 
     $rows = ticketsForBulk(2);
     if (count($rows) < 2) {
-        flashAlert('Tick at least two tickets to link together.', 'error');
+        flashAlert('Tick at least two tickets to link together', 'error');
         redirect();
     }
 
@@ -40,7 +40,7 @@ if (isset($_POST['bulk_link_tickets'])) {
 
     logAudit("Ticket", "Bulk Link", "$session_name linked " . count($rows) . " tickets together");
 
-    flashAlert($joined ? "Linked <strong>" . count($rows) . "</strong> tickets together" : 'They were already related.');
+    flashAlert($joined ? "Linked <strong>" . count($rows) . "</strong> tickets together" : 'They were already related');
 
     redirect();
 

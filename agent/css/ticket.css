@@ -82,12 +82,6 @@
     word-break: break-word;
 }
 
-/* The pencil next to the subject shouldn't drag the heading's line height around */
-.ticket-subject .btn-tool {
-    font-size: 0.9rem;
-    vertical-align: middle;
-}
-
 .ticket-meta {
     font-size: 0.85rem;
     color: var(--bs-secondary-color);

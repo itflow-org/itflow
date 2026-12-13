@@ -65,7 +65,8 @@ if (!$po || !poAccessible($po['po_id'])) {
     $vendor_email = (string) ($po['vendor_contact_email'] ?: $po['vendor_email']);
 
     // Override Tab Title // No Sanitizing needed as this var will only be used in the tab title
-    $page_title = $number;
+    $tab_title = $number;
+    $page_title = (string) $po['vendor_name'];
 
     ?>
 

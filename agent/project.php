@@ -169,6 +169,9 @@ echo agentBannersHtml($project_client_id);
         <li class="breadcrumb-item"><a href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></li>
     <?php } ?>
     <li class="breadcrumb-item"><a href="projects.php<?= $client_url ? "?client_id=$client_id" : '' ?>">Projects</a></li>
+    <?php if (!$client_url && $project_client_id) { ?>
+        <li class="breadcrumb-item"><a data-client-card="<?= $project_client_id ?>" href="projects.php?client_id=<?= $project_client_id ?>"><?= escapeHtml($project['client_name']) ?></a></li>
+    <?php } ?>
     <li class="breadcrumb-item active"><?= $reference ?></li>
 </ol>
 
@@ -185,9 +188,8 @@ echo agentBannersHtml($project_client_id);
             </h1>
             <div class="text-body-secondary small d-flex flex-wrap align-items-center column-gap-3 row-gap-1">
                 <span class="font-monospace"><?= $reference ?></span>
-                <?php if ($project_client_id) { ?>
-                    <a class="text-body-secondary" href="client_overview.php?client_id=<?= $project_client_id ?>"><i class="fas fa-fw fa-users me-1"></i><?= escapeHtml($project['client_name']) ?></a>
-                <?php } else { ?>
+                <?php // The client is in the breadcrumbs above, and the client and contact in Details on the right
+                if (!$project_client_id) { ?>
                     <span><i class="fas fa-fw fa-building me-1"></i>Internal</span>
                 <?php } ?>
                 <?php if ($current_phase) { ?>
@@ -198,9 +200,6 @@ echo agentBannersHtml($project_client_id);
                 <span class="d-inline-flex align-items-center" title="Project manager"><i class="fas fa-fw fa-user-tie me-1"></i>
                     <?= $can_edit && $is_open ? quickPick('project_manager', $project_id, (string) intval($project['project_manager']), $manager, 'detail') : $manager ?>
                 </span>
-                <?php if (intval($project['project_contact_id']) && $project['contact_name'] !== null) { ?>
-                    <span class="d-inline-flex align-items-center" title="Client contact"><?= contactLink($project_client_id, $project['project_contact_id'], $project['contact_name'], $project['contact_photo'] ?? '', ['archived' => $contact_archived]) ?></span>
-                <?php } ?>
             </div>
         </div>
 

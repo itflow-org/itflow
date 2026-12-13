@@ -50,11 +50,11 @@ if (isset($_POST['edit_warranty_settings']) || isset($_POST['test_warranty_looku
             redirect();
         }
         if (!warrantySettings()['ready'][$maker]) {
-            flashAlert($saved . escapeHtml($maker === 'lenovo' ? 'Run the database update first - Maintenance > Update.' : "{$makers[$maker]} isn't set up - put in its key and secret first."), 'error');
+            flashAlert($saved . escapeHtml($maker === 'lenovo' ? 'Run the database update first - Maintenance > Update' : "{$makers[$maker]} isn't set up - put in its key and secret first"), 'error');
             redirect();
         }
         if ($serial === '') {
-            flashAlert($saved . 'Type a serial number beside <strong>Save and Test</strong> to look one up.', 'warning');
+            flashAlert($saved . 'Type a serial number beside <strong>Save and Test</strong> to look one up', 'warning');
             redirect();
         }
 

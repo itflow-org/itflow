@@ -15,7 +15,7 @@ if (isset($_POST['save_phone_system'])) {
     $phone_system_id = intval($_POST['phone_system_id'] ?? 0);
     $before = $phone_system_id ? phoneSystemRow($phone_system_id) : null;
     if ($phone_system_id && !$before) {
-        flashAlert('That phone system no longer exists.', 'error');
+        flashAlert('That phone system no longer exists', 'error');
         redirect('phone_systems.php');
     }
 
@@ -54,7 +54,7 @@ if (isset($_GET['turn_phone_system_off']) || isset($_GET['turn_phone_system_on']
     $on = isset($_GET['turn_phone_system_on']);
     $system = phoneSystemRow($on ? $_GET['turn_phone_system_on'] : $_GET['turn_phone_system_off']);
     if (!$system) {
-        flashAlert('That phone system no longer exists.', 'error');
+        flashAlert('That phone system no longer exists', 'error');
         redirect('phone_systems.php');
     }
     $phone_system_id = intval($system['phone_system_id']);
@@ -72,7 +72,7 @@ if (isset($_GET['new_phone_system_key'])) {
 
     $system = phoneSystemRow($_GET['new_phone_system_key']);
     if (!$system) {
-        flashAlert('That phone system no longer exists.', 'error');
+        flashAlert('That phone system no longer exists', 'error');
         redirect('phone_systems.php');
     }
     $phone_system_id = intval($system['phone_system_id']);
@@ -89,7 +89,7 @@ if (isset($_GET['delete_phone_system'])) {
 
     $system = phoneSystemRow($_GET['delete_phone_system']);
     if (!$system) {
-        flashAlert('That phone system no longer exists.', 'error');
+        flashAlert('That phone system no longer exists', 'error');
         redirect('phone_systems.php');
     }
     $phone_system_id = intval($system['phone_system_id']);
@@ -113,7 +113,7 @@ if (isset($_POST['link_phone_domain'])) {
     $client_id = intval($_POST['client_id'] ?? 0);
     $client_name = $client_id ? (string) getFieldById('clients', $client_id, 'client_name') : '';
     if (!$domain || $client_name === '') {
-        flashAlert(!$domain ? 'That domain is gone.' : 'Pick a client.', 'error');
+        flashAlert(!$domain ? 'That domain is gone' : 'Pick a client', 'error');
         redirect();
     }
     phoneDomainLink(intval($domain['phone_domain_id']), $client_id);
@@ -130,7 +130,7 @@ if (isset($_GET['link_phone_suggested'])) {
 
     $system = phoneSystemRow($_GET['phone_system_id'] ?? 0);
     if (!$system) {
-        flashAlert('That phone system no longer exists.', 'error');
+        flashAlert('That phone system no longer exists', 'error');
         redirect('phone_systems.php');
     }
     $suggestions = phoneDomainSuggestions(intval($system['phone_system_id']));
@@ -155,7 +155,7 @@ if (isset($_GET['unlink_phone_domain'])) {
 
     $domain = phoneDomainRow($_GET['unlink_phone_domain']);
     if (!$domain) {
-        flashAlert('That domain is gone.', 'error');
+        flashAlert('That domain is gone', 'error');
         redirect();
     }
     $client_id = intval($domain['phone_domain_client_id']);

@@ -17,7 +17,7 @@ defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 function documentTemplateForRequest($document_template_id) {
     $row = documentTemplateRow($document_template_id);
     if (!$row) {
-        flashAlert('That document template no longer exists.', 'error');
+        flashAlert('That document template no longer exists', 'error');
         redirect('document_templates.php');
     }
     return $row;
@@ -115,13 +115,13 @@ if (isset($_POST['save_document_template_fill_in'])) {
 
     $name = documentFillInName($_POST['name'] ?? '');
     if ($name === '') {
-        flashAlert("A fill-in's name is what goes in square brackets - a letter first, then letters, digits, spaces, _ - or /, up to 41 in all. [Client], [Site] and the others filled in from the client, and the tables of records, are taken.", 'error');
+        flashAlert("A fill-in's name is what goes in square brackets - a letter first, then letters, digits, spaces, _ - or /, up to 41 in all. [Client], [Site] and the others filled in from the client, and the tables of records, are taken", 'error');
         redirect();
     }
     $type = isset(TICKET_FILL_IN_TYPES[$_POST['type'] ?? '']) ? $_POST['type'] : 'text';
     $options = $type === 'list' ? ticketFillInOptions($_POST['options'] ?? '') : [];
     if ($type === 'list' && count($options) < 2) {
-        flashAlert('A list needs at least two choices - one per line.', 'error');
+        flashAlert('A list needs at least two choices - one per line', 'error');
         redirect();
     }
     $required = intval($_POST['required'] ?? 0) ? 1 : 0;
@@ -134,7 +134,7 @@ if (isset($_POST['save_document_template_fill_in'])) {
             continue;
         }
         if (strtolower($fill_in['name']) === strtolower($name) && strtolower($fill_in['name']) !== strtolower($original)) {
-            flashAlert("<strong>" . escapeHtml($row['document_template_name']) . "</strong> already asks for <strong>" . escapeHtml($fill_in['name']) . "</strong>.", 'error');
+            flashAlert("<strong>" . escapeHtml($row['document_template_name']) . "</strong> already asks for <strong>" . escapeHtml($fill_in['name']) . "</strong>", 'error');
             redirect();
         }
     }
@@ -240,7 +240,7 @@ if (isset($_POST['save_document_template_required'])) {
     $required = intval($_POST['required'] ?? 0);
     $tag_ids = array_map('intval', (array) ($_POST['tags'] ?? []));
     if ($required === DOCUMENT_TEMPLATE_REQUIRED_TAGGED && !array_filter($tag_ids)) {
-        flashAlert('Pick the client tags - or Every client.', 'error');
+        flashAlert('Pick the client tags - or Every client', 'error');
         redirect();
     }
     documentTemplateSetRequired($document_template_id, $required, $required === DOCUMENT_TEMPLATE_REQUIRED_TAGGED ? $tag_ids : [], $_POST['review_months'] ?? 0);
@@ -266,12 +266,12 @@ if (isset($_POST['make_documents_from_template'])) {
     $row = documentTemplateForRequest($_POST['document_template_id'] ?? 0);
     $document_template_id = intval($row['document_template_id']);
     if ($row['document_template_archived_at']) {
-        flashAlert('That template is archived - restore it to make documents from it.', 'error');
+        flashAlert('That template is archived - restore it to make documents from it', 'error');
         redirect();
     }
     $client_ids = array_values(array_filter(array_map('intval', (array) ($_POST['client_ids'] ?? []))));
     if (!$client_ids) {
-        flashAlert('Pick the clients to make one for.', 'error');
+        flashAlert('Pick the clients to make one for', 'error');
         redirect();
     }
     $answers = ticketFillInAnswers(documentTemplateFillInsFor($document_template_id), $_POST['fill_ins'] ?? [], $fill_in_error);
@@ -308,7 +308,7 @@ if (isset($_POST['export_document_templates']) || isset($_GET['export_document_t
         $export = documentTemplatesExport((array) ($_POST['document_template_ids'] ?? []), !empty($_POST['archived']));
     }
     if (!$export['templates']) {
-        flashAlert('There are no document templates to export.', 'error');
+        flashAlert('There are no document templates to export', 'error');
         redirect();
     }
 
@@ -330,15 +330,15 @@ if (isset($_POST['import_document_templates'])) {
 
     $file = $_FILES['file'] ?? null;
     if ($file && in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
-        flashAlert('That file is bigger than this server takes in an upload - export a few at a time.', 'error');
+        flashAlert('That file is bigger than this server takes in an upload - export a few at a time', 'error');
         redirect('document_templates.php');
     }
     if (!$file || $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-        flashAlert('Pick the file to import.', 'error');
+        flashAlert('Pick the file to import', 'error');
         redirect('document_templates.php');
     }
     if ($file['size'] > 100 * 1024 * 1024) {
-        flashAlert('That file is too big to be document templates.', 'error');
+        flashAlert('That file is too big to be document templates', 'error');
         redirect('document_templates.php');
     }
     $templates = documentTemplatesImportRead(file_get_contents($file['tmp_name']), $import_error);

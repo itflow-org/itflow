@@ -4,7 +4,7 @@
     <!-- Left navbar links -->
     <ul class="navbar-nav">
         <li class="nav-item">
-            <a class="nav-link" data-lte-toggle="sidebar" data-enable-remember="TRUE" href="#"><i class="fas fa-bars"></i></a>
+            <a class="nav-link" data-lte-toggle="sidebar" data-enable-remember="TRUE" href="#" title="Menu" aria-label="Menu"><i class="fas fa-bars"></i></a>
         </li>
         <?php
         // Across clients - the contacts, locations and documentation of every client together. Once one is open,

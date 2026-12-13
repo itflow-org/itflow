@@ -25,7 +25,7 @@ if (isset($_POST['add_api_key'])) {
     // Credential decryption password
     $apikey_specific_encryption_ciphertext = encryptUserSpecificKey($password);
     if ($apikey_specific_encryption_ciphertext === false) {
-        flashAlert('Your vault session has expired, so the key could not be given access to credentials - sign out and back in, then make it again.', 'error');
+        flashAlert('Your vault session has expired, so the key could not be given access to credentials - sign out and back in, then make it again', 'error');
         redirect();
     }
 

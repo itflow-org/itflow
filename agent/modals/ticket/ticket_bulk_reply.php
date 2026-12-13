@@ -36,8 +36,9 @@ ob_start();
     <input type="hidden" name="bulk_private_reply" value="0">
 
     <div class="modal-body">
+        <label class="form-label">Status <strong class="text-danger">*</strong></label>
         <div class="input-group mb-3">
-                <span class="input-group-text"><i class="fas fa-fw fa-thermometer-half"></i></span>
+            <span class="input-group-text"><i class="fas fa-fw fa-thermometer-half"></i></span>
 
             <select class="form-select select2" name="bulk_status" required>
 
@@ -63,7 +64,7 @@ ob_start();
 
         <div class="col-3">
             <div class="mb-3">
-                <label class="form-label">Time worked</label>
+                <label class="form-label">Time worked <strong class="text-danger">*</strong></label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-stopwatch"></i></span>
                     <input class="form-control timepicker" id="time_worked" name="time" type="text" placeholder="HH:MM:SS" pattern="([01]?[0-9]|2[0-3]):([0-5]?[0-9]):([0-5]?[0-9])" value="00:01:00" required/>

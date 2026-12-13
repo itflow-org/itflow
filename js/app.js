@@ -1682,6 +1682,29 @@ function itflowWatchNetworkIp(networkId, ipId) {
 }
 
 
+/*
+ * A record page's buttons go under its name when the header is narrow (.itflow-record-head in
+ * css/itflow_custom.css) - at the left, where a menu opening leftwards from them ends up under
+ * the side menu. There their menus open to the right instead.
+ */
+if (!window.itflowRecordMenus) {
+    window.itflowRecordMenus = true;
+    document.addEventListener('show.bs.dropdown', function (event) {
+        var actions = event.target.closest('.itflow-record-actions');
+        var holder = event.target.parentElement;
+        var menu = actions ? holder.querySelector(':scope > .dropdown-menu') : null;
+        if (!menu) {
+            return;
+        }
+        if (!('itflowLeft' in menu.dataset)) {
+            menu.dataset.itflowLeft = (menu.classList.contains('dropdown-menu-end') ? 'end' : '') + (holder.classList.contains('dropstart') ? ' start' : '');
+        }
+        var wide = getComputedStyle(actions).flexBasis !== '100%';
+        menu.classList.toggle('dropdown-menu-end', wide && menu.dataset.itflowLeft.indexOf('end') !== -1);
+        holder.classList.toggle('dropstart', wide && menu.dataset.itflowLeft.indexOf('start') !== -1);
+    });
+}
+
 // The client side nav's More - shows the pages this client has nothing on yet (agent/includes/client_side_nav.php)
 document.addEventListener('click', function (event) {
     var more = event.target.closest('[data-nav-more]');

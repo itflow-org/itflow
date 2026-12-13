@@ -29,12 +29,12 @@ $co_client = null;
 if ($client_id) {
     $co_client = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM clients WHERE client_id = $client_id LIMIT 1"));
     if (!$co_client) {
-        flashAlert('That client no longer exists.', 'error');
+        flashAlert('That client no longer exists', 'error');
         redirect('/agent/clients.php');
     }
     enforceClientAccess($client_id);
     if ($co_client['client_archived_at']) {
-        flashAlert('An archived client isn\'t onboarded - restore it first.', 'error');
+        flashAlert('An archived client isn\'t onboarded - restore it first', 'error');
         redirect("/agent/client_overview.php?client_id=$client_id");
     }
     $co_row = clientOnboardingRow($client_id) ?? clientOnboardingStart($client_id);

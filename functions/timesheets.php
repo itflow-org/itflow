@@ -1477,7 +1477,7 @@ function timesheetSheetForRequest($timesheet_id) {
     global $mysqli;
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT timesheet_user_id, timesheet_period_start, timesheet_period_end FROM timesheets WHERE timesheet_id = " . intval($timesheet_id)));
     if (!$row || !timesheetMaySee($row['timesheet_user_id'])) {
-        flashAlert("That timesheet isn't there, or isn't yours.", 'error');
+        flashAlert("That timesheet isn't there, or isn't yours", 'error');
         redirect();
     }
     $period = timesheetPeriodOf($row);

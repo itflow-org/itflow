@@ -52,8 +52,9 @@ $can_delete = lookupUserPermission('module_client') >= 3;
 $can_credentials = lookupUserPermission('module_credential') >= 1;
 $can_support = lookupUserPermission('module_support') >= 1;
 
-// The roles an MSP reaches for
-$contact_role_tabs = [
+// The roles an MSP reaches for - across clients, each client's primary contact too (within one client there is only one)
+$contact_role_tabs = $client_url ? [] : ['primary' => ['label' => 'Primary', 'icon' => 'fa-user-tie', 'query' => "contact_primary = 1"]];
+$contact_role_tabs += [
     'important' => ['label' => 'Important', 'icon' => 'fa-star', 'query' => "contact_important = 1"],
     'billing' => ['label' => 'Billing', 'icon' => 'fa-file-invoice-dollar', 'query' => "contact_billing = 1"],
     'technical' => ['label' => 'Technical', 'icon' => 'fa-tools', 'query' => "contact_technical = 1"],
@@ -117,6 +118,7 @@ $show_invites_tab = $invites_on && ($client_url || $invites_count || $invites_vi
 $row = mysqli_fetch_assoc(mysqli_query($mysqli, "
     SELECT
         COUNT(*) AS all_count,
+        SUM(contact_primary = 1) AS primary_count,
         SUM(contact_important = 1) AS important_count,
         SUM(contact_billing = 1) AS billing_count,
         SUM(contact_technical = 1) AS technical_count,

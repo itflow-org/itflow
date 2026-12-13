@@ -97,7 +97,7 @@ if (isset($_GET['test_rmm_provider'])) {
 
     $provider = rmmProviderRow($_GET['test_rmm_provider']);
     if (!$provider) {
-        flashAlert('That provider or platform no longer exists.', 'error');
+        flashAlert('That provider or platform no longer exists', 'error');
         redirect('rmm_providers.php');
     }
     $test = rmmWithoutSession(function () use ($provider) {
@@ -115,7 +115,7 @@ if (isset($_GET['sync_rmm'])) {
 
     $provider = rmmProviderRow($_GET['sync_rmm']);
     if (!rmmProviderUsable($provider)) {
-        flashAlert('That provider or platform isn\'t set up, or is turned off.', 'error');
+        flashAlert('That provider or platform isn\'t set up, or is turned off', 'error');
         redirect();
     }
     set_time_limit(180);
@@ -135,7 +135,7 @@ if (isset($_GET['turn_rmm_provider_off']) || isset($_GET['turn_rmm_provider_on']
     $on = isset($_GET['turn_rmm_provider_on']);
     $provider = rmmProviderRow($on ? $_GET['turn_rmm_provider_on'] : $_GET['turn_rmm_provider_off']);
     if (!$provider) {
-        flashAlert('That provider or platform no longer exists.', 'error');
+        flashAlert('That provider or platform no longer exists', 'error');
         redirect('rmm_providers.php');
     }
     $provider_id = intval($provider['rmm_provider_id']);
@@ -156,7 +156,7 @@ if (isset($_GET['delete_rmm_provider'])) {
 
     $provider = rmmProviderRow($_GET['delete_rmm_provider']);
     if (!$provider) {
-        flashAlert('That provider or platform no longer exists.', 'error');
+        flashAlert('That provider or platform no longer exists', 'error');
         redirect('rmm_providers.php');
     }
     $provider_id = intval($provider['rmm_provider_id']);
@@ -209,12 +209,12 @@ if (isset($_POST['link_rmm_client'])) {
     $client_id = intval($_POST['client_id'] ?? 0);
     $client = $client_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_id, client_archived_at FROM clients WHERE client_id = $client_id")) : null;
     if (!$rmm_client || $rmm_client['rmm_client_removed_at'] !== null) {
-        flashAlert('It is no longer listed there - sync again.', 'error');
+        flashAlert('It is no longer listed there - sync again', 'error');
         redirect();
     }
     $back = 'rmm_clients.php?provider_id=' . intval($rmm_client['rmm_client_provider_id']);
     if (!$client || $client['client_archived_at'] !== null) {
-        flashAlert('Pick a client to link it to.', 'error');
+        flashAlert('Pick a client to link it to', 'error');
         redirect($back);
     }
     if (intval($rmm_client['rmm_client_client_id']) === $client_id) {
@@ -241,7 +241,7 @@ if (isset($_GET['link_rmm_suggested'])) {
 
     $provider = rmmProviderRow($_GET['provider_id'] ?? 0);
     if (!$provider) {
-        flashAlert('That provider or platform no longer exists.', 'error');
+        flashAlert('That provider or platform no longer exists', 'error');
         redirect('rmm_providers.php');
     }
     $provider_id = intval($provider['rmm_provider_id']);
@@ -275,7 +275,7 @@ if (isset($_GET['unlink_rmm_client'])) {
 
     $rmm_client = rmmClientRow($_GET['unlink_rmm_client']);
     if (!$rmm_client || !intval($rmm_client['rmm_client_client_id'])) {
-        flashAlert('That client isn\'t linked.', 'info');
+        flashAlert('That client isn\'t linked', 'info');
         redirect();
     }
     $rmm_client_id = intval($rmm_client['rmm_client_id']);
@@ -295,7 +295,7 @@ if (isset($_GET['rmm_bring_back'])) {
 
     $rmm_client = rmmClientRow($_GET['rmm_bring_back']);
     if (!$rmm_client || !intval($rmm_client['rmm_client_client_id'])) {
-        flashAlert('That client isn\'t linked.', 'error');
+        flashAlert('That client isn\'t linked', 'error');
         redirect();
     }
     $rmm_client_id = intval($rmm_client['rmm_client_id']);

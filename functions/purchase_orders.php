@@ -228,7 +228,7 @@ function poForRequest($po_id, $level = 1) {
     poRequireLevel($level);
     $po = poRow($po_id);
     if (!$po || !poAccessible($po['po_id'])) {
-        flashAlert("That purchase order doesn't exist, or it is for a client you can't see.", 'error');
+        flashAlert("That purchase order doesn't exist, or it is for a client you can't see", 'error');
         redirect('purchase_orders.php');
     }
     return $po;

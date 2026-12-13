@@ -51,7 +51,7 @@
                     <?php } else { ?>
 
                         <div class="mb-3">
-                            <label class="form-label">Client</label>
+                            <label class="form-label">Client <strong class="text-danger">*</strong></label>
                             <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
                                 <select class="form-select select2" name="client" required>

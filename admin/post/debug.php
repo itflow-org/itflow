@@ -34,9 +34,9 @@ if (isset($_POST['repair_database_collation'])) {
         flashAlert(($changed ? ($changed === 1 ? '1 table' : "$changed tables") . ' repaired. ' : '')
             . ($failed === 1 ? '1 table' : "$failed tables") . " could not be changed and " . ($failed === 1 ? 'is' : 'are') . " as before - App Logs has why.", 'error');
     } elseif ($changed) {
-        flashAlert(($changed === 1 ? '1 table now has' : "$changed tables now have") . " the collation db.sql has for " . ($changed === 1 ? 'it' : 'them') . ".");
+        flashAlert(($changed === 1 ? '1 table now has' : "$changed tables now have") . " the collation db.sql has for " . ($changed === 1 ? 'it' : 'them'));
     } else {
-        flashAlert("Every table already has the collation db.sql has for it.");
+        flashAlert("Every table already has the collation db.sql has for it");
     }
 
     redirect("debug.php#debug-database");

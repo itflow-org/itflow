@@ -37,7 +37,7 @@ foreach ($mail_queue_actions as $mail_queue_action => [$one_key, $bulk_key, $don
 
     $asked = count(array_unique(array_filter(array_map('intval', $mail_queue_ids))));
     if (!$asked) {
-        flashAlert('None were ticked.', 'warning');
+        flashAlert('None were ticked', 'warning');
         redirect();
     }
 

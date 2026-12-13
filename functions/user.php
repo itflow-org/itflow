@@ -186,11 +186,11 @@ function userForRequest($user_id, $not_self = true) {
     global $session_user_id;
     $row = userRow($user_id);
     if (!$row) {
-        flashAlert('That user no longer exists.', 'error');
+        flashAlert('That user no longer exists', 'error');
         redirect();
     }
     if ($not_self && intval($row['user_id']) === intval($session_user_id)) {
-        flashAlert('Change your own account from <strong>Account</strong> in the top right.', 'error');
+        flashAlert('Change your own account from <strong>Account</strong> in the top right', 'error');
         redirect();
     }
     return $row;

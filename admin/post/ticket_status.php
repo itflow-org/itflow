@@ -16,7 +16,7 @@ if (isset($_POST['add_ticket_status']) || isset($_POST['edit_ticket_status'])) {
 
     $row = isset($_POST['edit_ticket_status']) ? ticketStatusRow($_POST['ticket_status_id'] ?? 0) : null;
     if (isset($_POST['edit_ticket_status']) && !$row) {
-        flashAlert("That status is gone - it may have been deleted.", 'error');
+        flashAlert("That status is gone - it may have been deleted", 'error');
         redirect();
     }
 
@@ -113,7 +113,7 @@ if (isset($_POST['switch_off_ticket_status'])) {
 
     $row = ticketStatusRow($_POST['ticket_status_id'] ?? 0);
     if (!$row) {
-        flashAlert("That status is gone - it may have been deleted.", 'error');
+        flashAlert("That status is gone - it may have been deleted", 'error');
         redirect();
     }
     $name = $row['ticket_status_name'];
@@ -126,7 +126,7 @@ if (isset($_POST['switch_off_ticket_status'])) {
     $undo = undoSnapshot('ticket_statuses', 'ticket_status_id', [$row['ticket_status_id']], ['ticket_status_active']);
     [$ok, $moved] = ticketStatusSetActive($row, false, $move_to);
     if (!$ok) {
-        flashAlert("ITFlow's own statuses can't be switched off.", 'error');
+        flashAlert("ITFlow's own statuses can't be switched off", 'error');
         redirect();
     }
 
@@ -148,11 +148,11 @@ if (isset($_POST['delete_ticket_status'])) {
 
     $row = ticketStatusRow($_POST['ticket_status_id'] ?? 0);
     if (!$row) {
-        flashAlert("That status is gone - it may have been deleted.", 'error');
+        flashAlert("That status is gone - it may have been deleted", 'error');
         redirect();
     }
     if (ticketStatusIsBuiltIn($row['ticket_status_id'])) {
-        flashAlert("ITFlow's own statuses can't be deleted.", 'error');
+        flashAlert("ITFlow's own statuses can't be deleted", 'error');
         redirect();
     }
 

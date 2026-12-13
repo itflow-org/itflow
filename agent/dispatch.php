@@ -147,7 +147,7 @@ $tell_client = intval($config_ticket_client_general_notifications) === 1;
                 <!-- The contact's other open tickets - a duplicate can be merged before it is booked -->
                 <div class="border rounded p-2 mb-3 small overflow-auto" style="max-height: 18rem;" data-dispatch-schedule-others hidden></div>
                 <div class="mb-3">
-                    <label class="form-label">Agent</label>
+                    <label class="form-label">Agent <strong class="text-danger">*</strong></label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-user-check"></i></span>
                         <select class="form-select select2" name="agent_id" required>
@@ -159,7 +159,7 @@ $tell_client = intval($config_ticket_client_general_notifications) === 1;
                 </div>
                 <div class="row g-2 mb-3">
                     <div class="col-sm-7">
-                        <label class="form-label">Date and time</label>
+                        <label class="form-label">Date and time <strong class="text-danger">*</strong></label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
                             <input type="datetime-local" class="form-control" name="start" required>

@@ -16,7 +16,7 @@ function ticketTemplateWhenSql($when) {
 function ticketTemplateForRequest($ticket_template_id) {
     $row = ticketTemplateRow($ticket_template_id);
     if (!$row) {
-        flashAlert('That ticket template no longer exists.', 'error');
+        flashAlert('That ticket template no longer exists', 'error');
         redirect('ticket_templates.php');
     }
     return $row;
@@ -132,7 +132,7 @@ if (isset($_POST['add_ticket_template_task'])) {
     $ticket_template_id = intval($row['ticket_template_id']);
     $task_name = trim(mb_substr(strip_tags((string) ($_POST['task_name'] ?? '')), 0, 200));
     if ($task_name === '') {
-        flashAlert('Give the task a name.', 'error');
+        flashAlert('Give the task a name', 'error');
         redirect();
     }
     $estimate = max(0, min(100000, intval($_POST['task_estimate'] ?? 0)));
@@ -159,7 +159,7 @@ if (isset($_POST['edit_ticket_template_task'])) {
     $row = ticketTemplateForRequest($task['task_template_ticket_template_id'] ?? 0);
     $task_name = trim(mb_substr(strip_tags((string) ($_POST['name'] ?? '')), 0, 200));
     if ($task_name === '') {
-        flashAlert('Give the task a name.', 'error');
+        flashAlert('Give the task a name', 'error');
         redirect();
     }
     $task_name_sql = escapeSql($task_name);
@@ -208,13 +208,13 @@ if (isset($_POST['save_ticket_template_fill_in'])) {
 
     $name = ticketFillInName($_POST['name'] ?? '');
     if ($name === '') {
-        flashAlert("A fill-in's name is what goes in square brackets - a letter first, then letters, digits, spaces, _ - or /, up to 41 in all. [Client] and the others filled in from the ticket are taken.", 'error');
+        flashAlert("A fill-in's name is what goes in square brackets - a letter first, then letters, digits, spaces, _ - or /, up to 41 in all. [Client] and the others filled in from the ticket are taken", 'error');
         redirect();
     }
     $type = isset(TICKET_FILL_IN_TYPES[$_POST['type'] ?? '']) ? $_POST['type'] : 'text';
     $options = $type === 'list' ? ticketFillInOptions($_POST['options'] ?? '') : [];
     if ($type === 'list' && count($options) < 2) {
-        flashAlert('A list needs at least two choices - one per line.', 'error');
+        flashAlert('A list needs at least two choices - one per line', 'error');
         redirect();
     }
     $required = intval($_POST['required'] ?? 0) ? 1 : 0;
@@ -228,7 +228,7 @@ if (isset($_POST['save_ticket_template_fill_in'])) {
             continue;
         }
         if (strtolower($fill_in['name']) === strtolower($name) && strtolower($fill_in['name']) !== strtolower($original)) {
-            flashAlert("<strong>" . escapeHtml($row['ticket_template_name']) . "</strong> already asks for <strong>" . escapeHtml($fill_in['name']) . "</strong>.", 'error');
+            flashAlert("<strong>" . escapeHtml($row['ticket_template_name']) . "</strong> already asks for <strong>" . escapeHtml($fill_in['name']) . "</strong>", 'error');
             redirect();
         }
     }
@@ -340,7 +340,7 @@ if (isset($_POST['export_ticket_templates']) || isset($_GET['export_ticket_templ
         $export = ticketTemplatesExport((array) ($_POST['ticket_template_ids'] ?? []), !empty($_POST['archived']));
     }
     if (!$export['templates']) {
-        flashAlert('There are no ticket templates to export.', 'error');
+        flashAlert('There are no ticket templates to export', 'error');
         redirect();
     }
 
@@ -362,11 +362,11 @@ if (isset($_POST['import_ticket_templates'])) {
 
     $file = $_FILES['file'] ?? null;
     if (!$file || $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-        flashAlert('Pick the file to import.', 'error');
+        flashAlert('Pick the file to import', 'error');
         redirect('ticket_templates.php');
     }
     if ($file['size'] > 5 * 1024 * 1024) {
-        flashAlert('That file is too big to be ticket templates.', 'error');
+        flashAlert('That file is too big to be ticket templates', 'error');
         redirect('ticket_templates.php');
     }
     $templates = ticketTemplatesImportRead(file_get_contents($file['tmp_name']), $import_error);

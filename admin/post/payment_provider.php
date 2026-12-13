@@ -29,7 +29,7 @@ if (isset($_POST['check_payment_provider']) || isset($_POST['add_payment_provide
             echo json_encode(['ok' => false, 'errors' => ['provider' => 'That payment provider no longer exists - close this and look again.'], 'account' => []]);
             exit;
         }
-        flashAlert('That payment provider no longer exists.', 'error');
+        flashAlert('That payment provider no longer exists', 'error');
         redirect('payment_providers.php');
     }
 
@@ -95,7 +95,7 @@ if (isset($_GET['turn_payment_provider_off']) || isset($_GET['turn_payment_provi
     $on = isset($_GET['turn_payment_provider_on']);
     $row = paymentProviderRow($on ? $_GET['turn_payment_provider_on'] : $_GET['turn_payment_provider_off']);
     if (!$row) {
-        flashAlert('That payment provider no longer exists.', 'error');
+        flashAlert('That payment provider no longer exists', 'error');
         redirect('payment_providers.php');
     }
     $name = $row['payment_provider_name'];
@@ -124,7 +124,7 @@ if (isset($_GET['delete_payment_provider'])) {
 
     $row = paymentProviderRow($_GET['delete_payment_provider']);
     if (!$row) {
-        flashAlert('That payment provider no longer exists.', 'error');
+        flashAlert('That payment provider no longer exists', 'error');
         redirect('payment_providers.php');
     }
     $provider_id = intval($row['payment_provider_id']);
@@ -147,7 +147,7 @@ if (isset($_GET['check_payment_provider_connection'])) {
 
     $row = paymentProviderRow($_GET['check_payment_provider_connection']);
     if (!$row) {
-        flashAlert('That payment provider no longer exists.', 'error');
+        flashAlert('That payment provider no longer exists', 'error');
         redirect('payment_providers.php');
     }
     $name = $row['payment_provider_name'];
@@ -172,7 +172,7 @@ if (isset($_GET['record_payment_provider_fees'])) {
 
     $row = paymentProviderRow($_GET['record_payment_provider_fees']);
     if (!$row) {
-        flashAlert('That payment provider no longer exists.', 'error');
+        flashAlert('That payment provider no longer exists', 'error');
         redirect('payment_providers.php');
     }
     $name = $row['payment_provider_name'];

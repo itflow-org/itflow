@@ -32,7 +32,7 @@ function ticketNotifyAgent($user_id, $row, $text) {
 function ticketMergeTarget($ticket_id) {
     $parent = ticketRow($ticket_id);
     if (!$parent || !empty($parent['ticket_closed_at']) || (intval($parent['ticket_client_id']) && !hasClientAccess($parent['ticket_client_id']))) {
-        flashAlert('Pick an open ticket you can reach to merge into.', 'error');
+        flashAlert('Pick an open ticket you can reach to merge into', 'error');
         redirect();
     }
     return $parent;
@@ -48,7 +48,7 @@ if (isset($_POST['add_ticket'])) {
     // Internal - our own work, no client (functions/ticket_internal.php)
     $internal = !$client_id && ticketInternalPicked($_POST['client_id'] ?? '');
     if (!$internal && (!$client_id || !getFieldById('clients', $client_id, 'client_name'))) {
-        flashAlert('Pick the client this ticket is for.', 'error');
+        flashAlert('Pick the client this ticket is for', 'error');
         redirect();
     }
     if ($client_id) {
@@ -57,7 +57,7 @@ if (isset($_POST['add_ticket'])) {
 
     $subject_input = trim((string) ($_POST['subject'] ?? ''));
     if ($subject_input === '') {
-        flashAlert('A ticket needs a subject.', 'error');
+        flashAlert('A ticket needs a subject', 'error');
         redirect();
     }
     $subject = escapeSql(mb_substr($subject_input, 0, 500));
@@ -79,7 +79,7 @@ if (isset($_POST['add_ticket'])) {
     // Typed on the agent's own clock - kept in the company's (functions/user_timezone.php)
     $schedule = ticketScheduleValue(timezoneFromView(str_replace('T', ' ', $schedule_input)));
     if ($schedule_input !== '' && $schedule === '') {
-        flashAlert('The schedule needs a date and a time - or leave it empty to book the work later.', 'error');
+        flashAlert('The schedule needs a date and a time - or leave it empty to book the work later', 'error');
         redirect();
     }
     $vendor_ticket_number = escapeSql(mb_substr(trim((string) ($_POST['vendor_ticket_number'] ?? '')), 0, 255));
@@ -247,7 +247,7 @@ if (isset($_POST['edit_ticket_fill_ins'])) {
     $reference = escapeSql(ticketReference($row));
 
     if (!empty($row['ticket_closed_at'])) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed - a closed ticket stays as it was.", 'error');
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed - a closed ticket stays as it was", 'error');
         redirect();
     }
 
@@ -292,13 +292,13 @@ if (isset($_POST['edit_ticket'])) {
     $reference = escapeSql(ticketReference($row));
 
     if (!empty($row['ticket_closed_at'])) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed - a closed ticket stays as it was.", 'error');
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed - a closed ticket stays as it was", 'error');
         redirect();
     }
 
     $subject_input = trim((string) ($_POST['subject'] ?? ''));
     if ($subject_input === '') {
-        flashAlert('A ticket needs a subject.', 'error');
+        flashAlert('A ticket needs a subject', 'error');
         redirect();
     }
     $subject = escapeSql(mb_substr($subject_input, 0, 500));
@@ -320,7 +320,7 @@ if (isset($_POST['edit_ticket'])) {
     if (isset($_POST['sla_id']) && intval($_POST['sla_id']) !== intval($row['ticket_sla_id'])) {
         $sla_change = intval($_POST['sla_id']);
         if ($sla_change && !mysqli_num_rows(mysqli_query($mysqli, "SELECT sla_id FROM slas WHERE sla_id = $sla_change AND sla_archived_at IS NULL"))) {
-            flashAlert('That SLA plan is not available.', 'error');
+            flashAlert('That SLA plan is not available', 'error');
             redirect();
         }
     }
@@ -475,7 +475,7 @@ if (isset($_GET['delete_ticket_cc'])) {
     $cc_id = intval($_GET['delete_ticket_cc']);
     $cc = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_cc_email, ticket_cc_ticket_id FROM ticket_ccs WHERE ticket_cc_id = $cc_id"));
     if (!$cc) {
-        flashAlert('That CC was already removed.', 'error');
+        flashAlert('That CC was already removed', 'error');
         redirect();
     }
     $row = ticketForRequest($cc['ticket_cc_ticket_id'], 2);
@@ -515,7 +515,7 @@ if (isset($_GET['remove_ticket_asset']) || isset($_GET['delete_ticket_additional
         logAudit("Ticket", "Edit", "$session_name removed asset " . escapeSql($asset_name) . " from ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
         flashAlert("Removed asset <strong>" . escapeHtml($asset_name) . "</strong> from the ticket", 'error');
     } else {
-        flashAlert("That asset isn't on this ticket any more.", 'error');
+        flashAlert("That asset isn't on this ticket any more", 'error');
     }
 
     redirect();
@@ -532,7 +532,7 @@ if (isset($_GET['delete_ticket'])) {
     $reference = escapeSql(ticketReference($row));
 
     if (!empty($row['ticket_closed_at'])) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed - closed tickets are kept, not deleted.", 'error');
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed - closed tickets are kept, not deleted", 'error');
         redirect();
     }
     // Not while its time is on a timesheet waiting for approval (functions/timesheets.php)
@@ -606,13 +606,13 @@ if (isset($_POST['bulk_edit_tickets'])) {
     $set_agent = bulkEditPicked('assign_to');
     $assign_to = $set_agent ? ticketAgentId($_POST['assign_to']) : 0;
     if ($set_agent && intval($_POST['assign_to']) && !$assign_to) {
-        flashAlert('Pick an active agent.', 'error');
+        flashAlert('Pick an active agent', 'error');
         redirect();
     }
     $set_priority = bulkEditPicked('priority');
     $priority = $set_priority ? (string) $_POST['priority'] : '';
     if ($set_priority && !in_array($priority, TICKET_PRIORITIES, true)) {
-        flashAlert('That is not a priority.', 'error');
+        flashAlert('That is not a priority', 'error');
         redirect();
     }
     $set_category = bulkEditPicked('category');
@@ -626,11 +626,11 @@ if (isset($_POST['bulk_edit_tickets'])) {
     $phase_input = $set_phase ? intval($_POST['project_phase_id']) : 0;
     $phase_row = $phase_input ? projectPhaseRow($phase_input) : null;
     if ($set_phase && $phase_input && !$phase_row) {
-        flashAlert('That phase no longer exists.', 'error');
+        flashAlert('That phase no longer exists', 'error');
         redirect();
     }
     if (!$set_agent && !$set_priority && !$set_category && !$set_project && !$set_phase) {
-        flashAlert('Nothing picked to change.', 'warning');
+        flashAlert('Nothing picked to change', 'warning');
         redirect();
     }
 
@@ -1058,7 +1058,7 @@ if (isset($_POST['add_ticket_reply'])) {
     $subject = escapeSql($row['ticket_subject']);
 
     if (!empty($row['ticket_closed_at'])) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed - start a new ticket instead.", 'error');
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed - start a new ticket instead", 'error');
         redirect();
     }
 
@@ -1071,7 +1071,7 @@ if (isset($_POST['add_ticket_reply'])) {
         $ticket_status = $original_ticket_status;
     }
     if ($ticket_status === TICKET_STATUS_RESOLVED && $original_ticket_status !== TICKET_STATUS_RESOLVED && ticketOpenTaskCount($ticket_id)) {
-        flashAlert('Finish the open tasks before resolving this ticket.', 'error');
+        flashAlert('Finish the open tasks before resolving this ticket', 'error');
         $ticket_status = $original_ticket_status;
     }
 
@@ -1267,7 +1267,7 @@ if (isset($_GET['delete_ticket_attachment'])) {
     $attachment_id = intval($_GET['delete_ticket_attachment']);
     $attachment = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_attachment_name, ticket_attachment_reference_name, ticket_attachment_ticket_id FROM ticket_attachments WHERE ticket_attachment_id = $attachment_id LIMIT 1"));
     if (!$attachment) {
-        flashAlert('That attachment no longer exists.', 'error');
+        flashAlert('That attachment no longer exists', 'error');
         redirect();
     }
 
@@ -1305,7 +1305,7 @@ if (isset($_POST['save_ticket_attachment_file'])) {
     $attachment = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_attachment_id, ticket_attachment_name, ticket_attachment_reference_name, ticket_attachment_ticket_id
         FROM ticket_attachments WHERE ticket_attachment_id = $attachment_id LIMIT 1"));
     if (!$attachment) {
-        flashAlert('That attachment no longer exists.', 'error');
+        flashAlert('That attachment no longer exists', 'error');
         redirect();
     }
 
@@ -1343,7 +1343,7 @@ function ticketReplyForRequest($ticket_reply_id, $level) {
     $ticket_reply_id = intval($ticket_reply_id);
     $reply = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply_type, ticket_reply_ticket_id FROM ticket_replies WHERE ticket_reply_id = $ticket_reply_id LIMIT 1"));
     if (!$reply) {
-        flashAlert('That reply no longer exists.', 'error');
+        flashAlert('That reply no longer exists', 'error');
         redirect();
     }
     return [$reply, ticketForRequest($reply['ticket_reply_ticket_id'], $level)];
@@ -1358,7 +1358,7 @@ if (isset($_POST['edit_ticket_reply'])) {
 
     // What the client wrote stays as they wrote it
     if ($reply['ticket_reply_type'] === 'Client') {
-        flashAlert("A client's reply can't be edited - redact it instead.", 'error');
+        flashAlert("A client's reply can't be edited - redact it instead", 'error');
         redirect();
     }
 
@@ -1572,24 +1572,24 @@ if (isset($_POST['split_ticket_reply'])) {
     $reply = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_by, ticket_reply_ticket_id, ticket_reply_created_at
         FROM ticket_replies WHERE ticket_reply_id = $ticket_reply_id AND ticket_reply_archived_at IS NULL"));
     if (!$reply) {
-        flashAlert('That reply no longer exists.', 'error');
+        flashAlert('That reply no longer exists', 'error');
         redirect();
     }
     $row = ticketForRequest($reply['ticket_reply_ticket_id'], 2);
     $ticket_id = intval($row['ticket_id']);
     if ($reply['ticket_reply_type'] !== 'Client') {
-        flashAlert("Only a client's reply can be split off.", 'error');
+        flashAlert("Only a client's reply can be split off", 'error');
         redirect();
     }
     if (!empty($row['ticket_closed_at'])) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed.", 'error');
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed", 'error');
         redirect();
     }
     $client_id = intval($row['ticket_client_id']);
 
     $subject_input = trim((string) ($_POST['subject'] ?? ''));
     if ($subject_input === '') {
-        flashAlert('The new ticket needs a subject.', 'error');
+        flashAlert('The new ticket needs a subject', 'error');
         redirect();
     }
     $subject = escapeSql(mb_substr($subject_input, 0, 500));
@@ -1680,13 +1680,13 @@ if (isset($_POST['apply_ticket_template'])) {
     $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
     $ticket_id = intval($row['ticket_id']);
     if (!empty($row['ticket_closed_at'])) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed.", 'error');
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed", 'error');
         redirect();
     }
     $ticket_template_id = intval($_POST['ticket_template_id'] ?? 0);
     $template = $ticket_template_id ? ticketTemplateRow($ticket_template_id) : null;
     if (!$template || !empty($template['ticket_template_archived_at'])) {
-        flashAlert('Pick a template to apply.', 'error');
+        flashAlert('Pick a template to apply', 'error');
         redirect();
     }
     $answers = ticketFillInAnswers(ticketTemplateFillInsFor($ticket_template_id), $_POST['fill_ins'] ?? [], $fill_in_error);
@@ -1732,11 +1732,11 @@ if (isset($_POST['change_client_ticket'])) {
     // Internal - our own work, no client (functions/ticket_internal.php)
     $internal = !$client_id && ticketInternalPicked($_POST['new_client_id'] ?? '');
     if (!$internal && (!$client_id || !getFieldById('clients', $client_id, 'client_name'))) {
-        flashAlert('Pick the client to move it to.', 'error');
+        flashAlert('Pick the client to move it to', 'error');
         redirect();
     }
     if ($internal && ticketIsInternal($row)) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is internal already.");
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is internal already");
         redirect();
     }
     if ($client_id) {
@@ -1794,7 +1794,7 @@ if (isset($_GET['board_by_hand'])) {
     enforceUserPermission('module_support');
 
     if (!userSetBoardByHand($session_user_id, intval($_GET['board_by_hand']) === 1)) {
-        flashAlert('The board can be sorted once the database update has run - Admin &gt; Maintenance &gt; Update.', 'error');
+        flashAlert('The board can be sorted once the database update has run - Admin &gt; Maintenance &gt; Update', 'error');
     }
 
     redirect();
@@ -1809,11 +1809,11 @@ if (isset($_GET['assign_ticket_to_me'])) {
     $row = ticketForRequest($_GET['assign_ticket_to_me'], 2);
 
     if (!empty($row['ticket_closed_at'])) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed.", 'error');
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed", 'error');
         redirect();
     }
     if (intval($row['ticket_assigned_to']) === intval($session_user_id)) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is yours already.");
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is yours already");
         redirect();
     }
 
@@ -1833,12 +1833,12 @@ if (isset($_GET['resolve_ticket'])) {
     $ticket_id = intval($row['ticket_id']);
 
     if (!ticketIsOpen($row)) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is resolved or closed already.", 'error');
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is resolved or closed already", 'error');
         redirect();
     }
     $open_tasks = ticketOpenTaskCount($ticket_id);
     if ($open_tasks) {
-        flashAlert("Finish the <strong>$open_tasks</strong> open task" . ($open_tasks === 1 ? '' : 's') . " before resolving this ticket.", 'error');
+        flashAlert("Finish the <strong>$open_tasks</strong> open task" . ($open_tasks === 1 ? '' : 's') . " before resolving this ticket", 'error');
         redirect();
     }
 
@@ -1864,17 +1864,17 @@ if (isset($_POST['resolve_ticket_no_response'])) {
     $ticket_id = intval($row['ticket_id']);
 
     if (!ticketIsOpen($row)) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is resolved or closed already.", 'error');
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is resolved or closed already", 'error');
         redirect();
     }
     $open_tasks = ticketOpenTaskCount($ticket_id);
     if ($open_tasks) {
-        flashAlert("Finish the <strong>$open_tasks</strong> open task" . ($open_tasks === 1 ? '' : 's') . " before resolving this ticket.", 'error');
+        flashAlert("Finish the <strong>$open_tasks</strong> open task" . ($open_tasks === 1 ? '' : 's') . " before resolving this ticket", 'error');
         redirect();
     }
     $message = mb_substr(trim(str_replace("\r\n", "\n", (string) ($_POST['message'] ?? ''))), 0, 5000);
     if ($message === '') {
-        flashAlert('Write the message to the client first.', 'error');
+        flashAlert('Write the message to the client first', 'error');
         redirect();
     }
 
@@ -1895,7 +1895,7 @@ if (isset($_GET['close_ticket'])) {
     $reference = escapeSql(ticketReference($row));
 
     if (!empty($row['ticket_closed_at'])) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed already.", 'error');
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed already", 'error');
         redirect();
     }
 
@@ -1958,7 +1958,7 @@ if (isset($_POST['add_invoice_from_ticket'])) {
     $ticket_id = intval($row['ticket_id']);
 
     if (!$client_id) {
-        flashAlert('Move the ticket to a client before invoicing it.', 'error');
+        flashAlert('Move the ticket to a client before invoicing it', 'error');
         redirect();
     }
 
@@ -1997,7 +1997,7 @@ if (isset($_POST['add_quote_from_ticket'])) {
     $reference = escapeSql(ticketReference($row));
 
     if (!$client_id) {
-        flashAlert('Move the ticket to a client before quoting it.', 'error');
+        flashAlert('Move the ticket to a client before quoting it', 'error');
         redirect();
     }
 
@@ -2261,11 +2261,11 @@ if (isset($_POST['edit_ticket_schedule'])) {
     $schedule = ticketScheduleValue(timezoneFromView(str_replace('T', ' ', trim((string) ($_POST['book_at'] ?? $_POST['scheduled_date_time'] ?? '')))));
 
     if ($schedule === '') {
-        flashAlert('Pick the date and time for the work.', 'error');
+        flashAlert('Pick the date and time for the work', 'error');
         redirect();
     }
     if (!ticketIsOpen($row)) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is resolved or closed - reopen it to schedule work.", 'error');
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is resolved or closed - reopen it to schedule work", 'error');
         redirect();
     }
 
@@ -2273,7 +2273,7 @@ if (isset($_POST['edit_ticket_schedule'])) {
     $schedule_tech = intval($_POST['book_agent'] ?? $_POST['schedule_tech'] ?? $row['ticket_assigned_to']);
     if ($schedule_tech && $schedule_tech !== intval($row['ticket_assigned_to'])) {
         if (!isset(ticketMentionAgents($row['ticket_client_id'])[$schedule_tech])) {
-            flashAlert('That agent can\'t open this client\'s tickets.', 'error');
+            flashAlert('That agent can\'t open this client\'s tickets', 'error');
             redirect();
         }
         [$assigned_ok, $assigned_message] = ticketChangeAssignee($row['ticket_id'], $schedule_tech);
@@ -2307,7 +2307,7 @@ if (isset($_GET['cancel_ticket_schedule'])) {
     $row = ticketForRequest($_GET['cancel_ticket_schedule'], 2);
 
     if (empty($row['ticket_schedule'])) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> has no work scheduled.", 'error');
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> has no work scheduled", 'error');
         redirect();
     }
 

@@ -12,14 +12,14 @@ if (isset($_POST['save_identity_provider'])) {
     validateCSRFToken();
 
     if (!identityProvidersReady()) {
-        flashAlert('Identity providers arrive with a database update - run it first.', 'error');
+        flashAlert('Identity providers arrive with a database update - run it first', 'error');
         redirect('update.php');
     }
 
     $identity_provider_id = intval($_POST['identity_provider_id'] ?? 0);
     $before = $identity_provider_id ? identityProviderRow($identity_provider_id) : null;
     if ($identity_provider_id && !$before) {
-        flashAlert('That identity provider no longer exists.', 'error');
+        flashAlert('That identity provider no longer exists', 'error');
         redirect('identity_providers.php');
     }
 
@@ -58,7 +58,7 @@ if (isset($_GET['turn_identity_provider_off']) || isset($_GET['turn_identity_pro
     $on = isset($_GET['turn_identity_provider_on']);
     $provider = identityProviderRow($on ? $_GET['turn_identity_provider_on'] : $_GET['turn_identity_provider_off']);
     if (!$provider) {
-        flashAlert('That identity provider no longer exists.', 'error');
+        flashAlert('That identity provider no longer exists', 'error');
         redirect('identity_providers.php');
     }
     $identity_provider_id = intval($provider['identity_provider_id']);
@@ -83,7 +83,7 @@ if (isset($_GET['delete_identity_provider'])) {
 
     $provider = identityProviderRow($_GET['delete_identity_provider']);
     if (!$provider) {
-        flashAlert('That identity provider no longer exists.', 'error');
+        flashAlert('That identity provider no longer exists', 'error');
         redirect('identity_providers.php');
     }
     $identity_provider_id = intval($provider['identity_provider_id']);

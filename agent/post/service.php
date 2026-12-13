@@ -19,7 +19,7 @@ if (isset($_POST['add_service'])) {
     $client_id = intval($_POST['client_id'] ?? 0);
     enforceClientAccess();
     if (!$client_id || !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id AND client_archived_at IS NULL"))) {
-        flashAlert('Pick the client the service is for.', 'error');
+        flashAlert('Pick the client the service is for', 'error');
         redirect();
     }
 
@@ -238,7 +238,7 @@ if (isset($_POST['bulk_edit_services'])) {
     $set_interval = $interval !== '' && isset(SERVICE_REVIEW_INTERVALS[intval($interval)]);
 
     if (!$sets && !$set_interval) {
-        flashAlert('Nothing picked to change.', 'warning');
+        flashAlert('Nothing picked to change', 'warning');
         redirect();
     }
 
@@ -473,7 +473,7 @@ if (isExportRequest('export_services')) {
         exit;
     }
 
-    flashAlert('No services match - nothing to export.', 'error');
+    flashAlert('No services match - nothing to export', 'error');
 
     redirect();
 

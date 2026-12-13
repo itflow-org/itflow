@@ -347,7 +347,7 @@ function moduleRefuse($module, $path = '') {
 
     // A client's contact in the portal - its home
     if (str_starts_with($path, 'client/')) {
-        flashAlert('That part of the portal isn\'t available.', 'error');
+        flashAlert('That part of the portal isn\'t available', 'error');
         redirect('/client/index.php');
     }
 

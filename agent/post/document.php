@@ -18,7 +18,7 @@ function documentForHandler($document_id) {
             document_created_at, document_created_by, document_updated_at, document_updated_by
         FROM documents WHERE document_id = $document_id"));
     if (!$row) {
-        flashAlert('That document no longer exists.', 'error');
+        flashAlert('That document no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['document_client_id']);
@@ -99,7 +99,7 @@ if (isset($_POST['add_document']) && !intval($_POST['document_template_id'] ?? 0
     $client_visible = intval($_POST['client_visible'] ?? 0) ? 1 : 0;
 
     if ($name === '') {
-        flashAlert('A document needs a name.', 'error');
+        flashAlert('A document needs a name', 'error');
         redirect();
     }
 
@@ -147,7 +147,7 @@ if (isset($_POST['add_document_from_template']) || isset($_POST['add_document'])
 
     enforceClientAccess();
     if (!mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id"))) {
-        flashAlert('Pick the client it is for.', 'error');
+        flashAlert('Pick the client it is for', 'error');
         redirect();
     }
 
@@ -155,7 +155,7 @@ if (isset($_POST['add_document_from_template']) || isset($_POST['add_document'])
 
     $template = documentTemplateRow($document_template_id);
     if (!$template || $template['document_template_archived_at']) {
-        flashAlert('That template is gone or archived.', 'error');
+        flashAlert('That template is gone or archived', 'error');
         redirect();
     }
 
@@ -200,7 +200,7 @@ if (isset($_POST['edit_document'])) {
     $document_id = intval($row['document_id']);
 
     if ($name === '') {
-        flashAlert('A document needs a name.', 'error');
+        flashAlert('A document needs a name', 'error');
         redirect();
     }
 
@@ -248,7 +248,7 @@ if (isset($_GET['mark_document_reviewed'])) {
     $row = documentForHandler($_GET['mark_document_reviewed']);
     $document_id = intval($row['document_id']);
     if ($row['document_archived_at']) {
-        flashAlert('That document is archived.', 'error');
+        flashAlert('That document is archived', 'error');
         redirect();
     }
 
@@ -281,7 +281,7 @@ if (isset($_GET['set_document_review'])) {
     $document_id = intval($row['document_id']);
     $months = (string) ($_GET['months'] ?? '');
     if (!documentReviewOwnReady() || ($months !== 'template' && (!ctype_digit($months) || !isset(DOCUMENT_TEMPLATE_REVIEW_MONTHS[intval($months)])))) {
-        flashAlert('Pick how often it is reviewed.', 'error');
+        flashAlert('Pick how often it is reviewed', 'error');
         redirect();
     }
 
@@ -311,7 +311,7 @@ if (isset($_POST['set_document_template'])) {
     $template_id = intval($_POST['document_template_id'] ?? 0);
     $template = $template_id ? documentTemplateRow($template_id) : null;
     if ($template_id && (!$template || ($template['document_template_archived_at'] && $template_id !== $current_id))) {
-        flashAlert('That template is gone or archived.', 'error');
+        flashAlert('That template is gone or archived', 'error');
         redirect();
     }
 
@@ -337,7 +337,7 @@ if (isset($_POST['rename_document'])) {
     $description_sql = isset($_POST['description']) ? ", document_description = '" . escapeSql($_POST['description']) . "'" : '';
 
     if ($name === '') {
-        flashAlert('A document needs a name.', 'error');
+        flashAlert('A document needs a name', 'error');
         redirect();
     }
 
@@ -368,7 +368,7 @@ if (isset($_POST['copy_document'])) {
     $client_id = intval($_POST['client_id'] ?? $from_client_id);
     enforceClientAccess();
     if (!mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id AND client_archived_at IS NULL"))) {
-        flashAlert('Pick a client to copy it to.', 'error');
+        flashAlert('Pick a client to copy it to', 'error');
         redirect();
     }
     // A folder of that client's, or their top level
@@ -376,7 +376,7 @@ if (isset($_POST['copy_document'])) {
 
     $copy_name = trim((string) ($_POST['name'] ?? ''));
     if ($copy_name === '') {
-        flashAlert('A document needs a name.', 'error');
+        flashAlert('A document needs a name', 'error');
         redirect();
     }
 
@@ -539,7 +539,7 @@ if (isset($_POST['restore_document_version'])) {
             document_version_content, " . documentMarkdownSql('document_version_markdown') . ", document_version_created_at
         FROM document_versions WHERE document_version_id = $document_version_id"));
     if (!$version) {
-        flashAlert('That version no longer exists.', 'error');
+        flashAlert('That version no longer exists', 'error');
         redirect();
     }
 
@@ -580,7 +580,7 @@ if (isset($_GET['delete_document_version'])) {
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT document_version_name, document_client_id FROM documents, document_versions
         WHERE document_version_document_id = document_id AND document_version_id = $document_version_id"));
     if (!$row) {
-        flashAlert('That version no longer exists.', 'error');
+        flashAlert('That version no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['document_client_id']);
@@ -606,7 +606,7 @@ if (isset($_GET['delete_document'])) {
     $document_name = documentDeleteForGood(intval($_GET['delete_document']));
 
     if ($document_name === null) {
-        flashAlert('That document no longer exists.', 'error');
+        flashAlert('That document no longer exists', 'error');
         redirect();
     }
 

@@ -15,7 +15,7 @@ $order = "DESC";
 require_once "includes/inc_all.php";
 
 if (!archivedCan()) {
-    flashAlert('Nothing archived is yours to see.', 'error');
+    flashAlert('Nothing archived is yours to see', 'error');
     redirect('dashboard.php');
 }
 

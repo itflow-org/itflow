@@ -37,7 +37,7 @@ if (isset($_POST['add_network'])) {
     $client_id = intval($_POST['client_id'] ?? 0);
     enforceClientAccess();
     if (!$client_id || !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id AND client_archived_at IS NULL"))) {
-        flashAlert('Pick the client the network is at.', 'error');
+        flashAlert('Pick the client the network is at', 'error');
         redirect();
     }
 
@@ -196,7 +196,7 @@ if (isset($_POST['bulk_edit_networks'])) {
     $set_location = $location !== '';
 
     if (!$set_type && !$set_location) {
-        flashAlert('Nothing picked to change.', 'warning');
+        flashAlert('Nothing picked to change', 'warning');
         redirect();
     }
 

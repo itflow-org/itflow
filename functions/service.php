@@ -81,7 +81,7 @@ function serviceForRequest($service_id, $level) {
     enforceUserPermission('module_support', $level);
     $row = serviceRow($service_id);
     if (!$row) {
-        flashAlert('That service no longer exists.', 'error');
+        flashAlert('That service no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['service_client_id']);

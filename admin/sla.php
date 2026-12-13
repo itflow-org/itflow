@@ -554,7 +554,7 @@ $pill_url = function ($view, $to_archived = false) use ($on_days) {
                     </div>
 
                     <div class="mb-3" data-setting="config_business_hours_start" id="setting-config_business_hours_start">
-                        <label class="form-label">Business hours</label>
+                        <label class="form-label">Business hours <strong class="text-danger">*</strong></label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-clock"></i></span>
                             <input type="time" class="form-control" name="business_hours_start" value="<?= escapeHtml($business_hours_start) ?>" required aria-label="The business day starts">

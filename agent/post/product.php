@@ -108,7 +108,7 @@ if (isset($_GET['copy_product'])) {
     $product = productRow(intval($_GET['copy_product']));
     $new_id = $product ? productCopy($product['product_id']) : 0;
     if (!$new_id) {
-        flashAlert('That product no longer exists.', 'error');
+        flashAlert('That product no longer exists', 'error');
         redirect('products.php');
     }
     $name = escapeSql($product['product_name']);
@@ -457,13 +457,13 @@ if (isset($_POST['product_stock_save'])) {
 
     $product = productRow(intval($_POST['product_id'] ?? 0));
     if (!$product) {
-        flashAlert('That product no longer exists.', 'error');
+        flashAlert('That product no longer exists', 'error');
         redirect('products.php');
     }
     $product_id = intval($product['product_id']);
     $name_html = '<strong>' . escapeHtml($product['product_name']) . '</strong>';
     if (!intval($product['product_track_stock'])) {
-        flashAlert("$name_html doesn't track stock - turn on Track stock in Edit first.", 'error');
+        flashAlert("$name_html doesn't track stock - turn on Track stock in Edit first", 'error');
         redirect();
     }
     $mode = (string) ($_POST['mode'] ?? 'receive');
@@ -474,12 +474,12 @@ if (isset($_POST['product_stock_save'])) {
     if ($mode === 'receive') {
         $qty = productStockInput($_POST['qty'] ?? '');
         if ($qty === null) {
-            flashAlert('Enter how many came in - a number above zero.', 'error');
+            flashAlert('Enter how many came in - a number above zero', 'error');
             redirect();
         }
         $unit_cost = trim(str_replace([',', '$', ' '], '', (string) ($_POST['unit_cost'] ?? '')));
         if ($unit_cost !== '' && (!is_numeric($unit_cost) || floatval($unit_cost) < 0 || floatval($unit_cost) >= 1e13)) {
-            flashAlert('The unit cost has to be a number, zero or more.', 'error');
+            flashAlert('The unit cost has to be a number, zero or more', 'error');
             redirect();
         }
         // Linked to an expense only by a role that can see expenses, and one it can see (the window's list)
@@ -501,7 +501,7 @@ if (isset($_POST['product_stock_save'])) {
     } elseif ($mode === 'count') {
         $counted = productStockInput($_POST['counted'] ?? '', true);
         if ($counted === null) {
-            flashAlert('Enter what is on the shelf - zero or more.', 'error');
+            flashAlert('Enter what is on the shelf - zero or more', 'error');
             redirect();
         }
         $difference = round($counted - $on_hand, 2);
@@ -516,11 +516,11 @@ if (isset($_POST['product_stock_save'])) {
     } elseif ($mode === 'write_off') {
         $qty = productStockInput($_POST['qty'] ?? '');
         if ($qty === null) {
-            flashAlert('Enter how many to write off - a number above zero.', 'error');
+            flashAlert('Enter how many to write off - a number above zero', 'error');
             redirect();
         }
         if ($qty > $on_hand) {
-            flashAlert("Only " . billingQuantity($on_hand) . " of $name_html on the shelf - count it first if there are more.", 'error');
+            flashAlert("Only " . billingQuantity($on_hand) . " of $name_html on the shelf - count it first if there are more", 'error');
             redirect();
         }
         $reason = in_array($_POST['reason'] ?? '', productWriteOffReasons(), true) ? $_POST['reason'] : 'Other';
@@ -529,7 +529,7 @@ if (isset($_POST['product_stock_save'])) {
         flashAlert(billingQuantity($qty) . " of $name_html written off - " . billingQuantity($on_hand - $qty) . ' on the shelf');
 
     } else {
-        flashAlert('That is not something the Stock window does.', 'error');
+        flashAlert('That is not something the Stock window does', 'error');
     }
 
     redirect();

@@ -138,7 +138,7 @@ if ($refuse !== '') {
             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
             <input type="hidden" name="contract_id" value="<?= $contract_id ?>">
             <div class="modal-body pt-0">
-                <label class="form-label">Recurring invoice</label>
+                <label class="form-label">Recurring invoice <strong class="text-danger">*</strong></label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-redo-alt"></i></span>
                     <select class="form-select select2" name="recurring_invoice_id" required>

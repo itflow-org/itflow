@@ -16,11 +16,11 @@ defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 /** Back with an error when the project is archived - its phases stay as they are. */
 function projectPhaseRefuseArchived($project) {
     if (!empty($project['project_archived_at'])) {
-        flashAlert('Project <strong>' . escapeHtml(projectReference($project)) . '</strong> is archived - restore it to change its phases.', 'error');
+        flashAlert('Project <strong>' . escapeHtml(projectReference($project)) . '</strong> is archived - restore it to change its phases', 'error');
         redirect();
     }
     if (!projectPhasesReady()) {
-        flashAlert('Phases need the database update - Admin > Maintenance > Update.', 'error');
+        flashAlert('Phases need the database update - Admin > Maintenance > Update', 'error');
         redirect();
     }
 }
@@ -88,7 +88,7 @@ if (isset($_GET['complete_project_phase'])) {
 
     $why = projectPhaseComplete($phase);
     if ($why !== '') {
-        flashAlert(escapeHtml(projectPhaseLabel($phase)) . " can't be marked complete - $why.", 'error');
+        flashAlert(escapeHtml(projectPhaseLabel($phase)) . " can't be marked complete - $why", 'error');
         redirect();
     }
 
@@ -108,7 +108,7 @@ if (isset($_GET['reopen_project_phase'])) {
     projectPhaseRefuseArchived($project);
 
     if (empty($phase['project_phase_completed_at'])) {
-        flashAlert(escapeHtml(projectPhaseLabel($phase)) . " isn't completed.", 'error');
+        flashAlert(escapeHtml(projectPhaseLabel($phase)) . " isn't completed", 'error');
         redirect();
     }
     projectPhaseReopen($phase);
@@ -145,7 +145,7 @@ if (isset($_POST['bill_project_phase'])) {
 
     [$phase, $project] = projectPhaseForRequest($_POST['phase_id'] ?? 0, 1);
     if (!projectPhaseCanBill()) {
-        flashAlert('Billing a phase takes Sales at Modify, with invoicing switched on.', 'error');
+        flashAlert('Billing a phase takes Sales at Modify, with invoicing switched on', 'error');
         redirect();
     }
 

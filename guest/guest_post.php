@@ -71,11 +71,11 @@ if (isset($_POST['sign_contract'])) {
     $back = '/guest/guest_view_contract.php?id=' . intval($round['contract_signature_id']) . '&key=' . rawurlencode((string) $round['contract_signature_url_key']);
     $state = contractSignatureState($round);
     if (!in_array($state['key'], ['sent', 'viewed'], true)) {
-        flashAlert($state['key'] === 'withdrawn' ? "This request was withdrawn, so it wasn't signed." : "It has already been signed.", 'error');
+        flashAlert($state['key'] === 'withdrawn' ? "This request was withdrawn, so it wasn't signed" : "It has already been signed", 'error');
         redirect($back);
     }
     if (!hash_equals((string) $round['contract_signature_document_hash'], (string) ($_POST['document_hash'] ?? ''))) {
-        flashAlert("The contract changed while you had it open - read it again before signing.", 'error');
+        flashAlert("The contract changed while you had it open - read it again before signing", 'error');
         redirect($back);
     }
     [$f, $error] = contractSignatureFromInput($_POST);
@@ -84,7 +84,7 @@ if (isset($_POST['sign_contract'])) {
         redirect($back);
     }
     if (!contractSignatureClientSign($round, $f, 'link')) {
-        flashAlert("It couldn't be signed - it may have just been withdrawn.", 'error');
+        flashAlert("It couldn't be signed - it may have just been withdrawn", 'error');
         redirect($back);
     }
     flashAlert("Signed - thank you. We'll countersign it and email you a copy.");
@@ -317,9 +317,9 @@ if (isset($_GET['guest_autopay_done'])) {
         flashAlert(escapeHtml($result['error']), 'error');
     } elseif (!$result['again']) {
         flashAlert('Thank you - autopay is on' . ($result['card'] !== '' ? ', with <strong>' . escapeHtml($result['card']) . '</strong>' : '') . '.'
-            . ($result['paid'] !== '' ? ' Your payment of <strong>' . escapeHtml($result['paid']) . '</strong> went through.' : '')
+            . ($result['paid'] !== '' ? ' Your payment of <strong>' . escapeHtml($result['paid']) . '</strong> went through' : '')
             . ($result['pay_error'] !== '' ? ' What was past due wasn\'t paid: ' . escapeHtml($result['pay_error']) . '.' : '')
-            . ($result['emailed'] ? ' A confirmation is on its way by email.' : ''), $result['pay_error'] !== '' ? 'warning' : 'success');
+            . ($result['emailed'] ? ' A confirmation is on its way by email' : ''), $result['pay_error'] !== '' ? 'warning' : 'success');
     }
     redirect($back);
 }
@@ -340,7 +340,7 @@ if (isset($_GET['guest_card_update_done'])) {
     if (!$result['ok']) {
         flashAlert(escapeHtml($result['error']), 'error');
     } elseif (!$result['again']) {
-        flashAlert('Thank you - autopay now charges <strong>' . escapeHtml($result['card']) . '</strong>.' . ($result['emailed'] ? ' A confirmation is on its way by email.' : ''));
+        flashAlert('Thank you - autopay now charges <strong>' . escapeHtml($result['card']) . '</strong>.' . ($result['emailed'] ? ' A confirmation is on its way by email' : ''));
     }
     redirect($back . ($result['ok'] ? '&done=1' : ''));
 }

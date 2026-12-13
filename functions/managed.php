@@ -1271,7 +1271,7 @@ function managedRequestGuard(string $surface): void
             || trim((string) ($_POST['new_password'] ?? '')) !== '' || isset($_POST['ir_reset_user_password'])
             || isset($_POST['add_api_key']) || isset($_POST['getting_started_team']));
         if ($sealing) {
-            flashAlert("A support session can't open this ITFlow's saved passwords, so it can't set or use passwords, or make API keys - invite people instead, or ask one of its admins.", 'error');
+            flashAlert("A support session can't open this ITFlow's saved passwords, so it can't set or use passwords, or make API keys - invite people instead, or ask one of its admins", 'error');
             redirect();
         }
         return;

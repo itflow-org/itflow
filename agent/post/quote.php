@@ -83,7 +83,7 @@ if (isset($_POST['add_quote_copy'])) {
         quote_number, quote_prefix, quote_scope" . (billingRulesReady() ? ', quote_discount_percent' : '') . " FROM quotes WHERE quote_id = $quote_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That quote no longer exists.', 'error');
+        flashAlert('That quote no longer exists', 'error');
         redirect();
     }
     $original_quote_prefix = escapeSql($row['quote_prefix']);
@@ -153,7 +153,7 @@ if (isset($_POST['add_quote_to_invoice'])) {
 
     $quote = billingRow('quote', intval($_POST['quote_id'] ?? 0));
     if (!$quote) {
-        flashAlert('That quote no longer exists.', 'error');
+        flashAlert('That quote no longer exists', 'error');
         redirect();
     }
     $client_id = intval($quote['client_id']);
@@ -202,7 +202,7 @@ if (isset($_POST['edit_quote'])) {
     $sql = mysqli_query($mysqli,"SELECT quote_client_id, quote_number, quote_prefix FROM quotes WHERE quote_id = $quote_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That quote no longer exists.', 'error');
+        flashAlert('That quote no longer exists', 'error');
         redirect();
     }
     $quote_prefix = escapeSql($row['quote_prefix']);
@@ -235,7 +235,7 @@ if (isset($_GET['delete_quote'])) {
     $sql = mysqli_query($mysqli,"SELECT quote_client_id, quote_number, quote_prefix FROM quotes WHERE quote_id = $quote_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That quote no longer exists.', 'error');
+        flashAlert('That quote no longer exists', 'error');
         redirect();
     }
     $quote_prefix = escapeSql($row['quote_prefix']);
@@ -286,7 +286,7 @@ if (isset($_POST['mark_quote_sent'])) {
     $sql = mysqli_query($mysqli,"SELECT quote_client_id, quote_number, quote_prefix FROM quotes WHERE quote_id = $quote_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That quote no longer exists.', 'error');
+        flashAlert('That quote no longer exists', 'error');
         redirect();
     }
     $quote_prefix = escapeSql($row['quote_prefix']);
@@ -333,7 +333,7 @@ if (isset($_GET['accept_quote'])) {
     $sql = mysqli_query($mysqli,"SELECT quote_client_id, quote_number, quote_prefix FROM quotes WHERE quote_id = $quote_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That quote no longer exists.', 'error');
+        flashAlert('That quote no longer exists', 'error');
         redirect();
     }
     $quote_prefix = escapeSql($row['quote_prefix']);
@@ -367,7 +367,7 @@ if (isset($_GET['decline_quote'])) {
     $sql = mysqli_query($mysqli,"SELECT quote_client_id, quote_number, quote_prefix FROM quotes WHERE quote_id = $quote_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That quote no longer exists.', 'error');
+        flashAlert('That quote no longer exists', 'error');
         redirect();
     }
     $quote_prefix = escapeSql($row['quote_prefix']);
@@ -398,7 +398,7 @@ if (isset($_POST['email_quote'])) {
 
     $quote = billingRow('quote', intval($_POST['quote_id'] ?? 0));
     if (!$quote) {
-        flashAlert('That quote no longer exists.', 'error');
+        flashAlert('That quote no longer exists', 'error');
         redirect('quotes.php');
     }
     $quote_id = intval($quote['quote_id']);
@@ -456,7 +456,7 @@ if (isset($_GET['mark_quote_invoiced'])) {
     $sql = mysqli_query($mysqli,"SELECT quote_client_id, quote_number, quote_prefix FROM quotes WHERE quote_id = $quote_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That quote no longer exists.', 'error');
+        flashAlert('That quote no longer exists', 'error');
         redirect();
     }
     $quote_prefix = escapeSql($row['quote_prefix']);
@@ -576,7 +576,7 @@ if (isset($_GET['export_quote_pdf'])) {
 
     $quote = billingRow('quote', intval($_GET['export_quote_pdf']));
     if (!$quote) {
-        flashAlert('That quote no longer exists.', 'error');
+        flashAlert('That quote no longer exists', 'error');
         redirect('quotes.php');
     }
     $client_id = intval($quote['client_id']);

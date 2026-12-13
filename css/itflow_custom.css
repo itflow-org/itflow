@@ -7119,11 +7119,11 @@ img.itflow-remote-image {
 }
 .itflow-dispatch-mag-grid {
     position: relative;
-    margin-left: 3rem;
+    margin-left: 3.5rem;
 }
 .itflow-dispatch-mag-row {
     position: absolute;
-    left: -3rem;
+    left: -3.5rem;
     right: 0;
     border-top: 1px solid var(--bs-border-color-translucent);
     color: var(--bs-secondary-color);
@@ -7153,7 +7153,7 @@ img.itflow-remote-image {
 .itflow-dispatch-mag-mark span {
     position: absolute;
     top: -.6rem;
-    left: -2.95rem;
+    left: -3.45rem;
     padding: 0 .25rem;
     border-radius: .2rem;
     background: var(--itflow-accent, #007bff);

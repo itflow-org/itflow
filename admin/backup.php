@@ -645,7 +645,7 @@ $config_dev_mail_to = '<?= escapeHtml($dev_mail_to !== '' ? $dev_mail_to : 'dev@
                 <?php } ?>
                 <form action="post.php" method="post" enctype="multipart/form-data" autocomplete="off" data-backup-upload data-max="<?= BACKUP_RESTORE_MAX_BYTES ?>">
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
-                    <label class="form-label" for="backupUploadFile">Upload a backup to restore</label>
+                    <label class="form-label" for="backupUploadFile">Upload a backup to restore <strong class="text-danger">*</strong></label>
                     <div class="input-group mb-2">
                         <span class="input-group-text"><i class="fas fa-fw fa-file-archive"></i></span>
                         <input type="file" class="form-control" name="backup_file" id="backupUploadFile" accept=".zip,application/zip" required>

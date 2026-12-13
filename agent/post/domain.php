@@ -18,7 +18,7 @@ function domainForRequest($domain_id, $level) {
     enforceUserPermission('module_support', $level);
     $row = domainRow($domain_id);
     if (!$row) {
-        flashAlert('That domain no longer exists.', 'error');
+        flashAlert('That domain no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['domain_client_id']);
@@ -67,7 +67,7 @@ if (isset($_POST['add_domain'])) {
     enforceClientAccess();
 
     if (!$client_id || !getFieldById('clients', $client_id, 'client_name')) {
-        flashAlert('Pick the client this domain is for.', 'error');
+        flashAlert('Pick the client this domain is for', 'error');
         redirect();
     }
 
@@ -306,7 +306,7 @@ if (isset($_POST['bulk_set_domain_vendor'])) {
 
     $role = $_POST['role'] ?? '';
     if (!isset(DOMAIN_ROLES[$role])) {
-        flashAlert('Pick what the vendor does for them.', 'error');
+        flashAlert('Pick what the vendor does for them', 'error');
         redirect();
     }
     $column = DOMAIN_ROLES[$role]['column'];

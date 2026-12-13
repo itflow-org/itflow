@@ -201,7 +201,7 @@ function calendarEventForRequest($event_id, $action = 'view') {
     global $client_id;
     $row = calendarEventRow($event_id);
     if (!$row) {
-        flashAlert('That event no longer exists.', 'error');
+        flashAlert('That event no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['event_client_id']);

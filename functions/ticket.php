@@ -63,7 +63,7 @@ function ticketForRequest($ticket_id, $level) {
     enforceUserPermission('module_support', $level);
     $row = ticketRow($ticket_id);
     if (!$row) {
-        flashAlert('That ticket no longer exists.', 'error');
+        flashAlert('That ticket no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['ticket_client_id']);
@@ -2676,7 +2676,7 @@ function recurringTicketForRequest($recurring_ticket_id, $level) {
     enforceUserPermission('module_support', $level);
     $row = recurringTicketRow($recurring_ticket_id);
     if (!$row) {
-        flashAlert('That recurring ticket no longer exists.', 'error');
+        flashAlert('That recurring ticket no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['recurring_ticket_client_id']);

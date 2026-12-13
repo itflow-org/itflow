@@ -25,7 +25,7 @@ if (isset($_POST['check_sms_provider']) || isset($_POST['add_sms_provider']) || 
             echo json_encode(['ok' => false, 'errors' => ['provider' => 'That texting provider no longer exists - close this and look again.']]);
             exit;
         }
-        flashAlert('That texting provider no longer exists.', 'error');
+        flashAlert('That texting provider no longer exists', 'error');
         redirect('text_messaging.php');
     }
 
@@ -82,7 +82,7 @@ if (isset($_GET['turn_sms_provider_off']) || isset($_GET['turn_sms_provider_on']
     $on = isset($_GET['turn_sms_provider_on']);
     $row = smsProviderRow($on ? $_GET['turn_sms_provider_on'] : $_GET['turn_sms_provider_off']);
     if (!$row) {
-        flashAlert('That texting provider no longer exists.', 'error');
+        flashAlert('That texting provider no longer exists', 'error');
         redirect('text_messaging.php');
     }
     $name = $row['sms_provider_name'];
@@ -106,7 +106,7 @@ if (isset($_GET['new_sms_inbound_key'])) {
 
     $row = smsProviderRow($_GET['new_sms_inbound_key']);
     if (!$row) {
-        flashAlert('That texting provider no longer exists.', 'error');
+        flashAlert('That texting provider no longer exists', 'error');
         redirect('text_messaging.php');
     }
     mysqli_query($mysqli, "UPDATE sms_providers SET sms_provider_inbound_key = '" . escapeSql(randomString(40)) . "' WHERE sms_provider_id = " . intval($row['sms_provider_id']));
@@ -123,7 +123,7 @@ if (isset($_GET['delete_sms_provider'])) {
 
     $row = smsProviderRow($_GET['delete_sms_provider']);
     if (!$row) {
-        flashAlert('That texting provider no longer exists.', 'error');
+        flashAlert('That texting provider no longer exists', 'error');
         redirect('text_messaging.php');
     }
     $provider_id = intval($row['sms_provider_id']);
@@ -143,17 +143,17 @@ if (isset($_POST['send_sms_test'])) {
 
     $row = smsProviderRow($_POST['provider_id'] ?? 0);
     if (!$row || !intval($row['sms_provider_active'])) {
-        flashAlert('Turn the texting provider on first.', 'error');
+        flashAlert('Turn the texting provider on first', 'error');
         redirect();
     }
     if (!smsSends($row)) {
-        flashAlert('It is set to Receive only, so nothing is texted - text your number to try it instead.', 'error');
+        flashAlert('It is set to Receive only, so nothing is texted - text your number to try it instead', 'error');
         redirect();
     }
     $number = smsNumber((string) ($_POST['number'] ?? ''));
     $text = trim((string) ($_POST['text'] ?? ''));
     if ($number === '') {
-        flashAlert('That isn\'t a number a text can go to - with its dial code, like +1 412 555 0100.', 'error');
+        flashAlert('That isn\'t a number a text can go to - with its dial code, like +1 412 555 0100', 'error');
         redirect();
     }
     if ($text === '') {
@@ -182,7 +182,7 @@ if (isset($_GET['sms_number_opt_in']) || isset($_GET['sms_number_unblock'])) {
     $opt_in = isset($_GET['sms_number_opt_in']);
     $number = preg_replace('/\D/', '', (string) ($opt_in ? $_GET['sms_number_opt_in'] : $_GET['sms_number_unblock']));
     if (!smsNumberRow($number)) {
-        flashAlert('That number isn\'t opted out or blocked.', 'error');
+        flashAlert('That number isn\'t opted out or blocked', 'error');
         redirect();
     }
     smsNumberSet($number, $opt_in ? ['opted_out_at' => null] : ['blocked_at' => null, 'blocked_by' => 0]);

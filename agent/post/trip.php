@@ -139,7 +139,7 @@ if (isset($_POST['bulk_edit_trips'])) {
         $plans[$field] = [$set, $label, $skip];
     }
     if (!$plans) {
-        flashAlert('Nothing picked to change.', 'warning');
+        flashAlert('Nothing picked to change', 'warning');
         redirect();
     }
 
@@ -283,7 +283,7 @@ if (isset($_POST['invoice_add_trips'])) {
     $invoice_id = intval($_POST['invoice_id'] ?? 0);
     $invoice = billingRow('invoice', $invoice_id);
     if (!$invoice) {
-        flashAlert('That invoice no longer exists.', 'error');
+        flashAlert('That invoice no longer exists', 'error');
         redirect();
     }
     $client_id = intval($invoice['client_id']);

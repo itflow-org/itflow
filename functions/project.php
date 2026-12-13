@@ -58,7 +58,7 @@ function projectForRequest($project_id, $level) {
     enforceUserPermission('module_support', $level);
     $row = projectRow($project_id);
     if (!$row) {
-        flashAlert('That project no longer exists.', 'error');
+        flashAlert('That project no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['project_client_id']);

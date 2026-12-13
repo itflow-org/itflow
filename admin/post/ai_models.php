@@ -30,7 +30,7 @@ if (isset($_POST['check_ai_model']) || isset($_POST['add_ai_model']) || isset($_
         if ($checking) {
             $answer(false, ['model' => 'That model no longer exists - close this and look again.']);
         }
-        flashAlert('That AI model no longer exists.', 'error');
+        flashAlert('That AI model no longer exists', 'error');
         redirect('ai_models.php');
     }
 
@@ -103,7 +103,7 @@ if (isset($_GET['delete_ai_model'])) {
 
     $row = aiModelRow($_GET['delete_ai_model']);
     if (!$row) {
-        flashAlert('That AI model no longer exists.', 'error');
+        flashAlert('That AI model no longer exists', 'error');
         redirect('ai_models.php');
     }
     $model_id = intval($row['ai_model_id']);

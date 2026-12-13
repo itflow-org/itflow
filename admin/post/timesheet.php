@@ -15,17 +15,17 @@ if (isset($_POST['add_charge_code']) || isset($_POST['edit_charge_code'])) {
     $code_id = intval($_POST['charge_code_id'] ?? 0);
     $was = $code_id ? (timesheetCodes(true)[$code_id] ?? null) : null;
     if ($code_id && !$was) {
-        flashAlert('That charge code is gone.', 'error');
+        flashAlert('That charge code is gone', 'error');
         redirect();
     }
     $name = trim((string) ($_POST['charge_code_name'] ?? ''));
     $daily_max = timesheetParseHours($_POST['charge_code_daily_max'] ?? '');
     if ($name === '') {
-        flashAlert('Give the charge code a name.', 'error');
+        flashAlert('Give the charge code a name', 'error');
         redirect();
     }
     if ($daily_max === null || $daily_max > 1440) {
-        flashAlert('The most a day is hours - 8 or 7.5, say.', 'error');
+        flashAlert('The most a day is hours - 8 or 7.5, say', 'error');
         redirect();
     }
     // Kind and paid decide how approved periods were paid: not changed under them (the form doesn't send them then)
@@ -94,7 +94,7 @@ if (isset($_GET['delete_charge_code'])) {
         redirect();
     }
     if (mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM timesheet_entries WHERE timesheet_entry_charge_code_id = " . intval($code['charge_code_id']) . " LIMIT 1"))) {
-        flashAlert('People have hours on <strong>' . escapeHtml($code['charge_code_name']) . '</strong> - archive it instead.', 'error');
+        flashAlert('People have hours on <strong>' . escapeHtml($code['charge_code_name']) . '</strong> - archive it instead', 'error');
         redirect();
     }
     mysqli_query($mysqli, "DELETE FROM charge_codes WHERE charge_code_id = " . intval($code['charge_code_id']));
@@ -111,7 +111,7 @@ if (isset($_POST['add_leave_bank']) || isset($_POST['edit_leave_bank'])) {
     $bank_id = intval($_POST['leave_bank_id'] ?? 0);
     $was = $bank_id ? (leaveBanks(true)[$bank_id] ?? null) : null;
     if ($bank_id && !$was) {
-        flashAlert('That leave bank is gone.', 'error');
+        flashAlert('That leave bank is gone', 'error');
         redirect();
     }
     $name = trim((string) ($_POST['leave_bank_name'] ?? ''));
@@ -123,14 +123,14 @@ if (isset($_POST['add_leave_bank']) || isset($_POST['edit_leave_bank'])) {
     $carry = (string) ($_POST['leave_bank_carryover'] ?? 'all');
     $carry_max = $carry === 'all' ? null : ($carry === 'none' ? 0 : timesheetParseHoursAny($_POST['leave_bank_carryover_max'] ?? ''));
     if ($name === '' || $rate === null || $per_worked === null || ($max_text !== '' && $max === null) || ($carry === 'cap' && !$carry_max) || ($method === 'worked' && !$per_worked)) {
-        flashAlert('Not saved - give it a name, and hours as numbers: for per hour worked, how many hours worked earn it; for keep up to, how many hours.', 'error');
+        flashAlert('Not saved - give it a name, and hours as numbers: for per hour worked, how many hours worked earn it; for keep up to, how many hours', 'error');
         redirect();
     }
     $code_ids = array_values(array_filter(array_map('intval', (array) ($_POST['leave_bank_charge_codes'] ?? []))));
     // A code takes from one bank only - otherwise a day off would come out of two balances
     foreach (leaveBanks(true) as $other_id => $other) {
         if ($other_id !== $bank_id && array_intersect($code_ids, $other['codes'])) {
-            flashAlert('Not saved - a charge code picked here is already ' . escapeHtml($other['leave_bank_name']) . '\'s.', 'error');
+            flashAlert('Not saved - a charge code picked here is already ' . escapeHtml($other['leave_bank_name']) . '\'s', 'error');
             redirect();
         }
     }
@@ -175,7 +175,7 @@ if (isset($_POST['edit_timesheet_person'])) {
     $person = timesheetUsers([$user_id], true)[$user_id] ?? null;
     $schedule = timesheetScheduleFromPost((array) ($_POST['schedule'] ?? []));
     if (!$person || $schedule === null) {
-        flashAlert('Not saved - check the hours in their normal week.', 'error');
+        flashAlert('Not saved - check the hours in their normal week', 'error');
         redirect();
     }
     $approver_id = intval($_POST['timesheet_person_approver_id'] ?? 0);
@@ -212,7 +212,7 @@ if (isset($_POST['edit_leave_rates'])) {
         $text = trim((string) ($_POST['rates'][$bank_id] ?? ''));
         $rate = $text === '' ? null : timesheetParseHoursAny($text);
         if ($text !== '' && $rate === null) {
-            flashAlert('Not saved - ' . escapeHtml($bank['leave_bank_name']) . '\'s rate is hours, 3.33 say.', 'error');
+            flashAlert('Not saved - ' . escapeHtml($bank['leave_bank_name']) . '\'s rate is hours, 3.33 say', 'error');
             redirect();
         }
         $sets[$bank_id] = "leave_rate_minutes = " . ($rate === null ? 'NULL' : $rate) . ", leave_rate_excluded = " . (empty($_POST['excluded'][$bank_id]) ? 0 : 1);
@@ -238,7 +238,7 @@ if (isset($_POST['add_leave_adjustment'])) {
         : (str_starts_with($hours, '-') ? -1 : 1) * (timesheetParseHours(ltrim($hours, '+-')) ?? 0);
     $date = (string) ($_POST['date'] ?? '');
     if (!$person || !$bank || !$minutes || !calendarIsDate($date)) {
-        flashAlert('Not added - pick a bank, and give the hours (16, or -4 to take off) and a date.', 'error');
+        flashAlert('Not added - pick a bank, and give the hours (16, or -4 to take off) and a date', 'error');
         redirect();
     }
     leavePost($user_id, $bank['leave_bank_id'], $date, $minutes, ($_POST['kind'] ?? '') === 'start' ? 'start' : 'adjust', null, trim((string) ($_POST['note'] ?? '')));

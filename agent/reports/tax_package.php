@@ -425,7 +425,7 @@ $package_name = "Tax package " . str_replace(" – ", " to ", $label) . " - " . 
 
 if (($_GET['export'] ?? '') === 'package') {
     if (!class_exists('ZipArchive')) {
-        flashAlert("The package can't be made on this server - PHP's zip extension isn't installed.", 'error');
+        flashAlert("The package can't be made on this server - PHP's zip extension isn't installed", 'error');
         redirect(reportUrl(['export' => null]));
     }
     // This page as the summary, made into the ZIP with the rest as the page ends
@@ -450,7 +450,7 @@ function taxPackageSend($writer, array $tables, $from, $to, $rate, $label, $pack
     $zip_path = $tmp_dir . '/tax-package-' . bin2hex(random_bytes(12)) . '.zip';
     $zip = new ZipArchive();
     if ($zip->open($zip_path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-        flashAlert('The package could not be made - the server could not write to uploads/tmp.', 'error');
+        flashAlert('The package could not be made - the server could not write to uploads/tmp', 'error');
         redirect(reportUrl(['export' => null]));
     }
     // Whatever ends the request, the package does not stay on the server
@@ -597,7 +597,7 @@ function taxPackageSend($writer, array $tables, $from, $to, $rate, $label, $pack
     }
 
     if (!$zip->close()) {
-        flashAlert('The package could not be made - the server could not write to uploads/tmp.', 'error');
+        flashAlert('The package could not be made - the server could not write to uploads/tmp', 'error');
         redirect(reportUrl(['export' => null]));
     }
 

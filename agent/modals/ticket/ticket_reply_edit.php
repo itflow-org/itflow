@@ -127,7 +127,7 @@ ob_start();
             <div class="row g-2">
                 <div class="col-sm-4">
                     <div class="mb-3">
-                        <label class="form-label">Time worked</label>
+                        <label class="form-label">Time worked <strong class="text-danger">*</strong></label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-stopwatch"></i></span>
                             <input class="form-control" name="time" type="text" placeholder="HH:MM:SS" pattern="([01]?[0-9]|2[0-3]):([0-5]?[0-9]):([0-5]?[0-9])" value="<?= $ticket_reply_time_worked_formatted ?>" required>

@@ -25,7 +25,11 @@ ob_start();
         <p class="text-secondary mb-0">An export opens straight back in. VLANs may be left off. IP is an address, DHCP or empty; Network is the network's name or subnet. Rows with an address outside their network, or a MAC that is not one, are skipped and listed; names the asset has already are skipped.</p>
         <hr>
         <div class="mb-3 my-4">
-            <input type="file" class="form-control" name="file" accept=".csv" required>
+            <label class="form-label">CSV file <strong class="text-danger">*</strong></label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-fw fa-file-csv"></i></span>
+                <input type="file" class="form-control" name="file" accept=".csv" required>
+            </div>
         </div>
         <hr>
         <div>Download: <a class="fw-bold" href="post.php?download_client_asset_interfaces_csv_template=<?= $asset_id ?>">sample csv template</a></div>

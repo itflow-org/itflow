@@ -13,7 +13,7 @@ defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 function projectTemplateName($project_template_id) {
     $name = getFieldById('project_templates', intval($project_template_id), 'project_template_name');
     if ($name === null || $name === '') {
-        flashAlert('That project template no longer exists.', 'error');
+        flashAlert('That project template no longer exists', 'error');
         redirect('project_templates.php');
     }
     return $name;
@@ -25,7 +25,7 @@ if (isset($_POST['add_project_template'])) {
 
     $name_input = trim((string) ($_POST['name'] ?? ''));
     if ($name_input === '') {
-        flashAlert('A project template needs a name.', 'error');
+        flashAlert('A project template needs a name', 'error');
         redirect();
     }
     $name = escapeSql(mb_substr($name_input, 0, 200));
@@ -52,7 +52,7 @@ if (isset($_POST['edit_project_template'])) {
 
     $name_input = trim((string) ($_POST['name'] ?? ''));
     if ($name_input === '') {
-        flashAlert('A project template needs a name.', 'error');
+        flashAlert('A project template needs a name', 'error');
         redirect();
     }
     $name = escapeSql(mb_substr($name_input, 0, 200));
@@ -86,7 +86,7 @@ if (isset($_POST['edit_ticket_template_order'])) {
 function projectTemplatePhaseFromPost() {
     $name = trim((string) ($_POST['name'] ?? ''));
     if ($name === '') {
-        flashAlert('A phase needs a name.', 'error');
+        flashAlert('A phase needs a name', 'error');
         redirect();
     }
     $days = max(0, min(3650, intval($_POST['days'] ?? 0)));
@@ -99,7 +99,7 @@ function projectTemplatePhaseRow($phase_id) {
     global $mysqli;
     $row = projectPhasesReady() ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM project_template_phases WHERE project_template_phase_id = " . intval($phase_id))) : null;
     if (!$row) {
-        flashAlert('That phase no longer exists.', 'error');
+        flashAlert('That phase no longer exists', 'error');
         redirect();
     }
     return $row;

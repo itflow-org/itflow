@@ -18,7 +18,7 @@ function cannedResponseYoursForRequest($canned_response_id) {
     global $session_user_id;
     $row = cannedResponseRow($canned_response_id);
     if (!$row || intval($row['canned_response_user_id']) !== intval($session_user_id)) {
-        flashAlert("That canned response isn't one of yours now - it may have been deleted or shared with everyone.", 'error');
+        flashAlert("That canned response isn't one of yours now - it may have been deleted or shared with everyone", 'error');
         redirect('user_canned_responses.php');
     }
     return $row;
@@ -113,7 +113,7 @@ if (isset($_GET['copy_your_canned_response']) || isset($_GET['copy_canned_respon
     } else {
         $row = cannedResponseRow($_GET['copy_canned_response_to_yours']);
         if (!$row || intval($row['canned_response_user_id']) !== 0 || $row['canned_response_archived_at']) {
-            flashAlert("That canned response isn't shared now - it may have been archived or deleted.", 'error');
+            flashAlert("That canned response isn't shared now - it may have been archived or deleted", 'error');
             redirect('user_canned_responses.php?show=shared');
         }
     }

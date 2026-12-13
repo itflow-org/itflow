@@ -557,6 +557,9 @@ if (isset($_GET['ticket_id'])) {
                 <li class="breadcrumb-item"><a href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></li>
             <?php } ?>
             <li class="breadcrumb-item"><a href="tickets.php<?= $client_url ? "?client_id=$client_id" : '' ?>">Tickets</a></li>
+            <?php if (!$client_url && $client_id) { ?>
+                <li class="breadcrumb-item"><a data-client-card="<?= $client_id ?>" href="tickets.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></li>
+            <?php } ?>
             <li class="breadcrumb-item active"><?= $ticket_reference ?></li>
         </ol>
 
@@ -573,208 +576,202 @@ if (isset($_GET['ticket_id'])) {
 
             <!-- Header - which ticket this is, and the one or two things you do to it -->
             <div class="ticket-layout-header card mb-3">
-                <div class="card-body">
-                    <div class="d-flex flex-wrap flex-md-nowrap align-items-start gap-3">
+                <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
 
-                        <div class="flex-grow-1" style="min-width: 0;">
+                    <span class="itflow-asset-icon itflow-asset-icon-lg itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-life-ring"></i></span>
 
-                            <div class="ticket-meta mb-1">
-                                <span class="badge rounded-pill text-bg-dark ticket-ref me-1"><?= $ticket_reference ?></span>
-                                <?php if ($client_id) { ?>
-                                    <a data-client-card="<?= $client_id ?>" href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a>
-                                    <?php // What they owe that is past due, for those who can see billing, with invoicing on - only without the client header, which says it already
-                                    $client_overdue = $client_url === '' && moduleOn('accounting') && lookupUserPermission('module_sales') >= 1 ? billingClientOverdue($client_id) : null;
-                                    if ($client_overdue) { ?>
-                                        <a class="badge rounded-pill text-bg-danger fw-normal text-decoration-none ms-1 d-print-none" href="invoices.php?client_id=<?= $client_id ?>&amp;status=Overdue" data-client-overdue
-                                            title="<?= $client_overdue['count'] ?> invoice<?= $client_overdue['count'] === 1 ? '' : 's' ?> past due, the oldest by <?= $client_overdue['days'] ?> day<?= $client_overdue['days'] === 1 ? '' : 's' ?>"><i class="fas fa-exclamation-circle me-1"></i><?= escapeHtml(billingMoney($client_overdue['amount'], $client_overdue['currency'])) ?> overdue</a>
-                                    <?php } ?>
-                                <?php } elseif ($ticket_internal) { ?>
-                                    <span data-ticket-internal title="Our own work - no client"><i class="fas fa-building me-1"></i>Internal</span>
-                                <?php } else { ?>
-                                    <span data-ticket-no-client title="From someone who isn't a client yet"><i class="fas fa-question-circle me-1"></i>No client</span>
-                                    <?php if ($can_edit_ticket && empty($ticket['ticket_closed_at'])) { ?>
-                                        <a class="ajax-modal ms-1 d-print-none" href="#" data-modal-url="modals/ticket/ticket_change_client.php?ticket_id=<?= $ticket_id ?>" data-ticket-pick-client>Pick a Client</a>
-                                    <?php } ?>
-                                <?php } ?>
-                                <?php if ($contact_id) { ?>
-                                    <i class="fas fa-fw fa-angle-right"></i><?= contactLink($contact_client_id, $contact_id, $contact_name, $contact_photo) ?>
-                                <?php } ?>
-                            </div>
+                    <div class="flex-grow-1 min-w-0">
 
-                            <h4 class="ticket-subject mb-1">
-                                <?= $ticket_subject ?>
-                                <?php if ($can_change_fields) { ?>
-                                    <a href="#" class="btn btn-tool ajax-modal" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>" data-modal-size="lg" title="Edit ticket">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
+                        <div class="ticket-meta mb-1">
+                            <span class="badge rounded-pill text-bg-dark ticket-ref me-1"><?= $ticket_reference ?></span>
+                            <?php // The client is in the breadcrumbs above and the contact in their card on the right
+                            if ($client_id) {
+                                // What they owe that is past due, for those who can see billing, with invoicing on - only without the client header, which says it already
+                                $client_overdue = $client_url === '' && moduleOn('accounting') && lookupUserPermission('module_sales') >= 1 ? billingClientOverdue($client_id) : null;
+                                if ($client_overdue) { ?>
+                                    <a class="badge rounded-pill text-bg-danger fw-normal text-decoration-none ms-1 d-print-none" href="invoices.php?client_id=<?= $client_id ?>&amp;status=Overdue" data-client-overdue
+                                        title="<?= $client_overdue['count'] ?> invoice<?= $client_overdue['count'] === 1 ? '' : 's' ?> past due, the oldest by <?= $client_overdue['days'] ?> day<?= $client_overdue['days'] === 1 ? '' : 's' ?>"><i class="fas fa-exclamation-circle me-1"></i><?= escapeHtml(billingMoney($client_overdue['amount'], $client_overdue['currency'])) ?> overdue</a>
                                 <?php } ?>
-                            </h4>
-
-                            <div class="ticket-meta">
-                                <?= $ticket_opened_wording ?>
-                                <?php if ($ticket_updated_at) { ?>
-                                    <span class="mx-1">&middot;</span><span title="<?= formatDateTime($ticket_updated_at) ?>">Updated <?= $ticket_updated_at_ago ?></span>
+                            <?php } elseif ($ticket_internal) { ?>
+                                <span data-ticket-internal title="Our own work - no client"><i class="fas fa-building me-1"></i>Internal</span>
+                            <?php } else { ?>
+                                <span data-ticket-no-client title="From someone who isn't a client yet"><i class="fas fa-question-circle me-1"></i>No client</span>
+                                <?php if ($can_edit_ticket && empty($ticket['ticket_closed_at'])) { ?>
+                                    <a class="ajax-modal ms-1 d-print-none" href="#" data-modal-url="modals/ticket/ticket_change_client.php?ticket_id=<?= $ticket_id ?>" data-ticket-pick-client>Pick a Client</a>
                                 <?php } ?>
-                                <span class="text-info ms-1" id="ticket_collision_viewing"></span>
-                            </div>
-                            <?php if ($ticket_tags_display) { ?>
-                                <div class="mt-2 d-print-none"><?= $ticket_tags_display ?></div>
                             <?php } ?>
+                        </div>
+
+                        <h1 class="h4 ticket-subject mb-1"><?= $ticket_subject ?></h1>
+
+                        <div class="ticket-meta">
+                            <?= $ticket_opened_wording ?>
+                            <?php if ($ticket_updated_at) { ?>
+                                <span class="mx-1">&middot;</span><span title="<?= formatDateTime($ticket_updated_at) ?>">Updated <?= $ticket_updated_at_ago ?></span>
+                            <?php } ?>
+                            <span class="text-info ms-1" id="ticket_collision_viewing"></span>
+                        </div>
+                        <?php if ($ticket_tags_display) { ?>
+                            <div class="mt-2 d-print-none"><?= $ticket_tags_display ?></div>
+                        <?php } ?>
+
+                    </div>
+
+                    <!--
+                        One primary action for the stage the ticket is at. Billing and
+                        the rarer actions live in the menu; Invoice comes out of it once
+                        the work is done, which is when it is actually wanted. The menu is
+                        there for everyone: it prints the work order.
+                    -->
+                        <div class="itflow-record-actions ticket-actions d-flex flex-wrap align-items-center gap-2 d-print-none">
+
+                            <?php if ($can_edit_ticket && $ticket_is_open) { ?>
+                                <?php if ($tasks_block_resolve) {
+                                    $open_task_count = $task_count - $completed_task_count;
+                                    ?>
+                                    <!-- A disabled button gets no pointer events, so the reason sits on a wrapper that does -->
+                                    <span class="d-inline-block" tabindex="0" title="Finish the <?= $open_task_count ?> open task<?= $open_task_count == 1 ? '' : 's' ?> first" data-ticket-resolve>
+                                        <button type="button" class="btn btn-success" disabled>
+                                            <i class="fas fa-fw fa-check me-2"></i>Resolve
+                                        </button>
+                                    </span>
+                                <?php } else { ?>
+                                    <!-- Resolve, and beside it the other way to resolve: for a client who never answered. The group is
+                                         what a task ticked off swaps in (data-ticket-resolve, the script at the end) -->
+                                    <div class="btn-group" data-ticket-resolve>
+                                        <a href="post.php?resolve_ticket=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                            class="btn btn-success confirm-link" id="ticket_close"
+                                            data-confirm-title="Resolve this ticket?"
+                                            data-confirm-text="<?= $resolve_confirm_text ?>"
+                                            data-confirm-button="Resolve">
+                                            <i class="fas fa-fw fa-check me-2"></i>Resolve
+                                        </a>
+                                        <button type="button" class="btn btn-success dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" title="More ways to resolve">
+                                            <span class="visually-hidden">More Ways to Resolve</span>
+                                        </button>
+                                        <div class="dropdown-menu dropdown-menu-end">
+                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_resolve_no_response.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
+                                                <i class="fas fa-fw fa-comment-slash text-secondary me-2"></i>Resolve - No Response
+                                                <div class="small text-body-secondary ms-4">Tell a client who never answered, and close without asking how we did</div>
+                                            </a>
+                                        </div>
+                                    </div>
+                                <?php } ?>
+                            <?php } ?>
+
+                            <?php if ($can_edit_ticket && $ticket_is_resolved && !$ticket_is_closed) { ?>
+                                <a href="post.php?reopen_ticket=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-outline-secondary">
+                                    <i class="fas fa-fw fa-redo me-2"></i>Reopen
+                                </a>
+                                <a href="post.php?close_ticket=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                    class="btn btn-dark confirm-link" id="ticket_close"
+                                    data-confirm-title="Close this ticket?"
+                                    data-confirm-text="Closing is final - a closed ticket cannot be reopened."
+                                    data-confirm-button="Close Ticket">
+                                    <i class="fas fa-fw fa-lock me-2"></i>Close
+                                </a>
+                            <?php } ?>
+
+                            <?php if ($show_invoice_button && !$ticket_is_open) { ?>
+                                <a href="#" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/ticket/ticket_invoice_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
+                                    <i class="fas fa-fw fa-file-invoice-dollar me-2"></i>Invoice
+                                </a>
+                            <?php } ?>
+
+                            <?php if ($can_change_fields) { ?>
+                                <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>"><i class="fas fa-edit me-2"></i>Edit</button>
+                            <?php } ?>
+
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" title="More actions">
+                                    <i class="fas fa-fw fa-ellipsis-v"></i>
+                                </button>
+                                <div class="dropdown-menu dropdown-menu-end">
+                                    <button type="button" class="dropdown-item" data-print-page title="The ticket as a work order: who, where, the job, its tasks and public replies, and lines to sign it off">
+                                        <i class="fas fa-fw fa-print text-secondary me-2"></i>Print Work Order
+                                    </button>
+                                    <?php if ($ai_summary_available || $ai_triage_available || $ai_document_available || $kb_write_up_available || $show_trips || $can_edit_ticket) { ?>
+                                        <div class="dropdown-divider"></div>
+                                    <?php } ?>
+                                    <?php if ($ai_summary_available) { ?>
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_summary.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
+                                            <i class="fas fa-fw fa-magic text-secondary me-2"></i>Summarize with AI
+                                        </a>
+                                    <?php } ?>
+                                    <?php if ($ai_triage_available) { ?>
+                                        <a class="dropdown-item" href="post.php?triage_ticket_ai=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Suggests a category and priority, to apply or dismiss">
+                                            <i class="fas fa-fw fa-sort-amount-down text-secondary me-2"></i>Triage with AI
+                                        </a>
+                                    <?php } ?>
+                                    <?php if ($ai_document_available) { ?>
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_document.php?ticket_id=<?= $ticket_id ?>" data-modal-size="xl" title="A document for next time, drafted by AI from the ticket">
+                                            <i class="fas fa-fw fa-file-medical text-secondary me-2"></i>Write Up as a Document
+                                        </a>
+                                    <?php } ?>
+                                    <?php if ($kb_write_up_available) { ?>
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/kb/kb_article_from_ticket.php?ticket_id=<?= $ticket_id ?>" data-modal-size="xl" title="A draft article for every client, <?= aiReady('Documentation') ? 'written by AI' : 'started' ?> from the ticket">
+                                            <i class="fas fa-fw fa-book-medical text-secondary me-2"></i>Write Up for the Knowledge Base
+                                        </a>
+                                    <?php } ?>
+                                    <?php if (($ai_summary_available || $ai_document_available || $kb_write_up_available) && ($show_trips || $can_edit_ticket)) { ?>
+                                        <div class="dropdown-divider"></div>
+                                    <?php } ?>
+                                    <?php if ($show_trips) { ?>
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/trip/trip_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
+                                            <i class="fas fa-fw fa-route text-secondary me-2"></i>Log a Trip
+                                        </a>
+                                        <?php if ($can_edit_ticket) { ?>
+                                            <div class="dropdown-divider"></div>
+                                        <?php } ?>
+                                    <?php } ?>
+                                    <?php if ($can_edit_ticket) { ?>
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_merge.php?ticket_ids[]=<?= $ticket_id ?>">
+                                            <i class="fas fa-fw fa-clone text-secondary me-2"></i>Merge into Another Ticket
+                                        </a>
+                                        <?php if (ticketLinksReady()) { ?>
+                                            <?= linkPickerButton('ticket', $ticket_id, 'ticket', 'Link Related Tickets', 'dropdown-item', 'fas fa-fw fa-link text-secondary me-2') ?>
+                                        <?php } ?>
+                                        <a class="dropdown-item ajax-modal" href="#" id="clientChangeTicketModalLoad" data-modal-url="modals/ticket/ticket_change_client.php?ticket_id=<?= $ticket_id ?>">
+                                            <i class="fas fa-fw fa-people-carry text-secondary me-2"></i>Move to Another Client
+                                        </a>
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add.php?copy_ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
+                                            <i class="far fa-fw fa-copy text-secondary me-2"></i>Copy as a New Ticket
+                                        </a>
+                                        <?php if (!$ticket_is_closed) { ?>
+                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_apply_template.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
+                                                <i class="fas fa-fw fa-cube text-secondary me-2"></i>Apply a Template
+                                            </a>
+                                        <?php } ?>
+                                        <?php // Once it's resolved, the Invoice button beside Reopen opens the same window
+                                        $menu_invoice = $show_invoice_button && $ticket_is_open;
+                                        if ($show_quote_button || $menu_invoice) { ?>
+                                            <div class="dropdown-divider"></div>
+                                            <?php if ($show_quote_button) { ?>
+                                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_quote_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
+                                                    <i class="fas fa-fw fa-comment-dollar text-secondary me-2"></i>Create Quote
+                                                </a>
+                                            <?php } ?>
+                                            <?php if ($menu_invoice) { ?>
+                                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_invoice_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
+                                                    <i class="fas fa-fw fa-file-invoice-dollar text-secondary me-2"></i>Create Invoice
+                                                </a>
+                                            <?php } ?>
+                                        <?php } ?>
+                                        <?php if (lookupUserPermission("module_support") == 3 && !$ticket_is_closed) { ?>
+                                            <div class="dropdown-divider"></div>
+                                            <a class="dropdown-item text-danger confirm-link" href="post.php?delete_ticket=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                data-confirm-title="Delete <?= $ticket_reference ?>?"
+                                                data-confirm-text="The ticket, its conversation and its attachments are removed for good."
+                                                data-confirm-button="Delete Ticket">
+                                                <i class="fas fa-fw fa-trash me-2"></i>Delete Ticket
+                                            </a>
+                                        <?php } ?>
+                                    <?php } ?>
+                                </div>
+                            </div>
 
                         </div>
 
-                        <!--
-                            One primary action for the stage the ticket is at. Billing and
-                            the rarer actions live in the menu; Invoice comes out of it once
-                            the work is done, which is when it is actually wanted. The menu is
-                            there for everyone: it prints the work order.
-                        -->
-                            <div class="ticket-actions d-flex flex-wrap align-items-center gap-2 d-print-none">
-
-                                <?php if ($can_edit_ticket && $ticket_is_open) { ?>
-                                    <?php if ($tasks_block_resolve) {
-                                        $open_task_count = $task_count - $completed_task_count;
-                                        ?>
-                                        <!-- A disabled button gets no pointer events, so the reason sits on a wrapper that does -->
-                                        <span class="d-inline-block" tabindex="0" title="Finish the <?= $open_task_count ?> open task<?= $open_task_count == 1 ? '' : 's' ?> first" data-ticket-resolve>
-                                            <button type="button" class="btn btn-success" disabled>
-                                                <i class="fas fa-fw fa-check me-2"></i>Resolve
-                                            </button>
-                                        </span>
-                                    <?php } else { ?>
-                                        <!-- Resolve, and beside it the other way to resolve: for a client who never answered. The group is
-                                             what a task ticked off swaps in (data-ticket-resolve, the script at the end) -->
-                                        <div class="btn-group" data-ticket-resolve>
-                                            <a href="post.php?resolve_ticket=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
-                                                class="btn btn-success confirm-link" id="ticket_close"
-                                                data-confirm-title="Resolve this ticket?"
-                                                data-confirm-text="<?= $resolve_confirm_text ?>"
-                                                data-confirm-button="Resolve">
-                                                <i class="fas fa-fw fa-check me-2"></i>Resolve
-                                            </a>
-                                            <button type="button" class="btn btn-success dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" title="More ways to resolve">
-                                                <span class="visually-hidden">More Ways to Resolve</span>
-                                            </button>
-                                            <div class="dropdown-menu dropdown-menu-end">
-                                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_resolve_no_response.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                                    <i class="fas fa-fw fa-comment-slash text-secondary me-2"></i>Resolve - No Response
-                                                    <div class="small text-body-secondary ms-4">Tell a client who never answered, and close without asking how we did</div>
-                                                </a>
-                                            </div>
-                                        </div>
-                                    <?php } ?>
-                                <?php } ?>
-
-                                <?php if ($can_edit_ticket && $ticket_is_resolved && !$ticket_is_closed) { ?>
-                                    <a href="post.php?reopen_ticket=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-outline-secondary">
-                                        <i class="fas fa-fw fa-redo me-2"></i>Reopen
-                                    </a>
-                                    <a href="post.php?close_ticket=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
-                                        class="btn btn-dark confirm-link" id="ticket_close"
-                                        data-confirm-title="Close this ticket?"
-                                        data-confirm-text="Closing is final - a closed ticket cannot be reopened."
-                                        data-confirm-button="Close Ticket">
-                                        <i class="fas fa-fw fa-lock me-2"></i>Close
-                                    </a>
-                                <?php } ?>
-
-                                <?php if ($show_invoice_button && !$ticket_is_open) { ?>
-                                    <a href="#" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/ticket/ticket_invoice_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                        <i class="fas fa-fw fa-file-invoice-dollar me-2"></i>Invoice
-                                    </a>
-                                <?php } ?>
-
-                                <div class="dropdown">
-                                    <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" title="More actions">
-                                        <i class="fas fa-fw fa-ellipsis-v"></i>
-                                    </button>
-                                    <div class="dropdown-menu dropdown-menu-end">
-                                        <button type="button" class="dropdown-item" data-print-page title="The ticket as a work order: who, where, the job, its tasks and public replies, and lines to sign it off">
-                                            <i class="fas fa-fw fa-print text-secondary me-2"></i>Print Work Order
-                                        </button>
-                                        <?php if ($ai_summary_available || $ai_triage_available || $ai_document_available || $kb_write_up_available || $show_trips || $can_edit_ticket) { ?>
-                                            <div class="dropdown-divider"></div>
-                                        <?php } ?>
-                                        <?php if ($ai_summary_available) { ?>
-                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_summary.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                                <i class="fas fa-fw fa-magic text-secondary me-2"></i>Summarize with AI
-                                            </a>
-                                        <?php } ?>
-                                        <?php if ($ai_triage_available) { ?>
-                                            <a class="dropdown-item" href="post.php?triage_ticket_ai=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Suggests a category and priority, to apply or dismiss">
-                                                <i class="fas fa-fw fa-sort-amount-down text-secondary me-2"></i>Triage with AI
-                                            </a>
-                                        <?php } ?>
-                                        <?php if ($ai_document_available) { ?>
-                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_document.php?ticket_id=<?= $ticket_id ?>" data-modal-size="xl" title="A document for next time, drafted by AI from the ticket">
-                                                <i class="fas fa-fw fa-file-medical text-secondary me-2"></i>Write Up as a Document
-                                            </a>
-                                        <?php } ?>
-                                        <?php if ($kb_write_up_available) { ?>
-                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/kb/kb_article_from_ticket.php?ticket_id=<?= $ticket_id ?>" data-modal-size="xl" title="A draft article for every client, <?= aiReady('Documentation') ? 'written by AI' : 'started' ?> from the ticket">
-                                                <i class="fas fa-fw fa-book-medical text-secondary me-2"></i>Write Up for the Knowledge Base
-                                            </a>
-                                        <?php } ?>
-                                        <?php if (($ai_summary_available || $ai_document_available || $kb_write_up_available) && ($show_trips || $can_edit_ticket)) { ?>
-                                            <div class="dropdown-divider"></div>
-                                        <?php } ?>
-                                        <?php if ($show_trips) { ?>
-                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/trip/trip_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                                <i class="fas fa-fw fa-route text-secondary me-2"></i>Log a Trip
-                                            </a>
-                                            <?php if ($can_edit_ticket) { ?>
-                                                <div class="dropdown-divider"></div>
-                                            <?php } ?>
-                                        <?php } ?>
-                                        <?php if ($can_edit_ticket) { ?>
-                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_merge.php?ticket_ids[]=<?= $ticket_id ?>">
-                                                <i class="fas fa-fw fa-clone text-secondary me-2"></i>Merge into Another Ticket
-                                            </a>
-                                            <?php if (ticketLinksReady()) { ?>
-                                                <?= linkPickerButton('ticket', $ticket_id, 'ticket', 'Link Related Tickets', 'dropdown-item', 'fas fa-fw fa-link text-secondary me-2') ?>
-                                            <?php } ?>
-                                            <a class="dropdown-item ajax-modal" href="#" id="clientChangeTicketModalLoad" data-modal-url="modals/ticket/ticket_change_client.php?ticket_id=<?= $ticket_id ?>">
-                                                <i class="fas fa-fw fa-people-carry text-secondary me-2"></i>Move to Another Client
-                                            </a>
-                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add.php?copy_ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                                <i class="far fa-fw fa-copy text-secondary me-2"></i>Copy as a New Ticket
-                                            </a>
-                                            <?php if (!$ticket_is_closed) { ?>
-                                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_apply_template.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                                    <i class="fas fa-fw fa-cube text-secondary me-2"></i>Apply a Template
-                                                </a>
-                                            <?php } ?>
-                                            <?php // Once it's resolved, the Invoice button beside Reopen opens the same window
-                                            $menu_invoice = $show_invoice_button && $ticket_is_open;
-                                            if ($show_quote_button || $menu_invoice) { ?>
-                                                <div class="dropdown-divider"></div>
-                                                <?php if ($show_quote_button) { ?>
-                                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_quote_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                                        <i class="fas fa-fw fa-comment-dollar text-secondary me-2"></i>Create Quote
-                                                    </a>
-                                                <?php } ?>
-                                                <?php if ($menu_invoice) { ?>
-                                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_invoice_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                                        <i class="fas fa-fw fa-file-invoice-dollar text-secondary me-2"></i>Create Invoice
-                                                    </a>
-                                                <?php } ?>
-                                            <?php } ?>
-                                            <?php if (lookupUserPermission("module_support") == 3 && !$ticket_is_closed) { ?>
-                                                <div class="dropdown-divider"></div>
-                                                <a class="dropdown-item text-danger confirm-link" href="post.php?delete_ticket=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
-                                                    data-confirm-title="Delete <?= $ticket_reference ?>?"
-                                                    data-confirm-text="The ticket, its conversation and its attachments are removed for good."
-                                                    data-confirm-button="Delete Ticket">
-                                                    <i class="fas fa-fw fa-trash me-2"></i>Delete Ticket
-                                                </a>
-                                            <?php } ?>
-                                        <?php } ?>
-                                    </div>
-                                </div>
-
-                            </div>
-
-                    </div>
                 </div>
             </div>
 
@@ -1065,7 +1062,7 @@ if (isset($_GET['ticket_id'])) {
 
                                         <div class="row g-2 align-items-end">
                                             <div class="col-md-5">
-                                                <label class="form-label small text-secondary mb-1" for="ticket_reply_status">Status after this</label>
+                                                <label class="form-label small text-secondary mb-1" for="ticket_reply_status">Status after this <strong class="text-danger">*</strong></label>
                                                 <select class="form-select select2" name="status" id="ticket_reply_status" required data-timer-pause="<?= implode(',', [TICKET_STATUS_ON_HOLD, TICKET_STATUS_RESOLVED, TICKET_STATUS_CLOSED]) ?>">
                                                     <!-- Resolved stays on offer here (reply and resolve in one go) unless open tasks block it -->
                                                     <?php foreach ($ticket_status_options as $status_option) {

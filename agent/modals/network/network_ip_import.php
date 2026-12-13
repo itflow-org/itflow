@@ -32,7 +32,11 @@ ob_start();
         <p class="text-secondary mb-0">Importing into <strong><?= $network_name ?></strong> (<span class="font-monospace"><?= $network ?></span>). Rows that aren't a valid address, fall outside the subnet, or are already documented here are skipped.</p>
         <hr>
         <div class="mb-3 my-4">
-            <input type="file" class="form-control" name="file" accept=".csv" required>
+            <label class="form-label">CSV file <strong class="text-danger">*</strong></label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-fw fa-file-csv"></i></span>
+                <input type="file" class="form-control" name="file" accept=".csv" required>
+            </div>
         </div>
         <hr>
         <div>Download: <a class="fw-bold" href="post.php?download_network_ips_csv_template=<?= $network_id ?>">sample csv template</a></div>

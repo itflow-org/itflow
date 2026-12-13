@@ -12,7 +12,7 @@ if (isset($_POST['edit_labor_cost_default'])) {
     validateCSRFToken();
 
     if (!laborCostReady()) {
-        flashAlert("Labor costs need the database update - Maintenance > Update.", 'error');
+        flashAlert("Labor costs need the database update - Maintenance > Update", 'error');
         redirect();
     }
 
@@ -27,7 +27,7 @@ if (isset($_POST['edit_labor_cost_default'])) {
 
     logAudit("Settings", "Edit", "$session_name changed the company default labor cost");
 
-    flashAlert($amount === null ? "No company default - agents with no rate cost nothing." : "Company default saved.");
+    flashAlert($amount === null ? "No company default - agents with no rate cost nothing" : "Company default saved");
 
     redirect();
 }
@@ -49,7 +49,7 @@ if (isset($_POST['add_labor_cost_rate'])) {
 
     logAudit("Settings", "Edit", "$session_name set a labor cost for " . escapeSql($agent_name), 0, $user_id);
 
-    flashAlert("Labor cost saved for " . escapeHtml($agent_name) . ".");
+    flashAlert("Labor cost saved for " . escapeHtml($agent_name));
 
     redirect();
 }

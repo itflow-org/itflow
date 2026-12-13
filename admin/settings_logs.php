@@ -112,7 +112,7 @@ $retention_field = function ($name, $forever_name, $days, $label, $help) {
                         </div>
                     </div>
                     <div class="col-md-2 col-sm-4">
-                        <label class="form-label">Port</label>
+                        <label class="form-label">Port <strong class="text-danger">*</strong></label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-plug"></i></span>
                             <input type="number" class="form-control" name="config_log_forward_port" min="1" max="65535" value="<?= intval($forward['port']) ?>" required>

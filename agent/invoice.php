@@ -107,8 +107,8 @@ $from_quote = intval($invoice['invoice_quote_id'] ?? 0)
 $progress = $state['paid'] > 0 && $totals['total'] > 0 ? min(100, round($state['paid'] / $totals['total'] * 100)) : 0;
 
 // Override Tab Title // No Sanitizing needed as this var will only be used in the tab title
-$tab_title = $invoice['client_name'];
-$page_title = $number;
+$tab_title = $number;
+$page_title = $invoice['client_name'];
 
 $paper = [
     'type' => 'invoice',
@@ -148,7 +148,6 @@ echo agentBannersHtml($client_id);
                 <span class="fs-6"><?= invoiceDuePill($state) ?></span>
             </h1>
             <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
-                <span><i class="fas fa-fw fa-building me-1"></i><a class="text-reset" href="invoices.php?client_id=<?= $client_id ?>"><?= escapeHtml($invoice['client_name']) ?></a></span>
                 <?php if (trim((string) $invoice['invoice_scope']) !== '') { ?><span><i class="fas fa-fw fa-comment me-1"></i><?= escapeHtml($invoice['invoice_scope']) ?></span><?php } ?>
                 <?php if ($invoice['category_name']) { ?><span><i class="fas fa-fw fa-tag me-1"></i><?= escapeHtml($invoice['category_name']) ?></span><?php } ?>
                 <?php if ($recurring) { ?>

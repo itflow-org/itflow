@@ -14,7 +14,7 @@ function textsForRequest($message_id, array $statuses): array
 {
     $row = smsMessageRow($message_id);
     if (!$row || $row['sms_message_direction'] !== 'in' || !in_array($row['sms_message_status'], $statuses, true) || !hasClientAccess($row['sms_message_client_id'])) {
-        flashAlert('That text has moved on - someone may have dealt with it already.', 'error');
+        flashAlert('That text has moved on - someone may have dealt with it already', 'error');
         redirect('texts.php');
     }
     return $row;
@@ -30,7 +30,7 @@ if (isset($_POST['sms_open_ticket'])) {
 
     $client_id = intval($_POST['client_id'] ?? 0);
     if ($client_id && (!hasClientAccess($client_id) || !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id AND client_archived_at IS NULL")))) {
-        flashAlert('That client isn\'t one you can open tickets for.', 'error');
+        flashAlert('That client isn\'t one you can open tickets for', 'error');
         redirect();
     }
     $contact_id = intval($_POST['contact_id'] ?? 0);
@@ -38,7 +38,7 @@ if (isset($_POST['sms_open_ticket'])) {
     $contact_id = $contact ? intval($contact['contact_id']) : 0;
     $subject = trim((string) ($_POST['subject'] ?? ''));
     if ($subject === '') {
-        flashAlert('Give the ticket a subject.', 'error');
+        flashAlert('Give the ticket a subject', 'error');
         redirect();
     }
 
@@ -93,7 +93,7 @@ if (isset($_GET['sms_ask_opt_in'])) {
     $contact_id = intval($_GET['sms_ask_opt_in']);
     $contact = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_name, contact_client_id FROM contacts WHERE contact_id = $contact_id"));
     if (!$contact || !hasClientAccess($contact['contact_client_id'])) {
-        flashAlert('That contact no longer exists.', 'error');
+        flashAlert('That contact no longer exists', 'error');
         redirect();
     }
     $asked = smsOptInAsk($contact_id, intval($session_user_id));
@@ -172,7 +172,7 @@ if (isset($_POST['bulk_texts']) || isset($_POST['bulk_texts_all'])) {
     $all = isset($_POST['bulk_texts_all']);
     $action = (string) ($all ? $_POST['bulk_texts_all'] : $_POST['bulk_texts']);
     if (!isset(SMS_INBOX_BULK[$action])) {
-        flashAlert('That isn\'t something Texts can do.', 'error');
+        flashAlert('That isn\'t something Texts can do', 'error');
         redirect('texts.php');
     }
     enforceUserPermission(SMS_INBOX_BULK[$action][1], 2);
@@ -187,7 +187,7 @@ if (isset($_POST['bulk_texts']) || isset($_POST['bulk_texts_all'])) {
     $texts = $done['texts'];
     $numbers = $done['numbers'];
     if (!$texts) {
-        flashAlert('Nothing changed - those texts have moved on, someone may have dealt with them already.', 'error');
+        flashAlert('Nothing changed - those texts have moved on, someone may have dealt with them already', 'error');
         redirect();
     }
     $s = $texts === 1 ? '' : 's';
@@ -234,7 +234,7 @@ if (isset($_GET['sms_not_code'])) {
 
     $row = textsForRequest($_GET['sms_not_code'], ['code']);
     if ($row['sms_message_body'] === null) {
-        flashAlert('Its words were wiped a day after it came.', 'error');
+        flashAlert('Its words were wiped a day after it came', 'error');
         redirect();
     }
     mysqli_query($mysqli, "UPDATE sms_messages SET sms_message_status = 'unmatched', sms_message_code = NULL WHERE sms_message_id = " . intval($row['sms_message_id']));
@@ -251,7 +251,7 @@ if (isset($_POST['sms_label_number'])) {
     $row = smsMessageRow($_POST['id'] ?? 0);
     $code = $row && $row['sms_message_status'] === 'code';
     if (!$row || $row['sms_message_direction'] !== 'in') {
-        flashAlert('That text is gone.', 'error');
+        flashAlert('That text is gone', 'error');
         redirect('texts.php');
     }
     enforceUserPermission($code ? 'module_credential' : 'module_support', $code ? 1 : 2);

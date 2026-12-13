@@ -95,8 +95,8 @@ $offer_on = intval($recurring['recurring_invoice_offer_autopay'] ?? 0) === 1;
 $offer_blocked = $offer_switch ? autopayOfferBlocked($recurring) : '';
 
 // Override Tab Title // No Sanitizing needed as this var will only be used in the tab title
-$tab_title = $recurring['client_name'];
-$page_title = $number;
+$tab_title = $number;
+$page_title = $recurring['client_name'];
 
 $paper = [
     'type' => 'recurring',
@@ -133,7 +133,6 @@ echo agentBannersHtml($client_id);
                 <?php if ($active) { ?><span class="fs-6"><?= recurringInvoiceNextPill($recurring) ?></span><?php } ?>
             </h1>
             <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
-                <span><i class="fas fa-fw fa-building me-1"></i><a class="text-reset" href="recurring_invoices.php?client_id=<?= $client_id ?>"><?= escapeHtml($recurring['client_name']) ?></a></span>
                 <?php if (trim((string) $recurring['recurring_invoice_scope']) !== '') { ?><span><i class="fas fa-fw fa-comment me-1"></i><?= escapeHtml($recurring['recurring_invoice_scope']) ?></span><?php } ?>
                 <?php if ($recurring['category_name']) { ?><span><i class="fas fa-fw fa-tag me-1"></i><?= escapeHtml($recurring['category_name']) ?></span><?php } ?>
                 <span><i class="fas fa-fw fa-sync-alt me-1"></i><?= escapeHtml($frequency_label) ?></span>

@@ -845,7 +845,7 @@ if (isset($_POST['portal_sms_prefs'])) {
 
     $state = smsContactTextState(intval($session_contact_id));
     if (!$state['ready'] || $state['number'] === '') {
-        flashAlert('Add your mobile first.', 'error');
+        flashAlert('Add your mobile first', 'error');
         redirect('profile.php#texts');
     }
     $want = !empty($_POST['sms_opt_in']);
@@ -1368,7 +1368,7 @@ if (isset($_POST['create_stripe_customer'])) {
 
             logAudit("Stripe", "Create", "$session_contact_name created Stripe customer for " . escapeSql($session_client_name) . " as $stripe_customer_id and authorized future automatic payments", $session_client_id, $session_client_id);
 
-            flashAlert("Thank you - now add your card.");
+            flashAlert("Thank you - now add your card");
 
             redirect('saved_payment_methods.php?add=1');
 
@@ -1473,7 +1473,7 @@ if (isset($_GET['create_stripe_checkout'])) {
         // A customer Stripe no longer has - forgotten, and the page reloads to set them up again
         if ($stripe_customer_id && billingStripeCustomerGone($e)) {
             billingStripeCustomerForget($session_client_id, $stripe_customer_id);
-            flashAlert("Your card details are no longer with Stripe - add your card again to save it.", 'warning');
+            flashAlert("Your card details are no longer with Stripe - add your card again to save it", 'warning');
             echo json_encode(['error' => 'Set up again', 'reload' => true]);
             exit;
         }
@@ -1574,7 +1574,7 @@ if (isset($_GET['stripe_save_card'])) {
         // Its customer went from Stripe while the card was being entered
         if (billingStripeCustomerGone($e)) {
             billingStripeCustomerForget($session_client_id, $stripe_customer_id);
-            flashAlert("Your card details are no longer with Stripe - add your card again to save it.", 'warning');
+            flashAlert("Your card details are no longer with Stripe - add your card again to save it", 'warning');
             redirect("saved_payment_methods.php");
         }
         $error = $e->getMessage();

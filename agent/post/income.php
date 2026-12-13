@@ -76,7 +76,7 @@ if (isset($_POST['bulk_edit_income'])) {
         $plans[$field] = [$value, $label, $revenue_set, $payment_set];
     }
     if (!$plans) {
-        flashAlert('Nothing picked to change.', 'warning');
+        flashAlert('Nothing picked to change', 'warning');
         redirect();
     }
 

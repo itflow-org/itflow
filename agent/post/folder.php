@@ -21,7 +21,7 @@ if (isset($_POST['create_folder'])) {
     $parent_folder = folderOwnedId($_POST['parent_folder'] ?? 0, $client_id);
 
     if ($folder_name === '') {
-        flashAlert('A folder needs a name.', 'error');
+        flashAlert('A folder needs a name', 'error');
         redirect();
     }
 
@@ -47,7 +47,7 @@ if (isset($_POST['rename_folder'])) {
 
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT folder_name, folder_client_id, parent_folder FROM folders WHERE folder_id = $folder_id"));
     if (!$row) {
-        flashAlert('That folder no longer exists.', 'error');
+        flashAlert('That folder no longer exists', 'error');
         redirect();
     }
     $old_folder_name = escapeSql($row['folder_name']);
@@ -56,7 +56,7 @@ if (isset($_POST['rename_folder'])) {
     enforceClientAccess();
 
     if ($folder_name === '') {
-        flashAlert('A folder needs a name.', 'error');
+        flashAlert('A folder needs a name', 'error');
         redirect();
     }
 
@@ -98,7 +98,7 @@ if (isset($_POST['move_folder'])) {
 
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT folder_name, folder_client_id FROM folders WHERE folder_id = $folder_id"));
     if (!$row) {
-        flashAlert('That folder no longer exists.', 'error');
+        flashAlert('That folder no longer exists', 'error');
         redirect();
     }
     $folder_name = $row['folder_name'];
@@ -110,14 +110,14 @@ if (isset($_POST['move_folder'])) {
     $wanted = intval($_POST['parent_folder'] ?? 0);
     $parent_folder = folderOwnedId($wanted, $client_id);
     if ($parent_folder !== $wanted) {
-        flashAlert('The folder you dropped it on no longer exists.', 'error');
+        flashAlert('The folder you dropped it on no longer exists', 'error');
         redirect();
     }
 
     // Never into itself or below itself
     $tree = folderTree($client_id);
     if (in_array($parent_folder, folderSubtree($tree, $folder_id), true)) {
-        flashAlert("A folder can't go inside itself or one of its own folders.", 'error');
+        flashAlert("A folder can't go inside itself or one of its own folders", 'error');
         redirect();
     }
 
@@ -156,7 +156,7 @@ if (isset($_POST['delete_folder']) || isset($_GET['delete_folder'])) {
 
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT folder_name, folder_client_id, parent_folder FROM folders WHERE folder_id = $folder_id"));
     if (!$row) {
-        flashAlert('That folder no longer exists.', 'error');
+        flashAlert('That folder no longer exists', 'error');
         redirect();
     }
     $folder_name = escapeSql($row['folder_name']);

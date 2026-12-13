@@ -18,13 +18,13 @@ defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 function projectFromPost($client_id) {
     $name = trim((string) ($_POST['name'] ?? ''));
     if ($name === '') {
-        flashAlert('A project needs a name.', 'error');
+        flashAlert('A project needs a name', 'error');
         redirect();
     }
     $start = projectDateSql($_POST['start'] ?? '');
     $due = projectDateSql($_POST['due_date'] ?? '');
     if ($start !== 'NULL' && $due !== 'NULL' && $due < $start) {
-        flashAlert('The due date is before the start date.', 'error');
+        flashAlert('The due date is before the start date', 'error');
         redirect();
     }
     $budget = projectBudgetHours($_POST['budget_hours'] ?? '');
@@ -54,7 +54,7 @@ if (isset($_POST['add_project'])) {
     $client_id = intval($_POST['client_id'] ?? 0);
     if ($client_id) {
         if (!getFieldById('clients', $client_id, 'client_name')) {
-            flashAlert('That client no longer exists.', 'error');
+            flashAlert('That client no longer exists', 'error');
             redirect();
         }
         enforceClientAccess();
@@ -98,7 +98,7 @@ if (isset($_POST['edit_project'])) {
     $project_id = intval($row['project_id']);
 
     if (!empty($row['project_archived_at'])) {
-        flashAlert("Project <strong>" . escapeHtml(projectReference($row)) . "</strong> is archived - restore it to change it.", 'error');
+        flashAlert("Project <strong>" . escapeHtml(projectReference($row)) . "</strong> is archived - restore it to change it", 'error');
         redirect();
     }
 
@@ -129,7 +129,7 @@ if (isset($_GET['complete_project']) || isset($_GET['close_project'])) {
 
     $why_not = projectComplete($row);
     if ($why_not !== '') {
-        flashAlert("Project <strong>" . escapeHtml(projectReference($row)) . "</strong> can't be completed - " . escapeHtml($why_not) . ".", 'error');
+        flashAlert("Project <strong>" . escapeHtml(projectReference($row)) . "</strong> can't be completed - " . escapeHtml($why_not), 'error');
         redirect();
     }
 
@@ -146,7 +146,7 @@ if (isset($_GET['reopen_project'])) {
     $row = projectForRequest($_GET['reopen_project'], 2);
 
     if (empty($row['project_completed_at']) || !empty($row['project_archived_at'])) {
-        flashAlert("Project <strong>" . escapeHtml(projectReference($row)) . "</strong> isn't completed" . (!empty($row['project_archived_at']) ? ' - it is archived, restore it first' : '') . ".", 'error');
+        flashAlert("Project <strong>" . escapeHtml(projectReference($row)) . "</strong> isn't completed" . (!empty($row['project_archived_at']) ? ' - it is archived, restore it first' : ''), 'error');
         redirect();
     }
 
@@ -242,13 +242,13 @@ if (isset($_POST['apply_project_template'])) {
     $row = projectForRequest($_POST['project_id'] ?? 0, 2);
 
     if (!projectIsOpen($row)) {
-        flashAlert("Project <strong>" . escapeHtml(projectReference($row)) . "</strong> isn't open.", 'error');
+        flashAlert("Project <strong>" . escapeHtml(projectReference($row)) . "</strong> isn't open", 'error');
         redirect();
     }
 
     $project_template_id = intval($_POST['project_template_id'] ?? 0);
     if (!mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM project_templates WHERE project_template_id = $project_template_id AND project_template_archived_at IS NULL"))) {
-        flashAlert('Pick a project template.', 'error');
+        flashAlert('Pick a project template', 'error');
         redirect();
     }
 
@@ -374,18 +374,18 @@ if (isset($_POST['bulk_edit_projects'])) {
     $set_manager = bulkEditPicked('project_manager');
     $manager_id = $set_manager ? ticketAgentId($_POST['project_manager']) : 0;
     if ($set_manager && intval($_POST['project_manager']) && !$manager_id) {
-        flashAlert('Pick an active agent.', 'error');
+        flashAlert('Pick an active agent', 'error');
         redirect();
     }
     $manager_name = $manager_id ? escapeSql((string) getFieldById('users', $manager_id, 'user_name')) : 'No One';
     $due_input = bulkEditText('due_date', 10);
     $due = $due_input === null ? null : projectDateSql($due_input);
     if ($due_input !== null && $due_input !== '' && $due === 'NULL') {
-        flashAlert('Pick the due date.', 'error');
+        flashAlert('Pick the due date', 'error');
         redirect();
     }
     if (!$set_manager && $due === null) {
-        flashAlert('Nothing picked to change.', 'warning');
+        flashAlert('Nothing picked to change', 'warning');
         redirect();
     }
 
@@ -538,7 +538,7 @@ if (isExportRequest('export_projects')) {
         exit;
     }
 
-    flashAlert('No projects match - nothing to export.', 'error');
+    flashAlert('No projects match - nothing to export', 'error');
 
     redirect();
 

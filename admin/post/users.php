@@ -48,7 +48,7 @@ if (isset($_POST['add_user'])) {
 
     // An API / service account never signs in, so it has no one to invite (functions/service_account.php)
     if ($how === 'invite' && !empty($_POST['service_account']) && serviceAccountsReady()) {
-        flashAlert("An API / service account isn't invited - choose Set a password now.", 'error');
+        flashAlert("An API / service account isn't invited - choose Set a password now", 'error');
         redirect();
     }
 
@@ -144,7 +144,7 @@ if (isset($_POST['invite_users_bulk'])) {
     validateCSRFToken();
 
     if (!userInvitesReady() || !userInviteMailReady()) {
-        flashAlert('Inviting several at once needs email set up - invite them one at a time from New User to get each link.', 'error');
+        flashAlert('Inviting several at once needs email set up - invite them one at a time from New User to get each link', 'error');
         redirect();
     }
     $error = '';
@@ -155,7 +155,7 @@ if (isset($_POST['invite_users_bulk'])) {
     }
     $people = userInviteBulkParse($_POST['people'] ?? '');
     if (!$people) {
-        flashAlert('Put one person on each line - their name and email, or just the email.', 'error');
+        flashAlert('Put one person on each line - their name and email, or just the email', 'error');
         redirect();
     }
     $force_mfa = !empty($_POST['force_mfa']) ? 1 : 0;
@@ -668,7 +668,7 @@ if (isset($_POST['ir_reset_user_password'])) {
     // Confirm logged-in user password, for security
     $user_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_password FROM users WHERE user_id = $session_user_id"));
     if (!password_verify((string) ($_POST['admin_password'] ?? ''), $user_row['user_password'])) {
-        flashAlert("Incorrect password - nothing was reset.", 'error');
+        flashAlert("Incorrect password - nothing was reset", 'error');
         redirect();
     }
 

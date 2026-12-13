@@ -156,7 +156,7 @@ function networkForRequest($network_id, $level) {
     enforceUserPermission('module_support', $level);
     $row = networkRow($network_id);
     if (!$row) {
-        flashAlert('That network no longer exists.', 'error');
+        flashAlert('That network no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['network_client_id']);
@@ -242,7 +242,7 @@ function networkIpForRequest($ip_id, $level) {
     enforceUserPermission('module_support', $level);
     $row = networkIpRow($ip_id);
     if (!$row) {
-        flashAlert('That address is no longer documented.', 'error');
+        flashAlert('That address is no longer documented', 'error');
         redirect();
     }
     $client_id = intval($row['network_client_id']);

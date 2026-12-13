@@ -580,7 +580,7 @@ function isExportRequest($trigger) {
  */
 function guardExportHasRows($num_rows, $what) {
     if ($num_rows < 1) {
-        flashAlert("No $what match - nothing to export.", 'error');
+        flashAlert("No $what match - nothing to export", 'error');
         redirect();
     }
 }

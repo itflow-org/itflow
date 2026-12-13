@@ -294,7 +294,7 @@
             return '';
         }
         return '<ul class="list-unstyled small mb-3">' + d.entries.map(function (e) {
-            const when = e.start ? esc(e.start) + ' - ' + esc(e.end) : '<span class="text-body-tertiary" title="This note has no start and end - it counts as ending when it was posted">no times</span>';
+            const when = e.start ? esc(clock(e.start)) + ' - ' + esc(clock(e.end)) : '<span class="text-body-tertiary" title="This note has no start and end - it counts as ending when it was posted">no times</span>';
             const warn = (e.overlap ? '<span class="badge text-bg-warning ms-1">Overlaps</span>' : '') + (e.outside ? '<span class="badge text-bg-warning ms-1">Outside your times</span>' : '');
             const name = e.url ? '<a href="' + esc(e.url) + '" target="_blank" rel="noopener">' + esc(e.ticket) + '</a>' : esc(e.ticket);
             return '<li class="d-flex gap-2 py-1 border-bottom align-items-center"><span class="text-nowrap font-monospace">' + when + '</span>'

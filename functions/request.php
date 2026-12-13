@@ -134,8 +134,15 @@ function inlineSaveAnswer(array $answer): void {
     exit;
 }
 
-//Flash Alert Function
+/*
+ * The message after an action. One sentence ends without a full stop, two or more keep theirs -
+ * written that way, and held to it here for a message made elsewhere (a check's error, an exception).
+ */
 function flashAlert(string $message, string $type = 'success'): void {
+    $text = trim(preg_replace('/\s+/', ' ', preg_replace('/<[^>]*>/', ' ', $message)));
+    if (substr($message, -1) === '.' && substr($message, -3) !== '...' && !preg_match('/[.!?]["\')]?\s+["(]?[A-Z0-9]/', $text)) {
+        $message = substr($message, 0, -1);
+    }
     $_SESSION['alert_type'] = $type;
     $_SESSION['alert_message'] = $message;
     // A new message carries no Undo until undoOffer() gives it one (functions/undo.php)

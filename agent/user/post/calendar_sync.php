@@ -22,7 +22,7 @@ if (isset($_POST['connect_your_calendar'])) {
             $given = array_map('strval', array_intersect_key((array) ($_POST['calendar_sync'] ?? []), $kind['form']));
             $connection = calendarSyncConnect($session_user_id, $kind_key, $given);
             logAudit("Calendar Sync", "Connect", "$session_name connected their calendar (" . escapeSql($connection['calendar_connection_account']) . ")");
-            flashAlert(escapeHtml('Connected - your work goes into ' . $connection['calendar_connection_name'] . ' within a minute.'));
+            flashAlert(escapeHtml('Connected - your work goes into ' . $connection['calendar_connection_name'] . ' within a minute'));
             redirect('user_calendar.php');
         }
         $url = calendarSyncSignInUrl($kind_key);
@@ -42,7 +42,7 @@ if (isset($_POST['pick_your_calendar'])) {
         $left = calendarSyncPickCalendar($session_user_id, (string) ($_POST['calendar'] ?? ''));
         $connection = calendarSyncConnection($session_user_id);
         flashAlert(escapeHtml('Your work goes into ' . $connection['calendar_connection_name'] . ' within a minute'
-            . ($left ? " - $left of ITFlow's events couldn't be taken out of the calendar they were in; they are in the ITFlow category." : '.')));
+            . ($left ? " - $left of ITFlow's events couldn't be taken out of the calendar they were in; they are in the ITFlow category" : '')));
     } catch (Throwable $e) {
         flashAlert(escapeHtml($e->getMessage()), 'error');
     }
@@ -55,7 +55,7 @@ if (isset($_GET['sync_your_calendar'])) {
     validateCSRFToken($_GET['csrf_token']);
 
     try {
-        flashAlert(escapeHtml('Synced: ' . calendarSyncRun($session_user_id, true) . '.'));
+        flashAlert(escapeHtml('Synced: ' . calendarSyncRun($session_user_id, true)));
     } catch (Throwable $e) {
         flashAlert(escapeHtml("Your calendar didn't sync: " . $e->getMessage()), 'error');
     }
@@ -74,7 +74,7 @@ if (isset($_GET['disconnect_your_calendar'])) {
         redirect('user_calendar.php');
     }
     logAudit("Calendar Sync", "Disconnect", "$session_name disconnected their calendar");
-    flashAlert(escapeHtml('Your calendar is disconnected' . ($left ? " - $left of ITFlow's events couldn't be taken out of it; they are in the ITFlow category." : '.')));
+    flashAlert(escapeHtml('Your calendar is disconnected' . ($left ? " - $left of ITFlow's events couldn't be taken out of it; they are in the ITFlow category" : '')));
 
     redirect('user_calendar.php');
 }

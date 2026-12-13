@@ -90,7 +90,7 @@ if (isset($_GET['import_template'])) {
 
     $def = importKind((string) $_GET['import_template']);
     if (!$def) {
-        flashAlert("That isn't something ITFlow imports.", 'error');
+        flashAlert("That isn't something ITFlow imports", 'error');
         redirect();
     }
 

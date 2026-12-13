@@ -71,8 +71,8 @@ while ($row = mysqli_fetch_assoc($sql)) {
 }
 
 // Override Tab Title // No Sanitizing needed as this var will only be used in the tab title
-$tab_title = $quote['client_name'];
-$page_title = $number;
+$tab_title = $number;
+$page_title = $quote['client_name'];
 
 $paper = [
     'type' => 'quote',
@@ -110,7 +110,6 @@ echo agentBannersHtml($client_id);
                 <?php if (!$expired) { ?><span class="fs-6"><?= quoteExpiryPill($quote) ?></span><?php } ?>
             </h1>
             <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
-                <span><i class="fas fa-fw fa-building me-1"></i><a class="text-reset" href="quotes.php?client_id=<?= $client_id ?>"><?= escapeHtml($quote['client_name']) ?></a></span>
                 <?php if (trim((string) $quote['quote_scope']) !== '') { ?><span><i class="fas fa-fw fa-comment me-1"></i><?= escapeHtml($quote['quote_scope']) ?></span><?php } ?>
                 <?php if ($quote['category_name']) { ?><span><i class="fas fa-fw fa-tag me-1"></i><?= escapeHtml($quote['category_name']) ?></span><?php } ?>
                 <?php if ($ticket) { ?>

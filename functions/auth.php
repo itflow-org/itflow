@@ -262,7 +262,7 @@ function enforceClientAccess($client_id = null) {
     $session_user_id = intval($session_user_id);
 
     if (empty($client_id) || empty($session_user_id)) {
-        flashAlert('Access Denied.', 'error');
+        flashAlert('Access Denied', 'error');
         redirect('clients.php');
     }
 
