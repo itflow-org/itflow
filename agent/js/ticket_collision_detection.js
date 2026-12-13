@@ -1,7 +1,8 @@
 // Collision detection
 // Adds a "view" entry of the current ticket every 2 mins into the database, and every 30 seconds
 // shows beside its subject (ticket_collision_viewing) the faces of anyone else who looked at it in
-// the last two mins - with a pen on those writing a reply
+// the last two mins - with a pen on those writing a reply. A reply from anyone else since the page was
+// opened shows a bar above the conversation, and Show It loads the page again with it
 var ticket_collision_last_view = 0;
 function ticket_collision_detection() {
     // Get the page ticket id
@@ -29,9 +30,29 @@ function ticket_collision_detection() {
                 viewing.innerHTML = ticket_view_data.html !== undefined ? ticket_view_data.html : ticket_view_data.message;
                 viewing.hidden = viewing.innerHTML === '';
             }
+            ticket_collision_new_reply(ticket_view_data);
         }
     );
 }
+function ticket_collision_new_reply(data) {
+    const work = document.querySelector('[data-last-reply-id]');
+    const bar = document.querySelector('[data-new-reply]');
+    if (!work || !bar || !data.last_reply_id || data.last_reply_mine) {
+        return;
+    }
+    if (data.last_reply_id <= parseInt(work.dataset.lastReplyId, 10)) {
+        return;
+    }
+    bar.querySelector('[data-new-reply-text]').textContent = (data.last_reply_internal ? 'New internal note from ' : 'New reply from ') + data.last_reply_by;
+    bar.hidden = false;
+}
+document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-new-reply-show]')) {
+        // The reply box is kept as a draft, so loading again loses nothing
+        location.reload();
+    }
+});
+
 // Call on page load
 ticket_collision_detection();
 

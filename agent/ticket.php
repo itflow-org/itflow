@@ -96,16 +96,6 @@ if (isset($_GET['ticket_id'])) {
             $ticket_scheduled_wording = "Not scheduled";
         }
 
-        // Set Ticket Badge Color based of priority
-        if ($ticket_priority == "Urgent") {
-            $ticket_priority_color = "dark";
-        } elseif ($ticket_priority == "High") {
-            $ticket_priority_color = "danger";
-        } elseif ($ticket_priority == "Medium") {
-            $ticket_priority_color = "warning";
-        } else {
-            $ticket_priority_color = "info";
-        }
         $ticket_feedback = escapeHtml($ticket['ticket_feedback']);
 
         $ticket_status = intval($ticket['ticket_status_id']);
@@ -272,6 +262,11 @@ if (isset($_GET['ticket_id'])) {
             "SELECT SEC_TO_TIME(SUM(TIME_TO_SEC(ticket_reply_time_worked))) AS ticket_total_reply_time
             FROM ticket_replies WHERE ticket_reply_archived_at IS NULL AND ticket_reply_ticket_id = $ticket_id"
         ))['ticket_total_reply_time']);
+        // And who logged it, most first - shown under the total when more than one agent did
+        $ticket_time_by_agent = mysqli_fetch_all(mysqli_query($mysqli, "SELECT user_name, SUM(TIME_TO_SEC(ticket_reply_time_worked)) AS seconds
+            FROM ticket_replies JOIN users ON user_id = ticket_reply_by
+            WHERE ticket_reply_archived_at IS NULL AND ticket_reply_ticket_id = $ticket_id AND ticket_reply_type != 'Client'
+            GROUP BY user_id, user_name HAVING seconds > 0 ORDER BY seconds DESC, user_name"), MYSQLI_ASSOC);
 
         /*
          * Agents who have worked this ticket. The old query joined every reply's
@@ -302,6 +297,20 @@ if (isset($_GET['ticket_id'])) {
             ORDER BY ticket_reply_id DESC"
         );
         $ticket_reply_rows = mysqli_fetch_all($sql_ticket_replies, MYSQLI_ASSOC);
+        // The ones pinned to the top - a handover note, how the client wants to be reached (database 4.7.4)
+        $ticket_pinned = [];
+        if (ticketPinsReady()) {
+            $pinned_ids = array_map('intval', array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT ticket_reply_id FROM ticket_replies
+                WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_archived_at IS NULL AND ticket_reply_pinned_at IS NOT NULL ORDER BY ticket_reply_pinned_at DESC")), 0));
+            foreach ($pinned_ids as $pinned_id) {
+                foreach ($ticket_reply_rows as $reply_row) {
+                    if (intval($reply_row['ticket_reply_id']) === $pinned_id) {
+                        $ticket_pinned[$pinned_id] = $reply_row;
+                    }
+                }
+            }
+        }
+        $ticket_last_reply_id = $ticket_reply_rows ? intval($ticket_reply_rows[0]['ticket_reply_id']) : 0;
         // Who each internal note @mentions - "Mentions you" on yours (functions/ticket_mention.php)
         $reply_mentions = ticketMentionsForTicket($ticket_id);
         // Whether each email went, from the mail queue while it has them
@@ -575,7 +584,7 @@ if (isset($_GET['ticket_id'])) {
             Two columns: the conversation on the left, everything ABOUT the ticket on
             the right. On a phone they stack as header, Details, conversation, then the
             rest of the sidebar - ticket.css pulls the Details card up above the
-            conversation so status and priority are never at the bottom of the page.
+            conversation so who has it, its SLA and its booking are never at the bottom of the page.
         -->
         <div class="ticket-layout">
 
@@ -608,7 +617,7 @@ if (isset($_GET['ticket_id'])) {
                         <?php } ?>
 
                         <div class="ticket-meta mt-1">
-                            <?php // Its status and priority - pickers, as in Details, and changed in one changes the other (js/quick_pick.js) ?>
+                            <?php // Its status and priority - pickers, as the rows in Details are (js/quick_pick.js). Resolved is not offered - the Resolve button does that, and it also emails the client ?>
                             <span class="ticket-meta-pills">
                                 <?php if ($ticket_status_options) { ?>
                                     <span data-ticket-status-for="<?= $ticket_id ?>" data-quick-style="detail" data-status-id="<?= intval($ticket_status) ?>">
@@ -895,7 +904,7 @@ if (isset($_GET['ticket_id'])) {
                                         <span class="small text-body-secondary">for <?= $contact_name ?></span>
                                     <?php } ?>
                                 </div>
-                                <span class="ticket-msg-when" title="Opened <?= formatDateTime($ticket_created_at) ?>"><?= timeAgo($ticket['ticket_created_at']) ?></span>
+                                <span class="ticket-msg-when" title="Opened <?= formatDateTime($ticket_created_at) ?>" data-time-ago="<?= strtotime($ticket['ticket_created_at']) ?>"><?= timeAgo($ticket['ticket_created_at']) ?></span>
                                 <?php if ($can_change_fields || ($can_edit_ticket && $ticket_is_open)) { ?>
                                     <div class="dropdown d-print-none">
                                         <button class="btn btn-sm btn-tool ticket-msg-menu" title="More actions" type="button" data-bs-toggle="dropdown">
@@ -964,6 +973,36 @@ if (isset($_GET['ticket_id'])) {
                                     </div>
                                 <?php } ?>
                             </div>
+                        </div>
+                    </div>
+                <?php } ?>
+
+                <?php if ($ticket_pinned) { ?>
+                    <!-- Pinned - replies kept at the top for everyone, newest pin first; Show goes to the reply in the conversation -->
+                    <div class="card ticket-pinned mb-3" data-ticket-pinned>
+                        <div class="card-header py-2 d-flex align-items-center gap-2">
+                            <h3 class="card-title my-1 me-auto small fw-semibold"><i class="fas fa-fw fa-thumbtack me-2"></i>Pinned</h3>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            <?php foreach ($ticket_pinned as $pinned_id => $pinned_row) {
+                                $pinned_type = $pinned_row['ticket_reply_type'];
+                                $pinned_tone = $pinned_type === 'Internal' ? 'internal' : ($pinned_type === 'Client' ? 'client' : (intval($pinned_row['ticket_reply_emailed']) === 1 ? 'email' : 'note'));
+                                $pinned_icon = ['internal' => 'lock', 'client' => 'reply', 'email' => 'paper-plane', 'note' => 'eye'][$pinned_tone];
+                                $pinned_by = $pinned_type === 'Client' ? $pinned_row['contact_name'] : $pinned_row['user_name'];
+                                $pinned_text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace('<', ' <', (string) $pinned_row['ticket_reply'])), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+                                ?>
+                                <div class="list-group-item ticket-pinned-item d-flex align-items-start gap-2 ticket-msg-<?= $pinned_tone ?>">
+                                    <i class="fas fa-fw fa-<?= $pinned_icon ?> ticket-pinned-icon mt-1"></i>
+                                    <div class="min-w-0 flex-grow-1">
+                                        <div class="small"><strong><?= escapeHtml((string) $pinned_by) ?></strong> <span class="text-body-secondary" title="<?= formatDateTime($pinned_row['ticket_reply_created_at']) ?>"><?= timeAgo($pinned_row['ticket_reply_created_at']) ?></span></div>
+                                        <div class="ticket-pinned-text"><?= escapeHtml(mb_strimwidth($pinned_text, 0, 260, '...')) ?></div>
+                                    </div>
+                                    <a href="#reply-<?= $pinned_id ?>" class="btn btn-sm btn-light border flex-shrink-0" data-pinned-show title="Show it in the conversation">Show</a>
+                                    <?php if ($can_edit_ticket) { ?>
+                                        <a href="post.php?unpin_ticket_reply=<?= $pinned_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-link text-body-secondary px-1 flex-shrink-0" title="Unpin"><i class="fas fa-times"></i></a>
+                                    <?php } ?>
+                                </div>
+                            <?php } ?>
                         </div>
                     </div>
                 <?php } ?>
@@ -1114,9 +1153,13 @@ if (isset($_GET['ticket_id'])) {
                                             <?php } ?>
                                         </div>
 
+                                        <!-- Files - picked here, dropped on the reply box (agent/js/ticket_reply_extras.js); each picked one a chip to take off again -->
                                         <div class="ticket-reply-attach mb-3">
-                                            <label class="form-label small text-secondary mb-1" for="ticket_reply_attachments"><i class="fas fa-fw fa-paperclip me-1"></i>Attach files <span class="fw-normal">- or drop them on the reply</span></label>
-                                            <input type="file" class="form-control form-control-sm" id="ticket_reply_attachments" name="attachments[]" multiple accept="<?= escapeHtml(ticketAttachmentAccept()) ?>">
+                                            <label class="ticket-attach-zone" for="ticket_reply_attachments">
+                                                <i class="fas fa-fw fa-paperclip"></i><span><strong>Attach files</strong> - choose them, or drop them on the reply</span>
+                                            </label>
+                                            <input type="file" class="visually-hidden" id="ticket_reply_attachments" name="attachments[]" multiple accept="<?= escapeHtml(ticketAttachmentAccept()) ?>">
+                                            <div class="ticket-attach-list" data-attach-list></div>
                                         </div>
 
                                         <!-- How it is logged - the time, when it was worked, the status after it - and sending it -->
@@ -1244,7 +1287,15 @@ if (isset($_GET['ticket_id'])) {
                 $show_tasks_tab = !$ticket_is_resolved || $task_count;
                 $open_task_count = $task_count - $completed_task_count;
                 ?>
-                <div class="card ticket-work mb-3">
+                <!-- A reply from someone else since the page was opened, floating at the foot of the screen wherever it is
+                     scrolled to (agent/js/ticket_collision_detection.js) - Show It loads it -->
+                <div class="ticket-new-reply d-print-none" role="status" data-new-reply hidden>
+                    <i class="fas fa-fw fa-comment-dots"></i>
+                    <span data-new-reply-text></span>
+                    <button type="button" class="btn btn-sm btn-light rounded-pill fw-semibold" data-new-reply-show><i class="fas fa-fw fa-sync-alt me-1"></i>Show It</button>
+                </div>
+
+                <div class="card ticket-work mb-3" data-last-reply-id="<?= $ticket_last_reply_id ?>">
                     <div class="card-header ticket-work-head d-print-none">
                         <ul class="nav nav-tabs card-header-tabs ticket-work-tabs" role="tablist" id="ticketWorkTabs" data-ticket-id="<?= $ticket_id ?>">
                             <li class="nav-item" role="presentation">
@@ -1313,7 +1364,7 @@ if (isset($_GET['ticket_id'])) {
                                 if (!$run) {
                                     return '';
                                 }
-                                $icons = ['merged' => 'fa-clone', 'reopen' => 'fa-redo', 'resolved' => 'fa-check-circle', 'closed' => 'fa-lock', 'status' => 'fa-exchange-alt',
+                                $icons = ['pinned' => 'fa-thumbtack', 'merged' => 'fa-clone', 'reopen' => 'fa-redo', 'resolved' => 'fa-check-circle', 'closed' => 'fa-lock', 'status' => 'fa-exchange-alt',
                                     'assign' => 'fa-user-check', 'agent' => 'fa-user-friends', 'priority' => 'fa-flag', ' cc' => 'fa-user-plus', 'linked' => 'fa-link', 'sla' => 'fa-stopwatch',
                                     'schedul' => 'fa-calendar-check', 'book' => 'fa-calendar-check', 'tag' => 'fa-tag', 'contact' => 'fa-address-book', 'subject' => 'fa-heading',
                                     'asset' => 'fa-desktop', 'project' => 'fa-project-diagram', 'vendor' => 'fa-building', 'task' => 'fa-tasks', 'created' => 'fa-plus-circle', 'opened' => 'fa-plus-circle'];
@@ -1329,7 +1380,7 @@ if (isset($_GET['ticket_id'])) {
                                     }
                                     $rows[] = '<div class="ticket-event"><span class="ticket-event-icon"><i class="fas fa-fw ' . $icon . '"></i></span>'
                                         . '<span class="ticket-event-text">' . escapeHtml($text) . '</span>'
-                                        . '<span class="ticket-event-when" title="' . formatDateTime($change['ticket_history_created_at']) . '">' . timeAgo($change['ticket_history_created_at']) . '</span></div>';
+                                        . '<span class="ticket-event-when" title="' . formatDateTime($change['ticket_history_created_at']) . '" data-time-ago="' . strtotime($change['ticket_history_created_at']) . '">' . timeAgo($change['ticket_history_created_at']) . '</span></div>';
                                 }
                                 $more = count($rows) > 3 ? array_splice($rows, 2) : [];
                                 return '<div class="ticket-events" data-reply-group="event">' . implode('', $rows)
@@ -1436,9 +1487,12 @@ if (isset($_GET['ticket_id'])) {
                                                 <?php if ($reply_mentions_me) { ?>
                                                     <span class="badge rounded-pill text-bg-warning fw-normal" title="This note mentions you"><i class="fas fa-fw fa-at me-1"></i>Mentions you</span>
                                                 <?php } ?>
+                                                <?php if (isset($ticket_pinned[$ticket_reply_id])) { ?>
+                                                    <i class="fas fa-thumbtack text-body-secondary small" title="Pinned to the top"></i>
+                                                <?php } ?>
                                             </div>
                                             <span class="ticket-msg-when" title="Written <?= formatDateTime($ticket_reply_created_at) ?><?php if ($ticket_reply_updated_at) { echo ' - edited ' . formatDateTime($ticket_reply_updated_at); } ?>">
-                                                <?= $ticket_reply_created_at_ago ?><?php if ($ticket_reply_updated_at) { echo ' <em>(edited)</em>'; } ?>
+                                                <span data-time-ago="<?= strtotime($reply_row['ticket_reply_created_at']) ?>"><?= $ticket_reply_created_at_ago ?></span><?php if ($ticket_reply_updated_at) { echo ' <em>(edited)</em>'; } ?>
                                             </span>
 
                                             <?php if ($can_edit_ticket) { ?>
@@ -1451,6 +1505,11 @@ if (isset($_GET['ticket_id'])) {
                                                             <button type="button" class="dropdown-item" data-quote-reply>
                                                                 <i class="fas fa-fw fa-quote-left text-secondary me-2"></i>Quote in Reply
                                                             </button>
+                                                        <?php } ?>
+                                                        <?php if (ticketPinsReady()) { ?>
+                                                            <a class="dropdown-item" href="post.php?<?= isset($ticket_pinned[$ticket_reply_id]) ? 'unpin' : 'pin' ?>_ticket_reply=<?= $ticket_reply_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                                <i class="fas fa-fw fa-thumbtack text-secondary me-2"></i><?= isset($ticket_pinned[$ticket_reply_id]) ? 'Unpin' : 'Pin to the Top' ?>
+                                                            </a>
                                                         <?php } ?>
                                                         <?php if ($ticket_reply_type !== "Client" && !$ticket_is_closed) { ?>
                                                             <a href="#" class="dropdown-item ajax-modal" data-modal-size="lg"
@@ -1798,49 +1857,23 @@ if (isset($_GET['ticket_id'])) {
             <div class="ticket-layout-side">
 
                 <!--
-                    Details - every property of the ticket, one per row, each one a
-                    click away from being changed. Rows keep the same order on every
-                    ticket so an agent's eye knows where to look.
+                    Details - every property of the ticket bar its status and priority, which are
+                    under its subject, one per row, each one a click away from being changed. Rows
+                    keep the same order on every ticket so an agent's eye knows where to look. No
+                    heading - it is the first thing on the right, and the room goes to the rows.
                 -->
                 <div class="ticket-details card mb-3">
-                    <div class="card-header py-2 d-flex align-items-center gap-2">
-                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-sliders-h text-secondary me-2"></i>Details</h3>
-                    </div>
                     <div class="card-body px-2 py-2">
                         <dl class="ticket-props mb-0">
-
-                            <div class="ticket-prop">
-                                <dt>Status</dt>
-                                <dd>
-                                    <?php if ($ticket_status_options) { ?>
-                                        <?php /* Resolved is not offered - the Resolve button does that, and it also emails the client */ ?>
-                                        <span class="d-block" data-ticket-status-for="<?= $ticket_id ?>" data-quick-style="detail" data-status-id="<?= intval($ticket_status) ?>">
-                                            <?= quickPick('status', $ticket_id, (string) intval($ticket_status), ticketStatusHtml($ticket['ticket_status_name'], $ticket['ticket_status_color'], 'detail'), 'detail') ?>
-                                        </span>
-                                    <?php } else { ?>
-                                        <span class="ticket-prop-static">
-                                            <?= ticketStatusHtml($ticket['ticket_status_name'], $ticket['ticket_status_color'], 'detail') ?>
-                                        </span>
-                                    <?php } ?>
-                                </dd>
-                            </div>
-
-                            <div class="ticket-prop">
-                                <dt>Priority</dt>
-                                <dd>
-                                    <?php if ($can_change_fields) { ?>
-                                        <?= quickPick('priority', $ticket_id, $ticket_priority, ticketPriorityHtml($ticket_priority, 'detail'), 'detail') ?>
-                                    <?php } else { ?>
-                                        <span class="ticket-prop-static"><span class="badge rounded-pill text-bg-<?= $ticket_priority_color ?>"><?= $ticket_priority ?></span></span>
-                                    <?php } ?>
-                                </dd>
-                            </div>
 
                             <div class="ticket-prop">
                                 <dt>Assigned to</dt>
                                 <dd>
                                     <?php if ($can_change_fields) { ?>
                                         <?= quickPick('assignee', $ticket_id, (string) intval($ticket['ticket_assigned_to']), $ticket_assigned_to_display, 'detail', $ticket['ticket_status']) ?>
+                                        <?php if (intval($ticket['ticket_assigned_to']) !== intval($session_user_id) && $ticket_is_open) { ?>
+                                            <button type="button" class="btn btn-link btn-sm p-0 ms-2 small" data-assign-me="<?= intval($session_user_id) ?>" data-csrf="<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-hand-paper me-1"></i>Assign to Me</button>
+                                        <?php } ?>
                                     <?php } else { ?>
                                         <span class="ticket-prop-static"><?= $ticket_assigned_to_display ?></span>
                                     <?php } ?>
@@ -2027,7 +2060,14 @@ if (isset($_GET['ticket_id'])) {
                                 <dt>Time logged</dt>
                                 <dd>
                                     <span class="ticket-prop-static">
-                                        <?= $ticket_total_reply_time ? formatDuration($ticket_total_reply_time) : "<span class='text-body-secondary'>None yet</span>" ?>
+                                        <span>
+                                            <?= $ticket_total_reply_time ? formatDuration($ticket_total_reply_time) : "<span class='text-body-secondary'>None yet</span>" ?>
+                                            <?php if (count($ticket_time_by_agent) > 1) { ?>
+                                                <span class="ticket-prop-sub" data-ticket-time-by><?= implode(' &middot; ', array_map(function ($agent) {
+                                                    return escapeHtml($agent['user_name']) . ' ' . formatDuration(gmdate('H:i:s', intval($agent['seconds'])));
+                                                }, $ticket_time_by_agent)) ?></span>
+                                            <?php } ?>
+                                        </span>
                                     </span>
                                 </dd>
                             </div>
@@ -2485,6 +2525,16 @@ if (isset($_GET['ticket_id'])) {
 
         </div> <!-- End ticket-layout -->
 
+        <?php if ($can_edit_ticket && $ticket_is_open) { ?>
+            <!-- On a phone - a note or a reply from the bottom of the screen, wherever it is scrolled to -->
+            <nav class="ticket-phone-bar d-lg-none d-print-none" aria-label="Reply">
+                <button type="button" class="ticket-phone-bar-btn" data-phone-reply="0" data-tone="internal"><i class="fas fa-lock"></i><span>Note</span></button>
+                <button type="button" class="ticket-phone-bar-btn" data-phone-reply="<?= $can_email_reply ? '2' : '1' ?>" data-tone="<?= $can_email_reply ? 'email' : 'note' ?>"><i class="fas fa-<?= $can_email_reply ? 'paper-plane' : 'eye' ?>"></i><span><?= $can_email_reply ? 'Email' : 'Public note' ?></span></button>
+                <button type="button" class="ticket-phone-bar-btn" data-phone-tasks<?= $show_tasks_tab ? '' : ' hidden' ?>><i class="fas fa-tasks"></i><span>Tasks</span></button>
+                <button type="button" class="ticket-phone-bar-btn" data-phone-top><i class="fas fa-arrow-up"></i><span>Top</span></button>
+            </nav>
+        <?php } ?>
+
         <!-- Keyboard shortcuts - ? opens it, and so does the ticket's menu (the script at the end) -->
         <div class="modal fade" id="ticketShortcuts" tabindex="-1" aria-labelledby="ticketShortcutsTitle" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
@@ -2504,6 +2554,9 @@ if (isset($_GET['ticket_id'])) {
                             <?php } ?>
                             <?php if ($can_change_fields) { ?>
                                 <dt><kbd>E</kbd></dt><dd>Edit the ticket</dd>
+                            <?php } ?>
+                            <?php if ($can_change_fields && $ticket_is_open && intval($ticket['ticket_assigned_to']) !== intval($session_user_id)) { ?>
+                                <dt><kbd>M</kbd></dt><dd>Assign it to me</dd>
                             <?php } ?>
                             <dt><kbd>J</kbd> / <kbd>K</kbd></dt><dd>Next / previous reply</dd>
                             <dt><kbd>A</kbd></dt><dd>The whole conversation</dd>
@@ -3225,10 +3278,110 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
         setInterval(showHeadTimer, 1000);
     }
 
+    // How long ago, kept current while the page stays open - as functions/format.php timeAgo() words it
+    function timeAgoWords(seconds) {
+        const difference = seconds - Math.floor(Date.now() / 1000);
+        if (difference === 0) {
+            return 'right now';
+        }
+        const away = Math.abs(difference);
+        const rules = [[31536000, 'year'], [2592000, 'month'], [604800, 'week'], [86400, 'day'], [3600, 'hour'], [60, 'minute'], [1, 'second']];
+        for (const [secs, word] of rules) {
+            if (away / secs >= 1) {
+                const count = Math.round(away / secs);
+                const words = count + ' ' + word + (count > 1 ? 's' : '');
+                return difference > 0 ? 'in ' + words : words + ' ago';
+            }
+        }
+        return 'right now';
+    }
+    setInterval(function () {
+        document.querySelectorAll('[data-time-ago]').forEach(when => {
+            when.textContent = timeAgoWords(parseInt(when.dataset.timeAgo, 10));
+        });
+    }, 60 * 1000);
+
+    // Assign to Me - the ticket to this agent in one click, as picking them in Assigned to does
+    function assignToMe() {
+        const button = document.querySelector('[data-assign-me]');
+        if (!button) {
+            return false;
+        }
+        button.disabled = true;
+        itflowPost('ajax.php', {
+            quick_pick_set: 1,
+            csrf_token: button.dataset.csrf,
+            field: 'assignee',
+            value: button.dataset.assignMe,
+            ids: [document.getElementById('ticket_id').value]
+        }, function (text) {
+            let result = null;
+            try {
+                result = JSON.parse(text);
+            } catch (e) {}
+            if (result && result.records) {
+                location.reload();
+                return;
+            }
+            button.disabled = false;
+            itflowToast((result && result.error) || 'That change was not saved - try again.', 'error');
+        }, function () {
+            button.disabled = false;
+            itflowToast('That change was not saved - try again.', 'error');
+        });
+        return true;
+    }
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('[data-assign-me]')) {
+            assignToMe();
+        }
+    });
+
+    // Show on a pinned reply - the whole conversation, opened out at it
+    document.addEventListener('click', function (e) {
+        const show = e.target.closest('[data-pinned-show]');
+        if (!show) {
+            return;
+        }
+        const reply = document.querySelector(show.getAttribute('href'));
+        if (!reply) {
+            return;
+        }
+        e.preventDefault();
+        const all = document.querySelector('[data-ticket-tab="all"]');
+        if (all && !all.classList.contains('active')) {
+            all.click();
+        }
+        reply.classList.remove('is-folded');
+        document.querySelectorAll('.ticket-msg.is-current').forEach(m => m.classList.remove('is-current'));
+        reply.classList.add('is-current');
+        reply.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        history.replaceState(null, '', show.getAttribute('href'));
+    });
+
+    // The phone bar along the bottom of the screen
+    document.addEventListener('click', function (e) {
+        const button = e.target.closest('.ticket-phone-bar-btn');
+        if (!button) {
+            return;
+        }
+        if (button.dataset.phoneReply !== undefined) {
+            openReply(button.dataset.phoneReply);
+        } else if (button.hasAttribute('data-phone-tasks')) {
+            const tasks = document.querySelector('[data-ticket-tab="tasks"]');
+            if (tasks) {
+                tasks.click();
+                document.querySelector('.ticket-work').scrollIntoView({ block: 'start', behavior: 'smooth' });
+            }
+        } else if (button.hasAttribute('data-phone-top')) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    });
+
     /*
-     * Keyboard shortcuts - R, N and P open the reply box on a type, E edits the ticket, J and K step through
-     * the replies, A, T and H open those tabs, ? lists them (#ticketShortcuts). Never while typing in a box,
-     * or with Ctrl, Alt or Cmd held - those are the browser's.
+     * Keyboard shortcuts - R, N and P open the reply box on a type, E edits the ticket, M assigns it to you, J and K
+     * step through the replies, A, T and H open those tabs, ? lists them (#ticketShortcuts). Never while typing in a
+     * box, or with Ctrl, Alt or Cmd held - those are the browser's.
      */
     let shortcutAt = -1;
     document.addEventListener('keydown', function (e) {
@@ -3264,6 +3417,8 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
                 edit.click();
                 done = true;
             }
+        } else if (key === 'm' || key === 'M') {
+            done = assignToMe();
         } else if (key === 'a' || key === 'A') {
             done = tab('all');
         } else if (key === 't' || key === 'T') {

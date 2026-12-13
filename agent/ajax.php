@@ -943,7 +943,8 @@ if (isset($_GET['ticket_add_view'])) {
  * Ticketing Collision Detection/Avoidance
  * Who else is on a ticket - the agents who looked at it in the last two minutes, and which of
  * them are writing a reply (their unsent reply saved in that time, functions/ticket_reply_draft.php)
- * - as their faces for beside its subject ('html'), and in words ('message').
+ * - as their faces for beside its subject ('html'), and in words ('message'). And its newest reply
+ * (last_reply_*), for the page to say one came in from someone else since it was opened.
  * Called upon loading a ticket, and every 30 seconds thereafter
  */
 if (isset($_GET['ticket_query_views'])) {
@@ -952,8 +953,16 @@ if (isset($_GET['ticket_query_views'])) {
     $ticket_id = intval($_GET['ticket_id'] ?? 0);
     $view_ticket = ticketRow($ticket_id);
     $users = [];
+    $last_reply = null;
 
     if (lookupUserPermission('module_support') >= 1 && $view_ticket && (!intval($view_ticket['ticket_client_id']) || hasClientAccess($view_ticket['ticket_client_id']))) {
+        // Its newest reply - for the page to say when one came in after it was opened, by anyone but this agent
+        $last_reply = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply_type, ticket_reply_by, user_name, contact_name FROM ticket_replies
+            LEFT JOIN users ON ticket_reply_type != 'Client' AND user_id = ticket_reply_by
+            LEFT JOIN contacts ON ticket_reply_type = 'Client' AND contact_id = ticket_reply_by
+            WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_archived_at IS NULL
+            ORDER BY ticket_reply_id DESC LIMIT 1"));
+
         $query = mysqli_query($mysqli, "SELECT DISTINCT user_id, user_name, user_avatar FROM ticket_views JOIN users ON view_user_id = user_id
             WHERE view_ticket_id = $ticket_id AND view_user_id != $session_user_id AND view_timestamp > DATE_SUB(NOW(), INTERVAL 2 MINUTE) ORDER BY user_name");
         while ($row = mysqli_fetch_assoc($query)) {
@@ -970,6 +979,12 @@ if (isset($_GET['ticket_query_views'])) {
 
     $names = array_column($users, 'user_name');
     $response = ['message' => '', 'html' => ''];
+    if ($last_reply) {
+        $response['last_reply_id'] = intval($last_reply['ticket_reply_id']);
+        $response['last_reply_mine'] = $last_reply['ticket_reply_type'] !== 'Client' && intval($last_reply['ticket_reply_by']) === intval($session_user_id);
+        $response['last_reply_by'] = (string) ($last_reply['ticket_reply_type'] === 'Client' ? ($last_reply['contact_name'] ?: 'The client') : ($last_reply['user_name'] ?: 'Someone'));
+        $response['last_reply_internal'] = $last_reply['ticket_reply_type'] === 'Internal';
+    }
     if (count($names) > 1) {
         $response['message'] = "<i class='fas fa-fw fa-eye me-2'></i>" . escapeHtml(implode(", ", $names) . " are viewing this ticket.");
     } elseif ($names) {

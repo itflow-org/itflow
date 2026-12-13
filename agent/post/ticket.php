@@ -1591,6 +1591,34 @@ if (isset($_GET['archive_ticket_reply'])) {
 
 }
 
+// A reply pinned to the top of its ticket - a handover note, how the client wants to be reached - or taken off it
+if (isset($_GET['pin_ticket_reply']) || isset($_GET['unpin_ticket_reply'])) {
+
+    validateCSRFToken();
+
+    $pin = isset($_GET['pin_ticket_reply']);
+    [$reply, $row] = ticketReplyForRequest($pin ? $_GET['pin_ticket_reply'] : $_GET['unpin_ticket_reply'], 2);
+    $ticket_reply_id = intval($reply['ticket_reply_id']);
+    $ticket_id = intval($row['ticket_id']);
+
+    if (!ticketPinsReady()) {
+        flashAlert('Pinning replies needs the database update', 'error');
+        redirect();
+    }
+
+    // Its updated time kept as it was - that column moves on any change (ON UPDATE), and a pin is no edit
+    mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_pinned_at = " . ($pin ? 'NOW()' : 'NULL') . ", ticket_reply_updated_at = ticket_reply_updated_at WHERE ticket_reply_id = $ticket_reply_id");
+
+    $whose = ($reply['ticket_reply_type'] ?? '') === 'Client' ? "the client's reply" : (($reply['ticket_reply_type'] ?? '') === 'Internal' ? 'an internal note' : 'a reply');
+    logTicketHistory($ticket_id, "$session_name " . ($pin ? "pinned $whose to the top" : "unpinned $whose"));
+    logAudit("Ticket Reply", $pin ? "Pin" : "Unpin", "$session_name " . ($pin ? 'pinned' : 'unpinned') . " a reply on ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_reply_id);
+
+    flashAlert($pin ? "Pinned to the top of <strong>" . escapeHtml(ticketReference($row)) . "</strong>" : "Unpinned");
+
+    redirect();
+
+}
+
 /*
  * A client's reply split off into a ticket of its own - for a second problem raised in a reply.
  * The new ticket is for the same client and the person who wrote it, with what they wrote as its

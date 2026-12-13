@@ -3058,3 +3058,8 @@ function ticketCancelSchedule(array $row) {
     logAudit("Ticket", "Edit", "$session_name cancelled the schedule of ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
     triggerCustomAction('ticket_unschedule', $ticket_id);
 }
+
+/** Whether the 4.7.4 update has run - ticket_replies.ticket_reply_pinned_at, a reply pinned to the top of its ticket. */
+function ticketPinsReady() {
+    return defined('CURRENT_DATABASE_VERSION') && version_compare(CURRENT_DATABASE_VERSION, '4.7.4', '>=');
+}

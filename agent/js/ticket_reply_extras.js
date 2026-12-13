@@ -5,7 +5,8 @@
  *   functions/ticket_reply_draft.php) - a moment after typing stops, and as the page is left - with how
  *   it was to go (the reply type picked), and the page puts it back in the reply box next time, open
  *   on that type. Discard it drops it. Sending drops it too, on the server.
- * - Files dropped on the reply box go in its Attach files field.
+ * - Files dropped on the reply box go in its Attach files field, and each one picked shows as a chip - its name
+ *   and size, and an x to take it off again.
  * - +15m, +30m and +1h add to Time worked. The timer stops at the new total, as it does when the
  *   time is typed.
  * - A reply with something in it and no time, on a billable ticket, asks first.
@@ -284,6 +285,71 @@
         if (composer) {
             composer.addEventListener('shown.bs.collapse', showFilesNote);
         }
+    }
+
+    // ---- What is picked to attach, as chips
+
+    var attachList = form.querySelector('[data-attach-list]');
+
+    function fileSize(bytes) {
+        if (bytes < 1024) {
+            return bytes + ' B';
+        }
+        if (bytes < 1024 * 1024) {
+            return Math.round(bytes / 1024) + ' KB';
+        }
+        return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+    }
+
+    function showAttached() {
+        if (!attachList || !fileInput) {
+            return;
+        }
+        attachList.textContent = '';
+        Array.prototype.forEach.call(fileInput.files, function (file, index) {
+            var chip = document.createElement('span');
+            chip.className = 'ticket-attach-chip';
+            var icon = document.createElement('i');
+            icon.className = 'fas fa-fw fa-' + (/^image\//.test(file.type) ? 'image' : 'file-alt') + ' text-body-secondary';
+            var name = document.createElement('span');
+            name.className = 'ticket-attach-name';
+            name.textContent = file.name;
+            name.title = file.name;
+            var size = document.createElement('span');
+            size.className = 'text-body-secondary';
+            size.textContent = fileSize(file.size);
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'btn-close';
+            remove.setAttribute('aria-label', 'Take off ' + file.name);
+            remove.dataset.attachRemove = index;
+            chip.append(icon, name, size, remove);
+            attachList.appendChild(chip);
+        });
+    }
+
+    if (fileInput && attachList) {
+        fileInput.addEventListener('change', showAttached);
+        attachList.addEventListener('click', function (e) {
+            var remove = e.target.closest('[data-attach-remove]');
+            if (!remove) {
+                return;
+            }
+            var drop = parseInt(remove.dataset.attachRemove, 10);
+            var transfer = new DataTransfer();
+            Array.prototype.forEach.call(fileInput.files, function (file, index) {
+                if (index !== drop) {
+                    transfer.items.add(file);
+                }
+            });
+            fileInput.files = transfer.files;
+            showAttached();
+            showFilesNote();
+        });
+        // The reply sent or the box reset - nothing left picked
+        form.addEventListener('reset', function () {
+            setTimeout(showAttached);
+        });
     }
 
     // ---- +15m, +30m, +1h
