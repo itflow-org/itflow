@@ -941,8 +941,10 @@ if (isset($_GET['ticket_add_view'])) {
 
 /*
  * Ticketing Collision Detection/Avoidance
- * Returns formatted text of the agents currently viewing a ticket
- * Called upon loading a ticket, and every 2 mins thereafter
+ * Who else is on a ticket - the agents who looked at it in the last two minutes, and which of
+ * them are writing a reply (their unsent reply saved in that time, functions/ticket_reply_draft.php)
+ * - as their faces for beside its subject ('html'), and in words ('message').
+ * Called upon loading a ticket, and every 30 seconds thereafter
  */
 if (isset($_GET['ticket_query_views'])) {
     header('Content-Type: application/json');
@@ -952,18 +954,33 @@ if (isset($_GET['ticket_query_views'])) {
     $users = [];
 
     if (lookupUserPermission('module_support') >= 1 && $view_ticket && (!intval($view_ticket['ticket_client_id']) || hasClientAccess($view_ticket['ticket_client_id']))) {
-        $query = mysqli_query($mysqli, "SELECT user_name FROM ticket_views LEFT JOIN users ON view_user_id = user_id WHERE view_ticket_id = $ticket_id AND view_user_id != $session_user_id AND view_timestamp > DATE_SUB(NOW(), INTERVAL 2 MINUTE)");
+        $query = mysqli_query($mysqli, "SELECT DISTINCT user_id, user_name, user_avatar FROM ticket_views JOIN users ON view_user_id = user_id
+            WHERE view_ticket_id = $ticket_id AND view_user_id != $session_user_id AND view_timestamp > DATE_SUB(NOW(), INTERVAL 2 MINUTE) ORDER BY user_name");
         while ($row = mysqli_fetch_assoc($query)) {
-            $users[] = $row['user_name'];
+            $users[intval($row['user_id'])] = $row + ['replying' => false];
+        }
+        if ($users && ticketReplyDraftsReady()) {
+            $query = mysqli_query($mysqli, "SELECT user_id FROM ticket_reply_drafts WHERE ticket_id = $ticket_id AND user_id IN (" . implode(',', array_keys($users)) . ")
+                AND draft_updated_at > DATE_SUB(NOW(), INTERVAL 2 MINUTE)");
+            while ($row = mysqli_fetch_row($query)) {
+                $users[intval($row[0])]['replying'] = true;
+            }
         }
     }
 
-    $users = array_values(array_unique($users));
-    $response = ['message' => ''];
-    if (count($users) > 1) {
-        $response['message'] = "<i class='fas fa-fw fa-eye me-2'></i>" . escapeHtml(implode(", ", $users) . " are viewing this ticket.");
-    } elseif ($users) {
-        $response['message'] = "<i class='fas fa-fw fa-eye me-2'></i>" . escapeHtml($users[0] . " is viewing this ticket.");
+    $names = array_column($users, 'user_name');
+    $response = ['message' => '', 'html' => ''];
+    if (count($names) > 1) {
+        $response['message'] = "<i class='fas fa-fw fa-eye me-2'></i>" . escapeHtml(implode(", ", $names) . " are viewing this ticket.");
+    } elseif ($names) {
+        $response['message'] = "<i class='fas fa-fw fa-eye me-2'></i>" . escapeHtml($names[0] . " is viewing this ticket.");
+    }
+    foreach ($users as $user_id => $user) {
+        $words = $user['user_name'] . ($user['replying'] ? ' is writing a reply' : ' is looking at this ticket');
+        $response['html'] .= '<span class="ticket-viewer' . ($user['replying'] ? ' is-replying' : '') . '" title="' . escapeHtml($words) . '">'
+            . userAvatar($user_id, $user['user_name'], $user['user_avatar'], 'sm')
+            . ($user['replying'] ? '<span class="ticket-viewer-typing" aria-hidden="true"><i class="fas fa-pen"></i></span>' : '')
+            . '<span class="visually-hidden">' . escapeHtml($words) . '</span></span>';
     }
 
     echo json_encode($response);

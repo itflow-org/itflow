@@ -283,6 +283,39 @@ if (isset($_POST['edit_ticket_fill_ins'])) {
 
 }
 
+// The subject, changed in place - a click on it on the ticket page
+if (isset($_POST['rename_ticket'])) {
+
+    validateCSRFToken();
+
+    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
+    $ticket_id = intval($row['ticket_id']);
+
+    if (!empty($row['ticket_closed_at'])) {
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed - a closed ticket stays as it was", 'error');
+        redirect();
+    }
+
+    $subject_input = mb_substr(trim(preg_replace('/\s+/u', ' ', (string) ($_POST['subject'] ?? ''))), 0, 500);
+    if ($subject_input === '') {
+        flashAlert('A ticket needs a subject', 'error');
+        redirect();
+    }
+    if ($subject_input === $row['ticket_subject']) {
+        redirect();
+    }
+
+    mysqli_query($mysqli, "UPDATE tickets SET ticket_subject = '" . escapeSql($subject_input) . "', ticket_updated_at = NOW() WHERE ticket_id = $ticket_id");
+
+    logTicketHistory($ticket_id, "$session_name changed the subject to " . escapeSql($subject_input));
+    logAudit("Ticket", "Edit", "$session_name changed the subject of ticket " . escapeSql(ticketReference($row)) . " to " . escapeSql($subject_input), intval($row['ticket_client_id']), $ticket_id);
+
+    flashAlert("Subject of <strong>" . escapeHtml(ticketReference($row)) . "</strong> changed");
+
+    redirect();
+
+}
+
 if (isset($_POST['edit_ticket'])) {
 
     validateCSRFToken();

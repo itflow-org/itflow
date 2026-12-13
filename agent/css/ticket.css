@@ -866,3 +866,295 @@
         display: block;
     }
 }
+
+/*
+ * Header - the subject, changed with a click on it, its number and link to copy, then its status and
+ * priority (pickers, as in Details) and the faces of anyone else on it; the reply box's timer by the action.
+ */
+.ticket-subject-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+}
+
+.ticket-subject.is-editable {
+    margin-left: -0.3rem;
+    padding: 0.05rem 0.3rem;
+    border-radius: var(--bs-border-radius);
+    cursor: text;
+}
+
+.ticket-subject.is-editable:hover,
+.ticket-subject.is-editable:focus-visible {
+    background-color: var(--bs-tertiary-bg);
+}
+
+.ticket-subject-pen {
+    margin-left: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--bs-secondary-color);
+    vertical-align: middle;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.ticket-subject.is-editable:hover .ticket-subject-pen,
+.ticket-subject.is-editable:focus-visible .ticket-subject-pen {
+    opacity: 1;
+}
+
+.ticket-subject-copy {
+    display: inline-flex;
+    gap: 0.25rem;
+}
+
+.ticket-subject-copy .btn {
+    padding: 0.1rem 0.35rem;
+    font-size: 0.72rem;
+    color: var(--bs-secondary-color);
+}
+
+.ticket-subject-copy .btn:hover {
+    color: var(--bs-body-color);
+}
+
+.ticket-subject-form {
+    max-width: 48rem;
+}
+
+.ticket-meta-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    margin-right: 0.35rem;
+    vertical-align: middle;
+}
+
+/* Up here the pickers are pills that open on a click, not full-width rows */
+.ticket-meta-pills .ticket-prop-edit {
+    display: inline-flex;
+    width: auto;
+    gap: 0.2rem;
+    padding: 0.1rem 0.2rem;
+}
+
+.ticket-meta-pills .ticket-prop-edit-icon {
+    font-size: 0.6rem;
+}
+
+.ticket-meta-pills .badge {
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* Who else is on it - overlapping faces, a pen on whoever is writing a reply */
+.ticket-viewers {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+}
+
+.ticket-viewer {
+    position: relative;
+    display: inline-flex;
+}
+
+.ticket-viewer + .ticket-viewer {
+    margin-left: -0.4rem;
+}
+
+.ticket-viewer .itflow-contact-avatar {
+    box-shadow: 0 0 0 2px var(--bs-body-bg);
+}
+
+.ticket-viewer-typing {
+    position: absolute;
+    right: -0.25rem;
+    bottom: -0.2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 0.95rem;
+    height: 0.95rem;
+    border-radius: 50%;
+    background-color: var(--itflow-accent, var(--bs-primary));
+    color: #fff;
+    font-size: 0.45rem;
+    box-shadow: 0 0 0 2px var(--bs-body-bg);
+    animation: ticket-viewer-typing 1.4s ease-in-out infinite;
+}
+
+@keyframes ticket-viewer-typing {
+    50% {
+        transform: scale(1.2);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ticket-viewer-typing {
+        animation: none;
+    }
+}
+
+.ticket-head-timer {
+    --bs-btn-border-color: var(--bs-border-color);
+    --bs-btn-hover-border-color: var(--bs-border-color);
+    --bs-btn-hover-bg: var(--bs-tertiary-bg);
+    font-variant-numeric: tabular-nums;
+}
+
+.ticket-head-timer i {
+    margin-right: 0.35rem;
+}
+
+.ticket-head-timer.is-running {
+    --bs-btn-color: var(--bs-success-text-emphasis);
+    --bs-btn-bg: var(--bs-success-bg-subtle);
+    --bs-btn-border-color: var(--bs-success-border-subtle);
+    --bs-btn-hover-color: var(--bs-success-text-emphasis);
+    --bs-btn-hover-bg: var(--bs-success-bg-subtle);
+    --bs-btn-hover-border-color: var(--bs-success);
+}
+
+/* The request - the conversation's first message, in the accent colour */
+.ticket-msg-request {
+    --tone: var(--itflow-accent, var(--bs-primary));
+    --tone-bg: color-mix(in srgb, var(--itflow-accent, var(--bs-primary)) 9%, var(--bs-body-bg));
+    --tone-text: color-mix(in srgb, var(--itflow-accent, var(--bs-primary)) 75%, var(--bs-body-color));
+    --tone-border: color-mix(in srgb, var(--itflow-accent, var(--bs-primary)) 30%, var(--bs-body-bg));
+    --tone-on: #fff;
+}
+
+/* The changes, among the replies on All - a small line each, on the thread's line */
+.ticket-events {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.ticket-events[hidden] {
+    display: none;
+}
+
+.ticket-event {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    align-items: center;
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+}
+
+.ticket-event-icon {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 50%;
+    background-color: var(--bs-body-bg);
+    font-size: 0.62rem;
+}
+
+.ticket-event-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ticket-event-when {
+    white-space: nowrap;
+}
+
+.ticket-event-more {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.ticket-event-toggle {
+    align-self: flex-start;
+    margin-left: 3rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--bs-link-color);
+    font-size: 0.8rem;
+}
+
+.ticket-event-toggle:hover {
+    text-decoration: underline;
+}
+
+/* A long message shows its start, fading out, until Show more */
+.ticket-msg-body.is-folded {
+    max-height: 18rem;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent);
+    mask-image: linear-gradient(to bottom, #000 72%, transparent);
+}
+
+.ticket-msg-more {
+    margin-top: 0.5rem;
+}
+
+/* The email a reply quoted, behind its ••• */
+.ticket-msg-quote-toggle {
+    display: inline-flex;
+    align-items: center;
+    height: 1.1rem;
+    margin-top: 0.5rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.4rem;
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-secondary-color);
+    font-size: 0.7rem;
+    line-height: 1;
+}
+
+.ticket-msg-quote-toggle:hover {
+    color: var(--bs-body-color);
+}
+
+.ticket-msg-quoted {
+    margin-top: 0.5rem;
+    padding-left: 0.75rem;
+    border-left: 2px solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+}
+
+/* J and K - the reply they're on */
+.ticket-msg.is-current .ticket-msg-bubble {
+    box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--itflow-accent, var(--bs-primary)) 35%, transparent);
+}
+
+/* The shortcuts list */
+.ticket-shortcuts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 1rem;
+    row-gap: 0.5rem;
+    align-items: baseline;
+}
+
+.ticket-shortcuts dt {
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.ticket-shortcuts dd {
+    margin: 0;
+}
+
+/* Dark mode: an Urgent priority's dark pill would vanish into the card - lifted to a mid grey, as the Internal badge was */
+[data-bs-theme="dark"] .ticket-meta-pills .text-bg-dark,
+[data-bs-theme="dark"] .ticket-prop .text-bg-dark {
+    background-color: #495057 !important;
+    color: #fff !important;
+}
