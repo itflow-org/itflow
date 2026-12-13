@@ -25,14 +25,9 @@ if (lookupUserPermission('module_support') < 1 && lookupUserPermission('module_c
 
 $page_title = 'Texts';
 
-if (!smsProvider()) { ?>
-    <div class="card">
-        <div class="card-body text-center text-body-secondary py-5">
-            <i class="fas fa-sms fa-2x mb-2 d-block opacity-50"></i>
-            Texting isn't set up - an admin sets it up in Admin &gt; Integrations &gt; Text Messaging.
-        </div>
-    </div>
-    <?php
+if (!smsProvider()) {
+    echo emptyStateHtml(['thing' => 'texts', 'title' => "Texting isn't set up", 'text' => 'An admin sets it up in Admin &gt; Integrations &gt; Text Messaging.', 'icon' => 'fa-sms', 'filtered' => false,
+        'actions' => $session_is_admin ? [['label' => 'Text Messaging', 'href' => '/admin/text_messaging.php', 'icon' => 'fa-cog']] : []]);
     require_once "../includes/footer.php";
     exit;
 }
@@ -232,7 +227,7 @@ $provider = smsProvider();
                                 <button type="button" class="btn btn-sm btn-outline-secondary clipboardjs d-none" data-sms-copy title="Copy the code"><i class="far fa-fw fa-copy"></i></button>
                             <?php } else { ?>
                                 <span class="font-monospace fs-5 me-2 text-body-secondary"><?= escapeHtml(smsCodeMasked((string) $row['sms_message_code'])) ?></span>
-                                <span class="badge rounded-pill text-bg-light border" title="Codes can be revealed for <?= SMS_CODE_MASK_MINUTES ?> minutes after they come">Expired</span>
+                                <span class="badge rounded-pill bg-body-tertiary text-body border" title="Codes can be revealed for <?= SMS_CODE_MASK_MINUTES ?> minutes after they come">Expired</span>
                             <?php } ?>
                         </td>
                     <?php } ?>

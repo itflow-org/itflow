@@ -234,7 +234,7 @@ function documentTemplateBracketsIn($html) {
  */
 function documentTemplateMarkBrackets($html) {
     $tones = [
-        'placeholder' => 'text-bg-light border',
+        'placeholder' => 'bg-body-tertiary text-body border',
         'table' => 'text-info-emphasis bg-info-subtle border border-info-subtle',
         'fill_in' => 'text-primary-emphasis bg-primary-subtle border border-primary-subtle',
     ];

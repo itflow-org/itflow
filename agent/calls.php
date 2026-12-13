@@ -28,14 +28,9 @@ enforceUserPermission('module_support');
 
 $page_title = 'Calls';
 
-if (!phoneSystemsExist()) { ?>
-    <div class="card">
-        <div class="card-body text-center text-body-secondary py-5">
-            <i class="fas fa-phone-volume fa-2x mb-2 d-block opacity-50"></i>
-            No phone system is set up - an admin adds one in Admin &gt; Integrations &gt; Phone Systems.
-        </div>
-    </div>
-    <?php
+if (!phoneSystemsExist()) {
+    echo emptyStateHtml(['thing' => 'calls', 'title' => 'No phone system is set up', 'text' => 'An admin adds one in Admin &gt; Integrations &gt; Phone Systems.', 'icon' => 'fa-phone-volume', 'filtered' => false,
+        'actions' => $session_is_admin ? [['label' => 'Phone Systems', 'href' => '/admin/phone_systems.php', 'icon' => 'fa-cog']] : []]);
     require_once "../includes/footer.php";
     exit;
 }

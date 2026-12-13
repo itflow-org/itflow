@@ -269,7 +269,7 @@
         const dis = readOnly ? ' disabled' : '';
         return '<div class="itflow-timesheet-code" data-code="' + id + '">'
             + '<div class="d-flex align-items-center gap-2"><span class="itflow-timesheet-dot" style="background:' + esc(c.color) + '"></span>'
-            + '<span class="flex-grow-1">' + esc(c.name) + (c.paid ? '' : ' <span class="badge text-bg-light border">Unpaid</span>') + (c.kind === 'leave' ? ' <span class="badge text-bg-light border">Leave</span>' : '') + '</span>'
+            + '<span class="flex-grow-1">' + esc(c.name) + (c.paid ? '' : ' <span class="badge bg-body-tertiary text-body border">Unpaid</span>') + (c.kind === 'leave' ? ' <span class="badge bg-body-tertiary text-body border">Leave</span>' : '') + '</span>'
             + '<input type="text" inputmode="decimal" class="form-control form-control-sm text-end itflow-timesheet-hours" data-hours value="' + hours(e.m) + '" placeholder="0" aria-label="' + esc(c.name) + ' hours"' + dis + '>'
             + (readOnly ? '' : '<button type="button" class="btn btn-sm btn-link text-body-secondary px-1" data-note-toggle title="Note"><i class="far fa-comment-dots"></i></button>'
                 + '<button type="button" class="btn btn-sm btn-link text-body-secondary px-1" data-remove title="Take it off"><i class="fas fa-times"></i></button>') + '</div>'
@@ -333,7 +333,7 @@
         // Unaccounted time, beside the codes so it is plain what the day is charged with - it goes down as time is added
         if (d.auto_lost) {
             html += '<div class="itflow-timesheet-code" data-auto-lost><div class="d-flex align-items-center gap-2"><span class="itflow-timesheet-dot" style="background:#ffc107"></span>'
-                + '<span class="flex-grow-1">Lost time <span class="badge text-bg-warning">Unaccounted</span>' + (D.lost_paid ? '' : ' <span class="badge text-bg-light border">Unpaid</span>')
+                + '<span class="flex-grow-1">Lost time <span class="badge text-bg-warning">Unaccounted</span>' + (D.lost_paid ? '' : ' <span class="badge bg-body-tertiary text-body border">Unpaid</span>')
                 + '<span class="d-block small text-body-secondary">The part of the normal day not on ticket time or a code - it goes down as you add time</span></span>'
                 + '<span class="fw-semibold text-end pe-2" data-auto-lost-hours>' + hours(d.auto_lost) + '</span></div></div>';
         }

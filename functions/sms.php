@@ -1299,7 +1299,7 @@ function smsLogTabs(): array
 function smsLogState(array $row): array
 {
     $states = [
-        'queued' => ['Waiting', 'text-bg-light border', 'fa-hourglass-half'],
+        'queued' => ['Waiting', 'bg-body-tertiary text-body border', 'fa-hourglass-half'],
         'sending' => ['Sending', 'text-bg-info', 'fa-spinner'],
         'sent' => ['Sent', 'text-bg-success', 'fa-check'],
         'failed' => ['Failed', 'text-bg-danger', 'fa-exclamation-triangle'],
@@ -1309,12 +1309,12 @@ function smsLogState(array $row): array
         'unmatched' => ['In Texts', 'text-bg-warning', 'fa-question-circle'],
         'code' => ['Code', 'text-bg-dark', 'fa-key'],
         'spam' => ['Spam', 'text-bg-secondary', 'fa-ban'],
-        'keyword' => ['Keyword', 'text-bg-light border', 'fa-hand-paper'],
-        'dismissed' => ['Dismissed', 'text-bg-light border', 'fa-check'],
-        'received' => ['Received', 'text-bg-light border', 'fa-inbox'],
+        'keyword' => ['Keyword', 'bg-body-tertiary text-body border', 'fa-hand-paper'],
+        'dismissed' => ['Dismissed', 'bg-body-tertiary text-body border', 'fa-check'],
+        'received' => ['Received', 'bg-body-tertiary text-body border', 'fa-inbox'],
     ];
     $status = (string) $row['sms_message_status'];
-    [$label, $badge, $icon] = $states[$status] ?? [ucfirst($status), 'text-bg-light border', 'fa-circle'];
+    [$label, $badge, $icon] = $states[$status] ?? [ucfirst($status), 'bg-body-tertiary text-body border', 'fa-circle'];
     $error = trim((string) $row['sms_message_error']);
     // Waiting for the morning - says when
     if ($status === 'queued' && !empty($row['sms_message_send_after']) && strtotime($row['sms_message_send_after']) > time() && $error === '') {

@@ -152,9 +152,9 @@ $csrf = $_SESSION['csrf_token'];
                 $categories = $response_categories[$canned_response_id] ?? [];
                 $offered_html = $categories
                     ? '<span class="d-inline-flex flex-wrap gap-1">' . implode('', array_map(function ($category) {
-                        return '<span class="badge rounded-pill text-bg-light border fw-normal">' . categoryChip($category) . '</span>';
+                        return '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal">' . categoryChip($category) . '</span>';
                     }, $categories)) . '</span>'
-                    : '<span class="badge rounded-pill text-bg-light border fw-normal"><i class="fas fa-fw fa-globe text-secondary me-1"></i>Every ticket</span>';
+                    : '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal"><i class="fas fa-fw fa-globe text-secondary me-1"></i>Every ticket</span>';
                 $preview = cannedResponsePreview($row['canned_response_body']);
                 $sets_up = cannedResponseSetsUpHtml($row);
                 $files = $response_files[$canned_response_id] ?? [];
@@ -176,7 +176,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <div class="mt-1 d-flex flex-wrap gap-1">
                                         <?php if ($sets_up !== '') { ?><span title="Set on the reply when it is picked"><?= $sets_up ?></span><?php } ?>
                                         <?php if ($files) { ?>
-                                            <span class="badge rounded-pill text-bg-light border fw-normal" title="Goes out with the reply: <?= escapeHtml(implode(', ', array_column($files, 'canned_response_file_name'))) ?>"><i class="fas fa-fw fa-paperclip text-secondary me-1"></i><?= count($files) ?> file<?= count($files) === 1 ? '' : 's' ?></span>
+                                            <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Goes out with the reply: <?= escapeHtml(implode(', ', array_column($files, 'canned_response_file_name'))) ?>"><i class="fas fa-fw fa-paperclip text-secondary me-1"></i><?= count($files) ?> file<?= count($files) === 1 ? '' : 's' ?></span>
                                         <?php } ?>
                                     </div>
                                 <?php } ?>

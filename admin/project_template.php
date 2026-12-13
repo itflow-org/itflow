@@ -15,12 +15,9 @@ $template = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT project_template_na
         project_template_updated_at, project_template_archived_at FROM project_templates
     WHERE project_template_id = $project_template_id LIMIT 1"));
 
-if (!$template) { ?>
-    <div class="text-center mt-5">
-        <h1 class="h3 text-secondary">Nothing to see here</h1>
-        <a class="btn btn-secondary mt-3" href="project_templates.php"><i class="fas fa-fw fa-arrow-left me-2"></i>Project Templates</a>
-    </div>
-    <?php
+if (!$template) {
+    echo emptyStateHtml(['thing' => 'project templates', 'title' => 'That project template is gone', 'text' => 'It may have been deleted.', 'icon' => 'fa-project-diagram', 'filtered' => false,
+        'actions' => [['label' => 'Back to Project Templates', 'href' => 'project_templates.php', 'icon' => 'fa-arrow-left']]]);
     require_once "../includes/footer.php";
     exit;
 }

@@ -80,7 +80,7 @@ $tone_text = ['danger' => 'text-danger-emphasis', 'warning' => 'text-warning-emp
     <?php if ($access['financial']) { ?>
         <form class="d-flex align-items-center gap-2">
             <label for="dashboardPeriod" class="small text-body-secondary mb-0">Period</label>
-            <select id="dashboardPeriod" name="period" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+            <select id="dashboardPeriod" name="period" class="form-select form-select-sm w-auto select2" onchange="this.form.submit()">
                 <?php foreach ($period_options as $option_key => $option_label) { ?>
                     <option value="<?= escapeHtml($option_key) ?>" <?php if ($option_key === $period['key']) { echo 'selected'; } ?>><?= escapeHtml($option_label) ?></option>
                 <?php } ?>

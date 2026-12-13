@@ -549,7 +549,7 @@ $hours_text = function ($hours) {
                                     <label class="form-label">Invoice</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="fas fa-fw fa-file-invoice-dollar"></i></span>
-                                        <select class="form-select" name="invoice_id" data-unbilled-target>
+                                        <select class="form-select select2" name="invoice_id" data-unbilled-target>
                                             <option value="0">A new draft invoice</option>
                                             <?php foreach ($this_client['drafts'] as $draft_id => $draft) { ?>
                                                 <option value="<?= $draft_id ?>">Add to <?= escapeHtml(billingNumber('invoice', $draft)) ?><?= trim((string) $draft['invoice_scope']) !== '' ? ' - ' . escapeHtml($draft['invoice_scope']) : '' ?> (<?= $money($draft['invoice_amount']) ?>)</option>
@@ -562,7 +562,7 @@ $hours_text = function ($hours) {
                                     <label class="form-label">Invoices</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="fas fa-fw fa-file-invoice-dollar"></i></span>
-                                        <select class="form-select" name="target" data-unbilled-target>
+                                        <select class="form-select select2" name="target" data-unbilled-target>
                                             <option value="new">A new draft for each client</option>
                                             <option value="draft">Each client's newest draft, or a new one</option>
                                         </select>
@@ -580,7 +580,7 @@ $hours_text = function ($hours) {
                                 <label class="form-label">Category <strong class="text-danger">*</strong></label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
-                                    <select class="form-select" name="category" required>
+                                    <select class="form-select select2" name="category" required>
                                         <option value="">- Select a category -</option>
                                         <?= categoryOptionsHtml('Income') ?>
                                     </select>
@@ -622,7 +622,7 @@ $hours_text = function ($hours) {
                                 <label class="form-label">Tax</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-percent"></i></span>
-                                    <select class="form-select" name="tax_id" data-unbilled-tax>
+                                    <select class="form-select select2" name="tax_id" data-unbilled-tax>
                                         <?= taxOptionsHtml($taxes, TAX_USUAL, $client_view ? "Each line's usual rate" : "Each client's usual rates", $client_view ? floatval(taxRow(taxDefaultFor($client_id, 'time'))['tax_percent'] ?? 0) : 0) ?>
                                     </select>
                                 </div>
@@ -632,7 +632,7 @@ $hours_text = function ($hours) {
                                 <label class="form-label">Lines</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
-                                    <select class="form-select" name="lines">
+                                    <select class="form-select select2" name="lines">
                                         <option value="each">A line for each ticket</option>
                                         <option value="one">One line for all of them</option>
                                     </select>

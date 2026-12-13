@@ -113,7 +113,7 @@ ob_start();
                     <select class="form-select select2" name="expense">
                         <option value="0">- An expense from the last year -</option>
                         <?php foreach ($expenses as $expense) { ?>
-                            <option value="<?= intval($expense['expense_id']) ?>"><?= escapeHtml($expense['expense_date'] . ' - ' . ($expense['vendor_name'] ? $expense['vendor_name'] . ' - ' : '') . mb_strimwidth((string) $expense['expense_description'], 0, 60, '...') . ' - ' . billingMoney($expense['expense_amount'], $expense['expense_currency_code'])) ?></option>
+                            <option value="<?= intval($expense['expense_id']) ?>"><?= escapeHtml(formatDate($expense['expense_date']) . ' - ' . ($expense['vendor_name'] ? $expense['vendor_name'] . ' - ' : '') . mb_strimwidth((string) $expense['expense_description'], 0, 60, '...') . ' - ' . billingMoney($expense['expense_amount'], $expense['expense_currency_code'])) ?></option>
                         <?php } ?>
                     </select>
                 </div>

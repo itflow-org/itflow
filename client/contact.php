@@ -173,7 +173,7 @@ $value = function ($field, $fallback = '') use ($form, $contact) {
                                         <label class="form-label" for="accessMethod">They sign in</label>
                                         <div class="input-group">
                                             <span class="input-group-text"><i class="fas fa-fw fa-sign-in-alt"></i></span>
-                                            <select class="form-select" id="accessMethod" name="method">
+                                            <select class="form-select select2" id="accessMethod" name="method">
                                                 <?php foreach ($methods as $key => $label) { ?>
                                                     <option value="<?= $key ?>"><?= escapeHtml($label) ?></option>
                                                 <?php } ?>

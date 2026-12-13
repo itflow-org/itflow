@@ -130,7 +130,7 @@ $csrf = $_SESSION['csrf_token'];
             <span class="text-secondary"><i class="fas fa-fw fa-question-circle text-warning-emphasis me-1"></i>On assets, but not set up - they show as Other:</span>
             <?php foreach ($not_set_up as $type_name => [$live, $archived]) { ?>
                 <a class="btn btn-sm btn-outline-secondary ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/asset_type/asset_type_add.php?name=<?= urlencode($type_name) ?>" title="Set it up as a type of its own<?= $archived ? ' - ' . number_format($archived) . ' archived too' : '' ?>">
-                    <i class="fas fa-fw fa-plus me-1"></i><?= escapeHtml($type_name) ?> <span class="badge rounded-pill text-bg-light border ms-1"><?= number_format($live + $archived) ?></span>
+                    <i class="fas fa-fw fa-plus me-1"></i><?= escapeHtml($type_name) ?> <span class="badge rounded-pill bg-body-tertiary text-body border ms-1"><?= number_format($live + $archived) ?></span>
                 </a>
             <?php } ?>
         </div>
@@ -165,7 +165,7 @@ $csrf = $_SESSION['csrf_token'];
                                         <a class="ajax-modal fw-semibold text-decoration-none" href="#" data-modal-size="lg" data-modal-url="<?= $edit_url ?>" title="Edit <?= $name_html ?>"><?= $name_html ?></a>
                                     <?php } else { ?>
                                         <span class="fw-semibold"><?= $name_html ?></span>
-                                        <span class="badge rounded-pill text-bg-light border fw-normal" title="One of ITFlow's own - it can be switched off, but not changed"><i class="fas fa-fw fa-lock text-secondary me-1"></i>Built in</span>
+                                        <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="One of ITFlow's own - it can be switched off, but not changed"><i class="fas fa-fw fa-lock text-secondary me-1"></i>Built in</span>
                                     <?php } ?>
                                     <?php if ($row['rack']) { ?>
                                         <span class="small text-secondary" title="Goes in a rack"><i class="fas fa-fw fa-server"></i></span>

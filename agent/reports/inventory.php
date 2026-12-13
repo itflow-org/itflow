@@ -141,7 +141,7 @@ $move_columns = [
             $html[] = '<a href="/agent/invoice.php?invoice_id=' . intval($row['stock_invoice_id']) . '">' . escapeHtml($row['invoice_prefix'] . $row['invoice_number']) . '</a> ' . escapeHtml($row['client_name']);
         }
         if ($row['expense_description'] !== null) {
-            $html[] = '<i class="fas fa-receipt me-1 text-body-secondary"></i>' . escapeHtml(mb_strimwidth($row['expense_date'] . ' - ' . $row['expense_description'], 0, 70, '...'));
+            $html[] = '<i class="fas fa-receipt me-1 text-body-secondary"></i>' . escapeHtml(mb_strimwidth(formatDate($row['expense_date']) . ' - ' . $row['expense_description'], 0, 70, '...'));
         }
         if (trim((string) $row['stock_note']) !== '' && !($row['invoice_open'] && trim($row['stock_note']) === $row['invoice_prefix'] . $row['invoice_number'])) {
             $html[] = '<span class="text-body-secondary">' . escapeHtml($row['stock_note']) . '</span>';

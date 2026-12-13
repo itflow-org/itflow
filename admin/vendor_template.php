@@ -18,7 +18,7 @@ require_once "includes/inc_all_admin.php";
 $template = vendorTemplateInfo($_GET['vendor_template_id'] ?? 0);
 if (!$template) {
     echo emptyStateHtml(['thing' => 'vendor templates', 'title' => 'That vendor template is gone', 'text' => 'It may have been deleted.', 'icon' => 'fa-building', 'filtered' => false,
-        'actions' => [['label' => 'Vendor Templates', 'href' => 'vendor_templates.php']]]);
+        'actions' => [['label' => 'Back to Vendor Templates', 'href' => 'vendor_templates.php', 'icon' => 'fa-arrow-left']]]);
     require_once "../includes/footer.php";
     exit();
 }
@@ -331,7 +331,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
             <!-- Vendors made by hand that look like it -->
             <div class="card mb-3" id="vendorTemplateMatches">
                 <div class="card-header d-flex flex-wrap align-items-center gap-2">
-                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-link text-secondary me-2"></i>Not linked yet <span class="badge rounded-pill text-bg-light border fw-normal ms-1"><?= count($matches) ?></span></h3>
+                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-link text-secondary me-2"></i>Not linked yet <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal ms-1"><?= count($matches) ?></span></h3>
                 </div>
                 <div class="card-body small text-secondary pb-2">Vendors made by hand with its name or support site, at clients without one from it. Linked, they count as made from it and are kept in step with it - nothing on them changes unless you say so.</div>
                 <div class="list-group list-group-flush">
@@ -406,7 +406,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
                         <a class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="software_template.php?software_template_id=<?= $software_template_id ?>">
                             <i class="fas fa-fw fa-cube text-secondary"></i>
                             <span class="min-w-0 text-truncate <?= $license_template['archived'] ? 'text-body-secondary' : '' ?>"><?= escapeHtml($license_template['name']) ?></span>
-                            <?php if ($license_template['archived']) { ?><span class="badge rounded-pill text-bg-light border fw-normal ms-auto">Archived</span><?php } ?>
+                            <?php if ($license_template['archived']) { ?><span class="badge rounded-pill bg-body-tertiary text-body border fw-normal ms-auto">Archived</span><?php } ?>
                         </a>
                     <?php } ?>
                 </div>

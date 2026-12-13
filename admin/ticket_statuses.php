@@ -154,7 +154,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <div class="d-flex flex-wrap align-items-center gap-2">
                                     <a class="ajax-modal text-decoration-none" href="#" data-modal-url="<?= $edit_url ?>" title="Edit <?= $name ?>"><?= ticketStatusBadgeHtml($row['ticket_status_name'], $row['ticket_status_color'], 'list') ?></a>
                                     <?php if ($builtin) { ?>
-                                        <span class="badge rounded-pill text-bg-light border fw-normal" title="<?= escapeHtml($builtin['set_by']) ?>"><i class="fas fa-fw fa-lock text-secondary me-1"></i>Built in</span>
+                                        <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="<?= escapeHtml($builtin['set_by']) ?>"><i class="fas fa-fw fa-lock text-secondary me-1"></i>Built in</span>
                                     <?php } ?>
                                 </div>
                                 <?php if ($about !== '') { ?>

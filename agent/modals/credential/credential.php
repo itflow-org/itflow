@@ -183,7 +183,7 @@ ob_start();
     <!-- Earlier passwords, newest first: kept encrypted, shown on asking -->
     <?php if ($earlier) { ?>
         <details class="mt-3" data-credential-earlier>
-            <summary class="small text-body-secondary fw-semibold text-uppercase">Earlier passwords <span class="badge rounded-pill text-bg-light border fw-normal ms-1"><?= count($earlier) ?></span></summary>
+            <summary class="small text-body-secondary fw-semibold text-uppercase">Earlier passwords <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal ms-1"><?= count($earlier) ?></span></summary>
             <ul class="list-unstyled small mt-2 mb-0">
                 <?php foreach ($earlier as $old) {
                     $old_id = intval($old['password_history_id']);

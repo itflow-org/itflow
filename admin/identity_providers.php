@@ -155,10 +155,10 @@ $add_url = 'modals/identity_provider/identity_provider_edit.php?kind=';
                             <span class="text-body-secondary">No one</span>
                         <?php } ?>
                         <?php if ($agents) { ?>
-                            <span class="badge rounded-pill text-bg-light border fw-normal"><i class="fas fa-user-tie me-1"></i>Agents</span>
+                            <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal"><i class="fas fa-user-tie me-1"></i>Agents</span>
                         <?php } ?>
                         <?php if ($contacts) { ?>
-                            <span class="badge rounded-pill text-bg-light border fw-normal" <?= $config_client_portal_enable ? '' : 'title="Not while the client portal is off"' ?>><i class="fas fa-user-friends me-1"></i>Client contacts<?= $config_client_portal_enable ? '' : ' - portal off' ?></span>
+                            <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" <?= $config_client_portal_enable ? '' : 'title="Not while the client portal is off"' ?>><i class="fas fa-user-friends me-1"></i>Client contacts<?= $config_client_portal_enable ? '' : ' - portal off' ?></span>
                         <?php } ?>
                     </td>
                     <td class="d-none d-md-table-cell small"><?= $domains ? escapeHtml(implode(', ', $domains)) : '<span class="text-body-secondary">Any email domain</span>' ?></td>

@@ -251,7 +251,7 @@ ob_start();
         qty.value = item.qty;
         numbers.appendChild(field(item.kind === 'labor' ? 'Hours' : 'Qty', item.kind === 'labor' ? 'fa-clock' : 'fa-balance-scale', qty, 'itflow-ai-line-qty'));
         if (type === 'quote') {
-            var billed = el('select', 'form-select');
+            var billed = el('select', 'form-select select2');
             billed.name = base + '[frequency]';
             Object.keys(frequencies).forEach(function (value) {
                 var option = el('option', '', frequencies[value]);

@@ -42,7 +42,8 @@ $sql = mysqli_query($mysqli, "SELECT client_id, client_name, contact_archived_at
 ");
 
 if (mysqli_num_rows($sql) == 0) {
-    echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='javascript:history.back()'><i class='fas fa-fw fa-arrow-left'></i> Go Back</a></center>";
+    echo emptyStateHtml(['thing' => 'contacts', 'title' => 'That contact is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-address-book', 'filtered' => false,
+        'actions' => [['label' => 'Back to Contacts', 'href' => 'contacts.php' . (isset($_GET['client_id']) ? '?client_id=' . intval($_GET['client_id']) : ''), 'icon' => 'fa-arrow-left']]]);
     require_once "../includes/footer.php";
     exit();
 }

@@ -20,7 +20,7 @@ require_once "includes/inc_all_admin.php";
 $template = softwareTemplateRow($_GET['software_template_id'] ?? 0);
 if (!$template) {
     echo emptyStateHtml(['thing' => 'license templates', 'title' => 'That license template is gone', 'text' => 'It may have been deleted.', 'icon' => 'fa-cube', 'filtered' => false,
-        'actions' => [['label' => 'License Templates', 'href' => 'software_templates.php']]]);
+        'actions' => [['label' => 'Back to License Templates', 'href' => 'software_templates.php', 'icon' => 'fa-arrow-left']]]);
     require_once "../includes/footer.php";
     exit();
 }

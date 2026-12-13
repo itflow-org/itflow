@@ -104,7 +104,7 @@
                 return;
             }
             const chip = document.createElement('span');
-            chip.className = 'badge rounded-pill text-bg-light border fw-normal d-inline-flex align-items-center gap-1 itflow-canned-file';
+            chip.className = 'badge rounded-pill bg-body-tertiary text-body border fw-normal d-inline-flex align-items-center gap-1 itflow-canned-file';
             chip.dataset.cannedFileId = file.id;
             chip.title = 'Copied onto the ticket, and sent with the reply when it is emailed';
             const icon = document.createElement('i');

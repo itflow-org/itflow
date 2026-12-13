@@ -164,10 +164,10 @@ $csrf = $_SESSION['csrf_token'];
                                 <div class="d-flex flex-wrap align-items-center gap-2">
                                     <a class="ajax-modal fw-semibold text-body" href="#" data-modal-url="<?= $edit_url ?>" title="Edit <?= $name ?>"><?= $name ?></a>
                                     <?php foreach ($is_default as $way) { // data-setting: where Find a setting goes (settingsFields()) ?>
-                                        <span class="badge rounded-pill text-bg-light border fw-normal" data-setting="<?= $way === 'in' ? 'config_default_payment_method' : 'config_default_expense_payment_method' ?>" title="Picked to start with on a new <?= $way === 'in' ? 'payment' : 'expense' ?>"><i class="fas fa-fw fa-star text-warning me-1"></i>Default for <?= $way === 'in' ? 'payments' : 'expenses' ?></span>
+                                        <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" data-setting="<?= $way === 'in' ? 'config_default_payment_method' : 'config_default_expense_payment_method' ?>" title="Picked to start with on a new <?= $way === 'in' ? 'payment' : 'expense' ?>"><i class="fas fa-fw fa-star text-warning me-1"></i>Default for <?= $way === 'in' ? 'payments' : 'expenses' ?></span>
                                     <?php } ?>
                                     <?php if ($online) { ?>
-                                        <span class="badge rounded-pill text-bg-light border fw-normal" title="Card payments clients make online are recorded as <?= escapeHtml(PAYMENT_METHOD_ONLINE) ?>"><i class="fas fa-fw fa-globe text-secondary me-1"></i>Online payments</span>
+                                        <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Card payments clients make online are recorded as <?= escapeHtml(PAYMENT_METHOD_ONLINE) ?>"><i class="fas fa-fw fa-globe text-secondary me-1"></i>Online payments</span>
                                     <?php } ?>
                                 </div>
                                 <?php if ($description !== '') { ?>

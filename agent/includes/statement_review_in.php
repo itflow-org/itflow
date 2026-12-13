@@ -120,7 +120,7 @@ $matched_icons = ['number' => 'fa-hashtag', 'rule' => 'fa-magic', 'name' => 'fa-
             <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-tasks text-secondary me-2"></i>The deposits</h3>
             <div class="input-group input-group-sm" style="width: auto;">
                 <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
-                <select class="form-select" data-income-bulk-category aria-label="Category for the ticked other payments">
+                <select class="form-select select2" data-income-bulk-category aria-label="Category for the ticked other payments">
                     <option value="">- Category for the ticked other payments -</option>
                     <?= $category_options ?>
                 </select>
@@ -189,7 +189,7 @@ $matched_icons = ['number' => 'fa-hashtag', 'rule' => 'fa-magic', 'name' => 'fa-
                             <td colspan="2" class="small text-body-secondary"><?= $state === 'imported' ? 'Brought in from a statement before - not imported again.' : 'Not imported - fix the columns if every line says this.' ?></td>
                         <?php } else { ?>
                             <td class="itflow-import-pick">
-                                <select class="form-select form-select-sm" data-income-action data-value="<?= escapeHtml($action) ?>" aria-label="What it is">
+                                <select class="form-select form-select-sm select2" data-income-action data-value="<?= escapeHtml($action) ?>" aria-label="What it is">
                                     <?php foreach (incomeImportActions() as $value => $label) { ?>
                                         <option value="<?= $value ?>" <?= $value === 'payment' && !$can_pay ? 'disabled' : '' ?>><?= $label ?></option>
                                     <?php } ?>
@@ -197,7 +197,7 @@ $matched_icons = ['number' => 'fa-hashtag', 'rule' => 'fa-magic', 'name' => 'fa-
                             </td>
                             <td class="itflow-import-pick itflow-import-details">
                                 <div data-income-for="payment">
-                                    <select class="form-select form-select-sm" data-income-payer data-value="<?= $action === 'payment' ? intval($line['client_id']) : '' ?>" aria-label="Paid by client">
+                                    <select class="form-select form-select-sm select2" data-income-payer data-value="<?= $action === 'payment' ? intval($line['client_id']) : '' ?>" aria-label="Paid by client">
                                         <option value="">- Select a client -</option>
                                         <?= $payer_options ?>
                                     </select>
@@ -205,17 +205,17 @@ $matched_icons = ['number' => 'fa-hashtag', 'rule' => 'fa-magic', 'name' => 'fa-
                                     <div class="small mt-1" data-income-applies></div>
                                 </div>
                                 <div data-income-for="income">
-                                    <select class="form-select form-select-sm" data-income-category data-value="<?= intval($line['category_id']) ?: '' ?>" aria-label="Category">
+                                    <select class="form-select form-select-sm select2" data-income-category data-value="<?= intval($line['category_id']) ?: '' ?>" aria-label="Category">
                                         <option value="">- Select a category -</option>
                                         <?= $category_options ?>
                                     </select>
-                                    <select class="form-select form-select-sm mt-1" data-income-client data-value="<?= $action === 'income' ? intval($line['client_id']) : 0 ?>" aria-label="From client">
+                                    <select class="form-select form-select-sm mt-1 select2" data-income-client data-value="<?= $action === 'income' ? intval($line['client_id']) : 0 ?>" aria-label="From client">
                                         <option value="0">- Not from a client -</option>
                                         <?= $client_options ?>
                                     </select>
                                 </div>
                                 <div data-income-for="transfer">
-                                    <select class="form-select form-select-sm" data-income-account data-value="<?= intval($line['from_account_id']) ?: '' ?>" aria-label="From account">
+                                    <select class="form-select form-select-sm select2" data-income-account data-value="<?= intval($line['from_account_id']) ?: '' ?>" aria-label="From account">
                                         <option value="">- Select an account -</option>
                                         <?= $account_options ?>
                                     </select>

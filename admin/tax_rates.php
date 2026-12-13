@@ -206,7 +206,7 @@ $used_text = function (array $u) {
                         <label class="form-label">Default rate</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-star"></i></span>
-                            <select class="form-select" name="default_tax_id">
+                            <select class="form-select select2" name="default_tax_id">
                                 <option value="0">- No default -</option>
                                 <?php foreach ($active_taxes as $id => $tax) { ?>
                                     <option value="<?= intval($id) ?>"<?= intval($id) === $tax_settings['default_id'] ? ' selected' : '' ?>><?= escapeHtml(taxLabel($tax)) ?></option>

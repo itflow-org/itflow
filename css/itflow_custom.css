@@ -1164,6 +1164,14 @@ select.select2:not([multiple]):not(.itflow-select-native):has(option:checked[val
     user-select: none;
     text-align: start;
 }
+/* .form-select-sm / -lg carry over from the <select> (padding, font size,
+   radius come from Bootstrap); only the height floor is ours. */
+.itflow-select-control.form-select-sm {
+    min-height: calc(1.5em + .5rem + calc(var(--bs-border-width) * 2));
+}
+.itflow-select-control.form-select-lg {
+    min-height: calc(1.5em + 1rem + calc(var(--bs-border-width) * 2));
+}
 .itflow-select-control:focus,
 .itflow-select.is-open > .itflow-select-control {
     border-color: var(--itflow-accent, #86b7fe);
@@ -1892,6 +1900,49 @@ select.select2:not([multiple]):not(.itflow-select-native):has(option:checked[val
 .theme-teal {
     --lte-primary-color: #000000;
     --lte-primary-color-rgb: 0, 0, 0;
+}
+
+/* 3. Bootstrap re-declares its whole palette on anything carrying
+      data-bs-theme (`:root,[data-bs-theme=light]{--bs-primary:#0d6efd ...}`),
+      so the theme colour set on <body> stopped at the first element that set
+      one - the menus in the top bar (Across Clients, timers, notifications),
+      whose active item and links went back to Bootstrap blue. The page's
+      values are kept under names Bootstrap does not touch and put back on
+      every such element. Links and the soft primary shades only come back
+      where the element is in the page's own mode: a dark modal header on a
+      light page keeps Bootstrap's dark-mode link colour, which is lighter so
+      it reads on dark. */
+[data-lte-primary] {
+    --itflow-page-primary: var(--bs-primary);
+    --itflow-page-primary-rgb: var(--bs-primary-rgb);
+    --itflow-page-primary-text-emphasis: var(--bs-primary-text-emphasis);
+    --itflow-page-primary-bg-subtle: var(--bs-primary-bg-subtle);
+    --itflow-page-primary-border-subtle: var(--bs-primary-border-subtle);
+    --itflow-page-link-color: var(--bs-link-color);
+    --itflow-page-link-color-rgb: var(--bs-link-color-rgb);
+    --itflow-page-link-hover-color: var(--bs-link-hover-color);
+    --itflow-page-link-hover-color-rgb: var(--bs-link-hover-color-rgb);
+}
+[data-lte-primary] [data-bs-theme] {
+    --bs-primary: var(--itflow-page-primary);
+    --bs-primary-rgb: var(--itflow-page-primary-rgb);
+}
+[data-bs-theme=light] [data-lte-primary] [data-bs-theme=light],
+[data-bs-theme=dark] [data-lte-primary] [data-bs-theme=dark] {
+    --bs-primary-text-emphasis: var(--itflow-page-primary-text-emphasis);
+    --bs-primary-bg-subtle: var(--itflow-page-primary-bg-subtle);
+    --bs-primary-border-subtle: var(--itflow-page-primary-border-subtle);
+    --bs-link-color: var(--itflow-page-link-color);
+    --bs-link-color-rgb: var(--itflow-page-link-color-rgb);
+    --bs-link-hover-color: var(--itflow-page-link-hover-color);
+    --bs-link-hover-color-rgb: var(--itflow-page-link-hover-color-rgb);
+}
+
+/* 4. Bootstrap hardcodes the keyboard focus ring on tabs and pills
+      (`.nav-link:focus-visible{box-shadow:0 0 0 .25rem rgba(13,110,253,.25)}`),
+      where buttons and fields take theirs from the theme. */
+[data-lte-primary] .nav-link:focus-visible {
+    box-shadow: 0 0 0 .25rem rgba(var(--bs-primary-rgb), .25);
 }
 
 /* --- Colour inputs ---------------------------------------------------------

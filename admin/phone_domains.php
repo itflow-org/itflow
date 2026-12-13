@@ -210,7 +210,7 @@ $own_client = intval($config_internal_client_id ?? 0);
                             <div class="d-flex align-items-center gap-2">
                                 <span class="itflow-client-avatar d-none d-sm-inline-flex bg-<?= clientInitialsTone($client_id) ?>-subtle text-<?= clientInitialsTone($client_id) ?>-emphasis" aria-hidden="true"><?= escapeHtml(clientInitials($row['client_abbreviation'] ?? '', $row['client_name'])) ?></span>
                                 <a class="text-body" href="../agent/client_overview.php?client_id=<?= $client_id ?>"><?= escapeHtml($row['client_name']) ?></a>
-                                <?php if ($client_id === $own_client) { ?><span class="badge rounded-pill text-bg-light border fw-normal" title="Your own company - its calls go to whoever is calling">Your company</span><?php } ?>
+                                <?php if ($client_id === $own_client) { ?><span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Your own company - its calls go to whoever is calling">Your company</span><?php } ?>
                                 <?php if ($row['client_archived_at'] !== null) { ?><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span><?php } ?>
                             </div>
                         <?php } elseif ($client_id) { ?>

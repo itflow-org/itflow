@@ -28,7 +28,8 @@ $purifier = new HTMLPurifier($purifier_config);
 
 // No ticket asked for: as for one that isn't there - the page's scripts below need a ticket
 if (!isset($_GET['ticket_id'])) {
-    echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='tickets.php'><i class='fas fa-fw fa-arrow-left'></i> Go Back</a></center>";
+    echo emptyStateHtml(['thing' => 'tickets', 'title' => 'That ticket is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-life-ring', 'filtered' => false,
+        'actions' => [['label' => 'Back to Tickets', 'href' => 'tickets.php' . (isset($_GET['client_id']) ? '?client_id=' . intval($_GET['client_id']) : ''), 'icon' => 'fa-arrow-left']]]);
     require_once "../includes/footer.php";
     exit;
 }
@@ -57,7 +58,8 @@ if (isset($_GET['ticket_id'])) {
     );
 
     if (mysqli_num_rows($sql) == 0) {
-        echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='tickets.php'><i class='fas fa-fw fa-arrow-left'></i> Go Back</a></center>";
+        echo emptyStateHtml(['thing' => 'tickets', 'title' => 'That ticket is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-life-ring', 'filtered' => false,
+        'actions' => [['label' => 'Back to Tickets', 'href' => 'tickets.php' . (isset($_GET['client_id']) ? '?client_id=' . intval($_GET['client_id']) : ''), 'icon' => 'fa-arrow-left']]]);
 
         require_once "../includes/footer.php";
     } else {
@@ -444,7 +446,7 @@ if (isset($_GET['ticket_id'])) {
                 $sla_overdue = strtotime($sla_next_due) < time();
                 $sla_state = $sla_overdue ? 'breached' : 'running';
                 $sla_label = $sla_next_label . ' ' . timeAgo($sla_next_due);
-                $sla_class = $sla_overdue ? 'text-bg-danger' : 'text-bg-light border';
+                $sla_class = $sla_overdue ? 'text-bg-danger' : 'bg-body-tertiary text-body border';
             }
         }
 
@@ -1190,7 +1192,7 @@ if (isset($_GET['ticket_id'])) {
                             $reply_badge = "<span class='badge rounded-pill text-bg-info' title='The client can see this, and it was texted'><i class='fas fa-fw fa-sms me-1'></i>Text reply</span>";
                         }
                     } elseif ($reply_sms && $ticket_reply_type == 'Client') {
-                        $reply_badge .= " <span class='badge rounded-pill text-bg-light border' title='Texted from " . escapeHtml(smsNumberText($reply_sms['number'])) . "' data-reply-sms='in'><i class='fas fa-fw fa-sms me-1'></i>By text</span>";
+                        $reply_badge .= " <span class='badge rounded-pill bg-body-tertiary text-body border' title='Texted from " . escapeHtml(smsNumberText($reply_sms['number'])) . "' data-reply-sms='in'><i class='fas fa-fw fa-sms me-1'></i>By text</span>";
                         if (trim((string) $reply_row['contact_name']) === '' || !intval($reply_row['ticket_reply_by'])) {
                             $ticket_reply_by_display = escapeHtml(smsNumberText($reply_sms['number']));
                             $reply_contact_avatar = '<span class="fa-stack" title="Not one of your contacts"><i class="fas fa-circle fa-stack-2x text-secondary"></i><i class="fas fa-mobile-alt fa-stack-1x text-white"></i></span>';
@@ -2220,7 +2222,7 @@ if (!empty($can_edit_ticket) && !empty($ticket_is_open)) { ?>
 <?php } ?>
 
 <?php
-// Only with a ticket on the page - for one that's gone or not theirs ("Nothing to see here") it found no ticket and threw.
+// Only with a ticket on the page - for one that's gone or not theirs ("That ticket is gone") it found no ticket and threw.
 if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
     <!-- Ticket collision detect JS (jQuery is called in footer, so collision detection script MUST be below it) -->
     <script src="<?= staticFileUrl('/agent/js/ticket_collision_detection.js') ?>"></script>

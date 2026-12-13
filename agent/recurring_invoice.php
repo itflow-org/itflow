@@ -151,7 +151,7 @@ echo agentBannersHtml($client_id);
             <?php if ($can_edit) { ?>
                 <a class="btn btn-primary confirm-link" href="post.php?force_recurring=<?= $recurring_invoice_id ?>&run=<?= escapeHtml(urlencode($recurring['recurring_invoice_next_date'])) ?>&csrf_token=<?= $csrf ?>"
                     data-confirm-title="Make an invoice from <?= escapeHtml($number) ?> now?"
-                    data-confirm-text="The invoice for the run due <?= escapeHtml($recurring['recurring_invoice_next_date']) ?> (<?= escapeHtml($next_period['{period}']) ?>) is made now, dated today<?= $send_to ? ', and emailed' : ', as a draft to check' ?>. The next one moves to <?= escapeHtml($after_next) ?>."
+                    data-confirm-text="The invoice for the run due <?= escapeHtml(formatDate($recurring['recurring_invoice_next_date'])) ?> (<?= escapeHtml($next_period['{period}']) ?>) is made now, dated today<?= $send_to ? ', and emailed' : ', as a draft to check' ?>. The next one moves to <?= escapeHtml($after_next) ?>."
                     data-confirm-button="Invoice Now">
                     <i class="fas fa-bolt me-2"></i>Invoice Now
                 </a>
@@ -365,7 +365,7 @@ echo agentBannersHtml($client_id);
                         <input type="hidden" name="recurring_invoice_id" value="<?= $recurring_invoice_id ?>">
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-credit-card"></i></span>
-                            <select class="form-select" name="saved_payment_id" onchange="this.form.submit()" <?= $can_edit ? '' : 'disabled' ?> aria-label="Card to charge">
+                            <select class="form-select select2" name="saved_payment_id" onchange="this.form.submit()" <?= $can_edit ? '' : 'disabled' ?> aria-label="Card to charge">
                                 <option value="0">Off - the client pays each invoice</option>
                                 <?php foreach ($saved_methods as $saved_id => $method) { ?>
                                     <option value="<?= $saved_id ?>" <?= $autopay_id === $saved_id ? 'selected' : '' ?>><?= escapeHtml($method['saved_payment_description']) ?><?= $method['payment_provider_name'] ? ' (' . escapeHtml($method['payment_provider_name']) . (intval($method['payment_provider_active']) ? '' : ', turned off') . ')' : '' ?></option>

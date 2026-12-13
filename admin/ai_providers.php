@@ -154,7 +154,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <a class="text-reset ajax-modal" href="#" data-modal-url="modals/ai/ai_model_edit.php?id=<?= $model_id ?>"><?= escapeHtml($model['ai_model_name']) ?></a>
                                 <span class="text-body-secondary">· <?= escapeHtml($model['ai_model_use_case']) ?></span>
                                 <?php if (array_key_exists($model_id, $unused)) { ?>
-                                    <span class="badge rounded-pill text-bg-light border fw-normal ms-1" title="<?= escapeHtml($unused[$model_id] ? $unused[$model_id]['ai_model_name'] . ' is for ' . $model['ai_model_use_case'] . ' already, and is the one used' : 'Not one of the use cases') ?>">Not used</span>
+                                    <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal ms-1" title="<?= escapeHtml($unused[$model_id] ? $unused[$model_id]['ai_model_name'] . ' is for ' . $model['ai_model_use_case'] . ' already, and is the one used' : 'Not one of the use cases') ?>">Not used</span>
                                 <?php } ?>
                             </div>
                         <?php } ?>

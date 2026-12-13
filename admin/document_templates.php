@@ -190,7 +190,7 @@ $csrf = $_SESSION['csrf_token'];
                                             </a>
                                         <?php } ?>
                                         <?php if ($row['document_template_review_months'] && !$row['document_template_archived_at']) { ?>
-                                            <a class="badge rounded-pill fw-normal text-decoration-none <?= $due_count ? 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' : 'text-bg-light border' ?>"
+                                            <a class="badge rounded-pill fw-normal text-decoration-none <?= $due_count ? 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' : 'bg-body-tertiary text-body border' ?>"
                                                 href="document_template.php?document_template_id=<?= $template_id ?>#documentTemplateCoverage" title="Reviewed <?= lcfirst(DOCUMENT_TEMPLATE_REVIEW_MONTHS[intval($row['document_template_review_months'])] ?? '') ?>">
                                                 <i class="fas fa-calendar-check me-1"></i><?= $due_count ? $due_count . ' due a review' : 'Reviews up to date' ?>
                                             </a>

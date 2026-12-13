@@ -36,7 +36,8 @@ $sql = mysqli_query(
 
 if (mysqli_num_rows($sql) == 0) {
 
-    echo "<div class='text-center'><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='racks.php?client_id=$client_id'><i class='fas fa-fw fa-arrow-left me-2'></i>Back to Racks</a></div>";
+    echo emptyStateHtml(['thing' => 'racks', 'title' => 'That rack is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-server', 'filtered' => false,
+        'actions' => [['label' => 'Back to Racks', 'href' => 'racks.php?client_id=' . intval($client_id), 'icon' => 'fa-arrow-left']]]);
 
 } else {
 
@@ -271,7 +272,7 @@ if (mysqli_num_rows($sql) == 0) {
                                         <td class="small text-nowrap">
                                             <?= ucfirst($item['face']) ?>
                                             <?php if ($item['full_depth']) { ?>
-                                                <span class="badge rounded-pill text-bg-light border fw-normal ms-1">Full depth</span>
+                                                <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal ms-1">Full depth</span>
                                             <?php } ?>
                                         </td>
                                         <td class="small text-end text-nowrap"><?= $item['power'] ? number_format($item['power']) . ' W' : '<span class="text-body-secondary">-</span>' ?></td>

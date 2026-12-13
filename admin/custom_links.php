@@ -136,7 +136,7 @@ $csrf = $_SESSION['csrf_token'];
                 $location_config = $locations[$location] ?? ['label' => "Menu $location", 'icon' => 'fa-question-circle', 'about' => 'Not a menu ITFlow has - it shows nowhere'];
                 $new_tab = intval($row['custom_link_new_tab']) === 1;
                 $problem = customLinkUriProblem($row['custom_link_uri']);
-                $where_html = '<span class="badge rounded-pill text-bg-light border fw-normal" title="' . escapeHtml($location_config['about']) . '"><i class="fas fa-fw ' . $location_config['icon'] . ' text-secondary me-1"></i>' . escapeHtml($location_config['label']) . '</span>';
+                $where_html = '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="' . escapeHtml($location_config['about']) . '"><i class="fas fa-fw ' . $location_config['icon'] . ' text-secondary me-1"></i>' . escapeHtml($location_config['label']) . '</span>';
                 $goes_html = '<span class="font-monospace small text-break">' . escapeHtml(customLinkUriDisplay($row['custom_link_uri'])) . '</span>'
                     . ($new_tab ? ' <i class="fas fa-fw fa-external-link-alt small text-body-secondary" title="Opens in a new tab"></i>' : '');
                 ?>

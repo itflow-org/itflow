@@ -15,7 +15,7 @@ $guess = $import['guess'];
 $header = $import['header'];
 $two = $guess['amount'] === null && ($guess['debit'] !== null || $guess['credit'] !== null);
 $column_select = function ($name, $selected, $optional, $attrs = '') use ($header) {
-    $html = '<select class="form-select" name="' . $name . '" ' . $attrs . '>';
+    $html = '<select class="form-select select2" name="' . $name . '" ' . $attrs . '>';
     $html .= '<option value="">' . ($optional ? '- None -' : '- Select a column -') . '</option>';
     foreach ($header as $c => $label) {
         $html .= '<option value="' . $c . '"' . ($selected !== null && intval($selected) === $c ? ' selected' : '') . '>' . escapeHtml($label) . '</option>';
@@ -45,7 +45,7 @@ $sign_options = ['positive' => 'Positive - 25.00 is spent', 'negative' => 'Negat
                     <label class="form-label">Date format</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-calendar-alt"></i></span>
-                        <select class="form-select" name="date_format">
+                        <select class="form-select select2" name="date_format">
                             <?php foreach (expenseImportDateFormats() as $format => $example) { ?>
                                 <option value="<?= escapeHtml($format) ?>" <?= $guess['date_format'] === $format ? 'selected' : '' ?>><?= escapeHtml($example) ?></option>
                             <?php } ?>
@@ -78,7 +78,7 @@ $sign_options = ['positive' => 'Positive - 25.00 is spent', 'negative' => 'Negat
                     <label class="form-label">The amounts are in</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-coins"></i></span>
-                        <select class="form-select" name="amounts" data-import-amounts>
+                        <select class="form-select select2" name="amounts" data-import-amounts>
                             <option value="one" <?= $two ? '' : 'selected' ?>>One column</option>
                             <option value="two" <?= $two ? 'selected' : '' ?>>Money out and money in columns</option>
                         </select>
@@ -95,7 +95,7 @@ $sign_options = ['positive' => 'Positive - 25.00 is spent', 'negative' => 'Negat
                     <label class="form-label">Money out is</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-balance-scale"></i></span>
-                        <select class="form-select" name="sign">
+                        <select class="form-select select2" name="sign">
                             <?php foreach ($sign_options as $value => $label) { ?>
                                 <option value="<?= $value ?>" <?= $guess['sign'] === $value ? 'selected' : '' ?>><?= $label ?></option>
                             <?php } ?>

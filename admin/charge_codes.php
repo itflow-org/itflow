@@ -117,7 +117,7 @@ $csrf = $_SESSION['csrf_token'];
                         <div class="d-md-none small text-body-secondary"><?= escapeHtml(TIMESHEET_KINDS[$row['charge_code_kind']] ?? $row['charge_code_kind']) ?></div>
                     </td>
                     <td class="d-none d-md-table-cell"><?= escapeHtml(TIMESHEET_KINDS[$row['charge_code_kind']] ?? $row['charge_code_kind']) ?></td>
-                    <td class="d-none d-sm-table-cell"><?= intval($row['charge_code_paid']) ? 'Paid' : '<span class="badge text-bg-light border">Unpaid</span>' ?></td>
+                    <td class="d-none d-sm-table-cell"><?= intval($row['charge_code_paid']) ? 'Paid' : '<span class="badge bg-body-tertiary text-body border">Unpaid</span>' ?></td>
                     <td class="d-none d-lg-table-cell small"><?= $code_roles ? escapeHtml(implode(', ', array_map(function ($id) use ($roles) { return $roles[$id] ?? "Role $id"; }, $code_roles))) : '<span class="text-body-secondary">Everyone</span>' ?></td>
                     <td class="d-none d-lg-table-cell small"><?= $rules ? escapeHtml(implode(' · ', $rules)) : '<span class="text-body-tertiary">-</span>' ?></td>
                     <td class="text-end text-nowrap"><?= $entries ? number_format($entries) . ' entr' . ($entries === 1 ? 'y' : 'ies') : '<span class="text-body-tertiary">Not used yet</span>' ?></td>

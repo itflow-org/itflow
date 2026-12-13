@@ -94,28 +94,28 @@ $form_agents = calendarEventAgentChoices($form_attendees['agents']);
         </div>
         <div class="row g-2">
             <div class="col-6 col-md-3">
-                <label class="form-label small text-body-secondary mb-1" for="event_form_start_date">Starts</label>
+                <label class="form-label" for="event_form_start_date">Starts <strong class="text-danger">*</strong></label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
                     <input type="date" class="form-control event-start-date" id="event_form_start_date" name="start_date" value="<?= date('Y-m-d', $form_start_ts) ?>" required>
                 </div>
             </div>
             <div class="col-6 col-md-3<?= $form_all_day ? ' d-none' : '' ?> event_form_time_fields">
-                <label class="form-label small text-body-secondary mb-1" for="event_form_start_time">at</label>
+                <label class="form-label" for="event_form_start_time">At <strong class="text-danger">*</strong></label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-clock"></i></span>
                     <input type="time" class="form-control event-start-time" id="event_form_start_time" name="start_time" value="<?= date('H:i', $form_start_ts) ?>"<?= $form_all_day ? '' : ' required' ?>>
                 </div>
             </div>
             <div class="col-6 col-md-3">
-                <label class="form-label small text-body-secondary mb-1" for="event_form_end_date">Ends</label>
+                <label class="form-label" for="event_form_end_date">Ends <strong class="text-danger">*</strong></label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
                     <input type="date" class="form-control" id="event_form_end_date" name="end_date" value="<?= date('Y-m-d', $form_end_ts) ?>" required>
                 </div>
             </div>
             <div class="col-6 col-md-3<?= $form_all_day ? ' d-none' : '' ?> event_form_time_fields">
-                <label class="form-label small text-body-secondary mb-1" for="event_form_end_time">at</label>
+                <label class="form-label" for="event_form_end_time">At <strong class="text-danger">*</strong></label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-clock"></i></span>
                     <input type="time" class="form-control" id="event_form_end_time" name="end_time" value="<?= date('H:i', $form_end_ts) ?>"<?= $form_all_day ? '' : ' required' ?>>
@@ -127,7 +127,7 @@ $form_agents = calendarEventAgentChoices($form_attendees['agents']);
         </div>
         <div class="row g-2 align-items-end mt-1">
             <div class="col-md-4">
-                <label class="form-label small text-body-secondary mb-1" for="eventRepeat">Repeats</label>
+                <label class="form-label" for="eventRepeat">Repeats</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-redo"></i></span>
                     <select class="form-select select2" name="repeat" id="eventRepeat">
@@ -139,7 +139,7 @@ $form_agents = calendarEventAgentChoices($form_attendees['agents']);
                 </div>
             </div>
             <div class="col-6 col-md-4" id="eventRepeatEvery" <?= $form_repeat ? '' : 'hidden' ?>>
-                <label class="form-label small text-body-secondary mb-1" for="eventRepeatInterval">Every</label>
+                <label class="form-label" for="eventRepeatInterval">Every</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-sync-alt"></i></span>
                     <input type="number" class="form-control" name="repeat_interval" id="eventRepeatInterval" min="1" max="99" value="<?= $form_interval ?>">
@@ -147,20 +147,20 @@ $form_agents = calendarEventAgentChoices($form_attendees['agents']);
                 </div>
             </div>
             <div class="col-6 col-md-4" id="eventRepeatUntilField" <?= $form_repeat ? '' : 'hidden' ?>>
-                <label class="form-label small text-body-secondary mb-1" for="eventRepeatUntil">Until <span class="fw-normal">(optional)</span></label>
+                <label class="form-label" for="eventRepeatUntil">Until</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-hourglass-end"></i></span>
                     <input type="date" class="form-control" name="repeat_until" id="eventRepeatUntil" value="<?= escapeHtml($form['event_repeat_until'] ?? '') ?>">
                 </div>
             </div>
-            <?= byDayField('[name=start_date]', '[name=repeat]', ['Month', 'Year'], ['Year'], $form['event_repeat_by_day'] ?? '', 'col-md-8', 'form-label small text-body-secondary mb-1') ?>
+            <?= byDayField('[name=start_date]', '[name=repeat]', ['Month', 'Year'], ['Year'], $form['event_repeat_by_day'] ?? '', 'col-md-8', 'form-label') ?>
         </div>
         <?php if (calendarRemindersReady()) { ?>
             <!-- A reminder for the agents on it - functions/calendar_reminders.php -->
             <div class="row g-2 align-items-end mt-1">
                 <div class="col-md-6">
                     <input type="hidden" name="reminder_field" value="1">
-                    <label class="form-label small text-body-secondary mb-1" for="eventReminder">Remind</label>
+                    <label class="form-label" for="eventReminder">Remind</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-bell"></i></span>
                         <select class="form-select select2" name="reminder" id="eventReminder">

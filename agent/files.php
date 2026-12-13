@@ -368,7 +368,7 @@ $preview = []; // the grid's previewer payload
                         <i class="fas fa-plus me-1 text-secondary"></i><?= escapeHtml($missing_name) ?>
                     </button>
                 <?php } else { ?>
-                    <span class="badge rounded-pill text-bg-light border fw-normal" data-missing-template-id="<?= $missing_id ?>"><?= escapeHtml($missing_name) ?></span>
+                    <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" data-missing-template-id="<?= $missing_id ?>"><?= escapeHtml($missing_name) ?></span>
                 <?php } ?>
             <?php } ?>
         </div>

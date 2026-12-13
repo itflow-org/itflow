@@ -11,7 +11,7 @@
 require_once "includes/inc_all_admin.php";
 
 $cards = integrationsOverview();
-$tones = ['on' => 'text-bg-success', 'off' => 'text-bg-secondary', 'none' => 'text-bg-light border'];
+$tones = ['on' => 'text-bg-success', 'off' => 'text-bg-secondary', 'none' => 'bg-body-tertiary text-body border'];
 $words = ['on' => 'Set up', 'off' => 'Off', 'none' => 'Not set up'];
 $set_up = count(array_filter($cards, function ($card) {
     return $card['state'] === 'on';

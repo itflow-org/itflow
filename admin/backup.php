@@ -481,7 +481,7 @@ $status_looks = [
                             <label class="form-label" for="backupCronType">The scheduled backup is a</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-fw fa-box-open"></i></span>
-                                <select class="form-select" name="config_backup_cron_type" id="backupCronType" <?= $backups_managed ? 'disabled' : '' ?>>
+                                <select class="form-select select2" name="config_backup_cron_type" id="backupCronType" <?= $backups_managed ? 'disabled' : '' ?>>
                                     <?php foreach (backupUnattendedTypes() as $type) { ?>
                                         <option value="<?= $type ?>" <?= $config_backup_cron_type === $type ? 'selected' : '' ?>><?= escapeHtml(backupTypeLabel($type)) ?></option>
                                     <?php } ?>

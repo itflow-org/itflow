@@ -14,7 +14,7 @@ defined('CONTRACT_PLACEHOLDERS') || die("Direct file access is not allowed");
 <div class="mt-2 small" data-contract-placeholders>
     <span class="text-secondary me-1">Fills in from the contract:</span>
     <?php foreach (CONTRACT_PLACEHOLDERS as $placeholder_word => $placeholder_about) { ?>
-        <button type="button" class="badge rounded-pill text-bg-light border font-monospace fw-normal mb-1" data-contract-placeholder="[<?= escapeHtml($placeholder_word) ?>]" title="<?= escapeHtml(ucfirst($placeholder_about)) ?>">[<?= escapeHtml($placeholder_word) ?>]</button>
+        <button type="button" class="badge rounded-pill bg-body-tertiary text-body border font-monospace fw-normal mb-1" data-contract-placeholder="[<?= escapeHtml($placeholder_word) ?>]" title="<?= escapeHtml(ucfirst($placeholder_about)) ?>">[<?= escapeHtml($placeholder_word) ?>]</button>
     <?php } ?>
 </div>
 <script src="<?= staticFileUrl('/js/contract_placeholders.js') ?>"></script>

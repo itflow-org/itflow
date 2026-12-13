@@ -68,8 +68,8 @@ if ($ready) {
 
 $state_badges = ['showing' => 'text-bg-success', 'scheduled' => 'text-bg-info', 'ended' => 'text-bg-secondary', 'archived' => 'text-bg-secondary'];
 $shown_badges = [
-    'agents' => '<span class="badge rounded-pill text-bg-light border fw-normal" title="Along the top of agents\' pages"><i class="fas fa-fw fa-user-tie me-1"></i>Agents</span>',
-    'portal' => '<span class="badge rounded-pill text-bg-light border fw-normal" title="At the top of the client portal\'s home page"><i class="fas fa-fw fa-user-shield me-1"></i>Client portal</span>',
+    'agents' => '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Along the top of agents\' pages"><i class="fas fa-fw fa-user-tie me-1"></i>Agents</span>',
+    'portal' => '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="At the top of the client portal\'s home page"><i class="fas fa-fw fa-user-shield me-1"></i>Client portal</span>',
 ];
 $add_url = '/agent/modals/agent_banner/agent_banner_add.php';
 $csrf = $_SESSION['csrf_token'];

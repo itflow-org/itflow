@@ -26,7 +26,7 @@ $a_shown = isset(ANNOUNCEMENT_SHOWN[$a['announcement_audience'] ?? '']) ? $a['an
         <label class="form-label">Shown</label>
         <div class="input-group">
             <span class="input-group-text"><i class="fas fa-fw fa-eye"></i></span>
-            <select class="form-select" name="audience">
+            <select class="form-select select2" name="audience">
                 <?php foreach (ANNOUNCEMENT_SHOWN as $shown_key => [$shown_label]) {
                     // The client portal's only while it is in use - or the one it has
                     if ($shown_key !== 'agents' && !moduleOn('portal') && $shown_key !== $a_shown) {
@@ -58,7 +58,7 @@ $a_shown = isset(ANNOUNCEMENT_SHOWN[$a['announcement_audience'] ?? '']) ? $a['an
         <label class="form-label">Shown as</label>
         <div class="input-group">
             <span class="input-group-text"><i class="fas fa-fw fa-flag"></i></span>
-            <select class="form-select" name="tone">
+            <select class="form-select select2" name="tone">
                 <?php foreach (PORTAL_ANNOUNCEMENT_TONES as $key => $tone) { ?>
                     <option value="<?= $key ?>"<?= $a_tone === $key ? ' selected' : '' ?>><?= escapeHtml($tone['label']) ?></option>
                 <?php } ?>

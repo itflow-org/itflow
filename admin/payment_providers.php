@@ -153,7 +153,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <div><a class="text-body-secondary" href="/agent/expenses.php?q=<?= urlencode($name . ' fee') ?>" data-provider-fees-total><?= escapeHtml(paymentProviderMoneyText($activity['fees'])) ?> in 30 days</a></div>
                             <?php } ?>
                             <?php if ($activity['waiting']) { ?>
-                                <span class="badge rounded-pill <?= $activity['stale'] ? 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' : 'text-bg-light border' ?> fw-normal mt-1" data-provider-fees-waiting="<?= $activity['waiting'] ?>"
+                                <span class="badge rounded-pill <?= $activity['stale'] ? 'bg-warning-subtle text-warning-emphasis border border-warning-subtle' : 'bg-body-tertiary text-body border' ?> fw-normal mt-1" data-provider-fees-waiting="<?= $activity['waiting'] ?>"
                                     title="<?= $activity['stale'] ? 'Some are more than two days old - the Payment Provider Fees job in Maintenance > Cron should have had them' : 'Recorded a few minutes after Stripe settles them' ?>"><?= $activity['waiting'] ?> to record</span>
                             <?php } ?>
                         <?php } else { ?>

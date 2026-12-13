@@ -223,7 +223,7 @@ require_once "includes/inc_report_layout.php";
 
 // The last twelve pay periods, to jump to
 $pay_options = '<div class="col-sm-6 col-lg-auto"><div class="input-group"><span class="input-group-text"><i class="fas fa-fw fa-money-check-alt"></i></span>'
-    . '<select class="form-select" aria-label="Pay period" data-report-jump><option value="">Pay period...</option>';
+    . '<select class="form-select select2" aria-label="Pay period" data-report-jump><option value="">Pay period...</option>';
 for ($p = timesheetPeriodFor(), $i = 0; $i < 12; $p = timesheetPeriodShift($p, -1), $i++) {
     $pay_options .= '<option value="' . escapeHtml(reportUrl(['period' => 'custom', 'from' => $p['start'], 'to' => $p['end'], 'export' => null, 'table' => null])) . '"'
         . ($p['start'] === $from && $p['end'] === $to ? ' selected' : '') . '>' . escapeHtml($p['label']) . '</option>';

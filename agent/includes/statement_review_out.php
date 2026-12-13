@@ -89,14 +89,14 @@ $states = [
             <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-tasks text-secondary me-2"></i>The lines</h3>
             <div class="input-group input-group-sm" style="width: auto;">
                 <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
-                <select class="form-select" data-import-bulk-category aria-label="Category for the ticked lines">
+                <select class="form-select select2" data-import-bulk-category aria-label="Category for the ticked lines">
                     <option value="">- Category for the ticked -</option>
                     <?= $category_options ?>
                 </select>
             </div>
             <div class="input-group input-group-sm" style="width: auto;">
                 <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
-                <select class="form-select" data-import-bulk-client aria-label="Client for the ticked lines">
+                <select class="form-select select2" data-import-bulk-client aria-label="Client for the ticked lines">
                     <option value="">- Client for the ticked -</option>
                     <option value="0">- Not for a client -</option>
                     <?= $client_options ?>
@@ -162,7 +162,7 @@ $states = [
                             <td colspan="3" class="small text-body-secondary"><?= $state === 'imported' ? 'Brought in from a statement before - not imported again.' : 'Not imported - fix the columns if every line says this.' ?></td>
                         <?php } else { ?>
                             <td class="itflow-import-pick">
-                                <select class="form-select form-select-sm" data-import-vendor data-value="<?= escapeHtml($vendor_value) ?>" aria-label="Vendor">
+                                <select class="form-select form-select-sm select2" data-import-vendor data-value="<?= escapeHtml($vendor_value) ?>" aria-label="Vendor">
                                     <option value="">- Select a vendor -</option>
                                     <option value="new">+ New vendor</option>
                                     <?= $vendor_options ?>
@@ -170,13 +170,13 @@ $states = [
                                 <input type="text" class="form-control form-control-sm mt-1" maxlength="200" value="<?= escapeHtml($line['new_vendor']) ?>" data-import-new-vendor aria-label="New vendor name" placeholder="New vendor's name">
                             </td>
                             <td class="itflow-import-pick">
-                                <select class="form-select form-select-sm" data-import-category data-value="<?= intval($line['category_id']) ?: '' ?>" aria-label="Category">
+                                <select class="form-select form-select-sm select2" data-import-category data-value="<?= intval($line['category_id']) ?: '' ?>" aria-label="Category">
                                     <option value="">- Select a category -</option>
                                     <?= $category_options ?>
                                 </select>
                             </td>
                             <td class="itflow-import-pick">
-                                <select class="form-select form-select-sm" data-import-client data-value="<?= intval($line['client_id']) ?>" aria-label="Client">
+                                <select class="form-select form-select-sm select2" data-import-client data-value="<?= intval($line['client_id']) ?>" aria-label="Client">
                                     <option value="0">- Not for a client -</option>
                                     <?= $client_options ?>
                                 </select>

@@ -24,7 +24,8 @@ $kb_article_id = intval($_GET['kb_article_id'] ?? 0);
 $row = kbArticleRow($kb_article_id);
 
 if (!$row) {
-    echo "<div class='text-center'><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='kb.php'><i class='fas fa-fw fa-arrow-left me-2'></i>Back to the Knowledge Base</a></div>";
+    echo emptyStateHtml(['thing' => 'articles', 'title' => 'That article is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-book', 'filtered' => false,
+        'actions' => [['label' => 'Back to the Knowledge Base', 'href' => 'kb.php', 'icon' => 'fa-arrow-left']]]);
     require_once "../includes/footer.php";
     exit();
 }

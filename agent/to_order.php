@@ -197,7 +197,7 @@ $drafts = poReady() ? intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUN
                         <td class="<?= $can_edit ? '' : 'ps-3' ?>">
                             <?php $product_link = $row['product_name'] && lookupUserPermission('module_sales') >= 1 ? 'product.php?product_id=' . intval($row['order_item_product_id']) : ''; ?>
                             <div class="fw-semibold"><?= $product_link !== '' && $row['product_name'] === $row['order_item_name'] ? '<a class="text-reset" href="' . $product_link . '" title="Open the product">' . escapeHtml($row['order_item_name']) . '</a>' : escapeHtml($row['order_item_name']) ?>
-                                <?php if ($row['order_item_source'] === 'reorder') { ?><span class="badge rounded-pill text-bg-light border fw-normal ms-1" title="Added because it was low on stock"><i class="fas fa-fw fa-boxes me-1"></i>Restock</span><?php } ?>
+                                <?php if ($row['order_item_source'] === 'reorder') { ?><span class="badge rounded-pill bg-body-tertiary text-body border fw-normal ms-1" title="Added because it was low on stock"><i class="fas fa-fw fa-boxes me-1"></i>Restock</span><?php } ?>
                             </div>
                             <?php if ($product_link !== '' && $row['product_name'] !== $row['order_item_name']) { ?>
                                 <div class="small"><a class="text-body-secondary" href="<?= $product_link ?>" title="The product"><i class="fas fa-fw fa-box-open me-1"></i><?= escapeHtml($row['product_name']) ?></a></div>

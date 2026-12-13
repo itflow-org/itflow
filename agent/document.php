@@ -33,7 +33,8 @@ $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT document_archived_at, do
     LIMIT 1"));
 
 if (!$row) {
-    echo "<div class='text-center'><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='files.php?client_id=$client_id'><i class='fas fa-fw fa-arrow-left me-2'></i>Back to Files</a></div>";
+    echo emptyStateHtml(['thing' => 'documents', 'title' => 'That document is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-file-alt', 'filtered' => false,
+        'actions' => [['label' => 'Back to Files', 'href' => 'files.php?client_id=' . intval($client_id), 'icon' => 'fa-arrow-left']]]);
     require_once "../includes/footer.php";
     exit();
 }

@@ -30,7 +30,8 @@ $location = locationRow($location_id);
 
 if (!$location || ($client_url && intval($location['location_client_id']) !== intval($client_id))) {
 
-    echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='javascript:history.back()'><i class='fas fa-fw fa-arrow-left'></i> Go Back</a></center>";
+    echo emptyStateHtml(['thing' => 'locations', 'title' => 'That location is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-map-marker-alt', 'filtered' => false,
+        'actions' => [['label' => 'Back to Locations', 'href' => 'locations.php' . (isset($_GET['client_id']) ? '?client_id=' . intval($_GET['client_id']) : ''), 'icon' => 'fa-arrow-left']]]);
 
 } else {
 

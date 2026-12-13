@@ -105,7 +105,7 @@ if (!$row) {
                 <dt class="col-sm-2 text-body-secondary fw-normal">Attachments</dt>
                 <dd class="col-sm-10" data-email-attachments>
                     <?php foreach ($attachments as $name) { ?>
-                        <span class="badge rounded-pill text-bg-light border fw-normal me-1"><i class="fas fa-fw fa-paperclip me-1"></i><?= escapeHtml($name) ?></span>
+                        <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal me-1"><i class="fas fa-fw fa-paperclip me-1"></i><?= escapeHtml($name) ?></span>
                     <?php } ?>
                 </dd>
             <?php } ?>

@@ -38,16 +38,14 @@ $not_here = !$project
     || (intval($project['project_client_id']) && !hasClientAccess($project['project_client_id']))
     || ($client_url && intval($project['project_client_id']) !== $page_client_id);
 
-if ($not_here) { ?>
-    <div class="text-center mt-5">
-        <h1 class="h3 text-secondary">Nothing to see here</h1>
-        <?php if ($project && (!intval($project['project_client_id']) || hasClientAccess($project['project_client_id']))) { ?>
-            <!-- The right project, the wrong client in the address -->
-            <a class="btn btn-primary mt-3" href="<?= escapeHtml(projectUrl($project['project_id'], $project['project_client_id'])) ?>"><i class="fas fa-fw fa-project-diagram me-2"></i>Open <?= escapeHtml(projectReference($project)) ?></a>
-        <?php } ?>
-        <a class="btn btn-secondary mt-3" href="projects.php<?= $client_url ? "?client_id=$page_client_id" : '' ?>"><i class="fas fa-fw fa-arrow-left me-2"></i>Projects</a>
-    </div>
-    <?php
+if ($not_here) {
+    $not_here_actions = [];
+    if ($project && (!intval($project['project_client_id']) || hasClientAccess($project['project_client_id']))) {
+        // The right project, the wrong client in the address
+        $not_here_actions[] = ['label' => 'Open ' . projectReference($project), 'href' => projectUrl($project['project_id'], $project['project_client_id']), 'icon' => 'fa-project-diagram'];
+    }
+    $not_here_actions[] = ['label' => 'Back to Projects', 'href' => 'projects.php' . ($client_url ? "?client_id=$page_client_id" : ''), 'icon' => 'fa-arrow-left'];
+    echo emptyStateHtml(['thing' => 'projects', 'title' => 'That project is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-project-diagram', 'filtered' => false, 'actions' => $not_here_actions]);
     require_once "../includes/footer.php";
     exit;
 }

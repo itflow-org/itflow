@@ -15,7 +15,7 @@ require_once "includes/inc_all_admin.php";
 $template = ticketTemplateRow($_GET['ticket_template_id'] ?? 0);
 if (!$template) {
     echo emptyStateHtml(['thing' => 'ticket templates', 'title' => 'That ticket template is gone', 'text' => 'It may have been deleted.', 'icon' => 'fa-life-ring', 'filtered' => false,
-        'actions' => [['label' => 'Ticket Templates', 'href' => 'ticket_templates.php']]]);
+        'actions' => [['label' => 'Back to Ticket Templates', 'href' => 'ticket_templates.php', 'icon' => 'fa-arrow-left']]]);
     require_once "../includes/footer.php";
     exit();
 }
@@ -77,7 +77,7 @@ $when_select = ticketTemplateWhenSelectHtml($fill_ins);
 // [Words] marked where they appear - escaped text, or HTML already made safe. Fill-ins in blue.
 $mark = function ($html) use ($known) {
     return preg_replace_callback('/\[(' . TICKET_PLACEHOLDER_NAME . ')\]/', function ($match) use ($known) {
-        $tone = in_array(strtolower(trim($match[1])), $known, true) ? 'text-bg-light border' : 'text-primary-emphasis bg-primary-subtle border border-primary-subtle';
+        $tone = in_array(strtolower(trim($match[1])), $known, true) ? 'bg-body-tertiary text-body border' : 'text-primary-emphasis bg-primary-subtle border border-primary-subtle';
         return '<span class="badge rounded-pill ' . $tone . ' font-monospace fw-normal">[' . $match[1] . ']</span>';
     }, $html);
 };
@@ -189,9 +189,9 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
                                 <div class="min-w-0 flex-grow-1">
                                     <div class="d-flex flex-wrap align-items-center gap-1">
                                         <span class="fw-semibold me-1"><?= escapeHtml($fill_in['name']) ?></span>
-                                        <span class="badge rounded-pill text-bg-light border fw-normal"><i class="fas fa-fw <?= $kind['icon'] ?> me-1 text-secondary"></i><?= $kind['label'] ?></span>
-                                        <?php if ($fill_in['required']) { ?><span class="badge rounded-pill text-bg-light border fw-normal"><i class="fas fa-fw fa-asterisk me-1 text-danger"></i>Required</span><?php } ?>
-                                        <?php if (!$fill_in['client']) { ?><span class="badge rounded-pill text-bg-light border fw-normal" title="Not asked on the portal's request form, and not shown to the client"><i class="fas fa-fw fa-user-lock me-1 text-secondary"></i>Agents only</span><?php } ?>
+                                        <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal"><i class="fas fa-fw <?= $kind['icon'] ?> me-1 text-secondary"></i><?= $kind['label'] ?></span>
+                                        <?php if ($fill_in['required']) { ?><span class="badge rounded-pill bg-body-tertiary text-body border fw-normal"><i class="fas fa-fw fa-asterisk me-1 text-danger"></i>Required</span><?php } ?>
+                                        <?php if (!$fill_in['client']) { ?><span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Not asked on the portal's request form, and not shown to the client"><i class="fas fa-fw fa-user-lock me-1 text-secondary"></i>Agents only</span><?php } ?>
                                         <?php if (!$fill_in['in_text']) { ?><span class="badge rounded-pill text-bg-warning fw-normal" title="Not in the subject, details or tasks - asked for, and kept on the ticket, but put in nowhere">Not in the text</span><?php } ?>
                                     </div>
                                     <?php if ($about) { ?><div class="small text-secondary text-truncate"><?= implode(' - ', $about) ?></div><?php } ?>
@@ -366,7 +366,7 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
                     <div class="text-secondary mb-1">Filled in from the ticket</div>
                     <div class="d-flex flex-wrap gap-1">
                         <?php foreach ($filled as $word) { ?>
-                            <span class="badge rounded-pill text-bg-light border font-monospace fw-normal" title="<?= escapeHtml(ucfirst(TICKET_PLACEHOLDERS[ucfirst(strtolower($word))] ?? '')) ?>">[<?= escapeHtml($word) ?>]</span>
+                            <span class="badge rounded-pill bg-body-tertiary text-body border font-monospace fw-normal" title="<?= escapeHtml(ucfirst(TICKET_PLACEHOLDERS[ucfirst(strtolower($word))] ?? '')) ?>">[<?= escapeHtml($word) ?>]</span>
                         <?php } ?>
                     </div>
                 </div>

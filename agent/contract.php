@@ -34,7 +34,8 @@ $contract = contractRow($contract_id);
 
 if (!$contract || ($client_url && intval($contract['contract_client_id']) !== intval($client_id))) {
 
-    echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='javascript:history.back()'><i class='fas fa-fw fa-arrow-left'></i> Go Back</a></center>";
+    echo emptyStateHtml(['thing' => 'contracts', 'title' => 'That contract is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-file-signature', 'filtered' => false,
+        'actions' => [['label' => 'Back to Contracts', 'href' => 'contracts.php' . (isset($_GET['client_id']) ? '?client_id=' . intval($_GET['client_id']) : ''), 'icon' => 'fa-arrow-left']]]);
 
 } else {
 

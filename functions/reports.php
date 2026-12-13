@@ -1197,7 +1197,7 @@ function reportPeriodControl($period, array $options = []) {
 
     $html = '<div class="col-sm-6 col-lg-auto"><div class="input-group">'
         . '<span class="input-group-text"><i class="fas fa-fw fa-calendar-alt"></i></span>'
-        . '<select class="form-select" name="period" data-report-period aria-label="Period">';
+        . '<select class="form-select select2" name="period" data-report-period aria-label="Period">';
     foreach ($allowed as $key) {
         if ($key === 'custom') {
             continue;
@@ -1228,7 +1228,7 @@ function reportPeriodControl($period, array $options = []) {
 function reportYearControl($year, array $years) {
     $html = '<div class="col-sm-6 col-lg-auto"><div class="input-group">'
         . '<span class="input-group-text"><i class="fas fa-fw fa-calendar-alt"></i></span>'
-        . '<select class="form-select" name="year" data-report-autosubmit aria-label="Year">';
+        . '<select class="form-select select2" name="year" data-report-autosubmit aria-label="Year">';
     foreach ($years as $y) {
         $html .= '<option value="' . intval($y) . '"' . (intval($y) === intval($year) ? ' selected' : '') . '>' . intval($y) . '</option>';
     }
@@ -1277,7 +1277,7 @@ function reportSelectControl($name, $value, array $choices, $icon = '', $label =
     } elseif ($label !== '') {
         $html .= '<span class="input-group-text">' . escapeHtml($label) . '</span>';
     }
-    $html .= '<select class="form-select" name="' . escapeHtml($name) . '" data-report-autosubmit' . ($label !== '' ? ' aria-label="' . escapeHtml($label) . '"' : '') . '>';
+    $html .= '<select class="form-select select2" name="' . escapeHtml($name) . '" data-report-autosubmit' . ($label !== '' ? ' aria-label="' . escapeHtml($label) . '"' : '') . '>';
     foreach ($choices as $key => $text) {
         $html .= '<option value="' . escapeHtml((string) $key) . '"' . ((string) $key === (string) $value ? ' selected' : '') . '>' . escapeHtml($text) . '</option>';
     }
@@ -1651,7 +1651,7 @@ function reportQuarterCards(array $quarters, $whole = false) {
         $later = $quarter['state'] === 'later';
         $html .= '<div class="itflow-report-stat itflow-report-quarter' . ($later ? ' is-later' : '') . '" data-report-quarter="' . escapeHtml($quarter['label']) . '">'
             . '<div class="itflow-report-quarter-head"><strong>' . escapeHtml($quarter['label']) . '</strong>' . escapeHtml($quarter['months'])
-            . ($quarter['state'] === 'now' ? '<span class="badge rounded-pill text-bg-light border fw-normal ms-auto">So far</span>' : '') . '</div>';
+            . ($quarter['state'] === 'now' ? '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal ms-auto">So far</span>' : '') . '</div>';
         if ($later) {
             $html .= '<div class="itflow-report-quarter-foot">Still to come</div></div>';
             continue;

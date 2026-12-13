@@ -117,7 +117,7 @@ if (!$product) {
             <div class="flex-grow-1 min-w-0">
                 <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
                     <span><?= escapeHtml($product['product_name']) ?></span>
-                    <span class="fs-6"><span class="badge rounded-pill text-bg-light border fw-normal"><?= $type_info['label'] ?></span></span>
+                    <span class="fs-6"><span class="badge rounded-pill bg-body-tertiary text-body border fw-normal"><?= $type_info['label'] ?></span></span>
                     <?php if ($archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal" title="<?= formatDateTime($archived_at) ?>">Archived</span></span><?php } ?>
                 </h1>
                 <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
@@ -581,7 +581,7 @@ if (!$product) {
                                                     <a href="invoice.php?invoice_id=<?= intval($move['stock_invoice_id']) ?>"><?= escapeHtml($move['invoice_prefix'] . $move['invoice_number']) ?></a>
                                                 <?php } ?>
                                                 <?php if ($move['expense_description'] !== null) { ?>
-                                                    <div class="text-body-secondary"><i class="fas fa-receipt me-1"></i><?php if (lookupUserPermission('module_financial') >= 1) { ?><a class="text-reset ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/expense/expense.php?id=<?= intval($move['stock_expense_id']) ?>"><?= escapeHtml($move['expense_date'] . ' - ' . mb_strimwidth((string) $move['expense_description'], 0, 60, '...')) ?></a><?php } else { ?><?= escapeHtml($move['expense_date'] . ' - ' . mb_strimwidth((string) $move['expense_description'], 0, 60, '...')) ?><?php } ?></div>
+                                                    <div class="text-body-secondary"><i class="fas fa-receipt me-1"></i><?php if (lookupUserPermission('module_financial') >= 1) { ?><a class="text-reset ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/expense/expense.php?id=<?= intval($move['stock_expense_id']) ?>"><?= escapeHtml(formatDate($move['expense_date']) . ' - ' . mb_strimwidth((string) $move['expense_description'], 0, 60, '...')) ?></a><?php } else { ?><?= escapeHtml(formatDate($move['expense_date']) . ' - ' . mb_strimwidth((string) $move['expense_description'], 0, 60, '...')) ?><?php } ?></div>
                                                 <?php } ?>
                                                 <?php if (trim((string) $move['stock_note']) !== '' && !($move['invoice_open'] && trim((string) $move['stock_note']) === $move['invoice_prefix'] . $move['invoice_number'])) { ?>
                                                     <div class="text-body-secondary"><?= escapeHtml($move['stock_note']) ?></div>

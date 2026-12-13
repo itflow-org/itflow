@@ -174,7 +174,7 @@ $paper = [
                             <input type="hidden" name="recurring_invoice_id" value="<?= intval($recurring['recurring_invoice_id']) ?>">
                             <div class="input-group mb-2">
                                 <span class="input-group-text"><i class="fas fa-fw fa-credit-card"></i></span>
-                                <select class="form-select" name="saved_payment_id" aria-label="Card to charge">
+                                <select class="form-select select2" name="saved_payment_id" aria-label="Card to charge">
                                     <?php foreach (array_reverse($offer_cards) as $card) { ?>
                                         <option value="<?= intval($card['saved_payment_id']) ?>">Pay with <?= escapeHtml($card['card']['label']) ?></option>
                                     <?php } ?>

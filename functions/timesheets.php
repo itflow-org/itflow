@@ -38,7 +38,7 @@ const TIMESHEET_PAY_TYPES = ['hourly' => 'Hourly', 'salary' => 'Salaried (no ove
 const TIMESHEET_PAY_TYPE_SHORT = ['hourly' => 'Hourly', 'salary' => 'Salaried', 'contractor' => 'Contractor'];
 const TIMESHEET_WEEKDAYS = [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'];
 const TIMESHEET_STATUSES = [
-    'open' => ['Open', 'text-bg-light border'],
+    'open' => ['Open', 'bg-body-tertiary text-body border'],
     'submitted' => ['Submitted', 'text-bg-warning'],
     'returned' => ['Sent back', 'text-bg-danger'],
     'approved' => ['Approved', 'text-bg-success'],

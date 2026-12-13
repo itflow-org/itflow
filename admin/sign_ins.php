@@ -243,13 +243,13 @@ $audit_url = function (array $query) use ($dates_query) {
                             <?php if (isset($turned_away[$ip])) { ?>
                                 <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle fw-normal mt-1" title="<?= SIGN_IN_LOCKOUT ?> or more failed sign-ins in the last <?= SIGN_IN_WINDOW_MINUTES ?> minutes" data-turned-away><i class="fas fa-ban me-1"></i>Turned away now</span>
                             <?php } elseif (intval($row['blocked'])) { ?>
-                                <span class="badge rounded-pill text-bg-light border fw-normal mt-1" title="Turned away for a while, for too many failed sign-ins"><i class="fas fa-ban me-1"></i>Turned away <?= number_format(intval($row['blocked'])) ?>×</span>
+                                <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal mt-1" title="Turned away for a while, for too many failed sign-ins"><i class="fas fa-ban me-1"></i>Turned away <?= number_format(intval($row['blocked'])) ?>×</span>
                             <?php } ?>
                         </td>
                         <td class="small" style="min-width: 14rem;">
                             <div class="d-flex flex-wrap gap-2">
                                 <?php foreach (array_slice($people, 0, 3) as $person) { ?>
-                                    <span class="d-inline-flex align-items-center gap-1 text-nowrap"><?= userAvatar($person['user_id'], $person['user_name'], (string) $person['user_avatar'], 'xs') ?><?= escapeHtml($person['user_name']) ?><?= intval($person['user_type']) === 2 ? ' <span class="badge rounded-pill text-bg-light border fw-normal">Portal</span>' : '' ?></span>
+                                    <span class="d-inline-flex align-items-center gap-1 text-nowrap"><?= userAvatar($person['user_id'], $person['user_name'], (string) $person['user_avatar'], 'xs') ?><?= escapeHtml($person['user_name']) ?><?= intval($person['user_type']) === 2 ? ' <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal">Portal</span>' : '' ?></span>
                                 <?php } ?>
                                 <?php if (count($people) > 3) { ?><span class="text-body-secondary">and <?= count($people) - 3 ?> more</span><?php } ?>
                             </div>
@@ -285,7 +285,7 @@ $audit_url = function (array $query) use ($dates_query) {
                                     <?php } else { ?>
                                         <span class="fw-semibold"><?= escapeHtml($row['user_name']) ?></span>
                                     <?php } ?>
-                                    <?= $portal ? '<span class="badge rounded-pill text-bg-light border fw-normal">Portal</span>' : '' ?>
+                                    <?= $portal ? '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal">Portal</span>' : '' ?>
                                     <?= $state !== '' ? '<span class="badge rounded-pill text-bg-secondary fw-normal">' . escapeHtml($state) . '</span>' : '' ?>
                                     <div class="small text-body-secondary text-truncate"><?= escapeHtml($row['user_email']) ?></div>
                                 </div>

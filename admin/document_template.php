@@ -17,7 +17,7 @@ require_once "includes/inc_all_admin.php";
 $template = documentTemplateRow($_GET['document_template_id'] ?? 0);
 if (!$template) {
     echo emptyStateHtml(['thing' => 'document templates', 'title' => 'That document template is gone', 'text' => 'It may have been deleted.', 'icon' => 'fa-file-alt', 'filtered' => false,
-        'actions' => [['label' => 'Document Templates', 'href' => 'document_templates.php']]]);
+        'actions' => [['label' => 'Back to Document Templates', 'href' => 'document_templates.php', 'icon' => 'fa-arrow-left']]]);
     require_once "../includes/footer.php";
     exit();
 }
@@ -256,8 +256,8 @@ $required_url = "modals/document_template/document_template_required.php?id=$doc
                                 <div class="min-w-0 flex-grow-1">
                                     <div class="d-flex flex-wrap align-items-center gap-1">
                                         <span class="fw-semibold me-1"><?= escapeHtml($fill_in['name']) ?></span>
-                                        <span class="badge rounded-pill text-bg-light border fw-normal"><i class="fas fa-fw <?= $kind['icon'] ?> me-1 text-secondary"></i><?= $kind['label'] ?></span>
-                                        <?php if ($fill_in['required']) { ?><span class="badge rounded-pill text-bg-light border fw-normal"><i class="fas fa-fw fa-asterisk me-1 text-danger"></i>Required</span><?php } ?>
+                                        <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal"><i class="fas fa-fw <?= $kind['icon'] ?> me-1 text-secondary"></i><?= $kind['label'] ?></span>
+                                        <?php if ($fill_in['required']) { ?><span class="badge rounded-pill bg-body-tertiary text-body border fw-normal"><i class="fas fa-fw fa-asterisk me-1 text-danger"></i>Required</span><?php } ?>
                                         <?php if (!$fill_in['in_text']) { ?><span class="badge rounded-pill text-bg-warning fw-normal" title="Not in what it says - asked for, but put in nowhere">Not in the text</span><?php } ?>
                                     </div>
                                     <?php if ($about) { ?><div class="small text-secondary text-truncate"><?= implode(' - ', $about) ?></div><?php } ?>
@@ -294,7 +294,7 @@ $required_url = "modals/document_template/document_template_required.php?id=$doc
                     <?php if ($used['placeholder']) { ?>
                         <div class="d-flex flex-wrap gap-1 mb-2">
                             <?php foreach ($used['placeholder'] as $key => $word) { ?>
-                                <span class="badge rounded-pill text-bg-light border font-monospace fw-normal" title="<?= escapeHtml(ucfirst(array_change_key_case(DOCUMENT_TEMPLATE_PLACEHOLDERS)[$key] ?? '')) ?>">[<?= escapeHtml($word) ?>]</span>
+                                <span class="badge rounded-pill bg-body-tertiary text-body border font-monospace fw-normal" title="<?= escapeHtml(ucfirst(array_change_key_case(DOCUMENT_TEMPLATE_PLACEHOLDERS)[$key] ?? '')) ?>">[<?= escapeHtml($word) ?>]</span>
                             <?php } ?>
                         </div>
                         <?php if (array_intersect(array_keys($used['placeholder']), DOCUMENT_TEMPLATE_SITE_PLACEHOLDERS) || array_intersect(array_keys($used['placeholder']), DOCUMENT_TEMPLATE_CONTACT_PLACEHOLDERS)) { ?>

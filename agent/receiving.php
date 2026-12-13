@@ -140,7 +140,7 @@ $line_count = array_sum(array_map('count', $by_po));
                                             <?php if ($client_id && $can_assets) { ?>
                                                 <div class="input-group input-group-sm mt-1">
                                                     <span class="input-group-text"><i class="fas fa-fw fa-laptop"></i></span>
-                                                    <select class="form-select" name="received[<?= $item_id ?>][asset_type]" aria-label="Add to the client's assets as">
+                                                    <select class="form-select select2" name="received[<?= $item_id ?>][asset_type]" aria-label="Add to the client's assets as">
                                                         <option value="">Don't add to assets</option>
                                                         <?php foreach ($type !== '' && !in_array($type, $asset_types, true) ? array_keys(productAssetTypes($type)) : $asset_types as $asset_type) { ?>
                                                             <option value="<?= escapeHtml($asset_type) ?>" <?= $asset_type === $type ? 'selected' : '' ?>>Add to assets as <?= escapeHtml($asset_type) ?></option>

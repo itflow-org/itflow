@@ -89,8 +89,8 @@ $data = [
             <div class="small text-body-secondary d-flex flex-wrap align-items-center gap-2">
                 <?php if ($approval || $status === 'approved') { ?><?= timesheetBadge($status) ?><?php } ?>
                 <span><?= escapeHtml($status_text) ?></span>
-                <?php if ($ca) { ?><span class="badge text-bg-light border fw-normal" title="Start, meal and end times are kept; California overtime and premium pay">California non-exempt</span><?php } ?>
-                <?php if ($zone !== '') { ?><span class="badge text-bg-light border fw-normal" title="Days, today and the day ticket time falls on follow this time zone"><i class="fas fa-globe-americas me-1"></i><?= escapeHtml(timezoneName($zone)) ?></span><?php } ?>
+                <?php if ($ca) { ?><span class="badge bg-body-tertiary text-body border fw-normal" title="Start, meal and end times are kept; California overtime and premium pay">California non-exempt</span><?php } ?>
+                <?php if ($zone !== '') { ?><span class="badge bg-body-tertiary text-body border fw-normal" title="Days, today and the day ticket time falls on follow this time zone"><i class="fas fa-globe-americas me-1"></i><?= escapeHtml(timezoneName($zone)) ?></span><?php } ?>
             </div>
         </div>
         <?php if (count($people) > 1) { ?>
