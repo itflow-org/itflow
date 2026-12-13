@@ -14,7 +14,8 @@
  *     is offered, in groups - their values "type:id";
  *   - a project's tickets, a phase's tickets (ones on its project, or that
  *     come onto it with the phase), a service's tickets, a ticket's services,
- *     and a ticket's related tickets;
+ *     a ticket's related tickets, and the Knowledge Base articles that help
+ *     with a ticket (ticket_kb_articles, functions/ticket_link.php);
  *   - an asset's linked assets - a printer and the knife unit on it - linked
  *     both ways (functions/asset_link.php).
  * Each goes through the same code as the windows it replaces did.
@@ -27,6 +28,7 @@ const LINK_PICKER_OWN = [
     'service|ticket' => ['module_support' => 2],
     'ticket|service' => ['module_support' => 2],
     'ticket|ticket' => ['module_support' => 2],
+    'ticket|kb' => ['module_support' => 2],
     'asset|asset' => ['module_support' => 2],
 ];
 
@@ -101,6 +103,9 @@ function linkPickerSource($from, $id, $to) {
     }
     if ($from === 'ticket' && $to === 'ticket' && !ticketLinksReady()) {
         return [null, 'Related tickets need the database update.'];
+    }
+    if ($from === 'ticket' && $to === 'kb' && (!ticketLinkedReady() || !kbCan(1))) {
+        return [null, ticketLinkedReady() ? kbClosedText(1) : 'Linking articles to a ticket needs the database update.'];
     }
     if ($from === 'asset' && $to === 'asset' && !assetLinksReady()) {
         return [null, 'Linking assets needs the database update.'];
@@ -298,6 +303,26 @@ function linkPickerOptions($from, $id, $to) {
                 ]));
             }
             return ['title' => 'Related to ' . $source['name'], 'options' => $options, 'count' => $count, 'linked' => $linked];
+
+        case 'ticket|kb':
+            // The ones linked, then every other article - published ones first, saying how its client could read each
+            $ticket_id = intval($source['id']);
+            $sql = mysqli_query($mysqli, "SELECT kb_articles.kb_article_id, kb_article_title, kb_article_summary, kb_article_visibility, kb_article_all_clients, kb_article_published_at,
+                    ticket_kb_articles.ticket_id IS NOT NULL AS linked
+                FROM kb_articles
+                LEFT JOIN ticket_kb_articles ON ticket_kb_articles.kb_article_id = kb_articles.kb_article_id AND ticket_kb_articles.ticket_id = $ticket_id
+                WHERE kb_article_archived_at IS NULL
+                ORDER BY linked DESC, kb_article_published_at IS NULL, kb_article_title LIMIT 1000");
+            $rows = mysqli_fetch_all($sql, MYSQLI_ASSOC);
+            $readable = kbClientReadableIds(array_column($rows, 'kb_article_id'), $client_id);
+            foreach ($rows as $row) {
+                $reach = kbReachFor($row, isset($readable[intval($row['kb_article_id'])]));
+                $add($row['kb_article_id'], $row['kb_article_title'], (bool) $row['linked'], selectOptionData([
+                    'icon' => 'fas fa-book',
+                    'description' => implode(' · ', array_filter([$row['kb_article_published_at'] ? '' : 'Draft', $row['kb_article_summary'], $reach['text']])),
+                ]));
+            }
+            return ['title' => 'Articles that help with ' . ticketReference($source['ticket']), 'options' => $options, 'count' => $count, 'linked' => $linked];
     }
 
     // LINK_RELATIONS - one kind, or every kind a document or file can be linked to, in groups
@@ -474,6 +499,35 @@ function linkPickerSave($from, $id, $to, array $add, array $remove) {
             }
             break;
 
+        case 'ticket|kb':
+            $reference = ticketReference($source['ticket']);
+            foreach ($ids($add) as $kb_article_id) {
+                $article = kbArticleRow($kb_article_id);
+                if (!$article || $article['kb_article_archived_at']) {
+                    continue;
+                }
+                mysqli_query($mysqli, "INSERT IGNORE INTO ticket_kb_articles SET ticket_id = $source_id, kb_article_id = " . intval($kb_article_id));
+                if (mysqli_affected_rows($mysqli) > 0) {
+                    $linked[] = $article['kb_article_title'];
+                    logTicketHistory($source_id, "$session_name linked article " . escapeSql($article['kb_article_title']));
+                }
+            }
+            foreach ($ids($remove) as $kb_article_id) {
+                mysqli_query($mysqli, "DELETE FROM ticket_kb_articles WHERE ticket_id = $source_id AND kb_article_id = " . intval($kb_article_id));
+                if (mysqli_affected_rows($mysqli) > 0) {
+                    $title = (string) getFieldById('kb_articles', $kb_article_id, 'kb_article_title');
+                    $unlinked[] = $title;
+                    logTicketHistory($source_id, "$session_name unlinked article " . escapeSql($title));
+                }
+            }
+            if ($linked || $unlinked) {
+                logAudit("Ticket", "Link", "$session_name " . implode(' and ', array_filter([
+                    $linked ? 'linked ' . count($linked) . ' article(s) to' : '',
+                    $unlinked ? 'unlinked ' . count($unlinked) . ' article(s) from' : '',
+                ])) . " ticket " . escapeSql($reference), $client_id, $source_id);
+            }
+            break;
+
         default:
             // LINK_RELATIONS - ids of one kind, or "type:id" for a document's or file's Link
             $by_type = function (array $list) use ($to) {
@@ -512,7 +566,7 @@ function linkPickerSave($from, $id, $to, array $add, array $remove) {
     }
 
     // One message for the lot - what was linked and what was unlinked
-    $plural = $to === 'ticket' ? 'tickets' : ($to !== '' ? strtolower(LINK_ENTITIES[$to]['plural']) : 'records');
+    $plural = $to === 'ticket' ? 'tickets' : ($to === 'kb' ? 'articles' : ($to !== '' ? strtolower(LINK_ENTITIES[$to]['plural']) : 'records'));
     $names = function (array $list) use ($plural) {
         return count($list) === 1 ? '<strong>' . escapeHtml($list[0]) . '</strong>' : '<strong>' . count($list) . "</strong> $plural";
     };

@@ -9,8 +9,9 @@
  * site runbook), and a vendor's portal logins, documents and files (the
  * contract, the escalation sheet), the devices and people a login is for,
  * the people a device is assigned to, the sites a person works at, the
- * domains a certificate covers, and what a service depends on - its assets,
- * logins, domains, certificates, people, vendors and documents.
+ * domains a certificate covers, what a service depends on - its assets,
+ * logins, domains, certificates, people, vendors and documents - and the
+ * documents, files and credentials that help with a ticket.
  *
  * Every link is a row in a two-column table (asset_documents, document_files,
  * contact_files...) and they all work the same way, so they are described once
@@ -41,6 +42,9 @@ const LINK_ENTITIES = [
     'service' => ['table' => 'services', 'id' => 'service_id', 'name' => 'service_name', 'client' => 'service_client_id', 'archived' => 'service_archived_at', 'label' => 'service', 'plural' => 'Services', 'icon' => 'fa-stream', 'view' => 'module_support'],
     'domain' => ['table' => 'domains', 'id' => 'domain_id', 'name' => 'domain_name', 'client' => 'domain_client_id', 'archived' => 'domain_archived_at', 'label' => 'domain', 'plural' => 'Domains', 'icon' => 'fa-globe', 'view' => 'module_support'],
     'certificate' => ['table' => 'certificates', 'id' => 'certificate_id', 'name' => 'certificate_name', 'client' => 'certificate_client_id', 'archived' => 'certificate_archived_at', 'label' => 'certificate', 'plural' => 'Certificates', 'icon' => 'fa-lock', 'view' => 'module_support'],
+    // Only ever the record the links are made from - the documentation on its Linked card (agent/ticket.php) -
+    // so its name, its reference, can be worked out rather than a column (no t.name is ever read for it)
+    'ticket' => ['table' => 'tickets', 'id' => 'ticket_id', 'name' => 'CONCAT(ticket_prefix, ticket_number)', 'client' => 'ticket_client_id', 'archived' => 'ticket_archived_at', 'label' => 'ticket', 'plural' => 'Tickets', 'icon' => 'fa-life-ring', 'view' => 'module_support'],
 ];
 
 /**
@@ -83,6 +87,10 @@ const LINK_RELATIONS = [
     'document|service' => ['table' => 'service_documents', 'module' => 'module_support'],
     'domain|service' => ['table' => 'service_domains', 'module' => 'module_support'],
     'service|vendor' => ['table' => 'service_vendors', 'module' => 'module_support'],
+    // What helps with a ticket (database 4.7.3) - the runbook, the config file, the admin login
+    'document|ticket' => ['table' => 'ticket_documents', 'module' => 'module_support'],
+    'file|ticket' => ['table' => 'ticket_files', 'module' => 'module_support'],
+    'credential|ticket' => ['table' => 'ticket_credentials', 'module' => 'module_credential'],
 ];
 
 /** The relation between two types, or null when they cannot be linked. */
@@ -103,6 +111,7 @@ function linkTypesFor($from) {
         'vendor' => ['credential', 'document', 'file', 'service'],
         // What it runs on first, then what it needs to work, then who to call
         'service' => SERVICE_LINK_TYPES,
+        'ticket' => ticketLinkedReady() ? ['document', 'file', 'credential'] : [],
     ];
     $order = $orders[$from] ?? ['file', 'document', 'asset', 'contact', 'location', 'software', 'credential', 'vendor', 'service', 'domain', 'certificate'];
     return array_values(array_filter($order, function ($to) use ($from) {
@@ -314,6 +323,10 @@ function linkHistory($from, $source, $to, $other, $linked) {
     sort($pair);
     if ($pair === ['asset', 'contact']) {
         assetLinkHistory($side('asset')['id'], "$session_name " . ($linked ? 'assigned it to' : 'unassigned it from') . " {$side('contact')['name']}");
+    } elseif (in_array('ticket', $pair, true)) {
+        // On the ticket's History - which documentation was put with it, and taken off
+        $other_type = $from === 'ticket' ? $to : $from;
+        logTicketHistory($side('ticket')['id'], "$session_name " . ($linked ? 'linked ' : 'unlinked ') . LINK_ENTITIES[$other_type]['label'] . ' ' . escapeSql($side($other_type)['name']));
     } elseif ($pair === ['certificate', 'domain']) {
         $certificate_id = intval($side('certificate')['id']);
         $now = array_column(certificateDomains([$certificate_id])[$certificate_id], 'domain_name');

@@ -910,7 +910,8 @@ function clientExportLinks($client_id, $options) {
     $rows = [];
     foreach (LINK_RELATIONS as $pair => $relation) {
         [$a, $b] = explode('|', $pair);
-        if (!clientExportHas($options, $type_section[$a]) || !clientExportHas($options, $type_section[$b])) {
+        // A ticket's documentation isn't part of the export - tickets aren't
+        if (!isset($type_section[$a], $type_section[$b]) || !clientExportHas($options, $type_section[$a]) || !clientExportHas($options, $type_section[$b])) {
             continue;
         }
         $ea = LINK_ENTITIES[$a];

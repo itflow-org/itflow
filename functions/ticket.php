@@ -426,7 +426,10 @@ function ticketAddCcs($ticket_id, array $emails) {
         if (mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id AND ticket_cc_email = '$email_sql' LIMIT 1"))) {
             continue;
         }
-        mysqli_query($mysqli, "INSERT INTO ticket_ccs SET ticket_cc_email = '$email_sql', ticket_cc_ticket_id = $ticket_id");
+        // Named as the client's contact with that address, when there is one
+        $contact = mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_name FROM contacts JOIN tickets ON ticket_client_id = contact_client_id AND ticket_client_id > 0
+            WHERE ticket_id = $ticket_id AND contact_email = '$email_sql' AND contact_archived_at IS NULL LIMIT 1"));
+        mysqli_query($mysqli, "INSERT INTO ticket_ccs SET ticket_cc_email = '$email_sql', ticket_cc_name = '" . escapeSql($contact[0] ?? '') . "', ticket_cc_ticket_id = $ticket_id");
         $added[] = $email;
     }
     return $added;
@@ -618,6 +621,19 @@ function ticketMergeInto($child, $parent, $comment, $move_replies = false) {
 
     // So do its related tickets (functions/ticket_link.php)
     ticketLinkCarry($ticket_id, $parent_id);
+
+    // And the documentation linked to it - the parent's client's own, and Knowledge Base articles
+    if (ticketLinkedReady()) {
+        foreach (['document' => 'ticket_documents', 'file' => 'ticket_files', 'credential' => 'ticket_credentials'] as $type => $table) {
+            $entity = LINK_ENTITIES[$type];
+            mysqli_query($mysqli, "INSERT IGNORE INTO $table (ticket_id, {$entity['id']})
+                SELECT $parent_id, l.{$entity['id']} FROM $table l
+                JOIN {$entity['table']} t ON t.{$entity['id']} = l.{$entity['id']}
+                JOIN tickets p ON p.ticket_id = $parent_id AND p.ticket_client_id = t.{$entity['client']}
+                WHERE l.ticket_id = $ticket_id");
+        }
+        mysqli_query($mysqli, "INSERT IGNORE INTO ticket_kb_articles (ticket_id, kb_article_id) SELECT $parent_id, kb_article_id FROM ticket_kb_articles WHERE ticket_id = $ticket_id");
+    }
 
     // And its email conversation - a reply to one of its emails lands on the ticket it was merged into (functions/ticket_mail_thread.php)
     if (ticketMailThreadReady()) {

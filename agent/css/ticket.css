@@ -3,9 +3,9 @@
 /*
  * Page layout.
  *
- * Desktop: two columns that both start at the top - the header and the
- * conversation on the left, the sidebar (Details, Contact, Tasks, Linked,
- * History) on the right, so the ticket's properties sit beside its title
+ * Desktop: two columns that both start at the top - the header, the reply
+ * box and the work tabs (conversation, tasks, trips, history) on the left,
+ * the sidebar (Details, Contact, Linked, Vendor, Site) on the right, so the ticket's properties sit beside its title
  * instead of in a strip that wrapped onto a second row.
  *
  * Phone: one column. Left alone, the whole sidebar would land under the
@@ -181,7 +181,7 @@
     text-align: left;
 }
 
-/* Small uppercase headings inside the Linked and History cards */
+/* Small uppercase headings - in the Linked card, the CC list and the History tab */
 .ticket-link-heading {
     font-size: 0.72rem;
     font-weight: 600;
@@ -190,30 +190,10 @@
     color: var(--bs-secondary-color);
 }
 
-/* Tasks - the progress count lives in the card heading, the one place it is shown */
-.ticket-task-count {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.8rem;
-    font-weight: 400;
-    color: var(--bs-secondary-color);
-    vertical-align: middle;
-}
-
+/* Tasks progress - beside the add box on the Tasks tab */
 .ticket-task-progress {
     width: 48px;
     height: 5px;
-}
-
-.ticket-task-table td {
-    vertical-align: top;
-    padding-top: 0.45rem;
-    padding-bottom: 0.45rem;
-}
-
-.ticket-task-check {
-    width: 1.75rem;
 }
 
 .ticket-task-table .drag-handle {
@@ -243,26 +223,194 @@
     margin: 0;
 }
 
-/* Conversation - the coloured edge says who wrote it and who can see it */
-.ticket-reply.border-start {
-    border-left-width: 4px !important;
-}
-
 /*
- * Dark mode: Bootstrap's "dark" is the page colour there, so the Internal badge
- * and an internal note's edge would vanish into the card.
- * Lift them to a mid grey that still reads as the dark/neutral one.
+ * The colour of each kind of reply - the same on the reply type that writes it, the
+ * composer once it is picked, its Send button, and the replies in the conversation:
+ * an internal note amber, a public note teal, an email blue, a text green, and the
+ * client's own grey. --tone is the strong colour, --tone-bg the tint behind it,
+ * --tone-text text on that tint, --tone-on text on the strong colour.
  */
-[data-bs-theme="dark"] .ticket-badge-internal {
-    background-color: #495057 !important;
-    color: #fff !important;
+[data-tone="internal"],
+.ticket-msg-internal,
+.ticket-composer[data-reply-type="0"] {
+    --tone: #f59f00;
+    --tone-bg: var(--bs-warning-bg-subtle);
+    --tone-text: var(--bs-warning-text-emphasis);
+    --tone-border: var(--bs-warning-border-subtle);
+    --tone-on: #000;
 }
 
-/* A public note - seen in the portal, not emailed - is the quieter of the two public badges */
-.ticket-badge-note {
-    background-color: var(--bs-info-bg-subtle);
-    color: var(--bs-info-text-emphasis);
-    border: 1px solid var(--bs-info-border-subtle);
+[data-tone="note"],
+.ticket-msg-note,
+.ticket-composer[data-reply-type="1"] {
+    --tone: #12b886;
+    --tone-bg: color-mix(in srgb, #12b886 12%, var(--bs-body-bg));
+    --tone-text: color-mix(in srgb, #12b886 70%, var(--bs-body-color));
+    --tone-border: color-mix(in srgb, #12b886 40%, var(--bs-body-bg));
+    --tone-on: #fff;
+}
+
+[data-tone="email"],
+.ticket-msg-email,
+.ticket-composer[data-reply-type="2"] {
+    --tone: #1c7ed6;
+    --tone-bg: color-mix(in srgb, #1c7ed6 10%, var(--bs-body-bg));
+    --tone-text: color-mix(in srgb, #1c7ed6 75%, var(--bs-body-color));
+    --tone-border: color-mix(in srgb, #1c7ed6 38%, var(--bs-body-bg));
+    --tone-on: #fff;
+}
+
+[data-tone="text"],
+.ticket-msg-text,
+.ticket-composer[data-reply-type="3"] {
+    --tone: #2f9e44;
+    --tone-bg: var(--bs-success-bg-subtle);
+    --tone-text: var(--bs-success-text-emphasis);
+    --tone-border: var(--bs-success-border-subtle);
+    --tone-on: #fff;
+}
+
+.ticket-msg-client {
+    --tone: var(--bs-secondary-color);
+    --tone-bg: var(--bs-tertiary-bg);
+    --tone-text: var(--bs-emphasis-color);
+    --tone-border: var(--bs-border-color);
+    --tone-on: #fff;
+}
+
+/* Reply composer - the type picker, a tile each, then the reply box in that type's colour */
+.ticket-reply-types {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+    gap: 0.5rem;
+}
+
+.ticket-reply-type {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.6rem;
+    background-color: var(--bs-body-bg);
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+
+.ticket-reply-type > i {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background-color: var(--tone-bg);
+    color: var(--tone-text);
+    font-size: 0.9rem;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.ticket-reply-type > span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+.ticket-reply-type-name {
+    font-weight: 600;
+}
+
+.ticket-reply-type-sub {
+    font-size: 0.78rem;
+    color: var(--bs-secondary-color);
+}
+
+.ticket-reply-type:hover {
+    border-color: var(--tone-border);
+    background-color: color-mix(in srgb, var(--tone-bg) 55%, var(--bs-body-bg));
+}
+
+.btn-check:checked + .ticket-reply-type {
+    border-color: var(--tone);
+    background-color: var(--tone-bg);
+    box-shadow: inset 0 0 0 1px var(--tone);
+}
+
+.btn-check:checked + .ticket-reply-type > i {
+    background-color: var(--tone);
+    color: var(--tone-on);
+}
+
+.btn-check:focus-visible + .ticket-reply-type {
+    outline: 2px solid var(--tone);
+    outline-offset: 2px;
+}
+
+.btn-check:disabled + .ticket-reply-type {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* A phone - two to a row, the name only */
+@media (max-width: 575.98px) {
+    .ticket-reply-types {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ticket-reply-type {
+        padding: 0.45rem 0.6rem;
+    }
+
+    .ticket-reply-type > i {
+        width: 1.75rem;
+        height: 1.75rem;
+        font-size: 0.8rem;
+    }
+
+    .ticket-reply-type-sub {
+        display: none;
+    }
+}
+
+/* Picked, the composer takes the type's colour along its top edge */
+.ticket-composer {
+    transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.ticket-composer[data-reply-type="0"],
+.ticket-composer[data-reply-type="1"],
+.ticket-composer[data-reply-type="2"],
+.ticket-composer[data-reply-type="3"] {
+    border-color: var(--tone-border);
+    box-shadow: inset 0 3px 0 var(--tone);
+}
+
+/* Send says what it does, in the type's colour */
+.ticket-send {
+    --bs-btn-color: var(--tone-on, #fff);
+    --bs-btn-bg: var(--tone, var(--bs-success));
+    --bs-btn-border-color: var(--tone, var(--bs-success));
+    --bs-btn-hover-color: var(--tone-on, #fff);
+    --bs-btn-hover-bg: color-mix(in srgb, var(--tone, var(--bs-success)) 85%, #000);
+    --bs-btn-hover-border-color: color-mix(in srgb, var(--tone, var(--bs-success)) 85%, #000);
+    --bs-btn-active-color: var(--tone-on, #fff);
+    --bs-btn-active-bg: color-mix(in srgb, var(--tone, var(--bs-success)) 78%, #000);
+    --bs-btn-active-border-color: color-mix(in srgb, var(--tone, var(--bs-success)) 78%, #000);
+    --bs-btn-disabled-color: var(--tone-on, #fff);
+    --bs-btn-disabled-bg: var(--tone, var(--bs-success));
+    --bs-btn-disabled-border-color: var(--tone, var(--bs-success));
+}
+
+/* Under the reply box - the time, when, the status after it and Send, set apart from what is written */
+.ticket-composer-foot {
+    padding: 0.85rem 1rem 1rem;
+    border-radius: 0.6rem;
+    background-color: var(--bs-tertiary-bg);
 }
 
 /* "Emailed to ..." on a reply, and who each one went to */
@@ -276,40 +424,436 @@
 }
 
 .ticket-reply-recipients {
+    margin-top: 0.5rem;
     padding: 0.5rem 0.75rem;
     border-radius: var(--bs-border-radius);
     background-color: var(--bs-tertiary-bg);
 }
 
-[data-bs-theme="dark"] .ticket-reply.border-dark {
-    border-left-color: #6c757d !important;
-}
-
-/* The "who will see this" line under the reply type buttons */
+/* The "who will see this" line under the reply types */
 .ticket-reply-audience {
     padding: 0.5rem 0.75rem;
     border-radius: var(--bs-border-radius);
-    background-color: var(--bs-tertiary-bg);
-    color: var(--bs-secondary-color);
+    background-color: var(--tone-bg, var(--bs-tertiary-bg));
+    color: var(--tone-text, var(--bs-secondary-color));
 }
 
 .ticket-reply-audience strong {
+    color: inherit;
+}
+
+/*
+ * The work tabs - All, Public, Internal, Tasks, Trips, History - underlined, the way
+ * the page's other tabs are, scrolling sideways on a phone rather than wrapping.
+ */
+.ticket-work-head {
+    padding: 0.25rem 1rem 0;
+    background: transparent;
+}
+
+.ticket-work-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-bottom: -1px;
+    border-bottom: 0;
+}
+
+.ticket-work-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.ticket-work-tabs .nav-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.7rem 0.85rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--bs-secondary-color);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.ticket-work-tabs .nav-link:hover {
+    color: var(--bs-body-color);
+    border-bottom-color: var(--bs-border-color);
+}
+
+.ticket-work-tabs .nav-link.active {
+    color: var(--bs-emphasis-color);
+    border-bottom-color: var(--itflow-accent, var(--bs-primary));
+    background: transparent;
+}
+
+.ticket-work-tabs .badge {
+    background-color: var(--bs-secondary-bg);
+    color: var(--bs-secondary-color);
+    font-weight: 600;
+    font-size: 0.7rem;
+}
+
+.ticket-work-tabs .nav-link.active .badge {
+    background-color: color-mix(in srgb, var(--itflow-accent, var(--bs-primary)) 15%, var(--bs-body-bg));
+    color: var(--bs-emphasis-color);
+}
+
+/* Every task done - the count goes green */
+.ticket-work-tabs .badge.is-done,
+.ticket-work-tabs .nav-link.active .badge.is-done {
+    background-color: var(--bs-success-bg-subtle);
+    color: var(--bs-success-text-emphasis);
+}
+
+.ticket-work-body {
+    padding: 1.25rem;
+}
+
+/* An empty tab - what isn't there yet, and how to add it */
+.ticket-empty {
+    padding: 2rem 1rem;
+    text-align: center;
+    color: var(--bs-secondary-color);
+}
+
+.ticket-empty > i {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 1.75rem;
+    opacity: 0.5;
+}
+
+.ticket-empty .fw-semibold {
     color: var(--bs-body-color);
 }
 
 /*
- * Bootstrap cancels hover on any .btn following a .btn-check (twbs #31149 / PR #37026):
- * a checked outline toggle and an unchecked one looked identical while hovered, so you
- * could not read the control's state without moving the pointer away. Correct, but the
- * selector also catches the UNCHECKED buttons, and with nothing preselected here that
- * leaves the whole strip with no feedback at all.
- *
- * Give the unchecked ones a NEUTRAL tint - not the variant fill, which is what checked
- * looks like and would reintroduce exactly the ambiguity #31149 was about. Upstream's
- * color and border-color still apply, so only the background moves.
+ * Conversation - a thread, newest first: each reply its writer's avatar on a line
+ * down the left, and a bubble in its kind's colour - a grey one the client's.
  */
-#replyTypePicker .btn-check:not(:checked) + .btn:hover {
+.ticket-thread {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.ticket-thread:has(.ticket-msg:not([hidden]) ~ .ticket-msg:not([hidden]))::before {
+    content: "";
+    position: absolute;
+    top: 1.25rem;
+    bottom: 1.25rem;
+    left: calc(1.125rem - 1px);
+    width: 2px;
+    background-color: var(--bs-border-color-translucent);
+}
+
+.ticket-msg {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+    align-items: start;
+}
+
+.ticket-msg[hidden] {
+    display: none;
+}
+
+.ticket-msg-avatar {
+    position: relative;
+    z-index: 1;
+    padding-top: 0.15rem;
+}
+
+.ticket-msg-avatar .itflow-contact-avatar {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 0.75rem;
+    box-shadow: 0 0 0 3px var(--bs-body-bg);
+}
+
+.ticket-msg-bubble {
+    min-width: 0;
+    padding: 0.7rem 1rem 0.8rem;
+    border: 1px solid var(--tone-border);
+    border-left: 3px solid var(--tone);
+    border-radius: 0.6rem;
+    background-color: var(--bs-body-bg);
+}
+
+/* The client's own and an internal note are tinted all over - the one never the other */
+.ticket-msg-client .ticket-msg-bubble,
+.ticket-msg-internal .ticket-msg-bubble {
+    background-color: var(--tone-bg);
+}
+
+.ticket-msg-client .ticket-msg-bubble {
+    border-left-color: var(--bs-secondary-border-subtle);
+}
+
+.ticket-msg-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ticket-msg-who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ticket-msg-name {
+    font-weight: 600;
+    color: var(--bs-emphasis-color);
+}
+
+.ticket-msg-when {
+    flex: 0 0 auto;
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+}
+
+.ticket-msg-menu {
+    margin: -0.25rem -0.5rem -0.25rem 0;
+}
+
+.ticket-msg-meta {
+    margin-top: 0.1rem;
+    font-size: 0.8rem;
+    color: var(--bs-secondary-color);
+}
+
+.ticket-msg-body {
+    margin-top: 0.5rem;
+    overflow-wrap: anywhere;
+}
+
+.ticket-msg-body > :last-child {
+    margin-bottom: 0;
+}
+
+.ticket-msg-files {
+    margin-top: 0.75rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--tone-border);
+}
+
+/* What kind it is, in words as well as colour */
+.ticket-type-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.55rem;
+    border: 1px solid var(--tone-border);
+    border-radius: 50rem;
+    background-color: var(--tone-bg);
+    color: var(--tone-text);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.ticket-msg-internal .ticket-type-pill,
+.ticket-msg-client .ticket-type-pill {
+    background-color: var(--bs-body-bg);
+}
+
+/* A mention of you in an amber note needs more than the amber it already is */
+.ticket-msg-internal .itflow-mention.is-me {
+    background-color: var(--bs-warning-border-subtle);
+}
+
+/* Opened from a mention's link - the bubble shows which, not the row around it */
+.ticket-msg.ticket-reply:target {
+    box-shadow: none;
+}
+
+.ticket-msg:target .ticket-msg-bubble {
+    box-shadow: 0 0 0 0.2rem var(--bs-warning-border-subtle);
+}
+
+/* Tasks - round checks, done ones faded, the handle on hover */
+.ticket-task-summary .ticket-task-progress {
+    width: 64px;
+    height: 6px;
+}
+
+.ticket-task-table {
+    --bs-table-bg: transparent;
+}
+
+.ticket-task-table tr + tr td {
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.ticket-task-table td {
+    border-bottom: 0;
+    vertical-align: top;
+    padding-top: 0.55rem;
+    padding-bottom: 0.55rem;
+}
+
+.ticket-task-table tr:hover td {
+    background-color: var(--bs-tertiary-bg);
+}
+
+.ticket-task-table tr.is-done td {
+    opacity: 0.75;
+}
+
+.ticket-task-check {
+    width: 2rem;
+    font-size: 1.05rem;
+}
+
+.ticket-task-check a:hover .fa-circle {
+    color: var(--bs-success) !important;
+}
+
+/* History - its changes as a timeline */
+.ticket-timeline {
+    position: relative;
+    margin-left: 0.35rem;
+    border-left: 2px solid var(--bs-border-color-translucent);
+}
+
+.ticket-timeline li {
+    position: relative;
+    padding: 0 0 0.85rem 1rem;
+    font-size: 0.875rem;
+}
+
+.ticket-timeline li::before {
+    content: "";
+    position: absolute;
+    top: 0.4rem;
+    left: calc(-0.35rem - 1px);
+    width: 0.6rem;
+    height: 0.6rem;
+    border: 2px solid var(--bs-body-bg);
+    border-radius: 50%;
+    background-color: var(--bs-secondary-color);
+}
+
+.ticket-timeline li:first-child::before {
+    background-color: var(--itflow-accent, var(--bs-primary));
+}
+
+.ticket-timeline li:last-child {
+    padding-bottom: 0;
+}
+
+/*
+ * Linked - a tab each for assets, documents, files, articles and credentials: its
+ * icon, its name under it, and a count in the corner when there are some.
+ */
+.ticket-linked-tabs {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    padding: 0 0.25rem;
+    border-bottom: 1px solid var(--bs-border-color-translucent);
+}
+
+.ticket-linked-tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    min-width: 0;
+    padding: 0.55rem 0.15rem 0.45rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--bs-secondary-color);
+    font-size: 0.7rem;
+    font-weight: 500;
+}
+
+.ticket-linked-tab > i {
+    font-size: 0.95rem;
+}
+
+.ticket-linked-tab-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ticket-linked-tab-count {
+    position: absolute;
+    top: 0.25rem;
+    left: calc(50% + 0.4rem);
+    min-width: 1.05rem;
+    height: 1.05rem;
+    padding: 0 0.25rem;
+    border-radius: 50rem;
     background-color: var(--bs-secondary-bg);
+    color: var(--bs-body-color);
+    font-size: 0.62rem;
+    font-weight: 700;
+    line-height: 1.05rem;
+    text-align: center;
+}
+
+.ticket-linked-tab:hover {
+    color: var(--bs-body-color);
+}
+
+.ticket-linked-tab.active {
+    color: var(--bs-emphasis-color);
+    border-bottom-color: var(--itflow-accent, var(--bs-primary));
+}
+
+.ticket-linked-tab.active .ticket-linked-tab-count {
+    background-color: var(--itflow-accent, var(--bs-primary));
+    color: var(--lte-primary-color, #fff);
+}
+
+.ticket-linked-body {
+    padding: 0.75rem 1rem;
+}
+
+.ticket-linked-pane .ticket-link-heading {
+    padding: 0 0.4rem;
+}
+
+.ticket-linked-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+/* CC - under the contact, the x on hover as on linked rows */
+.ticket-cc-remove {
+    color: var(--bs-secondary-color);
+    opacity: 0;
+    transition: opacity 0.12s;
+}
+
+.ticket-cc-row:hover .ticket-cc-remove,
+.ticket-cc-remove:focus-visible {
+    opacity: 1;
+}
+
+.ticket-cc-remove:hover {
+    color: var(--bs-danger);
+}
+
+@media (hover: none) {
+    .ticket-cc-remove {
+        opacity: 1;
+    }
 }
 
 /* Paper gets one column, conversation first */

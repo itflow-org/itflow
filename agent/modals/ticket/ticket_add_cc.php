@@ -21,29 +21,33 @@ ob_start();
     <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
     <div class="modal-body">
 
-        <p class="text-body-secondary small">A CC is copied in on every email about this ticket, and their replies count as the client's.</p>
+        <p class="text-body-secondary small">Everyone copied in gets every email about <?= escapeHtml(ticketReference($row)) ?>, and their replies count as the client's. Pick their contacts, or type any email address - as many as you like.</p>
 
+        <?php
+        // Who could be copied in - the client's contacts with an email, less the one it is for and those copied in already
+        $cc_have = array_map('strtolower', array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT ticket_cc_email FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id")), 0));
+        $cc_contact_id = intval($row['ticket_contact_id']);
+        ?>
         <div class="mb-3">
-            <label class="form-label">Email</label>
+            <label class="form-label">Copy in</label>
             <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-envelope"></i></span>
-                <select class="form-select select2" data-tags="true" name="cc_email">
-                    <option value="">- Select a contact or type an email address -</option>
+                <span class="input-group-text"><i class="fas fa-fw fa-envelope"></i></span>
+                <select class="form-select select2" data-tags="true" name="cc_email[]" multiple data-placeholder="Pick contacts or type email addresses" aria-label="Who to copy in" required>
                     <?php
-
-                    $sql_client_contacts_select = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id, contact_photo, contact_title, contact_email FROM contacts WHERE contact_client_id = $client_id AND contact_email <> '' ORDER BY contact_name ASC");
-                    while ($row = mysqli_fetch_assoc($sql_client_contacts_select)) {
-                        $contact_id_select = intval($row['contact_id']);
-                        $contact_name_select = escapeHtml($row['contact_name']);
-                        $contact_email_select = escapeHtml($row['contact_email']);
+                    $sql_client_contacts_select = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id, contact_photo, contact_title, contact_email FROM contacts
+                        WHERE contact_client_id = $client_id AND contact_email <> '' AND contact_archived_at IS NULL AND contact_id <> $cc_contact_id ORDER BY contact_name ASC");
+                    while ($contact_row = mysqli_fetch_assoc($sql_client_contacts_select)) {
+                        if (in_array(strtolower($contact_row['contact_email']), $cc_have, true)) {
+                            continue;
+                        }
                         ?>
-                        <option value="<?= $contact_email_select ?>"<?= selectOptionContact($row['contact_client_id'] ?? 0, $row['contact_name'], $row['contact_photo'] ?? '', $row['contact_title'] ?? '', $row['contact_id'] ?? 0) ?>><?= "$contact_name_select - $contact_email_select" ?></option>
-
-                        <?php
-                    }
-                    ?>
+                        <option value="<?= escapeHtml($contact_row['contact_email']) ?>"<?= selectOptionContact($contact_row['contact_client_id'], $contact_row['contact_name'], $contact_row['contact_photo'], $contact_row['contact_email'], $contact_row['contact_id']) ?>><?= escapeHtml($contact_row['contact_name']) ?></option>
+                    <?php } ?>
                 </select>
             </div>
+            <?php if ($cc_have) { ?>
+                <div class="form-text">Copied in already: <?= escapeHtml(implode(', ', $cc_have)) ?></div>
+            <?php } ?>
         </div>
 
         <?php if (!empty($config_smtp_provider)) { ?>

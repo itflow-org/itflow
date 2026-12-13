@@ -5214,6 +5214,40 @@ CREATE TABLE `ticket_ccs` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `ticket_credentials`
+--
+
+DROP TABLE IF EXISTS `ticket_credentials`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ticket_credentials` (
+  `ticket_id` int(11) NOT NULL,
+  `credential_id` int(11) NOT NULL,
+  PRIMARY KEY (`ticket_id`,`credential_id`),
+  KEY `credential_id` (`credential_id`),
+  CONSTRAINT `ticket_credentials_ibfk_1` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`ticket_id`) ON DELETE CASCADE,
+  CONSTRAINT `ticket_credentials_ibfk_2` FOREIGN KEY (`credential_id`) REFERENCES `credentials` (`credential_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ticket_documents`
+--
+
+DROP TABLE IF EXISTS `ticket_documents`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ticket_documents` (
+  `ticket_id` int(11) NOT NULL,
+  `document_id` int(11) NOT NULL,
+  PRIMARY KEY (`ticket_id`,`document_id`),
+  KEY `document_id` (`document_id`),
+  CONSTRAINT `ticket_documents_ibfk_1` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`ticket_id`) ON DELETE CASCADE,
+  CONSTRAINT `ticket_documents_ibfk_2` FOREIGN KEY (`document_id`) REFERENCES `documents` (`document_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `ticket_fill_ins`
 --
 
@@ -5233,6 +5267,23 @@ CREATE TABLE `ticket_fill_ins` (
   PRIMARY KEY (`ticket_fill_in_id`),
   KEY `ticket_fill_in_ticket_id` (`ticket_fill_in_ticket_id`),
   CONSTRAINT `ticket_fill_ins_ibfk_1` FOREIGN KEY (`ticket_fill_in_ticket_id`) REFERENCES `tickets` (`ticket_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ticket_files`
+--
+
+DROP TABLE IF EXISTS `ticket_files`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ticket_files` (
+  `ticket_id` int(11) NOT NULL,
+  `file_id` int(11) NOT NULL,
+  PRIMARY KEY (`ticket_id`,`file_id`),
+  KEY `file_id` (`file_id`),
+  CONSTRAINT `ticket_files_ibfk_1` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`ticket_id`) ON DELETE CASCADE,
+  CONSTRAINT `ticket_files_ibfk_2` FOREIGN KEY (`file_id`) REFERENCES `files` (`file_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -5273,6 +5324,23 @@ CREATE TABLE `ticket_history` (
   `ticket_history_ticket_id` int(11) NOT NULL,
   PRIMARY KEY (`ticket_history_id`),
   KEY `ticket_history_ticket_id` (`ticket_history_ticket_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ticket_kb_articles`
+--
+
+DROP TABLE IF EXISTS `ticket_kb_articles`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ticket_kb_articles` (
+  `ticket_id` int(11) NOT NULL,
+  `kb_article_id` int(11) NOT NULL,
+  PRIMARY KEY (`ticket_id`,`kb_article_id`),
+  KEY `kb_article_id` (`kb_article_id`),
+  CONSTRAINT `ticket_kb_articles_ibfk_1` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`ticket_id`) ON DELETE CASCADE,
+  CONSTRAINT `ticket_kb_articles_ibfk_2` FOREIGN KEY (`kb_article_id`) REFERENCES `kb_articles` (`kb_article_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
