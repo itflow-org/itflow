@@ -186,7 +186,7 @@ $add_url = 'modals/identity_provider/identity_provider_edit.php?kind=';
                                     <?php } ?>
                                     <div class="dropdown-divider"></div>
                                 <?php } ?>
-                                <a class="dropdown-item text-danger confirm-link" href="post.php?delete_identity_provider=<?= $identity_provider_id ?>&amp;csrf_token=<?= $csrf ?>"
+                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_identity_provider=<?= $identity_provider_id ?>&amp;csrf_token=<?= $csrf ?>"
                                     data-confirm-title="Delete <?= escapeHtml($name) ?>?" data-confirm-button="Delete"
                                     data-confirm-text="No one signs in with it any more. Their accounts stay - a contact set to sign in only through an identity provider needs another one, or a password.">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete

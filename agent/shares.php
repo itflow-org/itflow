@@ -327,7 +327,7 @@ $filter_url = function ($changes) {
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $quick_url ?>">
-                                        <i class="fas fa-fw fa-eye text-secondary me-2"></i>Details and History
+                                        <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
                                     </a>
                                     <?= shareItemMenuLink($row) ?>
                                     <?php if ($can_end_row && $state === 'received') { ?>
@@ -335,7 +335,7 @@ $filter_url = function ($changes) {
                                             <i class="fas fa-fw fa-save text-secondary me-2"></i>Review and Save
                                         </a>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger confirm-link" data-confirm-title="Discard this request?" href="post.php?share_request_discard=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Discard this request?" href="post.php?share_request_discard=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                             data-confirm-text="What they sent is deleted without being saved.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Discard
                                         </a>

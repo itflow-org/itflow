@@ -155,7 +155,7 @@ $csrf = $_SESSION['csrf_token'];
                         <?php if ($prompt !== '') { ?>
                             <div class="text-truncate" title="<?= escapeHtml($prompt) ?>"><?= escapeHtml($prompt) ?></div>
                         <?php } else { ?>
-                            <span class="text-body-secondary">None</span>
+                            <span class="text-body-secondary">-</span>
                         <?php } ?>
                     </td>
                     <td class="d-none d-md-table-cell small text-nowrap" data-model-requests="<?= $requests ?>">
@@ -183,7 +183,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <i class="fas fa-fw fa-chart-bar text-secondary me-2"></i>Usage
                                 </a>
                                 <div class="dropdown-divider"></div>
-                                <a class="dropdown-item text-danger confirm-link" href="post.php?delete_ai_model=<?= $model_id ?>&csrf_token=<?= $csrf ?>"
+                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_ai_model=<?= $model_id ?>&csrf_token=<?= $csrf ?>"
                                     data-confirm-title="Delete <?= escapeHtml($name) ?>?" data-confirm-button="Delete" data-confirm-text="<?= escapeHtml($delete_text) ?>">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                 </a>

@@ -713,15 +713,15 @@ $total_leads = intval($row['leads']);
                                         <i class="fas fa-fw fa-ellipsis-v"></i>
                                     </button>
                                     <div class="dropdown-menu">
-                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_edit.php?id=<?= $client_id ?>">
-                                            <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
-                                        </a>
-                                        <?= tagMenuItem('client', $client_id) ?>
                                         <?php if ($can_add_ticket && !$client_archived_at) { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add.php?client_id=<?= $client_id ?>" data-modal-size="lg">
                                                 <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>New Ticket
                                             </a>
                                         <?php } ?>
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_edit.php?id=<?= $client_id ?>">
+                                            <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
+                                        </a>
+                                        <?= tagMenuItem('client', $client_id) ?>
                                         <?php if ($can_onboard && !$client_archived_at && (intval($row['client_lead']) || isset($client_onboarding_open[$client_id]))) { ?>
                                             <a class="dropdown-item" href="<?= clientOnboardingUrl($client_id) ?>" data-onboard="<?= $client_id ?>">
                                                 <i class="fas fa-fw fa-route text-secondary me-2"></i><?= isset($client_onboarding_open[$client_id]) ? 'Carry On Onboarding' : 'Onboard' ?>

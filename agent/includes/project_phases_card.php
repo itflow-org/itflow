@@ -87,7 +87,7 @@ $phase_count = count($phases);
                                 <div class="dropdown-menu">
                                     <?php if ($can_change_phases && $is_open) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $new_ticket_url ?>&amp;phase_id=<?= $phase_id ?>">
-                                            <i class="fas fa-fw fa-plus text-secondary me-2"></i>New Ticket
+                                            <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>New Ticket
                                         </a>
                                         <?= linkPickerButton('project_phase', $phase_id, 'ticket', 'Add Tickets Already Raised', 'dropdown-item', 'fas fa-fw fa-life-ring text-secondary me-2') ?>
                                         <div class="dropdown-divider"></div>
@@ -126,7 +126,7 @@ $phase_count = count($phases);
                                     <?php } ?>
                                     <?php if ($can_change_phases) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this phase?" href="post.php?delete_project_phase=<?= $phase_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this phase?" href="post.php?delete_project_phase=<?= $phase_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                             data-confirm-text="<?= $label ?> goes for good.<?= $s['tickets'] ? ' Its tickets stay on the project, in no phase.' : '' ?>">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </a>

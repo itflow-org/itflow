@@ -215,7 +215,7 @@ $csrf = $_SESSION['csrf_token'];
                                             <i class="fas fa-fw fa-power-off text-secondary me-2"></i>Switch On
                                         </a>
                                     <?php } ?>
-                                    <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/ticket_status/ticket_status_remove.php?id=<?= $ticket_status_id ?>&action=delete">
+                                    <a class="dropdown-item text-danger fw-bold ajax-modal" href="#" data-modal-url="modals/ticket_status/ticket_status_remove.php?id=<?= $ticket_status_id ?>&action=delete">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
                                 <?php } ?>

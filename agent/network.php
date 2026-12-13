@@ -381,7 +381,7 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
                                             </button>
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger confirm-link" data-confirm-title="Delete the ticked addresses?" type="submit" form="networkIpBulk" name="bulk_delete_network_ips"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked addresses?" type="submit" form="networkIpBulk" name="bulk_delete_network_ips"
                                             data-confirm-text="The addresses are no longer documented. The devices that have them keep them.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -475,7 +475,7 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
                                                                     <div class="dropdown-menu">
                                                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/network/network_ip_edit.php?id=<?= intval($first_doc['ip_id']) ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                                                         <div class="dropdown-divider"></div>
-                                                                        <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this address?" href="post.php?delete_network_ip=<?= intval($first_doc['ip_id']) ?>&csrf_token=<?= $csrf ?>"
+                                                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this address?" href="post.php?delete_network_ip=<?= intval($first_doc['ip_id']) ?>&csrf_token=<?= $csrf ?>"
                                                                             data-confirm-text="<?= escapeHtml($row['ip']) ?> is no longer documented<?= $row['interfaces'] ? ' - the device that has it keeps it' : '' ?>."><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                                                     </div>
                                                                 </div>

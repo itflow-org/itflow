@@ -139,7 +139,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <a class="dropdown-item" href="post.php?restore_charge_code=<?= $code_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
                                 <?php } ?>
                                 <?php if (!$entries) { ?>
-                                    <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this charge code?" href="post.php?delete_charge_code=<?= $code_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this charge code?" href="post.php?delete_charge_code=<?= $code_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                 <?php } ?>
                             </div>
                         </div>

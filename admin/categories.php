@@ -148,13 +148,14 @@ $csrf = $_SESSION['csrf_token'];
                                             <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_categories">
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </button>
-                                        <?php } else { ?>
-                                            <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_archive_categories">
-                                                <i class="fas fa-fw fa-archive text-secondary me-2"></i>Archive
-                                            </button>
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_delete_categories"
+                                        <?php if (!$show_archived) { ?>
+                                            <button class="dropdown-item text-danger" type="submit" form="bulkActions" name="bulk_archive_categories">
+                                                <i class="fas fa-fw fa-archive me-2"></i>Archive
+                                            </button>
+                                        <?php } ?>
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_categories"
                                             data-confirm-title="Delete these <?= escapeHtml($config['many']) ?>?"
                                             data-confirm-text="Only the ones nothing uses are deleted - the rest are kept, to merge into another or archive."
                                             data-confirm-button="Delete">

@@ -213,7 +213,7 @@ ob_start();
             <?php } ?>
             <?php if ($can_delete) { ?>
                 <div class="dropdown-divider"></div>
-                <a class="dropdown-item text-danger confirm-link" href="post.php?delete_event=<?= $event_id ?>&csrf_token=<?= $csrf ?>"
+                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_event=<?= $event_id ?>&csrf_token=<?= $csrf ?>"
                     data-confirm-title="Delete <?= escapeHtml($event['event_title']) ?>?" data-confirm-button="Delete"
                     <?php if ($invited) { ?>data-confirm-text="Everyone who was sent the invitation is emailed the cancellation."<?php } ?>>
                     <i class="fas fa-fw fa-trash me-2"></i><?= $repeats ? 'Delete Series' : 'Delete' ?>

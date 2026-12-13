@@ -135,13 +135,14 @@ $csrf = $_SESSION['csrf_token'];
                                             <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_tags">
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </button>
-                                        <?php } else { ?>
-                                            <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_archive_tags">
-                                                <i class="fas fa-fw fa-archive text-secondary me-2"></i>Archive
-                                            </button>
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_delete_tags"
+                                        <?php if (!$show_archived) { ?>
+                                            <button class="dropdown-item text-danger" type="submit" form="bulkActions" name="bulk_archive_tags">
+                                                <i class="fas fa-fw fa-archive me-2"></i>Archive
+                                            </button>
+                                        <?php } ?>
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_tags"
                                             data-confirm-title="Delete these tags?"
                                             data-confirm-text="They come off every <?= $kind_word ?> that has them. Any that a recurring invoice line counts by are kept."
                                             data-confirm-button="Delete">

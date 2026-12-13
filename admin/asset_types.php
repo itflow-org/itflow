@@ -225,7 +225,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <?php } ?>
                                 <?php } ?>
                                 <?php if (!$row['builtin']) { ?>
-                                    <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/asset_type/asset_type_delete.php?id=<?= intval($row['id']) ?>">
+                                    <a class="dropdown-item text-danger fw-bold ajax-modal" href="#" data-modal-url="modals/asset_type/asset_type_delete.php?id=<?= intval($row['id']) ?>">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
                                 <?php } ?>

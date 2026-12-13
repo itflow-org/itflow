@@ -544,7 +544,8 @@ if (isset($_GET['ticket_id'])) {
         // Values in the Details panel are links only when they can actually be changed
         $can_change_fields = $can_edit_ticket && !$ticket_is_closed;
 
-        $ticket_tags_display = tagPills('ticket', $ticket_id, tagsForRecord('ticket', $ticket_id), $client_id ? "tickets.php?client_id=$client_id&" : 'tickets.php?', $can_change_fields);
+        $ticket_tags = tagsForRecord('ticket', $ticket_id);
+        $ticket_tags_display = tagPills('ticket', $ticket_id, $ticket_tags, $client_id ? "tickets.php?client_id=$client_id&" : 'tickets.php?', $can_change_fields);
 
         // The banners, with the client's when the ticket was opened without the client around it (functions/agent_banner.php)
         echo agentBannersHtml($client_id);
@@ -610,8 +611,9 @@ if (isset($_GET['ticket_id'])) {
                             <?php } ?>
                             <span class="text-info ms-1" id="ticket_collision_viewing"></span>
                         </div>
+                        <?php // Its tags, when it has some - added from Tags in the menu, so an untagged ticket has no row for them ?>
                         <?php if ($ticket_tags_display) { ?>
-                            <div class="mt-2 d-print-none"><?= $ticket_tags_display ?></div>
+                            <div class="mt-2 d-print-none" data-tags-hide-empty<?= $ticket_tags ? '' : ' hidden' ?>><?= $ticket_tags_display ?></div>
                         <?php } ?>
 
                     </div>
@@ -689,6 +691,9 @@ if (isset($_GET['ticket_id'])) {
                                     <button type="button" class="dropdown-item" data-print-page title="The ticket as a work order: who, where, the job, its tasks and public replies, and lines to sign it off">
                                         <i class="fas fa-fw fa-print text-secondary me-2"></i>Print Work Order
                                     </button>
+                                    <?php if ($can_change_fields) { ?>
+                                        <?= tagMenuItem('ticket', $ticket_id) ?>
+                                    <?php } ?>
                                     <?php if ($ai_summary_available || $ai_triage_available || $ai_document_available || $kb_write_up_available || $show_trips || $can_edit_ticket) { ?>
                                         <div class="dropdown-divider"></div>
                                     <?php } ?>
@@ -758,7 +763,7 @@ if (isset($_GET['ticket_id'])) {
                                         <?php } ?>
                                         <?php if (lookupUserPermission("module_support") == 3 && !$ticket_is_closed) { ?>
                                             <div class="dropdown-divider"></div>
-                                            <a class="dropdown-item text-danger confirm-link" href="post.php?delete_ticket=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_ticket=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                 data-confirm-title="Delete <?= $ticket_reference ?>?"
                                                 data-confirm-text="The ticket, its conversation and its attachments are removed for good."
                                                 data-confirm-button="Delete Ticket">
@@ -1880,7 +1885,7 @@ if (isset($_GET['ticket_id'])) {
                                                             </a>
                                                         <?php } ?>
                                                         <div class="dropdown-divider"></div>
-                                                        <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this task?" href="post.php?delete_task=<?= $task_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this task?" href="post.php?delete_task=<?= $task_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                         </a>
                                                     </div>

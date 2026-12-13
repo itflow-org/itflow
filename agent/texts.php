@@ -136,7 +136,7 @@ $provider = smsProvider();
                                             <i class="fas fa-fw fa-undo text-secondary me-2"></i>Not Spam
                                         </button>
                                         <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_texts" value="delete"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_texts" value="delete"
                                             data-confirm-title="Delete the ticked spam texts?" data-confirm-button="Delete"
                                             data-confirm-text="They are gone for good. Their numbers stay blocked.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
@@ -272,7 +272,7 @@ $provider = smsProvider();
                                     <?php } else { ?>
                                         <a class="dropdown-item" href="post.php?sms_not_spam=<?= $message_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-undo text-secondary me-2"></i>Not Spam</a>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger" href="post.php?sms_delete=<?= $message_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
+                                        <a class="dropdown-item text-danger fw-bold" href="post.php?sms_delete=<?= $message_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                     <?php } ?>
                                 </div>
                             </div>

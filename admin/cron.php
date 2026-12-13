@@ -205,7 +205,7 @@ $ago = function ($datetime) {
 $took = function ($seconds) {
     $seconds = floatval($seconds);
     if ($seconds < 0.1) {
-        return 'under 0.1 s';
+        return 'under 0.1s';
     }
     if ($seconds < 10) {
         return rtrim(rtrim(number_format($seconds, 1), '0'), '.') . 's';

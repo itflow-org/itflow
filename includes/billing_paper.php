@@ -279,7 +279,7 @@ $paper_bill_lines = array_filter([
                                             <?php } ?>
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger confirm-link" data-confirm-title="Take this line off?" href="<?= escapeHtml($paper_post(['billing_item_delete' => $item_id])) ?>"
+                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Take this line off?" href="<?= escapeHtml($paper_post(['billing_item_delete' => $item_id])) ?>"
                                             data-confirm-text="<?= escapeHtml($item['item_name']) ?> comes off <?= escapeHtml(billingNumber($paper_type, $paper_row)) ?><?= $paper_type === 'invoice' && intval($item['item_product_id']) ? ' - anything taken from stock goes back' : '' ?>.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Remove
                                         </a>

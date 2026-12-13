@@ -428,7 +428,7 @@ $preview = []; // the grid's previewer payload
                                     </button>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger confirm-link" data-confirm-title="Delete the ticked files for good?" type="submit" form="bulkActions" name="bulk_delete_files">
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked files for good?" type="submit" form="bulkActions" name="bulk_delete_files">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete for Good
                                         </button>
                                     <?php } ?>
@@ -523,7 +523,7 @@ $preview = []; // the grid's previewer payload
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/folder/folder_rename.php?id=<?= $folder_id ?>"><i class="fas fa-fw fa-pen text-secondary me-2"></i>Rename or Move</a>
                                 <?php if ($can_delete) { ?>
                                     <div class="dropdown-divider"></div>
-                                    <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/folder/folder_delete.php?id=<?= $folder_id ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete Folder</a>
+                                    <a class="dropdown-item text-danger fw-bold ajax-modal" href="#" data-modal-url="modals/folder/folder_delete.php?id=<?= $folder_id ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete Folder</a>
                                 <?php } ?>
                             <?php } ?>
                         </div>
@@ -539,7 +539,7 @@ $preview = []; // the grid's previewer payload
                     'icon' => 'fa-folder-open',
                     'filtered' => $search !== '' || $tag_filter_ids,
                     'clear_url' => filesUrl(['q' => '', 'tags' => null]),
-                    'match_title' => $search !== '' ? 'Nothing matches "' . escapeHtml($search) . '"' . ($look_everywhere ? '' : ' in ' . $folder_name) : ($tag_filter_ids ? 'No documents with ' . (count($tag_filter_ids) === 1 ? 'that tag' : 'those tags') . ($look_everywhere ? '' : ' in ' . $folder_name) : null),
+                    'match_title' => $search !== '' ? 'No files or documents match' . ($look_everywhere ? '' : ' in ' . $folder_name) : ($tag_filter_ids ? 'No documents with ' . (count($tag_filter_ids) === 1 ? 'that tag' : 'those tags') . ($look_everywhere ? '' : ' in ' . $folder_name) : null),
                     'archived' => $archived,
                     'archived_title' => 'Nothing archived ' . ($folder_id ? 'in ' . $folder_name : 'here'),
                     'title' => $folder_id ? $folder_name . ' is empty' : 'No files or documents yet',

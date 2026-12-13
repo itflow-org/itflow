@@ -258,10 +258,15 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
         </table>
     </div>
     <?php if (!$accounts) { ?>
-        <div class="itflow-asset-empty">
-            <i class="fas fa-piggy-bank fa-2x mb-2 opacity-50"></i>
-            <div><?= $q_text !== '' ? 'Nothing matches.' : ($archived ? 'Nothing archived.' : 'No accounts yet.') ?></div>
-        </div>
+        <?= emptyStateHtml([
+            'thing' => 'accounts',
+            'icon' => 'fa-piggy-bank',
+            'filtered' => $q_text !== '',
+            'clear_url' => 'accounts.php' . ($archived ? '?archived=1' : ''),
+            'archived' => $archived,
+            'text' => 'The bank accounts, cards and cash your money moves through - payments come into one, expenses go out of one.',
+            'actions' => $can_edit ? [['label' => 'New Account', 'modal' => 'modals/account/account_add.php', 'size' => 'lg']] : [],
+        ]) ?>
     <?php } ?>
 </div>
 

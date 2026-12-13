@@ -164,13 +164,13 @@ foreach (vendorTemplateFieldLabels() as $field) {
                     <a class="dropdown-item" href="post.php?copy_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="far fa-fw fa-copy text-secondary me-2"></i>Copy</a>
                     <a class="dropdown-item" href="post.php?export_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>" title="A file to import into another ITFlow - without account numbers or PINs"><i class="fas fa-fw fa-download text-secondary me-2"></i>Export</a>
                     <a class="dropdown-item" href="/agent/reports/vendor_templates.php" title="Reports > Template Usage"><i class="fas fa-fw fa-chart-bar text-secondary me-2"></i>How They Are Used</a>
+                    <div class="dropdown-divider"></div>
                     <?php if ($archived) { ?>
                         <a class="dropdown-item" href="post.php?restore_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
                     <?php } else { ?>
-                        <a class="dropdown-item" href="post.php?archive_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-archive text-secondary me-2"></i>Archive</a>
+                        <a class="dropdown-item text-danger" href="post.php?archive_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
                     <?php } ?>
-                    <div class="dropdown-divider"></div>
-                    <a class="dropdown-item text-danger confirm-link" href="post.php?delete_vendor_template=<?= $vendor_template_id ?>&from_page=1&csrf_token=<?= $csrf ?>"
+                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_vendor_template=<?= $vendor_template_id ?>&from_page=1&csrf_token=<?= $csrf ?>"
                         data-confirm-title="Delete <?= $name ?>?" data-confirm-text="The vendors made from it stay as they are." data-confirm-button="Delete"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                 </div>
             </div>

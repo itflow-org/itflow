@@ -201,8 +201,8 @@ $page_title = $row['document_name'];
                             <a class="dropdown-item" href="post.php?restore_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
                         <?php } ?>
                         <?php if ($can_delete) { ?>
-                            <div class="dropdown-divider"></div>
-                            <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this document?" href="post.php?delete_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>&from=document_details" data-confirm-text="The document and all its versions are deleted for good."><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
+                            <?php if ($document_archived) { ?><div class="dropdown-divider"></div><?php } ?>
+                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this document?" href="post.php?delete_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>&from=document_details" data-confirm-text="The document and all its versions are deleted for good."><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                         <?php } ?>
                     </div>
                 </div>

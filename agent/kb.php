@@ -229,14 +229,14 @@ $csrf = $_SESSION['csrf_token'];
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_draft_kb_articles">
                                         <i class="fas fa-fw fa-pencil-alt text-secondary me-2"></i>Make Drafts
                                     </button>
-                                    <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_archive_kb_articles">
-                                        <i class="fas fa-fw fa-archive text-secondary me-2"></i>Archive
-                                    </button>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_kb_articles">
                                         <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                     </button>
+                                    <div class="dropdown-divider"></div>
+                                    <button class="dropdown-item text-danger" type="submit" form="bulkActions" name="bulk_archive_kb_articles">
+                                        <i class="fas fa-fw fa-archive me-2"></i>Archive
+                                    </button>
                                     <?php if ($can_delete) { ?>
-                                        <div class="dropdown-divider"></div>
                                         <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked articles?" type="submit" form="bulkActions" name="bulk_delete_kb_articles"
                                             data-confirm-text="The articles go for good, with their versions.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete

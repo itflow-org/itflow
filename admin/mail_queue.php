@@ -121,7 +121,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <i class="fas fa-fw fa-ban text-secondary me-2"></i>Cancel
                                 </button>
                                 <div class="dropdown-divider"></div>
-                                <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_delete_emails"
+                                <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_emails"
                                     data-confirm-title="Delete these emails?" data-confirm-text="Any not sent yet never will be." data-confirm-button="Delete">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                 </button>

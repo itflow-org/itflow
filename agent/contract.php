@@ -151,12 +151,15 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/contract/contract_hours_add.php?id=<?= $contract_id ?>"><i class="fas fa-fw fa-hourglass-half text-secondary me-2"></i>Add Prepaid Hours</a>
                             <?php } ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/contract/contract_add.php?client_id=<?= $client_id ?>&copy=<?= $contract_id ?>"><i class="far fa-fw fa-copy text-secondary me-2"></i>Copy</a>
+                            <?php // Cancel and Delete together, after a line
+                            if ($status === 'Active' || $can_delete) { ?>
+                                <div class="dropdown-divider"></div>
+                            <?php } ?>
                             <?php if ($status === 'Active') { ?>
                                 <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/contract/contract_cancel.php?id=<?= $contract_id ?>"><i class="fas fa-fw fa-ban me-2"></i>Cancel</a>
                             <?php } ?>
                             <?php if ($can_delete) {
                                 $delete_blocked = contractDeleteBlocker($contract); ?>
-                                <div class="dropdown-divider"></div>
                                 <?php if ($delete_blocked !== '') { ?>
                                     <div class="dropdown-item-text small text-body-secondary text-wrap" style="max-width: 18rem;" data-delete-blocked><i class="fas fa-fw fa-lock me-1"></i>Can't be deleted. <?= escapeHtml($delete_blocked) ?></div>
                                 <?php } else { ?>

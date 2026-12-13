@@ -386,7 +386,7 @@ echo agentBannersHtml($client_id);
                                             <?php if ($can_edit_payments) { ?>
                                                 <div class="dropdown-divider"></div>
                                             <?php } ?>
-                                            <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this payment?" href="post.php?delete_payment=<?= $payment_id ?>&csrf_token=<?= $csrf ?>"
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this payment?" href="post.php?delete_payment=<?= $payment_id ?>&csrf_token=<?= $csrf ?>"
                                                 data-confirm-text="The payment comes off the invoice and its account. No money moves.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </a>

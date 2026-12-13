@@ -155,7 +155,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <a class="dropdown-item" href="post.php?turn_phone_system_on=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-toggle-on text-secondary me-2"></i>Turn On</a>
                                 <?php } ?>
                                 <div class="dropdown-divider"></div>
-                                <a class="dropdown-item text-danger confirm-link" href="post.php?delete_phone_system=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"
+                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_phone_system=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"
                                     data-confirm-title="Delete <?= escapeHtml($name) ?>?" data-confirm-button="Delete"
                                     data-confirm-text="Its domains and the calls it sent go with it. Notes already on tickets stay.">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete

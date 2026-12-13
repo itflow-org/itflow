@@ -205,7 +205,7 @@ $instance_url = 'managed_instance.php?' . $client_url . "id=$instance_id";
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= escapeHtml(managedErrorNewTicketUrl($error)) ?>"><i class="fas fa-fw fa-plus text-secondary me-2"></i>New Ticket</a>
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= escapeHtml(managedErrorNewTicketUrl($error)) ?>"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>New Ticket</a>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/managed_instance/managed_error_ticket.php?id=<?= $error_id ?>"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Add to Ticket</a>
                                 </div>
                             </div>

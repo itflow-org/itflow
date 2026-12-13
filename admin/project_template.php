@@ -159,7 +159,7 @@ $archived = !empty($template['project_template_archived_at']);
                                                 </a>
                                             <?php } ?>
                                             <div class="dropdown-divider"></div>
-                                            <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this phase?" href="post.php?delete_project_template_phase=<?= intval($group_phase_id) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this phase?" href="post.php?delete_project_template_phase=<?= intval($group_phase_id) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                 data-confirm-text="The phase goes - its ticket templates stay in the template, in no phase.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </a>

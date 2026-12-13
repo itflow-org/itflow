@@ -659,11 +659,13 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                         <td data-label="Client"><a data-client-card="<?= $client_id ?>" href="contacts.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></td>
                         <?php } ?>
                         <td class="text-end">
-                            <?php $row_new_ticket = !$contact_archived_at && $config_module_enable_ticketing && lookupUserPermission('module_support') >= 2;
-                            if ($row_new_ticket || $can_edit) { ?>
+                            <?php $row_new_ticket = !$contact_archived_at && $config_module_enable_ticketing && lookupUserPermission('module_support') >= 2; ?>
                                 <div class="dropdown dropstart">
                                     <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                     <div class="dropdown-menu">
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/contact/contact.php?id=<?= $contact_id ?>">
+                                            <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
+                                        </a>
                                         <?php if ($row_new_ticket) { ?>
                                             <!-- A ticket for them, without opening the contact first -->
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_add.php?client_id=<?= $client_id ?>&contact_id=<?= $contact_id ?>">
@@ -671,7 +673,6 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                             </a>
                                         <?php } ?>
                                     <?php if ($can_edit) { ?>
-                                        <?php if ($row_new_ticket) { ?><div class="dropdown-divider"></div><?php } ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/contact/contact_edit.php?id=<?= $contact_id ?>">
                                             <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                         </a>
@@ -704,7 +705,6 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                     <?php } ?>
                                     </div>
                                 </div>
-                            <?php } ?>
                         </td>
                     </tr>
 

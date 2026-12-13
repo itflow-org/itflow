@@ -207,7 +207,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <a class="ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $usage_url ?>" title="What it was used for"><?= number_format($use['calls']) ?></a>
                                 <div class="text-body-secondary"><?= $use['endpoints'] ?> endpoint<?= $use['endpoints'] === 1 ? '' : 's' ?></div>
                             <?php } else { ?>
-                                <span class="text-body-secondary">None</span>
+                                <span class="text-body-secondary">-</span>
                             <?php } ?>
                         </td>
                         <td class="text-end">

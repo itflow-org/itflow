@@ -249,13 +249,16 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_projects">
                                             <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                         </button>
-                                    <?php } else { ?>
-                                        <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_archive_projects">
-                                            <i class="fas fa-fw fa-archive text-secondary me-2"></i>Archive
+                                    <?php } ?>
+                                    <?php if (!$archived || $can_delete) { ?>
+                                        <div class="dropdown-divider"></div>
+                                    <?php } ?>
+                                    <?php if (!$archived) { ?>
+                                        <button class="dropdown-item text-danger" type="submit" form="bulkActions" name="bulk_archive_projects">
+                                            <i class="fas fa-fw fa-archive me-2"></i>Archive
                                         </button>
                                     <?php } ?>
                                     <?php if ($can_delete) { ?>
-                                        <div class="dropdown-divider"></div>
                                         <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked projects?" type="submit" form="bulkActions" name="bulk_delete_projects"
                                             data-confirm-text="The projects go for good. Their tickets stay, no longer part of a project.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
@@ -435,7 +438,6 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                                                 <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                             </a>
                                         <?php } ?>
-                                        <div class="dropdown-divider"></div>
                                         <?php if ($is_open) { ?>
                                             <?php if ($s['open']) { ?>
                                                 <span class="dropdown-item disabled" title="Resolve or close its tickets first"><i class="fas fa-fw fa-check me-2"></i>Mark Complete <small>(<?= $s['open'] ?> open)</small></span>
@@ -449,6 +451,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Reopen
                                             </a>
                                         <?php } ?>
+                                        <div class="dropdown-divider"></div>
                                         <?php if ($row['project_archived_at']) { ?>
                                             <a class="dropdown-item" href="post.php?restore_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore

@@ -156,7 +156,7 @@ if (mysqli_num_rows($sql) == 0) {
                                 </a>
                             <?php } ?>
                             <?php if ($can_delete) { ?>
-                                <div class="dropdown-divider"></div>
+                                <?php if ($rack_archived_at) { ?><div class="dropdown-divider"></div><?php } ?>
                                 <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this rack?" href="post.php?delete_rack=<?= $rack_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                 </a>

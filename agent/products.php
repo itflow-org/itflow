@@ -445,26 +445,6 @@ $add_label = $add_type === 'product' ? 'New Product' : ($view === 'service' ? 'N
                         </td>
                     </tr>
                 <?php } ?>
-                <?php if (!$products) { ?>
-                    <tr>
-                        <td colspan="8" class="text-center text-body-secondary py-5">
-                            <?php if (!$catalog_count) { ?>
-                                <i class="fas fa-box-open fa-2x mb-3 opacity-50"></i>
-                                <div class="fw-semibold">Nothing in the catalog yet</div>
-                                <div class="small mb-3">Add the services and products you sell, and pick them as lines on invoices, quotes and recurring invoices.</div>
-                                <?php if ($can_edit) { ?>
-                                    <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/product/product_add.php?type=service"><i class="fas fa-plus me-2"></i>New Service</button>
-                                    <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/import/import.php?kind=products"><i class="fas fa-upload me-2"></i>Import</button>
-                                    <?php if ($session_is_admin ?? false) { ?>
-                                        <div class="small mt-3">Or load a starter catalog from <a href="../admin/starter_content.php">Starter Content</a>.</div>
-                                    <?php } ?>
-                                <?php } ?>
-                            <?php } else { ?>
-                                Nothing here<?= $q !== '' || $category_filter || $vendor_filter ? ' that matches' : '' ?>.
-                            <?php } ?>
-                        </td>
-                    </tr>
-                <?php } ?>
                 </tbody>
             </table>
         </div>
@@ -475,10 +455,12 @@ $add_label = $add_type === 'product' ? 'New Product' : ($view === 'service' ? 'N
         'icon' => 'fa-box-open',
         'views' => ['type'],
         'view' => emptyStatePill($views, $view, 'all', ['reorder']),
-        'text' => 'What you sell - your services and the products you resell - with their prices, ready to add to an invoice.',
+        'text' => 'What you sell - your services and the products you resell - with their prices, ready to add to an invoice.'
+            . (!$catalog_count && $can_edit && ($session_is_admin ?? false) ? ' Or load a starter catalog from <a href="../admin/starter_content.php">Starter Content</a>.' : ''),
         'actions' => $can_edit ? [
             ['label' => 'New Service', 'modal' => 'modals/product/product_add.php?type=service', 'size' => 'lg', 'icon' => 'fa-wrench'],
             ['label' => 'New Product', 'modal' => 'modals/product/product_add.php?type=product', 'size' => 'lg', 'icon' => 'fa-box-open'],
+            ['label' => 'Import', 'modal' => 'modals/import/import.php?kind=products', 'size' => 'lg', 'icon' => 'fa-upload'],
         ] : [],
     ];
     ?>

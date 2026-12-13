@@ -93,6 +93,11 @@
                         }
                     }
                     old.replaceWith(fresh);
+                    // A spot shown only while there are tags (a ticket's header) comes and goes with them
+                    var only = fresh.closest('[data-tags-hide-empty]');
+                    if (only) {
+                        only.hidden = !fresh.querySelector('.itflow-tag:not(.itflow-tag-add)');
+                    }
                 }
             });
         });

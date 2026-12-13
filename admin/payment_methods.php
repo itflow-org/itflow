@@ -212,6 +212,11 @@ $csrf = $_SESSION['csrf_token'];
                                         <?php }
                                     }
                                 } ?>
+                                <?php if ($used['total']) { ?>
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/payment_method/payment_method_delete.php?id=<?= $payment_method_id ?>">
+                                        <i class="fas fa-fw fa-compress-alt text-secondary me-2"></i>Merge into Another
+                                    </a>
+                                <?php } ?>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($archived) { ?>
                                     <a class="dropdown-item" href="post.php?restore_payment_method=<?= $payment_method_id ?>&csrf_token=<?= $csrf ?>" title="Back in the pickers">
@@ -223,13 +228,11 @@ $csrf = $_SESSION['csrf_token'];
                                         <i class="fas fa-fw fa-archive me-2"></i>Archive
                                     </a>
                                 <?php } ?>
-                                <a class="dropdown-item ajax-modal <?= $used['total'] ? '' : 'text-danger fw-bold' ?>" href="#" data-modal-url="modals/payment_method/payment_method_delete.php?id=<?= $payment_method_id ?>">
-                                    <?php if ($used['total']) { ?>
-                                        <i class="fas fa-fw fa-compress-alt text-secondary me-2"></i>Merge into Another
-                                    <?php } else { ?>
+                                <?php if (!$used['total']) { ?>
+                                    <a class="dropdown-item ajax-modal text-danger fw-bold" href="#" data-modal-url="modals/payment_method/payment_method_delete.php?id=<?= $payment_method_id ?>">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
-                                    <?php } ?>
-                                </a>
+                                    </a>
+                                <?php } ?>
                             </div>
                         </div>
                     </td>
