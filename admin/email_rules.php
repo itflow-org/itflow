@@ -122,10 +122,10 @@ $csrf = $_SESSION['csrf_token'];
                 <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" title="Another kind of rule"></button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if ($route_ready) { ?>
-                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/email_routing_rule/email_routing_rule.php"><i class="fas fa-fw fa-route me-2"></i>Route Their Tickets</a>
+                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/email_routing_rule/email_routing_rule.php"><i class="fas fa-fw fa-route text-secondary me-2"></i>Route Their Tickets</a>
                     <?php } ?>
                     <?php if ($ignore_ready) { ?>
-                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/email_ignored_sender/email_ignored_sender.php" data-email-rule-ignore-add><i class="fas fa-fw fa-eye-slash me-2"></i>Set Their Email Aside</a>
+                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/email_ignored_sender/email_ignored_sender.php" data-email-rule-ignore-add><i class="fas fa-fw fa-eye-slash text-secondary me-2"></i>Set Their Email Aside</a>
                     <?php } ?>
                 </div>
             </div>

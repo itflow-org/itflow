@@ -171,18 +171,18 @@ $filter_url = function ($changes) use ($client_url) {
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if ($can_request) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/share/share_add.php?type=Request&amp;client_id=<?= intval($client_id) ?>">
-                            <i class="fas fa-fw fa-inbox me-2"></i>Ask the Client for a Login
+                            <i class="fas fa-fw fa-inbox text-secondary me-2"></i>Ask the Client for a Login
                         </a>
                     <?php } ?>
                     <?php if ($client_url && $can_edit) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=credentials">
-                            <i class="fas fa-fw fa-upload me-2"></i>Import
+                            <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                         </a>
                     <?php } ?>
                     <?php if ($num_rows[0] > 0) { ?>
                         <a class="dropdown-item ajax-modal" href="#"
                             data-modal-url="<?= buildExportModalUrl('modals/credential/credential_export.php', ['client_id', 'client', 'tags', 'archived', 'q']) ?>">
-                            <i class="fas fa-fw fa-download me-2"></i>Export
+                            <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                         </a>
                     <?php } ?>
                 </div>
@@ -267,13 +267,13 @@ $filter_url = function ($changes) use ($client_url) {
                             </button>
                             <div class="dropdown-menu dropdown-menu-end">
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="credential" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                    <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                    <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                 </a>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_favorite_credentials">
                                     <i class="fas fa-fw fa-star text-warning me-2"></i>Favorite
                                 </button>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_unfavorite_credentials">
-                                    <i class="far fa-fw fa-star me-2"></i>Unfavorite
+                                    <i class="far fa-fw fa-star text-secondary me-2"></i>Unfavorite
                                 </button>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($archived) { ?>

@@ -102,11 +102,18 @@ $instance_url = 'managed_instance.php?' . $client_url . "id=$instance_id";
 
 ?>
 
-<nav class="mb-2 small"><a href="<?= escapeHtml($instance_url) ?>" class="text-body-secondary"><i class="fas fa-fw fa-arrow-left me-1"></i><?= escapeHtml($row['managed_instance_name']) ?></a></nav>
+<ol class="breadcrumb d-print-none">
+    <?php if ($client_url) { ?>
+        <li class="breadcrumb-item"><a data-client-card="<?= $client_id ?>" href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></li>
+    <?php } ?>
+    <li class="breadcrumb-item"><a href="managed_instances.php<?= $client_url ? "?client_id=$client_id" : '' ?>">Managed Instances</a></li>
+    <li class="breadcrumb-item"><a href="<?= escapeHtml($instance_url) ?>"><?= escapeHtml($row['managed_instance_name']) ?></a></li>
+    <li class="breadcrumb-item active">Errors</li>
+</ol>
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title my-2"><i class="fas fa-fw fa-exclamation-circle me-2"></i>Errors <span class="small fw-normal opacity-75 ms-1"><?= escapeHtml($row['managed_instance_name']) ?></span></h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-exclamation-circle me-2"></i>Errors <span class="small fw-normal text-white-50 ms-1"><?= escapeHtml($row['managed_instance_name']) ?></span></h3>
         <?php if ($can_clear) { ?>
             <div class="card-tools">
                 <button type="button" class="btn btn-outline-light ajax-modal" data-modal-url="modals/managed_instance/managed_errors_clear.php?<?= escapeHtml(http_build_query(array_filter(['id' => $instance_id, 'category' => $category_filter]))) ?>"><i class="fas fa-fw fa-broom"></i><span class="d-none d-lg-inline ms-2">Clear Errors</span></button>

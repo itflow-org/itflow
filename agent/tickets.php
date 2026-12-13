@@ -320,13 +320,13 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if (!$client_url && mailUnprocessedReady()) { ?>
                         <a class="dropdown-item d-flex align-items-center" href="email_unprocessed.php" data-unprocessed-link>
-                            <i class="fas fa-fw fa-envelope-open-text me-2"></i>Unprocessed Email
+                            <i class="fas fa-fw fa-envelope-open-text text-secondary me-2"></i>Unprocessed Email
                             <?php if ($unprocessed_waiting) { ?><span class="badge rounded-pill text-bg-warning ms-auto ps-2"><?= $unprocessed_waiting ?></span><?php } ?>
                         </a>
                     <?php } ?>
                     <a class="dropdown-item ajax-modal" href="#"
                         data-modal-url="<?= buildExportModalUrl('modals/ticket/ticket_export.php', ['client_id', 'client', 'status', 'billing', 'category', 'priority', 'assigned', 'sla', 'project', 'tags', 'q'], $export_extra) ?>">
-                        <i class="fas fa-fw fa-download me-2"></i>Export
+                        <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                     </a>
                 </div>
             </div>
@@ -398,30 +398,30 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_bulk_edit.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                        <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                     </a>
                                     <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="ticket" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                        <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                        <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                     </a>
                                     <?php if (ticketLinksReady()) { ?>
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_link_tickets">
-                                            <i class="fas fa-fw fa-link me-2"></i>Link Together
+                                            <i class="fas fa-fw fa-link text-secondary me-2"></i>Link Together
                                         </button>
                                     <?php } ?>
                                     <?php if ($view === 'list' && ticketReadsReady()) { ?>
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_mark_tickets_read">
-                                            <i class="fas fa-fw fa-envelope-open me-2"></i>Mark as Read
+                                            <i class="fas fa-fw fa-envelope-open text-secondary me-2"></i>Mark as Read
                                         </button>
                                     <?php } ?>
                                     <div class="dropdown-divider"></div>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_bulk_reply.php" data-modal-size="lg" data-bulk="true">
-                                        <i class="fas fa-fw fa-paper-plane me-2"></i>Reply or Add a Note
+                                        <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Reply or Add a Note
                                     </a>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_merge.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-clone me-2"></i>Merge into a Ticket
+                                        <i class="fas fa-fw fa-clone text-secondary me-2"></i>Merge into a Ticket
                                     </a>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_bulk_resolve.php" data-modal-size="lg" data-bulk="true">
-                                        <i class="fas fa-fw fa-check me-2"></i>Resolve
+                                        <i class="fas fa-fw fa-check text-secondary me-2"></i>Resolve
                                     </a>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>

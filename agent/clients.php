@@ -351,16 +351,16 @@ $total_leads = intval($row['leads']);
                     <div class="dropdown-menu dropdown-menu-end">
                         <?php if ($can_onboard) { ?>
                             <a class="dropdown-item" href="<?= clientOnboardingUrl() ?>" data-onboard-new>
-                                <i class="fas fa-fw fa-route me-2"></i>Onboard a Client
+                                <i class="fas fa-fw fa-route text-secondary me-2"></i>Onboard a Client
                             </a>
                             <div class="dropdown-divider"></div>
                         <?php } ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/import/import.php?kind=clients">
-                            <i class="fas fa-fw fa-upload me-2"></i>Import
+                            <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                         </a>
                         <a class="dropdown-item ajax-modal" href="#"
                             data-modal-url="<?= buildExportModalUrl('modals/client/client_export.php', ['leads', 'tags', 'industry', 'referral', 'q', 'archived'], ['dtf' => $dtf, 'dtt' => $dtt]) ?>">
-                            <i class="fas fa-fw fa-download me-2"></i>Export
+                            <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                         </a>
                     </div>
                 </div>
@@ -395,25 +395,25 @@ $total_leads = intval($row['leads']);
                             <div class="dropdown-menu dropdown-menu-end">
                                 <?php if ($can_add_ticket) { ?>
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_bulk_add_ticket.php" data-modal-size="lg" data-bulk="true">
-                                    <i class="fas fa-fw fa-life-ring me-2"></i>Open Tickets
+                                    <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Open Tickets
                                 </a>
                                 <?php } ?>
                                 <?php if ($can_edit) { ?>
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_bulk_email.php" data-modal-size="lg" data-bulk="true">
-                                    <i class="fas fa-fw fa-paper-plane me-2"></i>Send Email
+                                    <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Email
                                 </a>
                                 <?php } ?>
                                 <?php if ($can_edit) { ?>
                                 <div class="dropdown-divider"></div>
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="client" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                    <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                    <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                 </a>
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_bulk_edit.php" data-bulk="true">
-                                    <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                    <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                 </a>
                                 <?php if ($can_add_contract) { ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_bulk_add_contract.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-file-contract me-2"></i>Start Contract
+                                        <i class="fas fa-fw fa-file-contract text-secondary me-2"></i>Start Contract
                                     </a>
                                 <?php } ?>
                                 <div class="dropdown-divider"></div>

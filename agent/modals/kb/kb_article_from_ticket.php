@@ -37,7 +37,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-book-medical me-2"></i>Write up <?= escapeHtml(ticketReference($ticket)) ?> for the Knowledge Base</h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-book-medical me-2"></i>Write Up for the Knowledge Base <span class="fw-normal text-white-50 ms-1"><?= escapeHtml(ticketReference($ticket)) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off" data-kb-from-ticket="<?= $kb_use_ai ? 'ai' : '' ?>" data-ticket-id="<?= $ticket_id ?>">

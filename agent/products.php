@@ -275,12 +275,12 @@ $add_label = $add_type === 'product' ? 'New Product' : ($view === 'service' ? 'N
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/product/product_bulk_edit_category.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-list me-2"></i>Set Category
+                                        <i class="fas fa-fw fa-list text-secondary me-2"></i>Set Category
                                     </a>
                                     <div class="dropdown-divider"></div>
                                     <?php if ($archived) { ?>
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_products">
-                                            <i class="fas fa-fw fa-redo me-2"></i>Restore
+                                            <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                         </button>
                                         <?php if ($can_delete) { ?>
                                             <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_products">

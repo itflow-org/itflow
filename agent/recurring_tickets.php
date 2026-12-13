@@ -150,7 +150,7 @@ $filter_url = function ($changes) {
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <a class="dropdown-item" href="tickets.php<?= $client_url ? '?' . rtrim($client_url, '&') : '' ?>">
-                        <i class="fas fa-fw fa-life-ring me-2"></i>Tickets
+                        <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Tickets
                     </a>
                 </div>
             </div>
@@ -214,17 +214,17 @@ $filter_url = function ($changes) {
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <button class="dropdown-item confirm-link" type="submit" form="bulkActions" name="bulk_force_recurring_tickets"
                                         data-confirm-text="A ticket is raised now from each one, and its next run moves on.">
-                                        <i class="fas fa-fw fa-paper-plane me-2"></i>Raise Now
+                                        <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Raise Now
                                     </button>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_pause_recurring_tickets">
-                                        <i class="fas fa-fw fa-pause me-2"></i>Pause
+                                        <i class="fas fa-fw fa-pause text-secondary me-2"></i>Pause
                                     </button>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_resume_recurring_tickets">
-                                        <i class="fas fa-fw fa-play me-2"></i>Resume
+                                        <i class="fas fa-fw fa-play text-secondary me-2"></i>Resume
                                     </button>
                                     <div class="dropdown-divider"></div>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/recurring_ticket/recurring_ticket_bulk_edit.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                        <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                     </a>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>

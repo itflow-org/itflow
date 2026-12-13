@@ -29,7 +29,7 @@ if (!$row) { ?>
     $peak = max(1, max($daily)); ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-chart-bar me-2"></i>API Key: <strong><?= escapeHtml($row['api_key_name']) ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-chart-bar me-2"></i>API Key Usage <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($row['api_key_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body">

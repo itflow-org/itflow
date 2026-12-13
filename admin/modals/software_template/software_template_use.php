@@ -29,7 +29,7 @@ if (!$template || $template['software_template_archived_at']) { ?>
     ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-cube me-2"></i>New license from <strong><?= escapeHtml($template['software_template_name']) ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-cube me-2"></i>New License <span class="fw-normal text-white-50 ms-1">from <?= escapeHtml($template['software_template_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="/agent/post.php" method="post" autocomplete="off">

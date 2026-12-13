@@ -162,12 +162,12 @@ $csrf = $_SESSION['csrf_token'];
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if ($num_rows[0] > 0) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/network/network_export.php', ['client_id', 'client', 'location', 'type', 'tags', 'q', 'archived']) ?>">
-                            <i class="fas fa-fw fa-download me-2"></i>Export
+                            <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                         </a>
                     <?php } ?>
                     <?php if ($can_edit && $client_url) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=networks">
-                            <i class="fas fa-fw fa-upload me-2"></i>Import
+                            <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                         </a>
                     <?php } ?>
                 </div>
@@ -236,23 +236,23 @@ $csrf = $_SESSION['csrf_token'];
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/network/network_bulk_edit.php?<?= $client_url ?>" data-bulk="true">
-                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                        <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                     </a>
                                     <?php if (!$archived) { ?>
                                         <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="network" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                            <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                            <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                         </a>
                                     <?php } ?>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_favorite_networks">
                                         <i class="fas fa-fw fa-star text-warning me-2"></i>Favorite
                                     </button>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_unfavorite_networks">
-                                        <i class="far fa-fw fa-star me-2"></i>Unfavorite
+                                        <i class="far fa-fw fa-star text-secondary me-2"></i>Unfavorite
                                     </button>
                                     <div class="dropdown-divider"></div>
                                     <?php if ($archived) { ?>
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_networks">
-                                            <i class="fas fa-fw fa-redo me-2"></i>Restore
+                                            <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                         </button>
                                         <?php if ($can_delete) { ?>
                                             <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_networks"

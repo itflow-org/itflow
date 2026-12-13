@@ -36,7 +36,7 @@ enforceClientAccess();
 
 $current_folder_id = folderOwnedId($one ? $one['folder_id'] : ($_GET['current_folder_id'] ?? 0), $client_id);
 
-$summary = $one ? '<strong>' . escapeHtml($one['name']) . '</strong>' : implode(' and ', array_filter([
+$summary = $one ? escapeHtml($one['name']) : implode(' and ', array_filter([
     $document_ids ? count($document_ids) . ' document' . (count($document_ids) === 1 ? '' : 's') : '',
     $file_ids ? count($file_ids) . ' file' . (count($file_ids) === 1 ? '' : 's') : '',
 ]));
@@ -46,7 +46,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-folder-open me-2"></i>Move <?= $summary ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-folder-open me-2"></i>Move <span class="fw-normal text-white-50 ms-1"><?= $summary ?><?= $one ? '' : ' ticked' ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 

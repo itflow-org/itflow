@@ -56,7 +56,7 @@ $page_title = 'Update Prices';
 ?>
 
 <ol class="breadcrumb d-print-none">
-    <li class="breadcrumb-item"><a href="products.php">Products</a></li>
+    <li class="breadcrumb-item"><a href="products.php">Products and Services</a></li>
     <?php if ($filters['product_id'] && count($groups) <= 1) { ?>
         <li class="breadcrumb-item"><a href="product.php?product_id=<?= $filters['product_id'] ?>"><?= escapeHtml((string) getFieldById('products', $filters['product_id'], 'product_name')) ?></a></li>
     <?php } ?>

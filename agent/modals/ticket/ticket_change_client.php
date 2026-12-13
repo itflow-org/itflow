@@ -20,7 +20,7 @@ ob_start();
 
 <div class="modal-header bg-dark">
     <h5 class="modal-title">
-        <i class="fas fa-fw fa-people-carry me-2"></i><?= !$client_id && !$is_internal ? 'Pick a Client' : 'Move to Another Client' ?> <small class="ms-1 opacity-75"><?= "$ticket_prefix$ticket_number" ?></small>
+        <i class="fas fa-fw fa-people-carry me-2"></i><?= !$client_id && !$is_internal ? 'Pick a Client' : 'Move to Another Client' ?> <span class="fw-normal text-white-50 ms-1"><?= "$ticket_prefix$ticket_number" ?></span>
     </h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>

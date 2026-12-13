@@ -149,13 +149,13 @@ $export_extra = [
                     <div class="dropdown-menu dropdown-menu-end">
                         <?php if ($can_edit && $client_url) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=certificates">
-                                <i class="fas fa-fw fa-upload me-2"></i>Import
+                                <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                             </a>
                         <?php } ?>
                         <?php if ($num_rows[0] > 0) { ?>
                             <a class="dropdown-item ajax-modal" href="#"
                                 data-modal-url="<?= buildExportModalUrl('modals/certificate/certificate_export.php', ['client_id', 'client', 'expire_days', 'archived', 'q'], $export_extra) ?>">
-                                <i class="fas fa-fw fa-download me-2"></i>Export
+                                <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                             </a>
                         <?php } ?>
                     </div>
@@ -221,14 +221,14 @@ $export_extra = [
                             <div class="dropdown-menu dropdown-menu-end">
                                 <?php if (!$archived) { ?>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_check_certificates">
-                                        <i class="fas fa-fw fa-sync-alt me-2"></i>Check Now
+                                        <i class="fas fa-fw fa-sync-alt text-secondary me-2"></i>Check Now
                                     </button>
                                 <?php } ?>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_favorite_certificates">
                                     <i class="fas fa-fw fa-star text-warning me-2"></i>Favorite
                                 </button>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_unfavorite_certificates">
-                                    <i class="far fa-fw fa-star me-2"></i>Unfavorite
+                                    <i class="far fa-fw fa-star text-secondary me-2"></i>Unfavorite
                                 </button>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($archived) { ?>

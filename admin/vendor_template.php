@@ -122,7 +122,6 @@ foreach (vendorTemplateFieldLabels() as $field) {
 ?>
 
 <ol class="breadcrumb d-print-none">
-    <li class="breadcrumb-item"><a href="../index.php">Home</a></li>
     <li class="breadcrumb-item"><a href="users.php">Admin</a></li>
     <li class="breadcrumb-item"><a href="vendor_templates.php">Vendor Templates</a></li>
     <li class="breadcrumb-item active"><?= $name ?></li>
@@ -134,6 +133,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
         <div class="min-w-0 flex-grow-1">
             <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
                 <span class="text-break"><?= $name ?></span>
+                <?php if ($archived) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
             </h1>
             <?php if (trim((string) $template['vendor_template_description']) !== '') { ?>
                 <div class="text-body-secondary"><?= escapeHtml($template['vendor_template_description']) ?></div>
@@ -149,7 +149,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
                         <button type="button" class="btn btn-primary ajax-modal" data-modal-url="<?= $clients_url ?>"><i class="fas fa-fw fa-users me-2"></i>Add to Clients</button>
                         <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More ways to add it"></button>
                         <div class="dropdown-menu dropdown-menu-end">
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $clients_url ?>&missing=1"><i class="fas fa-fw fa-clipboard-check me-2"></i>To <?= $missing_text ?></a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $clients_url ?>&missing=1"><i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>To <?= $missing_text ?></a>
                         </div>
                     </div>
                 <?php } else { ?>
@@ -160,14 +160,14 @@ foreach (vendorTemplateFieldLabels() as $field) {
             <div class="dropdown">
                 <button class="btn btn-outline-secondary" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                 <div class="dropdown-menu dropdown-menu-end">
-                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $required_url ?>"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who Should Have It</a>
-                    <a class="dropdown-item" href="post.php?copy_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="far fa-fw fa-copy me-2"></i>Copy</a>
-                    <a class="dropdown-item" href="post.php?export_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>" title="A file to import into another ITFlow - without account numbers or PINs"><i class="fas fa-fw fa-download me-2"></i>Export</a>
-                    <a class="dropdown-item" href="/agent/reports/vendor_templates.php" title="Reports > Template Usage"><i class="fas fa-fw fa-chart-bar me-2"></i>How they are used</a>
+                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $required_url ?>"><i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>Who Should Have It</a>
+                    <a class="dropdown-item" href="post.php?copy_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="far fa-fw fa-copy text-secondary me-2"></i>Copy</a>
+                    <a class="dropdown-item" href="post.php?export_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>" title="A file to import into another ITFlow - without account numbers or PINs"><i class="fas fa-fw fa-download text-secondary me-2"></i>Export</a>
+                    <a class="dropdown-item" href="/agent/reports/vendor_templates.php" title="Reports > Template Usage"><i class="fas fa-fw fa-chart-bar text-secondary me-2"></i>How They Are Used</a>
                     <?php if ($archived) { ?>
-                        <a class="dropdown-item" href="post.php?restore_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo me-2"></i>Restore</a>
+                        <a class="dropdown-item" href="post.php?restore_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
                     <?php } else { ?>
-                        <a class="dropdown-item" href="post.php?archive_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
+                        <a class="dropdown-item" href="post.php?archive_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-archive text-secondary me-2"></i>Archive</a>
                     <?php } ?>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item text-danger confirm-link" href="post.php?delete_vendor_template=<?= $vendor_template_id ?>&from_page=1&csrf_token=<?= $csrf ?>"
@@ -219,7 +219,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
                             <i class="fas fa-fw fa-layer-group me-1"></i>Bulk Action (<span id="selectedCount"></span>)
                         </button>
                         <div class="dropdown-menu dropdown-menu-end">
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $in_line_url ?>" data-bulk="true"><i class="fas fa-fw fa-sync-alt me-2"></i>Bring in Line</a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $in_line_url ?>" data-bulk="true"><i class="fas fa-fw fa-sync-alt text-secondary me-2"></i>Bring in Line</a>
                         </div>
                     </div>
                 <?php } ?>

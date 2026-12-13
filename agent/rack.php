@@ -147,7 +147,7 @@ if (mysqli_num_rows($sql) == 0) {
                         <div class="dropdown-menu">
                             <?php if ($rack_archived_at) { ?>
                                 <a class="dropdown-item" href="post.php?restore_rack=<?= $rack_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                    <i class="fas fa-fw fa-redo me-2"></i>Restore
+                                    <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                 </a>
                             <?php } else { ?>
                                 <a class="dropdown-item text-danger" href="post.php?archive_rack=<?= $rack_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">

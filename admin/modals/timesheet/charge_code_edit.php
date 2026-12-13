@@ -16,7 +16,7 @@ if (!$code) { ?>
     $code_locked = timesheetCodeLocked($code['charge_code_id']); ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-tags me-2"></i>Edit Charge Code <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($code['charge_code_name']) ?></span></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-tags me-2"></i>Edit Charge Code <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($code['charge_code_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">

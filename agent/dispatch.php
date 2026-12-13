@@ -45,7 +45,7 @@ $tell_client = intval($config_ticket_client_general_notifications) === 1;
 
     <div class="card mb-3">
         <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
-            <h3 class="card-title me-auto my-1">
+            <h3 class="card-title me-auto my-2">
                 <i class="fas fa-fw fa-people-arrows me-2"></i>Dispatch
                 <?php if (!$can_edit) { ?>
                     <span class="badge rounded-pill text-bg-secondary ms-2 align-middle" title="Booking and moving tickets takes Support at Modify in your role">View only</span>
@@ -139,7 +139,7 @@ $tell_client = intval($config_ticket_client_general_notifications) === 1;
     <div class="modal-dialog modal-dialog-centered">
         <form class="modal-content" autocomplete="off" data-dispatch-schedule>
             <div class="modal-header bg-dark">
-                <h5 class="modal-title"><i class="fas fa-fw fa-calendar-check me-2"></i>Schedule <small class="ms-1 opacity-75" data-dispatch-schedule-ref></small></h5>
+                <h5 class="modal-title"><i class="fas fa-fw fa-calendar-check me-2"></i>Schedule <span class="fw-normal text-white-50 ms-1" data-dispatch-schedule-ref></span></h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">

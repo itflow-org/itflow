@@ -29,7 +29,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-life-ring me-2"></i>Add Ticket Templates <small class="ms-1 opacity-75"><?= escapeHtml($name) ?></small></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-life-ring me-2"></i>Add Ticket Templates <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($name) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">

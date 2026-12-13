@@ -453,7 +453,7 @@ if (mysqli_num_rows($sql) == 0) {
                                 <button class="btn btn-sm btn-link text-secondary p-0 px-1" type="button" data-bs-toggle="dropdown" title="More" aria-label="More"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/asset/asset_rmm_link.php?device_id=<?= intval($rmm_each['rmm_device_id']) ?>">
-                                        <i class="fas fa-fw fa-link me-2"></i>Link to another asset
+                                        <i class="fas fa-fw fa-link text-secondary me-2"></i>Link to another asset
                                     </a>
                                 </div>
                             </div>
@@ -867,13 +867,13 @@ if (mysqli_num_rows($sql) == 0) {
                                         </button>
                                         <div class="dropdown-menu dropdown-menu-end">
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/asset/asset_interface_bulk_edit.php?client_id=<?= $client_id ?>" data-bulk="true">
-                                                <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                                <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                             </a>
                                             <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_edit_asset_interface_ip_dhcp">
-                                                <i class="fas fa-fw fa-random me-2"></i>Set to DHCP
+                                                <i class="fas fa-fw fa-random text-secondary me-2"></i>Set to DHCP
                                             </button>
                                             <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_disconnect_asset_interfaces">
-                                                <i class="fas fa-fw fa-unlink me-2"></i>Disconnect
+                                                <i class="fas fa-fw fa-unlink text-secondary me-2"></i>Disconnect
                                             </button>
                                             <?php if ($can_delete) { ?>
                                                 <div class="dropdown-divider"></div>
@@ -891,14 +891,14 @@ if (mysqli_num_rows($sql) == 0) {
                                         <button type="button" class="btn btn-sm btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More actions"></button>
                                         <div class="dropdown-menu dropdown-menu-end">
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/asset/asset_interface_multiple_add.php?asset_id=<?= $asset_id ?>">
-                                                <i class="fas fa-fw fa-th me-2"></i>Add a Run of Ports
+                                                <i class="fas fa-fw fa-th text-secondary me-2"></i>Add a Run of Ports
                                             </a>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/asset/asset_interface_import.php?asset_id=<?= $asset_id ?>">
-                                                <i class="fas fa-fw fa-upload me-2"></i>Import
+                                                <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                                             </a>
                                             <?php if ($interface_count) { ?>
                                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/asset/asset_interface_export.php?asset_id=<?= $asset_id ?>">
-                                                    <i class="fas fa-fw fa-download me-2"></i>Export
+                                                    <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                                                 </a>
                                             <?php } ?>
                                         </div>

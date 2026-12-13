@@ -62,7 +62,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-plug me-2"></i>Set up <strong><?= escapeHtml($name) ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-plug me-2"></i>Set Up <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($name) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 

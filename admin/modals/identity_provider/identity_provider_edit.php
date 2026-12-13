@@ -46,7 +46,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="<?= escapeHtml($kind['icon']) ?> fa-fw me-2"></i><?= $row ? 'Edit Identity Provider <span class="fw-normal text-white-50 ms-1">' . escapeHtml($row['identity_provider_name']) . '</span>' : 'New ' . escapeHtml($kind['name']) . ' Identity Provider' ?></h5>
+    <h5 class="modal-title"><i class="<?= escapeHtml($kind['icon']) ?> fa-fw me-2"></i><?= $row ? 'Edit Identity Provider <span class="fw-normal text-white-50 ms-1">' . escapeHtml($row['identity_provider_name']) . '</span>' : 'New ' . escapeHtml($kind['name']) . ' Identity Provider' ?></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off" data-identity-provider-form="<?= escapeHtml($kind_key) ?>">

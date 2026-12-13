@@ -119,12 +119,12 @@ $filter_url = function ($changes) {
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if ($can_export) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/share/share_add.php?type=Export&amp;client_id=<?= intval($client_id) ?>">
-                            <i class="fas fa-fw fa-book me-2"></i>Share the IT Documentation
+                            <i class="fas fa-fw fa-book text-secondary me-2"></i>Share the IT Documentation
                         </a>
                     <?php } ?>
                     <?php if ($can_request) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/share/share_add.php?type=Request&amp;client_id=<?= intval($client_id) ?>">
-                            <i class="fas fa-fw fa-inbox me-2"></i>Ask the Client for a Login
+                            <i class="fas fa-fw fa-inbox text-secondary me-2"></i>Ask the Client for a Login
                         </a>
                     <?php } ?>
                     <?php if ($client_url && $can_end && $counts['']) { ?>

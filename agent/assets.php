@@ -244,7 +244,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                     <?php if ($client_url) { ?>
                     <a class="dropdown-item ajax-modal" href="#"
                         data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=assets">
-                        <i class="fas fa-fw fa-upload me-2"></i>Import
+                        <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                     </a>
                     <?php } ?>
                     <?php if ($num_rows[0] > 0) { ?>
@@ -253,7 +253,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                         <?php } ?>
                         <a class="dropdown-item ajax-modal" href="#"
                             data-modal-url="<?= buildExportModalUrl('modals/asset/asset_export.php', ['client_id', 'type', 'client', 'location', 'status', 'tags', 'expire_days', 'archived', 'q']) ?>">
-                            <i class="fas fa-fw fa-download me-2"></i>Export
+                            <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                         </a>
                     <?php } ?>
                 </div>
@@ -368,18 +368,18 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                 </button>
                                 <button class="dropdown-item"
                                     type="submit" form="bulkActions" name="bulk_unfavorite_assets">
-                                    <i class="far fa-fw fa-star me-2"></i>Unfavorite
+                                    <i class="far fa-fw fa-star text-secondary me-2"></i>Unfavorite
                                 </button>
                                 <div class="dropdown-divider"></div>
                                 <a class="dropdown-item ajax-modal" href="#"
                                     data-modal-url="modals/asset/asset_bulk_edit.php?<?= $client_url ?>"
                                     data-bulk="true">
-                                    <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                    <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                 </a>
                                 <?php if ($rmm_set_up) { ?>
                                 <button class="dropdown-item" title="The ones with nobody assigned get the contact signed in to them in <?= escapeHtml($rmm_short) ?>"
                                     type="submit" form="bulkActions" name="bulk_rmm_assign_contacts">
-                                    <i class="fas fa-fw fa-user-check me-2"></i>Assign Signed-in Users
+                                    <i class="fas fa-fw fa-user-check text-secondary me-2"></i>Assign Signed-in Users
                                 </button>
                                 <?php } ?>
                                 <?php if (warrantyAnyReady()) { // Their empty warranty and purchase dates from Dell, HP and Lenovo (functions/warranty.php) ?>
@@ -387,11 +387,11 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                     data-modal-url="modals/asset/asset_bulk_warranty.php"
                                     data-modal-size="lg"
                                     data-bulk="true">
-                                    <i class="fas fa-fw fa-shield-alt me-2"></i>Look Up Warranty
+                                    <i class="fas fa-fw fa-shield-alt text-secondary me-2"></i>Look Up Warranty
                                 </a>
                                 <?php } ?>
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="asset" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                    <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                    <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                 </a>
                                 <div class="dropdown-divider"></div>
                                 <?php if (moduleOn('ticketing')) { ?>
@@ -399,13 +399,13 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                     data-modal-url="modals/asset/asset_bulk_add_ticket.php"
                                     data-modal-size="lg"
                                     data-bulk="true">
-                                    <i class="fas fa-fw fa-life-ring me-2"></i>Create Tickets
+                                    <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Create Tickets
                                 </a>
                                 <?php } ?>
                                 <a class="dropdown-item ajax-modal" href="#"
                                     data-modal-url="modals/asset/asset_bulk_transfer_client.php?<?= $client_url ?>"
                                     data-bulk="true">
-                                    <i class="fas fa-fw fa-arrow-right me-2"></i>Transfer to Client
+                                    <i class="fas fa-fw fa-arrow-right text-secondary me-2"></i>Transfer to Client
                                 </a>
                                 <?php if ($archived) { ?>
                                     <div class="dropdown-divider"></div>

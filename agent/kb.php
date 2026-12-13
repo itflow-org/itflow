@@ -154,7 +154,7 @@ $csrf = $_SESSION['csrf_token'];
                     <div class="dropdown-menu dropdown-menu-end">
                         <?php if ($kb_import) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= escapeHtml('modals/kb/kb_import_markdown.php' . (intval($category_filter) > 0 ? '?category=' . intval($category_filter) : '')) ?>">
-                                <i class="fab fa-fw fa-markdown me-2"></i>Import Markdown Files
+                                <i class="fab fa-fw fa-markdown text-secondary me-2"></i>Import Markdown Files
                             </a>
                         <?php } ?>
                         <?php if ($session_is_admin) { ?>
@@ -220,20 +220,20 @@ $csrf = $_SESSION['csrf_token'];
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/kb/kb_article_bulk_category.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-list-ul me-2"></i>Set Category
+                                        <i class="fas fa-fw fa-list-ul text-secondary me-2"></i>Set Category
                                     </a>
                                     <div class="dropdown-divider"></div>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_publish_kb_articles">
-                                        <i class="fas fa-fw fa-check-circle me-2"></i>Publish
+                                        <i class="fas fa-fw fa-check-circle text-secondary me-2"></i>Publish
                                     </button>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_draft_kb_articles">
-                                        <i class="fas fa-fw fa-pencil-alt me-2"></i>Make Drafts
+                                        <i class="fas fa-fw fa-pencil-alt text-secondary me-2"></i>Make Drafts
                                     </button>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_archive_kb_articles">
-                                        <i class="fas fa-fw fa-archive me-2"></i>Archive
+                                        <i class="fas fa-fw fa-archive text-secondary me-2"></i>Archive
                                     </button>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_kb_articles">
-                                        <i class="fas fa-fw fa-redo me-2"></i>Restore
+                                        <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                     </button>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>

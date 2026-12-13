@@ -1337,16 +1337,16 @@ function reportHeader($key, array $options = []) {
     if ($export !== false || $pdf) {
         $export_html = '<div class="dropdown"><button type="button" class="btn btn-outline-light dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-fw fa-download"></i><span class="d-none d-md-inline ms-2">Export</span></button><div class="dropdown-menu dropdown-menu-end">';
         if ($export === true) {
-            $export_html .= '<a class="dropdown-item" href="' . escapeHtml(reportUrl(['export' => 'csv'])) . '"><i class="fas fa-fw fa-file-csv me-2"></i>CSV</a>';
+            $export_html .= '<a class="dropdown-item" href="' . escapeHtml(reportUrl(['export' => 'csv'])) . '"><i class="fas fa-fw fa-file-csv text-secondary me-2"></i>CSV</a>';
         } elseif (is_array($export) && $export) {
             $export_html .= '<h6 class="dropdown-header">CSV</h6>';
             foreach ($export as $table => $label) {
-                $export_html .= '<a class="dropdown-item" href="' . escapeHtml(reportUrl(['export' => 'csv', 'table' => $table])) . '"><i class="fas fa-fw fa-file-csv me-2"></i>' . escapeHtml($label) . '</a>';
+                $export_html .= '<a class="dropdown-item" href="' . escapeHtml(reportUrl(['export' => 'csv', 'table' => $table])) . '"><i class="fas fa-fw fa-file-csv text-secondary me-2"></i>' . escapeHtml($label) . '</a>';
             }
             $export_html .= $pdf ? '<div class="dropdown-divider"></div>' : '';
         }
         if ($pdf) {
-            $export_html .= '<a class="dropdown-item" href="' . escapeHtml(reportUrl(['export' => 'pdf', 'table' => null])) . '" data-report-pdf><i class="fas fa-fw fa-file-pdf me-2"></i>PDF</a>';
+            $export_html .= '<a class="dropdown-item" href="' . escapeHtml(reportUrl(['export' => 'pdf', 'table' => null])) . '" data-report-pdf><i class="fas fa-fw fa-file-pdf text-secondary me-2"></i>PDF</a>';
         }
         $export_html .= '</div></div>';
     }

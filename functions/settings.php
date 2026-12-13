@@ -339,7 +339,7 @@ function moduleRefuse($module, $path = '') {
         if (!headers_sent()) {
             header('Content-Type: application/json');
         }
-        echo json_encode(['content' => '<div class="modal-header bg-dark"><h5 class="modal-title"><i class="fas fa-fw fa-power-off me-2"></i>Switched off</h5>'
+        echo json_encode(['content' => '<div class="modal-header bg-dark"><h5 class="modal-title"><i class="fas fa-fw fa-power-off me-2"></i>Switched Off</h5>'
             . '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>'
             . '<div class="modal-body"><p class="mb-0">' . escapeHtml($message) . '</p></div>'
             . '<div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button></div>']);

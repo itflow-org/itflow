@@ -128,7 +128,7 @@ $page_title = $row['document_name'];
                                     <?= $review['reviewed'] ? 'Reviewed' : (strtotime($review['last']) === strtotime($row['document_created_at']) ? 'Made' : 'Edited') ?> <?= timeAgo($review['last']) ?><?= $review['reviewed'] && $row['reviewed_by_name'] !== null ? ' by ' . escapeHtml($row['reviewed_by_name']) : '' ?>
                                     &middot; <?= lcfirst(DOCUMENT_TEMPLATE_REVIEW_MONTHS[$review['months']] ?? '') ?><?= $review['own'] ? '' : ', as its template says' ?>
                                 </span>
-                                <a class="dropdown-item" href="post.php?mark_document_reviewed=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-check me-2"></i>Mark Reviewed</a>
+                                <a class="dropdown-item" href="post.php?mark_document_reviewed=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Reviewed</a>
                                 <div class="dropdown-divider"></div>
                             <?php } ?>
                             <h6 class="dropdown-header">How often it's reviewed</h6>
@@ -172,10 +172,10 @@ $page_title = $row['document_name'];
                     <i class="fas fa-download me-2"></i>Export
                 </button>
                 <div class="dropdown-menu dropdown-menu-end">
-                    <a class="dropdown-item" href="post.php?export_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-file-pdf me-2"></i>PDF</a>
-                    <a class="dropdown-item" href="post.php?export_document_markdown=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fab fa-fw fa-markdown me-2"></i>Markdown (.md)</a>
+                    <a class="dropdown-item" href="post.php?export_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-file-pdf text-secondary me-2"></i>PDF</a>
+                    <a class="dropdown-item" href="post.php?export_document_markdown=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fab fa-fw fa-markdown text-secondary me-2"></i>Markdown (.md)</a>
                     <div class="dropdown-divider"></div>
-                    <button type="button" class="dropdown-item" onclick="window.print();"><i class="fas fa-fw fa-print me-2"></i>Print</button>
+                    <button type="button" class="dropdown-item" onclick="window.print();"><i class="fas fa-fw fa-print text-secondary me-2"></i>Print</button>
                 </div>
             </div>
             <?php if ($can_edit) { ?>
@@ -183,21 +183,21 @@ $page_title = $row['document_name'];
                     <button type="button" class="btn btn-outline-secondary" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-ellipsis-v"></i></button>
                     <div class="dropdown-menu dropdown-menu-end">
                         <?php if (!$document_archived) { ?>
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_rename.php?id=<?= $document_id ?>"><i class="fas fa-fw fa-pen me-2"></i>Rename</a>
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/file/file_move.php?document_ids[]=<?= $document_id ?>"><i class="fas fa-fw fa-folder-open me-2"></i>Move</a>
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_copy.php?id=<?= $document_id ?>" title="For this client or another"><i class="far fa-fw fa-copy me-2"></i>Copy</a>
-                            <?= linkPickerButton('document', $document_id, '', 'Link', 'dropdown-item', 'fas fa-fw fa-link me-2') ?>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_rename.php?id=<?= $document_id ?>"><i class="fas fa-fw fa-pen text-secondary me-2"></i>Rename</a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/file/file_move.php?document_ids[]=<?= $document_id ?>"><i class="fas fa-fw fa-folder-open text-secondary me-2"></i>Move</a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_copy.php?id=<?= $document_id ?>" title="For this client or another"><i class="far fa-fw fa-copy text-secondary me-2"></i>Copy</a>
+                            <?= linkPickerButton('document', $document_id, '', 'Link', 'dropdown-item', 'fas fa-fw fa-link text-secondary me-2') ?>
                             <?php if ($config_client_portal_enable) { ?>
-                                <a class="dropdown-item" href="post.php?toggle_document_visibility=<?= $document_id ?>&csrf_token=<?= $csrf ?>" title="Only the client's technical contacts see documents there, and only to read"><i class="fas fa-fw fa-eye<?= $document_visible ? '-slash' : '' ?> me-2"></i><?= $document_visible ? 'Hide from' : 'Show in' ?> client portal</a>
+                                <a class="dropdown-item" href="post.php?toggle_document_visibility=<?= $document_id ?>&csrf_token=<?= $csrf ?>" title="Only the client's technical contacts see documents there, and only to read"><i class="fas fa-fw fa-eye<?= $document_visible ? '-slash' : '' ?> text-secondary me-2"></i><?= $document_visible ? 'Hide from' : 'Show in' ?> client portal</a>
                             <?php } ?>
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_template_link.php?id=<?= $document_id ?>" title="The template it counts as made from"><i class="fas fa-fw fa-puzzle-piece me-2"></i>Template</a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_template_link.php?id=<?= $document_id ?>" title="The template it counts as made from"><i class="fas fa-fw fa-puzzle-piece text-secondary me-2"></i>Template</a>
                             <?php if (kbCan(2)) { ?>
-                                <a class="dropdown-item" href="post.php?copy_document_to_kb=<?= $document_id ?>&csrf_token=<?= $csrf ?>" title="A draft article from it, for every client"><i class="fas fa-fw fa-book me-2"></i>Copy to Knowledge Base</a>
+                                <a class="dropdown-item" href="post.php?copy_document_to_kb=<?= $document_id ?>&csrf_token=<?= $csrf ?>" title="A draft article from it, for every client"><i class="fas fa-fw fa-book text-secondary me-2"></i>Copy to Knowledge Base</a>
                             <?php } ?>
                             <div class="dropdown-divider"></div>
                             <a class="dropdown-item text-danger" href="post.php?archive_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
                         <?php } else { ?>
-                            <a class="dropdown-item" href="post.php?restore_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo me-2"></i>Restore</a>
+                            <a class="dropdown-item" href="post.php?restore_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
                         <?php } ?>
                         <?php if ($can_delete) { ?>
                             <div class="dropdown-divider"></div>

@@ -169,9 +169,9 @@ if ($getting_started) {
         <div class="col-xl-8">
             <div class="card h-100 mb-0">
                 <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto">Open and assigned to you</h3>
+                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Open and assigned to you</h3>
                     <?php if ($my_tickets['total']) { ?>
-                        <a class="small text-light" href="/agent/tickets.php?assigned=<?= intval($session_user_id) ?>">View all <?= $my_tickets['total'] ?></a>
+                        <a class="small" href="/agent/tickets.php?assigned=<?= intval($session_user_id) ?>">View all <?= $my_tickets['total'] ?></a>
                     <?php } ?>
                 </div>
 
@@ -212,7 +212,7 @@ if ($getting_started) {
         <div class="col-xl-4">
             <div class="card h-100 mb-0">
                 <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto">Your schedule</h3>
+                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-calendar-alt text-secondary me-2"></i>Your schedule</h3>
                     <?php if (moduleOn('calendar')) { ?><a class="small" href="/agent/calendar.php">Open calendar</a><?php } elseif (moduleOn('dispatch')) { ?><a class="small" href="/agent/dispatch.php">Open Dispatch</a><?php } ?>
                 </div>
                 <?php if ($schedule['items']) { ?>
@@ -260,7 +260,7 @@ if ($getting_started) {
         <div class="col-md-6 col-xl-4">
             <div class="card h-100 mb-0">
                 <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto">Your time this week</h3>
+                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-clock text-secondary me-2"></i>Your time this week</h3>
                     <span class="small text-body-secondary">Last week <?= dashboardDuration($time_week['last_week']) ?></span>
                 </div>
                 <?php if ($time_week['total'] > 0) { ?>
@@ -286,7 +286,7 @@ if ($getting_started) {
             <div class="col-md-6 col-xl-4">
                 <div class="card h-100 mb-0">
                     <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto">Open tickets by tech</h3>
+                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-users text-secondary me-2"></i>Open tickets by tech</h3>
                     </div>
                     <div class="card-body pt-2">
                         <?php if ($team['techs'] || $team['unassigned']) { ?>
@@ -323,7 +323,7 @@ if ($getting_started) {
         <div class="<?= $team !== null ? 'col-xl-4' : 'col-md-6 col-xl-8' ?>">
             <div class="card h-100 mb-0">
                 <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto">Opened and resolved</h3>
+                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-chart-line text-secondary me-2"></i>Opened and resolved</h3>
                     <span class="small text-body-secondary">Last 12 weeks</span>
                 </div>
                 <div class="card-body d-flex flex-column">
@@ -411,7 +411,7 @@ if ($getting_started) {
             <div class="<?= $accounts === null ? 'col-12' : 'col-xl-8' ?>">
                 <div class="card h-100 mb-0">
                     <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto">Cash flow</h3>
+                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-chart-bar text-secondary me-2"></i>Cash flow</h3>
                         <span class="small text-body-secondary"><?= intval($chart_data['cash_flow']['year']) ?></span>
                     </div>
                     <div class="card-body">
@@ -428,7 +428,7 @@ if ($getting_started) {
             <div class="col-xl-4">
                 <div class="card h-100 mb-0">
                     <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto">Accounts</h3>
+                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-piggy-bank text-secondary me-2"></i>Accounts</h3>
                         <a class="small" href="/agent/accounts.php">View accounts</a>
                     </div>
                     <?php if ($accounts) {
@@ -462,7 +462,7 @@ if ($getting_started) {
                 <div class="<?= $top_clients !== null ? 'col-lg-6' : 'col-12' ?>">
                     <div class="card h-100 mb-0">
                         <div class="card-header d-flex align-items-center">
-                            <h3 class="card-title mb-0 me-auto">Receivables aging</h3>
+                            <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-hourglass-half text-secondary me-2"></i>Receivables aging</h3>
                             <a class="small" href="/agent/invoices.php?status=Unpaid">View unpaid invoices</a>
                         </div>
                         <?php if ($aging['total'] > 0) { ?>
@@ -520,7 +520,7 @@ if ($getting_started) {
                 <div class="<?= $aging !== null ? 'col-lg-6' : 'col-12' ?>">
                     <div class="card h-100 mb-0">
                         <div class="card-header d-flex align-items-center">
-                            <h3 class="card-title mb-0 me-auto">Top clients</h3>
+                            <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-trophy text-secondary me-2"></i>Top clients</h3>
                             <span class="small text-body-secondary">Paid, <?= escapeHtml(strtolower($period['label'])) ?></span>
                         </div>
                         <div class="card-body pt-2">
@@ -558,7 +558,7 @@ if ($getting_started) {
                 <div class="col-lg-6">
                     <div class="card h-100 mb-0">
                         <div class="card-header d-flex align-items-center">
-                            <h3 class="card-title mb-0 me-auto"><?= $title ?></h3>
+                            <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-chart-pie text-secondary me-2"></i><?= $title ?></h3>
                             <span class="small text-body-secondary">Top 5</span>
                         </div>
                         <div class="card-body">

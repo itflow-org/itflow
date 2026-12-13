@@ -47,7 +47,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-sync-alt me-2"></i>Bring in Line<?= $template ? ' with <strong>' . escapeHtml($template['vendor_template_name']) . '</strong>' : '' ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-sync-alt me-2"></i>Update from Template<?= $template ? ' <span class="fw-normal text-white-50 ms-1">' . escapeHtml($template['vendor_template_name']) . '</span>' : '' ?></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 

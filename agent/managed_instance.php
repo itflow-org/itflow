@@ -179,7 +179,13 @@ if ($error_count > 0) {
 
 ?>
 
-<nav class="mb-2 small"><a href="managed_instances.php<?= escapeHtml(($client_url || $removed) ? '?' . http_build_query(array_filter(['client_id' => $client_url ? $client_id : '', 'show' => $removed ? 'removed' : ''])) : '') ?>" class="text-body-secondary"><i class="fas fa-fw fa-arrow-left me-1"></i>Managed Instances</a></nav>
+<ol class="breadcrumb d-print-none">
+    <?php if ($client_url) { ?>
+        <li class="breadcrumb-item"><a data-client-card="<?= $client_id ?>" href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></li>
+    <?php } ?>
+    <li class="breadcrumb-item"><a href="managed_instances.php<?= escapeHtml(($client_url || $removed) ? '?' . http_build_query(array_filter(['client_id' => $client_url ? $client_id : '', 'show' => $removed ? 'removed' : ''])) : '') ?>">Managed Instances</a></li>
+    <li class="breadcrumb-item active"><?= $name ?></li>
+</ol>
 
 <div class="row g-3">
 

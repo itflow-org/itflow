@@ -36,7 +36,7 @@ $page_title = 'Count Stock';
 ?>
 
 <ol class="breadcrumb d-print-none">
-    <li class="breadcrumb-item"><a href="products.php">Products</a></li>
+    <li class="breadcrumb-item"><a href="products.php">Products and Services</a></li>
     <li class="breadcrumb-item"><a href="products.php?type=stocked">Stocked</a></li>
     <li class="breadcrumb-item active">Count Stock</li>
 </ol>

@@ -152,13 +152,13 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
                     <div class="dropdown-menu dropdown-menu-end">
                         <?php if ($can_edit && $client_url) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=domains">
-                                <i class="fas fa-fw fa-upload me-2"></i>Import
+                                <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                             </a>
                         <?php } ?>
                         <?php if ($num_rows[0] > 0) { ?>
                             <a class="dropdown-item ajax-modal" href="#"
                                 data-modal-url="<?= buildExportModalUrl('modals/domain/domain_export.php', ['client_id', 'client', 'expire_days', 'archived', 'q', 'tags', 'vendor']) ?>">
-                                <i class="fas fa-fw fa-download me-2"></i>Export
+                                <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                             </a>
                         <?php } ?>
                     </div>
@@ -245,20 +245,20 @@ $bulk_vendor_options = $can_edit ? domainVendorChoices($client_url ? $client_id 
                             <div class="dropdown-menu dropdown-menu-end">
                                 <?php if (!$archived) { ?>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_refresh_domains">
-                                        <i class="fas fa-fw fa-sync-alt me-2"></i>Look Up Now
+                                        <i class="fas fa-fw fa-sync-alt text-secondary me-2"></i>Look Up Now
                                     </button>
                                     <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#domainBulkVendorModal">
-                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                        <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                     </a>
                                 <?php } ?>
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="domain" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                    <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                    <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                 </a>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_favorite_domains">
                                     <i class="fas fa-fw fa-star text-warning me-2"></i>Favorite
                                 </button>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_unfavorite_domains">
-                                    <i class="far fa-fw fa-star me-2"></i>Unfavorite
+                                    <i class="far fa-fw fa-star text-secondary me-2"></i>Unfavorite
                                 </button>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($archived) { ?>

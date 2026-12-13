@@ -102,7 +102,7 @@ ob_start();
                 <div class="dropdown-menu">
                     <a class="dropdown-item confirm-link" href="post.php?calendar_feed_regenerate=1&csrf_token=<?= $csrf ?>"
                         data-confirm-title="Make a new link?" data-confirm-button="New link"
-                        data-confirm-text="The link you have now stops working - anywhere it is subscribed needs the new one."><i class="fas fa-fw fa-sync me-2"></i>Make a New Link</a>
+                        data-confirm-text="The link you have now stops working - anywhere it is subscribed needs the new one."><i class="fas fa-fw fa-sync text-secondary me-2"></i>Make a New Link</a>
                     <a class="dropdown-item text-danger confirm-link" href="post.php?calendar_feed_stop=1&csrf_token=<?= $csrf ?>"
                         data-confirm-title="Stop the link?" data-confirm-button="Stop it"
                         data-confirm-text="Calendars subscribed to it stop updating."><i class="fas fa-fw fa-unlink me-2"></i>Stop the Link</a>

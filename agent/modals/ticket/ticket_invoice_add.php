@@ -68,7 +68,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-file-invoice-dollar me-2"></i>Invoice <?= escapeHtml($reference) ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-file-invoice-dollar me-2"></i>Create Invoice <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($reference) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off" id="ticketInvoiceForm">

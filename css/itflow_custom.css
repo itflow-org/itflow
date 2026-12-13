@@ -436,6 +436,14 @@ a:focus {
 .bg-dark > .btn-close, .modal-header.bg-dark .btn-close {
     filter: var(--bs-btn-close-white-filter, invert(1) grayscale(100%) brightness(200%));
 }
+/* A window's title on one line: what it is, then the record's name, which is cut short with an ellipsis where it doesn't
+   fit - on a phone, or a long name */
+.modal-header > .modal-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
 /* sidebar count badges - v3 positioned these absolutely */
 .sidebar-menu .nav-link > .right,
@@ -11037,20 +11045,7 @@ a.itflow-portal-request:focus-visible {
     flex: 0 0 9rem;
 }
 
-/* Admin > Debug (admin/debug.php) - a grey tile for each section's icon, and
-   each check as its level's icon beside what was found and what to do */
-.itflow-debug-section-icon {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    width: 1.85rem;
-    height: 1.85rem;
-    border-radius: .5rem;
-    font-size: .85rem;
-    color: var(--bs-secondary-color);
-    background-color: var(--bs-secondary-bg);
-}
+/* Admin > Debug (admin/debug.php) - each check as its level's icon beside what was found and what to do */
 .itflow-debug-item {
     display: flex;
     gap: .6rem;

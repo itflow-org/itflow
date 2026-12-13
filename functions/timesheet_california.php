@@ -545,7 +545,7 @@ function timesheetCaSignModal($user_id, array $period, $form_id) {
     $name = timesheetUserName($user_id);
     $form = ' form="' . escapeHtml($form_id) . '"';
     return '<div class="modal fade" id="timesheetSign" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg"><div class="modal-content">'
-        . '<div class="modal-header bg-dark"><h5 class="modal-title"><i class="fas fa-fw fa-file-signature me-2"></i>Sign and submit your hours</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>'
+        . '<div class="modal-header bg-dark"><h5 class="modal-title"><i class="fas fa-fw fa-file-signature me-2"></i>Sign and Submit Your Hours</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>'
         . '<div class="modal-body"><div data-timesheet-ca-problems>' . timesheetCaProblemsHtml(timesheetCaProblems($user_id, $period)) . '</div>'
         . '<p class="border rounded p-3 bg-body-tertiary">' . escapeHtml(timesheetCaStatement($name, $period)) . '</p>'
         . '<div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="timesheet_ca_accurate" value="1" id="timesheetCaAccurate"' . $form . '><label class="form-check-label" for="timesheetCaAccurate">'

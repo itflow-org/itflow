@@ -2,7 +2,7 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header bg-dark">
-                <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-trash me-2"></i>Delete <strong><?= $client_name ?></strong></h5>
+                <h5 class="modal-title"><i class="fas fa-fw fa-trash me-2"></i>Delete Client <span class="fw-normal text-white-50 ms-1"><?= $client_name ?></span></h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">

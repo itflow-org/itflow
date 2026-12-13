@@ -655,7 +655,7 @@ if (isset($_GET['ticket_id'])) {
                                             </button>
                                             <div class="dropdown-menu dropdown-menu-end">
                                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_resolve_no_response.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                                    <i class="fas fa-fw fa-comment-slash me-2"></i>Resolve - No Response
+                                                    <i class="fas fa-fw fa-comment-slash text-secondary me-2"></i>Resolve - No Response
                                                     <div class="small text-body-secondary ms-4">Tell a client who never answered, and close without asking how we did</div>
                                                 </a>
                                             </div>
@@ -688,29 +688,29 @@ if (isset($_GET['ticket_id'])) {
                                     </button>
                                     <div class="dropdown-menu dropdown-menu-end">
                                         <button type="button" class="dropdown-item" data-print-page title="The ticket as a work order: who, where, the job, its tasks and public replies, and lines to sign it off">
-                                            <i class="fas fa-fw fa-print me-2"></i>Print Work Order
+                                            <i class="fas fa-fw fa-print text-secondary me-2"></i>Print Work Order
                                         </button>
                                         <?php if ($ai_summary_available || $ai_triage_available || $ai_document_available || $kb_write_up_available || $show_trips || $can_edit_ticket) { ?>
                                             <div class="dropdown-divider"></div>
                                         <?php } ?>
                                         <?php if ($ai_summary_available) { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_summary.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                                <i class="fas fa-fw fa-magic me-2"></i>Summarize with AI
+                                                <i class="fas fa-fw fa-magic text-secondary me-2"></i>Summarize with AI
                                             </a>
                                         <?php } ?>
                                         <?php if ($ai_triage_available) { ?>
                                             <a class="dropdown-item" href="post.php?triage_ticket_ai=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Suggests a category and priority, to apply or dismiss">
-                                                <i class="fas fa-fw fa-sort-amount-down me-2"></i>Triage with AI
+                                                <i class="fas fa-fw fa-sort-amount-down text-secondary me-2"></i>Triage with AI
                                             </a>
                                         <?php } ?>
                                         <?php if ($ai_document_available) { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_document.php?ticket_id=<?= $ticket_id ?>" data-modal-size="xl" title="A document for next time, drafted by AI from the ticket">
-                                                <i class="fas fa-fw fa-file-medical me-2"></i>Write Up as a Document
+                                                <i class="fas fa-fw fa-file-medical text-secondary me-2"></i>Write Up as a Document
                                             </a>
                                         <?php } ?>
                                         <?php if ($kb_write_up_available) { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/kb/kb_article_from_ticket.php?ticket_id=<?= $ticket_id ?>" data-modal-size="xl" title="A draft article for every client, <?= aiReady('Documentation') ? 'written by AI' : 'started' ?> from the ticket">
-                                                <i class="fas fa-fw fa-book-medical me-2"></i>Write Up for the Knowledge Base
+                                                <i class="fas fa-fw fa-book-medical text-secondary me-2"></i>Write Up for the Knowledge Base
                                             </a>
                                         <?php } ?>
                                         <?php if (($ai_summary_available || $ai_document_available || $kb_write_up_available) && ($show_trips || $can_edit_ticket)) { ?>
@@ -718,7 +718,7 @@ if (isset($_GET['ticket_id'])) {
                                         <?php } ?>
                                         <?php if ($show_trips) { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/trip/trip_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                                <i class="fas fa-fw fa-route me-2"></i>Log a Trip
+                                                <i class="fas fa-fw fa-route text-secondary me-2"></i>Log a Trip
                                             </a>
                                             <?php if ($can_edit_ticket) { ?>
                                                 <div class="dropdown-divider"></div>
@@ -726,20 +726,20 @@ if (isset($_GET['ticket_id'])) {
                                         <?php } ?>
                                         <?php if ($can_edit_ticket) { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_merge.php?ticket_ids[]=<?= $ticket_id ?>">
-                                                <i class="fas fa-fw fa-clone me-2"></i>Merge into Another Ticket
+                                                <i class="fas fa-fw fa-clone text-secondary me-2"></i>Merge into Another Ticket
                                             </a>
                                             <?php if (ticketLinksReady()) { ?>
-                                                <?= linkPickerButton('ticket', $ticket_id, 'ticket', 'Link related tickets', 'dropdown-item', 'fas fa-fw fa-link me-2') ?>
+                                                <?= linkPickerButton('ticket', $ticket_id, 'ticket', 'Link related tickets', 'dropdown-item', 'fas fa-fw fa-link text-secondary me-2') ?>
                                             <?php } ?>
                                             <a class="dropdown-item ajax-modal" href="#" id="clientChangeTicketModalLoad" data-modal-url="modals/ticket/ticket_change_client.php?ticket_id=<?= $ticket_id ?>">
-                                                <i class="fas fa-fw fa-people-carry me-2"></i>Move to Another Client
+                                                <i class="fas fa-fw fa-people-carry text-secondary me-2"></i>Move to Another Client
                                             </a>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add.php?copy_ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                                <i class="far fa-fw fa-copy me-2"></i>Copy as a New Ticket
+                                                <i class="far fa-fw fa-copy text-secondary me-2"></i>Copy as a New Ticket
                                             </a>
                                             <?php if (!$ticket_is_closed) { ?>
                                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_apply_template.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                                    <i class="fas fa-fw fa-cube me-2"></i>Apply a Template
+                                                    <i class="fas fa-fw fa-cube text-secondary me-2"></i>Apply a Template
                                                 </a>
                                             <?php } ?>
                                             <?php // Once it's resolved, the Invoice button beside Reopen opens the same window
@@ -748,12 +748,12 @@ if (isset($_GET['ticket_id'])) {
                                                 <div class="dropdown-divider"></div>
                                                 <?php if ($show_quote_button) { ?>
                                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_quote_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                                        <i class="fas fa-fw fa-comment-dollar me-2"></i>Create Quote
+                                                        <i class="fas fa-fw fa-comment-dollar text-secondary me-2"></i>Create Quote
                                                     </a>
                                                 <?php } ?>
                                                 <?php if ($menu_invoice) { ?>
                                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_invoice_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
-                                                        <i class="fas fa-fw fa-file-invoice-dollar me-2"></i>Create Invoice
+                                                        <i class="fas fa-fw fa-file-invoice-dollar text-secondary me-2"></i>Create Invoice
                                                     </a>
                                                 <?php } ?>
                                             <?php } ?>
@@ -822,8 +822,8 @@ if (isset($_GET['ticket_id'])) {
 
                 <!-- The original request -->
                 <div class="card mb-3">
-                    <div class="card-header px-3 py-2">
-                        <h5 class="card-title mt-1"><i class="fas fa-fw fa-align-left me-2"></i>Description</h5>
+                    <div class="card-header py-2 d-flex align-items-center gap-2">
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-align-left me-2"></i>Description</h3>
                         <div class="card-tools">
                             <button type="button" class="btn btn-tool" title="Show/hide" data-lte-toggle="card-collapse">
                                 <i class="fas fa-chevron-down"></i>
@@ -851,8 +851,8 @@ if (isset($_GET['ticket_id'])) {
                     $fill_in_template = intval($ticket['ticket_template_id'] ?? 0) ? ticketTemplateRow($ticket['ticket_template_id']) : null;
                     ?>
                     <div class="card mb-3 itflow-ticket-fill-ins">
-                        <div class="card-header px-3 py-2">
-                            <h5 class="card-title mt-1"><i class="fas fa-fw fa-pen-square me-2"></i>Fill-ins<?php if ($fill_in_template) { ?> <span class="small fw-normal text-secondary ms-1">from <?= escapeHtml($fill_in_template['ticket_template_name']) ?></span><?php } ?></h5>
+                        <div class="card-header py-2 d-flex align-items-center gap-2">
+                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-pen-square me-2"></i>Fill-ins<?php if ($fill_in_template) { ?> <span class="small fw-normal text-secondary ms-1">from <?= escapeHtml($fill_in_template['ticket_template_name']) ?></span><?php } ?></h3>
                             <div class="card-tools">
                                 <?php if ($can_edit_ticket && !$ticket_is_closed) { ?>
                                     <a class="btn btn-tool ajax-modal" href="#" data-modal-url="modals/ticket/ticket_fill_ins.php?id=<?= $ticket_id ?>" title="Answer or change">
@@ -1250,20 +1250,20 @@ if (isset($_GET['ticket_id'])) {
                                                 <?php if ($ticket_reply_type !== "Client" && !$ticket_is_closed) { ?>
                                                     <a href="#" class="dropdown-item ajax-modal" data-modal-size="lg"
                                                         data-modal-url="modals/ticket/ticket_reply_edit.php?id=<?= $ticket_reply_id ?>">
-                                                        <i class="fas fa-fw fa-edit me-2"></i>Edit or Change Type
+                                                        <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit or Change Type
                                                     </a>
                                                 <?php } ?>
                                                 <?php if ($ticket_reply_type === "Client" && !$ticket_is_closed) { ?>
                                                     <a href="#" class="dropdown-item ajax-modal" data-modal-size="lg"
                                                         data-modal-url="modals/ticket/ticket_reply_split.php?id=<?= $ticket_reply_id ?>">
-                                                        <i class="fas fa-fw fa-code-branch me-2"></i>Split into a New Ticket
+                                                        <i class="fas fa-fw fa-code-branch text-secondary me-2"></i>Split into a New Ticket
                                                     </a>
                                                 <?php } ?>
                                                 <?php if ($ticket_reply_type === "Client" || $ticket_is_closed) {
                                                     // Your team's own, on an open ticket, Edit changes ?>
                                                     <a href="#" class="dropdown-item ajax-modal" data-modal-size="lg"
                                                         data-modal-url="modals/ticket/ticket_reply_redact.php?id=<?= $ticket_reply_id ?>">
-                                                        <i class="fas fa-fw fa-user-secret me-2"></i>Redact
+                                                        <i class="fas fa-fw fa-user-secret text-secondary me-2"></i>Redact
                                                     </a>
                                                 <?php } ?>
                                                 <?php if ($ticket_reply_type !== "Client" && !$ticket_is_closed) { ?>
@@ -1311,8 +1311,8 @@ if (isset($_GET['ticket_id'])) {
                     ticket so an agent's eye knows where to look.
                 -->
                 <div class="ticket-details card mb-3">
-                    <div class="card-header px-3 py-2">
-                        <h5 class="card-title mt-1"><i class="fas fa-fw fa-sliders-h me-2"></i>Details</h5>
+                    <div class="card-header py-2 d-flex align-items-center gap-2">
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-sliders-h me-2"></i>Details</h3>
                     </div>
                     <div class="card-body px-2 py-2">
                         <dl class="ticket-props mb-0">
@@ -1422,7 +1422,7 @@ if (isset($_GET['ticket_id'])) {
                                             <i class="fas fa-pen ticket-prop-edit-icon"></i>
                                         </a>
                                     <?php } else { ?>
-                                        <span class="ticket-prop-static"><?= $category_value ?></span>
+                                        <span class="ticket-prop-static"><span><?= $category_value ?></span></span>
                                     <?php } ?>
                                 </dd>
                             </div>
@@ -1532,8 +1532,8 @@ if (isset($_GET['ticket_id'])) {
                 $can_set_contact = $can_edit_ticket && !$ticket_is_resolved && $client_id;
                 if ($contact_id || $can_set_contact) { ?>
                     <div class="card mb-3">
-                        <div class="card-header px-3 py-2">
-                            <h5 class="card-title mt-1"><i class="fas fa-fw fa-user me-2"></i>Contact</h5>
+                        <div class="card-header py-2 d-flex align-items-center gap-2">
+                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-user me-2"></i>Contact</h3>
                             <?php if ($can_set_contact) { ?>
                                 <div class="card-tools">
                                     <a class="btn btn-tool ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>" title="<?= $contact_id ? 'Change contact' : 'Set contact' ?>">
@@ -1593,8 +1593,8 @@ if (isset($_GET['ticket_id'])) {
                 <!-- Related tickets - linked with this one, any client's (functions/ticket_link.php) -->
                 <?php if ($related || $related_hidden) { ?>
                     <div class="card mb-3" data-related-tickets>
-                        <div class="card-header px-3 py-2">
-                            <h5 class="card-title mt-1"><i class="fas fa-fw fa-link me-2"></i>Related <span class="badge rounded-pill text-bg-secondary ms-1"><?= count($related) + $related_hidden ?></span></h5>
+                        <div class="card-header py-2 d-flex align-items-center gap-2">
+                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-link me-2"></i>Related <span class="badge rounded-pill text-bg-secondary ms-1"><?= count($related) + $related_hidden ?></span></h3>
                             <?php if ($can_edit_ticket) { ?>
                                 <div class="card-tools">
                                     <?= linkPickerButton('ticket', $ticket_id, 'ticket', '', 'btn btn-tool', 'fas fa-plus', 'Link more tickets') ?>
@@ -1603,10 +1603,10 @@ if (isset($_GET['ticket_id'])) {
                                             <button class="btn btn-tool" type="button" data-bs-toggle="dropdown" title="To them all"><i class="fas fa-ellipsis-v"></i></button>
                                             <div class="dropdown-menu dropdown-menu-end">
                                                 <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_bulk_reply.php?<?= $related_open_query ?>">
-                                                    <i class="fas fa-fw fa-paper-plane me-2"></i>Reply to all <?= count($related_open_ids) ?> open
+                                                    <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Reply to all <?= count($related_open_ids) ?> open
                                                 </a>
                                                 <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_bulk_resolve.php?<?= $related_open_query ?>">
-                                                    <i class="fas fa-fw fa-check me-2"></i>Resolve all <?= count($related_open_ids) ?> open
+                                                    <i class="fas fa-fw fa-check text-secondary me-2"></i>Resolve all <?= count($related_open_ids) ?> open
                                                 </a>
                                             </div>
                                         </div>
@@ -1643,8 +1643,8 @@ if (isset($_GET['ticket_id'])) {
                 <!-- Also open for the same contact or asset -->
                 <?php if ($also_open) { ?>
                     <div class="card mb-3">
-                        <div class="card-header px-3 py-2">
-                            <h5 class="card-title mt-1"><i class="fas fa-fw fa-layer-group me-2"></i>Also open</h5>
+                        <div class="card-header py-2 d-flex align-items-center gap-2">
+                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-layer-group me-2"></i>Also open</h3>
                         </div>
                         <div class="list-group list-group-flush small">
                             <?php foreach ($also_open as $other) { ?>
@@ -1668,8 +1668,8 @@ if (isset($_GET['ticket_id'])) {
                     $ticket_location_phone = contactPhoneLink($ticket['location_phone'], $ticket['location_phone_country_code'], $ticket['location_phone_extension']);
                     $ticket_location_notes = trim((string) $ticket['location_notes']); ?>
                     <div class="card mb-3">
-                        <div class="card-header px-3 py-2">
-                            <h5 class="card-title mt-1"><i class="fas fa-fw fa-map-marker-alt me-2"></i>Site</h5>
+                        <div class="card-header py-2 d-flex align-items-center gap-2">
+                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-map-marker-alt me-2"></i>Site</h3>
                             <?php if ($ticket_location_directions) { ?>
                                 <div class="card-tools">
                                     <a class="btn btn-tool" href="<?= escapeHtml($ticket_location_directions) ?>" target="_blank" rel="noopener" title="Directions"><i class="fas fa-directions"></i></a>
@@ -1704,8 +1704,8 @@ if (isset($_GET['ticket_id'])) {
                 <!-- Trips - the driving done for it, for an onsite ticket or once there is some -->
                 <?php if ($show_trips && ($ticket_trip_count || $ticket_onsite)) { ?>
                     <div class="card mb-3 itflow-ticket-trips">
-                        <div class="card-header px-3 py-2">
-                            <h5 class="card-title mt-1"><i class="fas fa-fw fa-route me-2"></i>Trips<?php if ($ticket_trip_count) { ?> <span class="badge rounded-pill text-bg-secondary ms-1"><?= number_format(intval($ticket_trip_count)) ?></span><?php } ?></h5>
+                        <div class="card-header py-2 d-flex align-items-center gap-2">
+                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-route me-2"></i>Trips<?php if ($ticket_trip_count) { ?> <span class="badge rounded-pill text-bg-secondary ms-1"><?= number_format(intval($ticket_trip_count)) ?></span><?php } ?></h3>
                             <div class="card-tools">
                                 <a class="btn btn-tool ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/trip/trip_add.php?ticket_id=<?= $ticket_id ?>" title="Log a trip"><i class="fas fa-plus"></i></a>
                             </div>
@@ -1741,8 +1741,8 @@ if (isset($_GET['ticket_id'])) {
                 <!-- Tasks - the checklist, with the one place the progress count is shown -->
                 <?php if (!$ticket_is_resolved || $task_count) { ?>
                     <div class="card mb-3">
-                        <div class="card-header px-3 py-2">
-                            <h5 class="card-title mt-1">
+                        <div class="card-header py-2 d-flex align-items-center gap-2">
+                            <h3 class="card-title my-2 me-auto">
                                 <i class="fas fa-fw fa-tasks me-2"></i>Tasks
                                 <?php if ($task_count) { ?>
                                     <span class="ticket-task-count ms-2" title="<?= $tasks_completed_percent ?>% complete">
@@ -1752,7 +1752,7 @@ if (isset($_GET['ticket_id'])) {
                                         <?= "$completed_task_count of $task_count" ?>
                                     </span>
                                 <?php } ?>
-                            </h5>
+                            </h3>
                             <div class="card-tools">
                                 <?php if (!$ticket_is_resolved && $can_edit_ticket && $task_count) { ?>
                                     <div class="dropdown dropstart d-inline-block">
@@ -1761,10 +1761,10 @@ if (isset($_GET['ticket_id'])) {
                                         </button>
                                         <div class="dropdown-menu">
                                             <a class="dropdown-item" href="post.php?complete_all_tasks=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                                <i class="fas fa-fw fa-check-double me-2"></i>Mark All Complete
+                                                <i class="fas fa-fw fa-check-double text-secondary me-2"></i>Mark All Complete
                                             </a>
                                             <a class="dropdown-item" href="post.php?undo_complete_all_tasks=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                                <i class="far fa-fw fa-square me-2"></i>Mark All Incomplete
+                                                <i class="far fa-fw fa-square text-secondary me-2"></i>Mark All Incomplete
                                             </a>
                                         </div>
                                     </div>
@@ -1870,15 +1870,15 @@ if (isset($_GET['ticket_id'])) {
                                                     </button>
                                                     <div class="dropdown-menu">
                                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_task_edit.php?id=<?= $task_id ?>">
-                                                            <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                                            <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                                         </a>
                                                         <?php if (!$task_completed_at) { ?>
                                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_task_approver_add.php?id=<?= $task_id ?>">
-                                                                <i class="fas fa-fw fa-shield-alt me-2"></i>Require Approval
+                                                                <i class="fas fa-fw fa-shield-alt text-secondary me-2"></i>Require Approval
                                                             </a>
                                                         <?php } else { ?>
                                                             <a class="dropdown-item" href="post.php?undo_complete_task=<?= $task_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-task-toggle>
-                                                                <i class="fas fa-fw fa-undo me-2"></i>Mark Incomplete
+                                                                <i class="fas fa-fw fa-undo text-secondary me-2"></i>Mark Incomplete
                                                             </a>
                                                         <?php } ?>
                                                         <div class="dropdown-divider"></div>
@@ -1914,8 +1914,8 @@ if (isset($_GET['ticket_id'])) {
                 $has_links = $ticket_asset_shown || $vendor_id || $project_id || $cc_count || $ticket_services;
                 if ($has_links || $can_link) { ?>
                     <div class="card mb-3">
-                        <div class="card-header px-3 py-2">
-                            <h5 class="card-title mt-1"><i class="fas fa-fw fa-link me-2"></i>Linked</h5>
+                        <div class="card-header py-2 d-flex align-items-center gap-2">
+                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-link me-2"></i>Linked</h3>
                             <div class="card-tools">
                                 <?php if ($can_link) { ?>
                                     <div class="dropdown dropstart d-inline-block">
@@ -1926,20 +1926,20 @@ if (isset($_GET['ticket_id'])) {
                                             <?php if ($client_id) { ?>
                                                 <?php if ($ticket_itdoc) { ?>
                                                 <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related">
-                                                    <i class="fas fa-fw fa-desktop me-2"></i><?= $ticket_asset_shown ? 'Change assets' : 'Add assets' ?>
+                                                    <i class="fas fa-fw fa-desktop text-secondary me-2"></i><?= $ticket_asset_shown ? 'Change assets' : 'Add assets' ?>
                                                 </a>
                                                 <?php } ?>
                                                 <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related">
-                                                    <i class="fas fa-fw fa-building me-2"></i><?= $vendor_id ? 'Change vendor' : 'Add vendor' ?>
+                                                    <i class="fas fa-fw fa-building text-secondary me-2"></i><?= $vendor_id ? 'Change vendor' : 'Add vendor' ?>
                                                 </a>
                                                 <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related">
-                                                    <i class="fas fa-fw fa-project-diagram me-2"></i><?= $project_id ? 'Change project' : 'Add to a project' ?>
+                                                    <i class="fas fa-fw fa-project-diagram text-secondary me-2"></i><?= $project_id ? 'Change project' : 'Add to a project' ?>
                                                 </a>
-                                                <?php if ($ticket_itdoc) { ?><?= linkPickerButton('ticket', $ticket_id, 'service', 'Link a service', 'dropdown-item', 'fas fa-fw fa-stream me-2') ?><?php } ?>
+                                                <?php if ($ticket_itdoc) { ?><?= linkPickerButton('ticket', $ticket_id, 'service', 'Link a service', 'dropdown-item', 'fas fa-fw fa-stream text-secondary me-2') ?><?php } ?>
                                                 <div class="dropdown-divider"></div>
                                             <?php } ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add_cc.php?ticket_id=<?= $ticket_id ?>">
-                                                <i class="fas fa-fw fa-user-plus me-2"></i>Add CC
+                                                <i class="fas fa-fw fa-user-plus text-secondary me-2"></i>Add CC
                                             </a>
                                         </div>
                                     </div>
@@ -2091,8 +2091,8 @@ if (isset($_GET['ticket_id'])) {
 
                 <!-- History - the audit trail, plus the SLA and closure detail -->
                 <div class="card mb-3 collapsed-card">
-                    <div class="card-header px-3 py-2">
-                        <h5 class="card-title mt-1"><i class="fas fa-fw fa-history me-2"></i>History</h5>
+                    <div class="card-header py-2 d-flex align-items-center gap-2">
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-history me-2"></i>History</h3>
                         <div class="card-tools">
                             <button type="button" class="btn btn-tool" title="Show/hide" data-lte-toggle="card-collapse">
                                 <i class="fas fa-chevron-up"></i>

@@ -92,15 +92,15 @@ $page_title = $row['kb_article_title'];
             <?php if ($summary !== '') { ?>
                 <div class="text-body-secondary"><?= $summary ?></div>
             <?php } ?>
-            <?php if ($tags_display) { ?>
-                <div class="mt-1 d-print-none"><?= $tags_display ?></div>
-            <?php } ?>
             <div class="small text-body-secondary mt-1">
                 <span title="<?= formatDateTime($updated_at) ?>">Updated <?= timeAgo($updated_at) ?></span><?= $updated_by !== '' ? " by $updated_by" : '' ?>
                 &middot; Written <?= date('M j, Y', strtotime($row['kb_article_created_at'])) ?><?= $row['created_by_name'] !== null ? ' by ' . escapeHtml($row['created_by_name']) : '' ?>
                 <?php if ($versions) { ?>&middot; <a class="text-reset d-print-none" href="#kbArticleVersions"><?= count($versions) ?> earlier version<?= count($versions) === 1 ? '' : 's' ?></a><?php } ?>
                 <?php if (($row['kb_article_markdown'] ?? null) !== null) { ?>&middot; <span title="Written in Markdown - Edit shows the Markdown"><i class="fab fa-fw fa-markdown me-1"></i>Markdown</span><?php } ?>
             </div>
+            <?php if ($tags_display) { ?>
+                <div class="mt-2 d-print-none"><?= $tags_display ?></div>
+            <?php } ?>
         </div>
         <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
             <?php if ($can_edit && !$archived) { ?>
@@ -123,10 +123,10 @@ $page_title = $row['kb_article_title'];
                     <i class="fas fa-download"></i><span class="d-none d-md-inline ms-2">Export</span>
                 </button>
                 <div class="dropdown-menu dropdown-menu-end">
-                    <a class="dropdown-item" href="post.php?export_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-file-pdf me-2"></i>PDF</a>
-                    <a class="dropdown-item" href="post.php?export_kb_article_markdown=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fab fa-fw fa-markdown me-2"></i>Markdown (.md)</a>
+                    <a class="dropdown-item" href="post.php?export_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-file-pdf text-secondary me-2"></i>PDF</a>
+                    <a class="dropdown-item" href="post.php?export_kb_article_markdown=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fab fa-fw fa-markdown text-secondary me-2"></i>Markdown (.md)</a>
                     <div class="dropdown-divider"></div>
-                    <button type="button" class="dropdown-item" onclick="window.print();"><i class="fas fa-fw fa-print me-2"></i>Print</button>
+                    <button type="button" class="dropdown-item" onclick="window.print();"><i class="fas fa-fw fa-print text-secondary me-2"></i>Print</button>
                 </div>
             </div>
             <?php if ($can_edit || $copy_links) { ?>
@@ -140,16 +140,16 @@ $page_title = $row['kb_article_title'];
                         <?php } ?>
                         <?php if ($can_edit && !$archived) { ?>
                             <?php if ($published) { ?>
-                                <a class="dropdown-item" href="post.php?draft_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>" title="Back to a draft - not finished"><i class="fas fa-fw fa-pencil-alt me-2"></i>Make Draft</a>
+                                <a class="dropdown-item" href="post.php?draft_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>" title="Back to a draft - not finished"><i class="fas fa-fw fa-pencil-alt text-secondary me-2"></i>Make Draft</a>
                             <?php } ?>
                             <?php if ($review) { ?>
-                                <a class="dropdown-item" href="post.php?mark_kb_article_reviewed=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-calendar-check me-2"></i>Mark Reviewed</a>
+                                <a class="dropdown-item" href="post.php?mark_kb_article_reviewed=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-calendar-check text-secondary me-2"></i>Mark Reviewed</a>
                             <?php } ?>
-                            <a class="dropdown-item" href="post.php?copy_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>" title="A new draft starting from this one"><i class="far fa-fw fa-copy me-2"></i>Copy</a>
+                            <a class="dropdown-item" href="post.php?copy_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>" title="A new draft starting from this one"><i class="far fa-fw fa-copy text-secondary me-2"></i>Copy</a>
                             <div class="dropdown-divider"></div>
                             <a class="dropdown-item text-danger" href="post.php?archive_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
                         <?php } elseif ($can_edit) { ?>
-                            <a class="dropdown-item" href="post.php?restore_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo me-2"></i>Restore</a>
+                            <a class="dropdown-item" href="post.php?restore_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
                         <?php } ?>
                         <?php if ($can_delete) { ?>
                             <div class="dropdown-divider"></div>

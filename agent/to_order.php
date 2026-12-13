@@ -139,8 +139,8 @@ $drafts = poReady() ? intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUN
                                     <i class="fas fa-fw fa-layer-group me-2"></i>Bulk Action (<span id="selectedCount">0</span>)
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/purchasing/po_new.php" data-bulk="true"><i class="fas fa-fw fa-file-signature me-2"></i>Make a Purchase Order</a>
-                                    <a class="dropdown-item ajax-modal <?= $drafts ? '' : 'disabled' ?>" href="#" data-modal-url="modals/purchasing/po_add_items.php" data-bulk="true"><i class="fas fa-fw fa-plus-square me-2"></i>Put on a Draft</a>
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/purchasing/po_new.php" data-bulk="true"><i class="fas fa-fw fa-file-signature text-secondary me-2"></i>Make a Purchase Order</a>
+                                    <a class="dropdown-item ajax-modal <?= $drafts ? '' : 'disabled' ?>" href="#" data-modal-url="modals/purchasing/po_add_items.php" data-bulk="true"><i class="fas fa-fw fa-plus-square text-secondary me-2"></i>Put on a Draft</a>
                                     <div class="dropdown-divider"></div>
                                     <button type="submit" form="bulkActions" name="order_items_remove" class="dropdown-item text-danger confirm-link" data-confirm-title="Take them off the list?" data-confirm-text="They're taken off To Order - nothing is ordered." data-confirm-button="Take Off"><i class="fas fa-fw fa-times me-2"></i>Take Off the List</button>
                                 </div>

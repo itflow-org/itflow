@@ -19,7 +19,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-tag me-2"></i>Name <?= $code ? 'this sender' : 'this number' ?> <small class="ms-1 opacity-75"><?= escapeHtml(smsNumberText($number)) ?></small></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-tag me-2"></i>Name <?= $code ? 'This Sender' : 'This Number' ?> <span class="fw-normal text-white-50 ms-1"><?= escapeHtml(smsNumberText($number)) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">

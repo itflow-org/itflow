@@ -64,7 +64,7 @@ if (!$row) { ?>
     ?>
 
     <div class="modal-header bg-dark">
-        <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-envelope-open me-2"></i><strong><?= $subject ?></strong></h5>
+        <h5 class="modal-title"><i class="fas fa-fw fa-envelope-open me-2"></i>Email <span class="fw-normal text-white-50 ms-1"><?= $subject ?></span></h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
     </div>
     <div class="modal-body" data-email-view="<?= intval($row['email_id']) ?>">

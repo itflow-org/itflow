@@ -82,12 +82,12 @@ while ($row = mysqli_fetch_assoc($sql)) {
 }
 
 $titles = [
-    'Credential' => ['fa-key', 'Share <strong>' . escapeHtml($item_label) . '</strong>'],
-    'Document' => ['fa-file-alt', 'Share <strong>' . escapeHtml($item_label) . '</strong>'],
-    'File' => ['fa-paperclip', 'Share <strong>' . escapeHtml($item_label) . '</strong>'],
-    'Export' => ['fa-book', 'Share the IT documentation'],
-    'Note' => ['fa-user-secret', 'Send a secure note'],
-    'Request' => ['fa-inbox', 'Ask for a login'],
+    'Credential' => ['fa-key', 'Share <span class="fw-normal text-white-50 ms-1">' . escapeHtml($item_label) . '</span>'],
+    'Document' => ['fa-file-alt', 'Share <span class="fw-normal text-white-50 ms-1">' . escapeHtml($item_label) . '</span>'],
+    'File' => ['fa-paperclip', 'Share <span class="fw-normal text-white-50 ms-1">' . escapeHtml($item_label) . '</span>'],
+    'Export' => ['fa-book', 'Share the IT Documentation'],
+    'Note' => ['fa-user-secret', 'Send a Secure Note'],
+    'Request' => ['fa-inbox', 'Ask for a Login'],
 ];
 [$title_icon, $title_html] = $titles[$type];
 $intros = [
@@ -104,7 +104,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw <?= $title_icon ?> me-2"></i><?= $title_html ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw <?= $title_icon ?> me-2"></i><?= $title_html ?></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 

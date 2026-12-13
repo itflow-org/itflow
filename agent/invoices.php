@@ -288,7 +288,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                         foreach (invoiceBulkActions() as $bulk_key => [$bulk_label, $bulk_icon]) {
                                             if (in_array($bulk_key, ['cancel', 'delete'], true) === $danger && invoiceBulkCan($bulk_key)) { ?>
                                                 <a class="dropdown-item ajax-modal<?= $danger ? ' text-danger' : '' ?>" href="#" data-modal-url="modals/invoice/invoice_bulk.php?action=<?= $bulk_key ?>" data-bulk="true">
-                                                    <i class="fas fa-fw <?= $bulk_icon ?> me-2"></i><?= escapeHtml($bulk_label) ?>
+                                                    <i class="fas fa-fw <?= $bulk_icon ?><?= $danger ? '' : ' text-secondary' ?> me-2"></i><?= escapeHtml($bulk_label) ?>
                                                 </a>
                                             <?php }
                                         }
@@ -296,7 +296,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                     $bulk_items(false); ?>
                                     <?php if ($can_edit) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/invoice/invoice_bulk_edit_category.php" data-bulk="true">
-                                            <i class="fas fa-fw fa-tag me-2"></i>Set Category
+                                            <i class="fas fa-fw fa-tag text-secondary me-2"></i>Set Category
                                         </a>
                                     <?php } ?>
                                     <?php if (invoiceBulkCan('cancel') || invoiceBulkCan('delete')) { ?>

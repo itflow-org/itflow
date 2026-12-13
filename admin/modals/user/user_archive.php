@@ -24,7 +24,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-archive me-2"></i>Archive <?= escapeHtml($user['user_name']) ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-archive me-2"></i>Archive User <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($user['user_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">

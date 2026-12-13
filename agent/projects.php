@@ -161,11 +161,11 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/project/project_export.php', ['client_id', 'client', 'manager', 'show', 'q'], $archived ? ['show' => 'archived'] : []) ?>">
-                        <i class="fas fa-fw fa-download me-2"></i>Export
+                        <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                     </a>
                     <?php if ($session_is_admin) { ?>
                         <a class="dropdown-item" href="/admin/project_templates.php">
-                            <i class="fas fa-fw fa-cubes me-2"></i>Project Templates
+                            <i class="fas fa-fw fa-cubes text-secondary me-2"></i>Project Templates
                         </a>
                     <?php } ?>
                 </div>
@@ -235,23 +235,23 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/project/project_bulk_edit.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                        <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                     </a>
                                     <div class="dropdown-divider"></div>
                                     <button class="dropdown-item confirm-link" type="submit" form="bulkActions" name="bulk_complete_projects"
                                         data-confirm-text="Each one with no open tickets is marked complete. Any with open tickets stay as they are.">
-                                        <i class="fas fa-fw fa-check me-2"></i>Mark Complete
+                                        <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Complete
                                     </button>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_reopen_projects">
-                                        <i class="fas fa-fw fa-redo me-2"></i>Reopen
+                                        <i class="fas fa-fw fa-redo text-secondary me-2"></i>Reopen
                                     </button>
                                     <?php if ($archived) { ?>
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_projects">
-                                            <i class="fas fa-fw fa-redo me-2"></i>Restore
+                                            <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                         </button>
                                     <?php } else { ?>
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_archive_projects">
-                                            <i class="fas fa-fw fa-archive me-2"></i>Archive
+                                            <i class="fas fa-fw fa-archive text-secondary me-2"></i>Archive
                                         </button>
                                     <?php } ?>
                                     <?php if ($can_delete) { ?>
