@@ -125,7 +125,7 @@ if (!$person) {
                             <td class="text-end <?= $row['minutes'] < 0 ? 'text-danger' : 'text-success' ?>" style="width: 5rem"><?= ($row['minutes'] > 0 ? '+' : '-') . timesheetHours(abs($row['minutes']), false, 'decimal') ?></td>
                             <td style="width: 2rem">
                                 <?php if (in_array($row['kind'], ['adjust', 'start'], true)) { ?>
-                                    <a class="text-danger confirm-link" href="post.php?delete_leave_adjustment=<?= intval($row['leave_ledger_id']) ?>&csrf_token=<?= $csrf ?>" title="Remove"><i class="fas fa-times"></i></a>
+                                    <a class="text-danger confirm-link" data-confirm-title="Remove this adjustment?" href="post.php?delete_leave_adjustment=<?= intval($row['leave_ledger_id']) ?>&csrf_token=<?= $csrf ?>" title="Remove"><i class="fas fa-times"></i></a>
                                 <?php } ?>
                             </td>
                         </tr>

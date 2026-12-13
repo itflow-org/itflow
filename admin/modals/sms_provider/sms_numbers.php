@@ -59,10 +59,10 @@ ob_start();
                         </td>
                         <td class="small">
                             <?php if ($row['sms_number_opted_out_at']) { ?>
-                                <div><i class="fas fa-fw fa-hand-paper text-secondary me-1"></i>Replied STOP <?= escapeHtml(timeAgo($row['sms_number_opted_out_at'])) ?></div>
+                                <div><i class="fas fa-fw fa-hand-paper text-secondary me-1"></i>Replied STOP <span title="<?= formatDateTime($row['sms_number_opted_out_at']) ?>"><?= escapeHtml(timeAgo($row['sms_number_opted_out_at'])) ?></span></div>
                             <?php } ?>
                             <?php if ($row['sms_number_blocked_at']) { ?>
-                                <div><i class="fas fa-fw fa-ban text-secondary me-1"></i>Blocked as spam <?= escapeHtml(timeAgo($row['sms_number_blocked_at'])) ?><?= $row['user_name'] ? ' by ' . escapeHtml($row['user_name']) : '' ?></div>
+                                <div><i class="fas fa-fw fa-ban text-secondary me-1"></i>Blocked as spam <span title="<?= formatDateTime($row['sms_number_blocked_at']) ?>"><?= escapeHtml(timeAgo($row['sms_number_blocked_at'])) ?></span><?= $row['user_name'] ? ' by ' . escapeHtml($row['user_name']) : '' ?></div>
                             <?php } ?>
                         </td>
                         <td class="text-end pe-3 text-nowrap">

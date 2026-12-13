@@ -1562,7 +1562,7 @@ function invoiceDraftAgeNote($row) {
     if ($days <= INVOICE_DRAFT_STALE_DAYS) {
         return '';
     }
-    return '<span class="small text-body-secondary" title="Made ' . escapeHtml(date('Y-m-d', strtotime((string) $row['invoice_created_at']))) . ' and not sent yet - send it, or delete it if it isn\'t wanted">'
+    return '<span class="small text-body-secondary" title="Made ' . formatDate($row['invoice_created_at']) . ' and not sent yet - send it, or delete it if it isn\'t wanted">'
         . '<i class="fas fa-hourglass-half me-1"></i>Not sent for ' . $days . ' days</span>';
 }
 
@@ -1571,14 +1571,15 @@ function quoteExpiryPill($row) {
         return '';
     }
     $days = intval(round((strtotime((string) $row['quote_expire']) - strtotime(date('Y-m-d'))) / 86400));
+    $title = ' title="' . formatDate($row['quote_expire']) . '"';
     if ($days < 0) {
-        return '<span class="badge rounded-pill bg-dark-subtle text-dark-emphasis fw-normal">Expired ' . (-$days) . ' ' . (-$days === 1 ? 'day' : 'days') . ' ago</span>';
+        return '<span class="badge rounded-pill bg-dark-subtle text-dark-emphasis fw-normal"' . $title . '>Expired ' . (-$days) . ' ' . (-$days === 1 ? 'day' : 'days') . ' ago</span>';
     }
     if ($days === 0) {
-        return '<span class="badge rounded-pill text-bg-warning fw-normal">Expires today</span>';
+        return '<span class="badge rounded-pill text-bg-warning fw-normal"' . $title . '>Expires today</span>';
     }
     $class = $days <= 7 ? 'bg-warning-subtle text-warning-emphasis' : 'bg-secondary-subtle text-secondary-emphasis';
-    return '<span class="badge rounded-pill ' . $class . ' fw-normal">Expires in ' . $days . ' ' . ($days === 1 ? 'day' : 'days') . '</span>';
+    return '<span class="badge rounded-pill ' . $class . ' fw-normal"' . $title . '>Expires in ' . $days . ' ' . ($days === 1 ? 'day' : 'days') . '</span>';
 }
 
 /*
@@ -2107,10 +2108,11 @@ function recurringInvoiceNextPill($row) {
         $title = -$days <= RECURRING_INVOICE_GRACE_DAYS ? 'Missed - the next nightly run bills it' : "Too far behind to bill by itself - use Invoice Now, or move it on";
         return '<span class="badge rounded-pill text-bg-danger fw-normal" title="' . $title . '"><i class="fas fa-exclamation-triangle me-1"></i>' . (-$days) . ' ' . (-$days === 1 ? 'day' : 'days') . ' late</span>';
     }
+    $title = ' title="' . formatDate($row['recurring_invoice_next_date']) . '"';
     if ($days === 0) {
-        return '<span class="badge rounded-pill text-bg-info fw-normal">Today</span>';
+        return '<span class="badge rounded-pill text-bg-info fw-normal"' . $title . '>Today</span>';
     }
-    return '<span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal">In ' . $days . ' ' . ($days === 1 ? 'day' : 'days') . '</span>';
+    return '<span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal"' . $title . '>In ' . $days . ' ' . ($days === 1 ? 'day' : 'days') . '</span>';
 }
 
 /**

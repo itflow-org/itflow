@@ -150,7 +150,7 @@ $value = function ($field, $fallback = '') use ($form, $contact) {
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                             <?= portalStateBadge($access) ?>
                             <?php if (in_array($access['key'], ['local', 'azure'], true)) { ?>
-                                <span class="small text-body-secondary"><?= $last ? 'Last signed in ' . escapeHtml(timeAgo($last)) : "Hasn't signed in yet" ?></span>
+                                <span class="small text-body-secondary"><?= $last ? 'Last signed in <span title="' . formatDateTime($last) . '">' . escapeHtml(timeAgo($last)) . '</span>' : "Hasn't signed in yet" ?></span>
                             <?php } ?>
                         </div>
                         <?php if (in_array($access['key'], ['local', 'azure'], true)) { ?>

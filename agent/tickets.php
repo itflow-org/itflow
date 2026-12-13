@@ -425,7 +425,7 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                                     </a>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_tickets"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked tickets?" type="submit" form="bulkActions" name="bulk_delete_tickets"
                                             data-confirm-text="The tickets go for good, with their replies, tasks and attachments. Closed tickets are kept.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>

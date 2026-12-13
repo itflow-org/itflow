@@ -86,7 +86,7 @@ $csrf = $_SESSION['csrf_token'];
     <?php if ($health['level'] !== '') { ?>
         <div class="alert alert-<?= $health['level'] ?> rounded-0 border-0 border-bottom mb-0 d-flex flex-wrap align-items-center gap-2" data-mail-queue-health="<?= $health['key'] ?>">
             <i class="fas fa-fw fa-exclamation-triangle"></i>
-            <div class="me-auto"><strong><?= escapeHtml($health['title']) ?></strong> - <?= escapeHtml($health['text']) ?></div>
+            <div class="me-auto"<?= !empty($health['when']) ? ' title="Last heard from ' . $health['when'] . '"' : '' ?>><strong><?= escapeHtml($health['title']) ?></strong> - <?= escapeHtml($health['text']) ?></div>
             <a class="btn btn-sm btn-<?= $health['level'] ?>" href="<?= escapeHtml($health['url']) ?>"><?= escapeHtml($health['action']) ?></a>
         </div>
     <?php } ?>

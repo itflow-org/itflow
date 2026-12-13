@@ -42,7 +42,7 @@ $txt_records = array_values(array_filter(array_map('trim', preg_split('/\r?\n/',
 $record = function ($value) {
     $value = trim((string) $value);
     return '<div class="d-flex align-items-center min-w-0"><span class="font-monospace small text-truncate" title="' . escapeHtml($value) . '">' . escapeHtml($value) . '</span>'
-        . '<button type="button" class="itflow-copy clipboardjs" title="Copy" data-clipboard-text="' . escapeHtml($value) . '"><i class="far fa-copy"></i></button></div>';
+        . '<button type="button" class="itflow-copy clipboardjs" title="Copy record" data-clipboard-text="' . escapeHtml($value) . '"><i class="far fa-copy"></i></button></div>';
 };
 $records = function ($text) use ($record) {
     $lines = domainLines($text);

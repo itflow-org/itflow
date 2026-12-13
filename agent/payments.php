@@ -390,7 +390,7 @@ $invoices_url = 'invoices.php?' . ($client_page ? "client_id=$client_id&" : '') 
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/payment/payment_edit.php?id=<?= $income_id ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                     <?php } ?>
                                     <?php if ($can_delete_payments && $row['invoice_number'] !== null) { ?>
-                                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_payment=<?= $income_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this payment?" href="post.php?delete_payment=<?= $income_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                             data-confirm-text="The payment of <?= $money($row_amount, $row_currency) ?> comes off <?= escapeHtml($row['invoice_prefix'] . $row['invoice_number']) ?>, which is owed again.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </a>
@@ -402,7 +402,7 @@ $invoices_url = 'invoices.php?' . ($client_page ? "client_id=$client_id&" : '') 
                                     <?php } ?>
                                     <?php if ($can_delete) { ?>
                                         <?php if ($can_edit) { ?><div class="dropdown-divider"></div><?php } ?>
-                                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_revenue=<?= $income_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this revenue?" href="post.php?delete_revenue=<?= $income_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                             data-confirm-text="<?= escapeHtml(($first_line !== '' ? $first_line : 'This payment') . ' - ' . billingMoney($row_amount, $row_currency)) ?> goes for good.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </a>

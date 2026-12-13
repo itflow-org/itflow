@@ -319,7 +319,7 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
                                         <i class="fas fa-fw fa-redo me-2"></i>Restore
                                     </button>
                                     <?php if ($can_delete) { ?>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_software"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked licenses?" type="submit" form="bulkActions" name="bulk_delete_software"
                                             data-confirm-text="The licenses go for good, with their seats and keys.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -552,7 +552,7 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
                                             <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                         </a>
                                         <?php if ($can_delete) { ?>
-                                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_software=<?= $software_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this license?" href="post.php?delete_software=<?= $software_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                 data-confirm-text="<?= $software_name ?> goes for good, with its seats and keys.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </a>

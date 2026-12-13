@@ -248,7 +248,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <?php } ?>
                                 <!-- On smaller screens its support line and use come along under the name -->
                                 <?php if ($support) { ?><div class="d-lg-none small text-body-secondary mt-1"><?= reset($support) ?></div><?php } ?>
-                                <div class="d-md-none small text-body-secondary"><?= $used_text !== '' ? escapeHtml($used_text) . ' · last ' . timeAgo($use['last']) : 'Not used yet' ?></div>
+                                <div class="d-md-none small text-body-secondary"><?= $used_text !== '' ? escapeHtml($used_text) . ' · last <span title="' . formatDateTime($use['last']) . '">' . timeAgo($use['last']) . '</span>' : 'Not used yet' ?></div>
                             </div>
                         </div>
                     </td>

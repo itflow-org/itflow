@@ -454,7 +454,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                     <?php } ?>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_invoice=<?= $invoice_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this invoice?" href="post.php?delete_invoice=<?= $invoice_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                             data-confirm-text="<?= escapeHtml($row_number) ?> goes for good, with its lines, payments and history.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </a>

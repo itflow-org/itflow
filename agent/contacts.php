@@ -409,7 +409,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                         <i class="fas fa-fw fa-redo me-2"></i>Restore
                                     </button>
                                     <?php if ($can_delete) { ?>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked contacts?"
                                             type="submit" form="bulkActions" name="bulk_delete_contacts">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -492,7 +492,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                             <div class="min-w-0">
                                 <div class="fw-semibold text-break"><?= escapeHtml($row['invite_email']) ?></div>
                                 <?php if ($invite_name !== '') { ?><div class="small text-body-secondary"><?= escapeHtml($invite_name) ?></div><?php } ?>
-                                <div class="small text-body-secondary d-sm-none">Sent <?= escapeHtml(timeAgo($row['invite_created_at'])) ?></div>
+                                <div class="small text-body-secondary d-sm-none">Sent <span title="<?= formatDateTime($row['invite_created_at']) ?>"><?= escapeHtml(timeAgo($row['invite_created_at'])) ?></span></div>
                             </div>
                         </div>
                     </td>
@@ -518,7 +518,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                         <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Again
                                     </a>
                                     <div class="dropdown-divider"></div>
-                                    <a class="dropdown-item text-danger confirm-link" href="post.php?cancel_portal_invite=<?= $invite_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                    <a class="dropdown-item text-danger confirm-link" data-confirm-title="Cancel this invite?" href="post.php?cancel_portal_invite=<?= $invite_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                         <i class="fas fa-fw fa-ban me-2"></i>Cancel Invite
                                     </a>
                                 </div>
@@ -690,13 +690,13 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                                     <i class="fas fa-fw fa-archive me-2"></i>Archive
                                                 </a>
                                                 <?php if ($can_delete) { ?>
-                                                    <a class="dropdown-item text-danger confirm-link" href="post.php?anonymize_contact=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                    <a class="dropdown-item text-danger confirm-link" data-confirm-title="Anonymize and archive this contact?" href="post.php?anonymize_contact=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                         <i class="fas fa-fw fa-user-secret me-2"></i>Anonymize &amp; Archive
                                                     </a>
                                                 <?php } ?>
                                             <?php } ?>
                                             <?php if ($can_delete && $contact_archived_at) { ?>
-                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_contact=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this contact?" href="post.php?delete_contact=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                 </a>
                                             <?php } ?>

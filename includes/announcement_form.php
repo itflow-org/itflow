@@ -36,7 +36,7 @@ $a_shown = isset(ANNOUNCEMENT_SHOWN[$a['announcement_audience'] ?? '']) ? $a['an
                 <?php } ?>
             </select>
         </div>
-        <small class="text-secondary">Agents can hide one that isn't Urgent until it is changed. In the portal, it is on the home page of every client it is for.</small>
+        <div class="form-text">Agents can hide one that isn't Urgent until it is changed. In the portal, it is on the home page of every client it is for.</div>
     </div>
 <?php } ?>
 
@@ -65,7 +65,7 @@ $a_shown = isset(ANNOUNCEMENT_SHOWN[$a['announcement_audience'] ?? '']) ? $a['an
             </select>
         </div>
         <?php if ($a_agents) { ?>
-            <small class="text-secondary">Urgent is big and red, and nobody can hide it</small>
+            <div class="form-text">Urgent is big and red, and nobody can hide it</div>
         <?php } ?>
     </div>
     <div class="col-md-6 mb-3">
@@ -88,7 +88,7 @@ $a_shown = isset(ANNOUNCEMENT_SHOWN[$a['announcement_audience'] ?? '']) ? $a['an
             <?php } ?>
         </div>
         <?php if ($a_agents) { ?>
-            <small class="text-secondary"><?= isset($announcement_client_fixed) ? 'Along the top of their pages and tickets' : 'Every client is along the top of every page' ?></small>
+            <div class="form-text"><?= isset($announcement_client_fixed) ? 'Along the top of their pages and tickets' : 'Every client is along the top of every page' ?></div>
         <?php } ?>
     </div>
 </div>
@@ -100,7 +100,7 @@ $a_shown = isset(ANNOUNCEMENT_SHOWN[$a['announcement_audience'] ?? '']) ? $a['an
             <span class="input-group-text"><i class="fas fa-fw fa-calendar-plus"></i></span>
             <input type="datetime-local" class="form-control" name="starts_at" value="<?= escapeHtml($a_local($a['announcement_starts_at'] ?? '')) ?>">
         </div>
-        <small class="text-secondary">Empty is straight away</small>
+        <div class="form-text">Empty is straight away</div>
     </div>
     <div class="col-md-6 mb-3">
         <label class="form-label">Until</label>
@@ -108,6 +108,6 @@ $a_shown = isset(ANNOUNCEMENT_SHOWN[$a['announcement_audience'] ?? '']) ? $a['an
             <span class="input-group-text"><i class="fas fa-fw fa-calendar-times"></i></span>
             <input type="datetime-local" class="form-control" name="ends_at" value="<?= escapeHtml($a_local($a['announcement_ends_at'] ?? '')) ?>">
         </div>
-        <small class="text-secondary">Empty is until you archive it</small>
+        <div class="form-text">Empty is until you archive it</div>
     </div>
 </div>

@@ -87,7 +87,7 @@ ob_start();
                         <div class="input-group input-group-sm mt-2">
                             <span class="input-group-text"><i class="fas fa-fw fa-link"></i></span>
                             <input type="text" class="form-control font-monospace" id="<?= $form_id ?>Redirect" value="<?= escapeHtml($redirect_uri) ?>" readonly aria-label="Redirect address" data-identity-provider-redirect>
-                            <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#<?= $form_id ?>Redirect" title="Copy"><i class="far fa-fw fa-copy"></i></button>
+                            <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#<?= $form_id ?>Redirect" title="Copy URL"><i class="far fa-fw fa-copy"></i></button>
                         </div>
                     <?php } ?>
                 </div>

@@ -161,7 +161,7 @@ $csrf = $_SESSION['csrf_token'];
                     }
                     if ($row['api_key_address_at'] && $row['api_key_address_at'] > $address_since) {
                         $last_used .= '<div class="text-warning-emphasis" data-api-key-address title="Sent as ?api_key= - your web server\'s access log has it. Move it to the X-API-Key header and give it a new key.">'
-                            . '<i class="fas fa-exclamation-triangle me-1"></i>In the address ' . escapeHtml(timeAgo($row['api_key_address_at'])) . '</div>';
+                            . '<i class="fas fa-exclamation-triangle me-1"></i>In the address <span title="' . formatDateTime($row['api_key_address_at']) . '">' . escapeHtml(timeAgo($row['api_key_address_at'])) . '</span></div>';
                     }
                     $usage_url = "modals/api/api_key_usage.php?id=$api_key_id";
                     ob_start(); ?>

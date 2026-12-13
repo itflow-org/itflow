@@ -123,7 +123,7 @@ $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
                                         <i class="fas fa-fw fa-archive me-2"></i>Archive
                                     </a>
                                 <?php } ?>
-                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_project_template=<?= $project_template_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this project template?" href="post.php?delete_project_template=<?= $project_template_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                     data-confirm-text="The template goes for good. Its ticket templates stay, and so do projects started from it.">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                 </a>

@@ -281,7 +281,7 @@ $filter_url = function ($changes) use ($client_url) {
                                         <i class="fas fa-fw fa-redo me-2"></i>Restore
                                     </button>
                                     <?php if ($can_delete) { ?>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_credentials"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked credentials?" type="submit" form="bulkActions" name="bulk_delete_credentials"
                                             data-confirm-text="The credentials go for good, with any share links still open.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -431,7 +431,7 @@ $filter_url = function ($changes) use ($client_url) {
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </a>
                                             <?php if ($can_delete) { ?>
-                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_credential=<?= $credential_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this credential?" href="post.php?delete_credential=<?= $credential_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                     data-confirm-text="<?= $credential_name ?> goes for good, with any share links still open.">
                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                 </a>

@@ -63,7 +63,7 @@ ob_start();
         <?php if ($paused) { ?>
             <div class="alert alert-secondary d-flex align-items-center gap-2 py-2">
                 <i class="fas fa-pause"></i>
-                <div class="flex-grow-1">Paused <?= timeAgo($recurring['recurring_ticket_paused_at']) ?> - it raises nothing until it is resumed.</div>
+                <div class="flex-grow-1">Paused <span title="<?= formatDateTime($recurring['recurring_ticket_paused_at']) ?>"><?= timeAgo($recurring['recurring_ticket_paused_at']) ?></span> - it raises nothing until it is resumed.</div>
                 <a class="btn btn-sm btn-light" href="post.php?resume_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-play me-1"></i>Resume</a>
             </div>
         <?php } ?>

@@ -54,7 +54,7 @@ $snippets = [
 $copy_block = function (string $id, string $text) {
     return '<div class="position-relative">'
         . '<pre class="itflow-phone-snippet small mb-0" id="' . $id . '">' . escapeHtml($text) . '</pre>'
-        . '<button type="button" class="btn btn-sm btn-light border position-absolute top-0 end-0 m-1 clipboardjs" data-clipboard-target="#' . $id . '" title="Copy"><i class="far fa-fw fa-copy"></i></button>'
+        . '<button type="button" class="btn btn-sm btn-light border position-absolute top-0 end-0 m-1 clipboardjs" data-clipboard-target="#' . $id . '" title="Copy snippet"><i class="far fa-fw fa-copy"></i></button>'
         . '</div>';
 };
 

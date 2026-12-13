@@ -24,13 +24,13 @@ $gs_cron_command = gettingStartedCronCommand();
             <div class="small text-body-secondary mb-2">One line, for the user that owns the ITFlow files - <code>crontab -e</code> as them. On a hosting control panel such as Jabali, HestiaCP or cPanel, add it as a cron job that runs every minute. The install script adds it for you.</div>
             <div class="input-group input-group-sm">
                 <input type="text" class="form-control font-monospace" value="<?= escapeHtml($gs_cron_command) ?>" aria-label="Crontab line" readonly>
-                <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-text="<?= escapeHtml($gs_cron_command) ?>" title="Copy"><i class="far fa-copy"></i></button>
+                <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-text="<?= escapeHtml($gs_cron_command) ?>" title="Copy command"><i class="far fa-copy"></i></button>
             </div>
             <div class="small mt-2" data-gs-cron-status>
                 <?php if ($gs_cron_running) { ?>
-                    <span class="text-success"><i class="fas fa-check-circle me-1"></i>Cron ran <?= escapeHtml(timeAgo($gs_cron_heard)) ?>.</span>
+                    <span class="text-success"><i class="fas fa-check-circle me-1"></i>Cron ran <span title="<?= formatDateTime($gs_cron_heard) ?>"><?= escapeHtml(timeAgo($gs_cron_heard)) ?></span>.</span>
                 <?php } else { ?>
-                    <span class="text-body-secondary"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span><?= $gs_cron_heard ? 'Cron last ran ' . escapeHtml(timeAgo($gs_cron_heard)) . ' - waiting to hear from it again' : 'Waiting to hear from it - this page checks every few seconds' ?></span>
+                    <span class="text-body-secondary"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span><?= $gs_cron_heard ? 'Cron last ran <span title="' . formatDateTime($gs_cron_heard) . '">' . escapeHtml(timeAgo($gs_cron_heard)) . '</span> - waiting to hear from it again' : 'Waiting to hear from it - this page checks every few seconds' ?></span>
                 <?php } ?>
             </div>
         </div>

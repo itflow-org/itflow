@@ -365,14 +365,14 @@ $csrf = $_SESSION['csrf_token'];
                                         <i class="fas fa-fw fa-key text-secondary me-2"></i>Email a Password Link
                                     </button>
                                 <?php } ?>
-                                <button class="dropdown-item confirm-link" type="submit" form="bulkActions" name="bulk_portal_reset_mfa"
+                                <button class="dropdown-item confirm-link" data-confirm-title="Turn off two-step sign-in for the ticked contacts?" type="submit" form="bulkActions" name="bulk_portal_reset_mfa"
                                     data-confirm-text="They sign in with their password alone until they set two-step sign-in up again, and are emailed that it was turned off. For a lost or replaced phone."
                                     data-confirm-button="Turn Off Two-Step">
                                     <i class="fas fa-fw fa-mobile-alt text-secondary me-2"></i>Turn Off Two-step Sign-in
                                 </button>
                                 <?php if ($portal_access !== 'off') { ?>
                                     <div class="dropdown-divider"></div>
-                                    <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_portal_access_off"
+                                    <button class="dropdown-item text-danger confirm-link" data-confirm-title="Turn off portal access for the ticked contacts?" type="submit" form="bulkActions" name="bulk_portal_access_off"
                                         data-confirm-text="They are signed out of the client portal and can't sign in. Their contact stays as it is - turn their access back on here or from the contact."
                                         data-confirm-button="Turn Off Access">
                                         <i class="fas fa-fw fa-user-slash me-2"></i>Turn Off Portal Access
@@ -398,7 +398,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_activate_users">
                                         <i class="fas fa-fw fa-user-check text-secondary me-2"></i>Activate
                                     </button>
-                                    <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_disable_users"
+                                    <button class="dropdown-item text-danger confirm-link" data-confirm-title="Disable the ticked users?" type="submit" form="bulkActions" name="bulk_disable_users"
                                         data-confirm-text="They are signed out and cannot sign in, and their open tickets and recurring tickets are unassigned. Activating them again does not give those back."
                                         data-confirm-button="Disable">
                                         <i class="fas fa-fw fa-user-slash me-2"></i>Disable
@@ -559,7 +559,7 @@ $csrf = $_SESSION['csrf_token'];
                                         <?php } ?>
                                     <?php } ?>
                                     <?php if ($has_mfa || $has_passkeys) { ?>
-                                        <a class="dropdown-item confirm-link" href="post.php?portal_user_reset_mfa=<?= $user_id ?>&csrf_token=<?= $csrf ?>"
+                                        <a class="dropdown-item confirm-link" data-confirm-title="Turn off their two-step sign-in?" href="post.php?portal_user_reset_mfa=<?= $user_id ?>&csrf_token=<?= $csrf ?>"
                                             data-confirm-text="<?= $name ?> signs in with their password alone until they set two-step sign-in up again<?= $has_passkeys ? ', and their passkeys are removed' : '' ?>, and is emailed that it was turned off. For a lost or replaced phone."
                                             data-confirm-button="Turn Off Two-Step">
                                             <i class="fas fa-fw fa-mobile-alt text-secondary me-2"></i>Turn Off Two-step Sign-in
@@ -861,7 +861,7 @@ $csrf = $_SESSION['csrf_token'];
                                             <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                         </a>
                                         <?php if ($has_mfa || $has_passkeys) { ?>
-                                            <a class="dropdown-item confirm-link" href="post.php?reset_user_mfa=<?= $user_id ?>&csrf_token=<?= $csrf ?>"
+                                            <a class="dropdown-item confirm-link" data-confirm-title="Turn off their two-step sign-in?" href="post.php?reset_user_mfa=<?= $user_id ?>&csrf_token=<?= $csrf ?>"
                                                 data-confirm-text="<?= $name ?> signs in with their password alone<?= intval($row['user_config_force_mfa']) ? ' until they set MFA up again, which they are asked to at their next sign in' : ' until they turn MFA on again' ?><?= $has_passkeys ? ' - their passkeys are removed too' : '' ?>. For a lost or replaced phone."
                                                 data-confirm-button="Reset MFA">
                                                 <i class="fas fa-fw fa-mobile-alt text-secondary me-2"></i>Reset MFA
@@ -874,7 +874,7 @@ $csrf = $_SESSION['csrf_token'];
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>
                                         <?php if ($is_active) { ?>
-                                            <a class="dropdown-item text-danger confirm-link" href="post.php?disable_user=<?= $user_id ?>&csrf_token=<?= $csrf ?>"
+                                            <a class="dropdown-item text-danger confirm-link" data-confirm-title="Disable this user?" href="post.php?disable_user=<?= $user_id ?>&csrf_token=<?= $csrf ?>"
                                                 data-confirm-text="<?= $name ?> is signed out and cannot sign in, and their open tickets and recurring tickets are unassigned. Activating them again does not give those back."
                                                 data-confirm-button="Disable">
                                                 <i class="fas fa-fw fa-user-slash me-2"></i>Disable

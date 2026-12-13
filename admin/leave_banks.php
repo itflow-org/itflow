@@ -104,7 +104,7 @@ $hours = function ($minutes) {
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $edit_url ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($bank['leave_bank_archived_at'] === null) { ?>
-                                    <a class="dropdown-item text-danger confirm-link" href="post.php?archive_leave_bank=<?= $bank_id ?>&csrf_token=<?= $csrf ?>" data-confirm-text="Its balances stop showing - its history stays."><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
+                                    <a class="dropdown-item text-danger confirm-link" data-confirm-title="Archive this leave bank?" href="post.php?archive_leave_bank=<?= $bank_id ?>&csrf_token=<?= $csrf ?>" data-confirm-text="Its balances stop showing - its history stays."><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
                                 <?php } else { ?>
                                     <a class="dropdown-item" href="post.php?restore_leave_bank=<?= $bank_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
                                 <?php } ?>

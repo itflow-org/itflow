@@ -126,7 +126,7 @@ $page_title = $row['document_name'];
                         <div class="dropdown-menu">
                             <?php if ($review) { ?>
                                 <span class="dropdown-item-text small text-body-secondary">
-                                    <?= $review['reviewed'] ? 'Reviewed' : (strtotime($review['last']) === strtotime($row['document_created_at']) ? 'Made' : 'Edited') ?> <?= timeAgo($review['last']) ?><?= $review['reviewed'] && $row['reviewed_by_name'] !== null ? ' by ' . escapeHtml($row['reviewed_by_name']) : '' ?>
+                                    <?= $review['reviewed'] ? 'Reviewed' : (strtotime($review['last']) === strtotime($row['document_created_at']) ? 'Made' : 'Edited') ?> <span title="<?= formatDateTime($review['last']) ?>"><?= timeAgo($review['last']) ?></span><?= $review['reviewed'] && $row['reviewed_by_name'] !== null ? ' by ' . escapeHtml($row['reviewed_by_name']) : '' ?>
                                     &middot; <?= lcfirst(DOCUMENT_TEMPLATE_REVIEW_MONTHS[$review['months']] ?? '') ?><?= $review['own'] ? '' : ', as its template says' ?>
                                 </span>
                                 <a class="dropdown-item" href="post.php?mark_document_reviewed=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Reviewed</a>
@@ -202,7 +202,7 @@ $page_title = $row['document_name'];
                         <?php } ?>
                         <?php if ($can_delete) { ?>
                             <div class="dropdown-divider"></div>
-                            <a class="dropdown-item text-danger confirm-link" href="post.php?delete_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>&from=document_details" data-confirm-text="The document and all its versions are deleted for good."><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
+                            <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this document?" href="post.php?delete_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>&from=document_details" data-confirm-text="The document and all its versions are deleted for good."><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                         <?php } ?>
                     </div>
                 </div>
@@ -293,7 +293,7 @@ $page_title = $row['document_name'];
                         <li class="list-group-item d-flex align-items-center gap-2">
                             <div class="min-w-0 flex-grow-1">
                                 <div class="fw-semibold small">Now</div>
-                                <div class="small text-body-secondary">Updated <?= timeAgo($document_updated_at) ?><?= $document_updated_by ? " by $document_updated_by" : '' ?></div>
+                                <div class="small text-body-secondary">Updated <span title="<?= formatDateTime($document_updated_at) ?>"><?= timeAgo($document_updated_at) ?></span><?= $document_updated_by ? " by $document_updated_by" : '' ?></div>
                             </div>
                             <?php if ($versions) { ?>
                                 <!-- What the last edit changed (modals/document/document_changes.php) -->
@@ -314,7 +314,7 @@ $page_title = $row['document_name'];
                                 </div>
                                 <a class="itflow-copy ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/document/document_changes.php?document_id=<?= $document_id ?>&version_id=<?= $version_id ?>" title="What changed"><i class="fas fa-exchange-alt"></i></a>
                                 <?php if ($can_delete) { ?>
-                                    <a class="itflow-copy confirm-link text-danger" href="post.php?delete_document_version=<?= $version_id ?>&csrf_token=<?= $csrf ?>" title="Delete this version" data-confirm-text="This version is removed from the history for good."><i class="fas fa-trash"></i></a>
+                                    <a class="itflow-copy confirm-link text-danger" data-confirm-title="Delete this version?" href="post.php?delete_document_version=<?= $version_id ?>&csrf_token=<?= $csrf ?>" title="Delete this version" data-confirm-text="This version is removed from the history for good."><i class="fas fa-trash"></i></a>
                                 <?php } ?>
                             </li>
                         <?php } ?>

@@ -49,7 +49,7 @@ ob_start();
                 </div>
                 <div class="form-text">
                     Made <?= escapeHtml(date('M j, Y', strtotime($feed['feed_created_at']))) ?> &middot;
-                    <?= $feed['feed_accessed_at'] ? 'last fetched ' . escapeHtml(timeAgo($feed['feed_accessed_at'])) : 'not fetched by a calendar yet' ?>
+                    <?= $feed['feed_accessed_at'] ? 'last fetched <span title="' . formatDateTime($feed['feed_accessed_at']) . '">' . escapeHtml(timeAgo($feed['feed_accessed_at'])) . '</span>' : 'not fetched by a calendar yet' ?>
                 </div>
             </div>
         <?php } ?>

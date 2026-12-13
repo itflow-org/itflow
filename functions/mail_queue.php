@@ -537,7 +537,7 @@ function mailQueueHealth() {
     }
     if (!$heard || time() - strtotime($heard) >= 300) {
         return ['level' => 'danger', 'key' => 'cron_stopped', 'title' => 'Cron isn\'t running', 'text' => 'ITFlow last heard from it ' . $ago($heard) . ', so no email is being sent.' . $held,
-            'url' => 'cron.php', 'action' => 'See How to Set It Up', 'waiting' => $waiting];
+            'when' => formatDateTime($heard), 'url' => 'cron.php', 'action' => 'See How to Set It Up', 'waiting' => $waiting];
     }
     if ($job && !intval($job['cron_job_enabled'])) {
         return ['level' => 'warning', 'key' => 'job_off', 'title' => 'The Mail Queue job is switched off', 'text' => 'Cron is running, but this job isn\'t.' . $held,

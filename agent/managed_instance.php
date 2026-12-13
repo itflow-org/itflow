@@ -218,24 +218,24 @@ if ($error_count > 0) {
 
                         <p class="mb-0 text-body-secondary">
                             <?php if ($removed) { ?>
-                                Removed <?= escapeHtml(timeAgo($row['managed_instance_archived_at'])) ?>. It lets go at its next check-in - what this manager set comes off it, and its support user is archived.
+                                Removed <span title="<?= formatDateTime($row['managed_instance_archived_at']) ?>"><?= escapeHtml(timeAgo($row['managed_instance_archived_at'])) ?></span>. It lets go at its next check-in - what this manager set comes off it, and its support user is archived.
                             <?php } elseif ($state === 'pending') { ?>
                                 <?= $row['managed_instance_enrolled_at'] ? 'It disconnected itself. To manage it again, it needs a new connection code.' : 'Waiting to connect - give its admin the connection code below.' ?>
                             <?php } elseif ($state === 'waiting') {
                                 $cron_command = (string) ($report['cron']['command'] ?? ''); ?>
-                                <span class="text-warning-emphasis"><i class="fas fa-fw fa-hourglass-half me-1"></i>Connected <?= escapeHtml(timeAgo($row['managed_instance_enrolled_at'] ?? $row['managed_instance_last_checkin_at'])) ?> - waiting for its cron job.</span>
+                                <span class="text-warning-emphasis"><i class="fas fa-fw fa-hourglass-half me-1"></i>Connected <span title="<?= formatDateTime($row['managed_instance_enrolled_at'] ?? $row['managed_instance_last_checkin_at']) ?>"><?= escapeHtml(timeAgo($row['managed_instance_enrolled_at'] ?? $row['managed_instance_last_checkin_at'])) ?></span> - waiting for its cron job.</span>
                                 It checks in from cron every minute, so add the cron job in its hosting control panel: every minute (<code>* * * * *</code>)<?= $cron_command !== '' ? ', running' : '' ?>
                                 <?php if ($cron_command !== '') { ?>
                                     <span class="d-flex align-items-center gap-2 mt-2" data-managed-cron-command>
                                         <code class="text-break"><?= escapeHtml($cron_command) ?></code>
-                                        <button type="button" class="btn btn-sm btn-link p-0 clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($cron_command) ?>"><i class="far fa-copy"></i></button>
+                                        <button type="button" class="btn btn-sm btn-link p-0 clipboardjs" title="Copy command" data-clipboard-text="<?= escapeHtml($cron_command) ?>"><i class="far fa-copy"></i></button>
                                     </span>
                                 <?php } ?>
                             <?php } elseif ($state === 'offline') { ?>
-                                <span class="text-danger-emphasis"><i class="fas fa-fw fa-exclamation-circle me-1"></i><?= $row['managed_instance_last_checkin_at'] ? 'Not checked in since ' . escapeHtml(timeAgo($row['managed_instance_last_checkin_at'])) : 'Connected, but it hasn\'t checked in' ?>.</span>
+                                <span class="text-danger-emphasis"><i class="fas fa-fw fa-exclamation-circle me-1"></i><?= $row['managed_instance_last_checkin_at'] ? 'Not checked in since <span title="' . formatDateTime($row['managed_instance_last_checkin_at']) . '">' . escapeHtml(timeAgo($row['managed_instance_last_checkin_at'])) . '</span>' : 'Connected, but it hasn\'t checked in' ?>.</span>
                                 It checks in every minute from its own cron - either cron has stopped there, the server is down, or it can't reach this ITFlow.
                             <?php } else { ?>
-                                Checked in <?= escapeHtml(timeAgo($row['managed_instance_last_checkin_at'])) ?><?= !empty($app['version']) ? ', on ' . escapeHtml($app['version']) : '' ?>.
+                                Checked in <span title="<?= formatDateTime($row['managed_instance_last_checkin_at']) ?>"><?= escapeHtml(timeAgo($row['managed_instance_last_checkin_at'])) ?></span><?= !empty($app['version']) ? ', on ' . escapeHtml($app['version']) : '' ?>.
                                 <?= $health['issues'] ? count($health['issues']) . ' thing' . (count($health['issues']) === 1 ? '' : 's') . ' to look at below.' : 'Everything looks right.' ?>
                             <?php } ?>
                         </p>
@@ -325,7 +325,7 @@ if ($error_count > 0) {
                     <?php if ($new_code !== '') { ?>
                         <div class="position-relative">
                             <pre class="itflow-command bg-body-tertiary border rounded p-3 pe-5 mb-2" data-managed-code><code><?= escapeHtml($new_code) ?></code></pre>
-                            <button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 m-1 clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($new_code) ?>"><i class="far fa-copy"></i></button>
+                            <button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 m-1 clipboardjs" title="Copy code" data-clipboard-text="<?= escapeHtml($new_code) ?>"><i class="far fa-copy"></i></button>
                         </div>
                         <p class="small text-warning-emphasis mb-0"><i class="fas fa-fw fa-eye-slash me-1"></i>Copy it now - it isn't shown again. If it's lost, make a new one.</p>
 
@@ -335,7 +335,7 @@ if ($error_count > 0) {
                             <p class="small text-body-secondary mb-2">Run this in the new install's folder, as the user that owns its files - it sets ITFlow up, connects it with this code and keeps it connected. It asks for the database<?= trim((string) ($row['managed_instance_url'] ?? '')) === '' ? ', the address' : '' ?> and anything else it needs<?= $client_id ? ", and fills in the rest from " . escapeHtml((string) $row['client_name']) . " - the language, currency and timezone are guessed from where they are, so check those" : '' ?>.</p>
                             <div class="position-relative">
                                 <pre class="itflow-command bg-body-tertiary border rounded p-3 pe-5 mb-2"><code><?= escapeHtml($setup_command) ?></code></pre>
-                                <button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 m-1 clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($setup_command) ?>"><i class="far fa-copy"></i></button>
+                                <button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 m-1 clipboardjs" title="Copy command" data-clipboard-text="<?= escapeHtml($setup_command) ?>"><i class="far fa-copy"></i></button>
                             </div>
                             <p class="small text-body-secondary mb-0">When it's done, it shows the password made for the first admin<?= $client_id ? '' : ' (or asks for one)' ?> and the cron job to add in the hosting panel. This page says it's waiting for that cron job until it runs. Leave off <code>--manager-required</code> if its admins should be able to disconnect it.</p>
                         </div>
@@ -929,7 +929,7 @@ if ($error_count > 0) {
                     : '<span class="fw-semibold">By hand</span><div class="text-body-secondary">From here - its admins can\'t</div>') ?>
                 <?php if (managerBackupsReady()) { ?>
                     <?= $fact('Backups', $backup_policy === null ? '<span class="text-body-secondary">Not set from here</span>'
-                        : '<span class="fw-semibold">' . ($backup_policy['schedule'] === 'nightly' ? 'Every night at ' . escapeHtml($backup_policy['time']) : 'None on a schedule') . '</span><div class="text-body-secondary">'
+                        : '<span class="fw-semibold">' . ($backup_policy['schedule'] === 'nightly' ? 'Every night at ' . formatTime($backup_policy['time']) : 'None on a schedule') . '</span><div class="text-body-secondary">'
                         . ($backup_policy['schedule'] === 'nightly' ? escapeHtml(backupTypeLabel($backup_policy['type'])) . ', ' : '') . 'keeping ' . intval($backup_policy['keep']) . ' of each type</div>') ?>
                 <?php } ?>
             </ul>

@@ -196,7 +196,7 @@ $hero = [
 <?php if ($update_failed) { ?>
     <div class="alert alert-danger">
         <h5 class="alert-heading"><i class="fas fa-fw fa-exclamation-triangle me-2"></i>The last update did not finish</h5>
-        <p class="mb-2">It stopped <?= escapeHtml(timeAgo($update_job['cron_job_last_error_at'] ?: $update_job['cron_job_last_finished_at'])) ?>. A database update that fails part way stops without recording its version, so once the cause is fixed it is safe to run the update again.</p>
+        <p class="mb-2">It stopped <span title="<?= formatDateTime($update_job['cron_job_last_error_at'] ?: $update_job['cron_job_last_finished_at']) ?>"><?= escapeHtml(timeAgo($update_job['cron_job_last_error_at'] ?: $update_job['cron_job_last_finished_at'])) ?></span>. A database update that fails part way stops without recording its version, so once the cause is fixed it is safe to run the update again.</p>
         <pre class="bg-dark text-white p-2 mb-2 small text-wrap"><?= escapeHtml($update_job['cron_job_last_error']) ?></pre>
         <p class="mb-0 small">The <a href="https://forum.itflow.org" class="alert-link" target="_blank" rel="noopener">forum</a> can help - include the output above.</p>
     </div>
@@ -204,7 +204,7 @@ $hero = [
 
 <?php if ($update_finished && !$update_failed) { ?>
     <div class="alert alert-success alert-dismissible fade show">
-        <i class="fas fa-fw fa-check-circle me-2"></i>ITFlow was updated <?= escapeHtml(timeAgo($update_job['cron_job_last_finished_at'])) ?> - this is <?= escapeHtml(APP_VERSION) ?><?= $current_version !== '' ? ', commit <code>' . escapeHtml(substr($current_version, 0, 7)) . '</code>' : '' ?>.
+        <i class="fas fa-fw fa-check-circle me-2"></i>ITFlow was updated <span title="<?= formatDateTime($update_job['cron_job_last_finished_at']) ?>"><?= escapeHtml(timeAgo($update_job['cron_job_last_finished_at'])) ?></span> - this is <?= escapeHtml(APP_VERSION) ?><?= $current_version !== '' ? ', commit <code>' . escapeHtml(substr($current_version, 0, 7)) . '</code>' : '' ?>.
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 <?php } ?>
@@ -232,9 +232,9 @@ $hero = [
                         <?php if ($state === 'updating') { ?>
                             <p class="mb-0 text-body-secondary">
                                 <?php if (!empty($update_queued_at)) { ?>
-                                    Requested <?= escapeHtml(timeAgo($update_queued_at)) ?>.
+                                    Requested <span title="<?= formatDateTime($update_queued_at) ?>"><?= escapeHtml(timeAgo($update_queued_at)) ?></span>.
                                 <?php } else { ?>
-                                    Started <?= escapeHtml(timeAgo($update_job['cron_job_last_run_at'])) ?>.
+                                    Started <span title="<?= formatDateTime($update_job['cron_job_last_run_at']) ?>"><?= escapeHtml(timeAgo($update_job['cron_job_last_run_at'])) ?></span>.
                                 <?php } ?>
                                 Cron updates the files and then the database in the background - usually a minute or two.
                                 You can leave this page; you'll get a notification when it's done.
@@ -437,7 +437,7 @@ $hero = [
                                     <code class="flex-shrink-0"><?= escapeHtml($commit_hash) ?></code>
                                     <span class="flex-grow-1 min-w-0 text-truncate" title="<?= escapeHtml($commit_subject) ?>"><?= escapeHtml($commit_subject) ?></span>
                                     <?php /* stored as an absolute ISO date - a stored "2 hours ago" would be wrong the moment it was written */ ?>
-                                    <span class="flex-shrink-0 text-body-secondary text-nowrap"><?= escapeHtml(timeAgo($commit_date)) ?></span>
+                                    <span class="flex-shrink-0 text-body-secondary text-nowrap" title="<?= formatDateTime($commit_date) ?>"><?= escapeHtml(timeAgo($commit_date)) ?></span>
                                 </li>
                             <?php } ?>
                             <?php if ($commit_count > min(100, count($pending_commits))) { ?>
@@ -556,7 +556,7 @@ $hero = [
                 </p>
                 <div class="position-relative">
                     <pre class="itflow-command bg-body-tertiary border rounded p-2 pe-5 mb-2"><code><?= escapeHtml($cli_command) ?></code></pre>
-                    <button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($cli_command) ?>"><i class="far fa-copy"></i></button>
+                    <button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 clipboardjs" title="Copy command" data-clipboard-text="<?= escapeHtml($cli_command) ?>"><i class="far fa-copy"></i></button>
                 </div>
                 <p class="text-body-secondary mb-0">Add <code>--update_db</code> to update only the database - after restoring an older backup, say. See
                     <a href="https://docs.itflow.org/updates" target="_blank" rel="noopener">Updating ITFlow</a>.</p>

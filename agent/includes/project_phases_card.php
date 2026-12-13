@@ -126,7 +126,7 @@ $phase_count = count($phases);
                                     <?php } ?>
                                     <?php if ($can_change_phases) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger confirm-link" href="post.php?delete_project_phase=<?= $phase_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                        <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this phase?" href="post.php?delete_project_phase=<?= $phase_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                             data-confirm-text="<?= $label ?> goes for good.<?= $s['tickets'] ? ' Its tickets stay on the project, in no phase.' : '' ?>">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </a>

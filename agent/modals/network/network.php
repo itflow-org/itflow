@@ -46,7 +46,7 @@ ob_start();
 <div class="modal-body">
 
     <?php if (!empty($network['network_archived_at'])) { ?>
-        <div class="alert alert-secondary py-2 small"><i class="fas fa-archive me-2"></i>Archived <?= escapeHtml(timeAgo($network['network_archived_at'])) ?></div>
+        <div class="alert alert-secondary py-2 small"><i class="fas fa-archive me-2"></i>Archived <span title="<?= formatDateTime($network['network_archived_at']) ?>"><?= escapeHtml(timeAgo($network['network_archived_at'])) ?></span></div>
     <?php } ?>
 
     <div class="mb-3">
@@ -55,7 +55,7 @@ ob_start();
             <span><i class="fas fa-fw fa-desktop me-1"></i><?= $usage['devices'] ?> device<?= $usage['devices'] === 1 ? '' : 's' ?></span>
             <span><i class="fas fa-fw fa-list-ol me-1"></i><?= $usage['documented'] ?> documented</span>
             <?php if ($plan['next_free']) { ?>
-                <span>Next free <span class="font-monospace text-body"><?= escapeHtml($plan['next_free']) ?></span><button type="button" class="itflow-copy clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($plan['next_free']) ?>"><i class="far fa-copy"></i></button></span>
+                <span>Next free <span class="font-monospace text-body"><?= escapeHtml($plan['next_free']) ?></span><button type="button" class="itflow-copy clipboardjs" title="Copy IP" data-clipboard-text="<?= escapeHtml($plan['next_free']) ?>"><i class="far fa-copy"></i></button></span>
             <?php } ?>
         </div>
     </div>

@@ -274,7 +274,7 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
                                     <div class="dropdown-menu">
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket_template/ticket_template_task_edit.php?id=<?= $task['id'] ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger confirm-link" href="post.php?delete_task_template=<?= $task['id'] ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
+                                        <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this task?" href="post.php?delete_task_template=<?= $task['id'] ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                     </div>
                                 </div>
                             </div>
@@ -377,7 +377,7 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
             <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line text-secondary me-2"></i>Used</h3></div>
             <div class="card-body">
                 <?php if ($usage['count']) { ?>
-                    <div class="mb-2"><strong><?= $usage['count'] ?></strong> ticket<?= $usage['count'] === 1 ? '' : 's' ?> raised<?= $usage['open'] ? ', <strong>' . $usage['open'] . '</strong> still open' : '' ?> <span class="small text-secondary">- last <?= timeAgo($usage['last']) ?></span></div>
+                    <div class="mb-2"><strong><?= $usage['count'] ?></strong> ticket<?= $usage['count'] === 1 ? '' : 's' ?> raised<?= $usage['open'] ? ', <strong>' . $usage['open'] . '</strong> still open' : '' ?> <span class="small text-secondary" title="<?= formatDateTime($usage['last']) ?>">- last <?= timeAgo($usage['last']) ?></span></div>
                     <div class="list-group list-group-flush small">
                         <?php foreach ($recent as $row) {
                             $open = !$row['ticket_resolved_at'] && !$row['ticket_closed_at']; ?>

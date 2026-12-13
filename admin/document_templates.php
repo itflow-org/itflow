@@ -198,7 +198,7 @@ $csrf = $_SESSION['csrf_token'];
                                     </div>
                                 <?php } ?>
                                 <!-- On smaller screens its use comes along under the name -->
-                                <div class="d-md-none small text-body-secondary mt-1"><?= $used_count ? $used_text . ' · last ' . timeAgo($row['last_used']) : 'Not used yet' ?></div>
+                                <div class="d-md-none small text-body-secondary mt-1"><?= $used_count ? $used_text . ' · last <span title="' . formatDateTime($row['last_used']) . '">' . timeAgo($row['last_used']) . '</span>' : 'Not used yet' ?></div>
                             </div>
                         </div>
                     </td>

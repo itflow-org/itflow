@@ -495,7 +495,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                         <?php } ?>
                     </div>
                     <div class="card-footer small text-body-secondary py-2" title="<?= escapeHtml((string) $rmm_summary['synced_at']) ?>">
-                        As <?= escapeHtml($rmm_title) ?> said <?= escapeHtml(timeAgo($rmm_summary['synced_at'])) ?>
+                        As <?= escapeHtml($rmm_title) ?> said <span title="<?= formatDateTime($rmm_summary['synced_at']) ?>"><?= escapeHtml(timeAgo($rmm_summary['synced_at'])) ?></span>
                     </div>
                 </div>
             </div>
@@ -534,13 +534,13 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                                     <a class="d-block text-truncate ajax-modal" href="#" data-modal-url="modals/share/share.php?id=<?= intval($item['item_id']) ?>"><?= $item_label ?></a>
                                     <span class="d-block small text-body-secondary text-truncate">
                                         <?php if ($item_received) { ?>
-                                            <span class="text-warning-emphasis"><i class="fas fa-inbox me-1"></i>Sent back <?= escapeHtml(timeAgo($item['item_received_at'])) ?> - save it</span>
+                                            <span class="text-warning-emphasis"><i class="fas fa-inbox me-1"></i>Sent back <span title="<?= formatDateTime($item['item_received_at']) ?>"><?= escapeHtml(timeAgo($item['item_received_at'])) ?></span> - save it</span>
                                         <?php } else { ?>
-                                            <?= escapeHtml(ucfirst(($item['item_recipient'] ? $item['item_recipient'] . ', ' : '') . strtolower(shareViewsText($item)) . ', expires ' . timeAgo($item['item_expire_at']))) ?>
+                                            <?= escapeHtml(ucfirst(($item['item_recipient'] ? $item['item_recipient'] . ', ' : '') . strtolower(shareViewsText($item)))) ?>, expires <span title="<?= formatDateTime($item['item_expire_at']) ?>"><?= timeAgo($item['item_expire_at']) ?></span>
                                         <?php } ?>
                                     </span>
                                 </span>
-                                <?php if (!$item_received && shareCanMake($item['item_type'])) { ?><a class="btn btn-sm btn-link text-danger confirm-link" href="post.php?share_revoke=<?= intval($item['item_id']) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Turn off this link"><i class="fas fa-fw fa-unlink" aria-hidden="true"></i></a><?php } ?>
+                                <?php if (!$item_received && shareCanMake($item['item_type'])) { ?><a class="btn btn-sm btn-link text-danger confirm-link" data-confirm-title="Turn off this link?" href="post.php?share_revoke=<?= intval($item['item_id']) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Turn off this link"><i class="fas fa-fw fa-unlink" aria-hidden="true"></i></a><?php } ?>
                             </div>
                         <?php } ?>
                     </div>

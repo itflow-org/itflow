@@ -231,7 +231,7 @@ echo agentBannersHtml($project_client_id);
                         <i class="fas fa-check me-2"></i>Mark Complete
                     </button>
                 <?php } else { ?>
-                    <a class="btn <?= $stats['tickets'] ? 'btn-success' : 'btn-outline-success' ?> confirm-link" href="post.php?complete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $reference ?> is marked complete.">
+                    <a class="btn <?= $stats['tickets'] ? 'btn-success' : 'btn-outline-success' ?> confirm-link" data-confirm-title="Mark this project complete?" href="post.php?complete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $reference ?> is marked complete.">
                         <i class="fas fa-check me-2"></i>Mark Complete
                     </a>
                 <?php } ?>
@@ -260,7 +260,7 @@ echo agentBannersHtml($project_client_id);
                             </a>
                         <?php } ?>
                         <?php if ($can_delete) { ?>
-                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this project?" href="post.php?delete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                 data-confirm-text="<?= $reference ?> goes for good. Its tickets stay, no longer part of a project.">
                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                             </a>
@@ -414,7 +414,7 @@ echo agentBannersHtml($project_client_id);
                                         <i class="fas fa-fw fa-check text-secondary me-2"></i>Resolve
                                     </a>
                                     <div class="dropdown-divider"></div>
-                                    <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="remove_tickets_from_project"
+                                    <button class="dropdown-item text-danger confirm-link" data-confirm-title="Take the ticked tickets off the project?" type="submit" form="bulkActions" name="remove_tickets_from_project"
                                         data-confirm-text="The tickets stay as they are, just no longer part of this project.">
                                         <i class="fas fa-fw fa-unlink me-2"></i>Take Off the Project
                                     </button>

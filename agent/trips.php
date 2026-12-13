@@ -407,7 +407,7 @@ $add_url = 'modals/trip/trip_add.php' . ($client_page ? "?client_id=$client_id" 
                                 <?php } ?>
                                 <?php if (tripCanDelete($row) && !intval($row['trip_expense_id']) && $row['invoice_number'] === null) { ?>
                                     <div class="dropdown-divider"></div>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_trip=<?= $trip_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this trip?" href="post.php?delete_trip=<?= $trip_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                         data-confirm-text="<?= escapeHtml(tripLabel($row)) ?> goes for good.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>

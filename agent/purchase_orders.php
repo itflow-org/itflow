@@ -216,7 +216,7 @@ $csrf = $_SESSION['csrf_token'];
                         <?php if ($arriving && floatval($line['qty']) > 0) { ?>
                             <div class="small text-body-secondary mt-1"><?= escapeHtml(billingQuantity($line['received'])) ?> of <?= escapeHtml(billingQuantity($line['qty'])) ?> in</div>
                         <?php } elseif ($row['po_status'] === 'draft' || $row['po_status'] === 'pending') { ?>
-                            <div class="small text-body-secondary mt-1">Made <?= escapeHtml(timeAgo($row['po_created_at'])) ?><?= $row['created_by_name'] ? ' by ' . escapeHtml($row['created_by_name']) : '' ?></div>
+                            <div class="small text-body-secondary mt-1">Made <span title="<?= formatDateTime($row['po_created_at']) ?>"><?= escapeHtml(timeAgo($row['po_created_at'])) ?></span><?= $row['created_by_name'] ? ' by ' . escapeHtml($row['created_by_name']) : '' ?></div>
                         <?php } ?>
                     </td>
                     <td class="d-none d-lg-table-cell small"><?= $row['po_order_date'] ? escapeHtml(date('M j, Y', strtotime($row['po_order_date']))) : '<span class="text-body-tertiary">Not yet</span>' ?></td>

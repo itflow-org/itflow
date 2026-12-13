@@ -221,7 +221,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/service/service_bulk_edit.php" data-bulk="true">
                                         <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                     </a>
-                                    <button class="dropdown-item confirm-link" type="submit" form="bulkActions" name="bulk_review_services"
+                                    <button class="dropdown-item confirm-link" data-confirm-title="Mark the ticked services reviewed?" type="submit" form="bulkActions" name="bulk_review_services"
                                         data-confirm-text="Each one is marked reviewed today, and its next review set from its schedule.">
                                         <i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>Mark Reviewed
                                     </button>
@@ -242,7 +242,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                                             <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                         </button>
                                         <?php if ($can_delete) { ?>
-                                            <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_services"
+                                            <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked services?" type="submit" form="bulkActions" name="bulk_delete_services"
                                                 data-confirm-text="The services go for good. What they linked to - assets, logins, documents - stays.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </button>
@@ -417,7 +417,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </a>
                                             <?php if ($can_delete) { ?>
-                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_service=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this service?" href="post.php?delete_service=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                     data-confirm-text="<?= $name ?> goes for good. What it linked to - assets, logins, documents - stays.">
                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                 </a>

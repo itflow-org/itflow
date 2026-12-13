@@ -43,11 +43,11 @@ $stats = [
     ['label' => 'Database', 'value' => CURRENT_DATABASE_VERSION, 'tone' => $db_behind ? 'danger' : '', 'url' => $db_behind ? 'update.php' : '',
         'sub' => $db_behind ? '<span class="text-danger-emphasis">Update to ' . escapeHtml(LATEST_DATABASE_VERSION) . ' waiting</span>' : 'Up to date'],
     ['label' => 'PHP', 'value' => PHP_VERSION, 'sub' => escapeHtml(PHP_SAPI)],
-    ['label' => 'Cron', 'value' => healthShortAgo($cron_heard), 'title' => $cron_heard ? 'Last ran ' . healthAgo($cron_heard) : '', 'tone' => $cron_stale ? 'danger' : '', 'url' => 'cron.php',
+    ['label' => 'Cron', 'value' => healthShortAgo($cron_heard), 'title' => $cron_heard ? 'Last ran ' . formatDateTime($cron_heard) : '', 'tone' => $cron_stale ? 'danger' : '', 'url' => 'cron.php',
         'sub' => $cron_stale ? '<span class="text-danger-emphasis">Not running</span>' : 'Running'],
     ['label' => 'Failed email', 'value' => $mail ? number_format($mail['failed_week']) : '-', 'tone' => $mail && $mail['failed_week'] ? 'warning' : '',
         'url' => $mail && $mail['failed_week'] ? 'mail_queue.php?show=failed' : 'mail_queue.php', 'sub' => $mail ? 'This week · ' . number_format($mail['waiting']) . ' waiting' : 'Database update needed'],
-    ['label' => 'Last backup', 'value' => $last_backup ? healthShortAgo($last_backup['backup_completed_at']) : 'None yet', 'url' => 'backup.php',
+    ['label' => 'Last backup', 'value' => $last_backup ? healthShortAgo($last_backup['backup_completed_at']) : 'None yet', 'title' => $last_backup ? 'Taken ' . formatDateTime($last_backup['backup_completed_at']) : '', 'url' => 'backup.php',
         'tone' => !$last_backup || strtotime($last_backup['backup_completed_at']) < time() - 7 * 86400 ? 'warning' : '',
         'sub' => $last_backup ? escapeHtml(formatBytes(intval($last_backup['backup_size']), 1)) : 'Take one now'],
     ['label' => 'Errors', 'value' => $errors_day ? number_format(intval($errors_day['n'])) : '-', 'tone' => !empty($errors_day['n']) ? 'warning' : '',
@@ -109,7 +109,7 @@ $action_link = function (array $item, $class) {
                         <li class="d-flex align-items-baseline gap-2 py-1" data-debug-attention-item>
                             <i class="fas fa-fw <?= $levels[$item['level']]['icon'] ?> text-<?= $levels[$item['level']]['tone'] ?>" title="<?= $levels[$item['level']]['word'] ?>"></i>
                             <div class="d-flex flex-wrap align-items-baseline column-gap-3 flex-grow-1 min-w-0">
-                                <span class="min-w-0 text-break"><span class="text-body-secondary"><?= escapeHtml($item['section']) ?> ·</span> <strong><?= escapeHtml($item['label']) ?></strong> - <?= escapeHtml($item['value']) ?></span>
+                                <span class="min-w-0 text-break"><span class="text-body-secondary"><?= escapeHtml($item['section']) ?> ·</span> <strong><?= escapeHtml($item['label']) ?></strong> - <span<?= !empty($item['when']) ? ' title="' . $item['when'] . '"' : '' ?>><?= escapeHtml($item['value']) ?></span></span>
                                 <?= $action_link($item, 'ms-auto small text-nowrap alert-link') ?>
                             </div>
                         </li>
@@ -153,7 +153,7 @@ $action_link = function (array $item, $class) {
                                     <div class="min-w-0 flex-grow-1">
                                         <div class="d-flex flex-wrap column-gap-2">
                                             <span class="fw-semibold"><?= escapeHtml($item['label']) ?></span>
-                                            <span class="text-body-secondary text-break"><?= escapeHtml($item['value']) ?></span>
+                                            <span class="text-body-secondary text-break"<?= !empty($item['when']) ? ' title="' . $item['when'] . '"' : '' ?>><?= escapeHtml($item['value']) ?></span>
                                         </div>
                                         <?php if ($item['fix'] !== '' && $item['level'] !== 'ok') { ?>
                                             <div class="small mt-1 itflow-debug-fix"><?= $item['fix'] ?></div>

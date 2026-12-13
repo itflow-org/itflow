@@ -102,7 +102,7 @@ $archived = !empty($template['project_template_archived_at']);
                             <i class="fas fa-fw fa-archive me-2"></i>Archive
                         </a>
                     <?php } ?>
-                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_project_template=<?= $project_template_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this project template?" href="post.php?delete_project_template=<?= $project_template_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                         data-confirm-text="The template goes for good. Its ticket templates stay, and so do projects started from it.">
                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                     </a>
@@ -159,7 +159,7 @@ $archived = !empty($template['project_template_archived_at']);
                                                 </a>
                                             <?php } ?>
                                             <div class="dropdown-divider"></div>
-                                            <a class="dropdown-item text-danger confirm-link" href="post.php?delete_project_template_phase=<?= intval($group_phase_id) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                            <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this phase?" href="post.php?delete_project_template_phase=<?= intval($group_phase_id) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                 data-confirm-text="The phase goes - its ticket templates stay in the template, in no phase.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </a>
@@ -194,7 +194,7 @@ $archived = !empty($template['project_template_archived_at']);
                                         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                                         <input type="hidden" name="project_template_id" value="<?= $project_template_id ?>">
                                         <input type="hidden" name="ticket_template_id" value="<?= $ticket_template_id ?>">
-                                        <button type="submit" class="btn btn-sm btn-light confirm-link" title="Take it out of this template" name="remove_ticket_template_from_project_template"
+                                        <button type="submit" class="btn btn-sm btn-light confirm-link" data-confirm-title="Take it out of this template?" title="Take it out of this template" name="remove_ticket_template_from_project_template"
                                             data-confirm-text="The ticket template stays - it just won't be raised by this project template.">
                                             <i class="fas fa-fw fa-times"></i>
                                         </button>

@@ -229,7 +229,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                 <div class="input-group input-group-sm mb-3">
                                     <span class="input-group-text"><i class="fas fa-fw fa-link"></i></span>
                                     <input type="text" class="form-control" name="signing_link" value="<?= escapeHtml(contractSignatureUrl($latest)) ?>" readonly aria-label="Signing link">
-                                    <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="input[name=signing_link]" title="Copy the link"><i class="far fa-copy"></i></button>
+                                    <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="input[name=signing_link]" title="Copy link"><i class="far fa-copy"></i></button>
                                 </div>
                             <?php } ?>
                             <?php if ($outdated) { ?>

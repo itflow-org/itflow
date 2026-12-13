@@ -85,7 +85,7 @@ if ($can_invite && portalSignupOn() && intval(mysqli_fetch_row(mysqli_query($mys
                             <span class="itflow-portal-ticket-subject d-block text-break"><?= escapeHtml($invite_name !== '' ? $invite_name : $invite['invite_email']) ?></span>
                             <span class="itflow-portal-ticket-meta">
                                 <?php if ($invite_name !== '') { ?><span><i class="fas fa-envelope me-1"></i><?= escapeHtml($invite['invite_email']) ?></span><?php } ?>
-                                <span>Invited <?= escapeHtml(timeAgo($invite['invite_created_at'])) ?><?= $invite_by !== '' ? ' by ' . escapeHtml($invite_by) : '' ?></span>
+                                <span>Invited <span title="<?= formatDateTime($invite['invite_created_at']) ?>"><?= escapeHtml(timeAgo($invite['invite_created_at'])) ?></span><?= $invite_by !== '' ? ' by ' . escapeHtml($invite_by) : '' ?></span>
                             </span>
                         </span>
                         <span class="itflow-portal-ticket-side">

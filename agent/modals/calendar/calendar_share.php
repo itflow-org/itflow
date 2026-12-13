@@ -65,7 +65,7 @@ ob_start();
                 </div>
                 <div class="form-text">
                     Made <?= $calendar['calendar_feed_created_at'] ? escapeHtml(date('M j, Y', strtotime($calendar['calendar_feed_created_at']))) : '' ?> &middot;
-                    <?= $calendar['calendar_feed_accessed_at'] ? 'last fetched ' . escapeHtml(timeAgo($calendar['calendar_feed_accessed_at'])) : 'not fetched by a calendar yet' ?>
+                    <?= $calendar['calendar_feed_accessed_at'] ? 'last fetched <span title="' . formatDateTime($calendar['calendar_feed_accessed_at']) . '">' . escapeHtml(timeAgo($calendar['calendar_feed_accessed_at'])) . '</span>' : 'not fetched by a calendar yet' ?>
                 </div>
             </div>
         <?php } ?>

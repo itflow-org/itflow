@@ -385,12 +385,12 @@ function cronJobRegistryByName(): array
 }
 
 /*
- * How a schedule reads in the admin UI: "Every minute", "Every 5 minutes", "Daily at 03:00".
+ * How a schedule reads in the admin UI: "Every minute", "Every 5 minutes", "Daily at 3:00 AM".
  */
 function cronJobScheduleDescription(string $schedule, int $interval_minutes, ?string $daily_at): string
 {
     if ($schedule === 'Daily') {
-        return 'Daily at ' . substr((string)$daily_at, 0, 5);
+        return 'Daily at ' . date('g:i A', strtotime(substr((string)$daily_at, 0, 5)));
     }
 
     if ($interval_minutes === 1) {

@@ -212,7 +212,7 @@ $required_url = "modals/document_template/document_template_required.php?id=$doc
             <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line text-secondary me-2"></i>Used</h3></div>
             <div class="card-body">
                 <?php if ($usage['count']) { ?>
-                    <div class="mb-2"><strong><?= $usage['count'] ?></strong> document<?= $usage['count'] === 1 ? '' : 's' ?> made from it<?= $usage['clients'] > 1 ? ', for <strong>' . $usage['clients'] . '</strong> clients' : '' ?> <span class="small text-secondary">- last <?= timeAgo($usage['last']) ?></span></div>
+                    <div class="mb-2"><strong><?= $usage['count'] ?></strong> document<?= $usage['count'] === 1 ? '' : 's' ?> made from it<?= $usage['clients'] > 1 ? ', for <strong>' . $usage['clients'] . '</strong> clients' : '' ?> <span class="small text-secondary">- last <span title="<?= formatDateTime($usage['last']) ?>"><?= timeAgo($usage['last']) ?></span></span></div>
                     <div class="list-group list-group-flush small">
                         <?php foreach ($recent as $row) { ?>
                             <a class="list-group-item list-group-item-action px-0 d-flex align-items-center gap-2" href="/agent/document.php?client_id=<?= intval($row['document_client_id']) ?>&document_id=<?= intval($row['document_id']) ?>">

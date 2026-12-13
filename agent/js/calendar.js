@@ -203,7 +203,7 @@
                 fail(json && json.error ? json.error : 'That could not be saved.');
             }
         }).catch(function () {
-            fail('That could not be saved - check the connection.');
+            fail('That could not be saved - check the connection');
         });
     }
 

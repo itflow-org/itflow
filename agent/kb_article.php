@@ -192,7 +192,7 @@ $page_title = $row['kb_article_title'];
                                 <?= fileTypeTile($ext) ?>
                                 <div class="min-w-0 flex-grow-1">
                                     <a class="fw-semibold text-break" href="kb_file.php?file_id=<?= $file_id ?>&action=view" target="_blank" rel="noopener" title="Open it - or download it, for a kind the browser can't show"><?= escapeHtml($file['kb_article_file_name']) ?></a>
-                                    <div class="small text-body-secondary"><?= formatBytes(intval($file['kb_article_file_size'])) ?> &middot; added <?= timeAgo($file['kb_article_file_created_at']) ?><?= $file['user_name'] !== null ? ' by ' . escapeHtml($file['user_name']) : '' ?></div>
+                                    <div class="small text-body-secondary"><?= formatBytes(intval($file['kb_article_file_size'])) ?> &middot; added <span title="<?= formatDateTime($file['kb_article_file_created_at']) ?>"><?= timeAgo($file['kb_article_file_created_at']) ?></span><?= $file['user_name'] !== null ? ' by ' . escapeHtml($file['user_name']) : '' ?></div>
                                 </div>
                                 <a class="btn btn-sm btn-light border" href="kb_file.php?file_id=<?= $file_id ?>" title="Download"><i class="fas fa-download"></i></a>
                                 <?php if ($can_edit) { ?>
@@ -279,7 +279,7 @@ $page_title = $row['kb_article_title'];
                             <?php if ($visibility === 'public' && kbPublicOn() && $published && !$archived) { ?>
                                 <span class="d-flex align-items-center small mt-1 min-w-0">
                                     <a class="text-truncate" href="<?= escapeHtml($public_url) ?>" target="_blank" rel="noopener"><?= escapeHtml(preg_replace('#^https://#', '', $public_url)) ?></a>
-                                    <button type="button" class="itflow-copy clipboardjs" title="Copy the link" data-clipboard-text="<?= escapeHtml($public_url) ?>"><i class="far fa-copy"></i></button>
+                                    <button type="button" class="itflow-copy clipboardjs" title="Copy link" data-clipboard-text="<?= escapeHtml($public_url) ?>"><i class="far fa-copy"></i></button>
                                 </span>
                             <?php } ?>
                         <?php } ?>
@@ -289,7 +289,7 @@ $page_title = $row['kb_article_title'];
                     <i class="fas fa-fw fa-<?= $archived ? 'archive' : ($published ? 'check-circle' : 'pencil-alt') ?>"></i>
                     <span class="min-w-0">
                         <?php if ($archived) { ?>
-                            Archived <?= timeAgo($row['kb_article_archived_at']) ?>
+                            Archived <span title="<?= formatDateTime($row['kb_article_archived_at']) ?>"><?= timeAgo($row['kb_article_archived_at']) ?></span>
                         <?php } elseif ($published) { ?>
                             Published <span title="<?= formatDateTime($row['kb_article_published_at']) ?>"><?= date('M j, Y', strtotime($row['kb_article_published_at'])) ?></span>
                         <?php } else { ?>
@@ -303,7 +303,7 @@ $page_title = $row['kb_article_title'];
                         <?php if ($review) { ?>
                             <span class="d-block"><?= $review['due'] ? '<strong>Review due</strong> since ' . date('M j, Y', strtotime($review['next'])) : 'Next review ' . date('M j, Y', strtotime($review['next'])) ?></span>
                             <span class="d-block small text-body-secondary">
-                                <?= $review['reviewed'] ? 'Reviewed' : (strtotime($review['last']) === strtotime($row['kb_article_created_at']) ? 'Written' : 'Edited') ?> <?= timeAgo($review['last']) ?><?= $review['reviewed'] && $row['reviewed_by_name'] !== null ? ' by ' . escapeHtml($row['reviewed_by_name']) : '' ?>
+                                <?= $review['reviewed'] ? 'Reviewed' : (strtotime($review['last']) === strtotime($row['kb_article_created_at']) ? 'Written' : 'Edited') ?> <span title="<?= formatDateTime($review['last']) ?>"><?= timeAgo($review['last']) ?></span><?= $review['reviewed'] && $row['reviewed_by_name'] !== null ? ' by ' . escapeHtml($row['reviewed_by_name']) : '' ?>
                                 &middot; <?= lcfirst(KB_REVIEW_MONTHS[intval($row['kb_article_review_months'])] ?? '') ?>
                             </span>
                             <?php if ($can_edit) { ?>
@@ -387,7 +387,7 @@ $page_title = $row['kb_article_title'];
             <ul class="list-group list-group-flush itflow-document-history">
                 <li class="list-group-item">
                     <div class="fw-semibold small">Now</div>
-                    <div class="small text-body-secondary">Updated <?= timeAgo($updated_at) ?><?= $updated_by !== '' ? " by $updated_by" : '' ?></div>
+                    <div class="small text-body-secondary">Updated <span title="<?= formatDateTime($updated_at) ?>"><?= timeAgo($updated_at) ?></span><?= $updated_by !== '' ? " by $updated_by" : '' ?></div>
                 </li>
                 <?php foreach ($versions as $version) {
                     $version_id = intval($version['kb_article_version_id']); ?>
@@ -402,7 +402,7 @@ $page_title = $row['kb_article_title'];
                             </div>
                         </div>
                         <?php if ($can_delete) { ?>
-                            <a class="itflow-copy confirm-link text-danger" href="post.php?delete_kb_article_version=<?= $version_id ?>&csrf_token=<?= $csrf ?>" title="Delete this version" data-confirm-text="This version is removed from the history for good."><i class="fas fa-trash"></i></a>
+                            <a class="itflow-copy confirm-link text-danger" data-confirm-title="Delete this version?" href="post.php?delete_kb_article_version=<?= $version_id ?>&csrf_token=<?= $csrf ?>" title="Delete this version" data-confirm-text="This version is removed from the history for good."><i class="fas fa-trash"></i></a>
                         <?php } ?>
                     </li>
                 <?php } ?>

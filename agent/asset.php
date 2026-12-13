@@ -408,7 +408,7 @@ if (mysqli_num_rows($sql) == 0) {
                                     <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                 </a>
                                 <?php if ($can_delete) { ?>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_asset=<?= $asset_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this asset?" href="post.php?delete_asset=<?= $asset_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
                                 <?php } ?>
@@ -462,7 +462,7 @@ if (mysqli_num_rows($sql) == 0) {
                     </div>
                     <div class="card-body">
                         <?php if ($rmm_state['key'] === 'removed') { ?>
-                            <p class="text-body-secondary small mb-0"><i class="fas fa-fw fa-ghost me-1"></i><?= escapeHtml($rmm_each_name) ?> stopped listing it <?= escapeHtml(timeAgo($rmm_each['rmm_device_removed_at'])) ?> - its agent was removed, or it moved to a client that isn't linked. <?= escapeHtml(preg_replace('/^[^:]*: /', '', $rmm_state['title'])) ?> there.</p>
+                            <p class="text-body-secondary small mb-0"><i class="fas fa-fw fa-ghost me-1"></i><?= escapeHtml($rmm_each_name) ?> stopped listing it <span title="<?= formatDateTime($rmm_each['rmm_device_removed_at']) ?>"><?= escapeHtml(timeAgo($rmm_each['rmm_device_removed_at'])) ?></span> - its agent was removed, or it moved to a client that isn't linked. <?= escapeHtml(preg_replace('/^[^:]*: /', '', $rmm_state['title'])) ?> there.</p>
                         <?php } else { ?>
                             <dl class="itflow-asset-dl mb-0">
                                 <dt>Status</dt>
@@ -607,7 +607,7 @@ if (mysqli_num_rows($sql) == 0) {
                             $phone_model = trim($phone_device['phone_device_vendor'] . ' ' . $phone_device['phone_device_model']);
                             if ((string) $phone_device['phone_device_ip'] !== '' && $phone_device['phone_device_ip'] !== (string) $asset_row['interface_ip']) { ?>
                                 <dt>IP address</dt>
-                                <dd><span class="font-monospace"><?= escapeHtml($phone_device['phone_device_ip']) ?></span><button type="button" class="itflow-copy clipboardjs" title="Copy IP address" data-clipboard-text="<?= escapeHtml($phone_device['phone_device_ip']) ?>"><i class="far fa-copy"></i></button></dd>
+                                <dd><span class="font-monospace"><?= escapeHtml($phone_device['phone_device_ip']) ?></span><button type="button" class="itflow-copy clipboardjs" title="Copy IP" data-clipboard-text="<?= escapeHtml($phone_device['phone_device_ip']) ?>"><i class="far fa-copy"></i></button></dd>
                             <?php } ?>
                             <?php if ((string) $phone_device['phone_device_model'] !== '' && $phone_device['phone_device_model'] !== (string) $asset_row['asset_model']) { ?>
                                 <dt>Model</dt>
@@ -878,7 +878,7 @@ if (mysqli_num_rows($sql) == 0) {
                                             </button>
                                             <?php if ($can_delete) { ?>
                                                 <div class="dropdown-divider"></div>
-                                                <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_asset_interfaces"
+                                                <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked interfaces?" type="submit" form="bulkActions" name="bulk_delete_asset_interfaces"
                                                     data-confirm-text="The interfaces go for good, and their connections with them.">
                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                 </button>
@@ -1048,7 +1048,7 @@ if (mysqli_num_rows($sql) == 0) {
                                                             <?php } ?>
                                                             <?php if ($can_delete && !$interface_primary) { ?>
                                                                 <div class="dropdown-divider"></div>
-                                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_asset_interface=<?= $interface_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this interface?" href="post.php?delete_asset_interface=<?= $interface_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                                     data-confirm-text="<?= escapeHtml($row['interface_name']) ?> goes for good<?= $link ? ', and its connection with it' : '' ?>.">
                                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                                 </a>
@@ -1166,13 +1166,13 @@ if (mysqli_num_rows($sql) == 0) {
                                                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/recurring_ticket/recurring_ticket_edit.php?id=<?= $recurring_ticket_id ?>">
                                                                 <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                                             </a>
-                                                            <a class="dropdown-item confirm-link" href="post.php?force_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                            <a class="dropdown-item confirm-link" data-confirm-title="Raise it now?" href="post.php?force_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                                 data-confirm-text="A ticket is raised now, and the next run moves on a step - this takes its place.">
                                                                 <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Raise Now
                                                             </a>
                                                             <?php if ($can_delete) { ?>
                                                                 <div class="dropdown-divider"></div>
-                                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this recurring ticket?" href="post.php?delete_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                                 </a>
                                                             <?php } ?>
@@ -1392,7 +1392,7 @@ if (mysqli_num_rows($sql) == 0) {
                                                         <i class="fas fa-fw fa-archive me-2"></i>Archive
                                                     </a>
                                                     <?php if ($can_delete) { ?>
-                                                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_asset_note=<?= $asset_note_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this note?" href="post.php?delete_asset_note=<?= $asset_note_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                         </a>
                                                     <?php } ?>

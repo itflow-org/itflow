@@ -105,7 +105,7 @@
                 }
             })
             .catch(function () {
-                toast('That didn\'t save - try again.', 'error');
+                toast('That didn\'t save - try again', 'error');
             });
     }
 
@@ -181,14 +181,14 @@
                 if (data.error) {
                     toast(data.error, 'error');
                 } else if (!data.count) {
-                    toast('There is nothing of this client\'s to link here yet.', 'info');
+                    toast('There is nothing of this client\'s to link here yet', 'info');
                 } else {
                     show(button, data);
                 }
             })
             .catch(function () {
                 delete button.dataset.loading;
-                toast('That didn\'t load - try again.', 'error');
+                toast('That didn\'t load - try again', 'error');
             });
     });
 

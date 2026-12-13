@@ -120,7 +120,7 @@ $pill_url = function ($view) use ($period) {
                     <div class="list-group-item d-flex flex-wrap align-items-center gap-2 py-2">
                         <a class="fw-semibold" href="timesheet.php?user_id=<?= intval($user_id) ?>&start=<?= $late['periods'][0]['start'] ?>"><?= escapeHtml(timesheetUserName($user_id)) ?></a>
                         <span class="small"><?= count($late['periods']) ?> period<?= count($late['periods']) === 1 ? '' : 's' ?>: <?= escapeHtml(implode(', ', array_column($late['periods'], 'label'))) ?></span>
-                        <span class="small text-body-secondary ms-auto"><?= $late['reminded_at'] !== '' ? 'Reminded ' . escapeHtml(timeAgo($late['reminded_at'])) : 'Not reminded yet' ?></span>
+                        <span class="small text-body-secondary ms-auto"><?= $late['reminded_at'] !== '' ? 'Reminded <span title="' . formatDateTime($late['reminded_at']) . '">' . escapeHtml(timeAgo($late['reminded_at'])) . '</span>' : 'Not reminded yet' ?></span>
                         <button type="submit" name="remind_timesheets" value="<?= intval($user_id) ?>" class="btn btn-sm btn-outline-secondary"><i class="fas fa-bell me-1"></i>Remind</button>
                     </div>
                 <?php } ?>

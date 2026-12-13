@@ -207,7 +207,7 @@ $locations_counts = locationCounts(array_keys($locations));
                                         <i class="fas fa-fw fa-redo me-2"></i>Restore
                                     </button>
                                     <?php if ($can_delete) { ?>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_locations"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked locations?" type="submit" form="bulkActions" name="bulk_delete_locations"
                                             data-confirm-text="The locations go for good. Their people, assets, networks, racks and tickets stay, with no location.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -380,7 +380,7 @@ $locations_counts = locationCounts(array_keys($locations));
                                                     <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                                 </a>
                                                 <?php if ($can_delete) { ?>
-                                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_location=<?= $location_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this location?" href="post.php?delete_location=<?= $location_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                         data-confirm-text="<?= $location_name ?> goes for good. Its people, assets, networks, racks and tickets stay, with no location.">
                                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                     </a>

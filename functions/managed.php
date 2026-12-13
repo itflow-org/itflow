@@ -319,14 +319,14 @@ function managedBackupPolicy($backup): ?array
     ];
 }
 
-/* Backups as set, in words - "a full backup every night at 02:00, keeping the last 5 of each type" */
+/* Backups as set, in words - "a full backup every night at 2:00 AM, keeping the last 5 of each type" */
 function managedBackupPolicyText(array $policy): string
 {
     $keep = 'keeping the last ' . intval($policy['keep']) . ' of each type';
     if ($policy['schedule'] !== 'nightly') {
         return "none on a schedule, $keep";
     }
-    return ($policy['type'] === 'database' ? 'a database-only backup' : 'a full backup') . ' every night at ' . $policy['time'] . ", $keep";
+    return ($policy['type'] === 'database' ? 'a database-only backup' : 'a full backup') . ' every night at ' . formatTime($policy['time']) . ", $keep";
 }
 
 /* The support user - while connected, even with Managed By off, so it never takes a seat */

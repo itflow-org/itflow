@@ -158,7 +158,7 @@ echo agentBannersHtml($client_id);
                     </button>
                     <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More actions"></button>
                     <div class="dropdown-menu dropdown-menu-end">
-                        <a class="dropdown-item confirm-link" href="post.php?mark_quote_invoiced=<?= $quote_id ?>&csrf_token=<?= $csrf ?>"
+                        <a class="dropdown-item confirm-link" data-confirm-title="Mark this quote invoiced?" href="post.php?mark_quote_invoiced=<?= $quote_id ?>&csrf_token=<?= $csrf ?>"
                             data-confirm-text="For a quote billed some other way - it is marked invoiced without making an invoice.">
                             <i class="fas fa-fw fa-check-double text-secondary me-2"></i>Mark Invoiced
                         </a>
@@ -200,7 +200,7 @@ echo agentBannersHtml($client_id);
                     <?php } ?>
                     <?php if ($can_delete) { ?>
                         <div class="dropdown-divider"></div>
-                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_quote=<?= $quote_id ?>&csrf_token=<?= $csrf ?>"
+                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this quote?" href="post.php?delete_quote=<?= $quote_id ?>&csrf_token=<?= $csrf ?>"
                             data-confirm-text="<?= escapeHtml($number) ?> goes for good, with its lines and history.">
                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                         </a>

@@ -384,7 +384,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
                     <div class="mb-2">
                         <?php if ($usage['clients']) { ?><strong><?= $usage['clients'] ?></strong> client<?= $usage['clients'] === 1 ? ' has' : 's have' ?> a vendor from it<?php } ?>
                         <?php if ($usage['ours']) { ?><?= $usage['clients'] ? ', and it is one of ours' : 'It is one of our own vendors' ?><?php } ?>
-                        <span class="small text-secondary">- last added <?= timeAgo($usage['last']) ?></span>
+                        <span class="small text-secondary">- last added <span title="<?= formatDateTime($usage['last']) ?>"><?= timeAgo($usage['last']) ?></span></span>
                     </div>
                     <?php if ($current) { ?>
                         <div class="small mb-1 <?= $out_of_step ? 'text-warning-emphasis' : 'text-success' ?>" data-vendor-template-in-step><i class="fas fa-fw <?= $out_of_step ? 'fa-not-equal' : 'fa-check' ?> me-1"></i><?= $out_of_step ? "$out_of_step out of step with it" : (count($current) === 1 ? 'In step with it' : 'Every one in step with it') ?></div>

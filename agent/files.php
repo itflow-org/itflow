@@ -275,8 +275,8 @@ function filesItemMenu($item) {
             $html .= "<a class=\"dropdown-item\" href=\"post.php?restore_$archive_name=$id&amp;csrf_token=$csrf\"><i class=\"fas fa-fw fa-redo text-secondary me-2\"></i>Restore</a>";
             if ($can_delete) {
                 $html .= $item['kind'] === 'file'
-                    ? "<a class=\"dropdown-item text-danger fw-bold confirm-link\" href=\"post.php?delete_file=$id&amp;csrf_token=$csrf\" data-confirm-text=\"" . escapeHtml($item['name'] . ' goes for good - removed from the server and unlinked from everything.') . "\"><i class=\"fas fa-fw fa-trash me-2\"></i>Delete</a>"
-                    : "<a class=\"dropdown-item text-danger fw-bold confirm-link\" href=\"post.php?delete_document=$id&amp;csrf_token=$csrf\"><i class=\"fas fa-fw fa-trash me-2\"></i>Delete</a>";
+                    ? "<a class=\"dropdown-item text-danger fw-bold confirm-link\" data-confirm-title=\"Delete this file for good?\" href=\"post.php?delete_file=$id&amp;csrf_token=$csrf\" data-confirm-text=\"" . escapeHtml($item['name'] . ' goes for good - removed from the server and unlinked from everything.') . "\"><i class=\"fas fa-fw fa-trash me-2\"></i>Delete</a>"
+                    : "<a class=\"dropdown-item text-danger fw-bold confirm-link\" data-confirm-title=\"Delete this document?\" href=\"post.php?delete_document=$id&amp;csrf_token=$csrf\"><i class=\"fas fa-fw fa-trash me-2\"></i>Delete</a>";
             }
         } else {
             $html .= "<a class=\"dropdown-item text-danger\" href=\"post.php?archive_$archive_name=$id&amp;csrf_token=$csrf\"><i class=\"fas fa-fw fa-archive me-2\"></i>Archive</a>";
@@ -428,7 +428,7 @@ $preview = []; // the grid's previewer payload
                                     </button>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_delete_files">
+                                        <button class="dropdown-item text-danger confirm-link" data-confirm-title="Delete the ticked files for good?" type="submit" form="bulkActions" name="bulk_delete_files">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete for Good
                                         </button>
                                     <?php } ?>
@@ -637,7 +637,7 @@ $preview = []; // the grid's previewer payload
                                                 <?php } else { ?>
                                                     <a class="fw-semibold small d-block text-truncate text-body ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/file/file.php?id=<?= $id ?>" title="<?= $name ?>"><?= $name ?></a>
                                                 <?php } ?>
-                                                <div class="small text-body-secondary text-truncate"><?= escapeHtml($meta) ?> &middot; <?= timeAgo($item['updated']) ?></div>
+                                                <div class="small text-body-secondary text-truncate"><?= escapeHtml($meta) ?> &middot; <span title="<?= formatDateTime($item['updated']) ?>"><?= timeAgo($item['updated']) ?></span></div>
                                                 <?php if ($item['kind'] === 'document' && isset($due_documents[$id])) { ?>
                                                     <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-normal mt-1"><i class="fas fa-calendar-check me-1"></i>Review due</span>
                                                 <?php } ?>

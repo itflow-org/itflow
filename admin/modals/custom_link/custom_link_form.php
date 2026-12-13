@@ -68,7 +68,7 @@ $l_description = (string) ($l['custom_link_description'] ?? '');
                 <?php } ?>
             </select>
         </div>
-        <small class="text-secondary" data-custom-link-location-about><?= escapeHtml($l_locations[$l_location]['about']) ?></small>
+        <div class="form-text" data-custom-link-location-about><?= escapeHtml($l_locations[$l_location]['about']) ?></div>
         <?php if ($l_stray) { ?>
             <small class="text-warning d-block">It was in a menu ITFlow no longer has - pick where it should show.</small>
         <?php } ?>

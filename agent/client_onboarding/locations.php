@@ -26,7 +26,7 @@ $co_country = (string) settingsValue('country', $session_company_country);
                 <span class="itflow-gs-person-initials" aria-hidden="true"><i class="fas fa-map-marker-alt"></i></span>
                 <div class="min-w-0 flex-grow-1">
                     <div class="fw-semibold text-truncate"><?= escapeHtml($co_loc['location_name']) ?>
-                        <?php if (intval($co_loc['location_primary'])) { ?><span class="badge rounded-pill bg-primary-subtle text-primary-emphasis fw-normal ms-1">Primary</span><?php } ?>
+                        <?php if (intval($co_loc['location_primary'])) { ?><span class="badge rounded-pill text-bg-primary fw-normal ms-1">Primary</span><?php } ?>
                     </div>
                     <div class="small text-body-secondary text-truncate"><?= escapeHtml(locationAddressText($co_loc) ?: 'No address') ?></div>
                 </div>

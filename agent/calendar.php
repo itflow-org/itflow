@@ -162,7 +162,7 @@ foreach ($sources as $key => $source) {
                 </div>
                 <div class="small text-body-secondary mb-2">
                     <?php if ($my_feed) { ?>
-                        <?= $my_feed['feed_accessed_at'] ? 'Subscribed - last fetched ' . escapeHtml(timeAgo($my_feed['feed_accessed_at'])) : 'Your link is made - not subscribed yet' ?>
+                        <?= $my_feed['feed_accessed_at'] ? 'Subscribed - last fetched <span title="' . formatDateTime($my_feed['feed_accessed_at']) . '">' . escapeHtml(timeAgo($my_feed['feed_accessed_at'])) . '</span>' : 'Your link is made - not subscribed yet' ?>
                     <?php } else { ?>
                         In Outlook, Google, Apple or Nextcloud, kept up to date
                     <?php } ?>

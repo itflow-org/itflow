@@ -48,14 +48,14 @@ echo settingsPageStart('calendar_sync');
                 </div>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('microsoft', 'Microsoft 365', (isset($ready['microsoft']) ? '<span class="badge text-bg-success me-1">On</span> ' : '<span class="badge text-bg-secondary me-1">Not set up</span> ')
+            <?= settingsSectionStart('microsoft', 'Microsoft 365', (isset($ready['microsoft']) ? '<span class="badge text-bg-success me-1">On</span> ' : '<span class="badge bg-body-tertiary text-body border me-1">Not set up</span> ')
                 . 'Outlook calendars of your Microsoft 365 work accounts. In the Microsoft Entra admin center, under App registrations, make a New registration with a Web redirect address of the one here - or use the one mail or sign-in uses, adding it. Under API permissions, add Microsoft Graph\'s delegated User.Read and Calendars.ReadWrite, and grant admin consent; under Certificates &amp; secrets, make a client secret.') ?>
                 <div class="mb-3">
                     <label class="form-label" for="calendarSyncReturn">Redirect address</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-link"></i></span>
                         <input type="text" class="form-control font-monospace" id="calendarSyncReturn" value="<?= escapeHtml(calendarSyncReturnUrl()) ?>" readonly data-settings-untracked>
-                        <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#calendarSyncReturn" title="Copy"><i class="far fa-fw fa-copy"></i></button>
+                        <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#calendarSyncReturn" title="Copy URL"><i class="far fa-fw fa-copy"></i></button>
                     </div>
                 </div>
                 <div class="row g-3">
@@ -127,11 +127,11 @@ echo settingsPageStart('calendar_sync');
                             <?php if ($error !== '') { ?>
                                 <div class="text-danger small"><i class="fas fa-fw fa-exclamation-triangle me-1"></i><?= escapeHtml($error) ?></div>
                             <?php } ?>
-                            <span class="small text-body-secondary"><?= $row['calendar_connection_synced_at'] ? 'Last synced ' . escapeHtml(timeAgo($row['calendar_connection_synced_at'])) : 'Not yet' ?></span>
+                            <span class="small text-body-secondary"<?= $row['calendar_connection_synced_at'] ? ' title="' . formatDateTime($row['calendar_connection_synced_at']) . '"' : '' ?>><?= $row['calendar_connection_synced_at'] ? 'Last synced ' . escapeHtml(timeAgo($row['calendar_connection_synced_at'])) : 'Not yet' ?></span>
                         </td>
                         <td class="text-end pe-3 text-nowrap">
                             <a class="btn btn-sm btn-outline-secondary" href="post.php?sync_agent_calendar=<?= $user_id ?>&csrf_token=<?= $csrf ?>" title="Bring it in line now, and check it for changes made there"><i class="fas fa-fw fa-sync-alt"></i><span class="d-none d-lg-inline ms-1">Sync Now</span></a>
-                            <a class="btn btn-sm btn-outline-danger confirm-link" href="post.php?disconnect_agent_calendar=<?= $user_id ?>&csrf_token=<?= $csrf ?>" title="ITFlow's events are taken out of it, and it is no longer synced"><i class="fas fa-fw fa-unlink"></i><span class="d-none d-lg-inline ms-1">Disconnect</span></a>
+                            <a class="btn btn-sm btn-outline-danger confirm-link" data-confirm-title="Disconnect their calendar?" href="post.php?disconnect_agent_calendar=<?= $user_id ?>&csrf_token=<?= $csrf ?>" title="ITFlow's events are taken out of it, and it is no longer synced"><i class="fas fa-fw fa-unlink"></i><span class="d-none d-lg-inline ms-1">Disconnect</span></a>
                         </td>
                     </tr>
                 <?php } ?>

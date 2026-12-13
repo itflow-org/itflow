@@ -90,7 +90,7 @@ function contactPortalAccess($contact_user_id, $auth_method) {
 function contactFlagPills($row, $with_portal = true) {
     $pills = [];
     if (!empty($row['contact_primary'])) {
-        $pills[] = ['Primary', 'text-bg-success', 'The client\'s main contact'];
+        $pills[] = ['Primary', 'text-bg-primary', 'The client\'s main contact'];
     } elseif (!empty($row['contact_important'])) {
         $pills[] = ['Important', 'bg-warning-subtle text-warning-emphasis', 'Pinned to the top of the list'];
     }

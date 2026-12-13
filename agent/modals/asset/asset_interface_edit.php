@@ -30,7 +30,7 @@ ob_start();
     </div>
     <div class="modal-footer">
         <?php if (!intval($form['interface_primary'])) { ?>
-            <a class="btn btn-outline-danger me-auto confirm-link" href="post.php?delete_asset_interface=<?= $interface_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+            <a class="btn btn-outline-danger me-auto confirm-link" data-confirm-title="Delete this interface?" href="post.php?delete_asset_interface=<?= $interface_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                 data-confirm-text="<?= escapeHtml($form['interface_name']) ?> goes for good<?= $form['link'] ? ', and its connection to ' . escapeHtml($form['link']['asset_name'] . ' ' . $form['link']['interface_name']) . ' with it' : '' ?>."><i class="fas fa-trash me-2"></i>Delete</a>
         <?php } ?>
         <button type="submit" name="edit_asset_interface" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Save</button>

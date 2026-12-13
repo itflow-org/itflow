@@ -188,7 +188,7 @@ ob_start();
 
         <?php if (!empty($event['organizer_name'])) { ?>
             <dt>Added by</dt>
-            <dd><?= escapeHtml($event['organizer_name']) ?> <span class="small text-body-secondary"><?= escapeHtml(timeAgo($event['event_created_at'])) ?></span></dd>
+            <dd><?= escapeHtml($event['organizer_name']) ?> <span class="small text-body-secondary"><span title="<?= formatDateTime($event['event_created_at']) ?>"><?= escapeHtml(timeAgo($event['event_created_at'])) ?></span></span></dd>
         <?php } ?>
     </dl>
 

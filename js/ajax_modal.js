@@ -162,7 +162,7 @@ document.addEventListener('click', function (e) {
         .catch(function (error) {
             clearSpinner();
             if (typeof itflowToast === 'function') {
-                itflowToast('That window could not be opened - try again.', 'error');
+                itflowToast('That window could not be opened - try again', 'error');
             } else {
                 alert('That window could not be opened - try again.');
             }

@@ -131,7 +131,7 @@ $csrf = $_SESSION['csrf_token'];
                     <td class="d-none d-lg-table-cell small" style="max-width: 28rem;">
                         <div class="input-group input-group-sm">
                             <input type="text" class="form-control font-monospace" readonly value="<?= escapeHtml($inbound_url) ?>" id="smsInbound<?= $provider_id ?>" aria-label="Where texts come back to">
-                            <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#smsInbound<?= $provider_id ?>" title="Copy"><i class="far fa-fw fa-copy"></i></button>
+                            <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#smsInbound<?= $provider_id ?>" title="Copy URL"><i class="far fa-fw fa-copy"></i></button>
                         </div>
                         <div class="text-body-secondary mt-1">In <?= escapeHtml($name) ?>'s portal: the number &gt; SMS &gt; Callback URL, by POST.</div>
                     </td>

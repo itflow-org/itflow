@@ -119,7 +119,7 @@ ob_start();
         <?php if ($cleared_out || $cleared_in) { ?>
             <?= reconcileLockedButtonHtml($cleared_out ?: $cleared_in) ?>
         <?php } else { ?>
-            <a class="btn btn-outline-danger confirm-link" href="post.php?delete_transfer=<?= $transfer_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
+            <a class="btn btn-outline-danger confirm-link" data-confirm-title="Delete this transfer?" href="post.php?delete_transfer=<?= $transfer_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
                 data-confirm-text="<?= escapeHtml(transferLabel($row)) ?> - both sides go, and the balances go back to before it."><i class="fas fa-trash"></i><span class="d-none d-sm-inline ms-2">Delete</span></a>
         <?php } ?>
     <?php } ?>

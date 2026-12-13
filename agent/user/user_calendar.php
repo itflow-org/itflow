@@ -75,7 +75,7 @@ if ($connection) {
                             <?php if ($can_sign_in) { ?>
                                 <?= $connect_button($connection['calendar_connection_kind'], $kind, 'Reconnect', $error !== '' ? 'btn-primary' : 'btn-outline-secondary', 'Sign in to it again') ?>
                             <?php } ?>
-                            <a class="btn btn-outline-danger confirm-link" href="post.php?disconnect_your_calendar&csrf_token=<?= $csrf ?>" title="ITFlow's events are taken out of it, and it is no longer synced"><i class="fas fa-fw fa-unlink me-1"></i>Disconnect</a>
+                            <a class="btn btn-outline-danger confirm-link" data-confirm-title="Disconnect your calendar?" href="post.php?disconnect_your_calendar&csrf_token=<?= $csrf ?>" title="ITFlow's events are taken out of it, and it is no longer synced"><i class="fas fa-fw fa-unlink me-1"></i>Disconnect</a>
                         </div>
                     </div>
                     <hr>
@@ -87,7 +87,7 @@ if ($connection) {
                         </div>
                     <?php } ?>
                     <div class="small text-body-secondary">
-                        <?= $connection['calendar_connection_synced_at'] ? 'Last synced ' . escapeHtml(timeAgo($connection['calendar_connection_synced_at'])) : 'Not synced yet' ?>
+                        <?= $connection['calendar_connection_synced_at'] ? 'Last synced <span title="' . formatDateTime($connection['calendar_connection_synced_at']) . '">' . escapeHtml(timeAgo($connection['calendar_connection_synced_at'])) . '</span>' : 'Not synced yet' ?>
                         · <?= $kept ?> event<?= $kept === 1 ? '' : 's' ?> kept in it by ITFlow
                         · <?= $busy ?> appointment<?= $busy === 1 ? '' : 's' ?> read in as busy
                     </div>

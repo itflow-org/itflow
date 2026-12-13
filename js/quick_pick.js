@@ -210,7 +210,7 @@
                 self.input.focus({ preventScroll: true });
             }
         }, function () {
-            self.fail('Could not load the choices.');
+            self.fail('Could not load the choices');
             self.close(false);
         });
     };
@@ -449,7 +449,7 @@
             }
         }, function () {
             button.classList.remove('is-saving');
-            self.fail('That change was not saved - try again.');
+            self.fail('That change was not saved - try again');
         });
     };
 

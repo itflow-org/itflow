@@ -186,7 +186,7 @@ if (!$config_module_enable_ticketing) {
                     <i class="fas fa-fw fa-inbox text-body-secondary"></i>
                     <span class="me-auto">
                         <strong>Mail Queue</strong>
-                        <span class="text-body-secondary">- <?= $mail_queue['last_sent'] ? 'last sent ' . escapeHtml(timeAgo($mail_queue['last_sent'])) : 'nothing sent yet' ?></span>
+                        <span class="text-body-secondary">- <?= $mail_queue['last_sent'] ? 'last sent <span title="' . formatDateTime($mail_queue['last_sent']) . '">' . escapeHtml(timeAgo($mail_queue['last_sent'])) . '</span>' : 'nothing sent yet' ?></span>
                         <?php if ($mail_queue['waiting']) { ?><span class="badge rounded-pill text-bg-primary ms-1"><?= number_format(intval($mail_queue['waiting'])) ?> waiting</span><?php } ?>
                         <?php if ($mail_queue['retrying']) { ?><span class="badge rounded-pill text-bg-warning ms-1"><?= number_format(intval($mail_queue['retrying'])) ?> retrying</span><?php } ?>
                         <?php if ($mail_queue['failed_day']) { ?><span class="badge rounded-pill text-bg-danger ms-1"><?= number_format(intval($mail_queue['failed_day'])) ?> failed in the last day</span><?php } ?>
@@ -377,7 +377,7 @@ if (!$config_module_enable_ticketing) {
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-fw fa-link"></i></span>
                                 <input type="text" class="form-control font-monospace" id="mailOauthRedirect" value="<?= escapeHtml($mail_oauth_callback_uri) ?>" readonly>
-                                <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#mailOauthRedirect" title="Copy"><i class="far fa-fw fa-copy"></i></button>
+                                <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#mailOauthRedirect" title="Copy URL"><i class="far fa-fw fa-copy"></i></button>
                             </div>
                             <div class="form-text">Under Authentication in the app registration, as a Web platform.</div>
                             <div class="mt-3">

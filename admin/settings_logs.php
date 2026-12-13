@@ -93,7 +93,7 @@ $retention_field = function ($name, $forever_name, $days, $label, $help) {
 
             <?php if ($forward_failure) { ?>
                 <div class="alert alert-warning small" data-log-forward-failure>
-                    <i class="fas fa-fw fa-exclamation-triangle me-1"></i>Sending failed <?= escapeHtml(timeAgo($forward_failure['app_log_created_at'])) ?>: <?= escapeHtml($forward_failure['app_log_details']) ?>
+                    <i class="fas fa-fw fa-exclamation-triangle me-1"></i>Sending failed <span title="<?= formatDateTime($forward_failure['app_log_created_at']) ?>"><?= escapeHtml(timeAgo($forward_failure['app_log_created_at'])) ?></span>: <?= escapeHtml($forward_failure['app_log_details']) ?>
                     <a class="ms-1" href="app_logs.php?category=<?= urlencode(LOG_FORWARD_CATEGORY) ?>&amp;open=<?= intval($forward_failure['app_log_id']) ?>">See it</a>
                 </div>
             <?php } elseif (logForwardOn($forward)) { ?>

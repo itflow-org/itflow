@@ -132,7 +132,7 @@ $filter_url = function ($changes) {
                         <form action="post.php" method="post" class="m-0">
                             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                             <input type="hidden" name="client_id" value="<?= intval($client_id) ?>">
-                            <button type="submit" name="share_revoke_all" value="1" class="dropdown-item text-danger confirm-link"
+                            <button type="submit" name="share_revoke_all" value="1" class="dropdown-item text-danger confirm-link" data-confirm-title="Turn off every link?"
                                 data-confirm-text="Every open link for <?= $client_name ?> stops working straight away - <?= $counts[''] ?> of them. Requests not answered yet are cancelled too.">
                                 <i class="fas fa-fw fa-unlink me-2"></i>Turn Off Every Open Link
                             </button>
@@ -193,7 +193,7 @@ $filter_url = function ($changes) {
                                 <i class="fas fa-fw fa-layer-group me-2"></i>Bulk Action (<span id="selectedCount">0</span>)
                             </button>
                             <div class="dropdown-menu dropdown-menu-end">
-                                <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="share_bulk_revoke" value="1"
+                                <button class="dropdown-item text-danger confirm-link" data-confirm-title="Turn off the ticked links?" type="submit" form="bulkActions" name="share_bulk_revoke" value="1"
                                     data-confirm-text="The ticked links stop working straight away.">
                                     <i class="fas fa-fw fa-unlink me-2"></i>Turn Off
                                 </button>
@@ -335,13 +335,13 @@ $filter_url = function ($changes) {
                                             <i class="fas fa-fw fa-save text-secondary me-2"></i>Review and Save
                                         </a>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger confirm-link" href="post.php?share_request_discard=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                        <a class="dropdown-item text-danger confirm-link" data-confirm-title="Discard this request?" href="post.php?share_request_discard=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                             data-confirm-text="What they sent is deleted without being saved.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Discard
                                         </a>
                                     <?php } elseif ($can_end_row && $is_open) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger confirm-link" href="post.php?share_revoke=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                        <a class="dropdown-item text-danger confirm-link" data-confirm-title="Turn off this link?" href="post.php?share_revoke=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                             data-confirm-text="The link stops working straight away.">
                                             <i class="fas fa-fw fa-unlink me-2"></i><?= $type === 'Request' ? 'Cancel the Request' : 'Turn Off' ?>
                                         </a>

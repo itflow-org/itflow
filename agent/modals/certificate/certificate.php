@@ -121,7 +121,7 @@ ob_start();
                     <dd class="min-w-0">
                         <div class="d-flex align-items-center min-w-0">
                             <span class="font-monospace small itflow-certificate-fingerprint"><?= str_replace(':', ':<wbr>', escapeHtml($fingerprint)) ?></span>
-                            <button type="button" class="itflow-copy clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($fingerprint) ?>"><i class="far fa-copy"></i></button>
+                            <button type="button" class="itflow-copy clipboardjs" title="Copy fingerprint" data-clipboard-text="<?= escapeHtml($fingerprint) ?>"><i class="far fa-copy"></i></button>
                         </div>
                     </dd>
                 <?php } ?>
@@ -136,7 +136,7 @@ ob_start();
                     <?php if ($host) { ?>
                         <div class="d-flex align-items-center min-w-0">
                             <span class="font-monospace small text-truncate"><?= escapeHtml($host['display']) ?></span>
-                            <button type="button" class="itflow-copy clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($host['display']) ?>"><i class="far fa-copy"></i></button>
+                            <button type="button" class="itflow-copy clipboardjs" title="Copy host" data-clipboard-text="<?= escapeHtml($host['display']) ?>"><i class="far fa-copy"></i></button>
                         </div>
                     <?php } else { ?>
                         <span class="text-body-secondary">None<?= $can_edit ? ' - Edit to add the host, so it can be checked' : '' ?></span>

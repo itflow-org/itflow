@@ -55,7 +55,7 @@ if (isset($config_kb_public_enable, $modules['config_module_enable_kb'])) {
         <div class="input-group input-group-sm mt-2" data-settings-depends-on="config_kb_public_enable">
             <span class="input-group-text"><i class="fas fa-fw fa-globe"></i></span>
             <input type="text" class="form-control" value="<?= escapeHtml($kb_public_link) ?>" readonly aria-label="The public help center's link">
-            <button type="button" class="btn btn-outline-secondary clipboardjs" title="Copy the link" data-clipboard-text="<?= escapeHtml($kb_public_link) ?>"><i class="far fa-fw fa-copy"></i></button>
+            <button type="button" class="btn btn-outline-secondary clipboardjs" title="Copy link" data-clipboard-text="<?= escapeHtml($kb_public_link) ?>"><i class="far fa-fw fa-copy"></i></button>
             <a class="btn btn-outline-secondary" href="<?= escapeHtml($kb_public_link) ?>" target="_blank" rel="noopener" title="Open it"><i class="fas fa-fw fa-external-link-alt"></i></a>
         </div>
         <?php if ($kb_public_search !== null) { ?>

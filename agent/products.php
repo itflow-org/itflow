@@ -283,7 +283,7 @@ $add_label = $add_type === 'product' ? 'New Product' : ($view === 'service' ? 'N
                                             <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                         </button>
                                         <?php if ($can_delete) { ?>
-                                            <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_products">
+                                            <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked products?" type="submit" form="bulkActions" name="bulk_delete_products">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </button>
                                         <?php } ?>
@@ -429,7 +429,7 @@ $add_label = $add_type === 'product' ? 'New Product' : ($view === 'service' ? 'N
                                             <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                         </a>
                                         <?php if ($can_delete) { ?>
-                                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_product=<?= $product_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this product?" href="post.php?delete_product=<?= $product_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                 data-confirm-text="<?= escapeHtml($row['product_name']) ?> goes for good, with its stock. Lines it is on keep their text and amounts.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </a>

@@ -238,7 +238,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                                         <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                     </a>
                                     <div class="dropdown-divider"></div>
-                                    <button class="dropdown-item confirm-link" type="submit" form="bulkActions" name="bulk_complete_projects"
+                                    <button class="dropdown-item confirm-link" data-confirm-title="Mark the ticked projects complete?" type="submit" form="bulkActions" name="bulk_complete_projects"
                                         data-confirm-text="Each one with no open tickets is marked complete. Any with open tickets stay as they are.">
                                         <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Complete
                                     </button>
@@ -256,7 +256,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                                     <?php } ?>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_projects"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked projects?" type="submit" form="bulkActions" name="bulk_delete_projects"
                                             data-confirm-text="The projects go for good. Their tickets stay, no longer part of a project.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -440,7 +440,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                                             <?php if ($s['open']) { ?>
                                                 <span class="dropdown-item disabled" title="Resolve or close its tickets first"><i class="fas fa-fw fa-check me-2"></i>Mark Complete <small>(<?= $s['open'] ?> open)</small></span>
                                             <?php } else { ?>
-                                                <a class="dropdown-item confirm-link" href="post.php?complete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $reference ?> is marked complete.">
+                                                <a class="dropdown-item confirm-link" data-confirm-title="Mark this project complete?" href="post.php?complete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $reference ?> is marked complete.">
                                                     <i class="fas fa-fw fa-check text-success me-2"></i>Mark Complete
                                                 </a>
                                             <?php } ?>
@@ -459,7 +459,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                                             </a>
                                         <?php } ?>
                                         <?php if ($can_delete) { ?>
-                                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this project?" href="post.php?delete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                 data-confirm-text="<?= $reference ?> goes for good. Its tickets stay, no longer part of a project.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </a>

@@ -281,7 +281,7 @@ foreach ($racks as $rack_id => $row) {
                                                         </a>
                                                     <?php } ?>
                                                     <?php if ($can_delete) { ?>
-                                                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_rack=<?= $rack_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this rack?" href="post.php?delete_rack=<?= $rack_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                         </a>
                                                     <?php } ?>

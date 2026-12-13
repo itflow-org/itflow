@@ -39,7 +39,7 @@ function userStatusPill($status, $archived = false) {
     }
     [$label, $tone] = USER_STATUSES[intval($status)] ?? USER_STATUSES[0];
     $icon = ['success' => 'fa-check-circle', 'secondary' => 'fa-ban', 'info' => 'fa-paper-plane'][$tone];
-    return '<span class="badge rounded-pill bg-' . $tone . '-subtle text-' . $tone . '-emphasis fw-normal"><i class="fas ' . $icon . ' me-1"></i>' . $label . '</span>';
+    return '<span class="badge rounded-pill text-bg-' . $tone . ' fw-normal"><i class="fas ' . $icon . ' me-1"></i>' . $label . '</span>';
 }
 
 /**

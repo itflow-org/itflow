@@ -168,7 +168,7 @@ $used_text = function (array $u) {
                                         <?php } ?>
                                         <?php if ($unused) { ?>
                                             <?php if ($rate['tax_archived_at']) { ?><div class="dropdown-divider"></div><?php } ?>
-                                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_tax=<?= $tax_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this tax?" href="post.php?delete_tax=<?= $tax_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                         <?php } ?>
                                     </div>
                                 </div>

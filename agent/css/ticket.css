@@ -249,11 +249,10 @@
 }
 
 /*
- * Dark mode: Bootstrap's "dark" is the page colour there, so the ticket reference,
- * the Internal badge and an internal note's edge would all vanish into the card.
+ * Dark mode: Bootstrap's "dark" is the page colour there, so the Internal badge
+ * and an internal note's edge would vanish into the card.
  * Lift them to a mid grey that still reads as the dark/neutral one.
  */
-[data-bs-theme="dark"] .ticket-ref,
 [data-bs-theme="dark"] .ticket-badge-internal {
     background-color: #495057 !important;
     color: #fff !important;

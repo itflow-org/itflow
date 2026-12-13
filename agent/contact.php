@@ -352,14 +352,14 @@ if (!$contact_ticketing) {
                                     <i class="fas fa-fw fa-archive me-2"></i>Archive
                                 </a>
                                 <?php if ($can_delete) { ?>
-                                    <a class="dropdown-item text-danger confirm-link" href="post.php?anonymize_contact=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                    <a class="dropdown-item text-danger confirm-link" data-confirm-title="Anonymize and archive this contact?" href="post.php?anonymize_contact=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                         <i class="fas fa-fw fa-user-secret me-2"></i>Anonymize &amp; Archive
                                     </a>
                                 <?php } ?>
                             <?php } ?>
                             <?php if ($can_delete && $contact_archived_at) { ?>
                                 <div class="dropdown-divider"></div>
-                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_contact=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this contact?" href="post.php?delete_contact=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                 </a>
                             <?php } ?>
@@ -385,11 +385,11 @@ if (!$contact_ticketing) {
                     <dl class="itflow-asset-dl mb-0">
                         <?php if ($contact_phone_link) { ?>
                             <dt>Phone</dt>
-                            <dd><?= $contact_phone_link ?><button type="button" class="itflow-copy clipboardjs" title="Copy phone" data-clipboard-text="<?= $contact_phone_copy ?>"><i class="far fa-copy"></i></button></dd>
+                            <dd><?= $contact_phone_link ?><button type="button" class="itflow-copy clipboardjs" title="Copy phone number" data-clipboard-text="<?= $contact_phone_copy ?>"><i class="far fa-copy"></i></button></dd>
                         <?php } ?>
                         <?php if ($contact_mobile_link) { ?>
                             <dt>Mobile</dt>
-                            <dd><?= $contact_mobile_link ?><button type="button" class="itflow-copy clipboardjs" title="Copy mobile" data-clipboard-text="<?= $contact_mobile_copy ?>"><i class="far fa-copy"></i></button></dd>
+                            <dd><?= $contact_mobile_link ?><button type="button" class="itflow-copy clipboardjs" title="Copy mobile number" data-clipboard-text="<?= $contact_mobile_copy ?>"><i class="far fa-copy"></i></button></dd>
                         <?php } ?>
                         <?php if ($contact_email) { ?>
                             <dt>Email</dt>
@@ -445,7 +445,7 @@ if (!$contact_ticketing) {
                                     <a href="post.php?portal_view_as=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" target="_blank" rel="noopener" title="Open the client portal as <?= $contact_name ?> sees it - read only, in a new tab"><i class="fas fa-eye me-1"></i>View portal as them</a>
                                 <?php } ?>
                                 <?php if (($contact_portal_mfa || $contact_portal_passkeys) && $can_edit) { ?>
-                                    <a class="text-danger confirm-link" href="post.php?reset_contact_portal_mfa=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $contact_name ?> will sign in with their password alone until they set it up again<?= $contact_portal_passkeys ? ' - their passkeys are removed too' : '' ?>. For a lost phone." title="For a lost phone - they can set it up again from Your account"><i class="fas fa-mobile-alt me-1"></i>Turn off two-step sign-in</a>
+                                    <a class="text-danger confirm-link" data-confirm-title="Turn off their two-step sign-in?" href="post.php?reset_contact_portal_mfa=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $contact_name ?> will sign in with their password alone until they set it up again<?= $contact_portal_passkeys ? ' - their passkeys are removed too' : '' ?>. For a lost phone." title="For a lost phone - they can set it up again from Your account"><i class="fas fa-mobile-alt me-1"></i>Turn off two-step sign-in</a>
                                 <?php } ?>
                             </div>
                         <?php } ?>
@@ -463,7 +463,7 @@ if (!$contact_ticketing) {
                             <?php } else { ?>
                                 Gets it
                                 <?php if (lookupUserPermission('module_client') >= 2) { ?>
-                                    <a class="small ms-2 d-print-none confirm-link" href="post.php?contact_bulk_email=out&contact_id=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $contact_email ?> won't get bulk email - Email on the contacts or clients list. Ticket emails and invoices still go." title="They asked not to get it">Unsubscribe</a>
+                                    <a class="small ms-2 d-print-none confirm-link" data-confirm-title="Stop their bulk email?" href="post.php?contact_bulk_email=out&contact_id=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $contact_email ?> won't get bulk email - Email on the contacts or clients list. Ticket emails and invoices still go." title="They asked not to get it">Unsubscribe</a>
                                 <?php } ?>
                             <?php } ?>
                         </dd>
@@ -494,7 +494,7 @@ if (!$contact_ticketing) {
                             <?php } else { ?>
                                 <span class="text-body-secondary">Not asked yet</span>
                                 <?php if ($contact_texts['asked_at']) { ?>
-                                    <div class="small text-body-secondary">Asked by text <?= timeAgo($contact_texts['asked_at']) ?> - a YES turns them on</div>
+                                    <div class="small text-body-secondary">Asked by text <span title="<?= formatDateTime($contact_texts['asked_at']) ?>"><?= timeAgo($contact_texts['asked_at']) ?></span> - a YES turns them on</div>
                                 <?php } ?>
                                 <?php if ($can_edit && !$contact_archived_at) { ?>
                                     <div class="small d-print-none"><a class="confirm-link" href="post.php?sms_ask_opt_in=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
@@ -722,13 +722,13 @@ if (!$contact_ticketing) {
                                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/recurring_ticket/recurring_ticket_edit.php?id=<?= $recurring_ticket_id ?>">
                                                             <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                                         </a>
-                                                        <a class="dropdown-item confirm-link" href="post.php?force_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                        <a class="dropdown-item confirm-link" data-confirm-title="Raise it now?" href="post.php?force_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                             data-confirm-text="A ticket is raised now, and the next run moves on a step - this takes its place.">
                                                             <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Raise Now
                                                         </a>
                                                         <?php if (lookupUserPermission('module_support') >= 3) { ?>
                                                             <div class="dropdown-divider"></div>
-                                                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this recurring ticket?" href="post.php?delete_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                             </a>
                                                         <?php } ?>
@@ -915,7 +915,7 @@ if (!$contact_ticketing) {
                                                     <i class="fas fa-fw fa-archive me-2"></i>Archive
                                                 </a>
                                                 <?php if ($can_delete) { ?>
-                                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_contact_note=<?= $contact_note_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this note?" href="post.php?delete_contact_note=<?= $contact_note_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                     </a>
                                                 <?php } ?>

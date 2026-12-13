@@ -66,7 +66,7 @@ $c_max = $c_config['max'] ?? 200;
             <input type="text" class="form-control" name="name" maxlength="<?= $c_max ?>" placeholder="<?= escapeHtml(ucfirst($c_config['one'] ?? 'category')) ?> name" value="<?= escapeHtml($c['category_name'] ?? '') ?>" required<?= $c ? '' : ' autofocus' ?> data-category-name>
         </div>
         <?php if ($c && $c_config && $c_config['by'] === 'name' && $c_used['all']) { ?>
-            <small class="text-secondary" data-category-rename-note hidden><i class="fas fa-fw fa-info-circle me-1"></i>Renaming it renames it on the <?= escapeHtml(categoryUsageText($c, $c_used)) ?> that <?= $c_used['all'] === 1 ? 'has' : 'have' ?> it too.</small>
+            <div class="form-text" data-category-rename-note hidden><i class="fas fa-fw fa-info-circle me-1"></i>Renaming it renames it on the <?= escapeHtml(categoryUsageText($c, $c_used)) ?> that <?= $c_used['all'] === 1 ? 'has' : 'have' ?> it too.</div>
         <?php } ?>
     </div>
 

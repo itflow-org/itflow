@@ -202,7 +202,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                                     <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                 </a>
                                 <?php if ($can_delete) { ?>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_software=<?= $software_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this license?" href="post.php?delete_software=<?= $software_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                         data-confirm-text="<?= $software_name ?> goes for good, with its seats and keys.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
@@ -393,7 +393,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                                             </td>
                                             <td class="text-end">
                                                 <?php if ($can_edit) { ?>
-                                                    <a href="<?= $unlink_url('asset', $holder_id) ?>" class="btn btn-sm btn-light confirm-link" title="Take off this license" data-confirm-text="Frees the seat, and any key it had."><i class="fas fa-fw fa-unlink"></i></a>
+                                                    <a href="<?= $unlink_url('asset', $holder_id) ?>" class="btn btn-sm btn-light confirm-link" data-confirm-title="Take it off this license?" title="Take off this license" data-confirm-text="Frees the seat, and any key it had."><i class="fas fa-fw fa-unlink"></i></a>
                                                 <?php } ?>
                                             </td>
                                         </tr>
@@ -426,7 +426,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                                             </td>
                                             <td class="text-end">
                                                 <?php if ($can_edit) { ?>
-                                                    <a href="<?= $unlink_url('contact', $holder_id) ?>" class="btn btn-sm btn-light confirm-link" title="Take off this license" data-confirm-text="Frees the seat, and any key they had."><i class="fas fa-fw fa-unlink"></i></a>
+                                                    <a href="<?= $unlink_url('contact', $holder_id) ?>" class="btn btn-sm btn-light confirm-link" data-confirm-title="Take them off this license?" title="Take off this license" data-confirm-text="Frees the seat, and any key they had."><i class="fas fa-fw fa-unlink"></i></a>
                                                 <?php } ?>
                                             </td>
                                         </tr>
@@ -496,7 +496,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                                             <td class="text-end text-nowrap">
                                                 <?php if ($can_edit) { ?>
                                                     <button type="button" class="btn btn-sm btn-light ajax-modal" title="Hand out or change" data-modal-url="modals/software/software_key_edit.php?id=<?= $key['id'] ?>"><i class="fas fa-fw fa-user-tag"></i></button>
-                                                    <a href="post.php?delete_software_key=<?= $key['id'] ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-light text-danger confirm-link" title="Delete key" data-confirm-text="The key is removed from the license and from whoever has it."><i class="fas fa-fw fa-trash"></i></a>
+                                                    <a href="post.php?delete_software_key=<?= $key['id'] ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-light text-danger confirm-link" data-confirm-title="Delete this key?" title="Delete key" data-confirm-text="The key is removed from the license and from whoever has it."><i class="fas fa-fw fa-trash"></i></a>
                                                 <?php } ?>
                                             </td>
                                         </tr>

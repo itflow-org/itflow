@@ -37,7 +37,7 @@ $test_field = function ($maker, $placeholder) {
         . '</div>';
 };
 $state = function ($on, $off_text) {
-    return ($on ? '<span class="badge text-bg-success me-1">On</span>' : '<span class="badge text-bg-secondary me-1">' . escapeHtml($off_text) . '</span>') . ' ';
+    return ($on ? '<span class="badge text-bg-success me-1">On</span>' : '<span class="badge ' . ($off_text === 'Not set up' ? 'bg-body-tertiary text-body border' : 'text-bg-secondary') . ' me-1">' . escapeHtml($off_text) . '</span>') . ' ';
 };
 
 echo settingsPageStart('warranty');

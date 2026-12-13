@@ -66,7 +66,7 @@ $steps = ['upload' => 'Statement', 'columns' => 'Columns', 'review' => 'Review']
     <?php if ($import) { ?>
         <span class="ms-auto small text-body-secondary text-truncate">
             <i class="fas fa-file-csv me-1"></i><?= escapeHtml($import['file_name']) ?> &middot; <?= escapeHtml($account['account_name'] ?? 'an account since deleted') ?>
-            <a class="ms-2 confirm-link" href="post.php?statement_import_discard&amp;csrf_token=<?= $csrf ?>" data-confirm-text="The statement you started is dropped - what you imported from it already stays.">Start over</a>
+            <a class="ms-2 confirm-link" data-confirm-title="Start over?" href="post.php?statement_import_discard&amp;csrf_token=<?= $csrf ?>" data-confirm-text="The statement you started is dropped - what you imported from it already stays.">Start over</a>
         </span>
     <?php } ?>
 </div>

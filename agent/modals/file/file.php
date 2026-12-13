@@ -141,7 +141,7 @@ ob_start();
             <?php if ($share) { ?>
                 <div class="itflow-glance-item" title="Shared">
                     <i class="fas fa-fw fa-link"></i>
-                    <span>Shared<?= $share['item_recipient'] ? ' with ' . escapeHtml($share['item_recipient']) : '' ?> <span class="text-body-secondary">&middot; link expires <?= timeAgo($share['item_expire_at']) ?></span></span>
+                    <span>Shared<?= $share['item_recipient'] ? ' with ' . escapeHtml($share['item_recipient']) : '' ?> <span class="text-body-secondary">&middot; link expires <span title="<?= formatDateTime($share['item_expire_at']) ?>"><?= timeAgo($share['item_expire_at']) ?></span></span></span>
                 </div>
             <?php } ?>
         </div>

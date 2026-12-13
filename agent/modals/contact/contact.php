@@ -189,13 +189,13 @@ ob_start();
                 <?php if ($contact_phone_link) { ?>
                     <div class="itflow-glance-item" title="Phone">
                         <i class="fas fa-fw fa-phone"></i>
-                        <span><?= $contact_phone_link ?><button type="button" class="itflow-copy clipboardjs" title="Copy phone" data-clipboard-text="<?= $contact_phone_copy ?>"><i class="far fa-copy"></i></button></span>
+                        <span><?= $contact_phone_link ?><button type="button" class="itflow-copy clipboardjs" title="Copy phone number" data-clipboard-text="<?= $contact_phone_copy ?>"><i class="far fa-copy"></i></button></span>
                     </div>
                 <?php } ?>
                 <?php if ($contact_mobile_link) { ?>
                     <div class="itflow-glance-item" title="Mobile">
                         <i class="fas fa-fw fa-mobile-alt"></i>
-                        <span><?= $contact_mobile_link ?><button type="button" class="itflow-copy clipboardjs" title="Copy mobile" data-clipboard-text="<?= $contact_mobile_copy ?>"><i class="far fa-copy"></i></button></span>
+                        <span><?= $contact_mobile_link ?><button type="button" class="itflow-copy clipboardjs" title="Copy mobile number" data-clipboard-text="<?= $contact_mobile_copy ?>"><i class="far fa-copy"></i></button></span>
                     </div>
                 <?php } ?>
                 <?php if ($contact_email) { ?>

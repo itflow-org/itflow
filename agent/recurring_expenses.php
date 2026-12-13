@@ -298,7 +298,7 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
                                 <?php } ?>
                                 <?php if ($can_delete) { ?>
                                     <div class="dropdown-divider"></div>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="<?= $row_post('delete_recurring_expense') ?>"
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this recurring expense?" href="<?= $row_post('delete_recurring_expense') ?>"
                                         data-confirm-text="<?= escapeHtml(recurringExpenseLabel($row)) ?> goes for good. The expenses it recorded stay.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>

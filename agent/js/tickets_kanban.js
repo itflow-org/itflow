@@ -126,7 +126,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }).catch(function () {
                     card.classList.remove('is-saving');
                     putBack();
-                    itflowToast('Could not save that - check your connection and try again.', 'error');
+                    itflowToast('Could not save that - check your connection and try again', 'error');
                 });
             }
         });

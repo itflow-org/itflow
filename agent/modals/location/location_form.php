@@ -86,7 +86,7 @@ $form_id = 'locationForm' . ($location_form_mode === 'edit' ? $location_id : 'Ne
             </div>
             <?php if ($location_primary && $location_form_mode === 'edit') { ?>
                 <input type="hidden" name="location_primary" value="1">
-                <div class="form-text mt-0">Make another location primary to change it.</div>
+                <div class="form-text">Make another location primary to change it.</div>
             <?php } ?>
         </div>
         <div class="col-12">

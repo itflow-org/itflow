@@ -207,7 +207,7 @@ echo agentBannersHtml($client_id);
             <?php } ?>
 
             <?php if ($can_edit && in_array($status, ['Sent', 'Viewed'], true) && floatval($invoice['invoice_amount']) == 0) { ?>
-                <a class="btn btn-outline-dark confirm-link" href="post.php?mark_invoice_non-billable=<?= $invoice_id ?>&csrf_token=<?= $csrf ?>"
+                <a class="btn btn-outline-dark confirm-link" data-confirm-title="Mark it non-billable?" href="post.php?mark_invoice_non-billable=<?= $invoice_id ?>&csrf_token=<?= $csrf ?>"
                     data-confirm-text="Nothing is owed on it - it is closed off as non-billable.">
                     <i class="fas fa-ban me-2"></i>Non-Billable
                 </a>
@@ -257,14 +257,14 @@ echo agentBannersHtml($client_id);
                         </a>
                         <?php if (!in_array($status, ['Cancelled', 'Paid', 'Non-Billable'], true)) { ?>
                             <div class="dropdown-divider"></div>
-                            <a class="dropdown-item text-danger confirm-link" href="post.php?cancel_invoice=<?= $invoice_id ?>&csrf_token=<?= $csrf ?>"
+                            <a class="dropdown-item text-danger confirm-link" data-confirm-title="Cancel this invoice?" href="post.php?cancel_invoice=<?= $invoice_id ?>&csrf_token=<?= $csrf ?>"
                                 data-confirm-text="<?= escapeHtml($number) ?> is cancelled - nothing more is owed on it. It stays on record.">
                                 <i class="fas fa-fw fa-times me-2"></i>Cancel Invoice
                             </a>
                         <?php } ?>
                     <?php } ?>
                     <?php if ($can_delete) { ?>
-                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_invoice=<?= $invoice_id ?>&csrf_token=<?= $csrf ?>"
+                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this invoice?" href="post.php?delete_invoice=<?= $invoice_id ?>&csrf_token=<?= $csrf ?>"
                             data-confirm-text="<?= escapeHtml($number) ?> goes for good, with its lines, payments and history. Its tickets become unbilled again, and its expenses and trips are to bill again.">
                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                         </a>
@@ -378,7 +378,7 @@ echo agentBannersHtml($client_id);
                                         <?php } ?>
                                         <?php if ($can_delete_payments) { ?>
                                             <?php if ($payment['payment_method'] === 'Stripe') { ?>
-                                                <a class="dropdown-item text-warning confirm-link" href="post.php?refund_payment_stripe=<?= $payment_id ?>&csrf_token=<?= $csrf ?>"
+                                                <a class="dropdown-item text-warning confirm-link" data-confirm-title="Refund this payment?" href="post.php?refund_payment_stripe=<?= $payment_id ?>&csrf_token=<?= $csrf ?>"
                                                     data-confirm-text="The payment is refunded to the client's card through Stripe.">
                                                     <i class="fas fa-fw fa-undo me-2"></i>Refund Through Stripe
                                                 </a>
@@ -386,7 +386,7 @@ echo agentBannersHtml($client_id);
                                             <?php if ($can_edit_payments) { ?>
                                                 <div class="dropdown-divider"></div>
                                             <?php } ?>
-                                            <a class="dropdown-item text-danger confirm-link" href="post.php?delete_payment=<?= $payment_id ?>&csrf_token=<?= $csrf ?>"
+                                            <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this payment?" href="post.php?delete_payment=<?= $payment_id ?>&csrf_token=<?= $csrf ?>"
                                                 data-confirm-text="The payment comes off the invoice and its account. No money moves.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </a>
@@ -476,7 +476,7 @@ echo agentBannersHtml($client_id);
                                     <div class="small text-body-secondary"><i class="far fa-clock me-1"></i><?= billingDuration($ticket['seconds']) ?> worked</div>
                                 </div>
                                 <?php if ($can_edit) { ?>
-                                    <a class="btn btn-sm btn-link text-body-secondary confirm-link" title="Take off the invoice" href="post.php?remove_ticket_from_invoice&invoice_id=<?= $invoice_id ?>&ticket_id=<?= $ticket_id ?>&csrf_token=<?= $csrf ?>"
+                                    <a class="btn btn-sm btn-link text-body-secondary confirm-link" data-confirm-title="Take the ticket off the invoice?" title="Take off the invoice" href="post.php?remove_ticket_from_invoice&invoice_id=<?= $invoice_id ?>&ticket_id=<?= $ticket_id ?>&csrf_token=<?= $csrf ?>"
                                         data-confirm-text="The ticket becomes unbilled again. The invoice's lines don't change.">
                                         <i class="fas fa-fw fa-unlink"></i>
                                     </a>
@@ -514,7 +514,7 @@ echo agentBannersHtml($client_id);
                                         <div class="small text-body-secondary text-truncate"><?= escapeHtml(implode(' · ', array_filter([$expense['vendor_name'], $expense['expense_date']]))) ?></div>
                                     </div>
                                     <?php if ($can_unbill_expenses) { ?>
-                                        <a class="btn btn-sm btn-link text-body-secondary confirm-link p-0" title="Take off the invoice" href="post.php?expense_unbill=<?= $expense_id ?>&csrf_token=<?= $csrf ?>"
+                                        <a class="btn btn-sm btn-link text-body-secondary confirm-link p-0" data-confirm-title="Take it off the invoice?" title="Take off the invoice" href="post.php?expense_unbill=<?= $expense_id ?>&csrf_token=<?= $csrf ?>"
                                             data-confirm-text="<?= $status === 'Cancelled' ? 'The invoice is cancelled, so its line stays on it' : 'Its line comes off the invoice' ?> and the expense waits to be billed again.">
                                             <i class="fas fa-fw fa-unlink"></i>
                                         </a>
@@ -560,7 +560,7 @@ echo agentBannersHtml($client_id);
                                         <div class="small text-body-secondary text-truncate"><?= escapeHtml(implode(' · ', array_filter([$trip['trip_date'], $trip['driver_name'], tripMilesText($trip['trip_miles'])]))) ?></div>
                                     </div>
                                     <?php if ($can_unbill_trips) { ?>
-                                        <a class="btn btn-sm btn-link text-body-secondary confirm-link p-0" title="Take off the invoice" href="post.php?trip_unbill=<?= $trip_id ?>&csrf_token=<?= $csrf ?>"
+                                        <a class="btn btn-sm btn-link text-body-secondary confirm-link p-0" data-confirm-title="Take it off the invoice?" title="Take off the invoice" href="post.php?trip_unbill=<?= $trip_id ?>&csrf_token=<?= $csrf ?>"
                                             data-confirm-text="<?= $status === 'Cancelled' ? 'The invoice is cancelled, so its line stays on it' : 'Its line comes off the invoice' ?> and the trip waits to be billed again.">
                                             <i class="fas fa-fw fa-unlink"></i>
                                         </a>

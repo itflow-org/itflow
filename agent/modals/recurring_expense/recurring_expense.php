@@ -197,7 +197,7 @@ ob_start();
         </div>
     <?php } ?>
     <?php if ($can_delete) { ?>
-        <a class="btn btn-outline-danger confirm-link" href="<?= $post_url('delete_recurring_expense') ?>"
+        <a class="btn btn-outline-danger confirm-link" data-confirm-title="Delete this recurring expense?" href="<?= $post_url('delete_recurring_expense') ?>"
             data-confirm-text="<?= escapeHtml(recurringExpenseLabel($row)) ?> goes for good. The expenses it recorded stay."><i class="fas fa-trash"></i><span class="d-none d-sm-inline ms-2">Delete</span></a>
     <?php } ?>
     <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button>

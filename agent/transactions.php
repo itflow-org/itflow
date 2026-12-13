@@ -447,7 +447,7 @@ $is_card = $account && $account['type'] === 3;
                 <tfoot>
                 <tr class="table-light">
                     <td colspan="<?= 4 + ($all ? 1 : 0) ?>" class="text-body-secondary small">
-                        <?= intval($num_rows[0]) ?> line<?= intval($num_rows[0]) === 1 ? '' : 's' ?><?= $num_rows[0] > count($rows) ? ' - the totals are for all of them, not just this page' : '' ?><?= $not_transfer !== '' && !in_array($show, ['in', 'out'], true) ? ' - transfers between accounts are listed but left out of the totals' : '' ?>
+                        <?= number_format(intval($num_rows[0])) ?> line<?= intval($num_rows[0]) === 1 ? '' : 's' ?><?= $num_rows[0] > count($rows) ? ' - the totals are for all of them, not just this page' : '' ?><?= $not_transfer !== '' && !in_array($show, ['in', 'out'], true) ? ' - transfers between accounts are listed but left out of the totals' : '' ?>
                     </td>
                     <td class="text-end fw-semibold text-nowrap itflow-money text-success-emphasis"><?= $money($total_in) ?></td>
                     <td class="text-end fw-semibold text-nowrap itflow-money"><?= $money($total_out) ?></td>

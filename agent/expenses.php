@@ -240,7 +240,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/expense/expense_reimburse.php" data-bulk="true"><i class="fas fa-fw fa-hand-holding-usd text-secondary me-2"></i>Reimburse</a>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_expenses"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked expenses?" type="submit" form="bulkActions" name="bulk_delete_expenses"
                                             data-confirm-text="The ticked expenses go for good, with their receipts. They come out of the account balances and the reports; stock deliveries that named them stay, unlinked."><i class="fas fa-fw fa-trash me-2"></i>Delete</button>
                                     <?php } ?>
                                 </div>
@@ -427,7 +427,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
                                 <?php } ?>
                                 <?php if ($can_delete) { ?>
                                     <?php if ($row['expense_receipt'] || $can_edit) { ?><div class="dropdown-divider"></div><?php } ?>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_expense=<?= $expense_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this expense?" href="post.php?delete_expense=<?= $expense_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                         data-confirm-text="<?= escapeHtml(expenseLabel($row)) ?> goes for good<?= $row['expense_receipt'] ? ', with its receipt' : '' ?>.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>

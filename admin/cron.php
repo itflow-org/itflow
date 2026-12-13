@@ -231,7 +231,7 @@ $job_names = function ($list) {
 $command_block = function () use ($cron_command) {
     return '<div class="position-relative" data-cron-command>'
         . '<pre class="itflow-command bg-body-tertiary border rounded p-2 pe-5 mb-2 small"><code>' . escapeHtml($cron_command) . '</code></pre>'
-        . '<button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 clipboardjs" title="Copy" data-clipboard-text="' . escapeHtml($cron_command) . '"><i class="far fa-copy"></i></button>'
+        . '<button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 clipboardjs" title="Copy command" data-clipboard-text="' . escapeHtml($cron_command) . '"><i class="far fa-copy"></i></button>'
         . '</div>';
 };
 $owner_note = $file_owner !== '' ? ' (<code>' . escapeHtml($file_owner) . '</code> here)' : '';
@@ -296,7 +296,7 @@ $status_looks = [
 
                         <?php } elseif ($state === 'stopped') { ?>
                             <p class="mb-2 text-body-secondary">
-                                ITFlow last heard from it <?= $ago($cron_last_dispatch_at) ?>. Until it runs again no email is sent, no email becomes a ticket, and nothing is invoiced or backed up.
+                                ITFlow last heard from it <span title="<?= formatDateTime($cron_last_dispatch_at) ?>"><?= $ago($cron_last_dispatch_at) ?></span>. Until it runs again no email is sent, no email becomes a ticket, and nothing is invoiced or backed up.
                                 Check that the server's cron service is running, and that this line is still in the crontab of the user that owns ITFlow's files<?= $owner_note ?>:
                             </p>
                             <?= $command_block() ?>
@@ -414,13 +414,13 @@ $status_looks = [
                             <td class="border-bottom-0 pt-3 pb-1 text-nowrap">
                                 <span class="fw-semibold<?= $job['enabled'] ? '' : ' text-body-secondary' ?>"><?= escapeHtml($job['label']) ?></span>
                                 <?php if (!$job['enabled']) { ?>
-                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis ms-1" title="It doesn't run on its schedule. Run now still works.">Off</span>
+                                    <span class="badge rounded-pill text-bg-secondary ms-1" title="It doesn't run on its schedule. Run now still works.">Off</span>
                                 <?php } ?>
                             </td>
                             <td class="border-bottom-0 pt-3 pb-1 text-nowrap d-none d-md-table-cell<?= $job['enabled'] ? '' : ' text-body-secondary' ?>">
                                 <?= escapeHtml($job['schedule_text']) ?>
                                 <?php if ($job['next_run'] !== null && !$job['every_minute']) { ?>
-                                    <div class="small text-body-secondary" title="<?= escapeHtml($job['next_run']) ?>">Next <?= $job['next_run'] <= date('Y-m-d H:i:s') ? 'within a minute' : escapeHtml(timeAgo($job['next_run'])) ?></div>
+                                    <div class="small text-body-secondary" title="<?= formatDateTime($job['next_run']) ?>">Next <?= $job['next_run'] <= date('Y-m-d H:i:s') ? 'within a minute' : escapeHtml(timeAgo($job['next_run'])) ?></div>
                                 <?php } ?>
                             </td>
                             <td class="border-bottom-0 pt-3 pb-1 text-nowrap d-none d-md-table-cell">
@@ -434,7 +434,7 @@ $status_looks = [
                                 <?php } ?>
                             </td>
                             <td class="border-bottom-0 pt-3 pb-1">
-                                <span class="badge rounded-pill bg-<?= $look['tone'] ?>-subtle text-<?= $look['tone'] ?>-emphasis"<?= isset($look['title']) ? ' title="' . escapeHtml($look['title']) . '"' : '' ?>><?php if ($job['state'] === 'running') { ?><i class="fas fa-circle-notch fa-spin me-1"></i><?php } ?><?= escapeHtml($look['label']) ?></span>
+                                <span class="badge rounded-pill text-bg-<?= $look['tone'] ?>"<?= isset($look['title']) ? ' title="' . escapeHtml($look['title']) . '"' : '' ?>><?php if ($job['state'] === 'running') { ?><i class="fas fa-circle-notch fa-spin me-1"></i><?php } ?><?= escapeHtml($look['label']) ?></span>
                             </td>
                             <td class="border-bottom-0 pt-3 pb-1 text-end pe-3">
                                 <?php if ($job['id']) { ?>
@@ -481,7 +481,7 @@ $status_looks = [
                                 <div class="small text-body-secondary"><?= escapeHtml($job['description']) ?></div>
                                 <?php // On a phone the Schedule and Last run columns go, and sit here ?>
                                 <div class="small text-body-secondary mt-1 d-md-none">
-                                    <i class="fas fa-fw fa-clock me-1"></i><?= escapeHtml($job['schedule_text']) ?><?= $job['last_run_at'] ? ' &middot; last run ' . escapeHtml(timeAgo($job['last_run_at'])) : '' ?>
+                                    <i class="fas fa-fw fa-clock me-1"></i><?= escapeHtml($job['schedule_text']) ?><?= $job['last_run_at'] ? ' &middot; last run <span title="' . formatDateTime($job['last_run_at']) . '">' . escapeHtml(timeAgo($job['last_run_at'])) . '</span>' : '' ?>
                                 </div>
 
                                 <?php if ($job['state'] === 'queued') { ?>
@@ -615,7 +615,7 @@ $status_looks = [
                 <div class="input-group input-group-sm">
                     <span class="input-group-text"><i class="fas fa-fw fa-link"></i></span>
                     <input type="text" class="form-control font-monospace" value="<?= escapeHtml($health_url) ?>" readonly aria-label="Health address" data-cron-health-url>
-                    <button type="button" class="btn btn-light border clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($health_url) ?>"><i class="far fa-fw fa-copy"></i></button>
+                    <button type="button" class="btn btn-light border clipboardjs" title="Copy URL" data-clipboard-text="<?= escapeHtml($health_url) ?>"><i class="far fa-fw fa-copy"></i></button>
                     <a class="btn btn-light border text-danger confirm-link" href="post.php?renew_cron_health_key=1&amp;csrf_token=<?= $csrf ?>" title="Make a new address"
                         data-confirm-title="Make a new health address?" data-confirm-text="The old address stops working - give your uptime monitor the new one." data-confirm-button="Make a New One">
                         <i class="fas fa-fw fa-sync-alt"></i>

@@ -184,7 +184,7 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
                                     <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                 </a>
                                 <?php if ($can_delete) { ?>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_network=<?= $network_id ?>&csrf_token=<?= $csrf ?>"
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this network?" href="post.php?delete_network=<?= $network_id ?>&csrf_token=<?= $csrf ?>"
                                         data-confirm-text="<?= $network_name ?> and the addresses documented on it go for good. The devices on it are left with no network.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
@@ -268,10 +268,10 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
                             <?php } ?>
                         <?php } ?>
                         <dt>Gateway</dt>
-                        <dd><?= $network['network_gateway'] ? '<span class="font-monospace">' . escapeHtml($network['network_gateway']) . '</span><button type="button" class="itflow-copy clipboardjs" title="Copy" data-clipboard-text="' . escapeHtml($network['network_gateway']) . '"><i class="far fa-copy"></i></button>' : '<span class="text-body-secondary">-</span>' ?></dd>
+                        <dd><?= $network['network_gateway'] ? '<span class="font-monospace">' . escapeHtml($network['network_gateway']) . '</span><button type="button" class="itflow-copy clipboardjs" title="Copy gateway" data-clipboard-text="' . escapeHtml($network['network_gateway']) . '"><i class="far fa-copy"></i></button>' : '<span class="text-body-secondary">-</span>' ?></dd>
                         <dt>DNS</dt>
                         <dd><?php if ($dns) {
-                            foreach ($dns as $server) { ?><div class="font-monospace"><?= escapeHtml($server) ?><button type="button" class="itflow-copy clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($server) ?>"><i class="far fa-copy"></i></button></div><?php }
+                            foreach ($dns as $server) { ?><div class="font-monospace"><?= escapeHtml($server) ?><button type="button" class="itflow-copy clipboardjs" title="Copy DNS server" data-clipboard-text="<?= escapeHtml($server) ?>"><i class="far fa-copy"></i></button></div><?php }
                         } else { ?><span class="text-body-secondary">-</span><?php } ?></dd>
                         <dt>DHCP</dt>
                         <dd>
@@ -320,7 +320,7 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
                             <dt>In <?= escapeHtml($platform_short) ?></dt><dd><?= escapeHtml($platform_row['rmm_network_name']) ?></dd>
                         </dl>
                         <?php if ($platform_row['rmm_network_removed_at'] !== null) { ?>
-                            <p class="text-body-secondary small mt-2 mb-0"><i class="fas fa-fw fa-ghost me-1"></i><?= escapeHtml($platform_name) ?> stopped listing it <?= escapeHtml(timeAgo($platform_row['rmm_network_removed_at'])) ?> - it is kept here as it was.</p>
+                            <p class="text-body-secondary small mt-2 mb-0"><i class="fas fa-fw fa-ghost me-1"></i><?= escapeHtml($platform_name) ?> stopped listing it <span title="<?= formatDateTime($platform_row['rmm_network_removed_at']) ?>"><?= escapeHtml(timeAgo($platform_row['rmm_network_removed_at'])) ?></span> - it is kept here as it was.</p>
                         <?php } else { ?>
                             <div class="small text-body-secondary mt-2" title="<?= escapeHtml((string) $platform_row['rmm_network_synced_at']) ?>">Kept up from <?= escapeHtml($platform_short) ?> - a detail you change here stays as you set it. As <?= escapeHtml($platform_short) ?> said <?= escapeHtml(timeAgo($platform_row['rmm_network_synced_at'])) ?>.</div>
                         <?php } ?>
@@ -381,7 +381,7 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
                                             </button>
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger confirm-link" type="submit" form="networkIpBulk" name="bulk_delete_network_ips"
+                                        <button class="dropdown-item text-danger confirm-link" data-confirm-title="Delete the ticked addresses?" type="submit" form="networkIpBulk" name="bulk_delete_network_ips"
                                             data-confirm-text="The addresses are no longer documented. The devices that have them keep them.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -437,7 +437,7 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
                                                         </td>
                                                     <?php } ?>
                                                     <td class="text-nowrap itflow-net-plan-ip">
-                                                        <span class="font-monospace fw-semibold"><?= escapeHtml($row['ip']) ?></span><button type="button" class="itflow-copy clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($row['ip']) ?>"><i class="far fa-copy"></i></button>
+                                                        <span class="font-monospace fw-semibold"><?= escapeHtml($row['ip']) ?></span><button type="button" class="itflow-copy clipboardjs" title="Copy IP" data-clipboard-text="<?= escapeHtml($row['ip']) ?>"><i class="far fa-copy"></i></button>
                                                         <?php if ($row['gateway']) { ?><span class="badge rounded-pill bg-primary-subtle text-primary-emphasis fw-normal ms-1">Gateway</span><?php } ?>
                                                     </td>
                                                     <td class="min-w-0">
@@ -475,7 +475,7 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
                                                                     <div class="dropdown-menu">
                                                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/network/network_ip_edit.php?id=<?= intval($first_doc['ip_id']) ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                                                         <div class="dropdown-divider"></div>
-                                                                        <a class="dropdown-item text-danger confirm-link" href="post.php?delete_network_ip=<?= intval($first_doc['ip_id']) ?>&csrf_token=<?= $csrf ?>"
+                                                                        <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this address?" href="post.php?delete_network_ip=<?= intval($first_doc['ip_id']) ?>&csrf_token=<?= $csrf ?>"
                                                                             data-confirm-text="<?= escapeHtml($row['ip']) ?> is no longer documented<?= $row['interfaces'] ? ' - the device that has it keeps it' : '' ?>."><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                                                     </div>
                                                                 </div>

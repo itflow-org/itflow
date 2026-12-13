@@ -236,7 +236,7 @@ $export_extra = [
                                         <i class="fas fa-fw fa-redo me-2"></i>Restore
                                     </button>
                                     <?php if ($can_delete) { ?>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_certificates"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked certificates?" type="submit" form="bulkActions" name="bulk_delete_certificates"
                                             data-confirm-text="The certificates go for good, with their history. Services stop pointing at them.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -349,7 +349,7 @@ $export_extra = [
                             <?php if ($host) { ?>
                                 <div class="d-flex align-items-center min-w-0">
                                     <span class="font-monospace small text-truncate"><?= escapeHtml($host['display']) ?></span>
-                                    <button type="button" class="itflow-copy clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($host['display']) ?>"><i class="far fa-copy"></i></button>
+                                    <button type="button" class="itflow-copy clipboardjs" title="Copy host" data-clipboard-text="<?= escapeHtml($host['display']) ?>"><i class="far fa-copy"></i></button>
                                 </div>
                             <?php } else { ?>
                                 <span class="small text-body-secondary">No host</span>
@@ -418,7 +418,7 @@ $export_extra = [
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </a>
                                             <?php if ($can_delete) { ?>
-                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_certificate=<?= $certificate_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this certificate?" href="post.php?delete_certificate=<?= $certificate_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                     data-confirm-text="<?= $certificate_name ?> goes for good, with its history. Services stop pointing at it.">
                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                 </a>

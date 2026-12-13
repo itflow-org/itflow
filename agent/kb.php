@@ -237,7 +237,7 @@ $csrf = $_SESSION['csrf_token'];
                                     </button>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_kb_articles"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked articles?" type="submit" form="bulkActions" name="bulk_delete_kb_articles"
                                             data-confirm-text="The articles go for good, with their versions.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -318,7 +318,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <?php } ?>
                                     <!-- On smaller screens its category and when it changed come along under it -->
                                     <div class="d-lg-none small mt-1 d-flex flex-wrap align-items-center gap-2"><?= $row['category_name'] !== null ? categoryChip($row) : '' ?><?= kbAudienceBadge($row, $audiences[$kb_article_id]) ?></div>
-                                    <div class="d-md-none small text-body-secondary">Updated <?= timeAgo($updated_at) ?></div>
+                                    <div class="d-md-none small text-body-secondary">Updated <span title="<?= formatDateTime($updated_at) ?>"><?= timeAgo($updated_at) ?></span></div>
                                 </div>
                             </div>
                         </td>

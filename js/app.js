@@ -228,7 +228,7 @@ function itflowAiReword(editor, ticket) {
 
     function run(tone, language) {
         if (editor.getContent({ format: 'text' }).trim() === '') {
-            say('Write something first - Reword works on what is there.', 'info');
+            say('Write something first - Reword works on what is there', 'info');
             return;
         }
         var element = editor.getElement();
@@ -254,7 +254,7 @@ function itflowAiReword(editor, ticket) {
                 say((done[tone] || 'Reworded') + (tone === 'translate' ? ' into ' + language : '') + ' - Undo puts your words back.', 'success');
             })
             .catch(function () {
-                say('Could not reach ITFlow to reword it - try again.', 'error');
+                say('Could not reach ITFlow to reword it - try again', 'error');
             })
             .finally(function () {
                 editor.setProgressState(false);
@@ -361,7 +361,7 @@ function itflowAiDraft(editor, ticketId, say) {
                     say('Drafted - read it through before it goes. Undo puts back what was there.', 'success');
                 })
                 .catch(function () {
-                    say('Could not reach ITFlow to draft it - try again.', 'error');
+                    say('Could not reach ITFlow to draft it - try again', 'error');
                 })
                 .finally(function () {
                     editor.setProgressState(false);
@@ -1575,6 +1575,12 @@ function itflowToast(message, type) {
 
     var flex = document.createElement('div');
     flex.className = 'd-flex';
+
+    // A one-sentence message has no full stop at the end - the same rule as flashAlert()
+    message = String(message);
+    if (/[^.]\.$/.test(message) && !/[.!?]["')]?\s+["(]?[A-Z0-9]/.test(message)) {
+        message = message.slice(0, -1);
+    }
 
     var body = document.createElement('div');
     body.className = 'toast-body';

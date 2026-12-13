@@ -36,7 +36,7 @@ ob_start();
         <h5 class="modal-title fw-semibold text-break"><?= escapeHtml($project['project_name']) ?></h5>
         <div class="small text-body-secondary mt-1">
             <?= $project_client_id ? escapeHtml($project['client_name']) : 'Internal - no client' ?>
-            <span class="mx-1">&middot;</span>started <?= timeAgo($project['project_start'] ?: $project['project_created_at']) ?>
+            <span class="mx-1">&middot;</span>started <span title="<?= formatDate($project['project_start'] ?: $project['project_created_at']) ?>"><?= timeAgo($project['project_start'] ?: $project['project_created_at']) ?></span>
         </div>
     </div>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>

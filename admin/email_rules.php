@@ -251,7 +251,7 @@ $csrf = $_SESSION['csrf_token'];
                         <?php } ?>
                     </td>
                     <td data-email-rule-count><?= number_format(intval($row['rule_matches'])) ?> <span class="small text-body-secondary"><?= $routing ? 'ticket' : 'email' ?><?= intval($row['rule_matches']) === 1 ? '' : 's' ?></span></td>
-                    <td class="d-none d-lg-table-cell small text-nowrap text-body-secondary"><?= $row['rule_matched_at'] ? escapeHtml(timeAgo($row['rule_matched_at'])) : 'Never' ?></td>
+                    <td class="d-none d-lg-table-cell small text-nowrap text-body-secondary"><?= $row['rule_matched_at'] ? '<span title="' . formatDateTime($row['rule_matched_at']) . '">' . escapeHtml(timeAgo($row['rule_matched_at'])) . '</span>' : 'Never' ?></td>
                     <td class="d-none d-xl-table-cell small text-nowrap text-body-secondary">
                         <?= escapeHtml(date('M j, Y', strtotime((string) $row['rule_created_at']))) ?>
                         <?php if ($row['creator_name'] !== null) { ?><div><?= escapeHtml($row['creator_name']) ?></div><?php } ?>
@@ -263,11 +263,11 @@ $csrf = $_SESSION['csrf_token'];
                                 <a class="dropdown-item ajax-modal" href="#" <?= $edit ?>><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($routing) { ?>
-                                    <a class="dropdown-item text-danger confirm-link" href="post.php?delete_routing_rule=<?= $id ?>&csrf_token=<?= $csrf ?>" data-routing-delete>
+                                    <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this rule?" href="post.php?delete_routing_rule=<?= $id ?>&csrf_token=<?= $csrf ?>" data-routing-delete>
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
                                 <?php } else { ?>
-                                    <a class="dropdown-item text-danger confirm-link" href="post.php?delete_ignored_sender=<?= $id ?>&csrf_token=<?= $csrf ?>" data-ignored-delete>
+                                    <a class="dropdown-item text-danger confirm-link" data-confirm-title="Stop ignoring this sender?" href="post.php?delete_ignored_sender=<?= $id ?>&csrf_token=<?= $csrf ?>" data-ignored-delete>
                                         <i class="fas fa-fw fa-trash me-2"></i>Stop Ignoring
                                     </a>
                                 <?php } ?>

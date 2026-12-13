@@ -134,12 +134,12 @@ $csrf = $_SESSION['csrf_token'];
                                 <?php } ?>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($row['charge_code_archived_at'] === null) { ?>
-                                    <a class="dropdown-item text-danger confirm-link" href="post.php?archive_charge_code=<?= $code_id ?>&csrf_token=<?= $csrf ?>" data-confirm-text="The hours on it stay - it just takes no more."><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
+                                    <a class="dropdown-item text-danger confirm-link" data-confirm-title="Archive this charge code?" href="post.php?archive_charge_code=<?= $code_id ?>&csrf_token=<?= $csrf ?>" data-confirm-text="The hours on it stay - it just takes no more."><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
                                 <?php } else { ?>
                                     <a class="dropdown-item" href="post.php?restore_charge_code=<?= $code_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
                                 <?php } ?>
                                 <?php if (!$entries) { ?>
-                                    <a class="dropdown-item text-danger confirm-link" href="post.php?delete_charge_code=<?= $code_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
+                                    <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this charge code?" href="post.php?delete_charge_code=<?= $code_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                 <?php } ?>
                             </div>
                         </div>

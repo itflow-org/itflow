@@ -115,7 +115,8 @@ if (isset($_GET['ticket_id'])) {
 
         $ticket_vendor_ticket_number = escapeHtml($ticket['ticket_vendor_ticket_number']);
         $ticket_created_at = escapeHtml($ticket['ticket_created_at']);
-        $ticket_created_at_ago = timeAgo($ticket['ticket_created_at']);
+        // When it was opened - the date and time on hover
+        $ticket_created_at_ago = '<span title="' . formatDateTime($ticket['ticket_created_at']) . '">' . timeAgo($ticket['ticket_created_at']) . '</span>';
         $ticket_created_by = intval($ticket['ticket_created_by']);
         $ticket_date = date('Y-m-d', strtotime($ticket_created_at));
         $ticket_updated_at = escapeHtml($ticket['ticket_updated_at']);
@@ -582,32 +583,30 @@ if (isset($_GET['ticket_id'])) {
 
                     <div class="flex-grow-1 min-w-0">
 
-                        <div class="ticket-meta mb-1">
-                            <span class="badge rounded-pill text-bg-dark ticket-ref me-1"><?= $ticket_reference ?></span>
-                            <?php // The client is in the breadcrumbs above and the contact in their card on the right
-                            if ($client_id) {
-                                // What they owe that is past due, for those who can see billing, with invoicing on - only without the client header, which says it already
-                                $client_overdue = $client_url === '' && moduleOn('accounting') && lookupUserPermission('module_sales') >= 1 ? billingClientOverdue($client_id) : null;
-                                if ($client_overdue) { ?>
-                                    <a class="badge rounded-pill text-bg-danger fw-normal text-decoration-none ms-1 d-print-none" href="invoices.php?client_id=<?= $client_id ?>&amp;status=Overdue" data-client-overdue
-                                        title="<?= $client_overdue['count'] ?> invoice<?= $client_overdue['count'] === 1 ? '' : 's' ?> past due, the oldest by <?= $client_overdue['days'] ?> day<?= $client_overdue['days'] === 1 ? '' : 's' ?>"><i class="fas fa-exclamation-circle me-1"></i><?= escapeHtml(billingMoney($client_overdue['amount'], $client_overdue['currency'])) ?> overdue</a>
-                                <?php } ?>
-                            <?php } elseif ($ticket_internal) { ?>
-                                <span data-ticket-internal title="Our own work - no client"><i class="fas fa-building me-1"></i>Internal</span>
-                            <?php } else { ?>
-                                <span data-ticket-no-client title="From someone who isn't a client yet"><i class="fas fa-question-circle me-1"></i>No client</span>
-                                <?php if ($can_edit_ticket && empty($ticket['ticket_closed_at'])) { ?>
-                                    <a class="ajax-modal ms-1 d-print-none" href="#" data-modal-url="modals/ticket/ticket_change_client.php?ticket_id=<?= $ticket_id ?>" data-ticket-pick-client>Pick a Client</a>
-                                <?php } ?>
-                            <?php } ?>
-                        </div>
-
+                        <?php // Its number and client are in the breadcrumbs above, and the contact in their card on the right ?>
                         <h1 class="h4 ticket-subject mb-1"><?= $ticket_subject ?></h1>
 
                         <div class="ticket-meta">
+                            <?php if (!$client_id) {
+                                if ($ticket_internal) { ?>
+                                    <span data-ticket-internal title="Our own work - no client"><i class="fas fa-building me-1"></i>Internal</span>
+                                <?php } else { ?>
+                                    <span data-ticket-no-client title="From someone who isn't a client yet"><i class="fas fa-question-circle me-1"></i>No client</span>
+                                    <?php if ($can_edit_ticket && empty($ticket['ticket_closed_at'])) { ?>
+                                        <a class="ajax-modal ms-1 d-print-none" href="#" data-modal-url="modals/ticket/ticket_change_client.php?ticket_id=<?= $ticket_id ?>" data-ticket-pick-client>Pick a Client</a>
+                                    <?php } ?>
+                                <?php } ?>
+                                <span class="mx-1">&middot;</span>
+                            <?php } ?>
                             <?= $ticket_opened_wording ?>
                             <?php if ($ticket_updated_at) { ?>
                                 <span class="mx-1">&middot;</span><span title="<?= formatDateTime($ticket_updated_at) ?>">Updated <?= $ticket_updated_at_ago ?></span>
+                            <?php }
+                            // What they owe that is past due, for those who can see billing, with invoicing on - only without the client header, which says it already
+                            $client_overdue = $client_id && $client_url === '' && moduleOn('accounting') && lookupUserPermission('module_sales') >= 1 ? billingClientOverdue($client_id) : null;
+                            if ($client_overdue) { ?>
+                                <a class="badge rounded-pill text-bg-danger fw-normal text-decoration-none ms-2 d-print-none" href="invoices.php?client_id=<?= $client_id ?>&amp;status=Overdue" data-client-overdue
+                                    title="<?= $client_overdue['count'] ?> invoice<?= $client_overdue['count'] === 1 ? '' : 's' ?> past due, the oldest by <?= $client_overdue['days'] ?> day<?= $client_overdue['days'] === 1 ? '' : 's' ?>"><i class="fas fa-exclamation-circle me-1"></i><?= escapeHtml(billingMoney($client_overdue['amount'], $client_overdue['currency'])) ?> overdue</a>
                             <?php } ?>
                             <span class="text-info ms-1" id="ticket_collision_viewing"></span>
                         </div>
@@ -1221,7 +1220,7 @@ if (isset($_GET['ticket_id'])) {
                                         <?php if ($reply_mentions_me) { ?>
                                             <span class="badge rounded-pill text-bg-warning" title="This note mentions you"><i class="fas fa-fw fa-at me-1"></i>Mentions you</span>
                                         <?php } ?>
-                                        <div class="small text-body-secondary" title="Created: <?= formatDateTime($ticket_reply_created_at) ?><?php if ($ticket_reply_updated_at) { echo '. Edited: ' . $ticket_reply_updated_at; } ?>">
+                                        <div class="small text-body-secondary" title="Created: <?= formatDateTime($ticket_reply_created_at) ?><?php if ($ticket_reply_updated_at) { echo '. Edited: ' . formatDateTime($ticket_reply_updated_at); } ?>">
                                             <?= $ticket_reply_created_at_ago ?><?php if ($ticket_reply_updated_at) { echo ' <em>(edited)</em>'; } ?>
                                             <?php if ($ticket_reply_type !== "Client" && $ticket_reply_time_worked && $ticket_reply_time_worked !== "00:00:00") { ?>
                                                 <span class="mx-1">&middot;</span><i class="far fa-fw fa-clock"></i> <?= formatDuration($ticket_reply_time_worked) ?>
@@ -1620,7 +1619,7 @@ if (isset($_GET['ticket_id'])) {
                                     <div class="d-flex align-items-start gap-2">
                                         <div class="text-truncate flex-grow-1"><?= ticketLink($other) ?></div>
                                         <?php if ($can_edit_ticket && (!intval($other['ticket_client_id']) || hasClientAccess($other['ticket_client_id']))) { ?>
-                                            <a class="text-body-secondary confirm-link" href="post.php?unlink_ticket=<?= $other_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>" title="No longer related"><i class="fas fa-times"></i></a>
+                                            <a class="text-body-secondary confirm-link" data-confirm-title="Unlink this ticket?" href="post.php?unlink_ticket=<?= $other_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>" title="No longer related"><i class="fas fa-times"></i></a>
                                         <?php } ?>
                                     </div>
                                     <div class="d-flex align-items-center gap-2 mt-1 text-body-secondary">
@@ -1881,7 +1880,7 @@ if (isset($_GET['ticket_id'])) {
                                                             </a>
                                                         <?php } ?>
                                                         <div class="dropdown-divider"></div>
-                                                        <a class="dropdown-item text-danger confirm-link" href="post.php?delete_task=<?= $task_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                        <a class="dropdown-item text-danger confirm-link" data-confirm-title="Delete this task?" href="post.php?delete_task=<?= $task_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                         </a>
                                                     </div>
@@ -1962,7 +1961,7 @@ if (isset($_GET['ticket_id'])) {
                                             <i class="fas fa-fw fa-<?= $asset_icon ?> text-secondary me-2"></i><?= $asset_name ?>
                                         </a>
                                         <?php if ($can_link) { ?>
-                                            <a class="confirm-link ms-2" href="post.php?remove_ticket_asset=<?= $asset_id ?>&ticket_id=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Remove from this ticket">
+                                            <a class="confirm-link ms-2" data-confirm-title="Take this asset off the ticket?" href="post.php?remove_ticket_asset=<?= $asset_id ?>&ticket_id=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Remove from this ticket">
                                                 <i class="fas fa-fw fa-times text-secondary"></i>
                                             </a>
                                         <?php } ?>
@@ -1978,7 +1977,7 @@ if (isset($_GET['ticket_id'])) {
                                             <i class="fas fa-fw fa-<?= $additional_asset_icon ?> text-secondary me-2"></i><?= $additional_asset_name ?>
                                         </a>
                                         <?php if ($can_link) { ?>
-                                            <a class="confirm-link ms-2" href="post.php?remove_ticket_asset=<?= $additional_asset_id ?>&ticket_id=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Remove from this ticket">
+                                            <a class="confirm-link ms-2" data-confirm-title="Take this asset off the ticket?" href="post.php?remove_ticket_asset=<?= $additional_asset_id ?>&ticket_id=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Remove from this ticket">
                                                 <i class="fas fa-fw fa-times text-secondary"></i>
                                             </a>
                                         <?php } ?>
@@ -2057,7 +2056,7 @@ if (isset($_GET['ticket_id'])) {
                                         <?php if (!$ticket_service['linked']) { ?>
                                             <span class="small text-body-secondary text-nowrap" title="One of its assets is on this ticket">via asset</span>
                                         <?php } elseif ($can_link) { ?>
-                                            <a class="confirm-link ms-1" href="post.php?unlink_service_ticket=<?= $ticket_id ?>&service_id=<?= $ticket_service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Not about this service">
+                                            <a class="confirm-link ms-1" data-confirm-title="Unlink this ticket?" href="post.php?unlink_service_ticket=<?= $ticket_id ?>&service_id=<?= $ticket_service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Not about this service">
                                                 <i class="fas fa-fw fa-times text-secondary"></i>
                                             </a>
                                         <?php } ?>
@@ -2076,7 +2075,7 @@ if (isset($_GET['ticket_id'])) {
                                     <div class="mt-1 d-flex align-items-center">
                                         <span class="text-truncate flex-grow-1" title="<?= $cc_email_html ?>"><i class="fas fa-fw fa-envelope text-secondary me-2"></i><?= $cc_email_html ?></span>
                                         <?php if ($can_link) { ?>
-                                            <a class="confirm-link ms-2" href="post.php?delete_ticket_cc=<?= $cc_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Stop copying <?= $cc_email_html ?>">
+                                            <a class="confirm-link ms-2" data-confirm-title="Stop copying them in?" href="post.php?delete_ticket_cc=<?= $cc_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Stop copying <?= $cc_email_html ?>">
                                                 <i class="fas fa-fw fa-times text-secondary"></i>
                                             </a>
                                         <?php } ?>
@@ -2136,13 +2135,13 @@ if (isset($_GET['ticket_id'])) {
 
                             <?php if ($ticket_resolved_at) { ?>
                                 <dt>Resolved</dt>
-                                <dd title="<?= formatDateTime($ticket_resolved_at) ?>"><?= date('M j, Y g:i A', strtotime($ticket_resolved_at)) ?></dd>
+                                <dd title="<?= ucfirst($ticket_resolved_at_ago) ?>"><?= formatDateTime($ticket_resolved_at) ?></dd>
                             <?php } ?>
 
                             <?php if ($ticket_is_closed) { ?>
                                 <dt>Closed</dt>
-                                <dd title="<?= formatDateTime($ticket_closed_at) ?>">
-                                    <?= date('M j, Y g:i A', strtotime($ticket_closed_at)) ?>
+                                <dd title="<?= ucfirst($ticket_closed_at_ago) ?>">
+                                    <?= formatDateTime($ticket_closed_at) ?>
                                     <?php
                                     // A zero closed_by is the client closing it from the portal or guest link,
                                     // or the nightly auto-close on an unassigned ticket - so no name is shown

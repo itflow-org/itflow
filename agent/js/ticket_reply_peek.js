@@ -48,7 +48,7 @@
         head.title = peek.at;
         const body = document.createElement('div');
         body.className = 'itflow-reply-peek-text';
-        body.textContent = peek.text || 'Nothing written - a picture or a file.';
+        body.textContent = peek.text || 'Nothing written - a picture or a file';
         box.append(head, body);
         return box;
     }

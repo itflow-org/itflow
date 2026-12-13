@@ -144,7 +144,7 @@ if (!$po || !poAccessible($po['po_id'])) {
         $names = array_column($approvers, 'user_name'); ?>
         <div class="alert alert-warning d-flex align-items-center gap-2" data-po-note="pending">
             <i class="fas fa-fw fa-hourglass-half"></i>
-            <span>Sent for approval <?= escapeHtml(timeAgo($po['po_submitted_at'])) ?> - <?= $may_approve ? 'you can approve it.' : ($names ? 'waiting for ' . escapeHtml(implode(', ', array_slice($names, 0, 4))) . (count($names) > 4 ? ' or another approver' : '') . '.' : 'waiting for an admin.') ?></span>
+            <span>Sent for approval <span title="<?= formatDateTime($po['po_submitted_at']) ?>"><?= escapeHtml(timeAgo($po['po_submitted_at'])) ?></span> - <?= $may_approve ? 'you can approve it.' : ($names ? 'waiting for ' . escapeHtml(implode(', ', array_slice($names, 0, 4))) . (count($names) > 4 ? ' or another approver' : '') . '.' : 'waiting for an admin.') ?></span>
         </div>
     <?php } elseif ($draft && $po['po_approval_note']) { ?>
         <div class="alert alert-info d-flex align-items-center gap-2" data-po-note="sent-back">

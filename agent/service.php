@@ -232,7 +232,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                                     <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                 </a>
                                 <?php if ($can_delete) { ?>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_service=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this service?" href="post.php?delete_service=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                         data-confirm-text="<?= $service_name ?> goes for good. What it linked to - assets, logins, documents - stays.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
@@ -360,7 +360,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                                     <?= vendorLink($vendor_id, $vendor['name'], ['page' => true, 'client_id' => $client_id, 'class' => 'fw-semibold']) ?>
                                     <span class="small text-body-secondary ms-1">Vendor</span>
                                     <?php if ($can_edit) { ?>
-                                        <a class="itflow-link-remove ms-auto confirm-link" href="<?= escapeHtml($unlink_url('vendor', $vendor_id)) ?>" title="Unlink vendor" data-confirm-text="<?= escapeHtml($vendor['name']) ?> is no longer listed on this service."><i class="fas fa-unlink"></i></a>
+                                        <a class="itflow-link-remove ms-auto confirm-link" data-confirm-title="Unlink this vendor?" href="<?= escapeHtml($unlink_url('vendor', $vendor_id)) ?>" title="Unlink vendor" data-confirm-text="<?= escapeHtml($vendor['name']) ?> is no longer listed on this service."><i class="fas fa-unlink"></i></a>
                                     <?php } ?>
                                 </div>
                                 <?php if ($vendor['vendor_description']) { ?><div class="small text-body-secondary text-truncate"><?= escapeHtml($vendor['vendor_description']) ?></div><?php } ?>
@@ -387,7 +387,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                                     <?= contactLink($client_id, $contact_id, $contact['name'], $contact['contact_photo'], ['class' => 'fw-semibold']) ?>
                                     <span class="small text-body-secondary ms-1 text-truncate"><?= escapeHtml($contact['contact_title'] ?: 'At the client') ?></span>
                                     <?php if ($can_edit) { ?>
-                                        <a class="itflow-link-remove ms-auto confirm-link" href="<?= escapeHtml($unlink_url('contact', $contact_id)) ?>" title="Unlink person" data-confirm-text="<?= escapeHtml($contact['name']) ?> is no longer listed on this service."><i class="fas fa-unlink"></i></a>
+                                        <a class="itflow-link-remove ms-auto confirm-link" data-confirm-title="Unlink this person?" href="<?= escapeHtml($unlink_url('contact', $contact_id)) ?>" title="Unlink person" data-confirm-text="<?= escapeHtml($contact['name']) ?> is no longer listed on this service."><i class="fas fa-unlink"></i></a>
                                     <?php } ?>
                                 </div>
                                 <div class="small d-flex flex-wrap column-gap-3 row-gap-1 mt-1">
@@ -479,7 +479,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                                             </td>
                                             <td class="text-end text-nowrap">
                                                 <?php if ($can_edit) { ?>
-                                                    <a href="<?= escapeHtml($unlink_url('asset', $asset_id)) ?>" class="btn btn-sm btn-light confirm-link" title="Unlink" data-confirm-text="<?= escapeHtml($asset['asset_name']) ?> is no longer listed as something it runs on."><i class="fas fa-fw fa-unlink"></i></a>
+                                                    <a href="<?= escapeHtml($unlink_url('asset', $asset_id)) ?>" class="btn btn-sm btn-light confirm-link" data-confirm-title="Unlink this asset?" title="Unlink" data-confirm-text="<?= escapeHtml($asset['asset_name']) ?> is no longer listed as something it runs on."><i class="fas fa-fw fa-unlink"></i></a>
                                                 <?php } ?>
                                             </td>
                                         </tr>
@@ -624,7 +624,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                                     <span>Raised about the service:</span>
                                     <?php foreach ($linked_tickets as $row) { ?>
                                         <span class="itflow-contact-chip"><?= escapeHtml(ticketReference($row)) ?>
-                                            <a class="text-body-secondary ms-1 confirm-link" href="post.php?unlink_service_ticket=<?= intval($row['ticket_id']) ?>&service_id=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Not about this service"><i class="fas fa-times"></i></a>
+                                            <a class="text-body-secondary ms-1 confirm-link" data-confirm-title="Unlink this ticket?" href="post.php?unlink_service_ticket=<?= intval($row['ticket_id']) ?>&service_id=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Not about this service"><i class="fas fa-times"></i></a>
                                         </span>
                                     <?php } ?>
                                 </div>

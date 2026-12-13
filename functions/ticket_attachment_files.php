@@ -251,7 +251,7 @@ function ticketAttachmentRowHtml(array $attachment, array $ctx) {
         $html .= '<a class="ms-2 ajax-modal" href="#" data-modal-url="' . $save_url . '" data-attachment-save>Save to Files</a>';
     }
     if (!empty($ctx['can_delete'])) {
-        $html .= '<a class="confirm-link ms-2 text-danger" href="post.php?delete_ticket_attachment=' . $id . '&amp;csrf_token=' . escapeHtml($_SESSION['csrf_token'] ?? '') . '">Delete</a>';
+        $html .= '<a class="confirm-link ms-2 text-danger" data-confirm-title="Delete this attachment?" href="post.php?delete_ticket_attachment=' . $id . '&amp;csrf_token=' . escapeHtml($_SESSION['csrf_token'] ?? '') . '">Delete</a>';
     }
     return $html . '</span></div>';
 }

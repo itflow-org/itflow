@@ -1783,7 +1783,7 @@ if (isset($_GET['ticket_also_open'])) {
                 $html .= '<div class="d-flex align-items-center gap-2 py-1 border-top border-warning-subtle" data-also-open="' . intval($row['ticket_id']) . '">'
                     . '<div class="min-w-0 me-auto"><div class="text-truncate"><a class="font-monospace text-nowrap" href="' . escapeHtml($also_url) . '">' . escapeHtml(ticketReference($row)) . '</a> '
                     . '<a class="text-body" href="' . escapeHtml($also_url) . '">' . escapeHtml($row['ticket_subject']) . '</a></div>'
-                    . '<div class="text-body-secondary text-truncate">' . escapeHtml($also_who) . ' · ' . escapeHtml(timeAgo($row['ticket_updated_at'] ?: $row['ticket_created_at'])) . '</div></div>'
+                    . '<div class="text-body-secondary text-truncate">' . escapeHtml($also_who) . ' · <span title="' . formatDateTime($row['ticket_updated_at'] ?: $row['ticket_created_at']) . '">' . escapeHtml(timeAgo($row['ticket_updated_at'] ?: $row['ticket_created_at'])) . '</span></div></div>'
                     . '<span class="flex-shrink-0">' . ticketStatusHtml($row['ticket_status_name'], $row['ticket_status_color'], 'detail') . '</span>'
                     . '<button type="button" class="btn btn-sm btn-outline-dark flex-shrink-0" data-ticket-work="' . intval($row['ticket_id']) . '" data-url="' . escapeHtml($also_url) . '">Work on This One</button></div>';
             } else {

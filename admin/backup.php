@@ -39,7 +39,7 @@ $cron_is_running = $cron_heartbeat && $config_enable_cron === 1;
 
 $backup_job = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT cron_job_id, cron_job_enabled, cron_job_daily_at, cron_job_last_status, cron_job_last_run_at FROM cron_jobs WHERE cron_job_name = 'backup'"));
 $schedule_on = !empty($backup_job) && intval($backup_job['cron_job_enabled']) === 1;
-$schedule_time = substr((string) ($backup_job['cron_job_daily_at'] ?? ''), 0, 5);
+$schedule_time = !empty($backup_job['cron_job_daily_at']) ? formatTime($backup_job['cron_job_daily_at']) : '';
 $backup_job_id = intval($backup_job['cron_job_id'] ?? 0);
 // A manager that sets this ITFlow's backups (functions/managed.php) - the schedule and how many are kept are its
 $backups_managed = managedLocks()['backups'];
@@ -113,7 +113,7 @@ $hero = [
     'failed' => ['icon' => 'fa-exclamation-triangle', 'tone' => 'danger', 'title' => "The last backup didn't finish"],
     'none' => ['icon' => 'fa-life-ring', 'tone' => 'warning', 'title' => 'No backup yet'],
     'stale' => ['icon' => 'fa-history', 'tone' => 'warning', 'title' => 'The last backup is ' . ($last_good ? floor((time() - strtotime($last_good['backup_created_at'])) / 86400) : 0) . ' days old'],
-    'current' => ['icon' => 'fa-check', 'tone' => 'success', 'title' => 'Backed up ' . ($last_good ? timeAgo($last_good['backup_created_at']) : '')],
+    'current' => ['icon' => 'fa-check', 'tone' => 'success', 'title' => 'Backed up ' . ($last_good ? timeAgo($last_good['backup_created_at']) : ''), 'when' => $last_good ? formatDateTime($last_good['backup_created_at']) : ''],
 ][$state];
 
 // Shown once, straight after an export, then dropped - it must not survive a reload
@@ -251,7 +251,7 @@ $status_looks = [
                 <div class="d-flex align-items-start gap-3">
                     <span class="itflow-asset-icon itflow-asset-icon-lg rounded-circle bg-<?= $hero['tone'] ?>-subtle text-<?= $hero['tone'] ?>-emphasis" aria-hidden="true"><i class="fas <?= $hero['icon'] ?>"></i></span>
                     <div class="flex-grow-1 min-w-0">
-                        <h2 class="h4 mb-1"><?= escapeHtml($hero['title']) ?></h2>
+                        <h2 class="h4 mb-1"<?= !empty($hero['when']) ? ' title="' . $hero['when'] . '"' : '' ?>><?= escapeHtml($hero['title']) ?></h2>
 
                         <?php if ($state === 'nokey') { ?>
                             <p class="mb-0 text-body-secondary">
@@ -385,7 +385,7 @@ $status_looks = [
                             </td>
                             <td class="text-nowrap d-none d-sm-table-cell">
                                 <div><?= $made_at ?></div>
-                                <div class="small text-body-secondary"><?= escapeHtml(timeAgo($backup['backup_created_at'])) ?></div>
+                                <div class="small text-body-secondary"><span title="<?= formatDateTime($backup['backup_created_at']) ?>"><?= escapeHtml(timeAgo($backup['backup_created_at'])) ?></span></div>
                             </td>
                             <td class="d-none d-sm-table-cell text-nowrap"><?= $backup['backup_size'] > 0 ? escapeHtml(backupFormatBytes($backup['backup_size'])) : '<span class="text-body-secondary">-</span>' ?></td>
                             <td>
@@ -580,7 +580,7 @@ $status_looks = [
                         <span class="input-group-text"><i class="fas fa-fw fa-key"></i></span>
                         <input type="password" class="form-control font-monospace" data-toggle="password" value="<?= escapeHtml($backup_key) ?>" readonly autocomplete="off" aria-label="Backup encryption key" data-backup-key>
                         <span class="input-group-text"><i class="fas fa-fw fa-eye"></i></span>
-                        <button class="btn btn-light border clipboardjs" type="button" title="Copy the key" data-clipboard-text="<?= escapeHtml($backup_key) ?>"><i class="far fa-fw fa-copy"></i></button>
+                        <button class="btn btn-light border clipboardjs" type="button" title="Copy key" data-clipboard-text="<?= escapeHtml($backup_key) ?>"><i class="far fa-fw fa-copy"></i></button>
                     </div>
                 <?php } else { ?>
                     <p class="text-danger-emphasis mb-2"><i class="fas fa-fw fa-exclamation-triangle me-1"></i>There isn't one yet - config.php couldn't be written.</p>
@@ -666,7 +666,7 @@ $config_dev_mail_to = '<?= escapeHtml($dev_mail_to !== '' ? $dev_mail_to : 'dev@
                     <summary class="text-body-secondary">From the command line</summary>
                     <div class="position-relative mt-2">
                         <pre class="itflow-command bg-body-tertiary border rounded p-2 pe-5 mb-2"><code><?= escapeHtml($cli_command) ?></code></pre>
-                        <button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($cli_command) ?>"><i class="far fa-copy"></i></button>
+                        <button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 clipboardjs" title="Copy command" data-clipboard-text="<?= escapeHtml($cli_command) ?>"><i class="far fa-copy"></i></button>
                     </div>
                     <p class="text-body-secondary mb-0">For a backup of any size, or when cron isn't running. Add <code>--inspect</code> to see what's in one without changing anything, and <code>--key=</code> for a backup from another server, which needs that server's key. A backup's menu copies its path. On a new server, the setup wizard at <code>/setup</code> offers to restore a backup before the first user exists.</p>
                 </details>

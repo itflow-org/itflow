@@ -30,7 +30,7 @@ ob_start();
             <?= userAvatar($user_id, $name, $user['user_avatar'], 'lg') ?>
             <div class="min-w-0">
                 <div class="fw-semibold"><?= escapeHtml($name) ?></div>
-                <div class="small text-body-secondary"><?= escapeHtml($user['user_email']) ?> · archived <?= escapeHtml(timeAgo($user['user_archived_at'])) ?></div>
+                <div class="small text-body-secondary"><?= escapeHtml($user['user_email']) ?> · archived <span title="<?= formatDateTime($user['user_archived_at']) ?>"><?= escapeHtml(timeAgo($user['user_archived_at'])) ?></span></div>
             </div>
         </div>
 

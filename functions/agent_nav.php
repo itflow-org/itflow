@@ -34,9 +34,9 @@ function agentNavGroups() {
     $unbilled = intval($num_unbilled_tickets ?? 0) + intval($num_unbilled_expenses ?? 0) + intval($num_unbilled_trips ?? 0);
     // "4 billable tickets done, 2 expenses and 1 trip to bill, not invoiced"
     $unbilled_parts = array_values(array_filter([
-        intval($num_unbilled_tickets ?? 0) . ' billable ticket' . (intval($num_unbilled_tickets ?? 0) === 1 ? '' : 's') . ' done',
-        !empty($num_unbilled_expenses) ? intval($num_unbilled_expenses) . ' expense' . (intval($num_unbilled_expenses) === 1 ? '' : 's') : '',
-        !empty($num_unbilled_trips) ? intval($num_unbilled_trips) . ' trip' . (intval($num_unbilled_trips) === 1 ? '' : 's') : '',
+        number_format(intval($num_unbilled_tickets ?? 0)) . ' billable ticket' . (intval($num_unbilled_tickets ?? 0) === 1 ? '' : 's') . ' done',
+        !empty($num_unbilled_expenses) ? number_format(intval($num_unbilled_expenses)) . ' expense' . (intval($num_unbilled_expenses) === 1 ? '' : 's') : '',
+        !empty($num_unbilled_trips) ? number_format(intval($num_unbilled_trips)) . ' trip' . (intval($num_unbilled_trips) === 1 ? '' : 's') : '',
     ]));
     $unbilled_last = count($unbilled_parts) > 1 ? array_pop($unbilled_parts) : '';
     $unbilled_title = $unbilled_last === '' ? 'Billable tickets done, not invoiced' : implode(', ', $unbilled_parts) . " and $unbilled_last to bill, not invoiced";

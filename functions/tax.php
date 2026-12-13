@@ -274,7 +274,7 @@ function taxDocWarning($type, $doc_id, $client_id, array $items, $open, $can_edi
     if ($open && $taxed) {
         $notes[] = 'The client is tax exempt, but ' . ($taxed === 1 ? '1 line here is' : "$taxed lines here are") . ' taxed.';
         if ($can_edit) {
-            $action = '<a class="btn btn-sm btn-warning ms-auto text-nowrap confirm-link" href="post.php?billing_remove_tax=' . intval($doc_id) . '&type=' . urlencode($type) . '&csrf_token=' . urlencode($_SESSION['csrf_token'] ?? '') . '"'
+            $action = '<a class="btn btn-sm btn-warning ms-auto text-nowrap confirm-link" data-confirm-title="Take the tax off?" href="post.php?billing_remove_tax=' . intval($doc_id) . '&type=' . urlencode($type) . '&csrf_token=' . urlencode($_SESSION['csrf_token'] ?? '') . '"'
                 . ' data-confirm-text="Every line here is set to no tax, and the totals worked out again.">Take the Tax Off</a>';
         }
     }

@@ -234,7 +234,7 @@ $oldest = $due ? reset($due) : null;
         ['label' => 'Have what they should', 'value_html' => $should_total ? reportRateHtml(reportShare($have_total, $should_total, 1), 100, 75) : '-',
             'sub' => $should_total ? $fully . ' of ' . $with_required . ' <span class="text-body-tertiary">client' . ($with_required === 1 ? '' : 's') . ' have every one</span>' : '<span class="text-body-tertiary">No template is required of anyone</span>'],
         ['label' => 'Due a review', 'value' => reportCount(count($due)), 'tone' => $due ? 'warning' : '',
-            'sub' => $oldest ? '<span class="text-body-tertiary">the oldest last looked at</span> ' . timeAgo($oldest['reviewed_at']) : ''],
+            'sub' => $oldest ? '<span class="text-body-tertiary">the oldest last looked at</span> <span title="' . formatDate($oldest['reviewed_at']) . '">' . timeAgo($oldest['reviewed_at']) . '</span>' : ''],
     ]) ?>
 
     <?php if ($top) { ?>

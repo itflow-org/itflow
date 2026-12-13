@@ -2176,7 +2176,7 @@ function ticketSlaState($row) {
 
 /** The SLA as a small pill - '' when there is nothing to say. */
 function ticketSlaPill($sla) {
-    $due = !empty($sla['due']) ? ' title="' . escapeHtml($sla['what'] . ' ' . $sla['due']) . '"' : '';
+    $due = !empty($sla['due']) ? ' title="' . escapeHtml($sla['what'] . ' ' . formatDateTime($sla['due'])) . '"' : '';
     switch ($sla['key']) {
         case 'breached':
             return '<span class="badge rounded-pill text-bg-danger"' . $due . '><i class="fas fa-stopwatch me-1"></i>Breached</span>';
@@ -2292,7 +2292,7 @@ function ticketActivityHtml($reply, $row) {
         'Internal' => ['fa-sticky-note text-body-secondary', 'Internal note'],
     ];
     [$icon, $label] = $icons[$type] ?? $icons['Internal'];
-    return '<span title="' . escapeHtml($label . ($who !== '' ? " - $who" : '') . ', ' . $reply['ticket_reply_created_at']) . '">'
+    return '<span title="' . escapeHtml($label . ($who !== '' ? " - $who" : '') . ', ' . formatDateTime($reply['ticket_reply_created_at'])) . '">'
         . '<i class="fas fa-fw ' . $icon . ' me-1"></i>' . timeAgo($reply['ticket_reply_created_at']) . '</span>'
         . ($who !== '' ? '<div class="small text-body-secondary text-truncate itflow-ticket-who">' . escapeHtml($who) . '</div>' : '');
 }

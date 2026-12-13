@@ -540,7 +540,7 @@ function serviceRowsHtml(array $rows, $unlink = null) {
             . '<a class="ajax-modal text-body-secondary small" href="#" data-modal-size="lg" data-modal-url="modals/service/service.php?id=' . $service_id . '" title="Quick look"><i class="fas fa-eye"></i></a></div>'
             . ($detail !== '' ? '<div class="small text-body-secondary text-truncate">' . escapeHtml($detail) . '</div>' : '') . '</div>'
             . '<span class="ms-2 text-nowrap">' . serviceImportancePill($row['service_importance']) . '</span>'
-            . ($remove ? '<a class="itflow-link-remove confirm-link" href="' . escapeHtml($remove) . '" title="Unlink service" data-confirm-text="' . escapeHtml($row['service_name']) . ' stops listing it."><i class="fas fa-unlink"></i></a>' : '')
+            . ($remove ? '<a class="itflow-link-remove confirm-link" data-confirm-title="Unlink this service?" href="' . escapeHtml($remove) . '" title="Unlink service" data-confirm-text="' . escapeHtml($row['service_name']) . ' stops listing it."><i class="fas fa-unlink"></i></a>' : '')
             . '</li>';
     }
     return $html . '</ul>';
