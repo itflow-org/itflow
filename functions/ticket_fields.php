@@ -276,7 +276,7 @@ function ticketStatusHtml($status_name, $status_color, $style = 'list') {
 
 /*
  * The button that opens a quick picker (js/quick_pick.js) for one record's
- * field, wrapped round how the value looks now. $id is the ticket, project,
+ * field, wrapped round how the value looks now - 'list', 'detail' or 'tool' (see below). $id is the ticket, project,
  * recurring ticket or asset, depending on the field. $scope is the client
  * whose choices it offers, for fields where those are per client (an asset's
  * location and contact).
@@ -284,12 +284,14 @@ function ticketStatusHtml($status_name, $status_color, $style = 'list') {
 function quickPick($field, $id, $current, $inner, $style = 'list', $status_id = 0, $scope = 0) {
     $labels = [
         'priority' => 'Change priority', 'assignee' => 'Change who it is assigned to', 'billable' => 'Change billing', 'status' => 'Change status',
+        'category' => 'Change category', 'contact' => 'Change the contact', 'location' => 'Change the site', 'vendor' => 'Change the vendor', 'sla' => 'Change SLA plan',
         'project_manager' => 'Change the project manager', 'recurring_assignee' => 'Change who it is assigned to',
         'asset_status' => 'Change status', 'asset_location' => 'Change location',
         'service_importance' => 'Change importance', 'network_type' => 'Change type'
     ];
-    // On the ticket page it looks like the other editable properties there (agent/css/ticket.css)
-    $class = 'itflow-quick-pick itflow-quick-pick-' . $style . ($style === 'detail' ? ' ticket-prop-edit' : '');
+    // On the ticket page it looks like the other editable properties there (agent/css/ticket.css); 'tool' is a card's
+    // small icon button, $inner its icon
+    $class = 'itflow-quick-pick itflow-quick-pick-' . $style . ($style === 'detail' ? ' ticket-prop-edit' : '') . ($style === 'tool' ? ' btn btn-tool' : '');
     return '<button type="button" class="' . $class . '" data-quick-pick="' . $field . '" data-quick-id="' . intval($id) . '"'
         . ' data-quick-current="' . escapeHtml($current) . '" data-quick-style="' . $style . '"' . ($status_id ? ' data-status-id="' . intval($status_id) . '"' : '') . ($scope ? ' data-quick-scope="' . intval($scope) . '"' : '') . ' data-csrf="' . escapeHtml($_SESSION['csrf_token'] ?? '') . '"'
         . ' title="' . $labels[$field] . '" aria-haspopup="listbox" aria-expanded="false">'
@@ -405,4 +407,164 @@ function recurringTicketChangeAssignee($recurring_ticket_id, $assigned_to) {
     }
 
     return [true, $assigned_to ? "Recurring ticket assigned to $agent_name" : 'Recurring ticket unassigned'];
+}
+
+/*
+ * A ticket's category, contact, site, vendor and SLA plan - changed from the pickers on its page (js/quick_pick.js, via
+ * agent/ajax.php) as Edit Ticket changes them: the ticket's history, the audit log and the custom action. The page is
+ * drawn again after (agent/js/ticket_live.js), so the reply is only the value. The caller checks module rights, client
+ * access and that the ticket isn't closed.
+ */
+const TICKET_QUICK_FIELDS = ['category', 'contact', 'location', 'vendor', 'sla'];
+
+/* What a picker for one of them offers, or null for a client this agent can't see. $client_id is the ticket's. */
+function ticketQuickOptions($field, $client_id) {
+    global $mysqli;
+    $client_id = intval($client_id);
+
+    if ($field === 'category') {
+        $options = [['value' => '0', 'label' => 'Not categorized', 'icon' => 'fas fa-minus', 'none' => true]];
+        foreach (categoryRows('Ticket') as $category_id => $row) {
+            if ($row['category_archived_at']) {
+                continue;
+            }
+            $color = categoryColor($row['category_color']);
+            $icon = categoryIcon($row['category_icon']);
+            $option = ['value' => (string) $category_id, 'label' => $row['category_name']];
+            if ($icon !== '') {
+                $option['icon'] = "fas fa-$icon";
+                $option['iconColor'] = $color;
+            } else {
+                $option['color'] = $color ?: 'var(--bs-secondary-color)';
+            }
+            $options[] = $option;
+        }
+        return $options;
+    }
+
+    if ($field === 'sla') {
+        $options = [['value' => '0', 'label' => 'No SLA', 'icon' => 'fas fa-ban', 'none' => true]];
+        $sql = mysqli_query($mysqli, "SELECT sla_id, sla_name FROM slas WHERE sla_archived_at IS NULL ORDER BY sla_name ASC");
+        while ($row = mysqli_fetch_assoc($sql)) {
+            $options[] = ['value' => (string) intval($row['sla_id']), 'label' => $row['sla_name'], 'icon' => 'fas fa-stopwatch'];
+        }
+        return $options;
+    }
+
+    if (!$client_id || !hasClientAccess($client_id)) {
+        return null;
+    }
+
+    if ($field === 'contact') {
+        $options = [['value' => '0', 'label' => 'No contact', 'icon' => 'fas fa-user-slash', 'none' => true]];
+        $sql = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_title, contact_email, contact_photo, contact_primary, contact_technical FROM contacts
+            WHERE contact_client_id = $client_id AND contact_archived_at IS NULL ORDER BY contact_primary DESC, contact_name ASC");
+        while ($row = mysqli_fetch_assoc($sql)) {
+            $description = implode(' · ', array_filter([contactOptionDescription($row), trim((string) $row['contact_email'])]));
+            $options[] = ['value' => (string) intval($row['contact_id']), 'label' => $row['contact_name'], 'description' => $description]
+                + contactAvatarData($client_id, $row['contact_id'], $row['contact_name'], $row['contact_photo']);
+        }
+        return $options;
+    }
+
+    if ($field === 'location') {
+        return assetQuickOptions('asset_location', $client_id);
+    }
+
+    if ($field === 'vendor') {
+        $options = [['value' => '0', 'label' => 'No vendor', 'icon' => 'fas fa-ban', 'none' => true]];
+        $sql = mysqli_query($mysqli, "SELECT vendor_id, vendor_name, vendor_description FROM vendors
+            WHERE vendor_client_id = $client_id AND vendor_archived_at IS NULL ORDER BY vendor_favorite DESC, vendor_name ASC");
+        while ($row = mysqli_fetch_assoc($sql)) {
+            $options[] = ['value' => (string) intval($row['vendor_id']), 'label' => $row['vendor_name'], 'icon' => 'fas fa-building', 'description' => trim((string) $row['vendor_description'])];
+        }
+        return $options;
+    }
+
+    return null;
+}
+
+/* Change one of them on a ticket. Returns [ok, message]. */
+function ticketQuickSet($ticket_id, $field, $value) {
+    global $mysqli, $session_name;
+
+    $ticket_id = intval($ticket_id);
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_client_id, ticket_category, ticket_contact_id,
+            ticket_location_id, ticket_vendor_id, ticket_sla_id, ticket_project_id, ticket_resolved_at, ticket_closed_at,
+            category_name, contact_name, location_name, vendor_name, sla_name
+        FROM tickets
+        LEFT JOIN categories ON category_id = ticket_category
+        LEFT JOIN contacts ON contact_id = ticket_contact_id
+        LEFT JOIN locations ON location_id = ticket_location_id
+        LEFT JOIN vendors ON vendor_id = ticket_vendor_id
+        LEFT JOIN slas ON sla_id = ticket_sla_id
+        WHERE ticket_id = $ticket_id"));
+    if (!$row) {
+        return [false, 'That ticket no longer exists.'];
+    }
+    $client_id = intval($row['ticket_client_id']);
+    $reference = escapeSql(ticketReference($row));
+
+    if ($field === 'category') {
+        $new_id = ticketCategoryId($value);
+        if ($new_id === intval($row['ticket_category'])) {
+            return [true, 'No change'];
+        }
+        $before = $row['ticket_category'] ? (string) $row['category_name'] : 'Not categorized';
+        $after = $new_id ? (string) getFieldById('categories', $new_id, 'category_name') : 'Not categorized';
+        mysqli_query($mysqli, "UPDATE tickets SET ticket_category = $new_id WHERE ticket_id = $ticket_id");
+        logTicketHistory($ticket_id, "$session_name changed the category from " . escapeSql($before) . " to " . escapeSql($after));
+        logAudit("Ticket", "Edit", "$session_name updated the category on ticket $reference from " . escapeSql($before) . " to " . escapeSql($after), $client_id, $ticket_id);
+        $message = "Category set to $after";
+    } elseif (in_array($field, ['contact', 'location', 'vendor'], true)) {
+        // The client's own - the column, its table and name, and what it is called in the message
+        [$column, $table, $name_column, $called] = [
+            'contact' => ['ticket_contact_id', 'contacts', 'contact_name', 'contact'],
+            'location' => ['ticket_location_id', 'locations', 'location_name', 'site'],
+            'vendor' => ['ticket_vendor_id', 'vendors', 'vendor_name', 'vendor'],
+        ][$field];
+        $new_id = ticketClientOwnedId($field, $value, $client_id);
+        if (intval($value) && !$new_id) {
+            return [false, "That $called is not one of this client's."];
+        }
+        if ($new_id === intval($row[$column])) {
+            return [true, 'No change'];
+        }
+        $after = $new_id ? (string) getFieldById($table, $new_id, $name_column) : '';
+        mysqli_query($mysqli, "UPDATE tickets SET $column = $new_id WHERE ticket_id = $ticket_id");
+        if ($field === 'contact') {
+            logTicketHistory($ticket_id, "$session_name changed the contact from " . ($row['contact_name'] ? escapeSql($row['contact_name']) : 'No one') . " to " . ($new_id ? escapeSql($after) : 'No one'));
+        } elseif ($field === 'vendor') {
+            // As Edit Ticket words it
+            logTicketHistory($ticket_id, $new_id ? "$session_name set the vendor to " . escapeSql($after) : "$session_name removed the vendor");
+        } else {
+            logTicketHistory($ticket_id, $new_id ? "$session_name set the site to " . escapeSql($after) : "$session_name took the site off");
+        }
+        $message = $new_id ? ucfirst($called) . " set to $after" : ucfirst($called) . ' taken off';
+        logAudit("Ticket", "Edit", "$session_name changed the $field on ticket $reference" . ($new_id ? " to " . escapeSql($after) : ''), $client_id, $ticket_id);
+    } elseif ($field === 'sla') {
+        $new_id = intval($value);
+        if ($new_id && !mysqli_num_rows(mysqli_query($mysqli, "SELECT sla_id FROM slas WHERE sla_id = $new_id AND sla_archived_at IS NULL"))) {
+            return [false, 'That SLA plan is not available.'];
+        }
+        if (projectTicketsSlaOff($row)) {
+            return [false, 'A project\'s tickets have no SLA of their own - its dates count.'];
+        }
+        if ($new_id === intval($row['ticket_sla_id'])) {
+            return [true, 'No change'];
+        }
+        // Picked by hand - pinned, its deadlines worked out again, as Edit Ticket's Planning does
+        applyTicketSla($ticket_id, $new_id);
+        $before = $row['ticket_sla_id'] ? (string) $row['sla_name'] : 'None';
+        $after = $new_id ? (string) getFieldById('slas', $new_id, 'sla_name') : 'None';
+        logTicketHistory($ticket_id, "$session_name changed SLA from " . escapeSql($before) . " to " . escapeSql($after));
+        logAudit("Ticket", "Edit", "$session_name changed the SLA plan on ticket $reference to " . escapeSql($after), $client_id, $ticket_id);
+        $message = $new_id ? "SLA plan set to $after" : 'SLA plan taken off';
+    } else {
+        return [false, 'Unknown field'];
+    }
+
+    triggerCustomAction('ticket_update', $ticket_id);
+
+    return [true, $message];
 }

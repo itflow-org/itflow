@@ -100,6 +100,9 @@
                 if (inModal) {
                     toast(answer.message.replace(/<[^>]*>/g, ''), answer.type);
                     reloadModal(modal);
+                } else if (window.itflowLive) {
+                    // Drawn again in place, with the message (agent/js/ticket_live.js)
+                    window.itflowLive.refresh();
                 } else {
                     window.location.reload();
                 }

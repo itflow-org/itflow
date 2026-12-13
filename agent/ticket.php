@@ -588,8 +588,9 @@ if (isset($_GET['ticket_id'])) {
         -->
         <div class="ticket-layout">
 
-            <!-- Header - which ticket this is, and the one or two things you do to it -->
-            <div class="ticket-layout-header card mb-3">
+            <!-- Header - which ticket this is, and the one or two things you do to it. Each data-live part is drawn again
+                 in place after a change (agent/js/ticket_live.js) -->
+            <div class="ticket-layout-header card mb-3" data-live="head">
                 <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
 
                     <span class="itflow-asset-icon itflow-asset-icon-lg itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-life-ring"></i></span>
@@ -599,10 +600,6 @@ if (isset($_GET['ticket_id'])) {
                         <?php // Its number and client are in the breadcrumbs above, and the contact in their card on the right - a click on the subject changes it ?>
                         <div class="ticket-subject-row" data-subject-row>
                             <h1 class="h4 ticket-subject mb-0<?= $can_change_fields ? ' is-editable' : '' ?>"<?= $can_change_fields ? ' role="button" tabindex="0" title="Change the subject" data-subject-edit' : '' ?>><?= $ticket_subject ?><?php if ($can_change_fields) { ?><i class="fas fa-pen ticket-subject-pen d-print-none" aria-hidden="true"></i><?php } ?></h1>
-                            <span class="ticket-subject-copy d-print-none">
-                                <button type="button" class="btn btn-sm btn-light border clipboardjs" title="Copy the ticket number - <?= $ticket_reference ?>" data-clipboard-text="<?= $ticket_reference ?>"><i class="fas fa-fw fa-hashtag"></i></button>
-                                <button type="button" class="btn btn-sm btn-light border clipboardjs" title="Copy the link to this ticket" data-clipboard-text="<?= escapeHtml(ticketAgentUrl($ticket)) ?>"><i class="fas fa-fw fa-link"></i></button>
-                            </span>
                         </div>
                         <?php if ($can_change_fields) { ?>
                             <form action="post.php" method="post" autocomplete="off" class="ticket-subject-form d-print-none" data-subject-form hidden>
@@ -668,13 +665,6 @@ if (isset($_GET['ticket_id'])) {
                         <div class="itflow-record-actions ticket-actions d-flex flex-wrap align-items-center gap-2 d-print-none">
 
                             <?php if ($can_edit_ticket && $ticket_is_open) { ?>
-                                <!-- The reply box's timer, shown up here while it has time on it (the script at the end) -->
-                                <button type="button" class="btn ticket-head-timer" id="ticketHeadTimer" title="Pause the timer" hidden>
-                                    <i class="fas fa-fw fa-pause" data-head-timer-icon></i><span data-head-timer-time>0:00:00</span>
-                                </button>
-                            <?php } ?>
-
-                            <?php if ($can_edit_ticket && $ticket_is_open) { ?>
                                 <?php if ($tasks_block_resolve) {
                                     $open_task_count = $task_count - $completed_task_count;
                                     ?>
@@ -738,6 +728,12 @@ if (isset($_GET['ticket_id'])) {
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <button type="button" class="dropdown-item" data-print-page title="The ticket as a work order: who, where, the job, its tasks and public replies, and lines to sign it off">
                                         <i class="fas fa-fw fa-print text-secondary me-2"></i>Print Work Order
+                                    </button>
+                                    <button type="button" class="dropdown-item" data-copy-text="<?= $ticket_reference ?>" data-copy-said="Ticket number copied - <?= $ticket_reference ?>">
+                                        <i class="fas fa-fw fa-hashtag text-secondary me-2"></i>Copy Ticket Number
+                                    </button>
+                                    <button type="button" class="dropdown-item" data-copy-text="<?= escapeHtml(ticketAgentUrl($ticket)) ?>" data-copy-said="Link to <?= $ticket_reference ?> copied">
+                                        <i class="fas fa-fw fa-link text-secondary me-2"></i>Copy Link
                                     </button>
                                     <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#ticketShortcuts">
                                         <i class="fas fa-fw fa-keyboard text-secondary me-2"></i>Keyboard Shortcuts<span class="ms-2 small text-body-secondary"><kbd>?</kbd></span>
@@ -832,6 +828,8 @@ if (isset($_GET['ticket_id'])) {
 
 
             <div class="ticket-layout-main">
+
+                <div data-live="main-top">
 
                 <?php if ($ai_triage_changes) { ?>
                     <!-- What AI triage suggests, to apply or dismiss -->
@@ -978,21 +976,19 @@ if (isset($_GET['ticket_id'])) {
                 <?php } ?>
 
                 <?php if ($ticket_pinned) { ?>
-                    <!-- Pinned - replies kept at the top for everyone, newest pin first; Show goes to the reply in the conversation -->
+                    <!-- Pinned - replies kept at the top for everyone, newest pin first; Show goes to the reply in the conversation. No
+                         heading - each one has the pin, in its kind's colour -->
                     <div class="card ticket-pinned mb-3" data-ticket-pinned>
-                        <div class="card-header py-2 d-flex align-items-center gap-2">
-                            <h3 class="card-title my-1 me-auto small fw-semibold"><i class="fas fa-fw fa-thumbtack me-2"></i>Pinned</h3>
-                        </div>
                         <div class="list-group list-group-flush">
                             <?php foreach ($ticket_pinned as $pinned_id => $pinned_row) {
                                 $pinned_type = $pinned_row['ticket_reply_type'];
                                 $pinned_tone = $pinned_type === 'Internal' ? 'internal' : ($pinned_type === 'Client' ? 'client' : (intval($pinned_row['ticket_reply_emailed']) === 1 ? 'email' : 'note'));
-                                $pinned_icon = ['internal' => 'lock', 'client' => 'reply', 'email' => 'paper-plane', 'note' => 'eye'][$pinned_tone];
+                                $pinned_kind = ['internal' => 'an internal note', 'client' => "the client's reply", 'email' => 'an email reply', 'note' => 'a public note'][$pinned_tone];
                                 $pinned_by = $pinned_type === 'Client' ? $pinned_row['contact_name'] : $pinned_row['user_name'];
                                 $pinned_text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace('<', ' <', (string) $pinned_row['ticket_reply'])), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
                                 ?>
                                 <div class="list-group-item ticket-pinned-item d-flex align-items-start gap-2 ticket-msg-<?= $pinned_tone ?>">
-                                    <i class="fas fa-fw fa-<?= $pinned_icon ?> ticket-pinned-icon mt-1"></i>
+                                    <i class="fas fa-fw fa-thumbtack ticket-pinned-icon mt-1" title="Pinned - <?= $pinned_kind ?>"></i>
                                     <div class="min-w-0 flex-grow-1">
                                         <div class="small"><strong><?= escapeHtml((string) $pinned_by) ?></strong> <span class="text-body-secondary" title="<?= formatDateTime($pinned_row['ticket_reply_created_at']) ?>"><?= timeAgo($pinned_row['ticket_reply_created_at']) ?></span></div>
                                         <div class="ticket-pinned-text"><?= escapeHtml(mb_strimwidth($pinned_text, 0, 260, '...')) ?></div>
@@ -1007,7 +1003,10 @@ if (isset($_GET['ticket_id'])) {
                     </div>
                 <?php } ?>
 
-                <!-- Reply composer - only while the ticket is still being worked -->
+                </div>
+
+                <!-- Reply composer - only while the ticket is still being worked. Kept as it is when the page is drawn again in
+                     place - what is being typed stays (agent/js/ticket_live.js) -->
                 <?php if ($can_edit_ticket && $ticket_is_open) {
                     // The reply this agent was writing and didn't send (functions/ticket_reply_draft.php)
                     $reply_draft = ticketReplyDraft($ticket_id, $session_user_id);
@@ -1241,7 +1240,7 @@ if (isset($_GET['ticket_id'])) {
                                                             <button type="button" class="btn ticket-send dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" title="Send it and change the status">
                                                                 <span class="visually-hidden">Send It and Change the Status</span>
                                                             </button>
-                                                            <div class="dropdown-menu dropdown-menu-end">
+                                                            <div class="dropdown-menu dropdown-menu-end" data-send-then-menu>
                                                                 <?php foreach ($send_then as $then_status => [$then_words, $then_icon]) { ?>
                                                                     <button type="button" class="dropdown-item" data-send-then="<?= $then_status ?>">
                                                                         <i class="fas fa-fw <?= $then_icon ?> me-2"></i><span data-send-label>Send</span> <?= $then_words ?>
@@ -1288,14 +1287,14 @@ if (isset($_GET['ticket_id'])) {
                 $open_task_count = $task_count - $completed_task_count;
                 ?>
                 <!-- A reply from someone else since the page was opened, floating at the foot of the screen wherever it is
-                     scrolled to (agent/js/ticket_collision_detection.js) - Show It loads it -->
+                     scrolled to (agent/js/ticket_collision_detection.js) - Show It draws the page again with it -->
                 <div class="ticket-new-reply d-print-none" role="status" data-new-reply hidden>
                     <i class="fas fa-fw fa-comment-dots"></i>
                     <span data-new-reply-text></span>
                     <button type="button" class="btn btn-sm btn-light rounded-pill fw-semibold" data-new-reply-show><i class="fas fa-fw fa-sync-alt me-1"></i>Show It</button>
                 </div>
 
-                <div class="card ticket-work mb-3" data-last-reply-id="<?= $ticket_last_reply_id ?>">
+                <div class="card ticket-work mb-3" data-live="work" data-last-reply-id="<?= $ticket_last_reply_id ?>">
                     <div class="card-header ticket-work-head d-print-none">
                         <ul class="nav nav-tabs card-header-tabs ticket-work-tabs" role="tablist" id="ticketWorkTabs" data-ticket-id="<?= $ticket_id ?>">
                             <li class="nav-item" role="presentation">
@@ -1854,7 +1853,7 @@ if (isset($_GET['ticket_id'])) {
 
             </div> <!-- End ticket-layout-main -->
 
-            <div class="ticket-layout-side">
+            <div class="ticket-layout-side" data-live="side">
 
                 <!--
                     Details - every property of the ticket bar its status and priority, which are
@@ -1866,13 +1865,29 @@ if (isset($_GET['ticket_id'])) {
                     <div class="card-body px-2 py-2">
                         <dl class="ticket-props mb-0">
 
+                            <?php
+                            // Additional agents helping the one it is assigned to (functions/ticket_helpers.php)
+                            $helpers = ticketHelpersReady() ? ticketHelpers($ticket_id) : [];
+                            $can_change_helpers = $can_change_fields && ticketHelpersReady() && lookupUserPermission('module_support') >= 2;
+                            ?>
                             <div class="ticket-prop">
                                 <dt>Assigned to</dt>
                                 <dd>
-                                    <?php if ($can_change_fields) { ?>
+                                    <?php if ($can_change_fields) {
+                                        $offer_assign_me = intval($ticket['ticket_assigned_to']) !== intval($session_user_id) && $ticket_is_open;
+                                        // A helper is added from here until there is one - then they have a row of their own, with Add Another
+                                        $offer_helper = $can_change_helpers && ticketIsOpen($ticket) && !$helpers;
+                                        ?>
                                         <?= quickPick('assignee', $ticket_id, (string) intval($ticket['ticket_assigned_to']), $ticket_assigned_to_display, 'detail', $ticket['ticket_status']) ?>
-                                        <?php if (intval($ticket['ticket_assigned_to']) !== intval($session_user_id) && $ticket_is_open) { ?>
-                                            <button type="button" class="btn btn-link btn-sm p-0 ms-2 small" data-assign-me="<?= intval($session_user_id) ?>" data-csrf="<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-hand-paper me-1"></i>Assign to Me</button>
+                                        <?php if ($offer_assign_me || $offer_helper) { ?>
+                                            <div class="ticket-prop-actions">
+                                                <?php if ($offer_assign_me) { ?>
+                                                    <button type="button" class="btn btn-link btn-sm p-0" data-assign-me="<?= intval($session_user_id) ?>" data-csrf="<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-hand-paper me-1"></i>Assign to Me</button>
+                                                <?php } ?>
+                                                <?php if ($offer_helper) { ?>
+                                                    <a href="#" class="ajax-modal" data-modal-url="modals/ticket/ticket_helper.php?ticket_id=<?= $ticket_id ?>" title="Another agent to help, with their own booking"><i class="fas fa-user-plus me-1"></i>Add an Agent</a>
+                                                <?php } ?>
+                                            </div>
                                         <?php } ?>
                                     <?php } else { ?>
                                         <span class="ticket-prop-static"><?= $ticket_assigned_to_display ?></span>
@@ -1881,34 +1896,30 @@ if (isset($_GET['ticket_id'])) {
                             </div>
 
                             <?php
-                            // Additional agents helping the one it is assigned to (functions/ticket_helpers.php)
-                            if (ticketHelpersReady()) {
-                                $helpers = ticketHelpers($ticket_id);
-                                $can_change_helpers = $can_change_fields && lookupUserPermission('module_support') >= 2;
-                                if ($helpers || ($can_change_helpers && ticketIsOpen($ticket))) { ?>
-                                    <div class="ticket-prop">
-                                        <dt>Additional agents</dt>
-                                        <dd>
-                                            <?php foreach ($helpers as $helper_id => $helper) {
-                                                $helper_value = '<span><span class="d-inline-flex align-items-center gap-2"><span class="rounded-circle flex-shrink-0" style="width: .7rem; height: .7rem; background: ' . calendarAgentColor($helper_id) . '"></span>'
-                                                    . escapeHtml($helper['user_name']) . '</span><span class="ticket-prop-sub">' . escapeHtml(ticketHelperWhenText($helper)) . '</span></span>';
-                                                if ($can_change_helpers) { ?>
-                                                    <a href="#" class="ticket-prop-edit ajax-modal" data-modal-url="modals/ticket/ticket_helper.php?ticket_id=<?= $ticket_id ?>&user_id=<?= $helper_id ?>" title="Change <?= escapeHtml($helper['user_name']) ?>'s booking">
-                                                        <?= $helper_value ?><i class="fas fa-pen ticket-prop-edit-icon"></i>
-                                                    </a>
-                                                <?php } else { ?>
-                                                    <span class="ticket-prop-static"><?= $helper_value ?></span>
-                                                <?php }
-                                            } ?>
-                                            <?php if ($can_change_helpers && ticketIsOpen($ticket)) { ?>
-                                                <a href="#" class="ticket-prop-edit ajax-modal small" data-modal-url="modals/ticket/ticket_helper.php?ticket_id=<?= $ticket_id ?>" title="Add an agent to help">
-                                                    <span class="text-body-secondary"><i class="fas fa-user-plus me-1"></i><?= $helpers ? 'Add another' : 'Add an agent' ?></span><i class="fas fa-plus ticket-prop-edit-icon"></i>
+                            // The agents helping - a row once there are any
+                            if ($helpers) { ?>
+                                <div class="ticket-prop">
+                                    <dt>Additional agents</dt>
+                                    <dd>
+                                        <?php foreach ($helpers as $helper_id => $helper) {
+                                            $helper_value = '<span><span class="d-inline-flex align-items-center gap-2"><span class="rounded-circle flex-shrink-0" style="width: .7rem; height: .7rem; background: ' . calendarAgentColor($helper_id) . '"></span>'
+                                                . escapeHtml($helper['user_name']) . '</span><span class="ticket-prop-sub">' . escapeHtml(ticketHelperWhenText($helper)) . '</span></span>';
+                                            if ($can_change_helpers) { ?>
+                                                <a href="#" class="ticket-prop-edit ajax-modal" data-modal-url="modals/ticket/ticket_helper.php?ticket_id=<?= $ticket_id ?>&user_id=<?= $helper_id ?>" title="Change <?= escapeHtml($helper['user_name']) ?>'s booking">
+                                                    <?= $helper_value ?><i class="fas fa-pen ticket-prop-edit-icon"></i>
                                                 </a>
-                                            <?php } ?>
-                                        </dd>
-                                    </div>
-                                <?php }
-                            } ?>
+                                            <?php } else { ?>
+                                                <span class="ticket-prop-static"><?= $helper_value ?></span>
+                                            <?php }
+                                        } ?>
+                                        <?php if ($can_change_helpers && ticketIsOpen($ticket)) { ?>
+                                            <a href="#" class="ticket-prop-edit ajax-modal small" data-modal-url="modals/ticket/ticket_helper.php?ticket_id=<?= $ticket_id ?>" title="Add an agent to help">
+                                                <span class="text-body-secondary"><i class="fas fa-user-plus me-1"></i>Add another</span><i class="fas fa-plus ticket-prop-edit-icon"></i>
+                                            </a>
+                                        <?php } ?>
+                                    </dd>
+                                </div>
+                            <?php } ?>
 
                             <?php if ($sla_in_use) {
                                 // What the SLA value says - the clock state when there is one, else the plan
@@ -1925,11 +1936,8 @@ if (isset($_GET['ticket_id'])) {
                                 <div class="ticket-prop">
                                     <dt>SLA</dt>
                                     <dd>
-                                        <?php if ($can_change_fields) { ?>
-                                            <a href="#" class="ticket-prop-edit ajax-modal" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=planning" title="Change SLA plan">
-                                                <span><?= $sla_value ?><?= $sla_plan_line ?></span>
-                                                <i class="fas fa-pen ticket-prop-edit-icon"></i>
-                                            </a>
+                                        <?php if ($can_change_fields && !projectTicketsSlaOff($ticket)) { ?>
+                                            <?= quickPick('sla', $ticket_id, (string) intval($ticket_sla_id), "<span>$sla_value$sla_plan_line</span>", 'detail') ?>
                                         <?php } else { ?>
                                             <span class="ticket-prop-static"><span><?= $sla_value ?><?= $sla_plan_line ?></span></span>
                                         <?php } ?>
@@ -1942,10 +1950,7 @@ if (isset($_GET['ticket_id'])) {
                                 <dd>
                                     <?php $category_value = $ticket_category ? categoryMarkHtml($ticket['category_color'] ?? '', $ticket['category_icon'] ?? '', '<i class="fas fa-circle itflow-ticket-dot"%s aria-hidden="true"></i>') . $ticket_category_display : "<span class='text-body-secondary'>None</span>"; ?>
                                     <?php if ($can_change_fields) { ?>
-                                        <a href="#" class="ticket-prop-edit ajax-modal" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>" data-modal-size="lg" title="Change category">
-                                            <span><?= $category_value ?></span>
-                                            <i class="fas fa-pen ticket-prop-edit-icon"></i>
-                                        </a>
+                                        <?= quickPick('category', $ticket_id, (string) $ticket_category, "<span>$category_value</span>", 'detail') ?>
                                     <?php } else { ?>
                                         <span class="ticket-prop-static"><span><?= $category_value ?></span></span>
                                     <?php } ?>
@@ -2081,24 +2086,20 @@ if (isset($_GET['ticket_id'])) {
                 // Rendered even with no contact set, so there is somewhere to set one - and to copy people in
                 $can_set_contact = $can_edit_ticket && !$ticket_is_resolved && $client_id;
                 if ($contact_id || $can_set_contact || $cc_count || $can_link) { ?>
-                    <div class="card mb-3">
-                        <div class="card-header py-2 d-flex align-items-center gap-2">
-                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-address-book text-secondary me-2"></i>Contact</h3>
+                    <!-- No heading - who it is says what the card is; the contact is picked from the button in its corner -->
+                    <div class="card mb-3 ticket-side-card" data-ticket-contact>
+                        <div class="card-body p-3">
                             <?php if ($can_set_contact) { ?>
-                                <div class="card-tools">
-                                    <a class="btn btn-tool ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>" title="<?= $contact_id ? 'Change contact' : 'Set contact' ?>">
-                                        <i class="fas fa-<?= $contact_id ? 'edit' : 'plus' ?>"></i>
-                                    </a>
+                                <div class="ticket-side-tools">
+                                    <?= quickPick('contact', $ticket_id, (string) intval($contact_id), '<i class="fas fa-fw fa-' . ($contact_id ? 'user-edit' : 'user-plus') . '"></i>', 'tool', 0, $client_id) ?>
                                 </div>
                             <?php } ?>
-                        </div>
-                        <div class="card-body p-3">
 
                             <?php if (!$contact_id) { ?>
-                                <div class="text-body-secondary small">No contact on this ticket yet.</div>
+                                <div class="text-body-secondary small ticket-side-lead"><i class="fas fa-fw fa-address-book me-2"></i>No contact on this ticket yet.</div>
                             <?php } else { ?>
 
-                                <div class="d-flex align-items-center gap-2">
+                                <div class="d-flex align-items-center gap-2 ticket-side-lead">
                                     <?= contactAvatar($contact_client_id, $contact_id, $contact_name, $contact_photo) ?>
                                     <div class="min-w-0">
                                         <a href="#" class="ajax-modal fw-bold text-break" data-modal-size="lg" data-modal-url="modals/contact/contact.php?id=<?= $contact_id ?>"><?= $contact_name ?></a>
@@ -2234,45 +2235,8 @@ if (isset($_GET['ticket_id'])) {
                 ];
                 if ($linked_tabs) { ?>
                     <div class="card mb-3 ticket-linked" id="ticketLinked" data-ticket-id="<?= $ticket_id ?>">
-                        <div class="card-header py-2 d-flex align-items-center gap-2">
-                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-link text-secondary me-2"></i>Linked</h3>
-                            <?php if ($can_link) { ?>
-                                <div class="card-tools">
-                                    <div class="dropdown d-inline-block">
-                                        <button class="btn btn-tool" type="button" data-bs-toggle="dropdown" title="Link something to this ticket">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
-                                        <div class="dropdown-menu dropdown-menu-end">
-                                            <?php if (isset($linked_tabs['asset'])) { ?>
-                                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related">
-                                                    <i class="fas fa-fw fa-desktop text-secondary me-2"></i><?= $linked_assets ? 'Change Assets' : 'Add Assets' ?>
-                                                </a>
-                                                <?= linkPickerButton('ticket', $ticket_id, 'service', 'Link Services', 'dropdown-item', 'fas fa-fw fa-stream text-secondary me-2') ?>
-                                            <?php } ?>
-                                            <?php foreach (['document', 'file', 'credential'] as $linked_type) {
-                                                if (isset($linked_tabs[$linked_type]) && linkCanEdit('ticket', $linked_type)) { ?>
-                                                    <?= linkPickerButton('ticket', $ticket_id, $linked_type, 'Link ' . LINK_ENTITIES[$linked_type]['plural'], 'dropdown-item', 'fas fa-fw ' . LINK_ENTITIES[$linked_type]['icon'] . ' text-secondary me-2') ?>
-                                                <?php }
-                                            } ?>
-                                            <?php if (isset($linked_tabs['kb'])) { ?>
-                                                <?= linkPickerButton('ticket', $ticket_id, 'kb', 'Link Articles', 'dropdown-item', 'fas fa-fw fa-book text-secondary me-2') ?>
-                                            <?php } ?>
-                                            <?php if ($client_id) { ?>
-                                                <div class="dropdown-divider"></div>
-                                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related">
-                                                    <i class="fas fa-fw fa-building text-secondary me-2"></i><?= $vendor_id ? 'Change Vendor' : 'Add Vendor' ?>
-                                                </a>
-                                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related">
-                                                    <i class="fas fa-fw fa-project-diagram text-secondary me-2"></i><?= $project_id ? 'Change Project' : 'Add to a Project' ?>
-                                                </a>
-                                            <?php } ?>
-                                        </div>
-                                    </div>
-                                </div>
-                            <?php } ?>
-                        </div>
-
-                        <div class="ticket-linked-tabs d-print-none" role="tablist">
+                        <!-- No heading - its tabs are the top of it, and + at the end of them links something more -->
+                        <div class="ticket-linked-tabs d-print-none" role="tablist" style="--linked-tabs: <?= count($linked_tabs) ?>">
                             <?php foreach ($linked_tabs as $linked_type => $linked_tab) { ?>
                                 <button type="button" class="ticket-linked-tab<?= $linked_type === $linked_open ? ' active' : '' ?>" role="tab" aria-selected="<?= $linked_type === $linked_open ? 'true' : 'false' ?>"
                                     data-linked-tab="<?= $linked_type ?>" title="<?= escapeHtml($linked_tab['title'] ?? $linked_tab['label']) ?>">
@@ -2280,6 +2244,36 @@ if (isset($_GET['ticket_id'])) {
                                     <span class="ticket-linked-tab-label"><?= $linked_tab['label'] ?></span>
                                     <?php if ($linked_tab['count']) { ?><span class="ticket-linked-tab-count"><?= $linked_tab['count'] ?></span><?php } ?>
                                 </button>
+                            <?php } ?>
+                            <?php if ($can_link) { ?>
+                                <div class="dropdown ticket-linked-plus">
+                                    <button class="btn btn-tool" type="button" data-bs-toggle="dropdown" title="Link something to this ticket">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                    <div class="dropdown-menu dropdown-menu-end">
+                                        <?php if (isset($linked_tabs['asset'])) { ?>
+                                            <?= linkPickerButton('ticket', $ticket_id, 'asset', $linked_assets ? 'Change Assets' : 'Add Assets', 'dropdown-item', 'fas fa-fw fa-desktop text-secondary me-2') ?>
+                                            <?= linkPickerButton('ticket', $ticket_id, 'service', 'Link Services', 'dropdown-item', 'fas fa-fw fa-stream text-secondary me-2') ?>
+                                        <?php } ?>
+                                        <?php foreach (['document', 'file', 'credential'] as $linked_type) {
+                                            if (isset($linked_tabs[$linked_type]) && linkCanEdit('ticket', $linked_type)) { ?>
+                                                <?= linkPickerButton('ticket', $ticket_id, $linked_type, 'Link ' . LINK_ENTITIES[$linked_type]['plural'], 'dropdown-item', 'fas fa-fw ' . LINK_ENTITIES[$linked_type]['icon'] . ' text-secondary me-2') ?>
+                                            <?php }
+                                        } ?>
+                                        <?php if (isset($linked_tabs['kb'])) { ?>
+                                            <?= linkPickerButton('ticket', $ticket_id, 'kb', 'Link Articles', 'dropdown-item', 'fas fa-fw fa-book text-secondary me-2') ?>
+                                        <?php } ?>
+                                        <?php if ($client_id) { ?>
+                                            <div class="dropdown-divider"></div>
+                                            <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related">
+                                                <i class="fas fa-fw fa-building text-secondary me-2"></i><?= $vendor_id ? 'Change Vendor' : 'Add Vendor' ?>
+                                            </a>
+                                            <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related">
+                                                <i class="fas fa-fw fa-project-diagram text-secondary me-2"></i><?= $project_id ? 'Change Project' : 'Add to a Project' ?>
+                                            </a>
+                                        <?php } ?>
+                                    </div>
+                                </div>
                             <?php } ?>
                         </div>
 
@@ -2345,7 +2339,7 @@ if (isset($_GET['ticket_id'])) {
                                     <?php if ($linked_can_edit) { ?>
                                         <div class="ticket-linked-add">
                                             <?php if ($linked_type === 'asset') { ?>
-                                                <a class="btn btn-sm btn-light border ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related"><i class="fas fa-fw fa-desktop me-1"></i><?= $linked_assets ? 'Change Assets' : 'Add Assets' ?></a>
+                                                <?= linkPickerButton('ticket', $ticket_id, 'asset', $linked_assets ? 'Change Assets' : 'Add Assets', 'btn btn-sm btn-light border', 'fas fa-fw fa-desktop me-1') ?>
                                                 <?= linkPickerButton('ticket', $ticket_id, 'service', 'Link Services', 'btn btn-sm btn-light border', 'fas fa-fw fa-stream me-1') ?>
                                             <?php } else { ?>
                                                 <?= linkPickerButton('ticket', $ticket_id, $linked_type, 'Link ' . $linked_tab['label'], 'btn btn-sm btn-light border', 'fas fa-fw fa-plus me-1') ?>
@@ -2367,17 +2361,16 @@ if (isset($_GET['ticket_id'])) {
                     $vendor_when = escapeHtml(implode(' · ', array_filter([$ticket['vendor_hours'], $ticket['vendor_sla']])));
                     $vendor_status_url = vendorWebsiteUrl($ticket['vendor_status_page']);
                     ?>
-                    <div class="card mb-3" data-ticket-vendor>
-                        <div class="card-header py-2 d-flex align-items-center gap-2">
-                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-building text-secondary me-2"></i>Vendor</h3>
+                    <div class="card mb-3 ticket-side-card" data-ticket-vendor>
+                        <div class="card-body p-3">
                             <?php if ($can_link) { ?>
-                                <div class="card-tools">
-                                    <a class="btn btn-tool ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related" title="Change the vendor or their ticket number"><i class="fas fa-edit"></i></a>
+                                <div class="ticket-side-tools">
+                                    <?= quickPick('vendor', $ticket_id, (string) intval($vendor_id), '<i class="fas fa-fw fa-exchange-alt"></i>', 'tool', 0, $client_id) ?>
+                                    <a class="btn btn-tool ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related" title="Their ticket number"><i class="fas fa-hashtag"></i></a>
                                 </div>
                             <?php } ?>
-                        </div>
-                        <div class="card-body p-3">
-                            <div class="d-flex min-w-0 fw-semibold">
+                            <div class="ticket-link-heading mb-1">Vendor</div>
+                            <div class="d-flex min-w-0 fw-semibold ticket-side-lead">
                                 <?= vendorLink($vendor_id, $ticket['vendor_name'], ['archived' => !empty($ticket['vendor_archived_at'])]) ?>
                             </div>
                             <?php if ($ticket_vendor_ticket_number) { ?>
@@ -2416,17 +2409,17 @@ if (isset($_GET['ticket_id'])) {
                     $ticket_location_directions = locationDirectionsUrl($ticket);
                     $ticket_location_phone = contactPhoneLink($ticket['location_phone'], $ticket['location_phone_country_code'], $ticket['location_phone_extension']);
                     $ticket_location_notes = trim((string) $ticket['location_notes']); ?>
-                    <div class="card mb-3">
-                        <div class="card-header py-2 d-flex align-items-center gap-2">
-                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-map-marker-alt text-secondary me-2"></i>Site</h3>
-                            <?php if ($ticket_location_directions) { ?>
-                                <div class="card-tools">
-                                    <a class="btn btn-tool" href="<?= escapeHtml($ticket_location_directions) ?>" target="_blank" rel="noopener" title="Directions"><i class="fas fa-directions"></i></a>
-                                </div>
-                            <?php } ?>
-                        </div>
+                    <div class="card mb-3 ticket-side-card" data-ticket-site>
                         <div class="card-body p-3">
-                            <a class="fw-semibold ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/location/location.php?id=<?= $location_id ?>"><?= $location_name ?></a>
+                            <div class="ticket-side-tools">
+                                <?php if ($ticket_location_directions) { ?>
+                                    <a class="btn btn-tool" href="<?= escapeHtml($ticket_location_directions) ?>" target="_blank" rel="noopener" title="Directions"><i class="fas fa-directions"></i></a>
+                                <?php } ?>
+                                <?php if ($can_edit_ticket && !$ticket_is_closed) { ?>
+                                    <?= quickPick('location', $ticket_id, (string) intval($location_id), '<i class="fas fa-fw fa-exchange-alt"></i>', 'tool', 0, $client_id) ?>
+                                <?php } ?>
+                            </div>
+                            <a class="fw-semibold ajax-modal ticket-side-lead" href="#" data-modal-size="lg" data-modal-url="modals/location/location.php?id=<?= $location_id ?>"><i class="fas fa-fw fa-map-marker-alt text-secondary me-1"></i><?= $location_name ?></a>
                             <?php if ($ticket_location_address !== '') { ?>
                                 <div class="small mt-1">
                                     <a class="text-reset" href="<?= escapeHtml(locationMapUrl($ticket)) ?>" target="_blank" rel="noopener" title="Open in maps"><?= escapeHtml($ticket_location_address) ?></a><button type="button" class="itflow-copy clipboardjs" title="Copy address" data-clipboard-text="<?= escapeHtml($ticket_location_address) ?>"><i class="far fa-copy"></i></button>
@@ -2453,10 +2446,10 @@ if (isset($_GET['ticket_id'])) {
                 <!-- Related tickets - linked with this one, any client's (functions/ticket_link.php) -->
                 <?php if ($related || $related_hidden) { ?>
                     <div class="card mb-3" data-related-tickets>
-                        <div class="card-header py-2 d-flex align-items-center gap-2">
-                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-link text-secondary me-2"></i>Related <span class="badge rounded-pill text-bg-secondary ms-1"><?= count($related) + $related_hidden ?></span></h3>
+                        <div class="ticket-side-label">
+                            <span class="ticket-link-heading me-auto">Related tickets <span class="fw-normal">&middot; <?= count($related) + $related_hidden ?></span></span>
                             <?php if ($can_edit_ticket) { ?>
-                                <div class="card-tools">
+                                <div class="d-flex">
                                     <?= linkPickerButton('ticket', $ticket_id, 'ticket', '', 'btn btn-tool', 'fas fa-plus', 'Link more tickets') ?>
                                     <?php if (count($related_open_ids) > 1) { ?>
                                         <div class="dropdown d-inline-block">
@@ -2502,9 +2495,9 @@ if (isset($_GET['ticket_id'])) {
 
                 <!-- Also open for the same contact or asset -->
                 <?php if ($also_open) { ?>
-                    <div class="card mb-3">
-                        <div class="card-header py-2 d-flex align-items-center gap-2">
-                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-layer-group text-secondary me-2"></i>Also open</h3>
+                    <div class="card mb-3" data-also-open>
+                        <div class="ticket-side-label">
+                            <span class="ticket-link-heading">Also open <span class="fw-normal">&middot; same contact or asset</span></span>
                         </div>
                         <div class="list-group list-group-flush small">
                             <?php foreach ($also_open as $other) { ?>
@@ -2622,97 +2615,13 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
 <script src="<?= staticFileUrl('/libs/SortableJS/Sortable.min.js') ?>"></script>
 <script>
 (function () {
-    /*
-     * Checking a task off, or marking it not done, happens in the background so the
-     * page stays where it was scrolled to - a long list used to send you back to the
-     * top for every one. The link is the one the page has always had; followed with
-     * fetch it lands back on this ticket, and that page supplies the rows, the count
-     * and the Resolve button, the same as a reload would have. Only the latest
-     * click's answer is used - the server takes them one at a time, so it has the
-     * earlier ones in it too. Landing anywhere else goes there, and with no
-     * connection it is done the old way.
-     */
-    let taskToggleRun = 0;
-    document.addEventListener('click', function (e) {
-        const link = e.target.closest('a[data-task-toggle]');
-        if (!link || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) {
+    // Task reordering - again on the rows drawn in place after a change
+    function initTaskSort() {
+        const taskTable = document.querySelector('table#tasks tbody');
+        if (!taskTable || taskTable.dataset.sortable) {
             return;
         }
-        e.preventDefault();
-        const run = ++taskToggleRun;
-        const check = link.closest('tr') ? link.closest('tr').querySelector('.ticket-task-check') : null;
-        if (check) {
-            check.innerHTML = '<span class="spinner-border spinner-border-sm text-secondary" role="status"><span class="visually-hidden">Saving</span></span>';
-        }
-
-        let answered = false;
-        fetch(link.href, { credentials: 'same-origin' })
-            .then(function (res) {
-                answered = true;
-                return res.text().then(function (html) {
-                    return { res: res, html: html };
-                });
-            })
-            .then(function (answer) {
-                const res = answer.res;
-                if (!res.redirected) {
-                    location.reload();
-                    return;
-                }
-                if (new URL(res.url).pathname !== location.pathname) {
-                    location.assign(res.url);
-                    return;
-                }
-                if (run !== taskToggleRun) {
-                    return;
-                }
-                const fresh = new DOMParser().parseFromString(answer.html, 'text/html');
-                const rows = document.querySelector('table#tasks tbody');
-                const freshRows = fresh.querySelector('table#tasks tbody');
-                if (rows && freshRows) {
-                    // The rows inside, not the tbody itself, which reordering is attached to
-                    rows.innerHTML = freshRows.innerHTML;
-                }
-                ['.ticket-task-count', '.ticket-task-summary', '[data-ticket-resolve]'].forEach(function (selector) {
-                    const now = document.querySelector(selector);
-                    const next = fresh.querySelector(selector);
-                    if (now && next) {
-                        now.replaceWith(document.importNode(next, true));
-                    }
-                });
-                // The note it would have shown on the reload ("Task ... completed")
-                const toast = fresh.getElementById('itflowFlashToast');
-                if (toast) {
-                    const old = document.getElementById('itflowFlashToast');
-                    if (old && old.closest('.toast-container')) {
-                        old.closest('.toast-container').remove();
-                    }
-                    const box = document.importNode(toast.closest('.toast-container') || toast, true);
-                    document.body.appendChild(box);
-                    const shown = box.querySelector('.itflow-toast') || box;
-                    shown.addEventListener('click', function () {
-                        box.remove();
-                    });
-                    shown.addEventListener('animationend', function (event) {
-                        if (event.animationName === 'itflow-toast-out') {
-                            box.remove();
-                        }
-                    });
-                }
-            })
-            .catch(function () {
-                // Not done at all - do it the old way; done but not shown - show the page as it is now
-                if (answered) {
-                    location.reload();
-                } else {
-                    location.assign(link.href);
-                }
-            });
-    });
-
-    // Task reordering
-    const taskTable = document.querySelector('table#tasks tbody');
-    if (taskTable) {
+        taskTable.dataset.sortable = '1';
         new Sortable(taskTable, {
             handle: '.drag-handle',
             animation: 150,
@@ -2732,6 +2641,8 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
             }
         });
     }
+    initTaskSort();
+    document.addEventListener('ticket:refreshed', initTaskSort);
 
     // Reply composer - the type buttons above are the entry point. The composer stays
     // collapsed until one is picked, so the conversation is not pushed down the page and
@@ -2739,7 +2650,8 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
     const replyComposer = document.getElementById('replyComposer');
     if (replyComposer) {
         const replyComposerCollapse = bootstrap.Collapse.getOrCreateInstance(replyComposer, { toggle: false });
-        const replyTypes = document.querySelectorAll('input[name="public_reply_type"]');
+        // The type tiles - asked for each time, as they follow the ticket while none is picked (agent/js/ticket_live.js)
+        const replyTypes = () => replyComposer.closest('form').querySelectorAll('input[name="public_reply_type"]');
 
         // Who will see it and what the button does, for whichever type is picked
         const replyAudience = document.getElementById('replyAudience');
@@ -2838,11 +2750,15 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
         }
 
         // Only ever opens. Switching Internal -> Public mid-draft must not throw the draft away.
-        replyTypes.forEach(radio => radio.addEventListener('change', () => {
+        replyComposer.closest('form').addEventListener('change', function (e) {
+            const radio = e.target;
+            if (radio.name !== 'public_reply_type') {
+                return;
+            }
             showReplyType(radio.value);
             rememberReplyType(radio.value);
             replyComposerCollapse.show();
-        }));
+        });
 
         replyComposer.addEventListener('shown.bs.collapse', function () {
             // TinyMCE's autoresize plugin measured the editor while its container was
@@ -2886,17 +2802,38 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
             }
         }
 
+        function closeReply() {
+            replyComposerCollapse.hide();
+            replyTypes().forEach(radio => { radio.checked = false; });
+            if (replyComposerCard) {
+                replyComposerCard.dataset.replyType = '';
+            }
+            rememberReplyType(null);
+        }
         const cancelReply = document.getElementById('cancelReply');
         if (cancelReply) {
-            cancelReply.addEventListener('click', function () {
-                replyComposerCollapse.hide();
-                replyTypes.forEach(radio => { radio.checked = false; });
-                if (replyComposerCard) {
-                    replyComposerCard.dataset.replyType = '';
-                }
-                rememberReplyType(null);
-            });
+            cancelReply.addEventListener('click', closeReply);
         }
+
+        // Sent without the page loading again (agent/js/ticket_live.js) - the box emptied and shut, for the next reply
+        replyComposer.closest('form').addEventListener('ticket:reply-sent', function () {
+            const editor = window.tinymce ? tinymce.get('ticket_reply') : null;
+            if (editor) {
+                editor.setContent('');
+                editor.undoManager.clear();
+            }
+            const textarea = document.getElementById('ticket_reply');
+            if (textarea) {
+                textarea.value = '';
+            }
+            closeReply();
+            countSms();
+            delete replyComposer.dataset.openedOnReturn;
+            const draftNote = document.querySelector('[data-reply-draft-note]');
+            if (draftNote) {
+                draftNote.remove();
+            }
+        });
 
         // The status select is required and lives inside the collapse. A required control in a
         // display:none container blocks submission with nothing on screen to explain it, and the
@@ -2943,97 +2880,110 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
             return false;
         }
     })();
-    const workTabs = document.getElementById('ticketWorkTabs');
-    if (workTabs) {
-        const workKey = 'ticket-tab-' + workTabs.dataset.ticketId;
-        const threadEmpty = document.querySelector('[data-thread-empty]');
-        const threadEmptyText = { public: 'Nothing the client can see yet', internal: 'No internal notes yet' };
-        function showWorkTab(name, remember) {
-            const tab = workTabs.querySelector('[data-ticket-tab="' + name + '"]');
-            if (!tab) {
-                return;
-            }
-            workTabs.querySelectorAll('[data-ticket-tab]').forEach(other => {
-                other.classList.toggle('active', other === tab);
-                other.setAttribute('aria-selected', other === tab ? 'true' : 'false');
+    const threadEmptyText = { public: 'Nothing the client can see yet', internal: 'No internal notes yet' };
+    const workKey = 'ticket-tab-<?= $ticket_id ?>';
+    // Asked for each time - the tabs are drawn again in place after a change (agent/js/ticket_live.js)
+    function showWorkTab(name, remember) {
+        const workTabs = document.getElementById('ticketWorkTabs');
+        const tab = workTabs ? workTabs.querySelector('[data-ticket-tab="' + name + '"]') : null;
+        if (!tab) {
+            return;
+        }
+        workTabs.querySelectorAll('[data-ticket-tab]').forEach(other => {
+            other.classList.toggle('active', other === tab);
+            other.setAttribute('aria-selected', other === tab ? 'true' : 'false');
+        });
+        const conversation = ['all', 'public', 'internal'].includes(name);
+        document.querySelectorAll('[data-ticket-pane]').forEach(pane => {
+            pane.hidden = pane.dataset.ticketPane !== (conversation ? 'conversation' : name);
+        });
+        if (conversation) {
+            let shown = 0;
+            document.querySelectorAll('[data-ticket-pane="conversation"] .ticket-msg').forEach(msg => {
+                msg.hidden = name !== 'all' && msg.dataset.replyGroup !== name;
+                shown += msg.hidden ? 0 : 1;
             });
-            const conversation = ['all', 'public', 'internal'].includes(name);
-            document.querySelectorAll('[data-ticket-pane]').forEach(pane => {
-                pane.hidden = pane.dataset.ticketPane !== (conversation ? 'conversation' : name);
+            // The changes are on All only
+            document.querySelectorAll('[data-ticket-pane="conversation"] .ticket-events').forEach(changes => {
+                changes.hidden = name !== 'all';
             });
-            if (conversation) {
-                let shown = 0;
-                document.querySelectorAll('[data-ticket-pane="conversation"] .ticket-msg').forEach(msg => {
-                    msg.hidden = name !== 'all' && msg.dataset.replyGroup !== name;
-                    shown += msg.hidden ? 0 : 1;
-                });
-                // The changes are on All only
-                document.querySelectorAll('[data-ticket-pane="conversation"] .ticket-events').forEach(changes => {
-                    changes.hidden = name !== 'all';
-                });
-                if (threadEmpty) {
-                    threadEmpty.hidden = name === 'all' || shown > 0;
-                    threadEmpty.querySelector('[data-thread-empty-text]').textContent = threadEmptyText[name] || '';
-                }
-            }
-            if (remember) {
-                try {
-                    sessionStorage.setItem(workKey, name);
-                } catch (e) {}
+            const threadEmpty = document.querySelector('[data-thread-empty]');
+            if (threadEmpty) {
+                threadEmpty.hidden = name === 'all' || shown > 0;
+                threadEmpty.querySelector('[data-thread-empty-text]').textContent = threadEmptyText[name] || '';
             }
         }
-        workTabs.addEventListener('click', function (e) {
-            const tab = e.target.closest('[data-ticket-tab]');
-            if (tab) {
-                showWorkTab(tab.dataset.ticketTab, true);
-            }
-        });
-        let workStart = null;
-        if (ticketReturn && !/^#reply-\d+$/.test(location.hash)) {
+        if (remember) {
             try {
-                workStart = sessionStorage.getItem(workKey);
+                sessionStorage.setItem(workKey, name);
             } catch (e) {}
         }
-        if (workStart && workStart !== 'all') {
-            showWorkTab(workStart, false);
+    }
+    document.addEventListener('click', function (e) {
+        const tab = e.target.closest('#ticketWorkTabs [data-ticket-tab]');
+        if (tab) {
+            showWorkTab(tab.dataset.ticketTab, true);
         }
+    });
+    let workStart = null;
+    if (ticketReturn && !/^#reply-\d+$/.test(location.hash)) {
+        try {
+            workStart = sessionStorage.getItem(workKey);
+        } catch (e) {}
+    }
+    if (workStart && workStart !== 'all') {
+        showWorkTab(workStart, false);
     }
 
     // The Linked card's tabs - coming back to the same ticket opens the one it was on, as the work tabs do
-    const linkedCard = document.getElementById('ticketLinked');
-    if (linkedCard) {
-        const linkedKey = 'ticket-linked-' + linkedCard.dataset.ticketId;
-        function showLinkedTab(name, remember) {
-            const tab = linkedCard.querySelector('[data-linked-tab="' + name + '"]');
-            if (!tab) {
-                return;
-            }
-            linkedCard.querySelectorAll('[data-linked-tab]').forEach(other => {
-                other.classList.toggle('active', other === tab);
-                other.setAttribute('aria-selected', other === tab ? 'true' : 'false');
-            });
-            linkedCard.querySelectorAll('[data-linked-pane]').forEach(pane => {
-                pane.hidden = pane.dataset.linkedPane !== name;
-            });
-            if (remember) {
-                try {
-                    sessionStorage.setItem(linkedKey, name);
-                } catch (e) {}
-            }
+    const linkedKey = 'ticket-linked-<?= $ticket_id ?>';
+    function showLinkedTab(name, remember) {
+        const linkedCard = document.getElementById('ticketLinked');
+        const tab = linkedCard ? linkedCard.querySelector('[data-linked-tab="' + name + '"]') : null;
+        if (!tab) {
+            return;
         }
-        linkedCard.addEventListener('click', function (e) {
-            const tab = e.target.closest('[data-linked-tab]');
-            if (tab) {
-                showLinkedTab(tab.dataset.linkedTab, true);
-            }
+        linkedCard.querySelectorAll('[data-linked-tab]').forEach(other => {
+            other.classList.toggle('active', other === tab);
+            other.setAttribute('aria-selected', other === tab ? 'true' : 'false');
         });
-        try {
-            const linkedStart = ticketReturn ? sessionStorage.getItem(linkedKey) : null;
-            if (linkedStart) {
-                showLinkedTab(linkedStart, false);
-            }
-        } catch (e) {}
+        linkedCard.querySelectorAll('[data-linked-pane]').forEach(pane => {
+            pane.hidden = pane.dataset.linkedPane !== name;
+        });
+        if (remember) {
+            try {
+                sessionStorage.setItem(linkedKey, name);
+            } catch (e) {}
+        }
     }
+    document.addEventListener('click', function (e) {
+        const tab = e.target.closest('#ticketLinked [data-linked-tab]');
+        if (tab) {
+            showLinkedTab(tab.dataset.linkedTab, true);
+        }
+    });
+    try {
+        const linkedStart = ticketReturn ? sessionStorage.getItem(linkedKey) : null;
+        if (linkedStart) {
+            showLinkedTab(linkedStart, false);
+        }
+    } catch (e) {}
+
+    // Drawn again in place - back on the tabs it was on
+    let tabsBefore = null;
+    document.addEventListener('ticket:before-refresh', function () {
+        const work = document.querySelector('#ticketWorkTabs [data-ticket-tab].active');
+        const linked = document.querySelector('#ticketLinked [data-linked-tab].active');
+        tabsBefore = { work: work ? work.dataset.ticketTab : null, linked: linked ? linked.dataset.linkedTab : null };
+    });
+    document.addEventListener('ticket:refreshed', function () {
+        if (tabsBefore && tabsBefore.work) {
+            showWorkTab(tabsBefore.work, false);
+        }
+        if (tabsBefore && tabsBefore.linked) {
+            showLinkedTab(tabsBefore.linked, false);
+        }
+    });
 
     // A run of changes folded in the thread - the rest of it
     document.addEventListener('click', function (e) {
@@ -3053,38 +3003,37 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
      * than about a screenful shows its start, with Show more.
      */
     const quoteStarts = '.gmail_quote, .gmail_extra, blockquote[type="cite"], #divRplyFwdMsg, #appendonsend, .moz-cite-prefix, #mail-editor-reference-message-container, .yahoo_quoted';
-    document.querySelectorAll('.ticket-msg-body').forEach(function (body) {
-        let start = body.querySelector(quoteStarts);
-        if (!start) {
-            start = Array.from(body.querySelectorAll('p, div')).find(function (el) {
-                return el.children.length < 3 && /^\s*On .{6,200} wrote:\s*$/.test(el.textContent);
-            }) || null;
-        }
-        // From the start of the quote to the end of the message - climbing to a child of the body itself
-        while (start && start.parentElement !== body) {
-            start = start.parentElement;
-        }
-        if (start && start !== body.firstElementChild) {
-            const quoted = document.createElement('div');
-            quoted.className = 'ticket-msg-quoted';
-            quoted.hidden = true;
-            while (start.nextSibling) {
-                quoted.appendChild(start.nextSibling);
+    function foldQuotes() {
+        document.querySelectorAll('.ticket-msg-body:not([data-quote-checked])').forEach(function (body) {
+            body.dataset.quoteChecked = '1';
+            let start = body.querySelector(quoteStarts);
+            if (!start) {
+                start = Array.from(body.querySelectorAll('p, div')).find(function (el) {
+                    return el.children.length < 3 && /^\s*On .{6,200} wrote:\s*$/.test(el.textContent);
+                }) || null;
             }
-            quoted.insertBefore(start, quoted.firstChild);
-            const toggle = document.createElement('button');
-            toggle.type = 'button';
-            toggle.className = 'ticket-msg-quote-toggle';
-            toggle.title = 'Show the email it replied to';
-            toggle.innerHTML = '<i class="fas fa-ellipsis-h"></i>';
-            toggle.addEventListener('click', function () {
-                quoted.hidden = !quoted.hidden;
-                toggle.title = quoted.hidden ? 'Show the email it replied to' : 'Hide the email it replied to';
-            });
-            body.appendChild(toggle);
-            body.appendChild(quoted);
-        }
-    });
+            // From the start of the quote to the end of the message - climbing to a child of the body itself
+            while (start && start.parentElement !== body) {
+                start = start.parentElement;
+            }
+            if (start && start !== body.firstElementChild) {
+                const quoted = document.createElement('div');
+                quoted.className = 'ticket-msg-quoted';
+                quoted.hidden = true;
+                while (start.nextSibling) {
+                    quoted.appendChild(start.nextSibling);
+                }
+                quoted.insertBefore(start, quoted.firstChild);
+                const toggle = document.createElement('button');
+                toggle.type = 'button';
+                toggle.className = 'ticket-msg-quote-toggle';
+                toggle.title = 'Show the email it replied to';
+                toggle.innerHTML = '<i class="fas fa-ellipsis-h"></i>';
+                body.appendChild(toggle);
+                body.appendChild(quoted);
+            }
+        });
+    }
     function foldLongMessages() {
         document.querySelectorAll('.ticket-msg-body:not([data-fold-checked])').forEach(function (body) {
             if (!body.offsetParent) {
@@ -3099,18 +3048,31 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
             more.type = 'button';
             more.className = 'btn btn-sm btn-light border ticket-msg-more';
             more.innerHTML = '<i class="fas fa-chevron-down me-1"></i>Show more';
-            more.addEventListener('click', function () {
-                const folded = body.classList.toggle('is-folded');
-                more.innerHTML = folded ? '<i class="fas fa-chevron-down me-1"></i>Show more' : '<i class="fas fa-chevron-up me-1"></i>Show less';
-            });
             body.after(more);
         });
     }
+    foldQuotes();
     foldLongMessages();
     window.addEventListener('load', foldLongMessages);
+    document.addEventListener('ticket:refreshed', function () {
+        foldQuotes();
+        foldLongMessages();
+    });
     document.addEventListener('click', function (e) {
         if (e.target.closest('[data-ticket-tab]')) {
             setTimeout(foldLongMessages, 0);
+        }
+        // The quoted email, and the rest of a long message
+        const quoteToggle = e.target.closest('.ticket-msg-quote-toggle');
+        if (quoteToggle && quoteToggle.nextElementSibling) {
+            const quoted = quoteToggle.nextElementSibling;
+            quoted.hidden = !quoted.hidden;
+            quoteToggle.title = quoted.hidden ? 'Show the email it replied to' : 'Hide the email it replied to';
+        }
+        const more = e.target.closest('.ticket-msg-more');
+        if (more && more.previousElementSibling) {
+            const folded = more.previousElementSibling.classList.toggle('is-folded');
+            more.innerHTML = folded ? '<i class="fas fa-chevron-down me-1"></i>Show more' : '<i class="fas fa-chevron-up me-1"></i>Show less';
         }
     });
 
@@ -3176,24 +3138,26 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
         }
     });
 
-    // Send and set the status - the status picked for it, then sent as Send would
-    document.querySelectorAll('[data-send-then]').forEach(function (item) {
-        item.addEventListener('click', function () {
-            const select = document.getElementById('ticket_reply_status');
-            if (!select || !replyForm) {
-                return;
-            }
-            select.value = item.dataset.sendThen;
-            select.dispatchEvent(new Event('change', { bubbles: true }));
-            replyForm.requestSubmit(document.getElementById('ticket_add_reply'));
-        });
+    // Send and set the status - the status picked for it, then sent as Send would. Its menu follows the ticket (open tasks
+    // take Resolve off it), so asked for at the click
+    document.addEventListener('click', function (e) {
+        const item = e.target.closest('[data-send-then]');
+        const select = document.getElementById('ticket_reply_status');
+        if (!item || !select || !replyForm) {
+            return;
+        }
+        select.value = item.dataset.sendThen;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        replyForm.requestSubmit(document.getElementById('ticket_add_reply'));
     });
     // Its words follow the type picked - "Send Email and Resolve"
     const sendLabel = document.getElementById('replySubmitLabel');
+    function followSendLabel() {
+        document.querySelectorAll('[data-send-label]').forEach(span => { span.textContent = sendLabel.textContent; });
+    }
     if (sendLabel) {
-        new MutationObserver(function () {
-            document.querySelectorAll('[data-send-label]').forEach(span => { span.textContent = sendLabel.textContent; });
-        }).observe(sendLabel, { childList: true, characterData: true, subtree: true });
+        new MutationObserver(followSendLabel).observe(sendLabel, { childList: true, characterData: true, subtree: true });
+        document.addEventListener('ticket:refreshed', followSendLabel);
     }
 
     // Ctrl+Enter (Cmd+Enter on a Mac) in the reply box sends it
@@ -3217,66 +3181,51 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
         }
     }
 
-    // The subject, changed in place - a click (or Enter) on it opens the box, Esc puts it back
-    const subjectEdit = document.querySelector('[data-subject-edit]');
-    const subjectForm = document.querySelector('[data-subject-form]');
-    if (subjectEdit && subjectForm) {
+    // The subject, changed in place - a click (or Enter) on it opens the box, Esc puts it back. The header is drawn again
+    // in place once it is saved, so the parts are asked for each time
+    function subjectEditing(on) {
         const subjectRow = document.querySelector('[data-subject-row]');
+        const subjectForm = document.querySelector('[data-subject-form]');
+        if (!subjectRow || !subjectForm) {
+            return;
+        }
         const subjectInput = subjectForm.querySelector('input[name="subject"]');
-        function subjectEditing(on) {
-            subjectRow.hidden = on;
-            subjectForm.hidden = !on;
-            if (on) {
-                subjectInput.focus();
-                subjectInput.select();
-            } else {
-                subjectInput.value = subjectInput.defaultValue;
-            }
+        subjectRow.hidden = on;
+        subjectForm.hidden = !on;
+        if (on) {
+            subjectInput.focus();
+            subjectInput.select();
+        } else {
+            subjectInput.value = subjectInput.defaultValue;
         }
-        subjectEdit.addEventListener('click', () => subjectEditing(true));
-        subjectEdit.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                subjectEditing(true);
-            }
-        });
-        subjectForm.querySelector('[data-subject-cancel]').addEventListener('click', () => subjectEditing(false));
-        subjectInput.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') {
-                subjectEditing(false);
-            }
-        });
     }
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('[data-subject-edit]')) {
+            subjectEditing(true);
+        } else if (e.target.closest('[data-subject-cancel]')) {
+            subjectEditing(false);
+        }
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.target.closest('[data-subject-edit]') && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            subjectEditing(true);
+        } else if (e.key === 'Escape' && e.target.closest('[data-subject-form]')) {
+            subjectEditing(false);
+        }
+    });
 
-    // The timer up in the header - the reply box's time, while it has some, and its play / pause
-    const headTimer = document.getElementById('ticketHeadTimer');
-    if (headTimer) {
-        const headTime = headTimer.querySelector('[data-head-timer-time]');
-        const headIcon = headTimer.querySelector('[data-head-timer-icon]');
-        const timerTicket = document.getElementById('ticket_id').value;
-        function showHeadTimer() {
-            const part = id => parseInt((document.getElementById(id) || {}).value, 10) || 0;
-            const seconds = part('hours') * 3600 + part('minutes') * 60 + part('seconds');
-            let running = false;
-            try {
-                running = localStorage.getItem('ticket-timer-running-' + timerTicket) === 'true';
-            } catch (e) {}
-            headTimer.hidden = !seconds && !running;
-            headTimer.classList.toggle('is-running', running);
-            headIcon.className = 'fas fa-fw ' + (running ? 'fa-pause' : 'fa-play');
-            headTimer.title = running ? 'Pause the timer' : 'Carry on timing';
-            headTime.textContent = Math.floor(seconds / 3600) + ':' + String(Math.floor(seconds / 60) % 60).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+    // Copy Ticket Number and Copy Link, from the ticket's menu - said in a message, as the menu shuts
+    document.addEventListener('click', function (e) {
+        const copy = e.target.closest('[data-copy-text]');
+        if (!copy) {
+            return;
         }
-        headTimer.addEventListener('click', function () {
-            const button = document.getElementById('startStopTimer');
-            if (button) {
-                button.click();
-            }
-            setTimeout(showHeadTimer, 50);
-        });
-        showHeadTimer();
-        setInterval(showHeadTimer, 1000);
-    }
+        itflowCopyText(copy.dataset.copyText, copy).then(
+            () => itflowToast(copy.dataset.copySaid || 'Copied', 'success'),
+            () => itflowToast('That could not be copied - your browser stopped it', 'error')
+        );
+    });
 
     // How long ago, kept current while the page stays open - as functions/format.php timeAgo() words it
     function timeAgoWords(seconds) {
@@ -3301,7 +3250,7 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
         });
     }, 60 * 1000);
 
-    // Assign to Me - the ticket to this agent in one click, as picking them in Assigned to does
+    // Assign to Me - the ticket to this agent in one click, as picking them in Assigned to does, then the page drawn again
     function assignToMe() {
         const button = document.querySelector('[data-assign-me]');
         if (!button) {
@@ -3320,7 +3269,11 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
                 result = JSON.parse(text);
             } catch (e) {}
             if (result && result.records) {
-                location.reload();
+                if (window.itflowLive) {
+                    window.itflowLive.refresh();
+                } else {
+                    location.reload();
+                }
                 return;
             }
             button.disabled = false;
@@ -3441,3 +3394,5 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
     });
 })();
 </script>
+<!-- Last - after every check on a reply, so it posts what they let go (agent/js/ticket_live.js) -->
+<script src="<?= staticFileUrl('/agent/js/ticket_live.js') ?>"></script>

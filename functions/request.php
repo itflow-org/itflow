@@ -108,6 +108,14 @@ function redirect($url = null, $permanent = false) {
         $url = $_SERVER['HTTP_REFERER'] ?? 'index.php';
     }
 
+    // Asked for from a page that draws itself again in place (agent/js/ticket_live.js): where it would have gone, for it to
+    // decide - the same page again in place, anywhere else by going there. The message for it stays in the session
+    if (($_SERVER['HTTP_X_ITFLOW_LIVE'] ?? '') === '1' && !headers_sent()) {
+        header('Content-Type: application/json');
+        echo json_encode(['redirect' => (string) $url]);
+        exit;
+    }
+
     if (!headers_sent()) {
         header('Location: ' . $url, true, $permanent ? 301 : 302);
         exit;

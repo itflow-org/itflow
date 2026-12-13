@@ -76,6 +76,10 @@
         } else if (option.icon) {
             node = make('span', 'itflow-select-icon');
             node.appendChild(make('i', option.icon));
+            // A category's own icon, in its colour
+            if (option.iconColor) {
+                node.style.color = option.iconColor;
+            }
         } else {
             return null;
         }
@@ -434,13 +438,15 @@
                     }
                 });
             });
-            // On the ticket page billing decides the Quote / Invoice buttons, and
-            // assigning a New ticket opens it - both show elsewhere on the page,
-            // so load it again rather than leave those out of date
+            // On the ticket page the rest of it follows - its history, the Quote and Invoice buttons billing decides, the
+            // status assigning a New ticket gives it, and what a contact or category changes - drawn again in place
+            // (agent/js/ticket_live.js), or the page loaded again where that isn't there
             var statusChanged = Object.keys(result.records).some(function (id) {
                 return String(result.records[id].status_id) !== String(button.dataset.statusId || result.records[id].status_id);
             });
-            if (button.dataset.quickStyle === 'detail' && (field === 'billable' || (field === 'assignee' && statusChanged))) {
+            if (window.itflowLive && button.closest('[data-live]')) {
+                window.itflowLive.refresh();
+            } else if (result.refresh || (button.dataset.quickStyle === 'detail' && (field === 'billable' || (field === 'assignee' && statusChanged)))) {
                 window.location.reload();
                 return;
             }

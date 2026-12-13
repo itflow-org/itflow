@@ -252,7 +252,8 @@
         if (addReplyBtn && addReplyBtn.form) {
             addReplyBtn.form.addEventListener('submit', function(e) {
                 setTimeout(function() {
-                    if (!e.defaultPrevented) {
+                    // Held back, unless that was to send it in the background (agent/js/ticket_live.js)
+                    if (!e.defaultPrevented || e.itflowLiveSent) {
                         forceResetTimer();
                         // ... and it stays stopped when the page comes back, rather than starting again
                         try {
@@ -260,6 +261,11 @@
                         } catch (err) {}
                     }
                 }, 0);
+            });
+            // Sent without the page loading again (agent/js/ticket_live.js) - said there and then
+            addReplyBtn.form.addEventListener('ticket:reply-sent', function() {
+                let hint = document.querySelector("[data-timer-replied]");
+                if (hint) hint.hidden = false;
             });
         }
 

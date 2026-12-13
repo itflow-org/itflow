@@ -10,6 +10,9 @@
  * - +15m, +30m and +1h add to Time worked. The timer stops at the new total, as it does when the
  *   time is typed.
  * - A reply with something in it and no time, on a billable ticket, asks first.
+ * - Sent without the page loading again (agent/js/ticket_live.js): ticket:reply-sent empties what was picked and starts the
+ *   drafts afresh, after the page's own script has emptied the reply box; ticket:reply-kept, for one that didn't go, lets
+ *   the drafts carry on.
  * - Undo send: an emailed or texted reply waits the form's data-undo-seconds (Admin > Settings > Tickets,
  *   functions/ticket_reply_send.php) under the reply box, locked, with Undo and Send now. Nothing is posted until then,
  *   so Undo leaves everything as it was, the reply still in the box and kept as a draft. Last of the checks: it holds
@@ -352,6 +355,29 @@
         });
     }
 
+    // ---- Sent, or not, without the page loading again
+
+    form.addEventListener('ticket:reply-sent', function () {
+        clearTimeout(saveTimer);
+        if (fileInput) {
+            fileInput.value = '';
+            showAttached();
+            showFilesNote();
+        }
+        delete form.dataset.noTimeOk;
+        delete form.dataset.cannedSendAnyway;
+        setStatus('');
+        // Once the reply box is empty - the page's script empties it on the same event
+        setTimeout(function () {
+            lastSaved = content();
+            lastType = replyType();
+            sending = false;
+        }, 0);
+    });
+    form.addEventListener('ticket:reply-kept', function () {
+        sending = false;
+    });
+
     // ---- +15m, +30m, +1h
 
     function pad(value) {
@@ -433,9 +459,10 @@
             });
             return;
         }
-        // Going, unless something after this holds it back - nothing more to keep as a draft
+        // Going, unless something after this holds it back - nothing more to keep as a draft. Held back to send it in the
+        // background (agent/js/ticket_live.js) is going too
         setTimeout(function () {
-            if (!e.defaultPrevented) {
+            if (!e.defaultPrevented || e.itflowLiveSent) {
                 sending = true;
                 clearTimeout(saveTimer);
             }

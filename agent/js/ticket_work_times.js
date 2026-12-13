@@ -185,6 +185,14 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }, true);
 
+    // Sent without the page loading again (agent/js/ticket_live.js) - the next one follows the timer again
+    form.addEventListener('ticket:reply-sent', function () {
+        typed = false;
+        showMode();
+        follow();
+        showProblem('');
+    });
+
     showMode();
     follow();
     // The timer writes its fields without events - follow it while it runs, and the clock

@@ -60,7 +60,8 @@ function itflowConfirmLabel(link) {
 
 document.addEventListener('click', function (e) {
     const link = e.target.closest('a.confirm-link, button.confirm-link');
-    if (!link || typeof Swal === 'undefined') {
+    // Taken already - a page that does it in the background asks first itself (agent/js/ticket_live.js)
+    if (!link || e.defaultPrevented || typeof Swal === 'undefined') {
         return;
     }
     e.preventDefault();

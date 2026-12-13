@@ -29,6 +29,7 @@ const LINK_PICKER_OWN = [
     'ticket|service' => ['module_support' => 2],
     'ticket|ticket' => ['module_support' => 2],
     'ticket|kb' => ['module_support' => 2],
+    'ticket|asset' => ['module_support' => 2],
     'asset|asset' => ['module_support' => 2],
 ];
 
@@ -100,6 +101,12 @@ function linkPickerSource($from, $id, $to) {
     }
     if ($from === 'ticket' && $to === 'service' && !$client_id) {
         return [null, 'A ticket with no client has no services to link.'];
+    }
+    if ($from === 'ticket' && $to === 'asset' && !$client_id) {
+        return [null, 'A ticket with no client has no assets to add.'];
+    }
+    if ($from === 'ticket' && $to === 'asset' && !empty($row['ticket']['ticket_closed_at'])) {
+        return [null, 'Ticket ' . ticketReference($row['ticket']) . ' is closed - a closed ticket stays as it was.'];
     }
     if ($from === 'ticket' && $to === 'ticket' && !ticketLinksReady()) {
         return [null, 'Related tickets need the database update.'];
@@ -304,6 +311,20 @@ function linkPickerOptions($from, $id, $to) {
             }
             return ['title' => 'Related to ' . $source['name'], 'options' => $options, 'count' => $count, 'linked' => $linked];
 
+        case 'ticket|asset':
+            // The ones on it - its main one and the others (ticket_assets) - then the rest of the client's, as Edit Ticket's Assets
+            $ticket = $source['ticket'];
+            $on = array_values(array_filter(array_merge([intval($ticket['ticket_asset_id'])], ticketOtherAssetIds($source['id'], $ticket['ticket_asset_id']))));
+            $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_archived_at, " . assetContactNamesSql() . " AS contact_name FROM assets
+                WHERE asset_client_id = $client_id AND (asset_archived_at IS NULL OR asset_id IN (" . implode(',', array_merge([0], $on)) . "))
+                ORDER BY asset_id IN (" . implode(',', array_merge([0], $on)) . ") DESC, asset_name ASC");
+            while ($row = mysqli_fetch_assoc($sql)) {
+                $description = implode(' - ', array_filter([trim($row['asset_make'] . ' ' . $row['asset_model']), (string) $row['contact_name']]));
+                $add($row['asset_id'], $row['asset_name'] . ($row['asset_archived_at'] ? ' (archived)' : ''), in_array(intval($row['asset_id']), $on, true),
+                    selectOptionAsset($row['asset_type'] ?? '', $description));
+            }
+            return ['title' => 'Assets ' . ticketReference($ticket) . ' is about', 'options' => $options, 'count' => $count, 'linked' => $linked];
+
         case 'ticket|kb':
             // The ones linked, then every other article - published ones first, saying how its client could read each
             $ticket_id = intval($source['id']);
@@ -496,6 +517,19 @@ function linkPickerSave($from, $id, $to, array $add, array $remove) {
                     logAudit("Ticket", "Unlink", "$session_name took ticket " . escapeSql(ticketReference($related)) . " out of its related tickets", intval($related['ticket_client_id']), $related_id);
                     $unlinked[] = ticketReference($related);
                 }
+            }
+            break;
+
+        case 'ticket|asset':
+            // Saved as Edit Ticket saves them - the main one kept while it stays on, the history saying what came and went
+            $ticket = $source['ticket'];
+            $before = [intval($ticket['ticket_asset_id']), ticketOtherAssetIds($source_id, $ticket['ticket_asset_id'])];
+            $now = array_values(array_unique(array_merge(array_filter(array_merge([$before[0]], $before[1])), ticketClientOwnedAssetIds($ids($add), $client_id))));
+            $now = array_values(array_diff($now, $ids($remove)));
+            $main = in_array($before[0], $now, true) ? $before[0] : ($now[0] ?? 0);
+            [$linked, $unlinked] = ticketAssetsSave($source_id, $main, array_values(array_diff($now, [$main])), $before);
+            if ($linked || $unlinked) {
+                logAudit("Ticket", "Edit", "$session_name changed the assets on ticket " . escapeSql(ticketReference($ticket)), $client_id, $source_id);
             }
             break;
 

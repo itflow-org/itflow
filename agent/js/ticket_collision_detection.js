@@ -2,7 +2,7 @@
 // Adds a "view" entry of the current ticket every 2 mins into the database, and every 30 seconds
 // shows beside its subject (ticket_collision_viewing) the faces of anyone else who looked at it in
 // the last two mins - with a pen on those writing a reply. A reply from anyone else since the page was
-// opened shows a bar above the conversation, and Show It loads the page again with it
+// opened shows a bar at the foot of the screen, and Show It draws the page again with it
 var ticket_collision_last_view = 0;
 function ticket_collision_detection() {
     // Get the page ticket id
@@ -47,9 +47,21 @@ function ticket_collision_new_reply(data) {
     bar.hidden = false;
 }
 document.addEventListener('click', function (e) {
-    if (e.target.closest('[data-new-reply-show]')) {
-        // The reply box is kept as a draft, so loading again loses nothing
+    if (!e.target.closest('[data-new-reply-show]')) {
+        return;
+    }
+    // Drawn again in place, the reply box as it is (agent/js/ticket_live.js) - or loaded again, which keeps it as a draft
+    if (window.itflowLive) {
+        window.itflowLive.refresh();
+    } else {
         location.reload();
+    }
+});
+// The page drawn again has it - the bar goes
+document.addEventListener('ticket:refreshed', function () {
+    const bar = document.querySelector('[data-new-reply]');
+    if (bar) {
+        bar.hidden = true;
     }
 });
 

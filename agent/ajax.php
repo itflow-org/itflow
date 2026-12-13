@@ -436,6 +436,14 @@ if (isset($_GET['quick_pick_options'])) {
         foreach (NETWORK_TYPES as $type => [$icon, $tone, $hint]) {
             $options[] = ['value' => $type, 'label' => $type, 'icon' => "fas $icon", 'color' => networkToneColor($tone), 'description' => $hint];
         }
+    } elseif (in_array($field, TICKET_QUICK_FIELDS, true)) {
+        // A ticket's category, contact, site or SLA plan - contacts and sites are its client's (functions/ticket_fields.php)
+        $options = ticketQuickOptions($field, intval($_GET['scope'] ?? 0));
+        if ($options === null) {
+            http_response_code(403);
+            echo json_encode(['error' => 'You cannot see that client.']);
+            exit();
+        }
     } elseif (in_array($field, ASSET_QUICK_FIELDS, true)) {
         // Locations are the client's own - functions/asset.php
         $options = assetQuickOptions($field, intval($_GET['scope'] ?? 0));
@@ -560,6 +568,25 @@ if (isset($_POST['quick_pick_set'])) {
         }
         $response['message'] = count($rows) === 1 ? 'Importance set to ' . $value : 'Updated ' . count($rows) . ' services';
         echo json_encode($response);
+        exit();
+    }
+
+    // A ticket's category, contact, site or SLA plan - one ticket, open or resolved but not closed, of a client this agent
+    // can reach. The page draws itself again after (agent/js/ticket_live.js), so the value is all that comes back
+    if (in_array($field, TICKET_QUICK_FIELDS, true)) {
+        $row = count($ticket_ids) === 1 && lookupUserPermission('module_support') >= 2 ? ticketFieldsRow($ticket_ids[0]) : null;
+        if (!$row || $row['ticket_closed_at'] || (intval($row['ticket_client_id']) && !hasClientAccess($row['ticket_client_id']))) {
+            http_response_code(403);
+            echo json_encode(['error' => 'You cannot change that on this ticket.']);
+            exit();
+        }
+        [$ok, $message] = ticketQuickSet($ticket_ids[0], $field, $value);
+        if (!$ok) {
+            http_response_code(422);
+            echo json_encode(['error' => $message]);
+            exit();
+        }
+        echo json_encode(['records' => [], 'message' => $message, 'refresh' => true]);
         exit();
     }
 
