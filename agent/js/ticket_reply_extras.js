@@ -311,6 +311,8 @@
     // ---- What is picked to attach, as chips
 
     var attachList = form.querySelector('[data-attach-list]');
+    // What is attached, as the chips last showed it - a second pick adds to it, as a drop does
+    var held = [];
 
     function fileSize(bytes) {
         if (bytes < 1024) {
@@ -326,8 +328,9 @@
         if (!attachList || !fileInput) {
             return;
         }
+        held = Array.prototype.slice.call(fileInput.files);
         attachList.textContent = '';
-        Array.prototype.forEach.call(fileInput.files, function (file, index) {
+        held.forEach(function (file, index) {
             var chip = document.createElement('span');
             chip.className = 'ticket-attach-chip';
             var icon = document.createElement('i');
@@ -350,7 +353,17 @@
     }
 
     if (fileInput && attachList) {
-        fileInput.addEventListener('change', showAttached);
+        // The browser's own picker replaces what was picked before - put that back first
+        fileInput.addEventListener('change', function (e) {
+            if (e.isTrusted && held.length) {
+                var transfer = new DataTransfer();
+                held.concat(Array.prototype.slice.call(fileInput.files)).forEach(function (file) {
+                    transfer.items.add(file);
+                });
+                fileInput.files = transfer.files;
+            }
+            showAttached();
+        });
         attachList.addEventListener('click', function (e) {
             var remove = e.target.closest('[data-attach-remove]');
             if (!remove) {

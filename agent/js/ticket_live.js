@@ -218,7 +218,11 @@
             });
         }
 
-        document.title = fresh.title;
+        // The tab's title - the page sets it from a script at its foot (includes/footer.php), which the fetched copy hasn't run
+        var freshHead = fresh.querySelector('[data-live="head"][data-tab-title]');
+        if (freshHead) {
+            document.title = freshHead.dataset.tabTitle;
+        }
         layout.querySelectorAll('[data-bs-toggle="popover"]').forEach(function (el) {
             bootstrap.Popover.getOrCreateInstance(el);
         });

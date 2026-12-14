@@ -594,7 +594,7 @@ if (isset($_GET['ticket_id'])) {
 
             <!-- Header - which ticket this is, and the one or two things you do to it. Each data-live part is drawn again
                  in place after a change (agent/js/ticket_live.js) -->
-            <div class="ticket-layout-header card mb-3" data-live="head">
+            <div class="ticket-layout-header card mb-3" data-live="head" data-tab-title="<?= escapeHtml("$tab_title - $page_title") ?>">
                 <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
 
                     <div class="flex-grow-1 min-w-0">
@@ -638,7 +638,9 @@ if (isset($_GET['ticket_id'])) {
                                     <button type="button" class="btn btn-link btn-sm p-0 ms-1 d-print-none" data-assign-me="<?= intval($session_user_id) ?>" data-csrf="<?= $_SESSION['csrf_token'] ?>">Assign to Me</button>
                                 <?php } ?>
                             </span>
-                            <span class="mx-1">&middot;</span>
+                            <?php // The rest on a line of its own on a phone, so no dot is left at the end of the first ?>
+                            <span class="mx-1 d-none d-sm-inline">&middot;</span>
+                            <span class="ticket-meta-rest">
                             <?php if (!$client_id) {
                                 if ($ticket_internal) { ?>
                                     <span data-ticket-internal title="Our own work - no client"><i class="fas fa-building me-1"></i>Internal</span>
@@ -661,6 +663,7 @@ if (isset($_GET['ticket_id'])) {
                             <?php } ?>
                             <!-- Who else is on it - their faces, with a pen on those writing a reply (agent/js/ticket_collision_detection.js) -->
                             <span class="ticket-viewers d-print-none" id="ticket_collision_viewing" hidden></span>
+                            </span>
                         </div>
                         <?php // Its tags, when it has some - added from Tags in the menu, so an untagged ticket has no row for them ?>
                         <?php if ($ticket_tags_display) { ?>
@@ -2085,7 +2088,7 @@ if (isset($_GET['ticket_id'])) {
                                                 <?= formatDuration($ticket_total_reply_time) ?>
                                                 <?php // Who logged it - each one's share when there is more than one ?>
                                                 <span class="ticket-prop-sub" data-ticket-time-by><?= count($ticket_time_by_agent) === 1 ? 'By ' . escapeHtml($ticket_time_by_agent[0]['user_name']) : implode(' &middot; ', array_map(function ($agent) {
-                                                    return escapeHtml($agent['user_name']) . ' ' . formatDuration(gmdate('H:i:s', intval($agent['seconds'])));
+                                                    return '<span class="text-nowrap">' . escapeHtml($agent['user_name']) . ' ' . formatDuration(gmdate('H:i:s', intval($agent['seconds']))) . '</span>';
                                                 }, $ticket_time_by_agent)) ?></span>
                                             <?php } else { ?>
                                                 <span class="text-body-secondary">None yet</span>
@@ -3281,13 +3284,14 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
     }
 
     // Ctrl+Enter (Cmd+Enter on a Mac) in the reply box sends it
+    // Ahead of the editor's own Enter, which would add a new line to the reply first
     function sendOnCtrlEnter(editor) {
         editor.on('keydown', function (e) {
             if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && replyForm) {
                 e.preventDefault();
                 replyForm.requestSubmit(document.getElementById('ticket_add_reply'));
             }
-        });
+        }, true);
     }
     if (replyForm) {
         if (window.tinymce && tinymce.get('ticket_reply')) {
@@ -3528,12 +3532,14 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
             loadOlderReplies();
         }
     });
-    // Once agent/js/ticket_live.js, loaded after this, is there to draw them
-    document.addEventListener('DOMContentLoaded', function () {
+    // Opened at one, or sent to one while here - once agent/js/ticket_live.js, loaded after this, is there to draw them
+    function olderForHash() {
         if (/^#reply-\d+$/.test(location.hash) && !document.querySelector(location.hash) && document.querySelector('[data-replies-older]')) {
             loadOlderReplies(location.hash);
         }
-    });
+    }
+    document.addEventListener('DOMContentLoaded', olderForHash);
+    window.addEventListener('hashchange', olderForHash);
 
     /*
      * New since you last looked - a line under the oldest reply someone else wrote after you last had the ticket open

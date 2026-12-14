@@ -11,7 +11,7 @@
  * - Either way the list closes and a line under the button says what went in.
  *   Cancel, Escape or a click into the reply closes it too.
  * - An article's title opens its quick look; the list stays open behind it,
- *   to Link or Insert once it has been read.
+ *   to Link or Insert once it has been read, and has the focus back on it.
  */
 (function () {
     if (window.itflowKbPickerBound) {
@@ -90,12 +90,26 @@
         }
     });
 
-    // A click in an article's quick look - reading it, closing it - is not a click away from the list
+    // While an article's quick look is open over the list, nothing done in it - a click, closing it, Escape (which
+    // AdminLTE passes on to every open list) - closes the list
+    let reading = null;
     document.addEventListener('hide.bs.dropdown', function (e) {
-        const click = e.clickEvent;
-        if (click && click.target.closest && click.target.closest('.modal') && e.target.closest('[data-kb-picker]')) {
+        if (document.body.classList.contains('modal-open') && e.target.closest('[data-kb-picker]')) {
             e.preventDefault();
         }
+    });
+    document.addEventListener('click', function (e) {
+        const title = e.target.closest('[data-kb-pick-item] a.ajax-modal');
+        if (title) {
+            reading = title;
+        }
+    });
+    // Closed - back on the article in the list
+    document.addEventListener('hidden.bs.modal', function () {
+        if (reading && reading.isConnected && reading.closest('.dropdown-menu.show')) {
+            reading.focus();
+        }
+        reading = null;
     });
 
     document.addEventListener('shown.bs.dropdown', function (e) {
@@ -126,13 +140,12 @@
         const item = button.closest('[data-kb-pick-item]');
         const title = item.dataset.kbTitle;
 
+        // The link at the cursor, in the line being written - "See: " and then it
         if (button.hasAttribute('data-kb-pick-link')) {
-            const p = document.createElement('p');
             const a = document.createElement('a');
             a.href = item.dataset.kbUrl;
             a.textContent = title;
-            p.appendChild(a);
-            insert(picker, p.outerHTML);
+            insert(picker, a.outerHTML);
             close(picker);
             say(picker, 'A link to "' + title + '" is in the reply.');
             return;

@@ -163,7 +163,7 @@ function ticketChangeAssignee($ticket_id, $assigned_to) {
 
     triggerCustomAction('ticket_assign', $ticket_id);
 
-    return [true, "Ticket <strong>$ticket_prefix$ticket_number</strong> assigned to <strong>$agent_name</strong>"];
+    return [true, $assigned_to ? "Ticket <strong>$ticket_prefix$ticket_number</strong> assigned to <strong>$agent_name</strong>" : "Ticket <strong>$ticket_prefix$ticket_number</strong> unassigned"];
 }
 
 /*

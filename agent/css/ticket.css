@@ -413,6 +413,11 @@
     --bs-btn-disabled-border-color: var(--tone, var(--bs-success));
 }
 
+/* The foot's labels on one line each, so they stay level */
+.ticket-composer-foot .form-label {
+    white-space: nowrap;
+}
+
 /* Hours, minutes and seconds as wide as they need, so the time, when it was worked and Send share a row -
    on a phone the row is the boxes' own, and they share it with the buttons rather than push one down */
 .ticket-time-worked {
@@ -553,7 +558,11 @@
  */
 .ticket-reply-tools {
     position: relative;
-    height: 0;
+}
+
+/* While one of the lists is open, its toolbar button's tooltip would sit over its search */
+body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
+    display: none;
 }
 
 .ticket-reply-tools .itflow-canned-picker {
@@ -1097,6 +1106,18 @@
 .ticket-meta-pills .badge {
     font-size: 0.75rem;
     font-weight: 600;
+}
+
+/* Where they can't be changed - a closed ticket - as far apart as the pickers' pills */
+.ticket-meta-pills > .badge,
+.ticket-meta-pills > span > .badge {
+    margin-inline: 0.2rem;
+}
+
+@media (max-width: 575.98px) {
+    .ticket-meta-rest {
+        display: block;
+    }
 }
 
 /* Who else is on it - overlapping faces, a pen on whoever is writing a reply */

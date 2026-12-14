@@ -413,7 +413,8 @@
     // Sending a reply a response went into with [words] still in it asks first
     document.addEventListener('submit', function (e) {
         const form = e.target;
-        const picker = form.querySelector ? form.querySelector('[data-canned-picker]') : null;
+        // The picker itself - the reply's textarea names it in data-canned-picker too
+        const picker = form.querySelector ? form.querySelector('[data-canned-picker][data-editor]') : null;
         if (!picker || !form.querySelector('input[name="canned_response_ids[]"]') || typeof Swal === 'undefined') {
             return;
         }

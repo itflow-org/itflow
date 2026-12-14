@@ -174,6 +174,8 @@
             const minutes = parseInt(document.getElementById("minutes")?.value, 10) || 0;
             const seconds = parseInt(document.getElementById("seconds")?.value, 10) || 0;
             elapsedSecs = (hours * 3600) + (minutes * 60) + seconds;
+            // 90 minutes typed is shown as 01:30:00 - the boxes take 0 to 59
+            displayTime();
 
             if (!timerInterval) {
                 localStorage.setItem(getLocalStorageKey("pausedTime"), elapsedSecs.toString());

@@ -24,6 +24,16 @@ function itflowStep(name, fn) {
     }
 }
 
+/* A reply box's list - canned responses, the Knowledge Base - kept clear of the screen's edges, as on a phone it is as wide as the screen */
+function itflowKeepOnScreen(config) {
+    (config.modifiers || []).forEach(function (modifier) {
+        if (modifier.name === 'preventOverflow') {
+            modifier.options = Object.assign({}, modifier.options, { padding: 8 });
+        }
+    });
+    return config;
+}
+
 /**
  * The ticket's reply box has its tools on the editor's toolbar (agent/ticket.php marks its textarea data-reply-tools):
  * Attach Files opens the file field, Canned Response and Knowledge Base open their lists - which stay in the reply box,
@@ -53,7 +63,7 @@ function itflowReplyTools(editor) {
         if (current) {
             current.dispose();
         }
-        new bootstrap.Dropdown(toggle, { reference: toolbarButton(name) || 'toggle' }).show();
+        new bootstrap.Dropdown(toggle, { reference: toolbarButton(name) || 'toggle', popperConfig: itflowKeepOnScreen }).show();
     };
     // Escape gives the focus to the list's own button, which is hidden here - back to the reply instead
     [canned, kb].forEach(function (toggle) {
@@ -145,7 +155,7 @@ function itflowCannedSlash(editor) {
         if (current) {
             current.dispose();
         }
-        new bootstrap.Dropdown(toggle, { reference: at }).show();
+        new bootstrap.Dropdown(toggle, { reference: at, popperConfig: itflowKeepOnScreen }).show();
     });
 }
 
@@ -472,6 +482,8 @@ function itflowTinyMceSkin() {
             'font-size:' + body.fontSize + ';' +
         '}' +
         'a{color:' + v('--itflow-accent', '#007bff') + ';}' +
+        // The empty editor's hint - the dark skin's own is as dark as its background
+        '.mce-content-body[data-mce-placeholder]:not(.mce-visualblocks)::before{color:' + v('--bs-secondary-color', 'rgba(33,37,41,.75)') + ';}' +
         'table td,table th{border-color:' + v('--bs-border-color', '#dee2e6') + ';}' +
         // An @mention (functions/ticket_mention.php) - as it shows on the ticket
         '.itflow-mention{color:' + v('--itflow-accent', '#007bff') + ';background-color:color-mix(in srgb,' + v('--itflow-accent', '#007bff') + ' 12%,transparent);' +
