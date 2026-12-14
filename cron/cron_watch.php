@@ -3,8 +3,8 @@
 /*
  * ITFlow - Cron Watch
  *
- * Emails the admins when a cron job fails, gets stuck or falls behind - once
- * when it starts, once a day while it lasts, and when it's fixed
+ * Emails the admins when a cron job keeps failing, gets stuck or falls behind -
+ * once when it starts, once a day while it lasts, and when it's fixed
  * (cronHealthWatch() in functions/cron_health.php). Run by cron/cron.php every
  * 5 minutes; can also be run directly at any time.
  */

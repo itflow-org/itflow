@@ -587,7 +587,7 @@ $status_looks = [
             </div>
             <div class="card-body small">
                 <p class="text-body-secondary">
-                    When a job fails, gets stuck or falls behind, the Cron Watch job emails about it - when it starts, once a day while it lasts, and when it's fixed.
+                    When a job keeps failing, gets stuck or falls behind, the Cron Watch job emails about it - when it starts, once a day while it lasts, and when it's fixed. A job on an interval is emailed about once every run has failed for 15 minutes, so one that fails once and works the next time isn't; a daily one, the first time it fails.
                 </p>
                 <?php if (!$watch_on) { ?>
                     <p class="text-warning-emphasis" data-cron-watch-off><i class="fas fa-fw fa-exclamation-triangle me-1"></i>Cron Watch is off, so no alerts are emailed - turn it on in Jobs.</p>

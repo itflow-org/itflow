@@ -1591,6 +1591,7 @@ CREATE TABLE `cron_jobs` (
   `cron_job_last_status` varchar(200) DEFAULT NULL,
   `cron_job_last_error` text DEFAULT NULL,
   `cron_job_last_error_at` datetime DEFAULT NULL,
+  `cron_job_failing_since` datetime DEFAULT NULL,
   `cron_job_outside_at` datetime DEFAULT NULL,
   PRIMARY KEY (`cron_job_id`),
   UNIQUE KEY `cron_job_name` (`cron_job_name`)

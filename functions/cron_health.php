@@ -6,8 +6,8 @@
  * Is cron running, and is every job that's on keeping up? Maintenance > Cron
  * already records each job's last run, how it went and its error (cron_jobs);
  * this reads them and says so:
- *   - an email when a job fails, gets stuck or falls behind, again once a day
- *     while it lasts, and when it's fixed (the Cron Watch job, cron/cron_watch.php),
+ *   - an email when a job keeps failing, gets stuck or falls behind, again once
+ *     a day while it lasts, and when it's fixed (the Cron Watch job, cron/cron_watch.php),
  *   - a health address for an uptime monitor (/health.php) - the only thing
  *     that can tell anyone cron itself has stopped, since cron sends the email.
  *
@@ -21,6 +21,8 @@
 
 // A job still running after this many minutes counts as stuck
 const CRON_HEALTH_STUCK_MINUTES = 120;
+// A job on an interval counts as failed once its runs have failed in a row for this long, or for its interval when that's longer
+const CRON_HEALTH_FAILING_MINUTES = 15;
 // A job run by something other than cron.php is said so for this long after the last time - a day and a bit, for a nightly line
 const CRON_HEALTH_OUTSIDE_HOURS = 26;
 
@@ -72,7 +74,8 @@ function cronHealthJobs() {
     $kept = $mode === 'active' ? null : (MANAGED_KEEP_JOBS[$mode] ?? []);
     $rows = [];
     $result = mysqli_query($mysqli, "SELECT cron_job_name, cron_job_schedule, cron_job_interval_minutes, cron_job_daily_at, cron_job_last_run_at,
-        cron_job_last_status, cron_job_last_error, cron_job_last_error_at, " . (cronOutsideReady() ? 'cron_job_outside_at' : 'NULL AS cron_job_outside_at') . " FROM cron_jobs WHERE cron_job_enabled = 1");
+        cron_job_last_status, cron_job_last_error, cron_job_last_error_at, " . (cronOutsideReady() ? 'cron_job_outside_at' : 'NULL AS cron_job_outside_at') . ",
+        " . (settingsDatabaseAtLeast('4.7.8') ? 'cron_job_failing_since' : 'NULL AS cron_job_failing_since') . " FROM cron_jobs WHERE cron_job_enabled = 1");
     while ($row = mysqli_fetch_assoc($result)) {
         $rows[$row['cron_job_name']] = $row;
     }
@@ -181,8 +184,20 @@ function cronHealthProblems($fresh = false) {
         }
 
         if ($status === 'Failed') {
-            $problems[] = ['key' => "failed:$name", 'job' => $name, 'label' => $label, 'kind' => 'failed',
-                'text' => "$label failed " . timeAgo($job['cron_job_last_error_at'] ?: $job['cron_job_last_run_at']) . '.',
+            // A job on an interval that fails once and works the next time - a busy mail server, a passing network
+            // hiccup - isn't a problem yet. It is once its runs have failed in a row for CRON_HEALTH_FAILING_MINUTES,
+            // or for its interval when that's longer: Cron Watch runs after the other jobs, so by then the next run
+            // has come round and failed too (the 30 seconds are the dispatcher's own slack). A daily job is on its
+            // first failure. One with no start - a failure from before the 4.7.8 update - is too
+            $since = $job['cron_job_failing_since'] ? strtotime($job['cron_job_failing_since']) : 0;
+            if ($job['cron_job_schedule'] === 'Daily' || !$since) {
+                $text = "$label failed " . timeAgo($job['cron_job_last_error_at'] ?: $job['cron_job_last_run_at']) . '.';
+            } elseif (time() - $since >= max(CRON_HEALTH_FAILING_MINUTES, intval($job['cron_job_interval_minutes'])) * 60 - 30) {
+                $text = "$label has failed every run for " . preg_replace('/ ago$/', '', timeAgo($job['cron_job_failing_since'])) . '.';
+            } else {
+                continue;
+            }
+            $problems[] = ['key' => "failed:$name", 'job' => $name, 'label' => $label, 'kind' => 'failed', 'text' => $text,
                 'detail' => mb_substr(trim((string) $job['cron_job_last_error']), 0, 500)];
         } elseif ($status === 'Running' && time() - strtotime($job['cron_job_last_run_at']) > CRON_HEALTH_STUCK_MINUTES * 60) {
             $problems[] = ['key' => "stuck:$name", 'job' => $name, 'label' => $label, 'kind' => 'stuck', 'detail' => '',

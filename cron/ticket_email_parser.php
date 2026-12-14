@@ -994,8 +994,9 @@ $mailbox = $graph_token !== null ? mailGraphMailbox($graph_token, (string) $user
 try {
     $mailbox->connect();
 } catch (\Throwable $e) {
-    // A connection dropped as it was made is tried once more, a moment later - a password turned away isn't
-    if (!emailParserConnectionError($e)) {
+    // A connection dropped as it was made, or Microsoft 365 too busy to answer, is tried once more, a moment
+    // later - a password turned away isn't
+    if (!emailParserConnectionError($e) && !mailGraphBusy($e)) {
         cronJobStop("Error connecting to the mail server: " . $e->getMessage() . "\n", 1);
     }
     sleep(2);

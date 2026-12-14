@@ -235,7 +235,7 @@ class MailGraphMessageQuery {
             } catch (Throwable $e) {
                 // Throttled, or a passing hiccup: no mail this run, and the next tries again. Anything else - the
                 // permission taken away, the sign-in refused - stops the job, so Maintenance > Cron shows it
-                if (preg_match('/\(HTTP (429|502|503|504)\)/', $e->getMessage())) {
+                if (mailGraphBusy($e)) {
                     logApp("Cron-Email-Parser", "warning", "Microsoft Graph: couldn't list new mail this run - " . $e->getMessage());
                     break;
                 }

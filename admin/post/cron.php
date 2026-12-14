@@ -235,7 +235,7 @@ if (isset($_POST['test_cron_alert'])) {
 
     cronHealthMail("ITFlow cron alerts: test", [
         'tone' => 'primary', 'title' => 'Cron alerts: test',
-        'intro' => ['This is a test from Maintenance > Cron. When a cron job fails, gets stuck or falls behind, the alert comes to this address.'],
+        'intro' => ['This is a test from Maintenance > Cron. When a cron job keeps failing, gets stuck or falls behind, the alert comes to this address.'],
     ], implode(', ', $addresses));
 
     logAudit("Cron", "Edit", "$session_name sent a test cron alert");
