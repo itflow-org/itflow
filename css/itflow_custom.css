@@ -366,6 +366,21 @@ a:focus {
     max-width: 100%;
     object-fit: contain;
 }
+/* The same on the pages that go dark: a logo with a see-through background and
+   dark lettering - most of them - can't be seen on a dark page, so there it sits
+   on a white tile too. The portal and help center header, an invoice, quote,
+   contract or receipt, Getting Started, and the logo on Settings > Company (its
+   whole box, as it fills it). In light mode each is as it was. */
+[data-bs-theme=dark] .itflow-portal-brand img,
+[data-bs-theme=dark] .itflow-paper-logo,
+[data-bs-theme=dark] .itflow-gs-logo {
+    padding: .25rem .4rem;
+    background-color: #fff;
+    border-radius: var(--bs-border-radius);
+}
+[data-bs-theme=dark] .itflow-picture-field.is-logo .itflow-picture-logo {
+    background-color: #fff;
+}
 /* No logo: the company's initials on the theme colour. The inner ring keeps
    the tile visible when the theme colour is close to the sidebar's (black,
    navy, gray). */
