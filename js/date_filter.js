@@ -7,7 +7,8 @@
  * gave us for free are built here as a panel injected into the calendar via
  * the onReady hook. Behaviour is unchanged: picking a preset writes its canned
  * value and clears dtf/dtt; picking a custom range writes 'custom' plus both
- * dates; either way the form auto-submits.
+ * dates; either way the form auto-submits. All Time - picked, or no range -
+ * sends none of them, so it stays out of the page's address.
  *
  * Date maths is plain Date - weeks start Monday, matching the old isoWeek.
  */
@@ -92,6 +93,14 @@
             dtt.value = ALL_TIME_END;
         }
 
+        // What the form sends of it: a range of your own its dates, a preset its name, All Time nothing
+        function sendWhatIsSet() {
+            var preset = canned.value !== '' && canned.value !== 'alltime';
+            canned.disabled = !preset;
+            dtf.disabled = dtt.disabled = canned.value !== 'custom';
+        }
+        sendWhatIsSet();
+
         var ranges = buildRanges();
         var submitting = false;
         var presetClicked = false;
@@ -120,6 +129,7 @@
                 dtt.value = ymd(end);
             }
             setDisplay(start, end, range ? range.label : undefined);
+            sendWhatIsSet();
             if (input.form) {
                 input.form.submit();
             }

@@ -24,12 +24,19 @@
                 }
                 var isFilter = el.tagName === 'SELECT'
                     || (el.tagName === 'INPUT' && ['search', 'text'].indexOf(el.type) !== -1)
-                    || (el.type === 'hidden' && el.closest('.collapse'));
+                    || (el.type === 'hidden' && (el.closest('.collapse') || el.name === 'canned_date'));
                 if (!isFilter) {
                     return;
                 }
                 var applied = params.getAll(el.name).filter(function (value) {
-                    return value !== '' && !(el.name === 'canned_date' && ['custom', 'alltime'].indexOf(value) !== -1);
+                    // A date range is its canned_date: All Time is none, and its dates count only with a range of your own
+                    if (el.name === 'dtf' || el.name === 'dtt') {
+                        return false;
+                    }
+                    if (el.name === 'canned_date') {
+                        return value !== '' && value !== 'alltime' && (value !== 'custom' || !!params.get('dtf'));
+                    }
+                    return value !== '';
                 });
                 if (!applied.length) {
                     return;
@@ -46,7 +53,7 @@
             }
             // A date range is kept in hidden fields - its box (js/date_filter.js) is what shows
             var dateBox = form.querySelector('#dateFilter');
-            if (dateBox && (on.indexOf('canned_date') !== -1 || on.indexOf('dtf') !== -1)) {
+            if (dateBox && on.indexOf('canned_date') !== -1) {
                 dateBox.classList.add('itflow-filter-on');
             }
 
@@ -56,7 +63,7 @@
                 return;
             }
             var keep = new URLSearchParams(window.location.search);
-            on.concat(['page']).forEach(function (name) {
+            on.concat(['page', 'dtf', 'dtt']).forEach(function (name) {
                 keep.delete(name);
             });
             var onlySearch = on.length === 1 && on[0] === 'q';

@@ -65,8 +65,8 @@ if (isset($_GET['manager']) && $_GET['manager'] !== '') {
 $manager_query = $manager_filter === '' ? '' : 'AND project_manager = ' . ($manager_filter === 'none' ? 0 : $manager_filter);
 
 // Created - filter_header.php resolves the canned ranges into $dtf / $dtt
-$date_filter_active = (isset($_GET['canned_date']) && !in_array($_GET['canned_date'], ['custom', 'alltime'], true))
-    || (!empty($_GET['dtf']) && $_GET['dtf'] !== '1970-01-01');
+// A range is on when the dates it gives (includes/filter_header.php) aren't All Time's - an empty or All Time canned_date isn't one
+$date_filter_active = $dtf !== '1970-01-01' || $dtt !== '2099-12-31';
 $date_query = $date_filter_active ? "AND DATE(project_created_at) BETWEEN '$dtf' AND '$dtt'" : '';
 
 $filters = "(CONCAT(project_prefix, project_number) LIKE '%$q%' OR project_name LIKE '%$q%' OR project_description LIKE '%$q%'

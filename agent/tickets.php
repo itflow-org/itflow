@@ -176,8 +176,8 @@ if ($billing_filter) {
 }
 
 // Created - filter_header.php resolves the canned ranges into $dtf / $dtt
-$date_filter_active = (isset($_GET['canned_date']) && !in_array($_GET['canned_date'], ['custom', 'alltime'], true))
-    || (!empty($_GET['dtf']) && $_GET['dtf'] !== '1970-01-01');
+// A range is on when the dates it gives (includes/filter_header.php) aren't All Time's - an empty or All Time canned_date isn't one
+$date_filter_active = $dtf !== '1970-01-01' || $dtt !== '2099-12-31';
 if ($date_filter_active) {
     $filter_sql[] = "AND DATE(ticket_created_at) BETWEEN '$dtf' AND '$dtt'";
     $hidden_filter_count++;
