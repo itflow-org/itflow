@@ -200,10 +200,30 @@ function resolveMailOauthAccessToken(string $provider, string $oauth_client_id, 
 
 /** =======================================================================
  *  The SMTP conversation, keeping why the mail server turned each recipient away - PHPMailer keeps the
- *  words alone, without the code that says whether it is for good (5xx) or for now (4xx)
+ *  words alone, without the code that says whether it is for good (5xx) or for now (4xx) - and how it
+ *  signs in with a password
  * ======================================================================= */
 class MailQueueSmtp extends SMTP {
     public array $refused = [];
+    // The sign-in method last tried - said when the mail server turns the sign-in away
+    public string $auth_method = '';
+
+    /*
+     * With a password and no method set, PHPMailer takes CRAM-MD5 whenever the mail server offers it and tries
+     * nothing else, and many that offer it refuse it - one that keeps its passwords hashed can't check one. Over
+     * an encrypted connection the password is safe on its way, so LOGIN, then PLAIN, which every server can
+     * check, come first; without one, CRAM-MD5 still does, as it keeps the password off the wire. XOAUTH2 is set.
+     */
+    public function authenticate($username, $password, $authtype = null, $OAuth = null) {
+        $offered = $this->getServerExtList()['AUTH'] ?? null;
+        if (empty($authtype) && is_array($offered)) {
+            $encrypted = is_resource($this->smtp_conn) && !empty(stream_get_meta_data($this->smtp_conn)['crypto']);
+            $authtype = current(array_intersect($encrypted ? ['LOGIN', 'PLAIN', 'CRAM-MD5'] : ['CRAM-MD5', 'LOGIN', 'PLAIN'], $offered)) ?: null;
+        }
+        $this->auth_method = (string) $authtype;
+        return parent::authenticate($username, $password, $authtype, $OAuth);
+    }
+
     public function recipient($address, $dsn = '') {
         $accepted = parent::recipient($address, $dsn);
         if (!$accepted) {
@@ -300,12 +320,15 @@ function mailQueueConnect(array $mailer): void {
     } catch (MailQueueUnreachable $e) {
         throw $e;
     } catch (\Throwable $e) {
-        // PHPMailer puts the mail server's reply in its own message when connecting or signing in fails - added only when it hasn't
-        $smtp = $mailer['mail']->getSMTPInstance()->getError();
+        // PHPMailer puts the mail server's reply in its own message when connecting or signing in fails - added only when it hasn't.
+        // A sign-in turned away says how it signed in: PHPMailer names CRAM-MD5's one step "Username", as if the name were wrong
+        $instance = $mailer['mail']->getSMTPInstance();
+        $smtp = $instance->getError();
         $message = trim(preg_replace('/\s+/', ' ', $e->getMessage()));
         $said = trim(preg_replace('/\s+/', ' ', (string) ($smtp['detail'] ?? '')));
         $detail = trim(($smtp['smtp_code'] ?? '') . ' ' . $said);
-        throw new MailQueueUnreachable($message . ($detail !== '' && strpos($message, $said !== '' ? $said : $detail) === false ? " The mail server said: $detail" : ''));
+        $method = $instance instanceof MailQueueSmtp && $instance->auth_method !== '' && stripos($message, 'authenticate') !== false ? " (signing in with $instance->auth_method)" : '';
+        throw new MailQueueUnreachable($message . ($detail !== '' && strpos($message, $said !== '' ? $said : $detail) === false ? " The mail server said: $detail" : '') . $method);
     }
 }
 
