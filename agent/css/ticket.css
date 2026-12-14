@@ -314,20 +314,12 @@
     transition: background-color 0.15s, color 0.15s;
 }
 
-.ticket-reply-type > span {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    line-height: 1.2;
-}
-
 .ticket-reply-type-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-weight: 600;
-}
-
-.ticket-reply-type-sub {
-    font-size: 0.72rem;
-    color: var(--bs-secondary-color);
 }
 
 .ticket-reply-type:hover {
@@ -356,7 +348,7 @@
     cursor: not-allowed;
 }
 
-/* A phone - two to a row, the name only */
+/* A phone - two to a row */
 @media (max-width: 575.98px) {
     .ticket-reply-types {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -370,10 +362,6 @@
         width: 1.75rem;
         height: 1.75rem;
         font-size: 0.8rem;
-    }
-
-    .ticket-reply-type-sub {
-        display: none;
     }
 }
 
@@ -844,11 +832,17 @@
     padding: 0 0.4rem;
 }
 
+/* Change Assets, Link Services, Link Documents - small links under the list */
 .ticket-linked-add {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 0.75rem;
+    gap: 0.25rem 1rem;
+    margin-top: 0.5rem;
+}
+
+.ticket-linked-add .btn-link {
+    font-size: 0.8rem;
+    text-decoration: none;
 }
 
 /* CC - under the contact, the x on hover as on linked rows */

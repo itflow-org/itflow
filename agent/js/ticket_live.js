@@ -144,8 +144,6 @@
         }
         // Whether it is billed - the reply with no time asks, then
         form.dataset.billable = next.dataset.billable || '0';
-        // What sending can set it to - Resolve leaves when tasks are open
-        copyInner(fresh, '[data-send-then-menu]');
         if (!composerIdle()) {
             return true;
         }

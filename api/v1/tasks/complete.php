@@ -55,9 +55,9 @@ if ($task) {
         mysqli_query($mysqli, "UPDATE tasks SET task_completed_at = NULL, task_completed_by = NULL WHERE task_id = $task_id");
     }
 
-    // The note on the ticket, as when it is ticked there - no time worked
+    // The line in the ticket's history, as when it is ticked there
     $name_sql = escapeSql($name);
-    mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '" . ($complete ? 'Completed Task' : 'Undo Completed Task') . " - $name_sql', ticket_reply_time_worked = '00:00:00', ticket_reply_type = 'Internal', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $ticket_id");
+    logTicketHistory($ticket_id, "$session_name " . ($complete ? "completed the task $name_sql" : "marked the task $name_sql not done"));
 
     $update_count = 1;
     logAudit("Task", "Edit", ($complete ? "Completed task $name_sql" : "Marked task $name_sql as incomplete") . " via API ($api_key_name)", $client_id, $task_id);

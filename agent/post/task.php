@@ -109,9 +109,8 @@ if (isset($_GET['complete_task']) || isset($_GET['undo_complete_task'])) {
         mysqli_query($mysqli, "UPDATE tasks SET task_completed_at = NULL, task_completed_by = NULL WHERE task_id = $task_id");
     }
 
-    // Audit trail only - task_completion_estimate is planning information, not labour.
-    // Booking it as time worked double-counted against whatever the tech actually logged.
-    mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '" . ($complete ? 'Completed Task' : 'Undo Completed Task') . " - $task_name', ticket_reply_time_worked = '00:00:00', ticket_reply_type = 'Internal', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $ticket_id");
+    // A line in the ticket's history, not a note - and no time: task_completion_estimate is planning information, not labour
+    logTicketHistory($ticket_id, "$session_name " . ($complete ? "completed the task $task_name" : "marked the task $task_name not done"));
 
     logAudit("Task", "Edit", "$session_name " . ($complete ? "completed task $task_name" : "marked task $task_name as incomplete"), $client_id, $task_id);
 
@@ -253,7 +252,7 @@ if (isset($_GET['complete_all_tasks']) || isset($_GET['undo_complete_all_tasks']
         mysqli_query($mysqli, "UPDATE tasks SET task_completed_at = NULL, task_completed_by = NULL WHERE task_ticket_id = $ticket_id AND task_completed_at IS NOT NULL");
     }
 
-    mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '" . ($complete ? 'Marked all tasks complete' : 'Marked all tasks incomplete') . "', ticket_reply_time_worked = '00:00:00', ticket_reply_type = 'Internal', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $ticket_id");
+    logTicketHistory($ticket_id, "$session_name marked all tasks " . ($complete ? 'done' : 'not done'));
 
     logAudit("Ticket", "Edit", "$session_name marked all tasks " . ($complete ? 'complete' : 'as incomplete') . " for ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
 

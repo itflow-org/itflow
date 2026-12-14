@@ -197,8 +197,6 @@ function ticketHelperSave(array $ticket, $user_id, $mode, $start = '', $end = ''
     }
 
     $what = $mode === 'lead' ? 'at the same time as the lead' . ($when !== '' ? " ($when)" : '') : ($mode === 'own' ? "for $when" : 'not booked');
-    $note = $before ? "$name's booking changed - $what." : "$name added as an additional agent - $what.";
-    mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '" . escapeSql($note) . "', ticket_reply_type = 'Internal', ticket_reply_time_worked = '00:00:00', ticket_reply_by = " . intval($session_user_id) . ", ticket_reply_ticket_id = $ticket_id");
     logTicketHistory($ticket_id, escapeSql("$who " . ($before ? "changed $name's booking - $what" : "added $name as an additional agent - $what")));
     logAudit("Ticket", "Edit", escapeSql("$who " . ($before ? "changed $name's booking on " : "added $name to ") . ticketReference($ticket)), intval($ticket['ticket_client_id']), $ticket_id);
 
@@ -213,7 +211,7 @@ function ticketHelperSave(array $ticket, $user_id, $mode, $start = '', $end = ''
 
 /** Take a helper off a ticket - a booking they had is cancelled. Their name, or false when they weren't on it. */
 function ticketHelperRemove(array $ticket, $user_id) {
-    global $mysqli, $session_user_id, $session_name;
+    global $mysqli, $session_name;
     $ticket_id = intval($ticket['ticket_id']);
     $user_id = intval($user_id);
     $who = stripslashes((string) $session_name);
@@ -226,7 +224,6 @@ function ticketHelperRemove(array $ticket, $user_id) {
         ticketHelperMail($ticket_id, $user_id, $helper['start'], $helper['end'], 'cancelled');
     }
     $name = $helper['user_name'];
-    mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '" . escapeSql("$name taken off the ticket.") . "', ticket_reply_type = 'Internal', ticket_reply_time_worked = '00:00:00', ticket_reply_by = " . intval($session_user_id) . ", ticket_reply_ticket_id = $ticket_id");
     logTicketHistory($ticket_id, escapeSql("$who took $name off the ticket"));
     logAudit("Ticket", "Edit", escapeSql("$who took $name off " . ticketReference($ticket)), intval($ticket['ticket_client_id']), $ticket_id);
     return $name;

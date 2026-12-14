@@ -114,7 +114,6 @@ function ticketChangeAssignee($ticket_id, $assigned_to) {
 
     // Allow for un-assigning tickets
     if ($assigned_to == 0) {
-        $ticket_reply = "Ticket unassigned.";
         $agent_name = "No One";
     } else {
         $agent_details = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_name, user_email FROM users WHERE user_id = $assigned_to AND user_type = 1 AND user_archived_at IS NULL"));
@@ -122,7 +121,6 @@ function ticketChangeAssignee($ticket_id, $assigned_to) {
             return [false, 'Invalid agent!'];
         }
         $agent_name = escapeSql($agent_details['user_name']);
-        $ticket_reply = "Ticket re-assigned to $agent_name.";
     }
 
     $ticket_prefix = escapeSql($row['ticket_prefix']);
@@ -131,13 +129,10 @@ function ticketChangeAssignee($ticket_id, $assigned_to) {
     $client_id = intval($row['ticket_client_id']);
     $client_uri = $client_id ? "&client_id=$client_id" : '';
 
-    // Update ticket & insert reply
     mysqli_query($mysqli, "UPDATE tickets SET ticket_assigned_to = $assigned_to, ticket_status = '$ticket_status' WHERE ticket_id = $ticket_id");
     syncTicketSlaClock($ticket_id);
     // New to Open, when Open counts as the first response (functions/ticket_status.php)
     ticketStatusMovedByAgent($ticket_id, $row['ticket_status'], $ticket_status);
-
-    mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$ticket_reply', ticket_reply_type = 'Internal', ticket_reply_time_worked = '00:00:00', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $ticket_id");
 
     logTicketHistory($ticket_id, "$session_name assigned the ticket to $agent_name");
 

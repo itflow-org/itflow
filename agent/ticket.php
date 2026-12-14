@@ -103,8 +103,6 @@ if (isset($_GET['ticket_id'])) {
         $ticket_created_at_ago = '<span title="' . formatDateTime($ticket['ticket_created_at']) . '">' . timeAgo($ticket['ticket_created_at']) . '</span>';
         $ticket_created_by = intval($ticket['ticket_created_by']);
         $ticket_date = date('Y-m-d', strtotime($ticket_created_at));
-        $ticket_updated_at = escapeHtml($ticket['ticket_updated_at']);
-        $ticket_updated_at_ago = timeAgo($ticket['ticket_updated_at']);
         $ticket_first_response_at = escapeHtml($ticket['ticket_first_response_at']);
         $ticket_sla_id = intval($ticket['ticket_sla_id']);
         $ticket_response_due_at = escapeHtml($ticket['ticket_response_due_at']);
@@ -619,18 +617,14 @@ if (isset($_GET['ticket_id'])) {
                                 <?= $can_change_fields ? quickPick('priority', $ticket_id, $ticket_priority, ticketPriorityHtml($ticket_priority, 'detail'), 'detail') : ticketPriorityHtml($ticket_priority, 'detail') ?>
                             </span>
                             <?php
-                            // Who has it - a picker, as a project's manager is on its page - with Assign to Me, and Add an Agent until
-                            // someone is helping (then Details lists them, with Add Another)
+                            // Who has it - a picker, as a project's manager is on its page - with Assign to Me. Another agent to help is
+                            // added from the menu, and once someone is helping Details lists them, with Add Another
                             $offer_assign_me = $can_change_fields && $ticket_is_open && intval($ticket['ticket_assigned_to']) !== intval($session_user_id);
-                            $offer_helper = $can_change_helpers && ticketIsOpen($ticket) && !$helpers;
                             ?>
                             <span class="ticket-meta-assignee" title="Assigned to">
                                 <i class="fas fa-fw fa-user-check me-1"></i><?= $can_change_fields ? quickPick('assignee', $ticket_id, (string) intval($ticket['ticket_assigned_to']), $ticket_assigned_to_display, 'detail', $ticket['ticket_status']) : $ticket_assigned_to_display ?>
                                 <?php if ($offer_assign_me) { ?>
                                     <button type="button" class="btn btn-link btn-sm p-0 ms-1 d-print-none" data-assign-me="<?= intval($session_user_id) ?>" data-csrf="<?= $_SESSION['csrf_token'] ?>">Assign to Me</button>
-                                <?php } ?>
-                                <?php if ($offer_helper) { ?>
-                                    <a href="#" class="ms-2 ajax-modal d-print-none" data-modal-url="modals/ticket/ticket_helper.php?ticket_id=<?= $ticket_id ?>" title="Another agent to help, with their own booking"><i class="fas fa-user-plus me-1"></i>Add an Agent</a>
                                 <?php } ?>
                             </span>
                             <span class="mx-1">&middot;</span>
@@ -645,11 +639,9 @@ if (isset($_GET['ticket_id'])) {
                                 <?php } ?>
                                 <span class="mx-1">&middot;</span>
                             <?php } ?>
-                            <?php // Each part kept whole, so beside Details the line breaks between them ?>
+                            <?php // Kept whole, so beside Details the line breaks before it ?>
                             <span class="text-nowrap"><?= $ticket_opened_wording ?></span>
-                            <?php if ($ticket_updated_at) { ?>
-                                <span class="mx-1">&middot;</span><span class="text-nowrap" title="<?= formatDateTime($ticket_updated_at) ?>">Updated <?= $ticket_updated_at_ago ?></span>
-                            <?php }
+                            <?php
                             // What they owe that is past due, for those who can see billing, with invoicing on - only without the client header, which says it already
                             $client_overdue = $client_id && $client_url === '' && moduleOn('accounting') && lookupUserPermission('module_sales') >= 1 ? billingClientOverdue($client_id) : null;
                             if ($client_overdue) { ?>
@@ -746,6 +738,11 @@ if (isset($_GET['ticket_id'])) {
                                     <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#ticketShortcuts">
                                         <i class="fas fa-fw fa-keyboard text-secondary me-2"></i>Keyboard Shortcuts<span class="ms-2 small text-body-secondary"><kbd>?</kbd></span>
                                     </button>
+                                    <?php if ($can_change_helpers && ticketIsOpen($ticket) && !$helpers) { ?>
+                                        <a href="#" class="dropdown-item ajax-modal" data-modal-url="modals/ticket/ticket_helper.php?ticket_id=<?= $ticket_id ?>" title="Another agent to help, with their own booking">
+                                            <i class="fas fa-fw fa-user-plus text-secondary me-2"></i>Add an Agent
+                                        </a>
+                                    <?php } ?>
                                     <?php if ($can_change_fields) { ?>
                                         <?= tagMenuItem('ticket', $ticket_id) ?>
                                         <?php if (!$ticket_due_at) { ?>
@@ -1042,27 +1039,28 @@ if (isset($_GET['ticket_id'])) {
                                  * teal, an email blue and a text green - the same colour its replies
                                  * wear in the conversation, the composer's edge and its Send button
                                  * once picked. "Public note" and "Email reply" are both client-visible -
-                                 * the difference is whether an email goes out, which each one says.
+                                 * the difference is whether an email goes out, which each one says when
+                                 * pointed at, and the line in the reply box once it is picked.
                                 -->
                                 <div class="ticket-reply-types" role="group" id="replyTypePicker" aria-label="Reply type">
                                     <input class="btn-check" id="public_reply_type_opt0" type="radio" name="public_reply_type" value="0">
-                                    <label class="ticket-reply-type" data-tone="internal" for="public_reply_type_opt0">
-                                        <i class="fas fa-fw fa-lock"></i><span><span class="ticket-reply-type-name">Internal note</span><span class="ticket-reply-type-sub">Your team only</span></span>
+                                    <label class="ticket-reply-type" data-tone="internal" for="public_reply_type_opt0" title="Your team only">
+                                        <i class="fas fa-fw fa-lock"></i><span class="ticket-reply-type-name">Internal note</span>
                                     </label>
                                     <input class="btn-check" id="public_reply_type_opt1" type="radio" name="public_reply_type" value="1">
-                                    <label class="ticket-reply-type" data-tone="note" for="public_reply_type_opt1">
-                                        <i class="fas fa-fw fa-eye"></i><span><span class="ticket-reply-type-name">Public note</span><span class="ticket-reply-type-sub">In the portal, not emailed</span></span>
+                                    <label class="ticket-reply-type" data-tone="note" for="public_reply_type_opt1" title="In the portal, not emailed">
+                                        <i class="fas fa-fw fa-eye"></i><span class="ticket-reply-type-name">Public note</span>
                                     </label>
                                     <?php if ($can_email_reply) { ?>
                                         <input class="btn-check" id="public_reply_type_opt2" type="radio" name="public_reply_type" value="2">
-                                        <label class="ticket-reply-type" data-tone="email" for="public_reply_type_opt2">
-                                            <i class="fas fa-fw fa-paper-plane"></i><span><span class="ticket-reply-type-name">Email reply</span><span class="ticket-reply-type-sub text-truncate"><?= $reply_to ? 'Emails the people in To' : 'Emails ' . ($contact_name !== '' ? $contact_name : 'the contact') ?></span></span>
+                                        <label class="ticket-reply-type" data-tone="email" for="public_reply_type_opt2" title="<?= $reply_to ? 'Emails the people in To' : 'Emails ' . ($contact_name !== '' ? $contact_name : 'the contact') ?>">
+                                            <i class="fas fa-fw fa-paper-plane"></i><span class="ticket-reply-type-name">Email reply</span>
                                         </label>
                                     <?php } ?>
                                     <?php if ($sms_recipient) { ?>
                                         <input class="btn-check" id="public_reply_type_opt3" type="radio" name="public_reply_type" value="3" <?= $sms_recipient['opted_out'] ? 'disabled' : '' ?>>
-                                        <label class="ticket-reply-type" data-tone="text" for="public_reply_type_opt3"<?= $sms_recipient['opted_out'] ? ' title="They replied STOP to your texts - they get none until they reply START"' : '' ?>>
-                                            <i class="fas fa-fw fa-sms"></i><span><span class="ticket-reply-type-name">Text reply</span><span class="ticket-reply-type-sub text-truncate">Texts <?= escapeHtml(smsNumberText($sms_recipient['number'])) ?></span></span>
+                                        <label class="ticket-reply-type" data-tone="text" for="public_reply_type_opt3" title="<?= $sms_recipient['opted_out'] ? 'They replied STOP to your texts - they get none until they reply START' : 'Texts ' . escapeHtml(smsNumberText($sms_recipient['number'])) ?>">
+                                            <i class="fas fa-fw fa-sms"></i><span class="ticket-reply-type-name">Text reply</span>
                                         </label>
                                     <?php } ?>
                                 </div>
@@ -1234,35 +1232,10 @@ if (isset($_GET['ticket_id'])) {
 
                                             <div class="col-md-4 ms-auto">
                                                 <div class="d-flex gap-2">
-                                                    <?php
-                                                    // Send and set the status in one go - resolve it (unless open tasks hold it), or put it on hold
-                                                    $send_then = [];
-                                                    foreach ($ticket_status_options as $status_option) {
-                                                        $status_option_id = intval($status_option['ticket_status_id']);
-                                                        if ($status_option_id === TICKET_STATUS_RESOLVED && !$tasks_block_resolve) {
-                                                            $send_then[$status_option_id] = ['and Resolve', 'fa-check-circle text-success'];
-                                                        } elseif ($status_option_id === TICKET_STATUS_ON_HOLD) {
-                                                            $send_then[$status_option_id] = [$status_option['ticket_status_name'] === 'On Hold' ? 'and Put On Hold' : 'and Set ' . escapeHtml($status_option['ticket_status_name']), 'fa-pause-circle text-warning'];
-                                                        }
-                                                    }
-                                                    ?>
-                                                    <div class="btn-group flex-grow-1">
-                                                        <button type="submit" id="ticket_add_reply" name="add_ticket_reply" class="btn ticket-send fw-bold flex-grow-1">
-                                                            <i class="fas fa-fw fa-paper-plane me-2"></i><span id="replySubmitLabel">Send</span>
-                                                        </button>
-                                                        <?php if ($send_then) { ?>
-                                                            <button type="button" class="btn ticket-send dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" title="Send it and change the status">
-                                                                <span class="visually-hidden">Send It and Change the Status</span>
-                                                            </button>
-                                                            <div class="dropdown-menu dropdown-menu-end" data-send-then-menu>
-                                                                <?php foreach ($send_then as $then_status => [$then_words, $then_icon]) { ?>
-                                                                    <button type="button" class="dropdown-item" data-send-then="<?= $then_status ?>">
-                                                                        <i class="fas fa-fw <?= $then_icon ?> me-2"></i><span data-send-label>Send</span> <?= $then_words ?>
-                                                                    </button>
-                                                                <?php } ?>
-                                                            </div>
-                                                        <?php } ?>
-                                                    </div>
+                                                    <?php // The status it is left at is picked beside it, in Status after this ?>
+                                                    <button type="submit" id="ticket_add_reply" name="add_ticket_reply" class="btn ticket-send fw-bold flex-grow-1">
+                                                        <i class="fas fa-fw fa-paper-plane me-2"></i><span id="replySubmitLabel">Send</span>
+                                                    </button>
                                                     <button type="button" id="cancelReply" class="btn btn-light border" title="Close without replying">
                                                         <i class="fas fa-fw fa-times"></i>
                                                     </button>
@@ -1329,7 +1302,8 @@ if (isset($_GET['ticket_id'])) {
                                     </button>
                                 </li>
                             <?php } ?>
-                            <?php if ($show_trips) { ?>
+                            <?php // Once a trip is logged - from Log a Trip in the menu ?>
+                            <?php if ($ticket_trips) { ?>
                                 <li class="nav-item" role="presentation">
                                     <button type="button" class="nav-link" role="tab" aria-selected="false" data-ticket-tab="trips" title="The driving done for it">
                                         <i class="fas fa-fw fa-route me-1"></i>Trips<span class="badge rounded-pill ms-1"><?= number_format(intval($ticket_trip_count)) ?></span>
@@ -1373,10 +1347,11 @@ if (isset($_GET['ticket_id'])) {
                                 if (!$run) {
                                     return '';
                                 }
-                                $icons = ['pinned' => 'fa-thumbtack', 'merged' => 'fa-clone', 'reopen' => 'fa-redo', 'resolved' => 'fa-check-circle', 'closed' => 'fa-lock', 'status' => 'fa-exchange-alt',
+                                // Task lines first - a task's name could hold any of the other words
+                                $icons = ['the task ' => 'fa-tasks', 'all tasks ' => 'fa-tasks', 'pinned' => 'fa-thumbtack', 'merged' => 'fa-clone', 'reopen' => 'fa-redo', 'resolved' => 'fa-check-circle', 'closed' => 'fa-lock', 'status' => 'fa-exchange-alt',
                                     'assign' => 'fa-user-check', 'agent' => 'fa-user-friends', 'priority' => 'fa-flag', ' cc' => 'fa-user-plus', 'linked' => 'fa-link', 'sla' => 'fa-stopwatch',
                                     'schedul' => 'fa-calendar-check', 'book' => 'fa-calendar-check', 'tag' => 'fa-tag', 'contact' => 'fa-address-book', 'subject' => 'fa-heading',
-                                    'asset' => 'fa-desktop', 'project' => 'fa-project-diagram', 'vendor' => 'fa-building', 'task' => 'fa-tasks', 'created' => 'fa-plus-circle', 'opened' => 'fa-plus-circle'];
+                                    'asset' => 'fa-desktop', 'project' => 'fa-project-diagram', 'vendor' => 'fa-building', 'created' => 'fa-plus-circle', 'opened' => 'fa-plus-circle'];
                                 $rows = [];
                                 foreach ($run as $change) {
                                     $text = (string) $change['ticket_history_description'];
@@ -1742,35 +1717,26 @@ if (isset($_GET['ticket_id'])) {
                             </div>
                         <?php } ?>
 
-                        <?php if ($show_trips) { ?>
+                        <?php if ($ticket_trips) { ?>
                             <!-- Trips - the driving done for it -->
                             <div class="ticket-pane" data-ticket-pane="trips" role="tabpanel" hidden>
-                                <?php if ($ticket_trips) { ?>
-                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                                        <span class="small text-body-secondary me-auto"><?= escapeHtml(tripMilesText($ticket_trip_miles)) ?> driven on <?= number_format(intval($ticket_trip_count)) ?> trip<?= intval($ticket_trip_count) === 1 ? '' : 's' ?></span>
-                                        <a href="trips.php?client_id=<?= $client_id ?>&amp;ticket_id=<?= $ticket_id ?>" class="btn btn-sm btn-outline-secondary"><i class="fas fa-fw fa-external-link-alt me-1"></i><?= $ticket_trip_count > count($ticket_trips) ? "All $ticket_trip_count in Trips" : 'Open in Trips' ?></a>
-                                        <a href="#" class="btn btn-sm btn-primary fw-bold ajax-modal" data-modal-size="lg" data-modal-url="modals/trip/trip_add.php?ticket_id=<?= $ticket_id ?>"><i class="fas fa-fw fa-plus me-1"></i>Log a Trip</a>
-                                    </div>
-                                    <div class="list-group">
-                                        <?php foreach ($ticket_trips as $trip) { ?>
-                                            <a href="#" class="list-group-item list-group-item-action ajax-modal d-flex align-items-center gap-3" data-modal-size="lg" data-modal-url="modals/trip/trip.php?id=<?= intval($trip['trip_id']) ?>">
-                                                <span class="itflow-asset-icon itflow-asset-icon-sm itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-car"></i></span>
-                                                <span class="min-w-0 flex-grow-1">
-                                                    <span class="d-block text-truncate"><?= escapeHtml($trip['trip_source']) ?> &rarr; <?= escapeHtml($trip['trip_destination']) ?></span>
-                                                    <span class="d-block small text-body-secondary"><?= escapeHtml(date('D, M j', strtotime($trip['trip_date']))) ?> &middot; <?= escapeHtml($trip['driver_name'] ?? 'Unknown') ?></span>
-                                                </span>
-                                                <span class="fw-semibold text-nowrap"><?= escapeHtml(tripMilesText($trip['trip_miles'])) ?><?php if (intval($trip['round_trip'])) { ?><i class="fas fa-sync-alt text-body-secondary small ms-1" title="Round trip"></i><?php } ?></span>
-                                            </a>
-                                        <?php } ?>
-                                    </div>
-                                <?php } else { ?>
-                                    <div class="ticket-empty">
-                                        <i class="fas fa-route"></i>
-                                        <div class="fw-semibold">No trips logged</div>
-                                        <div class="small mb-2"><?= $ticket_onsite ? 'An onsite ticket - drove out for it?' : 'Drove out for this one?' ?> Log the trip to keep the driving with the ticket.</div>
-                                        <a href="#" class="btn btn-sm btn-primary fw-bold ajax-modal" data-modal-size="lg" data-modal-url="modals/trip/trip_add.php?ticket_id=<?= $ticket_id ?>"><i class="fas fa-fw fa-plus me-1"></i>Log a Trip</a>
-                                    </div>
-                                <?php } ?>
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                                    <span class="small text-body-secondary me-auto"><?= escapeHtml(tripMilesText($ticket_trip_miles)) ?> driven on <?= number_format(intval($ticket_trip_count)) ?> trip<?= intval($ticket_trip_count) === 1 ? '' : 's' ?></span>
+                                    <a href="trips.php?client_id=<?= $client_id ?>&amp;ticket_id=<?= $ticket_id ?>" class="btn btn-sm btn-outline-secondary"><i class="fas fa-fw fa-external-link-alt me-1"></i><?= $ticket_trip_count > count($ticket_trips) ? "All $ticket_trip_count in Trips" : 'Open in Trips' ?></a>
+                                    <a href="#" class="btn btn-sm btn-primary fw-bold ajax-modal" data-modal-size="lg" data-modal-url="modals/trip/trip_add.php?ticket_id=<?= $ticket_id ?>"><i class="fas fa-fw fa-plus me-1"></i>Log a Trip</a>
+                                </div>
+                                <div class="list-group">
+                                    <?php foreach ($ticket_trips as $trip) { ?>
+                                        <a href="#" class="list-group-item list-group-item-action ajax-modal d-flex align-items-center gap-3" data-modal-size="lg" data-modal-url="modals/trip/trip.php?id=<?= intval($trip['trip_id']) ?>">
+                                            <span class="itflow-asset-icon itflow-asset-icon-sm itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-car"></i></span>
+                                            <span class="min-w-0 flex-grow-1">
+                                                <span class="d-block text-truncate"><?= escapeHtml($trip['trip_source']) ?> &rarr; <?= escapeHtml($trip['trip_destination']) ?></span>
+                                                <span class="d-block small text-body-secondary"><?= escapeHtml(date('D, M j', strtotime($trip['trip_date']))) ?> &middot; <?= escapeHtml($trip['driver_name'] ?? 'Unknown') ?></span>
+                                            </span>
+                                            <span class="fw-semibold text-nowrap"><?= escapeHtml(tripMilesText($trip['trip_miles'])) ?><?php if (intval($trip['round_trip'])) { ?><i class="fas fa-sync-alt text-body-secondary small ms-1" title="Round trip"></i><?php } ?></span>
+                                        </a>
+                                    <?php } ?>
+                                </div>
                             </div>
                         <?php } ?>
 
@@ -2165,7 +2131,7 @@ if (isset($_GET['ticket_id'])) {
                                 <!-- CC - who else gets its emails, under the person they are for -->
                                 <div class="ticket-cc<?= $contact_id || $can_set_contact ? ' mt-3 pt-3 border-top' : '' ?>" data-ticket-cc>
                                     <div class="d-flex align-items-center gap-2 mb-1">
-                                        <span class="ticket-link-heading me-auto">CC <span class="text-lowercase fw-normal">&middot; copied in on its emails</span></span>
+                                        <span class="ticket-link-heading me-auto">CC</span>
                                         <?php if ($can_link) { ?>
                                             <?= linkPickerButton('ticket', $ticket_id, 'cc', 'Add CC', 'small text-nowrap', 'fas fa-plus me-1', 'Pick contacts or type email addresses - untick one to stop copying them in') ?>
                                         <?php } ?>
@@ -2369,10 +2335,10 @@ if (isset($_GET['ticket_id'])) {
                                     <?php if ($linked_can_edit) { ?>
                                         <div class="ticket-linked-add">
                                             <?php if ($linked_type === 'asset') { ?>
-                                                <?= linkPickerButton('ticket', $ticket_id, 'asset', $linked_assets ? 'Change Assets' : 'Add Assets', 'btn btn-sm btn-light border', 'fas fa-fw fa-desktop me-1') ?>
-                                                <?= linkPickerButton('ticket', $ticket_id, 'service', 'Link Services', 'btn btn-sm btn-light border', 'fas fa-fw fa-stream me-1') ?>
+                                                <?= linkPickerButton('ticket', $ticket_id, 'asset', $linked_assets ? 'Change Assets' : 'Add Assets', 'btn btn-link p-0', 'fas fa-fw fa-desktop me-1') ?>
+                                                <?= linkPickerButton('ticket', $ticket_id, 'service', 'Link Services', 'btn btn-link p-0', 'fas fa-fw fa-stream me-1') ?>
                                             <?php } else { ?>
-                                                <?= linkPickerButton('ticket', $ticket_id, $linked_type, 'Link ' . $linked_tab['label'], 'btn btn-sm btn-light border', 'fas fa-fw fa-plus me-1') ?>
+                                                <?= linkPickerButton('ticket', $ticket_id, $linked_type, 'Link ' . $linked_tab['label'], 'btn btn-link p-0', 'fas fa-fw fa-plus me-1') ?>
                                             <?php } ?>
                                         </div>
                                     <?php } ?>
@@ -2458,7 +2424,8 @@ if (isset($_GET['ticket_id'])) {
 
                 <!-- Site - where the work is: getting there and getting in -->
                 <?php if ($location_id && $location_name) {
-                    $ticket_location_address = locationAddressText($ticket, true);
+                    // Its country only when it isn't yours
+                    $ticket_location_address = locationAddressText($ticket, ($ticket['location_country'] ?? '') !== ($session_company_country ?? ''));
                     $ticket_location_directions = locationDirectionsUrl($ticket);
                     $ticket_location_phone = contactPhoneLink($ticket['location_phone'], $ticket['location_phone_country_code'], $ticket['location_phone_extension']);
                     $ticket_location_notes = trim((string) $ticket['location_notes']); ?>
@@ -3217,28 +3184,6 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
             }
         }
     });
-
-    // Send and set the status - the status picked for it, then sent as Send would. Its menu follows the ticket (open tasks
-    // take Resolve off it), so asked for at the click
-    document.addEventListener('click', function (e) {
-        const item = e.target.closest('[data-send-then]');
-        const select = document.getElementById('ticket_reply_status');
-        if (!item || !select || !replyForm) {
-            return;
-        }
-        select.value = item.dataset.sendThen;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-        replyForm.requestSubmit(document.getElementById('ticket_add_reply'));
-    });
-    // Its words follow the type picked - "Send Email and Resolve"
-    const sendLabel = document.getElementById('replySubmitLabel');
-    function followSendLabel() {
-        document.querySelectorAll('[data-send-label]').forEach(span => { span.textContent = sendLabel.textContent; });
-    }
-    if (sendLabel) {
-        new MutationObserver(followSendLabel).observe(sendLabel, { childList: true, characterData: true, subtree: true });
-        document.addEventListener('ticket:refreshed', followSendLabel);
-    }
 
     // Ctrl+Enter (Cmd+Enter on a Mac) in the reply box sends it
     function sendOnCtrlEnter(editor) {

@@ -762,14 +762,10 @@ if (isset($_POST['bulk_edit_tickets'])) {
             if ($ticket_status === TICKET_STATUS_NEW && $assign_to) {
                 $ticket_status = TICKET_STATUS_OPEN;
             }
-            $reply = $assign_to ? "Ticket re-assigned to $agent_name_sql." : "Ticket unassigned, pending re-assignment.";
-
             mysqli_query($mysqli, "UPDATE tickets SET ticket_assigned_to = $assign_to, ticket_status = $ticket_status WHERE ticket_id = $ticket_id");
             syncTicketSlaClock($ticket_id);
             // New to Open, when Open counts as the first response (functions/ticket_status.php)
             ticketStatusMovedByAgent($ticket_id, $row['ticket_status'], $ticket_status);
-
-            mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$reply', ticket_reply_type = 'Internal', ticket_reply_time_worked = '00:00:00', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $ticket_id");
 
             logTicketHistory($ticket_id, "$session_name assigned the ticket to $agent_name_sql");
 
@@ -2029,8 +2025,6 @@ if (isset($_GET['close_ticket'])) {
     mysqli_query($mysqli, "UPDATE tickets SET ticket_status = " . TICKET_STATUS_CLOSED . ", ticket_resolved_at = COALESCE(ticket_resolved_at, NOW()), ticket_closed_at = NOW(), ticket_closed_by = $session_user_id WHERE ticket_id = $ticket_id");
     syncTicketSlaClock($ticket_id);
     setTicketResolutionSlaMet($ticket_id);
-
-    mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = 'Ticket closed.', ticket_reply_type = 'Internal', ticket_reply_time_worked = '00:00:00', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $ticket_id");
 
     logTicketHistory($ticket_id, "$session_name closed the ticket");
 
