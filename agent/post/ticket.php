@@ -982,6 +982,10 @@ if (isset($_POST['bulk_ticket_reply'])) {
         }
         $original_status = intval($row['ticket_status']);
         $ticket_status = in_array($status_input, ticketReplyStatuses($original_status), true) ? $status_input : $original_status;
+        // Left as it is, a New ticket becomes Open - as a reply on the ticket makes it
+        if ($ticket_status === TICKET_STATUS_NEW) {
+            $ticket_status = TICKET_STATUS_OPEN;
+        }
         // Resolving waits for the tasks
         if ($ticket_status === TICKET_STATUS_RESOLVED && $original_status !== TICKET_STATUS_RESOLVED && ticketOpenTaskCount($ticket_id)) {
             $ticket_status = $original_status;

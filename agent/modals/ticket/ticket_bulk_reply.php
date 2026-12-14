@@ -36,14 +36,15 @@ ob_start();
     <input type="hidden" name="bulk_private_reply" value="0">
 
     <div class="modal-body">
-        <label class="form-label">Status <strong class="text-danger">*</strong></label>
-        <div class="input-group mb-3">
+        <label class="form-label" for="bulkReplyStatus">Status</label>
+        <div class="input-group">
             <span class="input-group-text"><i class="fas fa-fw fa-thermometer-half"></i></span>
 
-            <select class="form-select select2" name="bulk_status" required>
+            <select class="form-select select2" id="bulkReplyStatus" name="bulk_status">
 
-                <!-- Show all active ticket statuses, apart from new or closed as these are system-managed -->
-                <?php $sql_ticket_status = mysqli_query($mysqli, "SELECT ticket_status_id, ticket_status_name, ticket_status_color FROM ticket_statuses WHERE ticket_status_id != 1 AND ticket_status_id != 5 AND ticket_status_active = 1");
+                <!-- Each ticket's own status - a New one becomes Open, as a reply on the ticket makes it - or one for them all: the active statuses, apart from New and Closed, which ITFlow sets itself -->
+                <option value="">Leave as it is</option>
+                <?php $sql_ticket_status = mysqli_query($mysqli, "SELECT ticket_status_id, ticket_status_name, ticket_status_color FROM ticket_statuses WHERE ticket_status_id != 1 AND ticket_status_id != 5 AND ticket_status_active = 1 ORDER BY ticket_status_order, ticket_status_id");
                 while ($row = mysqli_fetch_assoc($sql_ticket_status)) {
                     $ticket_status_id_select = intval($row['ticket_status_id']);
                     $ticket_status_name_select = escapeHtml($row['ticket_status_name']); ?>
@@ -52,8 +53,8 @@ ob_start();
 
                 <?php } ?>
             </select>
-
         </div>
+        <div class="form-text mb-3">Left as it is, each ticket keeps its status - a New one becomes Open.</div>
 
         <?php require __DIR__ . '/../../includes/inc_canned_response_picker.php'; ?>
 

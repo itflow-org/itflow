@@ -8,8 +8,8 @@
  *   drops it. Sending drops it too, on the server.
  * - Files dropped on the reply box go in its Attach files field, and each one picked shows as a chip - its name
  *   and size, and an x to take it off again.
- * - +15m, +30m and +1h add to Time worked. The timer stops at the new total, as it does when the
- *   time is typed.
+ * - The + menu at the end of Time worked adds 15 minutes, 30 minutes or an hour. The timer stops at
+ *   the new total, as it does when the time is typed.
  * - A reply with something in it and no time, on a billable ticket, asks first.
  * - Sent without the page loading again (agent/js/ticket_live.js): ticket:reply-sent empties what was picked and starts the
  *   drafts afresh, after the page's own script has emptied the reply box; ticket:reply-kept, for one that didn't go, lets
@@ -397,7 +397,7 @@
         sending = false;
     });
 
-    // ---- +15m, +30m, +1h
+    // ---- Adding 15 minutes, 30 minutes or an hour (the + menu on Time worked)
 
     function pad(value) {
         return value < 10 ? '0' + value : String(value);
