@@ -86,10 +86,10 @@ ob_start();
         <?= certificateStatusPill($certificate) ?>
         <?= certificateExpiryPill($expiry, true) ?>
         <?php if ($host) { ?>
-            <a href="https://<?= escapeHtml($host['display']) ?>" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt me-1"></i>Open the site</a>
+            <a href="https://<?= escapeHtml($host['display']) ?>" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt me-1"></i>Open the Site</a>
         <?php } ?>
         <?php if ($host) { ?>
-            <span title="<?= escapeHtml($certificate['certificate_checked_at'] ?? '') ?>"><i class="fas fa-search me-1"></i><?= $certificate['certificate_checked_at'] ? 'Checked ' . timeAgo($certificate['certificate_checked_at']) : 'Not checked yet' ?></span>
+            <span title="<?= formatDateTime($certificate['certificate_checked_at']) ?>"><i class="fas fa-search me-1"></i><?= $certificate['certificate_checked_at'] ? 'Checked ' . timeAgo($certificate['certificate_checked_at']) : 'Not checked yet' ?></span>
         <?php } ?>
     </div>
 
@@ -111,7 +111,7 @@ ob_start();
                     <dd><?= formatDate($certificate['certificate_issued_at']) ?> <span class="small text-body-secondary">(<?= timeAgo($certificate['certificate_issued_at']) ?>)</span></dd>
                 <?php } ?>
                 <dt>Expires</dt>
-                <dd><?= $expiry ? escapeHtml($expiry['date']) . ' <span class="small text-body-secondary">(' . timeAgo($expiry['date']) . ')</span>' : '<span class="text-body-secondary">Unknown</span>' ?></dd>
+                <dd><?= $expiry ? formatDate($expiry['date']) . ' <span class="small text-body-secondary">(' . timeAgo($expiry['date']) . ')</span>' : '<span class="text-body-secondary">Unknown</span>' ?></dd>
                 <?php if ($parsed) { ?>
                     <dt>Valid for</dt>
                     <dd><?= $parsed['days'] ?> days<?= certificateShortLived($certificate) ? ' <span class="small text-body-secondary">- short-lived, renews itself</span>' : '' ?></dd>
@@ -203,7 +203,11 @@ ob_start();
         </details>
     <?php } ?>
 
-    <?php if ($history) { ?>
+    <?php if ($history) {
+        // A date changed reads the way pages write them
+        $shown = function ($value) {
+            return preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) ? formatDate($value) : escapeHtml($value);
+        }; ?>
         <details class="mt-3">
             <summary class="small text-body-secondary fw-semibold text-uppercase">History</summary>
             <ul class="list-unstyled small mt-2 mb-0">
@@ -214,7 +218,7 @@ ob_start();
                         <span class="flex-grow-1 min-w-0 text-break">
                             <strong><?= escapeHtml($entry['label']) ?></strong>
                             <?php if (mb_strlen($old) <= 60 && mb_strlen($new) <= 60 && strpos($old . $new, "\n") === false) { ?>
-                                <?= $old === '' ? 'set to' : '<span class="text-body-secondary">' . escapeHtml($old) . '</span> &rarr;' ?> <?= $new === '' ? '<span class="text-body-secondary">cleared</span>' : escapeHtml($new) ?>
+                                <?= $old === '' ? 'set to' : '<span class="text-body-secondary">' . $shown($old) . '</span> &rarr;' ?> <?= $new === '' ? '<span class="text-body-secondary">cleared</span>' : $shown($new) ?>
                             <?php } else { ?>
                                 changed
                             <?php } ?>

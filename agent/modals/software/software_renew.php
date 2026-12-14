@@ -93,7 +93,7 @@ ob_start();
                         </td>
                         <td class="text-nowrap">
                             <?php if ($renewal) { ?>
-                                <?= escapeHtml($renewal['date']) ?>
+                                <?= formatDate($renewal['date']) ?>
                                 <div class="small text-<?= $renewal['tone'] === 'success' ? 'body-secondary' : $renewal['tone'] . '-emphasis' ?>"><?= escapeHtml($renewal['text']) ?></div>
                             <?php } else { ?>
                                 <span class="text-body-secondary">No date</span>

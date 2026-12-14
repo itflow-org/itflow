@@ -16,11 +16,12 @@
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 
-/** Tell an agent about a ticket - an app notification linking to it. Not themselves, not nobody. */
+/** Tell an agent about a ticket - an app notification linking to it. Not themselves, not nobody, and not a contact - a ticket raised in the portal was opened by the contact's sign-in. */
 function ticketNotifyAgent($user_id, $row, $text) {
     global $mysqli, $session_user_id;
     $user_id = intval($user_id);
-    if (!$user_id || $user_id == $session_user_id) {
+    if (!$user_id || $user_id == $session_user_id
+        || !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM users WHERE user_id = $user_id AND user_type = 1 AND user_status = 1 AND user_archived_at IS NULL"))) {
         return;
     }
     $client_id = intval($row['ticket_client_id']);

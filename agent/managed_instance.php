@@ -274,12 +274,12 @@ if ($error_count > 0) {
                                                 continue;
                                             }
                                             $mode_text = [
-                                                'active' => ['Make it active', 'fa-check-circle', 'Everything works again for its users.'],
-                                                'read_only' => ['Make it read-only', 'fa-lock', 'Its users can sign in and look, export and download - but nothing can be changed. The portal and guest links work the same way.'],
-                                                'suspended' => ['Suspend it', 'fa-ban', 'Nobody can use it - agents, the portal, guest links and the API get a notice instead. Its data stays as it is, and backups and updates still run.'],
+                                                'active' => ['Make It Active', 'fa-check-circle', 'Everything works again for its users.', 'Make Active'],
+                                                'read_only' => ['Make It Read-Only', 'fa-lock', 'Its users can sign in and look, export and download - but nothing can be changed. The portal and guest links work the same way.', 'Make Read-Only'],
+                                                'suspended' => ['Suspend It', 'fa-ban', 'Nobody can use it - agents, the portal, guest links and the API get a notice instead. Its data stays as it is, and backups and updates still run.', 'Suspend'],
                                             ][$mode_key]; ?>
                                             <a class="dropdown-item confirm-link<?= $mode_key === 'suspended' ? ' text-danger' : '' ?>" href="post.php?managed_instance_mode=<?= $mode_key ?>&id=<?= $instance_id ?>&csrf_token=<?= $csrf ?>"
-                                                data-confirm-title="<?= escapeHtml($mode_text[0]) ?>?" data-confirm-text="<?= escapeHtml($mode_text[2] . ($connected ? ' It takes effect at its next check-in, within a minute.' : '')) ?>" data-confirm-button="<?= escapeHtml(MANAGED_MODES[$mode_key]) ?>">
+                                                data-confirm-title="<?= escapeHtml(ucfirst(strtolower($mode_text[0]))) ?>?" data-confirm-text="<?= escapeHtml($mode_text[2] . ($connected ? ' It takes effect at its next check-in, within a minute.' : '')) ?>" data-confirm-button="<?= $mode_text[3] ?>">
                                                 <i class="fas fa-fw <?= $mode_text[1] ?> me-2 <?= $mode_key === 'suspended' ? '' : 'text-secondary' ?>"></i><?= escapeHtml($mode_text[0]) ?>
                                             </a>
                                         <?php } ?>

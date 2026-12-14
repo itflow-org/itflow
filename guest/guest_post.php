@@ -161,7 +161,7 @@ if (isset($_POST['close_ticket']) || isset($_POST['reopen_ticket']) || isset($_P
         if (mysqli_affected_rows($mysqli) === 1) {
             logTicketHistory($ticket_id, "The client rated the ticket " . ($feedback === 'Bad' ? 'not good' : 'good') . " from the guest link");
             if ($feedback === 'Bad') {
-                appNotify("Feedback", "Guest rated ticket number $reference (ID: $ticket_id) as bad", "/agent/ticket.php?ticket_id=$ticket_id" . ($client_id ? "&client_id=$client_id" : ''), $client_id, $ticket_id);
+                appNotify("Feedback", "The client rated Ticket $reference - " . $row['ticket_subject'] . " Not Good from its guest link", "/agent/ticket.php?ticket_id=$ticket_id" . ($client_id ? "&client_id=$client_id" : ''), $client_id, $ticket_id);
             }
             triggerCustomAction('ticket_feedback', $ticket_id);
             flashAlert("Feedback recorded - thank you");

@@ -116,7 +116,7 @@ function tripOneWay(array $row) {
 
 /** A trip in a sentence - "Office to Ravenwood Dental on 2026-10-14 (24.6 mi)". Raw. */
 function tripLabel(array $row) {
-    return $row['trip_source'] . ' to ' . $row['trip_destination'] . ' on ' . $row['trip_date'] . ' (' . tripMilesText($row['trip_miles']) . ')';
+    return $row['trip_source'] . ' to ' . $row['trip_destination'] . ' on ' . formatDate($row['trip_date']) . ' (' . tripMilesText($row['trip_miles']) . ')';
 }
 
 /** A directions link for the trip - to the address, from where it started. */

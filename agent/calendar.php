@@ -72,7 +72,7 @@ foreach ($sources as $key => $source) {
     data-initial-date="<?= calendarIsDate($_GET['date'] ?? '') ? escapeHtml($_GET['date']) : '' ?>"
     data-sources="<?= escapeHtml(json_encode($page_sources)) ?>"
     data-saved-state="<?= escapeHtml(json_encode($saved_state ?: new stdClass())) ?>"
-    data-zone="<?= timezoneShifted() ? escapeHtml(timezoneView()) : '' ?>">
+    data-zone="<?= escapeHtml(timezoneView()) ?>">
 
     <div class="col-lg-auto itflow-cal-side order-2 order-lg-1 d-print-none">
 

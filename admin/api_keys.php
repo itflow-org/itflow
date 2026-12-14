@@ -248,6 +248,7 @@ $csrf = $_SESSION['csrf_token'];
         'filtered' => $q !== '',
         'archived' => $show_expired,
         'archived_title' => 'No expired API keys',
+        'title' => intval($counts[1]) ? 'No active API keys' : null, // not "yet" with expired ones beside it
         'views' => ['show'],
         'text' => 'A key lets another system read and write ITFlow through its API, as one of your agents - it can do what their role allows, for the clients they see, until it expires.',
         'actions' => [['label' => 'New API Key', 'modal' => 'modals/api/api_key_add.php']],

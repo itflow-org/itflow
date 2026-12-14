@@ -73,8 +73,8 @@ function kbPortalUrl(array $changes) {
         <h1>Help</h1>
         <p>How-tos and answers from <?= escapeHtml($session_company_name) ?></p>
     </div>
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <form method="get" class="d-flex" role="search">
+    <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1 flex-sm-grow-0">
+        <form method="get" class="d-flex flex-grow-1 flex-sm-grow-0" role="search">
             <?php if ($category !== null) { ?><input type="hidden" name="category" value="<?= $category ?>"><?php } ?>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-search"></i></span>

@@ -264,6 +264,7 @@ $csrf = $_SESSION['csrf_token'];
                                         </a>
                                     <?php } ?>
                                 <?php } elseif ($show_removed && managedCan(3)) { ?>
+                                    <div class="dropdown-divider"></div>
                                     <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_managed_instance=<?= $instance_id ?>&csrf_token=<?= $csrf ?>"
                                         data-confirm-title="Delete <?= $name ?>?" data-confirm-text="Its record and history here go for good. The instance itself isn't touched." data-confirm-button="Delete">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
@@ -284,6 +285,7 @@ $csrf = $_SESSION['csrf_token'];
         'filtered' => $q !== '',
         'archived' => $show_removed,
         'archived_title' => 'No removed instances',
+        'title' => intval($counts[1]) ? 'No managed instances' : null, // not "yet" with removed ones beside it
         'views' => ['show'],
         'text' => 'Manage other ITFlow installs from here - a client\'s, a reseller\'s or your own hosted ones. Each checks in every minute with how it\'s doing; from here you set its seat limit, white label and updates, update it, make it read-only or suspend it, and sign in to it as support.',
         'actions' => managedCan(2) ? [['label' => 'New Instance', 'modal' => 'modals/managed_instance/managed_instance_form.php' . ($client_url ? "?client_id=$client_id" : '')]] : [],

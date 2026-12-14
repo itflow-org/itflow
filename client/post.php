@@ -437,11 +437,11 @@ if (isset($_POST['add_ticket_feedback'])) {
         // Add feedback
         mysqli_query($mysqli, "UPDATE tickets SET ticket_feedback = '$feedback' WHERE ticket_id = $ticket_id AND ticket_client_id = $session_client_id LIMIT 1");
 
-        // Notify on bad feedback
+        // In its history as from the guest link, and the agents told when it's Not Good - the words the portal's button uses
+        logTicketHistory($ticket_id, "$session_contact_name rated the ticket " . ($feedback === 'Bad' ? 'not good' : 'good') . " in the portal");
         if ($feedback == "Bad") {
-            $ticket_details = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_number FROM tickets WHERE ticket_id = $ticket_id LIMIT 1"));
-            $ticket_number = intval($ticket_details['ticket_number']);
-            appNotify("Feedback", "$session_contact_name rated ticket $config_ticket_prefix$ticket_number as bad (ID: $ticket_id)", "/agent/ticket.php?ticket_id=$ticket_id&client_id=$session_client_id", $session_client_id, $ticket_id);
+            $ticket_details = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_prefix, ticket_number, ticket_subject FROM tickets WHERE ticket_id = $ticket_id LIMIT 1"));
+            appNotify("Feedback", "$session_contact_name rated Ticket " . ticketReference($ticket_details) . " - " . $ticket_details['ticket_subject'] . " Not Good", "/agent/ticket.php?ticket_id=$ticket_id&client_id=$session_client_id", $session_client_id, $ticket_id);
         }
 
         // Custom action/notif handler

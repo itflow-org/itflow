@@ -317,7 +317,7 @@ function dashboardAttention($access) {
                 'count' => $hardware['units'],
                 'label' => 'Hardware not on assets', 'icon' => 'laptop', 'tone' => 'info',
                 'detail' => $hardware['units'] ? 'Sold on ' . number_format($hardware['invoices']) . ' invoice' . ($hardware['invoices'] === 1 ? '' : 's') . ' in 90 days' : null,
-                'url' => '/agent/invoices.php?hardware=1&dtf=' . date('Y-m-d', strtotime('-90 days')) . '&dtt=' . date('Y-m-d'),
+                'url' => '/agent/invoices.php?hardware=1&canned_date=custom&dtf=' . date('Y-m-d', strtotime('-90 days')) . '&dtt=' . date('Y-m-d'),
             ];
         }
         // To bill - what Invoices > Unbilled Time invoices: billable tickets done and on no invoice, and the

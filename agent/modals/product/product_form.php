@@ -343,8 +343,15 @@ if ($form_vendor_id && !isset($form_vendors[$form_vendor_id]) && $form_value('ve
             return amount.toFixed(2);
         }
     }
+    var title = form.closest('.modal-content') ? form.closest('.modal-content').querySelector('[data-product-title]') : null;
+    var types = <?= json_encode(productTypes()) ?>;
     function update() {
         var type = (form.querySelector('[data-product-type]:checked') || {}).value;
+        // The window's title says what it is - New Service, Edit Product - with its icon
+        if (title && types[type]) {
+            title.querySelector('i').className = 'fas fa-fw ' + types[type].icon + ' me-2';
+            title.querySelector('[data-product-title-type]').textContent = types[type].label;
+        }
         form.querySelectorAll('[data-product-only]').forEach(function (el) {
             el.hidden = type !== 'product';
         });

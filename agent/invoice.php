@@ -255,13 +255,16 @@ echo agentBannersHtml($client_id);
                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/invoice/invoice_recurring_add.php?invoice_id=<?= $invoice_id ?>">
                             <i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Make Recurring
                         </a>
-                        <?php if (!in_array($status, ['Cancelled', 'Paid', 'Non-Billable'], true)) { ?>
-                            <div class="dropdown-divider"></div>
-                            <a class="dropdown-item text-danger confirm-link" data-confirm-title="Cancel this invoice?" href="post.php?cancel_invoice=<?= $invoice_id ?>&csrf_token=<?= $csrf ?>"
-                                data-confirm-text="<?= escapeHtml($number) ?> is cancelled - nothing more is owed on it. It stays on record.">
-                                <i class="fas fa-fw fa-times me-2"></i>Cancel Invoice
-                            </a>
-                        <?php } ?>
+                    <?php } ?>
+                    <?php $can_cancel = $can_edit && !in_array($status, ['Cancelled', 'Paid', 'Non-Billable'], true); ?>
+                    <?php if ($can_cancel || $can_delete) { ?>
+                        <div class="dropdown-divider"></div>
+                    <?php } ?>
+                    <?php if ($can_cancel) { ?>
+                        <a class="dropdown-item text-danger confirm-link" data-confirm-title="Cancel this invoice?" href="post.php?cancel_invoice=<?= $invoice_id ?>&csrf_token=<?= $csrf ?>"
+                            data-confirm-text="<?= escapeHtml($number) ?> is cancelled - nothing more is owed on it. It stays on record.">
+                            <i class="fas fa-fw fa-times me-2"></i>Cancel Invoice
+                        </a>
                     <?php } ?>
                     <?php if ($can_delete) { ?>
                         <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this invoice?" href="post.php?delete_invoice=<?= $invoice_id ?>&csrf_token=<?= $csrf ?>"
@@ -405,9 +408,9 @@ echo agentBannersHtml($client_id);
         <?php if ($hardware) { ?>
             <div class="card mb-3">
                 <div class="card-header py-2 d-flex align-items-center">
-                    <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-laptop text-secondary me-2"></i>Hardware <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= number_format(intval($hardware_units)) ?></span></h3>
+                    <h3 class="card-title my-2 me-auto text-nowrap"><i class="fas fa-fw fa-laptop text-secondary me-2"></i>Hardware <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= number_format(intval($hardware_units)) ?></span></h3>
                     <?php if ($can_add_assets) { ?>
-                        <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-size="xl" data-modal-url="modals/invoice/invoice_assets.php?invoice_id=<?= $invoice_id ?>">
+                        <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal text-nowrap" data-modal-size="xl" data-modal-url="modals/invoice/invoice_assets.php?invoice_id=<?= $invoice_id ?>">
                             <i class="fas fa-plus me-1"></i>Add to Assets <span class="badge rounded-pill text-bg-primary ms-1" title="Not on their assets yet"><?= number_format(intval($hardware_to_add)) ?></span>
                         </button>
                     <?php } ?>

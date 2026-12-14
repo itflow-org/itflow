@@ -520,11 +520,9 @@ function mailQueueHealth() {
     $oldest = $stuck[1] ?? null;
     $heard = $settings['config_cron_last_dispatch_at'] ?? null;
     $ago = function ($datetime) {
-        if (!$datetime) {
-            return 'never';
-        }
         return abs(time() - strtotime($datetime)) < 60 ? 'less than a minute ago' : timeAgo($datetime);
     };
+    $last_ran = empty($job['cron_job_last_run_at']) ? 'hasn\'t run yet' : 'last ran ' . $ago($job['cron_job_last_run_at']);
     $held = $waiting ? " $waiting " . ($waiting === 1 ? 'email has' : 'emails have') . ' been waiting since ' . date('M j, g:i A', strtotime($oldest)) . '.' : '';
 
     if (empty($config_smtp_provider)) {
@@ -536,7 +534,7 @@ function mailQueueHealth() {
             'url' => 'cron.php', 'action' => 'Maintenance > Cron', 'waiting' => $waiting];
     }
     if (!$heard || time() - strtotime($heard) >= 300) {
-        return ['level' => 'danger', 'key' => 'cron_stopped', 'title' => 'Cron isn\'t running', 'text' => 'ITFlow last heard from it ' . $ago($heard) . ', so no email is being sent.' . $held,
+        return ['level' => 'danger', 'key' => 'cron_stopped', 'title' => 'Cron isn\'t running', 'text' => ($heard ? 'ITFlow last heard from it ' . $ago($heard) : 'ITFlow hasn\'t heard from it yet') . ', so no email is being sent.' . $held,
             'when' => formatDateTime($heard), 'url' => 'cron.php', 'action' => 'See How to Set It Up', 'waiting' => $waiting];
     }
     if ($job && !intval($job['cron_job_enabled'])) {
@@ -546,11 +544,11 @@ function mailQueueHealth() {
     if ($waiting) {
         $error = $job && $job['cron_job_last_error'] && $job['cron_job_last_error_at'] && strtotime($job['cron_job_last_error_at']) > time() - 3600
             ? ' Its last error: ' . mb_strimwidth((string) $job['cron_job_last_error'], 0, 200, '...') : '';
-        return ['level' => 'warning', 'key' => 'slow', 'title' => 'Email is waiting longer than it should', 'text' => trim($held) . ' The Mail Queue job last ran ' . $ago($job['cron_job_last_run_at'] ?? null) . '.' . $error,
+        return ['level' => 'warning', 'key' => 'slow', 'title' => 'Email is waiting longer than it should', 'text' => trim($held) . ' The Mail Queue job ' . $last_ran . '.' . $error,
             'url' => 'cron.php', 'action' => 'Maintenance > Cron', 'waiting' => $waiting];
     }
-    return ['level' => '', 'key' => 'ok', 'title' => '', 'text' => 'Sent by the Mail Queue job each minute, up to ' . mailQueuePerMinute() . ' a minute - password links and invites first, bulk email last. It last ran '
-        . $ago($job['cron_job_last_run_at'] ?? null) . '. A failed email is tried ' . (MAIL_QUEUE_TRIES - 1) . ' more times over about '
+    return ['level' => '', 'key' => 'ok', 'title' => '', 'text' => 'Sent by the Mail Queue job each minute, up to ' . mailQueuePerMinute() . ' a minute - password links and invites first, bulk email last. It ' . $last_ran
+        . '. A failed email is tried ' . (MAIL_QUEUE_TRIES - 1) . ' more times over about '
         . round(array_sum(MAIL_QUEUE_RETRY_AFTER) / 60) . ' hours, and one the mail server turns away for good isn\'t tried again. Email is kept ' . MAIL_QUEUE_KEEP_DAYS . ' days - with what it said, apart from one with a link or code that opens something, cleared once it has gone.', 'url' => '', 'action' => '', 'waiting' => 0];
 }
 

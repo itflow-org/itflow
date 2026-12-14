@@ -23,7 +23,7 @@ $managed_api_reply = function (int $status, array $answer) {
 };
 
 if (!managerEnabled()) {
-    $managed_api_reply(503, ['error' => "This ITFlow isn't managing other installs - Managed Instances is off in its config.php"]);
+    $managed_api_reply(503, ['error' => "The manager isn't managing other installs - Managed Instances is off in its config.php"]);
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {

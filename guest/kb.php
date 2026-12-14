@@ -270,7 +270,7 @@ if ($noindex) {
             <h1>Help Center</h1>
             <p>How-tos and answers from <?= escapeHtml($company_name) ?></p>
         </div>
-        <form method="get" class="d-flex" role="search">
+        <form method="get" class="d-flex flex-grow-1 flex-sm-grow-0" role="search">
             <?php if ($category !== null) { ?><input type="hidden" name="category" value="<?= $category ?>"><?php } ?>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-search"></i></span>

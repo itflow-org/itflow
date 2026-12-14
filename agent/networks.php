@@ -160,14 +160,14 @@ $csrf = $_SESSION['csrf_token'];
                 <?php } ?>
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
                 <div class="dropdown-menu dropdown-menu-end">
-                    <?php if ($num_rows[0] > 0) { ?>
-                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/network/network_export.php', ['client_id', 'client', 'location', 'type', 'tags', 'q', 'archived']) ?>">
-                            <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
-                        </a>
-                    <?php } ?>
                     <?php if ($can_edit && $client_url) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=networks">
                             <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
+                        </a>
+                    <?php } ?>
+                    <?php if ($num_rows[0] > 0) { ?>
+                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/network/network_export.php', ['client_id', 'client', 'location', 'type', 'tags', 'q', 'archived']) ?>">
+                            <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                         </a>
                     <?php } ?>
                 </div>

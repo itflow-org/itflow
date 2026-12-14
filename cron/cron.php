@@ -71,27 +71,6 @@ require_once "../includes/cron_jobs.php";
  * With $paused (why), the job is not claimed: if it is due, its status says why it hasn't run,
  * and it is left due - a Run Now request standing - so it runs as soon as it isn't paused.
  */
-/*
- * Register the job the first time it is seen, seeded with the schedule it ships with. From here on
- * the row is what runs - Maintenance > Cron writes to it.
- */
-function cronJobRegister($mysqli, array $job): void
-{
-    $name = escapeSql($job['name']);
-    $default_schedule = escapeSql($job['schedule']);
-    $default_interval = intval($job['interval_minutes'] ?? 1);
-    $default_daily_at = isset($job['daily_at']) ? "'" . escapeSql($job['daily_at']) . ":00'" : 'NULL';
-
-    $default_enabled = isset($job['enabled']) ? intval($job['enabled']) : 1;
-
-    mysqli_query($mysqli, "INSERT IGNORE INTO cron_jobs SET
-        cron_job_name = '$name',
-        cron_job_enabled = $default_enabled,
-        cron_job_schedule = '$default_schedule',
-        cron_job_interval_minutes = $default_interval,
-        cron_job_daily_at = $default_daily_at");
-}
-
 function cronJobClaim($mysqli, array $job, string $paused = ''): bool
 {
     $name = escapeSql($job['name']);

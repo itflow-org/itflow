@@ -90,7 +90,7 @@ if (isset($_GET['ticket_id'])) {
         $ticket_scheduled_for = escapeHtml($ticket['ticket_schedule']);
         $ticket_onsite = intval($ticket['ticket_onsite']);
 
-        $ticket_feedback = escapeHtml($ticket['ticket_feedback']);
+        $ticket_feedback = $ticket['ticket_feedback'] === 'Bad' ? 'Not Good' : escapeHtml($ticket['ticket_feedback']); // as the portal's button says it
 
         $ticket_status = intval($ticket['ticket_status_id']);
         $ticket_status_id = intval($ticket['ticket_status_id']);

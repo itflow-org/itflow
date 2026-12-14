@@ -121,8 +121,9 @@ function emailHtml(array $email) {
             $big = $label === $strong;
             // The figure that matters stands out - with a rule above it when it closes the box
             $rule = $big && !$first ? 'border-top:1px solid ' . $line . ';padding-top:11px;' : '';
-            $rows .= '<tr><td valign="top" style="padding:7px 12px 7px 0;font-size:14px;color:' . $muted . ';white-space:nowrap;' . $rule . '">' . $e($label) . '</td>'
-                . '<td align="right" style="padding:7px 0;font-size:' . ($big ? '18px;font-weight:700' : '14px') . ';color:' . $text . ';' . $rule . '">' . $e($value) . '</td></tr>';
+            // A short label stays on one line; a long one (Signed for and a client's name) wraps rather than widening a phone's screen
+            $rows .= '<tr><td valign="top" style="padding:7px 12px 7px 0;font-size:14px;color:' . $muted . ';' . (mb_strlen((string) $label) <= 20 ? 'white-space:nowrap;' : '') . $rule . '">' . $e($label) . '</td>'
+                . '<td align="right" style="padding:7px 0;font-size:' . ($big ? '18px;font-weight:700' : '14px') . ';color:' . $text . ';overflow-wrap:anywhere;word-break:break-word;' . $rule . '">' . $e($value) . '</td></tr>';
             $first = false;
         }
         $body .= '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 20px;background:#f8f9fa;border:1px solid ' . $line . ';border-radius:8px;">'

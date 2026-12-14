@@ -25,8 +25,8 @@ $product = productRow(intval($_GET['product_id'] ?? 0));
 
 if (!$product) {
 
-    echo '<div class="itflow-asset-empty mt-5"><i class="fas fa-box-open fa-3x mb-3 opacity-50"></i><h1 class="h4">That product isn\'t here</h1>'
-        . '<p>It may have been deleted.</p><a class="btn btn-outline-secondary" href="products.php"><i class="fas fa-arrow-left me-2"></i>Back to Products</a></div>';
+    echo emptyStateHtml(['thing' => 'products', 'title' => 'That product is gone', 'text' => 'It may have been deleted.', 'icon' => 'fa-box-open', 'filtered' => false,
+        'actions' => [['label' => 'Back to Products and Services', 'href' => 'products.php', 'icon' => 'fa-arrow-left']]]);
 
 } else {
 

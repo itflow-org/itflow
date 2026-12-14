@@ -160,7 +160,7 @@ if (isset($_GET['archive_kb_article']) || isset($_GET['restore_kb_article'])) {
 
     flashAlert("Article <strong>" . escapeHtml($row['kb_article_title']) . "</strong> " . ($archive ? 'archived' : 'restored'), $archive ? 'error' : 'success');
     if ($undo) {
-        undoOfferArchived($undo, 'article', $row['kb_article_title'], [], 's', 'module_support', 2);
+        undoOfferArchived($undo, 'article', $row['kb_article_title'], [], 's', 'module_support', 2, 'kb_article_restore');
     }
 
     redirect();
@@ -319,7 +319,7 @@ if (isset($_POST['bulk_publish_kb_articles']) || isset($_POST['bulk_draft_kb_art
     $left = count($articles) - $count;
     flashAlert("<strong>$count</strong> article" . ($count === 1 ? '' : 's') . " $verb" . ($left ? " - $left already " . ($left === 1 ? 'was' : 'were') : ''), in_array($action, ['Archive'], true) ? 'error' : 'success');
     if ($undo) {
-        undoOfferArchived($undo, 'article', '', [], 's', 'module_support', 2);
+        undoOfferArchived($undo, 'article', '', [], 's', 'module_support', 2, 'kb_article_restore');
     }
 
     redirect();

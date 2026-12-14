@@ -2,7 +2,7 @@
 
 /*
  * New product or service. ?type=service|product picks what it starts as -
- * the window can switch it.
+ * the window can switch it, and its title follows.
  */
 
 require_once '../../../includes/modal_header.php';
@@ -10,13 +10,13 @@ require_once '../../../includes/modal_header.php';
 enforceUserPermission('module_sales', 2);
 
 $form_product = null;
-$form_type = (string) ($_GET['type'] ?? 'service');
+$form_type = isset(productTypes()[$_GET['type'] ?? '']) ? $_GET['type'] : 'service';
 
 ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-box-open me-2"></i>New Product or Service</h5>
+    <h5 class="modal-title" data-product-title><i class="fas fa-fw <?= productTypes()[$form_type]['icon'] ?> me-2"></i>New <span data-product-title-type><?= productTypes()[$form_type]['label'] ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" enctype="multipart/form-data" autocomplete="off">

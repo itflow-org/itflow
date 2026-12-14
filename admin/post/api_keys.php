@@ -35,7 +35,7 @@ if (isset($_POST['add_api_key'])) {
     $api_key_id = mysqli_insert_id($mysqli);
     $agent = apiKeyAgents()[$fields['user_id']]['user_name'];
 
-    logAudit("API Key", "Create", "$session_name created API key " . escapeSql($fields['name']) . " acting as " . escapeSql($agent) . ", expiring " . $fields['expire'], 0, $api_key_id);
+    logAudit("API Key", "Create", "$session_name created API key " . escapeSql($fields['name']) . " acting as " . escapeSql($agent) . ", expiring " . formatDate($fields['expire']), 0, $api_key_id);
 
     flashAlert("API key <strong>" . escapeHtml($fields['name']) . "</strong> created");
 
@@ -69,7 +69,7 @@ if (isset($_POST['edit_api_key'])) {
         $changes[] = 'renamed from ' . $row['api_key_name'];
     }
     if ((string) $row['api_key_expire'] !== $fields['expire']) {
-        $changes[] = 'expiring ' . $fields['expire'] . ' (was ' . $row['api_key_expire'] . ')';
+        $changes[] = 'expiring ' . formatDate($fields['expire']) . ' (was ' . formatDate($row['api_key_expire']) . ')';
     }
     if (intval($row['api_key_user_id']) !== $fields['user_id']) {
         $changes[] = 'acting as ' . apiKeyAgents()[$fields['user_id']]['user_name'] . ' (was ' . ($row['user_name'] ?? 'nobody') . ')';

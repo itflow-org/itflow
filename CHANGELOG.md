@@ -181,6 +181,41 @@ Update from Maintenance > Update as usual - it has five database changes: 4.7.3 
   - A ticket's link from an older email that no longer works - as after the ticket moves to another client - says so, rather than suggesting it was cut short and opening it from the same email again.
 - Editors in dark mode: the hint in an empty editor - "Type a reply…" - is readable. It was nearly as dark as the background.
 - Record pages: on a narrower screen - a laptop at 1280 pixels wide or less - the **⋮** menu on an invoice, quote or project opened to the left, under the side menu, where most of it couldn't be seen or clicked. Where a record page's buttons sit under its name, their menus open to the right.
+- Dashboard: the **Hardware not on assets** tile opens the invoices it counted, those of the last 90 days, rather than every invoice with hardware on it.
+- Lists:
+  - The date box says what's picked the way pages write dates - **This Month**, or **Dec 1 — Dec 14, 2026** for dates of your own - rather than 2026-12-01 — 2026-12-14.
+  - Sorting a list with nothing else picked no longer starts its address with `?&`.
+  - **Accounts** sorts by its headings, as the other lists do, and its names are in the same dark text.
+  - On Networks, **Import** comes before **Export** in the menu beside New, as on the other lists.
+- Record pages: an invoice, quote, recurring invoice, product or client that's gone - or that you can't open - shows the same page a contact or ticket does: "That invoice is gone", with a button back to its list.
+- Quick looks:
+  - Dates read the way pages write them - **Expires Feb 11, 2027** - on domains, certificates, licenses, vendors and transfers, in a domain's or certificate's History, and over an asset's warranty, a recurring ticket's next run and a ticket's last change.
+  - Network, Service and Project end with **Open Network**, **Open Service** or **Open Project**, **Edit** and **Close**, like the others.
+  - **Open the Website**, **Open the Site**, **New Certificate**, **Link an Asset** and **Open the Service** are in title case.
+- Windows:
+  - **New Service** opens **New Service** and **New Product** opens **New Product**, each with its own icon, and the title follows when the type is switched. Both said New Product or Service, with a different icon from Edit.
+  - Clients, contacts and users have one icon for New and Edit: the group of people for clients and users, the address book for contacts and a vendor's contacts.
+  - A trip's delete question and quick look write its date as Dec 10, 2026.
+- Invoices: on a paid invoice, **Delete** has its line above it, as **Cancel Invoice** has on an unpaid one, and on a laptop screen the **Hardware** card's title and **Add to Assets** stay on one line.
+- Quotes: **Expired** is red, as it is everywhere else. It was a dark grey that could hardly be seen in dark mode.
+- Tickets:
+  - Merging a ticket and moving its replies takes the files attached to its request across too, with the note that carries the request. They stayed on the closed ticket.
+  - Booking the work on a ticket, or cancelling it, is a line in its history and no longer an internal note as well, which said the same thing and moved to the other ticket in a merge.
+  - A ticket raised in the portal no longer gives the contact's portal account an agent's notification each time an agent updates it.
+  - A client's **Not Good** rating, from the portal or the guest link, tells agents "rated Ticket TCK-123 - subject Not Good", the words the portal's button uses, and the ticket's Closed details say **Not Good** rather than Bad. A rating from the portal goes in the ticket's history, as one from the guest link does.
+  - A ticket status's window says the **Ticket assigned** email's wording is in **Mail > Previews**, where it is, not in Settings > Tickets.
+- Calendar:
+  - The red line for now, and Today, go by your company's time - or your own, set in Preferences - not your computer's clock. On a computer in another time zone the line sat hours away from the bookings around it.
+  - In **7 days**, the arrows say **Previous Day** and **Next Day** and Today says **Today**, on hover and to screen readers.
+- Knowledge Base: undoing an article's archive puts **Restored** in its History.
+- Client portal and help center: on a phone, the **Help** search box is as wide as the screen.
+- Email: a long label in an email's summary - **Signed for** and a client's name, on the signed copy of a contract - wraps on a phone rather than making the email wider than the screen.
+- Admin:
+  - **Maintenance > Cron**: each job's menu - **Run Now**, its schedule, **Turn Off** - is there before cron has run for the first time.
+  - Before cron has run, its notices say ITFlow "hasn't heard from it yet" and a job "hasn't run yet", rather than "last heard from it never".
+  - The hover over a cron job's last run, and the audit log's line for a new or changed API key, read as dates (Dec 14, 2027).
+  - **API Keys** says **No active API keys** when expired ones are kept, rather than "No API keys yet", and **Managed Instances** says **No managed instances** when there are only removed ones.
+  - **Managed Instances**: an instance's menu says **Make It Read-Only**, **Suspend It** and **Make It Active**, and their confirm buttons **Make Read-Only**, **Suspend** and **Make Active**. A removed instance's **Delete** has its line above it, and connecting to an ITFlow that isn't managing other installs says "The manager isn't managing other installs".
 
 ### Developer Updates
 
@@ -313,6 +348,25 @@ Update from Maintenance > Update as usual - it has five database changes: 4.7.3 
 - `itflowReplyTools()` (js/app.js) adds a `hidden.bs.dropdown` listener to the canned response and Knowledge Base toggles: when Bootstrap's Escape handler has left the focus on the toggle, which is visually hidden in the reply box, the editor is focused.
 - `kbPickerRowsHtml()`'s title is an `ajax-modal` for `modals/kb/kb_article_view.php`. `kb_picker.js` cancels `hide.bs.dropdown` on the picker when its `clickEvent` is inside a `.modal`, so the list outlives its quick look.
 - Reply foot: `.ticket-time-worked > .form-control` is 3.25rem with 0.5rem inline padding, and `sayWhen()` (ticket_work_times.js) leaves out Today once there is a start and end. From md up, `#workTimes:has(> [data-work-when-edit]:not([hidden]))` takes `order: 1` and a full row, its group capped at 32rem, and the line under the foot is `order-last`.
+- Release review fixes:
+  - `billingNotFound()`, agent/product.php and agent/includes/inc_all_client.php draw their gone page with `emptyStateHtml()`, as the other record pages do.
+  - `sortLink()` leaves the `&` off when `$url_query_strings_sort` is empty.
+  - `dateFilterLabel()` and js/date_filter.js write the range as `M j — M j, Y` (the year on both when they differ), and date_filter.js shows a preset's label (`initialLabel`) in place of its dates.
+  - functions/dashboard.php's hardware tile link adds `canned_date=custom`, which includes/filter_header.php needs to read `dtf` and `dtt`.
+  - `cronJobRegister()` moves from cron/cron.php to includes/cron_jobs.php. admin/cron.php registers the registry's jobs that have no row before reading them, so every job has an id, and its fallbacks for a job without a row are gone. Its `$ago` hover uses `formatDateTime()`.
+  - `mailQueueHealth()` words a cron that was never heard from, and a Mail Queue job that never ran (`$last_ran`), without "never".
+  - `undoOfferArchived()` takes `$as`, as `undoOfferChanges()` does. agent/post/kb.php passes `kb_article_restore`, a step in `undoStep()` that restores the article and logs a Knowledge Base Restore with its id, so `auditLogHistory()` shows it.
+  - `ticketMergeInto()`, moving replies, moves the request's attachments that aren't inline pictures (`ticket_attachment_reply_id IS NULL AND ticket_attachment_inline = 0`) and gives them the merge note's reply id. Inline pictures are still copied by `ticketPicturesSaveReply()`.
+  - `ticketSetSchedule()` and `ticketCancelSchedule()` no longer insert an internal note beside their history line.
+  - `ticketNotifyAgent()` (agent/post/ticket.php) skips a user who isn't an active agent - `ticket_created_by` is the contact's portal user on a portal ticket.
+  - client/post.php's `add_ticket_feedback` writes a history line and its Not Good notification uses `ticketReference()` and the subject; guest/guest_post.php's matches. agent/ticket.php shows `Bad` as Not Good.
+  - agent/calendar.php's `data-zone` is always `timezoneView()`, so FullCalendar's `now` is on that clock. calendar.js sets `prevHint`, `nextHint` and `todayHint` as functions, as the 7 days view has no unit for `$0`.
+  - functions/email.php's summary labels keep `white-space:nowrap` only up to 20 characters, and values get `overflow-wrap:anywhere`.
+  - Quick looks print dates with `formatDate()` / `formatDateTime()`; domain.php and certificate.php's History show a `Y-m-d` value as a date. `tripLabel()`, `recurringTicketNextRunPill()`, `domainExpiryPill()`, `certificateExpiryPill()` and the ticket list's last-change cell do too, as does admin/post/api_keys.php's audit text.
+  - modals/product/product_add.php and product_edit.php's title has `data-product-title`, which product_form.php's `update()` sets from `productTypes()`. product_add.php checks `?type` against `productTypes()`.
+  - `quoteStatusBadge()` and `quoteExpiryPill()` use `danger` for Expired.
+  - agent/managed_instance.php's mode list has the confirm button as a fourth item; api/managed/bootstrap.php's 503 says "The manager isn't managing other installs".
+  - client/kb.php and guest/kb.php's search forms are `flex-grow-1 flex-sm-grow-0`.
 
 ## [26.12.10]
 

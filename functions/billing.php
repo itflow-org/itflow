@@ -1512,7 +1512,7 @@ function quoteExpired($row) {
 function quoteStatusBadge($row) {
     $html = '<span class="badge rounded-pill text-bg-' . getQuoteBadgeColor($row['quote_status']) . '">' . escapeHtml($row['quote_status']) . '</span>';
     if (quoteExpired($row)) {
-        $html .= ' <span class="badge rounded-pill text-bg-dark">Expired</span>';
+        $html .= ' <span class="badge rounded-pill text-bg-danger">Expired</span>';
     }
     return $html;
 }
@@ -1573,7 +1573,7 @@ function quoteExpiryPill($row) {
     $days = intval(round((strtotime((string) $row['quote_expire']) - strtotime(date('Y-m-d'))) / 86400));
     $title = ' title="' . formatDate($row['quote_expire']) . '"';
     if ($days < 0) {
-        return '<span class="badge rounded-pill bg-dark-subtle text-dark-emphasis fw-normal"' . $title . '>Expired ' . (-$days) . ' ' . (-$days === 1 ? 'day' : 'days') . ' ago</span>';
+        return '<span class="badge rounded-pill bg-danger-subtle text-danger-emphasis fw-normal"' . $title . '>Expired ' . (-$days) . ' ' . (-$days === 1 ? 'day' : 'days') . ' ago</span>';
     }
     if ($days === 0) {
         return '<span class="badge rounded-pill text-bg-warning fw-normal"' . $title . '>Expires today</span>';
@@ -2714,13 +2714,11 @@ function billingTile($type, $size = '') {
     return '<span class="itflow-asset-icon itflow-billing-tile itflow-billing-tile-' . $type . ($size ? " itflow-asset-icon-$size" : '') . '" aria-hidden="true"><i class="fas fa-fw ' . $t['icon'] . '"></i></span>';
 }
 
-/** The "not found" page for a billing document that isn't there or can't be opened. */
+/** The page for a billing document that isn't there or can't be opened - the one every record has. */
 function billingNotFound($type, $client_url = '') {
     $t = billingType($type);
-    echo '<div class="itflow-asset-empty mt-5"><i class="fas ' . $t['icon'] . ' fa-3x mb-3 opacity-50"></i>'
-        . '<h1 class="h4">That ' . strtolower($t['label']) . " isn't here</h1>"
-        . '<p>It may have been deleted, or it belongs to a client you can\'t open.</p>'
-        . '<a class="btn btn-outline-secondary" href="' . $t['list'] . ($client_url ? '?' . rtrim($client_url, '&') : '') . '"><i class="fas fa-arrow-left me-2"></i>Back to ' . $t['plural'] . '</a></div>';
+    echo emptyStateHtml(['thing' => strtolower($t['plural']), 'title' => 'That ' . strtolower($t['label']) . ' is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => $t['icon'], 'filtered' => false,
+        'actions' => [['label' => 'Back to ' . ucwords($t['plural']), 'href' => $t['list'] . ($client_url ? '?' . rtrim($client_url, '&') : ''), 'icon' => 'fa-arrow-left']]]);
 }
 
 /* ---------------------------------------------------------------- Payments */

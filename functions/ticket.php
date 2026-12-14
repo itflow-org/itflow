@@ -569,12 +569,14 @@ function ticketMergeInto($child, $parent, $comment, $move_replies = false) {
     $child_details = mysqli_real_escape_string($mysqli, (string) $child['ticket_details']);
     $parent_url = escapeSql(ticketUrl($parent_id, $parent['ticket_client_id']));
 
+    $request_attachments = [];
     if ($move_replies) {
         // The replies' attachments go with them - rows and files (uploads/tickets/<ticket id>/) - or
-        // they would be left on a ticket the replies are no longer on
-        $sql_attachments = mysqli_query($mysqli, "SELECT ticket_attachment_id, ticket_attachment_reference_name FROM ticket_attachments
-            INNER JOIN ticket_replies ON ticket_reply_id = ticket_attachment_reply_id AND ticket_reply_ticket_id = $ticket_id
-            WHERE ticket_attachment_ticket_id = $ticket_id");
+        // they would be left on a ticket the replies are no longer on. So do the files attached to the
+        // request, with the note below that carries it across - its pictures are copied with its text
+        $sql_attachments = mysqli_query($mysqli, "SELECT ticket_attachment_id, ticket_attachment_reference_name, ticket_attachment_reply_id FROM ticket_attachments
+            LEFT JOIN ticket_replies ON ticket_reply_id = ticket_attachment_reply_id AND ticket_reply_ticket_id = $ticket_id
+            WHERE ticket_attachment_ticket_id = $ticket_id AND (ticket_reply_id IS NOT NULL OR (ticket_attachment_reply_id IS NULL AND ticket_attachment_inline = 0))");
         if (mysqli_num_rows($sql_attachments)) {
             $from_dir = dirname(__DIR__) . "/uploads/tickets/$ticket_id/";
             $to_dir = dirname(__DIR__) . "/uploads/tickets/$parent_id/";
@@ -590,6 +592,9 @@ function ticketMergeInto($child, $parent, $comment, $move_replies = false) {
                 }
                 $to_name_sql = escapeSql($to_name);
                 mysqli_query($mysqli, "UPDATE ticket_attachments SET ticket_attachment_ticket_id = $parent_id, ticket_attachment_reference_name = '$to_name_sql' WHERE ticket_attachment_id = $attachment_id");
+                if ($attachment['ticket_attachment_reply_id'] === null) {
+                    $request_attachments[] = $attachment_id;
+                }
             }
         }
         mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_ticket_id = $parent_id WHERE ticket_reply_ticket_id = $ticket_id");
@@ -610,8 +615,12 @@ function ticketMergeInto($child, $parent, $comment, $move_replies = false) {
     setTicketResolutionSlaMet($ticket_id);
 
     mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = 'Ticket $child_reference was merged into this ticket with comment: $comment.<br><br><b>$child_subject</b><br>$child_details', ticket_reply_time_worked = '00:00:00', ticket_reply_type = 'Internal', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $parent_id");
+    $request_note_id = mysqli_insert_id($mysqli);
     // The merged ticket's pictures copied with its details, so they stay with this one (functions/ticket_pictures.php)
-    ticketPicturesSaveReply(mysqli_insert_id($mysqli), ['adopt' => 'any']);
+    ticketPicturesSaveReply($request_note_id, ['adopt' => 'any']);
+    if ($request_attachments) {
+        mysqli_query($mysqli, "UPDATE ticket_attachments SET ticket_attachment_reply_id = $request_note_id WHERE ticket_attachment_id IN (" . implode(',', $request_attachments) . ")");
+    }
     mysqli_query($mysqli, "UPDATE tickets SET ticket_updated_at = NOW() WHERE ticket_id = $parent_id");
 
     // Its tags go with it - not archived ones, which aren't put on more tickets
@@ -1861,7 +1870,7 @@ function ticketTableHtml(array $rows, $options = []) {
         }
         $html .= '<td class="text-nowrap">' . ticketStatusHtml($row['ticket_status_name'] ?? '', $row['ticket_status_color'] ?? '', 'detail') . '</td>'
             . '<td class="text-nowrap">' . formatAssignee($row['ticket_assigned_to'], $row['user_name'] ?? '', $row['user_avatar'] ?? '', $is_open) . '</td>'
-            . '<td class="text-nowrap small text-body-secondary" title="' . escapeHtml($last) . '">' . timeAgo($last) . '</td>'
+            . '<td class="text-nowrap small text-body-secondary" title="' . formatDateTime($last) . '">' . timeAgo($last) . '</td>'
             . '</tr>';
     }
     return $html . '</tbody></table></div>';
@@ -2458,7 +2467,7 @@ function recurringTicketNextRunText($row) {
 function recurringTicketNextRunPill($row) {
     $state = recurringTicketNextRunText($row);
     $tone = $state['tone'];
-    return '<span class="badge rounded-pill bg-' . $tone . '-subtle text-' . $tone . '-emphasis border border-' . $tone . '-subtle fw-normal" title="' . escapeHtml((string) $row['recurring_ticket_next_run']) . '">'
+    return '<span class="badge rounded-pill bg-' . $tone . '-subtle text-' . $tone . '-emphasis border border-' . $tone . '-subtle fw-normal" title="' . formatDate($row['recurring_ticket_next_run']) . '">'
         . '<i class="fas ' . $state['icon'] . ' me-1"></i>' . escapeHtml($state['text']) . '</span>';
 }
 
@@ -2998,14 +3007,14 @@ function ticketScheduleIcs(array $row, $schedule, $end = null) {
 /**
  * Book the work on a ticket for $schedule ('Y-m-d H:i:s') to $end (the usual
  * length when none), onsite or remote: the agent, the contact and the CCs
- * are emailed with the calendar file, and it is noted on the ticket. Helpers
+ * are emailed with the calendar file, and it is a line in its history. Helpers
  * who follow the lead are sent the new time. $tell_client false leaves the
  * contact and CCs out of it. Returns ['when_text' => ..., 'conflicts' =>
  * the same agent's - and those helpers' - other work at that time, as plain
  * text (ticketScheduleConflicts())].
  */
 function ticketSetSchedule(array $row, $schedule, $onsite, $end = null, $tell_client = true) {
-    global $mysqli, $session_user_id, $session_name;
+    global $mysqli, $session_name;
     $ticket_id = intval($row['ticket_id']);
     $client_id = intval($row['ticket_client_id']);
     $onsite = $onsite ? 1 : 0;
@@ -3026,10 +3035,7 @@ function ticketSetSchedule(array $row, $schedule, $onsite, $end = null, $tell_cl
     // The agents helping at the same time move with it, and are sent the new time (functions/ticket_helpers.php)
     $conflicts = array_merge($conflicts, ticketHelpersLeadMoved($ticket_id));
 
-    // Note it on the ticket
-    $note = escapeSql("Ticket scheduled for $when_text " . ($onsite ? '(onsite).' : '(remote).'));
-    mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$note', ticket_reply_type = 'Internal', ticket_reply_time_worked = '00:00:00', ticket_reply_by = " . intval($session_user_id) . ", ticket_reply_ticket_id = $ticket_id");
-
+    // A line in its history, among the replies - not a note as well
     logTicketHistory($ticket_id, "$session_name scheduled the work for " . escapeSql($when_text) . ($onsite ? ' (onsite)' : ' (remote)'));
     logAudit("Ticket", "Edit", "$session_name scheduled ticket " . escapeSql(ticketReference($row)) . " for " . escapeSql($when_text), $client_id, $ticket_id);
     triggerCustomAction('ticket_schedule', $ticket_id);
@@ -3039,7 +3045,7 @@ function ticketSetSchedule(array $row, $schedule, $onsite, $end = null, $tell_cl
 
 /** Take the scheduled work off a ticket, cancelling the calendar file everyone was sent. */
 function ticketCancelSchedule(array $row) {
-    global $mysqli, $session_user_id, $session_name;
+    global $mysqli, $session_name;
     $ticket_id = intval($row['ticket_id']);
     $client_id = intval($row['ticket_client_id']);
     $old_schedule = $row['ticket_schedule'];
@@ -3057,8 +3063,6 @@ function ticketCancelSchedule(array $row) {
     $cal_str = createiCalStrCancel($old_schedule, $cal_subject, getTicketCalendarUid($ticket_id));
     ticketMailSchedule($mail_row, $cal_str, true, '');
     ticketHelpersLeadCancelled($ticket_id, $old_schedule);
-
-    mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = 'Ticket schedule cancelled.', ticket_reply_type = 'Internal', ticket_reply_time_worked = '00:00:00', ticket_reply_by = " . intval($session_user_id) . ", ticket_reply_ticket_id = $ticket_id");
 
     logTicketHistory($ticket_id, "$session_name cancelled the scheduled work");
     logAudit("Ticket", "Edit", "$session_name cancelled the schedule of ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
