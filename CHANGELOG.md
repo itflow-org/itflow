@@ -10,6 +10,10 @@ Update from Maintenance > Update as usual - it has five database changes: 4.7.3 
 
 - API: completing a task through `tasks/complete` puts a line in the ticket's history rather than a "Completed Task" reply, and the notes 4.7.5 moves are no longer among a ticket's replies. An integration that looked for them through `ticket_replies` won't find them there.
 
+### Security
+
+- API: a key acting as an agent limited to some clients could change another client's contact's sites. Naming one of the agent's own clients with the other contact's id, `contacts/update` took that contact's sites off or put it at others of its client's, and answered that it had - it changed nothing else about the contact. `contacts/update` now does nothing unless the contact is the named client's, so a call with a wrong contact no longer takes the client's primary contact off either. 26.12.9 and 26.12.10 are affected, and there is nothing to do after updating.
+
 ### New Features & Updates
 
 - Clients: **Clients** and **Leads**, with how many of each, sit beside **Archived** at the top of the list, rather than on a row of their own under the search.
@@ -332,6 +336,7 @@ Update from Maintenance > Update as usual - it has five database changes: 4.7.3 
 - `itflowReplyTools()` (js/app.js) adds a `hidden.bs.dropdown` listener to the canned response and Knowledge Base toggles: when Bootstrap's Escape handler has left the focus on the toggle, which is visually hidden in the reply box, the editor is focused.
 - `kbPickerRowsHtml()`'s title is an `ajax-modal` for `modals/kb/kb_article_view.php`. `kb_picker.js` cancels `hide.bs.dropdown` on the picker when its `clickEvent` is inside a `.modal`, so the list outlives its quick look.
 - Reply foot: `.ticket-time-worked > .form-control` is 3.25rem with 0.5rem inline padding, and `sayWhen()` (ticket_work_times.js) leaves out Today once there is a start and end. From md up, `#workTimes:has(> [data-work-when-edit]:not([hidden]))` takes `order: 1` and a full row, its group capped at 32rem, and the line under the foot is `order-last`.
+- `api/v1/contacts/update.php` does everything after its client-scoped lookup inside `if ($contact_row)` - the `contact_primary` reset, the UPDATE, `linkSet()` for `contact_location_ids` and the audit lines - so a `contact_id` outside the named `client_id` changes nothing. Until now only the UPDATE was scoped, and the location step ran whenever the query succeeded, matched or not. `linkSet()` already kept links inside the contact's own client.
 - `api/v1/read_output.php` logs a read only when its query failed (`mysqli_error()` set), with the database's error, and no longer escapes what `logApp()` escapes itself.
 - Release review fixes:
   - `billingNotFound()`, agent/product.php and agent/includes/inc_all_client.php draw their gone page with `emptyStateHtml()`, as the other record pages do.
