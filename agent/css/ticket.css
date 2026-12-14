@@ -3,13 +3,13 @@
 /*
  * Page layout.
  *
- * Desktop: as a project's page - the header across the whole width, with how the
- * ticket stands (SLA, booking, time, tasks) along its foot, then two columns: the reply
- * box and the work tabs (conversation, tasks, trips, history) on the left, the sidebar
- * (Details, Contact, Linked, Vendor, Site) on the right.
+ * Desktop: two columns that both start at the top - the header, the reply
+ * box and the work tabs (conversation, tasks, trips, history) on the left,
+ * the sidebar (Details, Contact, Linked, Vendor, Site) on the right, so the ticket's
+ * properties sit beside its subject.
  *
  * Phone: one column. Left alone, the whole sidebar would land under the
- * conversation, at the bottom of a long page. The sidebar wrapper steps aside
+ * conversation and put its SLA and its booking at the bottom of a long page. The sidebar wrapper steps aside
  * (display: contents) so its cards become items of the column, and `order` lifts
  * Details up between the header and the conversation while the other sidebar cards
  * stay below it.
@@ -40,8 +40,6 @@
     order: 1;
 }
 
-/* As a project's page is: the header across the whole width - the conversation under it on the left, everything about it
-   on the right */
 @media (min-width: 992px) {
     .ticket-layout {
         display: grid;
@@ -49,7 +47,7 @@
         /* The second row soaks up the height, so the header row is only as tall as the header */
         grid-template-rows: auto 1fr;
         grid-template-areas:
-            "header header"
+            "header side"
             "main   side";
         column-gap: 1rem;
         align-items: start;
@@ -1413,105 +1411,4 @@
 .ticket-meta-assignee a {
     font-size: inherit;
     text-decoration: none;
-}
-
-/*
- * How it stands, along the foot of the header - SLA, Scheduled, Time logged, Tasks done - a label over one line each,
- * side by side with a rule between them; two to a row on a phone. What doesn't fit on the line is cut short, the whole of
- * it in its title.
- */
-.ticket-facts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-    border-top: 1px solid var(--bs-border-color-translucent);
-    background: var(--bs-tertiary-bg);
-    border-radius: 0 0 var(--bs-card-inner-border-radius) var(--bs-card-inner-border-radius);
-}
-
-.ticket-fact {
-    min-width: 0;
-    padding: 0.5rem 1rem;
-    border-left: 1px solid var(--bs-border-color-translucent);
-}
-
-.ticket-fact:first-child {
-    border-left: 0;
-}
-
-.ticket-fact-label {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--bs-secondary-color);
-}
-
-.ticket-fact-value {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-width: 0;
-    margin-top: 0.1rem;
-    font-size: 0.875rem;
-    white-space: nowrap;
-}
-
-.ticket-fact-more {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: var(--bs-secondary-color);
-    font-size: 0.8rem;
-}
-
-.ticket-fact-action {
-    margin-left: auto;
-    font-size: 0.8rem;
-    text-decoration: none;
-}
-
-.ticket-fact-progress {
-    flex: 0 1 4rem;
-    height: 0.35rem;
-}
-
-/* The SLA plan picker, in line with what it says */
-.ticket-fact-pick {
-    min-width: 0;
-}
-
-.ticket-fact-pick .ticket-prop-edit {
-    display: inline-flex;
-    width: auto;
-    max-width: 100%;
-    gap: 0.2rem;
-    padding: 0 0.25rem;
-    font-size: 0.8rem;
-    color: var(--bs-secondary-color);
-}
-
-.ticket-fact-pick .ticket-prop-edit > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.ticket-fact-pick .ticket-prop-edit-icon {
-    font-size: 0.6rem;
-}
-
-@media (max-width: 575.98px) {
-    .ticket-facts {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .ticket-fact:nth-child(odd) {
-        border-left: 0;
-    }
-
-    .ticket-fact:nth-child(n + 3) {
-        border-top: 1px solid var(--bs-border-color-translucent);
-    }
 }

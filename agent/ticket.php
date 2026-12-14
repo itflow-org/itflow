@@ -412,9 +412,12 @@ if (isset($_GET['ticket_id'])) {
 
         /*
          * The single most useful thing on the page: which clock is running and
-         * how long is left - the SLA card under the header. Everything else about the SLA is detail.
+         * how long is left - the badge on the SLA row in Details. Everything else about the SLA is detail.
          */
-        $sla_state = '';        // breached | paused | met | running
+        $sla_badge = '';        // what the badge says - the row already says "SLA"
+        $sla_badge_class = '';
+        $sla_badge_icon = 'fa-stopwatch';
+        $sla_badge_title = '';  // when it is or was due, on hover
 
         /*
          * Only surface the SLA field when SLAs are actually in play - either this
@@ -435,14 +438,25 @@ if (isset($_GET['ticket_id'])) {
                 || $ticket_sla_alert_stage == 2;
 
             if ($sla_breached) {
-                $sla_state = 'breached';
+                $sla_badge = 'Breached';
+                $sla_badge_class = 'text-bg-danger';
+                $sla_badge_icon = 'fa-exclamation-triangle';
             } elseif (!$ticket_is_open) {
-                $sla_state = 'met';
+                $sla_badge = 'Met';
+                $sla_badge_class = 'text-bg-success';
+                $sla_badge_icon = 'fa-check';
             } elseif ($ticket_sla_paused) {
-                $sla_state = 'paused';
+                $sla_badge = 'Paused';
+                $sla_badge_class = 'text-bg-secondary';
+                $sla_badge_icon = 'fa-pause';
+                $sla_badge_title = 'While it is ' . escapeHtml($ticket['ticket_status_name']);
             } elseif (!empty($sla_next_due)) {
                 $sla_overdue = strtotime($sla_next_due) < time();
-                $sla_state = $sla_overdue ? 'breached' : 'running';
+                // An overdue clock says so plainly rather than "Resolution due 1 minute ago"
+                $sla_badge = $sla_overdue ? (empty($ticket_first_response_at) ? 'First response' : 'Resolution') . ' overdue' : $sla_next_label . ' ' . timeAgo($sla_next_due);
+                $sla_badge_class = $sla_overdue ? 'text-bg-danger' : 'bg-body-tertiary text-body border';
+                $sla_badge_icon = $sla_overdue ? 'fa-exclamation-triangle' : 'fa-stopwatch';
+                $sla_badge_title = formatDateTime($sla_next_due);
             }
         }
 
@@ -562,10 +576,10 @@ if (isset($_GET['ticket_id'])) {
         <input type="hidden" id="ticket_id" value="<?= $ticket_id ?>">
 
         <!--
-            As a project's page is: the header across the whole width - how the ticket stands
-            along its foot - then the conversation on the left and everything ABOUT the ticket
-            on the right. On a phone they stack as header, Details, conversation, then the rest
-            of the sidebar - ticket.css pulls the Details card up above the conversation.
+            Two columns that both start at the top: the header and the conversation on the left,
+            everything ABOUT the ticket on the right. On a phone they stack as header, Details,
+            conversation, then the rest of the sidebar - ticket.css pulls the Details card up
+            above the conversation so its SLA and its booking are never at the bottom.
         -->
         <div class="ticket-layout">
 
@@ -573,8 +587,6 @@ if (isset($_GET['ticket_id'])) {
                  in place after a change (agent/js/ticket_live.js) -->
             <div class="ticket-layout-header card mb-3" data-live="head">
                 <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
-
-                    <span class="itflow-asset-icon itflow-asset-icon-lg itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-life-ring"></i></span>
 
                     <div class="flex-grow-1 min-w-0">
 
@@ -633,9 +645,10 @@ if (isset($_GET['ticket_id'])) {
                                 <?php } ?>
                                 <span class="mx-1">&middot;</span>
                             <?php } ?>
-                            <?= $ticket_opened_wording ?>
+                            <?php // Each part kept whole, so beside Details the line breaks between them ?>
+                            <span class="text-nowrap"><?= $ticket_opened_wording ?></span>
                             <?php if ($ticket_updated_at) { ?>
-                                <span class="mx-1">&middot;</span><span title="<?= formatDateTime($ticket_updated_at) ?>">Updated <?= $ticket_updated_at_ago ?></span>
+                                <span class="mx-1">&middot;</span><span class="text-nowrap" title="<?= formatDateTime($ticket_updated_at) ?>">Updated <?= $ticket_updated_at_ago ?></span>
                             <?php }
                             // What they owe that is past due, for those who can see billing, with invoicing on - only without the client header, which says it already
                             $client_overdue = $client_id && $client_url === '' && moduleOn('accounting') && lookupUserPermission('module_sales') >= 1 ? billingClientOverdue($client_id) : null;
@@ -825,107 +838,6 @@ if (isset($_GET['ticket_id'])) {
 
                 </div>
 
-                <?php
-                /*
-                 * How it stands - its SLA, its booking, the time on it and its tasks - along the foot of the header, one
-                 * line each, so the conversation starts where it did
-                 */
-                $sla_project_off = $sla_in_use && projectTicketsSlaOff($ticket);
-                if ($sla_in_use) {
-                    $sla_big_tone = '';
-                    $sla_line = '';
-                    if ($sla_project_off) {
-                        $sla_big = 'None';
-                        $sla_big_tone = 'text-body-secondary';
-                        $sla_line = "Its project's dates count";
-                    } elseif (!$ticket_sla_id) {
-                        $sla_big = 'None';
-                        $sla_big_tone = 'text-body-secondary';
-                    } elseif ($sla_state === 'breached') {
-                        $sla_big = 'Breached';
-                        $sla_big_tone = 'text-danger-emphasis';
-                        // An overdue clock says so plainly rather than "Resolution due 1 minute ago"
-                        $sla_line = !empty($sla_overdue) ? (empty($ticket_first_response_at) ? 'First response' : 'Resolution') . ' was due ' . formatDateTime($sla_next_due) : 'A target was missed';
-                    } elseif ($sla_state === 'met') {
-                        $sla_big = 'Met';
-                        $sla_big_tone = 'text-success-emphasis';
-                    } elseif ($sla_state === 'paused') {
-                        $sla_big = 'Paused';
-                        $sla_line = 'While it is ' . escapeHtml($ticket['ticket_status_name']);
-                    } elseif ($sla_state === 'running') {
-                        $sla_big = ucfirst(timeAgo($sla_next_due));
-                        $sla_line = $sla_next_label . ' ' . formatDateTime($sla_next_due);
-                    } else {
-                        $sla_big = 'Running';
-                    }
-                }
-                ?>
-                <div class="ticket-facts">
-                    <?php if ($sla_in_use) { ?>
-                        <div class="ticket-fact" data-ticket-stat="sla">
-                            <div class="ticket-fact-label"><i class="fas fa-fw fa-stopwatch"></i>SLA</div>
-                            <div class="ticket-fact-value">
-                                <span class="fw-semibold <?= $sla_big_tone ?>"<?= $sla_line !== '' ? ' title="' . $sla_line . '"' : '' ?>><?= $sla_big ?></span>
-                                <?php if ($can_change_fields && !$sla_project_off) { ?>
-                                    <span class="ticket-fact-pick"><?= quickPick('sla', $ticket_id, (string) intval($ticket_sla_id), '<span>' . ($ticket_sla_id ? $ticket_sla_name : 'Pick a plan') . '</span>', 'detail') ?></span>
-                                <?php } elseif ($ticket_sla_id) { ?>
-                                    <span class="ticket-fact-more"><?= $ticket_sla_name ?></span>
-                                <?php } ?>
-                            </div>
-                        </div>
-                    <?php } ?>
-
-                    <div class="ticket-fact" data-ticket-stat="scheduled">
-                        <div class="ticket-fact-label"><i class="fas fa-fw fa-calendar-check"></i>Scheduled</div>
-                        <div class="ticket-fact-value">
-                            <?php if ($ticket_scheduled_for) {
-                                $schedule_start = strtotime($ticket['ticket_schedule']);
-                                $schedule_end = !empty($ticket['ticket_schedule_end']) ? strtotime($ticket['ticket_schedule_end']) : 0;
-                                ?>
-                                <span class="fw-semibold"><?= date(date('Y', $schedule_start) === date('Y') ? 'D, M j' : 'M j, Y', $schedule_start) ?></span>
-                                <?php $schedule_more = date('g:i A', $schedule_start) . ($schedule_end && date('Y-m-d', $schedule_end) === date('Y-m-d', $schedule_start) ? ' - ' . date('g:i A', $schedule_end) : '') . ' - ' . ($ticket_onsite ? 'Onsite' : 'Remote'); ?>
-                                <span class="ticket-fact-more" title="<?= $schedule_more ?>"><?= $schedule_more ?></span>
-                            <?php } else { ?>
-                                <span class="text-body-secondary">Not scheduled</span>
-                            <?php } ?>
-                            <?php if ($can_change_fields) { ?>
-                                <a href="#" class="ticket-fact-action ajax-modal" data-modal-url="modals/ticket/ticket_edit_schedule.php?ticket_id=<?= $ticket_id ?>" title="<?= $ticket_scheduled_for ? 'Change the booking' : 'Book a visit or call' ?>"><?= $ticket_scheduled_for ? 'Change' : 'Book' ?></a>
-                            <?php } ?>
-                        </div>
-                    </div>
-
-                    <div class="ticket-fact" data-ticket-stat="time">
-                        <div class="ticket-fact-label"><i class="far fa-fw fa-clock"></i>Time logged</div>
-                        <div class="ticket-fact-value">
-                            <?php if ($ticket_total_reply_time) {
-                                $time_by = count($ticket_time_by_agent) === 1 ? 'By ' . escapeHtml($ticket_time_by_agent[0]['user_name']) : implode(' &middot; ', array_map(function ($agent) {
-                                    return escapeHtml($agent['user_name']) . ' ' . formatDuration(gmdate('H:i:s', intval($agent['seconds'])));
-                                }, $ticket_time_by_agent));
-                                ?>
-                                <span class="fw-semibold"><?= formatDuration($ticket_total_reply_time) ?></span>
-                                <?php if ($time_by !== '') { ?><span class="ticket-fact-more" title="<?= strip_tags(str_replace('&middot;', '-', $time_by)) ?>" data-ticket-time-by><?= $time_by ?></span><?php } ?>
-                            <?php } else { ?>
-                                <span class="text-body-secondary">None yet</span>
-                            <?php } ?>
-                        </div>
-                    </div>
-
-                    <div class="ticket-fact" data-ticket-stat="tasks">
-                        <div class="ticket-fact-label"><i class="fas fa-fw fa-tasks"></i>Tasks done</div>
-                        <div class="ticket-fact-value">
-                            <?php if ($task_count) { ?>
-                                <span class="fw-semibold"><?= $completed_task_count ?><span class="text-body-secondary fw-normal"> / <?= $task_count ?></span></span>
-                                <span class="progress ticket-fact-progress" role="progressbar" aria-label="Tasks done" aria-valuenow="<?= round($completed_task_count / $task_count * 100) ?>" aria-valuemin="0" aria-valuemax="100">
-                                    <span class="progress-bar <?= $tasks_block_resolve ? 'bg-secondary' : 'bg-success' ?>" style="width: <?= round($completed_task_count / $task_count * 100) ?>%"></span>
-                                </span>
-                                <?php if ($show_tasks_tab) { ?><a href="#" class="ticket-fact-action" data-ticket-tab-open="tasks">Show</a><?php } ?>
-                            <?php } else { ?>
-                                <span class="text-body-secondary">None</span>
-                                <?php if ($show_tasks_tab && $can_edit_ticket) { ?><a href="#" class="ticket-fact-action" data-ticket-tab-open="tasks">Add</a><?php } ?>
-                            <?php } ?>
-                        </div>
-                    </div>
-                </div>
             </div>
 
 
@@ -1955,9 +1867,9 @@ if (isset($_GET['ticket_id'])) {
 
                 <!--
                     Details - the rest of the ticket's properties (its status, priority and who has
-                    it are under its subject, its SLA, booking, time and tasks along the header's foot), one per
-                    row, each one a click away from being changed. Rows keep the same order on every
-                    ticket so an agent's eye knows where to look. No heading - the room goes to the rows.
+                    it are under its subject), one per row, each one a click away from being changed.
+                    Rows keep the same order on every ticket so an agent's eye knows where to look. No
+                    heading - it is the first thing on the right, and the room goes to the rows.
                 -->
                 <div class="ticket-details card mb-3">
                     <div class="card-body px-2 py-2">
@@ -1989,6 +1901,29 @@ if (isset($_GET['ticket_id'])) {
                                 </div>
                             <?php } ?>
 
+                            <?php if ($sla_in_use) {
+                                // The clock as a badge with the plan under it - or the plan alone, or None. A project can go by its own dates instead
+                                $sla_project_off = projectTicketsSlaOff($ticket);
+                                if ($sla_project_off) {
+                                    $sla_value = "<span class='text-body-secondary'>None</span><span class='ticket-prop-sub'>Its project's dates count</span>";
+                                } elseif ($sla_badge) {
+                                    $sla_value = "<span class='badge rounded-pill $sla_badge_class'" . ($sla_badge_title ? " title='$sla_badge_title'" : '') . "><i class='fas fa-fw $sla_badge_icon me-1'></i>$sla_badge</span><span class='ticket-prop-sub'>$ticket_sla_name</span>";
+                                } else {
+                                    $sla_value = $ticket_sla_id ? $ticket_sla_name : "<span class='text-body-secondary'>None</span>";
+                                }
+                                ?>
+                                <div class="ticket-prop" data-ticket-sla>
+                                    <dt>SLA</dt>
+                                    <dd>
+                                        <?php if ($can_change_fields && !$sla_project_off) { ?>
+                                            <?= quickPick('sla', $ticket_id, (string) intval($ticket_sla_id), "<span>$sla_value</span>", 'detail') ?>
+                                        <?php } else { ?>
+                                            <span class="ticket-prop-static"><span><?= $sla_value ?></span></span>
+                                        <?php } ?>
+                                    </dd>
+                                </div>
+                            <?php } ?>
+
                             <div class="ticket-prop">
                                 <dt>Category</dt>
                                 <dd>
@@ -1997,6 +1932,29 @@ if (isset($_GET['ticket_id'])) {
                                         <?= quickPick('category', $ticket_id, (string) $ticket_category, "<span>$category_value</span>", 'detail') ?>
                                     <?php } else { ?>
                                         <span class="ticket-prop-static"><span><?= $category_value ?></span></span>
+                                    <?php } ?>
+                                </dd>
+                            </div>
+
+                            <div class="ticket-prop" data-ticket-scheduled>
+                                <dt>Scheduled</dt>
+                                <dd>
+                                    <?php
+                                    // From when to when (functions/ticket.php), and onsite or remote under it
+                                    if ($ticket_scheduled_for) {
+                                        $schedule_value = escapeHtml(ticketScheduleShortText($ticket['ticket_schedule'], $ticket['ticket_schedule_end'] ?? null))
+                                            . "<span class='ticket-prop-sub'>" . ($ticket_onsite ? "<i class='fas fa-fw fa-map-marker-alt me-1'></i>Onsite" : "<i class='fas fa-fw fa-headset me-1'></i>Remote") . "</span>";
+                                    } else {
+                                        $schedule_value = "<span class='text-body-secondary'>Not scheduled</span>";
+                                    }
+                                    ?>
+                                    <?php if ($can_change_fields) { ?>
+                                        <a href="#" class="ticket-prop-edit ajax-modal" data-modal-url="modals/ticket/ticket_edit_schedule.php?ticket_id=<?= $ticket_id ?>" title="<?= $ticket_scheduled_for ? 'Change the booking' : 'Book a visit or call' ?>">
+                                            <span><?= $schedule_value ?></span>
+                                            <i class="fas fa-pen ticket-prop-edit-icon"></i>
+                                        </a>
+                                    <?php } else { ?>
+                                        <span class="ticket-prop-static"><span><?= $schedule_value ?></span></span>
                                     <?php } ?>
                                 </dd>
                             </div>
@@ -2096,6 +2054,51 @@ if (isset($_GET['ticket_id'])) {
                                         </dd>
                                     </div>
                                 <?php } ?>
+                            <?php } ?>
+
+                            <div class="ticket-prop" data-ticket-time>
+                                <dt>Time logged</dt>
+                                <dd>
+                                    <span class="ticket-prop-static">
+                                        <span>
+                                            <?php if ($ticket_total_reply_time) { ?>
+                                                <?= formatDuration($ticket_total_reply_time) ?>
+                                                <?php // Who logged it - each one's share when there is more than one ?>
+                                                <span class="ticket-prop-sub" data-ticket-time-by><?= count($ticket_time_by_agent) === 1 ? 'By ' . escapeHtml($ticket_time_by_agent[0]['user_name']) : implode(' &middot; ', array_map(function ($agent) {
+                                                    return escapeHtml($agent['user_name']) . ' ' . formatDuration(gmdate('H:i:s', intval($agent['seconds'])));
+                                                }, $ticket_time_by_agent)) ?></span>
+                                            <?php } else { ?>
+                                                <span class="text-body-secondary">None yet</span>
+                                            <?php } ?>
+                                        </span>
+                                    </span>
+                                </dd>
+                            </div>
+
+                            <?php if ($show_tasks_tab) { ?>
+                                <div class="ticket-prop" data-ticket-tasks-done>
+                                    <dt>Tasks done</dt>
+                                    <dd>
+                                        <?php // A click opens the Tasks tab - with none yet, straight into Add a Task
+                                        if ($task_count) { ?>
+                                            <a href="#" class="ticket-prop-edit" data-ticket-tab-open="tasks" title="Show the tasks">
+                                                <span class="d-flex align-items-center gap-2">
+                                                    <span><?= $completed_task_count ?> of <?= $task_count ?></span>
+                                                    <span class="progress ticket-task-progress" role="progressbar" aria-label="Tasks done" aria-valuenow="<?= $tasks_completed_percent ?>" aria-valuemin="0" aria-valuemax="100">
+                                                        <span class="progress-bar <?= $tasks_block_resolve ? 'bg-secondary' : 'bg-success' ?>" style="width: <?= $tasks_completed_percent ?>%"></span>
+                                                    </span>
+                                                </span>
+                                            </a>
+                                        <?php } elseif ($can_edit_ticket) { ?>
+                                            <a href="#" class="ticket-prop-edit" data-ticket-tab-open="tasks" title="Add a task">
+                                                <span class="text-body-secondary">None</span>
+                                                <i class="fas fa-plus ticket-prop-edit-icon"></i>
+                                            </a>
+                                        <?php } else { ?>
+                                            <span class="ticket-prop-static"><span class="text-body-secondary">None</span></span>
+                                        <?php } ?>
+                                    </dd>
+                                </div>
                             <?php } ?>
 
                         </dl>
@@ -3027,7 +3030,7 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
         }
     } catch (e) {}
 
-    // Show Tasks and Add a Task on the cards under the header - that tab, scrolled to
+    // Tasks done in Details - that tab, scrolled to
     document.addEventListener('click', function (e) {
         const open = e.target.closest('[data-ticket-tab-open]');
         if (!open) {
