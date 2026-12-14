@@ -25,6 +25,70 @@ function itflowStep(name, fn) {
 }
 
 /**
+ * The ticket's reply box has its tools on the editor's toolbar (agent/ticket.php marks its textarea data-reply-tools):
+ * Attach Files opens the file field, Canned Response and Knowledge Base open their lists - which stay in the reply box,
+ * their own buttons hidden - under the toolbar button. Knowledge Base has how many articles might help beside it. Other
+ * editors with this toolbar don't have these, and the toolbar leaves out what isn't added.
+ */
+function itflowReplyTools(editor) {
+    var element = editor.getElement ? editor.getElement() : null;
+    var form = element ? element.closest('form') : null;
+    if (!form || !element.hasAttribute('data-reply-tools')) {
+        return;
+    }
+    var files = form.querySelector('[data-reply-attach]');
+    var canned = form.querySelector('[data-canned-picker] [data-canned-toggle]');
+    var kb = form.querySelector('[data-kb-picker] [data-kb-pick-toggle]');
+    var toolbarButton = function (name) {
+        var container = editor.getContainer();
+        return container ? container.querySelector('[data-mce-name="' + name + '"]') : null;
+    };
+    // Under the toolbar button as it is now - the toolbar is drawn again as the reply box opens and resizes
+    var open = function (toggle, name) {
+        var current = bootstrap.Dropdown.getInstance(toggle);
+        if (current && toggle.getAttribute('aria-expanded') === 'true') {
+            current.hide();
+            return;
+        }
+        if (current) {
+            current.dispose();
+        }
+        new bootstrap.Dropdown(toggle, { reference: toolbarButton(name) || 'toggle' }).show();
+    };
+    if (files) {
+        editor.ui.registry.addButton('replyattach', {
+            icon: 'attachment',
+            tooltip: 'Attach Files - or drop them on the reply',
+            onAction: function () {
+                files.click();
+            }
+        });
+    }
+    if (canned) {
+        editor.ui.registry.addButton('replycanned', {
+            icon: 'comment',
+            tooltip: 'Canned Response - or type / in the reply',
+            onAction: function () {
+                open(canned, 'replycanned');
+            }
+        });
+    }
+    if (kb) {
+        editor.ui.registry.addIcon('itflow-book', '<svg width="24" height="24" viewBox="0 0 24 24"><path d="M7 3h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm0 2a1 1 0 0 0-1 1v9.17A3 3 0 0 1 7 15h10V5H7zm0 12a1 1 0 0 0 0 2h10v-2H7zm2-9h6v2H9V8z" fill-rule="nonzero"/></svg>');
+        // How many articles might help, beside the book
+        var count = kb.querySelector('.badge');
+        editor.ui.registry.addButton('replykb', {
+            icon: 'itflow-book',
+            text: count ? count.textContent.trim() : '',
+            tooltip: 'Knowledge Base - ' + (kb.getAttribute('title') || 'articles to link or put in the reply'),
+            onAction: function () {
+                open(kb, 'replykb');
+            }
+        });
+    }
+}
+
+/**
  * Typing / in a reply box offers the canned responses of the picker above it
  * (agent/includes/inc_canned_response_picker.php) - its textarea names the
  * picker in data-canned-picker. The list narrows as you type after the /;
@@ -691,6 +755,8 @@ function itflowInit() {
         statusbar: false,
         toolbar: [
             ...(itflowAiOn(true) ? [{ name: 'ai', items: ['aidraft', 'reword'] }] : []),
+            // The reply box's own first (itflowReplyTools), so a narrow toolbar still shows them
+            { name: 'reply', items: ['replyattach', 'replycanned', 'replykb'] },
             { name: 'styles', items: ['styles'] },
             { name: 'formatting', items: ['bold', 'italic', 'forecolor'] },
             { name: 'link', items: ['link'] },
@@ -702,6 +768,7 @@ function itflowInit() {
             menubar: false,
             toolbar: [
                 ...(itflowAiOn(true) ? [{ name: 'ai', items: ['aidraft', 'reword'] }] : []),
+                { name: 'reply', items: ['replyattach', 'replycanned', 'replykb'] },
                 { name: 'styles', items: ['styles'] },
                 { name: 'formatting', items: ['bold', 'italic', 'forecolor'] },
                 { name: 'link', items: ['link'] },
@@ -716,6 +783,7 @@ function itflowInit() {
         setup: function(editor) {
             itflowCannedAutocompleter(editor);
             itflowMentionAutocompleter(editor);
+            itflowReplyTools(editor);
             editor.on('init', function() {
                 // When the modal closes, mark editor clean
                 const modal = editor.getContainer()?.closest('.modal');

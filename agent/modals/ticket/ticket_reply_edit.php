@@ -74,12 +74,12 @@ ob_start();
             <?php // The same types, in the same colours, as the reply box on the ticket (agent/css/ticket.css) ?>
             <div class="ticket-reply-types mb-2" role="group" aria-label="Who sees it">
                 <input class="btn-check" id="ticket_reply_type_opt0" type="radio" name="ticket_reply_type" value="Internal" <?php if ($ticket_reply_type == 'Internal') { echo "checked"; } ?>>
-                <label class="ticket-reply-type" data-tone="internal" for="ticket_reply_type_opt0" title="Your team only"><i class="fas fa-fw fa-lock"></i><span class="ticket-reply-type-name">Internal note</span></label>
+                <label class="ticket-reply-type" data-tone="internal" for="ticket_reply_type_opt0" title="Your team only"><i class="fas fa-fw fa-lock"></i><span class="ticket-reply-type-name">Internal<span class="ticket-reply-type-more"> note</span></span></label>
                 <input class="btn-check" id="ticket_reply_type_opt1" type="radio" name="ticket_reply_type" value="Public" <?php if ($ticket_reply_type == 'Public') { echo "checked"; } ?>>
-                <label class="ticket-reply-type" data-tone="note" for="ticket_reply_type_opt1" title="In the portal, not emailed"><i class="fas fa-fw fa-eye"></i><span class="ticket-reply-type-name">Public note</span></label>
+                <label class="ticket-reply-type" data-tone="note" for="ticket_reply_type_opt1" title="In the portal, not emailed"><i class="fas fa-fw fa-eye"></i><span class="ticket-reply-type-name">Public<span class="ticket-reply-type-more"> note</span></span></label>
                 <?php if ($can_email) { ?>
                     <input class="btn-check" id="ticket_reply_type_opt2" type="radio" name="ticket_reply_type" value="Email">
-                    <label class="ticket-reply-type" data-tone="email" for="ticket_reply_type_opt2" title="Emails it now"><i class="fas fa-fw fa-paper-plane"></i><span class="ticket-reply-type-name">Email reply</span></label>
+                    <label class="ticket-reply-type" data-tone="email" for="ticket_reply_type_opt2" title="Emails it now"><i class="fas fa-fw fa-paper-plane"></i><span class="ticket-reply-type-name">Email<span class="ticket-reply-type-more"> reply</span></span></label>
                 <?php } ?>
             </div>
             <div class="form-text" data-reply-edit-says="Internal"<?= $ticket_reply_type == 'Internal' ? '' : ' hidden' ?>><i class="fas fa-fw fa-lock me-1"></i>Only your team can see this.</div>

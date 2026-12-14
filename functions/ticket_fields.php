@@ -92,6 +92,19 @@ function ticketReplyAssigns() {
 }
 
 /*
+ * The history line for who has it now - "took the ticket" when it's the agent doing it, "unassigned the ticket" for no
+ * one. $name_sql is the agent's name, escaped for SQL.
+ */
+function ticketAssignHistoryText($assigned_to, $name_sql) {
+    global $session_name, $session_user_id;
+    $assigned_to = intval($assigned_to);
+    if ($assigned_to === 0) {
+        return "$session_name unassigned the ticket";
+    }
+    return $assigned_to === intval($session_user_id) ? "$session_name took the ticket" : "$session_name assigned the ticket to $name_sql";
+}
+
+/*
  * Assign to an agent, or to no one with 0. A New ticket that gets an agent
  * becomes Open. Returns [ok, message].
  */
@@ -134,7 +147,7 @@ function ticketChangeAssignee($ticket_id, $assigned_to) {
     // New to Open, when Open counts as the first response (functions/ticket_status.php)
     ticketStatusMovedByAgent($ticket_id, $row['ticket_status'], $ticket_status);
 
-    logTicketHistory($ticket_id, "$session_name assigned the ticket to $agent_name");
+    logTicketHistory($ticket_id, ticketAssignHistoryText($assigned_to, $agent_name));
 
     logAudit("Ticket", "Edit", "$session_name reassigned $ticket_prefix$ticket_number to $agent_name", $client_id, $ticket_id);
 

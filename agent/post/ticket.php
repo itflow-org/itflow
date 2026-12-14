@@ -493,7 +493,7 @@ if (isset($_POST['edit_ticket'])) {
     }
     if (intval($row['ticket_assigned_to']) !== $assigned_to) {
         if ($assigned_to) {
-            logTicketHistory($ticket_id, "$session_name assigned the ticket to " . escapeSql(getFieldById('users', $assigned_to, 'user_name')));
+            logTicketHistory($ticket_id, ticketAssignHistoryText($assigned_to, escapeSql(getFieldById('users', $assigned_to, 'user_name'))));
             ticketNotifyAgent($assigned_to, $row, "Ticket " . ticketReference($row) . " - Subject: " . $subject_input . " has been assigned to you by $session_name");
             ticketMailAssigned($assigned_to, [$ticket_id], stripslashes($session_name));
         } else {
@@ -767,7 +767,7 @@ if (isset($_POST['bulk_edit_tickets'])) {
             // New to Open, when Open counts as the first response (functions/ticket_status.php)
             ticketStatusMovedByAgent($ticket_id, $row['ticket_status'], $ticket_status);
 
-            logTicketHistory($ticket_id, "$session_name assigned the ticket to $agent_name_sql");
+            logTicketHistory($ticket_id, ticketAssignHistoryText($assign_to, $agent_name_sql));
 
             logAudit("Ticket", "Edit", "$session_name reassigned ticket " . escapeSql(ticketReference($row)) . " to $agent_name_sql", intval($row['ticket_client_id']), $ticket_id);
 
@@ -2004,6 +2004,19 @@ if (isset($_POST['resolve_ticket_no_response'])) {
     $sent = ticketResolveNoResponse($row, $message);
 
     flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> resolved - no response" . ($sent ? ", and the message emailed to <strong>$sent</strong> " . ($sent === 1 ? 'person' : 'people') : ' - the message is on the ticket, not emailed'));
+
+    redirect();
+
+}
+
+if (isset($_GET['ticket_reply_order'])) {
+
+    validateCSRFToken();
+
+    // A ticket's conversation newest or oldest first - the agent's own, kept for every ticket (functions/user.php)
+    if (!userSetTicketOldestFirst($session_user_id, $_GET['ticket_reply_order'] === 'oldest')) {
+        flashAlert('Update the database first - Maintenance > Update', 'error');
+    }
 
     redirect();
 

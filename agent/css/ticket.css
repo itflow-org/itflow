@@ -345,7 +345,7 @@
     cursor: not-allowed;
 }
 
-/* A size smaller on a phone, so the three fit on one line */
+/* On a phone the first word only - Internal, Public, Email, Text - and a size smaller, so they fit on one line */
 @media (max-width: 575.98px) {
     .ticket-reply-types {
         gap: 0.35rem;
@@ -353,14 +353,18 @@
 
     .ticket-reply-type {
         gap: 0.3rem;
-        padding-right: 0.55rem;
-        font-size: 0.75rem;
+        padding-right: 0.65rem;
+        font-size: 0.8rem;
     }
 
     .ticket-reply-type > i {
-        width: 1.3rem;
-        height: 1.3rem;
-        font-size: 0.6rem;
+        width: 1.4rem;
+        height: 1.4rem;
+        font-size: 0.65rem;
+    }
+
+    .ticket-reply-type-more {
+        display: none;
     }
 }
 
@@ -434,6 +438,56 @@
 }
 
 /* The "who will see this" line under the reply types */
+/* Over a longer conversation: the search, how many it found, and newest or oldest first */
+.ticket-thread-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.ticket-thread-search {
+    flex: 0 1 18rem;
+}
+
+/* Searching - only the replies with the words, the changes between them aside */
+.ticket-msg.is-search-hidden {
+    display: none !important;
+}
+
+.ticket-thread.is-searching .ticket-events,
+.ticket-thread.is-searching .ticket-new-since,
+.ticket-thread.is-searching .ticket-replies-older {
+    display: none;
+}
+
+/* Under what came in since you last looked */
+.ticket-new-since {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.25rem 0 1rem;
+    color: var(--bs-danger-text-emphasis);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ticket-new-since::before,
+.ticket-new-since::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--bs-danger-border-subtle);
+}
+
+/* A long conversation's older replies, a click away */
+.ticket-replies-older {
+    margin: 0.75rem 0;
+    text-align: center;
+}
+
 /* The reply buttons, and at the end of their row who will see it - quiet, in the type's colour */
 .ticket-reply-head {
     display: flex;
@@ -461,16 +515,29 @@
     }
 }
 
-/* Under the reply box, in one row: Attach Files, Canned Response and Knowledge Base, then the files picked */
+/*
+ * Attach Files, Canned Response and Knowledge Base are on the editor's toolbar (js/app.js): the file field and the two
+ * lists stay here with their own buttons hidden, each list opening under its toolbar button.
+ */
 .ticket-reply-tools {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
+    position: relative;
+    height: 0;
 }
 
 .ticket-reply-tools .itflow-canned-picker {
     margin-bottom: 0 !important;
+}
+
+.ticket-reply-tools [data-canned-toggle],
+.ticket-reply-tools [data-kb-pick-toggle] {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    border: 0 !important;
+    white-space: nowrap !important;
 }
 
 /*
@@ -1275,7 +1342,7 @@
     background-color: var(--bs-body-bg);
 }
 
-/* The reply box's files, as chips under Attach Files */
+/* The reply box's files, as chips under the reply */
 .ticket-attach-list {
     display: flex;
     flex-wrap: wrap;
@@ -1286,10 +1353,6 @@
     display: none;
 }
 
-.ticket-reply-tools label.btn:has(+ input:focus-visible) {
-    outline: 2px solid var(--tone, var(--bs-primary));
-    outline-offset: 2px;
-}
 
 .ticket-attach-chip {
     display: inline-flex;

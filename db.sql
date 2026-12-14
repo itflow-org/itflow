@@ -5622,7 +5622,8 @@ CREATE TABLE `ticket_views` (
   `view_ticket_id` int(11) NOT NULL,
   `view_user_id` int(11) NOT NULL,
   `view_timestamp` datetime NOT NULL,
-  PRIMARY KEY (`view_id`)
+  PRIMARY KEY (`view_id`),
+  KEY `view_ticket_user` (`view_ticket_id`,`view_user_id`,`view_timestamp`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -6099,6 +6100,7 @@ CREATE TABLE `user_settings` (
   `user_config_notify_assigned_email` tinyint(1) NOT NULL DEFAULT 1,
   `user_config_notify_helper_replies` tinyint(1) NOT NULL DEFAULT 1,
   `user_config_board_by_hand` tinyint(1) NOT NULL DEFAULT 0,
+  `user_config_ticket_oldest_first` tinyint(1) NOT NULL DEFAULT 0,
   `user_config_weekly_summary` tinyint(1) NOT NULL DEFAULT 0,
   `user_config_timesheet_reminders` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`user_id`)

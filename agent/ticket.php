@@ -276,8 +276,13 @@ if (isset($_GET['ticket_id'])) {
             AND ticket_reply_type != 'Client'"
         ))['user_names']);
 
-        // Get ticket replies - with whether each of yours was emailed, and who to
-        $sql_ticket_replies = mysqli_query($mysqli, "SELECT " . ticketReplyAuthorSql() . ", contact_photo, ticket_reply, ticket_reply_by, ticket_reply_created_at, ticket_reply_id,
+        /*
+         * Its replies - with whether each of yours was emailed, and who to. A long conversation - over 40 - starts with its
+         * newest 30, the rest a click away (Show 12 Older, ?replies=all); newest or oldest first is each agent's own.
+         */
+        $replies_all = ($_GET['replies'] ?? '') === 'all' || $reply_counts['total'] <= 40;
+        $replies_oldest_first = userTicketPreferences($session_user_id)['oldest_first'];
+        $reply_select_sql = "SELECT " . ticketReplyAuthorSql() . ", contact_photo, ticket_reply, ticket_reply_by, ticket_reply_created_at, ticket_reply_id,
             ticket_reply_time_worked, ticket_reply_type, ticket_reply_updated_at, user_avatar, user_id, user_name,
             " . (ticketWorkTimesReady() ? 'ticket_reply_work_start, ticket_reply_work_end,' : 'NULL AS ticket_reply_work_start, NULL AS ticket_reply_work_end,') . "
             " . (ticketReplyEmailReady() ? 'ticket_reply_emailed, ticket_reply_emailed_to' : 'NULL AS ticket_reply_emailed, NULL AS ticket_reply_emailed_to') . "
@@ -285,23 +290,29 @@ if (isset($_GET['ticket_id'])) {
             LEFT JOIN users ON ticket_reply_by = user_id
             LEFT JOIN contacts ON ticket_reply_by = contact_id
             WHERE ticket_reply_ticket_id = $ticket_id
-            AND ticket_reply_archived_at IS NULL
-            ORDER BY ticket_reply_id DESC"
-        );
-        $ticket_reply_rows = mysqli_fetch_all($sql_ticket_replies, MYSQLI_ASSOC);
-        // The ones pinned to the top - a handover note, how the client wants to be reached (database 4.7.4)
+            AND ticket_reply_archived_at IS NULL";
+        $ticket_reply_rows = mysqli_fetch_all(mysqli_query($mysqli, "$reply_select_sql ORDER BY ticket_reply_id DESC" . ($replies_all ? '' : ' LIMIT 30')), MYSQLI_ASSOC);
+        $replies_older = $reply_counts['total'] - count($ticket_reply_rows);
+        // The ones pinned to the top - a handover note, how the client wants to be reached (database 4.7.4) - older ones too
         $ticket_pinned = [];
         if (ticketPinsReady()) {
             $pinned_ids = array_map('intval', array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT ticket_reply_id FROM ticket_replies
                 WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_archived_at IS NULL AND ticket_reply_pinned_at IS NOT NULL ORDER BY ticket_reply_pinned_at DESC")), 0));
+            $pinned_rows = array_column($ticket_reply_rows, null, 'ticket_reply_id');
+            $pinned_missing = array_diff($pinned_ids, array_map('intval', array_keys($pinned_rows)));
+            if ($pinned_missing) {
+                $pinned_rows += array_column(mysqli_fetch_all(mysqli_query($mysqli, "$reply_select_sql AND ticket_reply_id IN (" . implode(',', $pinned_missing) . ")"), MYSQLI_ASSOC), null, 'ticket_reply_id');
+            }
             foreach ($pinned_ids as $pinned_id) {
-                foreach ($ticket_reply_rows as $reply_row) {
-                    if (intval($reply_row['ticket_reply_id']) === $pinned_id) {
-                        $ticket_pinned[$pinned_id] = $reply_row;
-                    }
+                if (isset($pinned_rows[$pinned_id])) {
+                    $ticket_pinned[$pinned_id] = $pinned_rows[$pinned_id];
                 }
             }
         }
+        // When you last had it open - what came in after, from someone else, gets a line above it (ticket_views, kept by
+        // agent/js/ticket_collision_detection.js; the page keeps the first it was given as it is drawn again)
+        $replies_seen_before = strtotime((string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT MAX(view_timestamp) FROM ticket_views
+            WHERE view_ticket_id = $ticket_id AND view_user_id = " . intval($session_user_id)))[0] ?? '')) ?: 0;
         $ticket_last_reply_id = $ticket_reply_rows ? intval($ticket_reply_rows[0]['ticket_reply_id']) : 0;
         // Who each internal note @mentions - "Mentions you" on yours (functions/ticket_mention.php)
         $reply_mentions = ticketMentionsForTicket($ticket_id);
@@ -1046,22 +1057,22 @@ if (isset($_GET['ticket_id'])) {
                                 <div class="ticket-reply-types" role="group" id="replyTypePicker" aria-label="Reply type">
                                     <input class="btn-check" id="public_reply_type_opt0" type="radio" name="public_reply_type" value="0">
                                     <label class="ticket-reply-type" data-tone="internal" for="public_reply_type_opt0" title="Your team only">
-                                        <i class="fas fa-fw fa-lock"></i><span class="ticket-reply-type-name">Internal note</span>
+                                        <i class="fas fa-fw fa-lock"></i><span class="ticket-reply-type-name">Internal<span class="ticket-reply-type-more"> note</span></span>
                                     </label>
                                     <input class="btn-check" id="public_reply_type_opt1" type="radio" name="public_reply_type" value="1">
                                     <label class="ticket-reply-type" data-tone="note" for="public_reply_type_opt1" title="In the portal, not emailed">
-                                        <i class="fas fa-fw fa-eye"></i><span class="ticket-reply-type-name">Public note</span>
+                                        <i class="fas fa-fw fa-eye"></i><span class="ticket-reply-type-name">Public<span class="ticket-reply-type-more"> note</span></span>
                                     </label>
                                     <?php if ($can_email_reply) { ?>
                                         <input class="btn-check" id="public_reply_type_opt2" type="radio" name="public_reply_type" value="2">
                                         <label class="ticket-reply-type" data-tone="email" for="public_reply_type_opt2" title="<?= $reply_to ? 'Emails the people in To' : 'Emails ' . ($contact_name !== '' ? $contact_name : 'the contact') ?>">
-                                            <i class="fas fa-fw fa-paper-plane"></i><span class="ticket-reply-type-name">Email reply</span>
+                                            <i class="fas fa-fw fa-paper-plane"></i><span class="ticket-reply-type-name">Email<span class="ticket-reply-type-more"> reply</span></span>
                                         </label>
                                     <?php } ?>
                                     <?php if ($sms_recipient) { ?>
                                         <input class="btn-check" id="public_reply_type_opt3" type="radio" name="public_reply_type" value="3" <?= $sms_recipient['opted_out'] ? 'disabled' : '' ?>>
                                         <label class="ticket-reply-type" data-tone="text" for="public_reply_type_opt3" title="<?= $sms_recipient['opted_out'] ? 'They replied STOP to your texts - they get none until they reply START' : 'Texts ' . escapeHtml(smsNumberText($sms_recipient['number'])) ?>">
-                                            <i class="fas fa-fw fa-sms"></i><span class="ticket-reply-type-name">Text reply</span>
+                                            <i class="fas fa-fw fa-sms"></i><span class="ticket-reply-type-name">Text<span class="ticket-reply-type-more"> reply</span></span>
                                         </label>
                                     <?php } ?>
                                 </div>
@@ -1126,8 +1137,8 @@ if (isset($_GET['ticket_id'])) {
                                         // The empty box says what / and @ do - the editor reads it once, so it covers every type
                                         $reply_placeholder = 'Type a reply - / for a canned response' . ($mention_attr !== '' ? ', @ in a note to mention someone' : '');
                                         ?>
-                                        <div class="mb-2">
-                                            <textarea class="form-control tinymceTicket" id="ticket_reply" name="ticket_reply" placeholder="<?= $reply_placeholder ?>" data-canned-picker="cannedPickerReply" data-ai-client-id="<?= intval($client_id) ?>" data-ai-ticket-id="<?= $ticket_id ?>"<?= $mention_attr ?>><?= $reply_draft ? escapeHtml($reply_draft['body']) : '' ?></textarea>
+                                        <div class="mb-3">
+                                            <textarea class="form-control tinymceTicket" id="ticket_reply" name="ticket_reply" placeholder="<?= $reply_placeholder ?>" data-reply-tools data-canned-picker="cannedPickerReply" data-ai-client-id="<?= intval($client_id) ?>" data-ai-ticket-id="<?= $ticket_id ?>"<?= $mention_attr ?>><?= $reply_draft ? escapeHtml($reply_draft['body']) : '' ?></textarea>
                                             <?php if ($mention_attr !== '') { ?>
                                                 <div class="form-text text-warning-emphasis" data-mention-public hidden><i class="fas fa-fw fa-exclamation-triangle me-1"></i>Mentions only tell people in an internal note - in this reply they're plain text, and nobody is told.</div>
                                             <?php } ?>
@@ -1135,12 +1146,13 @@ if (isset($_GET['ticket_id'])) {
 
                                         <?php
                                         /*
-                                         * Under it, in one row: files - picked here, or dropped on the reply box (agent/js/ticket_reply_extras.js), each
-                                         * picked one a chip under the row to take off again - then the canned responses offered on this ticket (the
-                                         * agent's own, then the ones for its category, then the ones offered on every ticket; names only - the body is
-                                         * fetched, filled in for this ticket, when one is picked; / in the reply box offers the same ones; the picker is
-                                         * there with none on offer too, to save the reply as one) and the Knowledge Base articles that might help
-                                         * (agent/includes/inc_kb_picker.php).
+                                         * What the editor's toolbar opens (data-reply-tools, js/app.js): files - picked here, or dropped on the reply box
+                                         * (agent/js/ticket_reply_extras.js), each picked one a chip under the reply to take off again - then the canned
+                                         * responses offered on this ticket (the agent's own, then the ones for its category, then the ones offered on
+                                         * every ticket; names only - the body is fetched, filled in for this ticket, when one is picked; / in the reply box
+                                         * offers the same ones; the picker is there with none on offer too, to save the reply as one) and the Knowledge
+                                         * Base articles that might help (agent/includes/inc_kb_picker.php). Their own buttons are hidden - the lists open
+                                         * under the toolbar's.
                                          */
                                         $canned_picker_groups = cannedResponsesForTicket(intval($ticket_category), $session_user_id);
                                         $canned_picker_id = 'cannedPickerReply';
@@ -1149,13 +1161,12 @@ if (isset($_GET['ticket_id'])) {
                                         $kb_picker_editor = 'ticket_reply';
                                         $kb_picker_ticket = $ticket;
                                         ?>
-                                        <div class="ticket-reply-tools mb-3">
-                                            <label class="btn btn-sm btn-outline-secondary mb-0" for="ticket_reply_attachments" title="Or drop them on the reply"><i class="fas fa-fw fa-paperclip me-1"></i>Attach Files</label>
-                                            <input type="file" class="visually-hidden" id="ticket_reply_attachments" name="attachments[]" multiple accept="<?= escapeHtml(ticketAttachmentAccept()) ?>">
+                                        <div class="ticket-reply-tools">
+                                            <input type="file" class="visually-hidden" id="ticket_reply_attachments" name="attachments[]" multiple accept="<?= escapeHtml(ticketAttachmentAccept()) ?>" data-reply-attach tabindex="-1">
                                             <?php require __DIR__ . "/includes/inc_canned_response_picker.php"; ?>
                                             <?php require __DIR__ . "/includes/inc_kb_picker.php"; ?>
-                                            <div class="ticket-attach-list w-100" data-attach-list></div>
                                         </div>
+                                        <div class="ticket-attach-list mb-3" data-attach-list></div>
 
                                         <!-- How it is logged - the time, when it was worked, the status after it - and sending it -->
                                         <div class="ticket-composer-foot">
@@ -1163,7 +1174,7 @@ if (isset($_GET['ticket_id'])) {
                                         <!-- The time, and when it was worked - filled from the timer until typed (agent/js/ticket_work_times.js) -->
                                         <div class="row g-2 align-items-start mb-3">
                                             <div class="col-md-5 col-xl-4">
-                                                <label class="form-label small text-secondary mb-1" for="hours">Time worked</label>
+                                                <label class="form-label small text-secondary mb-1 d-block" for="hours">Time worked</label>
                                                 <div class="input-group">
                                                     <input type="text" class="form-control" inputmode="numeric" id="hours" name="hours" placeholder="Hrs" aria-label="Hours" min="0" max="23" pattern="0?[0-9]|1[0-9]|2[0-3]">
                                                     <input type="text" class="form-control" inputmode="numeric" id="minutes" name="minutes" placeholder="Mins" aria-label="Minutes" min="0" max="59" pattern="[0-5]?[0-9]">
@@ -1267,7 +1278,7 @@ if (isset($_GET['ticket_id'])) {
                     <div class="card-header ticket-work-head d-print-none">
                         <ul class="nav nav-tabs card-header-tabs ticket-work-tabs" role="tablist" id="ticketWorkTabs" data-ticket-id="<?= $ticket_id ?>">
                             <li class="nav-item" role="presentation">
-                                <button type="button" class="nav-link active" role="tab" aria-selected="true" data-ticket-tab="all" title="The whole conversation, newest first">
+                                <button type="button" class="nav-link active" role="tab" aria-selected="true" data-ticket-tab="all" title="The whole conversation, <?= $replies_oldest_first ? 'oldest' : 'newest' ?> first">
                                     <i class="fas fa-fw fa-comments me-1"></i>All<span class="badge rounded-pill ms-1"><?= number_format($reply_counts['total']) ?></span>
                                 </button>
                             </li>
@@ -1306,7 +1317,7 @@ if (isset($_GET['ticket_id'])) {
 
                     <div class="card-body ticket-work-body">
 
-                        <!-- Conversation - newest first -->
+                        <!-- Conversation - newest first, or oldest first for the agents who like it that way -->
                         <div class="ticket-pane" data-ticket-pane="conversation" role="tabpanel">
                             <?php if (!$reply_counts['total']) { ?>
                                 <div class="ticket-empty">
@@ -1316,15 +1327,31 @@ if (isset($_GET['ticket_id'])) {
                                 </div>
                             <?php } ?>
 
-                            <div class="ticket-thread">
+                            <?php if ($reply_counts['total'] > 5) { ?>
+                                <!-- A longer one can be searched, and turned round - the order is the agent's own (agent/post/ticket.php) -->
+                                <div class="ticket-thread-tools d-print-none">
+                                    <div class="input-group input-group-sm ticket-thread-search">
+                                        <span class="input-group-text"><i class="fas fa-fw fa-search"></i></span>
+                                        <input type="search" class="form-control" placeholder="Search the conversation" aria-label="Search the conversation" data-thread-search>
+                                    </div>
+                                    <span class="small text-body-secondary" data-thread-found></span>
+                                    <a class="small text-decoration-none ms-auto text-nowrap" href="post.php?ticket_reply_order=<?= $replies_oldest_first ? 'newest' : 'oldest' ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>" title="<?= $replies_oldest_first ? 'Show the newest first' : 'Show the oldest first' ?> - on every ticket">
+                                        <i class="fas fa-fw fa-sort-amount-<?= $replies_oldest_first ? 'up' : 'down' ?> me-1"></i><?= $replies_oldest_first ? 'Oldest first' : 'Newest first' ?>
+                                    </a>
+                                </div>
+                            <?php } ?>
+
+                            <div class="ticket-thread" data-seen-before="<?= $replies_seen_before ?>"<?= $replies_oldest_first ? ' data-oldest-first' : '' ?>>
                             <?php
 
                             /*
                              * The changes made to it, on All, among the replies when they were made - newest first, as
                              * the replies are (ticket_history). A run of more than three shows two and folds the rest.
+                             * The thread is built newest first, a piece at a time, and turned round for oldest first.
                              */
+                            $thread_items = [];
                             $history_at = 0;
-                            $thread_changes = function ($newer_than) use ($ticket_history_rows, &$history_at) {
+                            $thread_changes = function ($newer_than) use ($ticket_history_rows, &$history_at, $replies_oldest_first) {
                                 $run = [];
                                 while ($history_at < count($ticket_history_rows)
                                     && ($newer_than === null || strtotime($ticket_history_rows[$history_at]['ticket_history_created_at']) >= $newer_than)) {
@@ -1334,7 +1361,7 @@ if (isset($_GET['ticket_id'])) {
                                     return '';
                                 }
                                 // Task lines first - a task's name could hold any of the other words
-                                $icons = ['the task ' => 'fa-tasks', 'all tasks ' => 'fa-tasks', 'pinned' => 'fa-thumbtack', 'merged' => 'fa-clone', 'reopen' => 'fa-redo', 'resolved' => 'fa-check-circle', 'closed' => 'fa-lock', 'status' => 'fa-exchange-alt',
+                                $icons = ['the task ' => 'fa-tasks', 'all tasks ' => 'fa-tasks', 'took the ticket' => 'fa-user-check', 'pinned' => 'fa-thumbtack', 'merged' => 'fa-clone', 'reopen' => 'fa-redo', 'resolved' => 'fa-check-circle', 'closed' => 'fa-lock', 'status' => 'fa-exchange-alt',
                                     'assign' => 'fa-user-check', 'agent' => 'fa-user-friends', 'priority' => 'fa-flag', ' cc' => 'fa-user-plus', 'linked' => 'fa-link', 'sla' => 'fa-stopwatch',
                                     'schedul' => 'fa-calendar-check', 'book' => 'fa-calendar-check', 'tag' => 'fa-tag', 'contact' => 'fa-address-book', 'subject' => 'fa-heading',
                                     'asset' => 'fa-desktop', 'project' => 'fa-project-diagram', 'vendor' => 'fa-building', 'created' => 'fa-plus-circle', 'opened' => 'fa-plus-circle'];
@@ -1352,6 +1379,9 @@ if (isset($_GET['ticket_id'])) {
                                         . '<span class="ticket-event-text">' . escapeHtml($text) . '</span>'
                                         . '<span class="ticket-event-when" title="' . formatDateTime($change['ticket_history_created_at']) . '" data-time-ago="' . strtotime($change['ticket_history_created_at']) . '">' . timeAgo($change['ticket_history_created_at']) . '</span></div>';
                                 }
+                                if ($replies_oldest_first) {
+                                    $rows = array_reverse($rows);
+                                }
                                 $more = count($rows) > 3 ? array_splice($rows, 2) : [];
                                 return '<div class="ticket-events" data-reply-group="event">' . implode('', $rows)
                                     . ($more ? '<button type="button" class="ticket-event-toggle" data-event-toggle><i class="fas fa-fw fa-ellipsis-h me-1"></i>' . count($more) . ' more changes</button><div class="ticket-event-more" hidden>' . implode('', $more) . '</div>' : '')
@@ -1364,7 +1394,8 @@ if (isset($_GET['ticket_id'])) {
                             };
 
                             foreach ($ticket_reply_rows as $reply_row) {
-                                echo $thread_changes(strtotime($reply_row['ticket_reply_created_at']));
+                                $thread_items[] = $thread_changes(strtotime($reply_row['ticket_reply_created_at']));
+                                ob_start();
                                 $ticket_reply_id = intval($reply_row['ticket_reply_id']);
                                 $ticket_reply = ticketHtmlForAgents($purifier, $reply_row['ticket_reply']);
                                 $ticket_reply_type = escapeHtml($reply_row['ticket_reply_type']);
@@ -1453,7 +1484,7 @@ if (isset($_GET['ticket_id'])) {
                                 }
                                 ?>
 
-                                <article class="ticket-msg ticket-reply ticket-msg-<?= $reply_tone ?>" id="reply-<?= $ticket_reply_id ?>" data-reply-group="<?= $reply_group ?>"<?= $reply_mentions_me ? ' data-reply-mentions-me' : '' ?>>
+                                <article class="ticket-msg ticket-reply ticket-msg-<?= $reply_tone ?>" id="reply-<?= $ticket_reply_id ?>" data-reply-group="<?= $reply_group ?>" data-at="<?= strtotime($reply_row['ticket_reply_created_at']) ?>"<?= $ticket_reply_type != 'Client' && intval($reply_row['ticket_reply_by']) === intval($session_user_id) ? ' data-mine' : '' ?><?= $reply_mentions_me ? ' data-reply-mentions-me' : '' ?>>
                                     <div class="ticket-msg-avatar"><?= $reply_avatar ?></div>
                                     <div class="ticket-msg-bubble">
                                         <div class="ticket-msg-head">
@@ -1537,12 +1568,25 @@ if (isset($_GET['ticket_id'])) {
                                 </article>
 
                                 <?php
+                                $thread_items[] = ob_get_clean();
 
                             }
 
-                            echo $thread_changes(null);
+                            // The changes before the oldest reply drawn - or, with older ones still to come, the button that brings them
+                            if ($replies_older) {
+                                $thread_items[] = '<div class="ticket-replies-older"><button type="button" class="btn btn-sm btn-light border" data-replies-older>'
+                                    . '<i class="fas fa-fw fa-history me-1"></i>Show ' . number_format($replies_older) . ' Older</button></div>';
+                            } else {
+                                $thread_items[] = $thread_changes(null);
+                            }
+                            echo implode('', $replies_oldest_first ? array_reverse($thread_items) : $thread_items);
 
                             ?>
+                            </div>
+                            <!-- Nothing has the words searched for -->
+                            <div class="ticket-empty" data-thread-search-empty hidden>
+                                <i class="fas fa-search"></i>
+                                <div class="fw-semibold">Nothing with those words</div>
                             </div>
 
                             <!-- What a Public or Internal tab says with nothing of its kind -->
@@ -2585,7 +2629,7 @@ if (isset($_GET['ticket_id'])) {
         </div>
 
         <!-- What prints - the work order, in place of the page (functions/print_sheet.php) -->
-        <?= ticketWorkOrderHtml($ticket, $purifier, $ticket_reply_rows) ?>
+        <?= ticketWorkOrderHtml($ticket, $purifier, $replies_all ? $ticket_reply_rows : mysqli_fetch_all(mysqli_query($mysqli, "$reply_select_sql AND ticket_reply_type != 'Internal'"), MYSQLI_ASSOC)) ?>
 
         <?php if ($ticket_has_pictures) {
             // Its pictures one at a time, full size (agent/js/ticket_attachment_preview.js)
@@ -3376,6 +3420,11 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
         }
         const reply = document.querySelector(show.getAttribute('href'));
         if (!reply) {
+            // Older than the replies drawn - bring them, opened out at it
+            if (document.querySelector('[data-replies-older]')) {
+                e.preventDefault();
+                loadOlderReplies(show.getAttribute('href'));
+            }
             return;
         }
         e.preventDefault();
@@ -3388,6 +3437,135 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
         reply.classList.add('is-current');
         reply.scrollIntoView({ block: 'center', behavior: 'smooth' });
         history.replaceState(null, '', show.getAttribute('href'));
+    });
+
+    /*
+     * A long conversation's older replies - Show 12 Older draws them all in place (?replies=all, kept in the address so
+     * the page drawn again keeps them). A link to a reply that isn't drawn yet - from a mention, or a pinned reply's
+     * Show - brings them, opened at it.
+     */
+    function loadOlderReplies(hash) {
+        const url = new URL(location.href);
+        url.searchParams.set('replies', 'all');
+        history.replaceState(history.state, '', url.pathname + url.search + (hash || location.hash));
+        if (!window.itflowLive) {
+            location.reload();
+            return;
+        }
+        window.itflowLive.refresh().then(function () {
+            const reply = hash ? document.querySelector(hash) : null;
+            if (reply) {
+                reply.classList.remove('is-folded');
+                document.querySelectorAll('.ticket-msg.is-current').forEach(m => m.classList.remove('is-current'));
+                reply.classList.add('is-current');
+                reply.scrollIntoView({ block: 'center' });
+            }
+        });
+    }
+    document.addEventListener('click', function (e) {
+        const older = e.target.closest('[data-replies-older]');
+        if (older) {
+            older.disabled = true;
+            loadOlderReplies();
+        }
+    });
+    // Once agent/js/ticket_live.js, loaded after this, is there to draw them
+    document.addEventListener('DOMContentLoaded', function () {
+        if (/^#reply-\d+$/.test(location.hash) && !document.querySelector(location.hash) && document.querySelector('[data-replies-older]')) {
+            loadOlderReplies(location.hash);
+        }
+    });
+
+    /*
+     * New since you last looked - a line under the oldest reply someone else wrote after you last had the ticket open
+     * (above it, oldest first). When that was is kept from the page as it opened: drawn again, the page says now.
+     */
+    let repliesSeenBefore = null;
+    function markNewSince() {
+        const thread = document.querySelector('.ticket-thread[data-seen-before]');
+        if (!thread) {
+            return;
+        }
+        if (repliesSeenBefore === null) {
+            repliesSeenBefore = parseInt(thread.dataset.seenBefore || '0', 10) || 0;
+        }
+        thread.querySelectorAll('.ticket-new-since').forEach(line => line.remove());
+        if (!repliesSeenBefore) {
+            return;
+        }
+        const fresh = Array.from(thread.querySelectorAll('.ticket-msg[data-at]')).filter(msg => parseInt(msg.dataset.at, 10) > repliesSeenBefore && !msg.hasAttribute('data-mine'));
+        if (!fresh.length) {
+            return;
+        }
+        // The earliest of them, by when it was written
+        const first = fresh.reduce((a, b) => (parseInt(b.dataset.at, 10) < parseInt(a.dataset.at, 10) ? b : a));
+        const line = document.createElement('div');
+        line.className = 'ticket-new-since';
+        line.innerHTML = '<span>New since you last looked</span>';
+        if (thread.hasAttribute('data-oldest-first')) {
+            first.before(line);
+        } else {
+            first.after(line);
+        }
+    }
+    markNewSince();
+    document.addEventListener('ticket:refreshed', markNewSince);
+
+    /*
+     * Search the conversation - only the replies with every word typed stay, the changes between them aside. A long
+     * one brings its older replies first. What's typed is kept as the page is drawn again.
+     */
+    let threadSearchFor = '';
+    function searchThread() {
+        const box = document.querySelector('[data-thread-search]');
+        const thread = document.querySelector('.ticket-thread[data-seen-before]');
+        if (!box || !thread) {
+            return;
+        }
+        const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
+        threadSearchFor = box.value;
+        if (words.length && document.querySelector('[data-replies-older]')) {
+            loadOlderReplies();
+            return;
+        }
+        if (words.length) {
+            showWorkTab('all', false);
+        }
+        let found = 0;
+        thread.querySelectorAll('.ticket-msg').forEach(function (msg) {
+            const text = msg.textContent.toLowerCase();
+            const has = words.every(word => text.includes(word));
+            msg.classList.toggle('is-search-hidden', words.length > 0 && !has);
+            found += words.length && has ? 1 : 0;
+        });
+        thread.classList.toggle('is-searching', words.length > 0);
+        const said = document.querySelector('[data-thread-found]');
+        if (said) {
+            said.textContent = words.length ? found + ' found' : '';
+        }
+        const none = document.querySelector('[data-thread-search-empty]');
+        if (none) {
+            none.hidden = !words.length || found > 0;
+        }
+    }
+    document.addEventListener('input', function (e) {
+        if (e.target.matches('[data-thread-search]')) {
+            searchThread();
+        }
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && e.target.matches('[data-thread-search]') && e.target.value) {
+            e.target.value = '';
+            searchThread();
+        }
+    });
+    document.addEventListener('ticket:refreshed', function () {
+        const box = document.querySelector('[data-thread-search]');
+        if (box && threadSearchFor) {
+            box.value = threadSearchFor;
+            box.focus();
+            searchThread();
+        }
     });
 
     // The phone bar along the bottom of the screen

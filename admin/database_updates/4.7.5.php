@@ -29,7 +29,7 @@ $itflow_475_lines = [
     '/^Marked all tasks complete$/' => [' marked all tasks done', ''],
     '/^Marked all tasks incomplete$/' => [' marked all tasks not done', ''],
     '/^Ticket re-assigned to (.+)\.$/s' => [' assigned the ticket to $1', 'assigned the ticket to $1'],
-    '/^Ticket unassigned(, pending re-assignment)?\.$/' => [' assigned the ticket to No One', 'assigned the ticket to No One'],
+    '/^Ticket unassigned(, pending re-assignment)?\.$/' => [' unassigned the ticket', 'assigned the ticket to No One'],
     '/^Ticket closed\.$/' => [' closed the ticket', 'closed the ticket'],
     "/^(.+) added as an additional agent - (.+)\\.$/s" => [' added $1 as an additional agent - $2', 'added $1 as an additional agent'],
     "/^(.+)'s booking changed - (.+)\\.$/s" => [' changed $1\'s booking - $2', "changed $1's booking"],
@@ -84,8 +84,13 @@ do {
             }
 
             if (!$itflow_475_has_line) {
-                // Who wrote it - an agent removed since, without a name
-                $itflow_475_description = mb_substr((($itflow_475_row['user_name'] ?? '') !== '' ? $itflow_475_row['user_name'] : 'An agent') . $itflow_475_fill($itflow_475_line), 0, 255);
+                // Who wrote it - an agent removed since, without a name - and "took the ticket" when they gave it to themselves
+                $itflow_475_who = ($itflow_475_row['user_name'] ?? '') !== '' ? $itflow_475_row['user_name'] : 'An agent';
+                $itflow_475_said = $itflow_475_fill($itflow_475_line);
+                if ($itflow_475_said === " assigned the ticket to $itflow_475_who") {
+                    $itflow_475_said = ' took the ticket';
+                }
+                $itflow_475_description = mb_substr($itflow_475_who . $itflow_475_said, 0, 255);
                 mysqli_query($mysqli, "INSERT INTO ticket_history SET ticket_history_status = '" . mysqli_real_escape_string($mysqli, (string) $itflow_475_row['ticket_status_name']) . "',
                     ticket_history_description = '" . mysqli_real_escape_string($mysqli, $itflow_475_description) . "',
                     ticket_history_ticket_id = $itflow_475_ticket_id, ticket_history_created_at = '$itflow_475_at'");
@@ -97,4 +102,4 @@ do {
 } while (count($itflow_475_rows) === 500);
 
 unset($itflow_475_lines, $itflow_475_last, $itflow_475_sql, $itflow_475_rows, $itflow_475_row, $itflow_475_text, $itflow_475_pattern, $itflow_475_line, $itflow_475_already,
-    $itflow_475_match, $itflow_475_fill, $itflow_475_ticket_id, $itflow_475_at, $itflow_475_has_line, $itflow_475_like, $itflow_475_description);
+    $itflow_475_match, $itflow_475_fill, $itflow_475_ticket_id, $itflow_475_at, $itflow_475_has_line, $itflow_475_like, $itflow_475_who, $itflow_475_said, $itflow_475_description);

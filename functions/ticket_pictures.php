@@ -415,9 +415,13 @@ function ticketPicturesSweep($seconds = 25) {
 /* A blank 1x1 GIF where a held-back picture goes. */
 const TICKET_REMOTE_IMAGE_BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
-/* HTML someone wrote, made safe ($purifier) and with pictures from other sites held back - for the agent's pages. */
+/*
+ * HTML someone wrote, made safe ($purifier) and with pictures from other sites held back - for the agent's pages. The
+ * empty lines it ends with - blank paragraphs, line breaks and spaces an editor or mail program leaves - are left off.
+ */
 function ticketHtmlForAgents($purifier, $html) {
-    return ticketRemoteImagesHold($purifier->purify((string) $html));
+    $html = preg_replace('#(?:\s|&nbsp;|\x{A0}|<br\s*/?>|<(p|div)(?:\s[^>]*)?>(?:\s|&nbsp;|\x{A0}|<br\s*/?>)*</\1>)+$#iu', '', $purifier->purify((string) $html)) ?? '';
+    return ticketRemoteImagesHold($html);
 }
 
 /* Whether a picture's address is another site's - http(s) or // to a host that isn't this install's. */
