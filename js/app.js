@@ -55,6 +55,18 @@ function itflowReplyTools(editor) {
         }
         new bootstrap.Dropdown(toggle, { reference: toolbarButton(name) || 'toggle' }).show();
     };
+    // Escape gives the focus to the list's own button, which is hidden here - back to the reply instead
+    [canned, kb].forEach(function (toggle) {
+        if (toggle) {
+            toggle.addEventListener('hidden.bs.dropdown', function () {
+                setTimeout(function () {
+                    if (document.activeElement === toggle) {
+                        editor.focus();
+                    }
+                });
+            });
+        }
+    });
     if (files) {
         editor.ui.registry.addButton('replyattach', {
             icon: 'attachment',

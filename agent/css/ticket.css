@@ -419,12 +419,24 @@
     flex-wrap: nowrap;
 }
 .ticket-time-worked > .form-control {
-    flex: 0 0 4.25rem;
+    flex: 0 0 3.25rem;
+    padding-inline: 0.5rem;
 }
 @media (max-width: 767.98px) {
     .ticket-time-worked > .form-control {
         flex: 1 1 0;
         min-width: 0;
+    }
+}
+
+/* Opened for its date, start and end, when it was worked takes a line of its own, under the time and Send */
+@media (min-width: 768px) {
+    #workTimes:has(> [data-work-when-edit]:not([hidden])) {
+        order: 1;
+        flex: 0 0 100%;
+    }
+    #workTimes > [data-work-when-edit] {
+        max-width: 32rem;
     }
 }
 

@@ -244,9 +244,10 @@ function kbReachFor(array $row, $client_readable) {
 
 /*
  * The rows of the Knowledge Base picker above a ticket reply
- * (agent/includes/inc_kb_picker.php) - each article's title, a line of what it
- * is for and how the ticket's client could read it, with Link when there is
- * a link to send them, and Insert. HTML.
+ * (agent/includes/inc_kb_picker.php) - each article's title, which opens its
+ * quick look (modals/kb/kb_article_view.php), a line of what it is for and how
+ * the ticket's client could read it, with Link when there is a link to send
+ * them, and Insert. HTML.
  */
 function kbPickerRowsHtml(array $rows, $client_id) {
     $readable = kbClientReadableIds(array_column($rows, 'kb_article_id'), $client_id);
@@ -256,7 +257,7 @@ function kbPickerRowsHtml(array $rows, $client_id) {
         $reach = kbReachFor($row, isset($readable[$id]));
         $html .= '<div class="itflow-kb-pick-item" data-kb-pick-item data-kb-id="' . $id . '" data-kb-title="' . escapeHtml($row['kb_article_title']) . '" data-kb-url="' . escapeHtml($reach['url']) . '">'
             . '<div class="itflow-kb-pick-text">'
-            . '<a class="d-block fw-semibold text-truncate text-reset" href="/agent/kb_article.php?kb_article_id=' . $id . '" target="_blank" rel="noopener" title="Read it - opens in a new tab">' . escapeHtml($row['kb_article_title']) . '</a>'
+            . '<a class="ajax-modal d-block fw-semibold text-truncate text-reset" href="#" data-modal-size="lg" data-modal-url="modals/kb/kb_article_view.php?id=' . $id . '" title="Read it">' . escapeHtml($row['kb_article_title']) . '</a>'
             . '<span class="d-block small text-body-secondary text-truncate">' . escapeHtml(kbArticleExcerpt($row, 120)) . '</span>'
             . '<span class="d-block small text-body-secondary"><i class="fas fa-fw ' . $reach['icon'] . ' me-1"></i>' . $reach['text'] . '</span>'
             . '</div>'

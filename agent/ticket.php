@@ -1244,7 +1244,7 @@ if (isset($_GET['ticket_id'])) {
                                                 </div>
                                             </div>
 
-                                            <div class="col-12 d-flex flex-wrap column-gap-3 small">
+                                            <div class="col-12 order-last d-flex flex-wrap column-gap-3 small">
                                                 <!-- Sending a reply stops the timer - said when the page comes back (agent/js/ticket_time_tracking.js) -->
                                                 <span class="text-body-secondary" data-timer-replied title="Press play to time more" hidden><i class="fas fa-fw fa-stopwatch me-1"></i>Stopped with your reply</span>
                                                 <?php if (ticketWorkTimesReady()) { ?>

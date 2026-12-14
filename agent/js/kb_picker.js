@@ -10,6 +10,8 @@
  *   puts it in the reply, pictures and all.
  * - Either way the list closes and a line under the button says what went in.
  *   Cancel, Escape or a click into the reply closes it too.
+ * - An article's title opens its quick look; the list stays open behind it,
+ *   to Link or Insert once it has been read.
  */
 (function () {
     if (window.itflowKbPickerBound) {
@@ -85,6 +87,14 @@
         const box = e.target.closest ? e.target.closest('[data-kb-picker] [data-kb-pick-search]') : null;
         if (box) {
             search(box.closest('[data-kb-picker]'), box.value.trim());
+        }
+    });
+
+    // A click in an article's quick look - reading it, closing it - is not a click away from the list
+    document.addEventListener('hide.bs.dropdown', function (e) {
+        const click = e.clickEvent;
+        if (click && click.target.closest && click.target.closest('.modal') && e.target.closest('[data-kb-picker]')) {
+            e.preventDefault();
         }
     });
 

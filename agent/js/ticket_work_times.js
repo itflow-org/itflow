@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return (hours % 12 || 12) + ':' + pad(minutes) + ' ' + (hours < 12 ? 'AM' : 'PM');
     }
 
-    // The one line - the day, and from when to when once there is time worked
+    // The one line - the day, and from when to when once there is time worked; today's times go without the day
     function sayWhen() {
         if (!whenText) {
             return;
@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', function () {
         yesterday.setDate(yesterday.getDate() - 1);
         let text = '';
         if (date.value === ymd(today)) {
-            text = 'Today';
+            text = start.value && end.value ? '' : 'Today';
         } else if (date.value === ymd(yesterday)) {
             text = 'Yesterday';
         } else if (date.value) {
