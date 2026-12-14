@@ -192,12 +192,13 @@ $steps = ['upload' => 'Statement', 'columns' => 'Columns', 'review' => 'Review']
     $tab_url = function ($to) {
         return 'statement_import.php?step=review&side=' . $to;
     };
-    $tab_title = function ($n, $saved) {
+    // Not $tab_title - that is the browser tab's, which includes/footer.php writes
+    $tab_hover = function ($n, $saved) {
         return $n ? "$n to bring in" : ($saved ? 'Imported' : 'Nothing new');
     };
     echo pageTabsHtml([
-        ['url' => $tab_url('out'), 'icon' => 'fa-arrow-up', 'label' => 'Money out', 'active' => $side === 'out', 'count' => $new_out, 'tone' => 'text-bg-secondary', 'title' => $tab_title($new_out, !empty($import['saved']['out']))],
-        ['url' => $tab_url('in'), 'icon' => 'fa-arrow-down', 'label' => 'Money in', 'active' => $side === 'in', 'count' => $new_in, 'tone' => 'text-bg-secondary', 'title' => $tab_title($new_in, !empty($import['saved']['in']))],
+        ['url' => $tab_url('out'), 'icon' => 'fa-arrow-up', 'label' => 'Money out', 'active' => $side === 'out', 'count' => $new_out, 'tone' => 'text-bg-secondary', 'title' => $tab_hover($new_out, !empty($import['saved']['out']))],
+        ['url' => $tab_url('in'), 'icon' => 'fa-arrow-down', 'label' => 'Money in', 'active' => $side === 'in', 'count' => $new_in, 'tone' => 'text-bg-secondary', 'title' => $tab_hover($new_in, !empty($import['saved']['in']))],
     ]);
 
     if ($side === 'out') {

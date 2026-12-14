@@ -230,9 +230,10 @@ function incomeImportPickInvoices(array $invoices, $amount) {
 function incomeImportNameWords(array $names) {
     $out = [];
     foreach ($names as $id => $name) {
-        $words = expenseImportWords($name);
-        if ($words && mb_strlen(implode(' ', $words)) >= 4) {
-            $out[$id] = ' ' . implode(' ', $words) . ' ';
+        $words = implode(' ', expenseImportWords($name));
+        // Too short to look for - unless it has a digit, as 3M does
+        if (mb_strlen($words) >= 4 || preg_match('/\p{N}/u', $words)) {
+            $out[$id] = " $words ";
         }
     }
     uasort($out, function ($a, $b) { return mb_strlen($b) <=> mb_strlen($a); });
