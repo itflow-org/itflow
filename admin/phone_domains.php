@@ -93,13 +93,18 @@ $own_client = intval($config_internal_client_id ?? 0);
 
 ?>
 
+<ol class="breadcrumb d-print-none">
+    <li class="breadcrumb-item"><a href="/admin">Admin</a></li>
+    <li class="breadcrumb-item"><a href="phone_systems.php">Phone Systems</a></li>
+    <li class="breadcrumb-item active"><?= escapeHtml($name) ?></li>
+</ol>
+
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="<?= escapeHtml($kind['icon']) ?> fa-fw me-2"></i><?= escapeHtml($name) ?> <span class="fw-normal opacity-75">&middot; Domains</span>
+        <h3 class="card-title my-2"><i class="<?= escapeHtml($kind['icon']) ?> fa-fw me-2"></i><?= escapeHtml($name) ?> <span class="small fw-normal text-white-50 ms-1">&middot; Domains</span>
             <?php if (!$on) { ?><span class="badge rounded-pill text-bg-secondary ms-2 fw-normal" data-phone-system-state="off" title="What it sends is turned away">Off</span><?php } ?>
         </h3>
         <div class="card-tools">
-            <a class="btn btn-outline-light me-1" href="phone_systems.php" title="Back to Phone Systems"><i class="fas fa-fw fa-arrow-left"></i><span class="d-none d-lg-inline ms-2">Phone Systems</span></a>
             <?php if ($web !== '') { ?>
                 <a class="btn btn-outline-light me-1" href="<?= escapeHtml($web) ?>" target="_blank" rel="noopener noreferrer" title="<?= escapeHtml($name) ?>"><i class="fas fa-fw fa-external-link-alt"></i><span class="d-none d-lg-inline ms-2">Open <?= escapeHtml($short) ?></span></a>
             <?php } ?>
@@ -109,16 +114,16 @@ $own_client = intval($config_internal_client_id ?? 0);
                 <div class="dropdown-menu">
                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $edit_url ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                     <?php if ($suggestions) { ?>
-                        <a class="dropdown-item" href="post.php?link_phone_suggested=all&amp;phone_system_id=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-link text-secondary me-2"></i>Link the <?= count($suggestions) ?> suggested</a>
+                        <a class="dropdown-item" href="post.php?link_phone_suggested=all&amp;phone_system_id=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-link text-secondary me-2"></i>Link the <?= count($suggestions) ?> Suggested</a>
                     <?php } ?>
                     <a class="dropdown-item confirm-link" href="post.php?new_phone_system_key=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"
-                        data-confirm-title="Make a new key?" data-confirm-button="New key"
+                        data-confirm-title="Make a new key?" data-confirm-button="New Key"
                         data-confirm-text="Its addresses change, and the ones in <?= escapeHtml($short) ?> now stop working until you put in the new ones.">
                         <i class="fas fa-fw fa-key text-secondary me-2"></i>New Key
                     </a>
                     <?php if ($on) { ?>
                         <a class="dropdown-item confirm-link" href="post.php?turn_phone_system_off=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"
-                            data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn off"
+                            data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn Off"
                             data-confirm-text="What it sends is turned away - calls aren't kept and caller ID gets no names - until it is on again.">
                             <i class="fas fa-fw fa-toggle-off text-secondary me-2"></i>Turn Off
                         </a>
@@ -205,7 +210,7 @@ $own_client = intval($config_internal_client_id ?? 0);
                             <div class="d-flex align-items-center gap-2">
                                 <span class="itflow-client-avatar d-none d-sm-inline-flex bg-<?= clientInitialsTone($client_id) ?>-subtle text-<?= clientInitialsTone($client_id) ?>-emphasis" aria-hidden="true"><?= escapeHtml(clientInitials($row['client_abbreviation'] ?? '', $row['client_name'])) ?></span>
                                 <a class="text-body" href="../agent/client_overview.php?client_id=<?= $client_id ?>"><?= escapeHtml($row['client_name']) ?></a>
-                                <?php if ($client_id === $own_client) { ?><span class="badge rounded-pill text-bg-light border fw-normal" title="Your own company - its calls go to whoever is calling">Your company</span><?php } ?>
+                                <?php if ($client_id === $own_client) { ?><span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Your own company - its calls go to whoever is calling">Your company</span><?php } ?>
                                 <?php if ($row['client_archived_at'] !== null) { ?><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span><?php } ?>
                             </div>
                         <?php } elseif ($client_id) { ?>
@@ -234,7 +239,7 @@ $own_client = intval($config_internal_client_id ?? 0);
                             <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                             <div class="dropdown-menu">
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $link_url ?>">
-                                    <i class="fas fa-fw fa-link text-secondary me-2"></i><?= $client_id ? 'Link to another client' : 'Link to a client' ?>
+                                    <i class="fas fa-fw fa-link text-secondary me-2"></i><?= $client_id ? 'Link to Another Client' : 'Link to a Client' ?>
                                 </a>
                                 <?php if ($client_id) { ?>
                                     <div class="dropdown-divider"></div>

@@ -27,12 +27,12 @@ function clientOnboardingPostClient() {
     $client_id = intval($_POST['client_id'] ?? 0);
     $client = $client_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM clients WHERE client_id = $client_id LIMIT 1")) : null;
     if (!$client) {
-        flashAlert('That client no longer exists.', 'error');
+        flashAlert('That client no longer exists', 'error');
         redirect('/agent/clients.php');
     }
     enforceClientAccess($client_id);
     if ($client['client_archived_at']) {
-        flashAlert('An archived client isn\'t onboarded - restore it first.', 'error');
+        flashAlert('An archived client isn\'t onboarded - restore it first', 'error');
         redirect("/agent/client_overview.php?client_id=$client_id");
     }
     clientOnboardingRow($client_id) ?? clientOnboardingStart($client_id);
@@ -228,7 +228,7 @@ if (isset($_POST['client_onboarding_agreement'])) {
     $client = clientOnboardingPostClient();
     $client_id = intval($client['client_id']);
     if (!contractClientPickReady()) {
-        flashAlert('Starting a contract needs Sales at Modify, with accounting on.', 'error');
+        flashAlert('Starting a contract needs Sales at Modify, with accounting on', 'error');
         redirect(clientOnboardingUrl($client_id, 'agreement'));
     }
 
@@ -296,7 +296,7 @@ if (isset($_POST['client_onboarding_billing'])) {
     if (!empty($_POST['recurring']) && contractBillingReady() && lookupUserPermission('module_sales') >= 2) {
         $contract = clientOnboardingContract($client_id);
         if (!$contract || contractRecurringRow($contract) || (!contractRecurringShouldRun($contract) && $contract['contract_status'] !== 'Draft')) {
-            flashAlert("There's no agreement to bill now - it may have a recurring invoice already, or have ended.", 'error');
+            flashAlert("There's no agreement to bill now - it may have a recurring invoice already, or have ended", 'error');
             redirect(clientOnboardingUrl($client_id, 'billing'));
         }
         [$recurring, $error] = contractRecurringFromInput([
@@ -438,7 +438,7 @@ if (isset($_POST['client_onboarding_kickoff'])) {
     $client = clientOnboardingPostClient();
     $client_id = intval($client['client_id']);
     if (intval($config_module_enable_ticketing) !== 1 || lookupUserPermission('module_support') < 2) {
-        flashAlert('Starting a project needs Support at Modify, with ticketing on.', 'error');
+        flashAlert('Starting a project needs Support at Modify, with ticketing on', 'error');
         redirect(clientOnboardingUrl($client_id, 'kickoff'));
     }
 

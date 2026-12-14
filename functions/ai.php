@@ -917,5 +917,5 @@ function aiProblems() {
     }
     return [['warning', 'fa-robot', $failed . ' AI request' . ($failed === 1 ? '' : 's') . ' failed today',
         'The last, to ' . $last['ai_usage_provider_name'] . ', too' . ($last['ai_usage_error'] ? ' - ' . $last['ai_usage_error'] : '') . '. Reword and summaries fail for agents until it is put right.',
-        'ai_usage.php?view=failed', 'See why']];
+        'ai_usage.php?view=failed', 'See Why']];
 }

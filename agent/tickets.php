@@ -61,10 +61,6 @@ if (isset($_GET['billable']) && $_GET['billable'] == '1' && isset($_GET['unbille
 }
 unset($_GET['billable'], $_GET['unbilled']);
 
-// filter_header.php fills in canned_date=custom when no range was asked for - not a filter, so not carried into links
-if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
-    unset($_GET['canned_date']);
-}
 
 // filter_header.php built this from the raw query string - again, from the one above
 $get_copy = $_GET;
@@ -180,8 +176,8 @@ if ($billing_filter) {
 }
 
 // Created - filter_header.php resolves the canned ranges into $dtf / $dtt
-$date_filter_active = (isset($_GET['canned_date']) && !in_array($_GET['canned_date'], ['custom', 'alltime'], true))
-    || (!empty($_GET['dtf']) && $_GET['dtf'] !== '1970-01-01');
+// A range is on when the dates it gives (includes/filter_header.php) aren't All Time's - an empty or All Time canned_date isn't one
+$date_filter_active = $dtf !== '1970-01-01' || $dtt !== '2099-12-31';
 if ($date_filter_active) {
     $filter_sql[] = "AND DATE(ticket_created_at) BETWEEN '$dtf' AND '$dtt'";
     $hidden_filter_count++;
@@ -312,7 +308,7 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-life-ring me-2"></i>Tickets</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-life-ring me-2"></i>Tickets</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
@@ -324,13 +320,13 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if (!$client_url && mailUnprocessedReady()) { ?>
                         <a class="dropdown-item d-flex align-items-center" href="email_unprocessed.php" data-unprocessed-link>
-                            <i class="fas fa-fw fa-envelope-open-text me-2"></i>Unprocessed Email
+                            <i class="fas fa-fw fa-envelope-open-text text-secondary me-2"></i>Unprocessed Email
                             <?php if ($unprocessed_waiting) { ?><span class="badge rounded-pill text-bg-warning ms-auto ps-2"><?= $unprocessed_waiting ?></span><?php } ?>
                         </a>
                     <?php } ?>
                     <a class="dropdown-item ajax-modal" href="#"
                         data-modal-url="<?= buildExportModalUrl('modals/ticket/ticket_export.php', ['client_id', 'client', 'status', 'billing', 'category', 'priority', 'assigned', 'sla', 'project', 'tags', 'q'], $export_extra) ?>">
-                        <i class="fas fa-fw fa-download me-2"></i>Export
+                        <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                     </a>
                 </div>
             </div>
@@ -402,34 +398,34 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_bulk_edit.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                        <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                     </a>
                                     <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="ticket" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                        <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                        <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                     </a>
                                     <?php if (ticketLinksReady()) { ?>
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_link_tickets">
-                                            <i class="fas fa-fw fa-link me-2"></i>Link Together
+                                            <i class="fas fa-fw fa-link text-secondary me-2"></i>Link Together
                                         </button>
                                     <?php } ?>
                                     <?php if ($view === 'list' && ticketReadsReady()) { ?>
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_mark_tickets_read">
-                                            <i class="fas fa-fw fa-envelope-open me-2"></i>Mark as Read
+                                            <i class="fas fa-fw fa-envelope-open text-secondary me-2"></i>Mark as Read
                                         </button>
                                     <?php } ?>
                                     <div class="dropdown-divider"></div>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_bulk_reply.php" data-modal-size="lg" data-bulk="true">
-                                        <i class="fas fa-fw fa-paper-plane me-2"></i>Reply or Add a Note
+                                        <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Reply or Add a Note
                                     </a>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_merge.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-clone me-2"></i>Merge into a Ticket
+                                        <i class="fas fa-fw fa-clone text-secondary me-2"></i>Merge into a Ticket
                                     </a>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_bulk_resolve.php" data-modal-size="lg" data-bulk="true">
-                                        <i class="fas fa-fw fa-check me-2"></i>Resolve
+                                        <i class="fas fa-fw fa-check text-secondary me-2"></i>Resolve
                                     </a>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_tickets"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked tickets?" type="submit" form="bulkActions" name="bulk_delete_tickets"
                                             data-confirm-text="The tickets go for good, with their replies, tasks and attachments. Closed tickets are kept.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -455,10 +451,10 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <h6 class="dropdown-header">Sort each column</h6>
                                     <a class="dropdown-item <?= $board_by_hand ? '' : 'active' ?>" href="post.php?board_by_hand=0&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                        <i class="fas fa-fw fa-exclamation-circle me-2"></i>By priority, then newest
+                                        <i class="fas fa-fw fa-exclamation-circle me-2"></i>By Priority, Then Newest
                                     </a>
                                     <a class="dropdown-item <?= $board_by_hand ? 'active' : '' ?>" href="post.php?board_by_hand=1&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                        <i class="fas fa-fw fa-hand-paper me-2"></i>By hand - drag cards into order
+                                        <i class="fas fa-fw fa-hand-paper me-2"></i>By Hand - Drag Cards into Order
                                     </a>
                                     <div class="dropdown-divider"></div>
                                     <span class="dropdown-item-text small text-body-secondary" style="max-width: 18rem">The order dragged by hand is the same for everyone who sorts by hand.</span>
@@ -541,7 +537,7 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                         </div>
                     <?php } ?>
                     <div class="col-lg-3 col-md-6">
-                        <label class="form-label small text-body-secondary mb-1">Created</label>
+                        <label class="form-label small text-body-secondary mb-1">Opened</label>
                         <input type="text" id="dateFilter" value="<?= escapeHtml(dateFilterLabel($dtf ?? '', $dtt ?? '')) ?>" class="form-control" autocomplete="off" placeholder="Any time">
                         <input type="hidden" name="canned_date" id="canned_date" value="<?= escapeHtml($_GET['canned_date'] ?? '') ?>">
                         <input type="hidden" name="dtf" id="dtf" value="<?= escapeHtml($dtf ?? '') ?>">

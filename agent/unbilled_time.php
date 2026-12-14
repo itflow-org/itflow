@@ -178,7 +178,7 @@ $hours_text = function ($hours) {
 <?php } elseif (!$clients) { ?>
     <div class="card">
         <div class="card-header bg-dark py-2">
-            <h3 class="card-title mt-2"><i class="fas fa-fw fa-user-clock me-2"></i>Unbilled Time</h3>
+            <h3 class="card-title my-2"><i class="fas fa-fw fa-user-clock me-2"></i>Unbilled Time</h3>
         </div>
         <div class="itflow-asset-empty py-5">
             <i class="fas fa-check-circle fa-2x mb-2 opacity-50"></i>
@@ -199,8 +199,8 @@ $hours_text = function ($hours) {
             <?php if ($client_view && !empty($this_client['expenses'])) { ?>
                 <!-- What we paid for them, to bill on -->
                 <div class="card mb-3">
-                    <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Expenses to bill <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($this_client['expenses']) ?></span></h3>
+                    <div class="card-header py-2 d-flex align-items-center">
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Expenses to bill <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($this_client['expenses']) ?></span></h3>
                         <a class="btn btn-sm btn-outline-secondary" href="expenses.php?client=<?= $client_id ?>&amp;show=to_bill" title="In the expenses list"><i class="fas fa-shopping-cart me-1"></i>Expenses</a>
                     </div>
                     <div class="table-responsive">
@@ -266,8 +266,8 @@ $hours_text = function ($hours) {
             <?php if ($client_view && !empty($this_client['trips'])) { ?>
                 <!-- The driving out to them, to bill -->
                 <div class="card mb-3">
-                    <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-route text-secondary me-2"></i>Travel to bill <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($this_client['trips']) ?></span></h3>
+                    <div class="card-header py-2 d-flex align-items-center">
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-route text-secondary me-2"></i>Travel to bill <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($this_client['trips']) ?></span></h3>
                         <a class="btn btn-sm btn-outline-secondary" href="trips.php?client_id=<?= $client_id ?>&amp;show=to_bill" title="In the trips list"><i class="fas fa-route me-1"></i>Trips</a>
                     </div>
                     <div class="table-responsive">
@@ -367,10 +367,12 @@ $hours_text = function ($hours) {
             <?php } ?>
 
             <div class="card">
-                <div class="card-header bg-dark py-2 d-flex align-items-center">
-                    <h3 class="card-title mt-2 me-auto"><i class="fas fa-fw fa-user-clock me-2"></i>Unbilled Time<?= $client_view ? '' : ' by client' ?></h3>
+                <div class="card-header bg-dark py-2">
+                    <h3 class="card-title my-2"><i class="fas fa-fw fa-user-clock me-2"></i>Unbilled Time<?= $client_view ? '' : ' by client' ?></h3>
                     <?php if ($client_view) { ?>
-                        <a class="btn btn-dark btn-sm me-1" href="unbilled_time.php" title="Every client's unbilled time"><i class="fas fa-users me-1"></i>All Clients</a>
+                        <div class="card-tools">
+                            <a class="btn btn-outline-light" href="unbilled_time.php" title="Every client's unbilled time"><i class="fas fa-fw fa-users"></i><span class="d-none d-lg-inline ms-2">All Clients</span></a>
+                        </div>
                     <?php } ?>
                 </div>
                 <?php if ($client_view && !$show_time) { ?>
@@ -425,7 +427,7 @@ $hours_text = function ($hours) {
                                         <div class="small text-body-secondary">
                                             <?= $ticket['user_name'] ? escapeHtml($ticket['user_name']) : 'Unassigned' ?>
                                             <?php if (intval($ticket['ticket_onsite'])) { ?>
-                                                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><i class="fas fa-car-side me-1"></i>Onsite</span>
+                                                <span class="badge rounded-pill text-bg-secondary fw-normal ms-1"><i class="fas fa-car-side me-1"></i>Onsite</span>
                                             <?php } ?>
                                             <?php if (in_array($ticket['rate_source'] ?? '', ['after_hours', 'default_after_hours'], true)) { ?>
                                                 <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1" title="<?= escapeHtml(ucfirst($ticket['rate_note'])) ?>" data-unbilled-after-hours><i class="fas fa-moon me-1"></i>After hours <?= $money($ticket['rate']) ?></span>
@@ -547,7 +549,7 @@ $hours_text = function ($hours) {
                                     <label class="form-label">Invoice</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="fas fa-fw fa-file-invoice-dollar"></i></span>
-                                        <select class="form-select" name="invoice_id" data-unbilled-target>
+                                        <select class="form-select select2" name="invoice_id" data-unbilled-target>
                                             <option value="0">A new draft invoice</option>
                                             <?php foreach ($this_client['drafts'] as $draft_id => $draft) { ?>
                                                 <option value="<?= $draft_id ?>">Add to <?= escapeHtml(billingNumber('invoice', $draft)) ?><?= trim((string) $draft['invoice_scope']) !== '' ? ' - ' . escapeHtml($draft['invoice_scope']) : '' ?> (<?= $money($draft['invoice_amount']) ?>)</option>
@@ -560,7 +562,7 @@ $hours_text = function ($hours) {
                                     <label class="form-label">Invoices</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="fas fa-fw fa-file-invoice-dollar"></i></span>
-                                        <select class="form-select" name="target" data-unbilled-target>
+                                        <select class="form-select select2" name="target" data-unbilled-target>
                                             <option value="new">A new draft for each client</option>
                                             <option value="draft">Each client's newest draft, or a new one</option>
                                         </select>
@@ -577,8 +579,8 @@ $hours_text = function ($hours) {
                             <div class="col-sm-6 col-xl-12" data-unbilled-new>
                                 <label class="form-label">Category <strong class="text-danger">*</strong></label>
                                 <div class="input-group">
-                                    <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
-                                    <select class="form-select" name="category" required>
+                                    <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
+                                    <select class="form-select select2" name="category" required>
                                         <option value="">- Select a category -</option>
                                         <?= categoryOptionsHtml('Income') ?>
                                     </select>
@@ -599,7 +601,7 @@ $hours_text = function ($hours) {
                             </div>
                             <?php if ($show_time) { ?>
                             <div class="col-12">
-                                <label class="form-label">Line</label>
+                                <label class="form-label">Line <strong class="text-danger">*</strong></label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-cube"></i></span>
                                     <input type="text" class="form-control" name="item_name" maxlength="200" value="<?= escapeHtml($rules['item_name']) ?>" required>
@@ -620,7 +622,7 @@ $hours_text = function ($hours) {
                                 <label class="form-label">Tax</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-percent"></i></span>
-                                    <select class="form-select" name="tax_id" data-unbilled-tax>
+                                    <select class="form-select select2" name="tax_id" data-unbilled-tax>
                                         <?= taxOptionsHtml($taxes, TAX_USUAL, $client_view ? "Each line's usual rate" : "Each client's usual rates", $client_view ? floatval(taxRow(taxDefaultFor($client_id, 'time'))['tax_percent'] ?? 0) : 0) ?>
                                     </select>
                                 </div>
@@ -630,7 +632,7 @@ $hours_text = function ($hours) {
                                 <label class="form-label">Lines</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
-                                    <select class="form-select" name="lines">
+                                    <select class="form-select select2" name="lines">
                                         <option value="each">A line for each ticket</option>
                                         <option value="one">One line for all of them</option>
                                     </select>
@@ -653,7 +655,7 @@ $hours_text = function ($hours) {
                             </button>
                             <?php if ($client_view) { ?>
                                 <button type="submit" name="unbilled_write_off" value="1" class="btn btn-outline-danger confirm-link" formnovalidate
-                                    data-confirm-title="Mark them not billable?" data-confirm-text="The ticked tickets<?= $total['extras'] ? ', ' . ($total['expenses'] && $total['trips'] ? 'expenses and trips' : ($total['expenses'] ? 'expenses' : 'trips')) : '' ?> stop being billable and leave this list. <?= $total['tickets'] ? "Their time stays logged on them, and each one's history says it." : 'They stay as our cost.' ?>" data-confirm-button="Not billable">
+                                    data-confirm-title="Mark them not billable?" data-confirm-text="The ticked tickets<?= $total['extras'] ? ', ' . ($total['expenses'] && $total['trips'] ? 'expenses and trips' : ($total['expenses'] ? 'expenses' : 'trips')) : '' ?> stop being billable and leave this list. <?= $total['tickets'] ? "Their time stays logged on them, and each one's history says it." : 'They stay as our cost.' ?>" data-confirm-button="Not Billable">
                                     <i class="fas fa-ban me-2"></i>Not Billable
                                 </button>
                             <?php } ?>

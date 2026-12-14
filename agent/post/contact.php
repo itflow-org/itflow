@@ -235,7 +235,7 @@ if (isset($_POST['add_contact_note'])) {
     $sql = mysqli_query($mysqli,"SELECT contact_name, contact_client_id FROM contacts WHERE contact_id = $contact_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That contact no longer exists.', 'error');
+        flashAlert('That contact no longer exists', 'error');
         redirect();
     }
     $contact_name = escapeSql($row['contact_name']);
@@ -268,7 +268,7 @@ if (isset($_GET['archive_contact_note'])) {
     $sql = mysqli_query($mysqli,"SELECT contact_note_type, contact_id, contact_name, contact_client_id FROM contact_notes LEFT JOIN contacts ON contact_id = contact_note_contact_id WHERE contact_note_id = $contact_note_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That note no longer exists.', 'error');
+        flashAlert('That note no longer exists', 'error');
         redirect();
     }
     $contact_note_type = escapeSql($row['contact_note_type']);
@@ -306,7 +306,7 @@ if (isset($_GET['delete_contact_note'])) {
     $sql = mysqli_query($mysqli,"SELECT contact_note_type, contact_id, contact_name, contact_client_id FROM contact_notes LEFT JOIN contacts ON contact_id = contact_note_contact_id WHERE contact_note_id = $contact_note_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That note no longer exists.', 'error');
+        flashAlert('That note no longer exists', 'error');
         redirect();
     }
     $contact_note_type = escapeSql($row['contact_note_type']);
@@ -337,7 +337,7 @@ if (isset($_POST['bulk_edit_contacts'])) {
     if (bulkEditPicked('location_id')) {
         $location = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT location_id, location_name, location_client_id FROM locations WHERE location_id = " . intval($_POST['location_id'])));
         if (!$location || !hasClientAccess($location['location_client_id'])) {
-            flashAlert('That location no longer exists.', 'error');
+            flashAlert('That location no longer exists', 'error');
             redirect();
         }
     }
@@ -353,7 +353,7 @@ if (isset($_POST['bulk_edit_contacts'])) {
         }
     }
     if (!$location && $phone === null && $department === null && !$roles) {
-        flashAlert('Nothing picked to change.', 'warning');
+        flashAlert('Nothing picked to change', 'warning');
         redirect();
     }
 
@@ -614,7 +614,7 @@ if (isset($_GET['anonymize_contact'])) {
     $sql = mysqli_query($mysqli,"SELECT contact_name, contact_email, " . contactEmailAltColumn() . ", contact_phone, contact_client_id, contact_user_id FROM contacts WHERE contact_id = $contact_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That contact no longer exists.', 'error');
+        flashAlert('That contact no longer exists', 'error');
         redirect();
     }
 
@@ -881,7 +881,7 @@ if (isset($_GET['clear_contact_bounce'])) {
     $contact_id = intval($_GET['clear_contact_bounce']);
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_name, contact_client_id FROM contacts WHERE contact_id = $contact_id"));
     if (!$row) {
-        flashAlert('That contact no longer exists.', 'error');
+        flashAlert('That contact no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['contact_client_id']);
@@ -908,7 +908,7 @@ if (isset($_GET['contact_bulk_email'])) {
     $out = $_GET['contact_bulk_email'] === 'out';
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_name, contact_email, contact_client_id FROM contacts WHERE contact_id = $contact_id"));
     if (!$row) {
-        flashAlert('That contact no longer exists.', 'error');
+        flashAlert('That contact no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['contact_client_id']);
@@ -939,7 +939,7 @@ if (isset($_GET['archive_contact'])) {
     $sql = mysqli_query($mysqli,"SELECT contact_name, contact_client_id, contact_user_id FROM contacts WHERE contact_id = $contact_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That contact no longer exists.', 'error');
+        flashAlert('That contact no longer exists', 'error');
         redirect();
     }
     $contact_name = escapeSql($row['contact_name']);
@@ -977,7 +977,7 @@ if (isset($_GET['restore_contact'])) {
     $sql = mysqli_query($mysqli,"SELECT contact_name, contact_client_id, contact_user_id FROM contacts WHERE contact_id = $contact_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That contact no longer exists.', 'error');
+        flashAlert('That contact no longer exists', 'error');
         redirect();
     }
     $contact_name = escapeSql($row['contact_name']);
@@ -1013,7 +1013,7 @@ if (isset($_GET['delete_contact'])) {
     $sql = mysqli_query($mysqli,"SELECT contact_name, contact_client_id, contact_user_id FROM contacts WHERE contact_id = $contact_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That contact no longer exists.', 'error');
+        flashAlert('That contact no longer exists', 'error');
         redirect();
     }
     $contact_name = escapeSql($row['contact_name']);

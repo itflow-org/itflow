@@ -164,7 +164,7 @@ if (isset($_POST['add_asset_multiple_interfaces'])) {
 
     $count = intval($_POST['interfaces'] ?? 0);
     if ($count < 1 || $count > 128) {
-        flashAlert('Add from 1 to 128 interfaces at a time.', 'error');
+        flashAlert('Add from 1 to 128 interfaces at a time', 'error');
         redirect();
     }
     // Only the start is trimmed - the space at the end of "Port " goes between the name and the number, as the preview shows
@@ -210,7 +210,7 @@ if (isset($_POST['bulk_edit_asset_interfaces'])) {
     $network_id = $set_network ? intval($_POST['network_id']) : 0;
     $network = $network_id ? networkRow($network_id) : null;
     if ($network_id && !$network) {
-        flashAlert('That network no longer exists.', 'error');
+        flashAlert('That network no longer exists', 'error');
         redirect();
     }
     $vlans = bulkEditText('vlans', 200);
@@ -220,7 +220,7 @@ if (isset($_POST['bulk_edit_asset_interfaces'])) {
     $set_type = bulkEditPicked('type');
     $type = $set_type && $_POST['type'] !== BULK_EDIT_NONE ? mb_substr(trim((string) $_POST['type']), 0, 50) : '';
     if (!$set_network && $vlans === null && !$set_type) {
-        flashAlert('Nothing picked to change.', 'warning');
+        flashAlert('Nothing picked to change', 'warning');
         redirect();
     }
 
@@ -351,15 +351,15 @@ if (isset($_POST['import_client_asset_interfaces_csv'])) {
     $asset_id = intval($asset['asset_id']);
 
     if (empty($_FILES['file']['tmp_name'])) {
-        flashAlert("Please select a file to upload.", 'error');
+        flashAlert("Please select a file to upload", 'error');
         redirect();
     }
     if (strtolower(pathinfo((string) $_FILES['file']['name'], PATHINFO_EXTENSION)) !== 'csv') {
-        flashAlert("Bad file extension - only .csv files are accepted.", 'error');
+        flashAlert("Bad file extension - only .csv files are accepted", 'error');
         redirect();
     }
     if ($_FILES['file']['size'] < 1) {
-        flashAlert("Bad file size (empty file?).", 'error');
+        flashAlert("Bad file size (empty file?)", 'error');
         redirect();
     }
 
@@ -370,7 +370,7 @@ if (isset($_POST['import_client_asset_interfaces_csv'])) {
     $header = fgetcsv($file, 1000, ',');
     if (!is_array($header) || !in_array(count($header), [8, 9], true)) {
         fclose($file);
-        flashAlert("Bad column count - use the template: " . implode(', ', INTERFACE_CSV_COLUMNS) . " (VLANs may be left off).", 'error');
+        flashAlert("Bad column count - use the template: " . implode(', ', INTERFACE_CSV_COLUMNS) . " (VLANs may be left off)", 'error');
         redirect();
     }
 

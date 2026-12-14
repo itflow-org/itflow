@@ -109,7 +109,7 @@ $lock = '<i class="fas fa-fw fa-lock text-body-secondary ms-1" title="Set by ' .
         <div class="col-lg-4">
             <div class="card mb-3">
                 <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-info-circle me-2"></i>What a manager can do</h3>
+                    <h3 class="card-title"><i class="fas fa-fw fa-info-circle text-secondary me-2"></i>What a manager can do</h3>
                 </div>
                 <ul class="list-group list-group-flush small">
                     <li class="list-group-item d-flex gap-2"><i class="fas fa-fw fa-heartbeat text-body-secondary mt-1"></i><span>See how it's doing - versions, updates, cron, backups, the errors it logs, who holds its seats and how much it's used.</span></li>
@@ -151,11 +151,11 @@ $lock = '<i class="fas fa-fw fa-lock text-body-secondary ms-1" title="Set by ' .
 
                             <?php if ($last_error !== '') { ?>
                                 <p class="mb-0 text-warning-emphasis" data-managed-checkin="failed"><i class="fas fa-fw fa-exclamation-circle me-1"></i>
-                                    The last check-in didn't get through<?= !empty($config['last_error_at']) ? ', ' . escapeHtml(timeAgo($config['last_error_at'])) : '' ?>: <?= escapeHtml($last_error) ?>
+                                    The last check-in didn't get through<?= !empty($config['last_error_at']) ? ', <span title="' . formatDateTime($config['last_error_at']) . '">' . escapeHtml(timeAgo($config['last_error_at'])) . '</span>' : '' ?>: <?= escapeHtml($last_error) ?>
                                 </p>
-                                <?php if ($last_checkin) { ?><p class="mb-0 small text-body-secondary mt-1">The last one that did was <?= escapeHtml(timeAgo($last_checkin)) ?>.</p><?php } ?>
+                                <?php if ($last_checkin) { ?><p class="mb-0 small text-body-secondary mt-1">The last one that did was <span title="<?= formatDateTime($last_checkin) ?>"><?= escapeHtml(timeAgo($last_checkin)) ?></span>.</p><?php } ?>
                             <?php } elseif ($last_checkin) { ?>
-                                <p class="mb-0 text-body-secondary" data-managed-checkin="ok">Checked in <?= escapeHtml(timeAgo($last_checkin)) ?>. It checks in every minute from cron.</p>
+                                <p class="mb-0 text-body-secondary" data-managed-checkin="ok">Checked in <span title="<?= formatDateTime($last_checkin) ?>"><?= escapeHtml(timeAgo($last_checkin)) ?></span>. It checks in every minute from cron.</p>
                             <?php } else { ?>
                                 <p class="mb-0 text-body-secondary">Connected - it checks in every minute from cron.</p>
                             <?php } ?>
@@ -189,7 +189,7 @@ $lock = '<i class="fas fa-fw fa-lock text-body-secondary ms-1" title="Set by ' .
             <!-- What it tells the manager - all of it -->
             <div class="card mb-3">
                 <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-paper-plane me-2"></i>What it tells <?= escapeHtml($manager) ?></h3>
+                    <h3 class="card-title"><i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>What it tells <?= escapeHtml($manager) ?></h3>
                 </div>
                 <div class="card-body small">
                     <p class="mb-2">Each check-in sends how this ITFlow is doing, and nothing about your clients beyond how many there are and what its errors say:</p>
@@ -212,7 +212,7 @@ $lock = '<i class="fas fa-fw fa-lock text-body-secondary ms-1" title="Set by ' .
             <!-- What the manager sets here, and so what's locked -->
             <div class="card mb-3">
                 <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-sliders-h me-2"></i>Set by <?= escapeHtml($manager) ?></h3>
+                    <h3 class="card-title"><i class="fas fa-fw fa-sliders-h text-secondary me-2"></i>Set by <?= escapeHtml($manager) ?></h3>
                 </div>
                 <ul class="list-group list-group-flush small" data-managed-locks>
                     <?= $fact('Access', managedModePill($mode) . ($state['message'] !== '' && $mode !== 'active' ? '<div class="text-body-secondary mt-1">' . escapeHtml($state['message']) . '</div>' : '')) ?>
@@ -224,7 +224,7 @@ $lock = '<i class="fas fa-fw fa-lock text-body-secondary ms-1" title="Set by ' .
                     <?= $fact('Updates', '<span class="fw-semibold">' . ($state['update_policy'] === 'auto' ? 'Automatic' : 'From there') . '</span>' . $lock
                         . ($state['update_policy'] === 'auto' ? '<div class="text-body-secondary">' . ($state['update_delay_days'] > 0 ? $state['update_delay_days'] . ' day' . ($state['update_delay_days'] === 1 ? '' : 's') . ' after a release' : 'As soon as a release is out') . ', security fixes straight away</div>' : '')) ?>
                     <?= $fact('Backups', $locks['backups']
-                        ? '<span class="fw-semibold">' . ($state['backup']['schedule'] === 'nightly' ? 'Every night at ' . escapeHtml($state['backup']['time']) : 'None on a schedule') . '</span>' . $lock
+                        ? '<span class="fw-semibold">' . ($state['backup']['schedule'] === 'nightly' ? 'Every night at ' . formatTime($state['backup']['time']) : 'None on a schedule') . '</span>' . $lock
                             . '<div class="text-body-secondary">' . ($state['backup']['schedule'] === 'nightly' ? escapeHtml(backupTypeLabel($state['backup']['type'])) . ', ' : '') . 'keeping ' . intval($state['backup']['keep']) . ' of each type</div>'
                         : '<span class="text-body-secondary">Yours to set</span> <a href="backup.php" class="ms-1">Backup</a>') ?>
                     <?= $fact('Support sign-in', $last_support

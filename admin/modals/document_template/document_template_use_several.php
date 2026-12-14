@@ -15,13 +15,9 @@ $template = documentTemplateRow($_GET['id'] ?? 0);
 
 ob_start();
 
-if (!$template || $template['document_template_archived_at']) { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="far fa-fw fa-copy me-2"></i>New Documents</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5">That document template is gone or archived.</div>
-<?php } else {
+if (!$template || $template['document_template_archived_at']) {
+    modalRefuse('That document template is gone or archived.');
+} else {
     $document_template_id = intval($template['document_template_id']);
     $picked = [];
     if (!empty($_GET['missing'])) {
@@ -34,7 +30,7 @@ if (!$template || $template['document_template_archived_at']) { ?>
     ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="far fa-fw fa-copy me-2"></i>New documents from <strong><?= escapeHtml($template['document_template_name']) ?></strong></h5>
+    <h5 class="modal-title"><i class="far fa-fw fa-copy me-2"></i>New Documents <span class="fw-normal text-white-50 ms-1">from <?= escapeHtml($template['document_template_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">

@@ -47,7 +47,7 @@ ob_start();
 
 <div class="modal-header bg-dark">
     <h5 class="modal-title">
-        <i class="fas fa-fw fa-user-plus me-2"></i><?= $helper ? escapeHtml($helper['user_name']) . ' on' : 'Add an agent to' ?> <span class="fw-normal text-white-50 ms-1"><?= escapeHtml(ticketReference($row)) ?></span>
+        <i class="fas fa-fw fa-user-plus me-2"></i><?= $helper ? 'Additional Agent' : 'Add an Agent' ?> <span class="fw-normal text-white-50 ms-1"><?= $helper ? escapeHtml($helper['user_name']) . ' &middot; ' : '' ?><?= escapeHtml(ticketReference($row)) ?></span>
     </h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
@@ -62,7 +62,7 @@ ob_start();
             <div class="alert alert-info mb-0">Every agent who can open this ticket is on it already.</div>
         <?php } else { ?>
             <div class="mb-3">
-                <label class="form-label">Agent</label>
+                <label class="form-label">Agent <strong class="text-danger">*</strong></label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-user-check"></i></span>
                     <select class="form-select select2" name="user_id" id="scheduleTech" required>
@@ -135,7 +135,7 @@ ob_start();
     <div class="modal-footer">
         <?php if ($helper) { ?>
             <a href="post.php?remove_ticket_helper=<?= $ticket_id ?>&user_id=<?= $edit_user_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-outline-danger confirm-link me-auto"
-                data-confirm-title="Take <?= escapeHtml($helper['user_name']) ?> off this ticket?" data-confirm-button="Take off"
+                data-confirm-title="Take <?= escapeHtml($helper['user_name']) ?> off this ticket?" data-confirm-button="Take Off"
                 data-confirm-text="<?= $helper['start'] !== '' ? 'Their booking is cancelled, and they are emailed the cancellation.' : 'It goes from their lists.' ?>">
                 <i class="fas fa-user-minus me-2"></i>Take Off
             </a>

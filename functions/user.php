@@ -39,7 +39,7 @@ function userStatusPill($status, $archived = false) {
     }
     [$label, $tone] = USER_STATUSES[intval($status)] ?? USER_STATUSES[0];
     $icon = ['success' => 'fa-check-circle', 'secondary' => 'fa-ban', 'info' => 'fa-paper-plane'][$tone];
-    return '<span class="badge rounded-pill bg-' . $tone . '-subtle text-' . $tone . '-emphasis fw-normal"><i class="fas ' . $icon . ' me-1"></i>' . $label . '</span>';
+    return '<span class="badge rounded-pill text-bg-' . $tone . ' fw-normal"><i class="fas ' . $icon . ' me-1"></i>' . $label . '</span>';
 }
 
 /**
@@ -110,7 +110,8 @@ function userTicketPreferencesReady(): bool
  * (admin/database_updates/4.5.1.php): 'assigned_email', an email when a ticket is assigned to them, 'helper_replies',
  * a copy of a client's reply on a ticket they help on - both in Account > Preferences - and 'board_by_hand', whether
  * the tickets board is in the order tickets were dragged into (the board's Sort menu) rather than by priority.
- * Before that update, the company's as Admin > Settings had them. Read once a request.
+ * Before that update, the company's as Admin > Settings had them. 'oldest_first', a ticket's conversation read oldest
+ * first (its switch on the ticket), from the 4.7.6 update. Read once a request.
  */
 function userTicketPreferences($user_id) {
     global $mysqli;
@@ -118,8 +119,8 @@ function userTicketPreferences($user_id) {
     $user_id = intval($user_id);
     if (!isset($preferences[$user_id])) {
         if (userTicketPreferencesReady()) {
-            $row = $user_id ? (mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_config_notify_assigned_email, user_config_notify_helper_replies, user_config_board_by_hand
-                FROM user_settings WHERE user_id = $user_id")) ?: []) : [];
+            $row = $user_id ? (mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_config_notify_assigned_email, user_config_notify_helper_replies, user_config_board_by_hand"
+                . (settingsDatabaseAtLeast('4.7.6') ? ', user_config_ticket_oldest_first' : '') . " FROM user_settings WHERE user_id = $user_id")) ?: []) : [];
         } else {
             $row = [
                 'user_config_notify_assigned_email' => settingsFolded('config_notify_assigned_email', '4.5.1'),
@@ -131,6 +132,7 @@ function userTicketPreferences($user_id) {
             'assigned_email' => intval($row['user_config_notify_assigned_email'] ?? 1) === 1,
             'helper_replies' => intval($row['user_config_notify_helper_replies'] ?? 1) === 1,
             'board_by_hand' => intval($row['user_config_board_by_hand'] ?? 0) === 1,
+            'oldest_first' => intval($row['user_config_ticket_oldest_first'] ?? 0) === 1,
         ];
     }
     return $preferences[$user_id];
@@ -145,6 +147,18 @@ function userSetBoardByHand($user_id, bool $by_hand): bool {
     }
     mysqli_query($mysqli, "INSERT INTO user_settings (user_id, user_config_board_by_hand) VALUES ($user_id, " . ($by_hand ? 1 : 0) . ")
         ON DUPLICATE KEY UPDATE user_config_board_by_hand = VALUES(user_config_board_by_hand)");
+    return true;
+}
+
+/* A ticket's conversation oldest first for an agent, or newest first. False before the 4.7.6 update, with nowhere to keep it. */
+function userSetTicketOldestFirst($user_id, bool $oldest_first): bool {
+    global $mysqli;
+    $user_id = intval($user_id);
+    if (!$user_id || !settingsDatabaseAtLeast('4.7.6')) {
+        return false;
+    }
+    mysqli_query($mysqli, "INSERT INTO user_settings (user_id, user_config_ticket_oldest_first) VALUES ($user_id, " . ($oldest_first ? 1 : 0) . ")
+        ON DUPLICATE KEY UPDATE user_config_ticket_oldest_first = VALUES(user_config_ticket_oldest_first)");
     return true;
 }
 
@@ -186,11 +200,11 @@ function userForRequest($user_id, $not_self = true) {
     global $session_user_id;
     $row = userRow($user_id);
     if (!$row) {
-        flashAlert('That user no longer exists.', 'error');
+        flashAlert('That user no longer exists', 'error');
         redirect();
     }
     if ($not_self && intval($row['user_id']) === intval($session_user_id)) {
-        flashAlert('Change your own account from <strong>Account</strong> in the top right.', 'error');
+        flashAlert('Change your own account from <strong>Account</strong> in the top right', 'error');
         redirect();
     }
     return $row;

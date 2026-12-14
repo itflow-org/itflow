@@ -10,8 +10,11 @@
  *   what it sets up - who sees the reply, the status after it and time worked
  *   added - saying under the picker what it did. The files that go with it
  *   show under the picker, each with an x to leave it off; the ones left go
- *   with the reply (canned_response_file_ids[]). Typing / in the reply box
- *   picks through window.itflowCannedPick (js/app.js).
+ *   with the reply (canned_response_file_ids[]).
+ * - Typing / in the reply box opens the list at the cursor (js/app.js): the
+ *   response picked goes in place of the /. Closed without one, the / stays
+ *   and what was searched for goes in after it, as if typed there; Backspace
+ *   in the empty search closes it and takes the / away.
  * - Save your reply as a canned response, at the foot of the list, closes the list as its
  *   window opens (agent/js/canned_response_save.js).
  * - Cancel closes the list and puts you back in the reply. A click into the
@@ -104,7 +107,7 @@
                 return;
             }
             const chip = document.createElement('span');
-            chip.className = 'badge rounded-pill text-bg-light border fw-normal d-inline-flex align-items-center gap-1 itflow-canned-file';
+            chip.className = 'badge rounded-pill bg-body-tertiary text-body border fw-normal d-inline-flex align-items-center gap-1 itflow-canned-file';
             chip.dataset.cannedFileId = file.id;
             chip.title = 'Copied onto the ticket, and sent with the reply when it is emailed';
             const icon = document.createElement('i');
@@ -169,13 +172,23 @@
             }
         }
 
-        // The status after it
+        // The status after it - Update & Reply's select, or the ticket's Send (its arrow lists the ones on offer)
         if (data.ticket_status !== null) {
-            const select = form.querySelector('select[name="status"], select[name="bulk_status"]');
+            const select = form.querySelector('select[name="bulk_status"]');
+            const send = form.querySelector('input[type="hidden"][name="status"]');
             if (select && select.querySelector('option[value="' + data.ticket_status + '"]')) {
                 setSelect(select, String(data.ticket_status));
                 done.push('set the status to ' + data.status_name);
-            } else if (select) {
+            } else if (send && form.querySelector('[data-send-status="' + data.ticket_status + '"]')) {
+                send.value = String(data.ticket_status);
+                send.dispatchEvent(new Event('change', { bubbles: true }));
+                done.push('set the status to ' + data.status_name);
+            } else if (send && String(data.ticket_status) === send.dataset.stays) {
+                // Send alone gives it - the ticket has it, or a New ticket's reply makes it Open
+                send.value = send.dataset.default || '';
+                send.dispatchEvent(new Event('change', { bubbles: true }));
+                done.push(send.dataset.default ? 'set the status to ' + data.status_name : 'the status stays ' + data.status_name);
+            } else if (select || send) {
                 done.push('left the status - ' + data.status_name + ' isn\'t on offer here');
             }
         }
@@ -209,6 +222,11 @@
     }
 
     function pick(picker, id) {
+        // Opened by typing / - the response goes in its place
+        const slash = picker.itflowSlash;
+        if (slash) {
+            slash.picked = true;
+        }
         const toggle = picker.querySelector('[data-canned-toggle]');
         if (toggle && window.bootstrap) {
             bootstrap.Dropdown.getOrCreateInstance(toggle).hide();
@@ -233,6 +251,9 @@
                     used.value = data.id;
                     form.appendChild(used);
                 }
+                if (slash && slash.range.toString() === '/') {
+                    slash.editor.selection.setRng(slash.range);
+                }
                 insert(picker.dataset.editor, data.body);
                 const done = apply(form, data);
                 const files = addFiles(picker, data.files);
@@ -245,14 +266,6 @@
                 say(picker, 'Could not load that canned response.', true);
             });
     }
-
-    // For the / menu in the reply box (js/app.js)
-    window.itflowCannedPick = function (pickerId, id) {
-        const picker = document.getElementById(pickerId);
-        if (picker) {
-            pick(picker, id);
-        }
-    };
 
     // Search as you type
     document.addEventListener('input', function (e) {
@@ -292,7 +305,48 @@
         } else if (e.key === 'ArrowDown' && first) {
             e.preventDefault();
             first.focus();
+        } else if (e.key === 'Backspace' && search.value === '' && picker.itflowSlash) {
+            e.preventDefault();
+            picker.itflowSlashDrop = true;
+            bootstrap.Dropdown.getOrCreateInstance(picker.querySelector('[data-canned-toggle]')).hide();
         }
+    });
+
+    // Opened by typing / and closed without a pick: the / stays with what was searched for after it, or goes with Backspace
+    document.addEventListener('hidden.bs.dropdown', function (e) {
+        const picker = e.target.closest ? e.target.closest('[data-canned-picker]') : null;
+        const slash = picker ? picker.itflowSlash : null;
+        if (!slash) {
+            return;
+        }
+        picker.itflowSlash = null;
+        const drop = !!picker.itflowSlashDrop;
+        picker.itflowSlashDrop = false;
+        const editor = slash.editor;
+        const typed = picker.querySelector('[data-canned-search]').value;
+        if (!slash.picked && (drop || typed !== '') && slash.range.toString() === '/') {
+            slash.range.collapse(false);
+            editor.selection.setRng(slash.range);
+            // As Backspace in the reply would - the space before it stays a space
+            if (drop) {
+                editor.execCommand('Delete');
+            } else {
+                editor.insertContent(editor.dom.encode(typed));
+            }
+        }
+        // Back in the reply - after Escape has put the focus on the list's button - unless a click took it elsewhere
+        const toggle = e.target;
+        setTimeout(function () {
+            const active = document.activeElement;
+            if (!slash.picked && (!active || active === document.body || picker.contains(active))) {
+                editor.focus();
+            }
+            // Its button, where it has one of its own (Update & Reply), opens it under itself again
+            const instance = bootstrap.Dropdown.getInstance(toggle);
+            if (instance && !toggle.classList.contains('show')) {
+                instance.dispose();
+            }
+        });
     });
 
     // A click on one picks it; a file's x leaves it off; Cancel closes the list; Save your reply as a canned response closes the list as its window opens
@@ -359,7 +413,8 @@
     // Sending a reply a response went into with [words] still in it asks first
     document.addEventListener('submit', function (e) {
         const form = e.target;
-        const picker = form.querySelector ? form.querySelector('[data-canned-picker]') : null;
+        // The picker itself - the reply's textarea names it in data-canned-picker too
+        const picker = form.querySelector ? form.querySelector('[data-canned-picker][data-editor]') : null;
         if (!picker || !form.querySelector('input[name="canned_response_ids[]"]') || typeof Swal === 'undefined') {
             return;
         }

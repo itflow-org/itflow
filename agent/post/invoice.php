@@ -68,7 +68,7 @@ if (isset($_POST['edit_invoice'])) {
     $sql = mysqli_query($mysqli,"SELECT invoice_prefix, invoice_number, invoice_client_id FROM invoices WHERE invoice_id = $invoice_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That invoice no longer exists.', 'error');
+        flashAlert('That invoice no longer exists', 'error');
         redirect();
     }
     $invoice_prefix = escapeSql($row['invoice_prefix']);
@@ -105,7 +105,7 @@ if (isset($_POST['add_invoice_copy'])) {
         invoice_prefix, invoice_scope" . (billingRulesReady() ? ', invoice_discount_percent' : '') . " FROM clients, invoices WHERE client_id = invoice_client_id AND invoice_id = $invoice_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That invoice no longer exists.', 'error');
+        flashAlert('That invoice no longer exists', 'error');
         redirect();
     }
     $invoice_scope = escapeSql($row['invoice_scope']);
@@ -177,7 +177,7 @@ if (isset($_POST['mark_invoice_sent'])) {
     $sql = mysqli_query($mysqli,"SELECT invoice_prefix, invoice_number, invoice_client_id FROM invoices WHERE invoice_id = $invoice_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That invoice no longer exists.', 'error');
+        flashAlert('That invoice no longer exists', 'error');
         redirect();
     }
     $invoice_prefix = escapeSql($row['invoice_prefix']);
@@ -215,7 +215,7 @@ if (isset($_GET['mark_invoice_non-billable'])) {
     $sql = mysqli_query($mysqli,"SELECT invoice_prefix, invoice_number, invoice_client_id FROM invoices WHERE invoice_id = $invoice_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That invoice no longer exists.', 'error');
+        flashAlert('That invoice no longer exists', 'error');
         redirect();
     }
     $invoice_prefix = escapeSql($row['invoice_prefix']);
@@ -248,7 +248,7 @@ if (isset($_GET['cancel_invoice'])) {
     $sql = mysqli_query($mysqli,"SELECT invoice_prefix, invoice_number, invoice_client_id FROM invoices WHERE invoice_id = $invoice_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That invoice no longer exists.', 'error');
+        flashAlert('That invoice no longer exists', 'error');
         redirect();
     }
     $invoice_prefix = escapeSql($row['invoice_prefix']);
@@ -278,7 +278,7 @@ if (isset($_GET['delete_invoice'])) {
     $sql = mysqli_query($mysqli,"SELECT invoice_prefix, invoice_number, invoice_client_id FROM invoices WHERE invoice_id = $invoice_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That invoice no longer exists.', 'error');
+        flashAlert('That invoice no longer exists', 'error');
         redirect();
     }
     $invoice_prefix = escapeSql($row['invoice_prefix']);
@@ -319,7 +319,7 @@ if (isset($_POST['email_invoice'])) {
 
     $invoice = billingRow('invoice', intval($_POST['invoice_id'] ?? 0));
     if (!$invoice) {
-        flashAlert('That invoice no longer exists.', 'error');
+        flashAlert('That invoice no longer exists', 'error');
         redirect('invoices.php');
     }
     // A draft has nothing to remind about - sending one sends the invoice
@@ -397,7 +397,7 @@ if (isset($_POST['send_statement'])) {
     $statement_from = trim((string) ($_POST['dtf'] ?? ''));
     $statement = billingStatement($client_id, $statement_from !== '' ? validateDate($statement_from) : '', $statement_to !== '' ? validateDate($statement_to) : '', !empty($_POST['include_paid']));
     if (!$statement['client']) {
-        flashAlert('That client no longer exists.', 'error');
+        flashAlert('That client no longer exists', 'error');
         redirect();
     }
     if (!$statement['invoices']) {
@@ -441,7 +441,7 @@ if (isset($_GET['export_client_statement_pdf'])) {
     $statement_from = trim((string) ($_GET['dtf'] ?? ''));
     $statement = billingStatement($client_id, $statement_from !== '' ? validateDate($statement_from) : '', $statement_to !== '' ? validateDate($statement_to) : '', !empty($_GET['include_paid']));
     if (!$statement['client']) {
-        flashAlert('That client no longer exists.', 'error');
+        flashAlert('That client no longer exists', 'error');
         redirect();
     }
 
@@ -603,7 +603,7 @@ if (isset($_POST['add_ticket_to_invoice'])) {
     $invoice_id = intval($_POST['invoice_id']);
     $invoice = billingRow('invoice', $invoice_id);
     if (!$invoice) {
-        flashAlert('That invoice no longer exists.', 'error');
+        flashAlert('That invoice no longer exists', 'error');
         redirect();
     }
     $client_id = intval($invoice['client_id']);
@@ -654,7 +654,7 @@ if (isset($_POST['invoice_add_expenses'])) {
     $invoice_id = intval($_POST['invoice_id'] ?? 0);
     $invoice = billingRow('invoice', $invoice_id);
     if (!$invoice) {
-        flashAlert('That invoice no longer exists.', 'error');
+        flashAlert('That invoice no longer exists', 'error');
         redirect();
     }
     $client_id = intval($invoice['client_id']);
@@ -694,7 +694,7 @@ if (isset($_GET['remove_ticket_from_invoice'])) {
     $invoice = billingRow('invoice', $invoice_id);
     $ticket = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_prefix, ticket_number, ticket_client_id FROM tickets WHERE ticket_id = $ticket_id AND ticket_invoice_id = $invoice_id"));
     if (!$invoice || !$ticket) {
-        flashAlert('That ticket is not on this invoice.', 'error');
+        flashAlert('That ticket is not on this invoice', 'error');
         redirect();
     }
     $client_id = intval($invoice['client_id']);
@@ -723,7 +723,7 @@ if (isset($_POST['invoice_assets_save'])) {
 
     $invoice = billingRow('invoice', intval($_POST['invoice_id'] ?? 0));
     if (!$invoice) {
-        flashAlert('That invoice no longer exists.', 'error');
+        flashAlert('That invoice no longer exists', 'error');
         redirect('invoices.php');
     }
     $invoice_id = intval($invoice['invoice_id']);
@@ -762,7 +762,7 @@ if (isset($_GET['export_invoice_pdf'])) {
 
     $invoice = billingRow('invoice', intval($_GET['export_invoice_pdf']));
     if (!$invoice) {
-        flashAlert('That invoice no longer exists.', 'error');
+        flashAlert('That invoice no longer exists', 'error');
         redirect('invoices.php');
     }
     $client_id = intval($invoice['client_id']);
@@ -781,7 +781,7 @@ if (isset($_GET['export_invoice_packing_slip'])) {
 
     $invoice = billingRow('invoice', intval($_GET['export_invoice_packing_slip']));
     if (!$invoice) {
-        flashAlert('That invoice no longer exists.', 'error');
+        flashAlert('That invoice no longer exists', 'error');
         redirect('invoices.php');
     }
     $client_id = intval($invoice['client_id']);

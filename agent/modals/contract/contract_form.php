@@ -93,11 +93,11 @@ $tab = 'contractTab' . bin2hex(random_bytes(3));
         <script type="application/json" data-contract-templates><?= json_encode($c_template_data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
     <?php } ?>
 
-    <ul class="nav nav-pills nav-justified mb-3" role="tablist">
-        <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#<?= $tab ?>Agreement" role="tab"><i class="fas fa-fw fa-file-contract me-1"></i>Agreement</a></li>
-        <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#<?= $tab ?>Cover" role="tab"><i class="fas fa-fw fa-shield-alt me-1"></i>Cover</a></li>
-        <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#<?= $tab ?>Terms" role="tab"><i class="fas fa-fw fa-file-alt me-1"></i>Terms</a></li>
-        <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#<?= $tab ?>Notes" role="tab"><i class="fas fa-fw fa-sticky-note me-1"></i>Notes</a></li>
+    <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
+        <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#<?= $tab ?>Agreement" role="tab"><i class="fas fa-fw fa-file-contract me-2 d-none d-lg-inline"></i>Agreement</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#<?= $tab ?>Cover" role="tab"><i class="fas fa-fw fa-shield-alt me-2 d-none d-lg-inline"></i>Cover</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#<?= $tab ?>Terms" role="tab"><i class="fas fa-fw fa-file-alt me-2 d-none d-lg-inline"></i>Terms</a></li>
+        <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#<?= $tab ?>Notes" role="tab"><i class="fas fa-fw fa-sticky-note me-2 d-none d-lg-inline"></i>Notes</a></li>
     </ul>
 
     <div class="tab-content">
@@ -107,7 +107,7 @@ $tab = 'contractTab' . bin2hex(random_bytes(3));
                 <div class="mb-3">
                     <label class="form-label">Start from a template</label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-clone"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-puzzle-piece"></i></span>
                         <select class="form-select select2" name="template_id" data-contract-template>
                             <option value="0">- None -</option>
                             <?php foreach ($c_templates as $template_id => $template) {
@@ -198,7 +198,7 @@ $tab = 'contractTab' . bin2hex(random_bytes(3));
                 <div class="mb-3">
                     <label class="form-label">Status</label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-flag"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-info-circle"></i></span>
                         <select class="form-select select2" name="status">
                             <option value="Active">Active - in force from its start date</option>
                             <option value="Draft">Draft - not in force yet</option>
@@ -231,7 +231,7 @@ $tab = 'contractTab' . bin2hex(random_bytes(3));
                 <div class="col-md-4">
                     <label class="form-label">Ends</label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-calendar-check"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
                         <input type="date" class="form-control" name="end_date" value="<?= escapeHtml($c_end) ?>" data-contract-end<?= $c_new ? '' : ' data-touched="1"' ?>>
                     </div>
                 </div>
@@ -260,7 +260,7 @@ $tab = 'contractTab' . bin2hex(random_bytes(3));
             <div class="mb-3">
                 <label class="form-label">Support hours</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-business-time"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-clock"></i></span>
                     <input type="text" class="form-control" name="support_hours" maxlength="100" placeholder="Mon-Fri 8am-6pm, emergencies 24/7" value="<?= escapeHtml($c_value('support_hours')) ?>" data-contract-field="support_hours">
                 </div>
             </div>

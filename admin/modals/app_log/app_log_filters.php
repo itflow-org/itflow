@@ -36,7 +36,7 @@ $filter_categories = appLogCategories();
     <div class="col-md-6">
         <label class="form-label">Category</label>
         <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-folder"></i></span>
+            <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
             <select class="form-select select2" name="category">
                 <option value="">- Any category -</option>
                 <?php foreach ($filter_categories as $category => $count) { ?>

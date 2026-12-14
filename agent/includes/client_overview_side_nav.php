@@ -31,8 +31,6 @@ $num_certificates = $row['num'];
 $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT('software_id') AS num FROM software LEFT JOIN clients ON software_client_id = client_id WHERE software_archived_at IS NULL AND client_archived_at IS NULL " . clientScopeSql('software_client_id') . ""));
 $num_software = $row['num'];
 
-$row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT('vendor_id') AS num FROM vendors JOIN clients ON vendor_client_id = client_id WHERE vendor_archived_at IS NULL AND client_archived_at IS NULL " . clientScopeSql('vendor_client_id') . ""));
-$num_vendors = $row['num'];
 
 ?>
 
@@ -149,9 +147,9 @@ $num_vendors = $row['num'];
                     </li>
                     <?php } ?>
 
+                    <?php if ($config_module_enable_itdoc == 1) { ?>
                     <li class="nav-header mt-3">DOCUMENTATION</li>
 
-                    <?php if ($config_module_enable_itdoc == 1) { ?>
                     <li class="nav-item">
                         <a href="software.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "software.php") { echo "active"; } ?>">
                             <i class="nav-icon fas fa-cube"></i>
@@ -164,22 +162,7 @@ $num_vendors = $row['num'];
                             </p>
                         </a>
                     </li>
-                    <?php } ?>
 
-                    <li class="nav-item">
-                        <a href="vendors.php?view=clients" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "vendors.php" || basename($_SERVER["PHP_SELF"]) == "vendor.php") { echo "active"; } ?>">
-                            <i class="nav-icon fas fa-building"></i>
-                            <p>
-                                Vendors
-                                <?php
-                                if ($num_vendors > 0) { ?>
-                                    <span class="right badge rounded-pill text-light"><?= number_format(intval($num_vendors)) ?></span>
-                                <?php } ?>
-                            </p>
-                        </a>
-                    </li>
-
-                    <?php if ($config_module_enable_itdoc == 1) { ?>
                     <li class="nav-item">
                         <a href="services.php" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "services.php") { echo "active"; } ?>">
                             <i class="nav-icon fas fa-stream"></i>

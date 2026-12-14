@@ -113,7 +113,7 @@ ob_start();
                     <select class="form-select select2" name="expense">
                         <option value="0">- An expense from the last year -</option>
                         <?php foreach ($expenses as $expense) { ?>
-                            <option value="<?= intval($expense['expense_id']) ?>"><?= escapeHtml($expense['expense_date'] . ' - ' . ($expense['vendor_name'] ? $expense['vendor_name'] . ' - ' : '') . mb_strimwidth((string) $expense['expense_description'], 0, 60, '...') . ' - ' . billingMoney($expense['expense_amount'], $expense['expense_currency_code'])) ?></option>
+                            <option value="<?= intval($expense['expense_id']) ?>"><?= escapeHtml(formatDate($expense['expense_date']) . ' - ' . ($expense['vendor_name'] ? $expense['vendor_name'] . ' - ' : '') . mb_strimwidth((string) $expense['expense_description'], 0, 60, '...') . ' - ' . billingMoney($expense['expense_amount'], $expense['expense_currency_code'])) ?></option>
                         <?php } ?>
                     </select>
                 </div>
@@ -133,14 +133,14 @@ ob_start();
             <div class="col-sm-5" data-stock-for="write_off">
                 <label class="form-label">How many <strong class="text-danger">*</strong></label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-minus"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-hashtag"></i></span>
                     <input type="text" class="form-control text-end" name="qty" inputmode="decimal" placeholder="Off the shelf" required data-stock-qty>
                 </div>
             </div>
             <div class="col-sm-7" data-stock-for="write_off">
                 <label class="form-label">Why</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-question-circle"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-sticky-note"></i></span>
                     <select class="form-select select2" name="reason">
                         <?php foreach (productWriteOffReasons() as $reason) { ?>
                             <option><?= escapeHtml($reason) ?></option>

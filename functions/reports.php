@@ -1197,7 +1197,7 @@ function reportPeriodControl($period, array $options = []) {
 
     $html = '<div class="col-sm-6 col-lg-auto"><div class="input-group">'
         . '<span class="input-group-text"><i class="fas fa-fw fa-calendar-alt"></i></span>'
-        . '<select class="form-select" name="period" data-report-period aria-label="Period">';
+        . '<select class="form-select select2" name="period" data-report-period aria-label="Period">';
     foreach ($allowed as $key) {
         if ($key === 'custom') {
             continue;
@@ -1228,7 +1228,7 @@ function reportPeriodControl($period, array $options = []) {
 function reportYearControl($year, array $years) {
     $html = '<div class="col-sm-6 col-lg-auto"><div class="input-group">'
         . '<span class="input-group-text"><i class="fas fa-fw fa-calendar-alt"></i></span>'
-        . '<select class="form-select" name="year" data-report-autosubmit aria-label="Year">';
+        . '<select class="form-select select2" name="year" data-report-autosubmit aria-label="Year">';
     foreach ($years as $y) {
         $html .= '<option value="' . intval($y) . '"' . (intval($y) === intval($year) ? ' selected' : '') . '>' . intval($y) . '</option>';
     }
@@ -1277,7 +1277,7 @@ function reportSelectControl($name, $value, array $choices, $icon = '', $label =
     } elseif ($label !== '') {
         $html .= '<span class="input-group-text">' . escapeHtml($label) . '</span>';
     }
-    $html .= '<select class="form-select" name="' . escapeHtml($name) . '" data-report-autosubmit' . ($label !== '' ? ' aria-label="' . escapeHtml($label) . '"' : '') . '>';
+    $html .= '<select class="form-select select2" name="' . escapeHtml($name) . '" data-report-autosubmit' . ($label !== '' ? ' aria-label="' . escapeHtml($label) . '"' : '') . '>';
     foreach ($choices as $key => $text) {
         $html .= '<option value="' . escapeHtml((string) $key) . '"' . ((string) $key === (string) $value ? ' selected' : '') . '>' . escapeHtml($text) . '</option>';
     }
@@ -1337,16 +1337,16 @@ function reportHeader($key, array $options = []) {
     if ($export !== false || $pdf) {
         $export_html = '<div class="dropdown"><button type="button" class="btn btn-outline-light dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-fw fa-download"></i><span class="d-none d-md-inline ms-2">Export</span></button><div class="dropdown-menu dropdown-menu-end">';
         if ($export === true) {
-            $export_html .= '<a class="dropdown-item" href="' . escapeHtml(reportUrl(['export' => 'csv'])) . '"><i class="fas fa-fw fa-file-csv me-2"></i>CSV</a>';
+            $export_html .= '<a class="dropdown-item" href="' . escapeHtml(reportUrl(['export' => 'csv'])) . '"><i class="fas fa-fw fa-file-csv text-secondary me-2"></i>CSV</a>';
         } elseif (is_array($export) && $export) {
             $export_html .= '<h6 class="dropdown-header">CSV</h6>';
             foreach ($export as $table => $label) {
-                $export_html .= '<a class="dropdown-item" href="' . escapeHtml(reportUrl(['export' => 'csv', 'table' => $table])) . '"><i class="fas fa-fw fa-file-csv me-2"></i>' . escapeHtml($label) . '</a>';
+                $export_html .= '<a class="dropdown-item" href="' . escapeHtml(reportUrl(['export' => 'csv', 'table' => $table])) . '"><i class="fas fa-fw fa-file-csv text-secondary me-2"></i>' . escapeHtml($label) . '</a>';
             }
             $export_html .= $pdf ? '<div class="dropdown-divider"></div>' : '';
         }
         if ($pdf) {
-            $export_html .= '<a class="dropdown-item" href="' . escapeHtml(reportUrl(['export' => 'pdf', 'table' => null])) . '" data-report-pdf><i class="fas fa-fw fa-file-pdf me-2"></i>PDF</a>';
+            $export_html .= '<a class="dropdown-item" href="' . escapeHtml(reportUrl(['export' => 'pdf', 'table' => null])) . '" data-report-pdf><i class="fas fa-fw fa-file-pdf text-secondary me-2"></i>PDF</a>';
         }
         $export_html .= '</div></div>';
     }
@@ -1370,7 +1370,7 @@ function reportHeader($key, array $options = []) {
     <?= reportTabsHtml($key) ?>
     <div class="card itflow-report-head">
         <div class="card-header bg-dark py-2 d-flex flex-wrap align-items-center gap-2">
-            <h3 class="card-title mt-2 me-auto">
+            <h3 class="card-title my-2 me-auto">
                 <i class="fas fa-fw <?= escapeHtml($holder['icon']) ?> me-2"></i><?= escapeHtml($title) ?>
                 <?php if ($subtitle !== '') { ?><span class="itflow-report-subtitle"><?= escapeHtml($subtitle) ?></span><?php } ?>
             </h3>
@@ -1651,7 +1651,7 @@ function reportQuarterCards(array $quarters, $whole = false) {
         $later = $quarter['state'] === 'later';
         $html .= '<div class="itflow-report-stat itflow-report-quarter' . ($later ? ' is-later' : '') . '" data-report-quarter="' . escapeHtml($quarter['label']) . '">'
             . '<div class="itflow-report-quarter-head"><strong>' . escapeHtml($quarter['label']) . '</strong>' . escapeHtml($quarter['months'])
-            . ($quarter['state'] === 'now' ? '<span class="badge rounded-pill text-bg-light border fw-normal ms-auto">So far</span>' : '') . '</div>';
+            . ($quarter['state'] === 'now' ? '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal ms-auto">So far</span>' : '') . '</div>';
         if ($later) {
             $html .= '<div class="itflow-report-quarter-foot">Still to come</div></div>';
             continue;

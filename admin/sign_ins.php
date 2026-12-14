@@ -164,7 +164,7 @@ $audit_url = function (array $query) use ($dates_query) {
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-sign-in-alt me-2"></i>Sign-ins</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-sign-in-alt me-2"></i>Sign-ins</h3>
         <div class="card-tools">
             <a class="btn btn-outline-light" href="settings_security.php" title="When admins are told about failed sign-ins">
                 <i class="fas fa-fw fa-bell"></i><span class="d-none d-lg-inline ms-2">Alerts</span>
@@ -187,16 +187,23 @@ $audit_url = function (array $query) use ($dates_query) {
                     <input type="hidden" name="dtf" id="dtf" value="<?= escapeHtml($dtf ?? '') ?>">
                     <input type="hidden" name="dtt" id="dtt" value="<?= escapeHtml($dtt ?? '') ?>">
                 </div>
+                <div class="col-lg-auto col-md-6 ms-auto">
+                    <div class="d-flex justify-content-end gap-2">
+                        <!-- People, or the IP addresses they signed in from - with how many of each -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="People or IP addresses">
+                            <a href="<?= escapeHtml($view_url('')) ?>" class="btn <?= $view === '' ? 'btn-dark' : 'btn-outline-dark' ?>" title="Agents and portal contacts">
+                                <i class="fas fa-fw fa-user"></i><span class="d-none d-sm-inline ms-1">People</span>
+                                <span class="badge rounded-pill <?= $view === '' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[0])) ?></span>
+                            </a>
+                            <a href="<?= escapeHtml($view_url('ips')) ?>" class="btn <?= $view === 'ips' ? 'btn-dark' : 'btn-outline-dark' ?>" title="Where sign-ins came from">
+                                <i class="fas fa-fw fa-network-wired"></i><span class="d-none d-sm-inline ms-1">IP Addresses</span>
+                                <span class="badge rounded-pill <?= $view === 'ips' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[1])) ?></span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <a class="nav-link text-nowrap <?= $view === '' ? 'active' : '' ?>" href="<?= escapeHtml($view_url('')) ?>" data-sign-in-view="people" title="Agents and portal contacts">
-                <i class="fas fa-fw fa-user me-1"></i>People <span class="badge rounded-pill ms-1"><?= number_format(intval($counts[0])) ?></span>
-            </a>
-            <a class="nav-link text-nowrap <?= $view === 'ips' ? 'active' : '' ?>" href="<?= escapeHtml($view_url('ips')) ?>" data-sign-in-view="ips" title="Where sign-ins came from">
-                <i class="fas fa-fw fa-network-wired me-1"></i>IP addresses <span class="badge rounded-pill ms-1"><?= number_format(intval($counts[1])) ?></span>
-            </a>
-        </nav>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -236,13 +243,13 @@ $audit_url = function (array $query) use ($dates_query) {
                             <?php if (isset($turned_away[$ip])) { ?>
                                 <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle fw-normal mt-1" title="<?= SIGN_IN_LOCKOUT ?> or more failed sign-ins in the last <?= SIGN_IN_WINDOW_MINUTES ?> minutes" data-turned-away><i class="fas fa-ban me-1"></i>Turned away now</span>
                             <?php } elseif (intval($row['blocked'])) { ?>
-                                <span class="badge rounded-pill text-bg-light border fw-normal mt-1" title="Turned away for a while, for too many failed sign-ins"><i class="fas fa-ban me-1"></i>Turned away <?= number_format(intval($row['blocked'])) ?>×</span>
+                                <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal mt-1" title="Turned away for a while, for too many failed sign-ins"><i class="fas fa-ban me-1"></i>Turned away <?= number_format(intval($row['blocked'])) ?>×</span>
                             <?php } ?>
                         </td>
                         <td class="small" style="min-width: 14rem;">
                             <div class="d-flex flex-wrap gap-2">
                                 <?php foreach (array_slice($people, 0, 3) as $person) { ?>
-                                    <span class="d-inline-flex align-items-center gap-1 text-nowrap"><?= userAvatar($person['user_id'], $person['user_name'], (string) $person['user_avatar'], 'xs') ?><?= escapeHtml($person['user_name']) ?><?= intval($person['user_type']) === 2 ? ' <span class="badge rounded-pill text-bg-light border fw-normal">Portal</span>' : '' ?></span>
+                                    <span class="d-inline-flex align-items-center gap-1 text-nowrap"><?= userAvatar($person['user_id'], $person['user_name'], (string) $person['user_avatar'], 'xs') ?><?= escapeHtml($person['user_name']) ?><?= intval($person['user_type']) === 2 ? ' <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal">Portal</span>' : '' ?></span>
                                 <?php } ?>
                                 <?php if (count($people) > 3) { ?><span class="text-body-secondary">and <?= count($people) - 3 ?> more</span><?php } ?>
                             </div>
@@ -278,7 +285,7 @@ $audit_url = function (array $query) use ($dates_query) {
                                     <?php } else { ?>
                                         <span class="fw-semibold"><?= escapeHtml($row['user_name']) ?></span>
                                     <?php } ?>
-                                    <?= $portal ? '<span class="badge rounded-pill text-bg-light border fw-normal">Portal</span>' : '' ?>
+                                    <?= $portal ? '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal">Portal</span>' : '' ?>
                                     <?= $state !== '' ? '<span class="badge rounded-pill text-bg-secondary fw-normal">' . escapeHtml($state) . '</span>' : '' ?>
                                     <div class="small text-body-secondary text-truncate"><?= escapeHtml($row['user_email']) ?></div>
                                 </div>

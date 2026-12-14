@@ -48,7 +48,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-edit me-2"></i>Edit Rack Item <span class="fw-normal text-white-50 ms-1"><?= $unit_name ?> in <?= $rack_name ?></span></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-server me-2"></i>Edit Rack Item <span class="fw-normal text-white-50 ms-1"><?= $unit_name ?> in <?= $rack_name ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
@@ -60,9 +60,9 @@ ob_start();
         <?php require 'rack_device_form.php'; ?>
     </div>
     <div class="modal-footer">
-        <a class="btn btn-link text-danger me-auto confirm-link" href="post.php?remove_rack_unit=<?= $unit_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+        <a class="btn btn-outline-danger me-auto confirm-link" data-confirm-title="Take it out of the rack?" href="post.php?remove_rack_unit=<?= $unit_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
             <?php if ($unit_remove_children) { ?>data-confirm-text="<?= $unit_remove_children === 1 ? 'The device in it comes' : "The $unit_remove_children devices in it come" ?> out of the rack too. The assets themselves stay."<?php } ?>>
-            <i class="fas fa-fw fa-minus-circle me-1"></i>Remove from rack
+            <i class="fas fa-fw fa-minus-circle me-2"></i>Remove from Rack
         </a>
         <button type="submit" name="edit_rack_unit" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Save</button>
         <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>

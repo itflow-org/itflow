@@ -53,7 +53,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Client <strong class="text-danger">*</strong></label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-building"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
                 <select class="form-select select2" name="client_id" required>
                     <option value="">- Select a client -</option>
                     <?php foreach ($clients as $client) { ?>
@@ -64,7 +64,7 @@ ob_start();
         </div>
         <label class="form-label">First invoice <strong class="text-danger">*</strong></label>
         <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-calendar"></i></span>
+            <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
             <input type="date" class="form-control" name="start_date" max="2999-12-31" value="<?= escapeHtml($start) ?>" required>
         </div>
         <div class="form-text">The day its first invoice is made - the runs after follow on from it.</div>

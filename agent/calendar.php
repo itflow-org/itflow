@@ -72,7 +72,7 @@ foreach ($sources as $key => $source) {
     data-initial-date="<?= calendarIsDate($_GET['date'] ?? '') ? escapeHtml($_GET['date']) : '' ?>"
     data-sources="<?= escapeHtml(json_encode($page_sources)) ?>"
     data-saved-state="<?= escapeHtml(json_encode($saved_state ?: new stdClass())) ?>"
-    data-zone="<?= timezoneShifted() ? escapeHtml(timezoneView()) : '' ?>">
+    data-zone="<?= escapeHtml(timezoneView()) ?>">
 
     <div class="col-lg-auto itflow-cal-side order-2 order-lg-1 d-print-none">
 
@@ -113,10 +113,10 @@ foreach ($sources as $key => $source) {
                                 <div class="dropdown">
                                     <button class="btn btn-sm btn-link text-body-secondary p-0 px-1" type="button" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-ellipsis-v"></i></button>
                                     <div class="dropdown-menu dropdown-menu-end">
-                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/calendar/calendar_edit.php?id=<?= $calendar_id ?>"><i class="fas fa-fw fa-pen me-2"></i>Edit</a>
-                                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/calendar/calendar_share.php?id=<?= $calendar_id ?>"><i class="fas fa-fw fa-share-alt me-2"></i><?= empty($calendar['calendar_feed_key']) ? 'Share' : 'Sharing' ?></a>
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/calendar/calendar_edit.php?id=<?= $calendar_id ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/calendar/calendar_share.php?id=<?= $calendar_id ?>"><i class="fas fa-fw fa-share-alt text-secondary me-2"></i><?= empty($calendar['calendar_feed_key']) ? 'Share' : 'Sharing' ?></a>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger confirm-link" href="post.php?delete_calendar=<?= $calendar_id ?>&csrf_token=<?= $csrf ?>"
+                                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_calendar=<?= $calendar_id ?>&csrf_token=<?= $csrf ?>"
                                             data-confirm-title="Delete <?= escapeHtml($calendar['calendar_name']) ?>?" data-confirm-button="Delete"
                                             data-confirm-text="Its events are deleted with it, and anyone sent an invitation to one is emailed the cancellation."><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                     </div>
@@ -162,12 +162,12 @@ foreach ($sources as $key => $source) {
                 </div>
                 <div class="small text-body-secondary mb-2">
                     <?php if ($my_feed) { ?>
-                        <?= $my_feed['feed_accessed_at'] ? 'Subscribed - last fetched ' . escapeHtml(timeAgo($my_feed['feed_accessed_at'])) : 'Your link is made - not subscribed yet' ?>
+                        <?= $my_feed['feed_accessed_at'] ? 'Subscribed - last fetched <span title="' . formatDateTime($my_feed['feed_accessed_at']) . '">' . escapeHtml(timeAgo($my_feed['feed_accessed_at'])) . '</span>' : 'Your link is made - not subscribed yet' ?>
                     <?php } else { ?>
                         In Outlook, Google, Apple or Nextcloud, kept up to date
                     <?php } ?>
                 </div>
-                <button type="button" class="btn btn-sm btn-outline-secondary w-100 ajax-modal" data-modal-size="lg" data-modal-url="modals/calendar/calendar_feed.php" id="calendarMyLink"><i class="fas fa-link me-1"></i><?= $my_feed ? 'My calendar link' : 'Set it up' ?></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary w-100 ajax-modal" data-modal-size="lg" data-modal-url="modals/calendar/calendar_feed.php" id="calendarMyLink"><i class="fas fa-link me-1"></i><?= $my_feed ? 'My Calendar Link' : 'Set It Up' ?></button>
                 <?php $my_sync = calendarSyncConnection($session_user_id); // Your own calendar, synced both ways (functions/calendar_sync.php)
                 if ($my_sync || calendarSyncKindsReady()) { ?>
                     <a class="d-block small text-center mt-2" href="user/user_calendar.php"><i class="fas fa-calendar-check me-1"></i><?= $my_sync ? 'Your own calendar is synced' : 'Or sync your own calendar, both ways' ?></a>

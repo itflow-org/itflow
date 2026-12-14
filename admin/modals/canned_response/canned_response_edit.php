@@ -10,14 +10,14 @@ $response = cannedResponseRow($_GET['id'] ?? 0);
 
 ob_start();
 
-if (!$response) { ?>
-    <div class="modal-body text-center text-secondary py-5">That canned response is gone - it may have been deleted.</div>
-<?php } else {
+if (!$response) {
+    modalRefuse('That canned response is gone - it may have been deleted.');
+} else {
     $canned_response_id = intval($response['canned_response_id']);
     $response_category_ids = cannedResponseCategoryIds($canned_response_id); ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-comment-dots me-2"></i>Edit Canned Response <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($response['canned_response_name']) ?></span></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-comment-dots me-2"></i>Edit Canned Response <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($response['canned_response_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" enctype="multipart/form-data" autocomplete="off">

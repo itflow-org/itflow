@@ -27,7 +27,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-envelope-open-text me-2"></i><?= $subject ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-envelope-open-text me-2"></i><?= $subject ?></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body" data-unprocessed-view="<?= $id ?>">
@@ -45,7 +45,7 @@ ob_start();
         <div class="alert alert-warning small mb-0">Its copy is missing, so only what was noted when it came is shown.</div>
         <dl class="row small mt-3 mb-0">
             <dt class="col-sm-2">From</dt><dd class="col-sm-10 text-break"><?= escapeHtml(trim($row['email_unprocessed_from_name'] . ' <' . $row['email_unprocessed_from_email'] . '>')) ?></dd>
-            <dt class="col-sm-2">Received</dt><dd class="col-sm-10"><?= escapeHtml($row['email_unprocessed_received_at']) ?></dd>
+            <dt class="col-sm-2">Received</dt><dd class="col-sm-10"><?= formatDateTime($row['email_unprocessed_received_at']) ?></dd>
         </dl>
         <?php if (trim((string) $row['email_unprocessed_preview']) !== '') { ?>
             <div class="border rounded p-3 small text-break" style="white-space: pre-wrap"><?= escapeHtml($row['email_unprocessed_preview']) ?></div>

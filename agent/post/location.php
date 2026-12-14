@@ -17,7 +17,7 @@ function locationForRequest($location_id) {
     global $client_id;
     $row = locationRow($location_id);
     if (!$row) {
-        flashAlert('That location no longer exists.', 'error');
+        flashAlert('That location no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['location_client_id']);
@@ -51,7 +51,7 @@ if (isset($_POST['add_location'])) {
     $set = locationFormSet($_POST, $client_id);
     if ($set === null) {
         inlineSaveAnswer(['ok' => false, 'error' => 'A location needs a name.']);
-        flashAlert('A location needs a name.', 'error');
+        flashAlert('A location needs a name', 'error');
         redirect();
     }
 
@@ -90,7 +90,7 @@ if (isset($_POST['edit_location'])) {
 
     $set = locationFormSet($_POST, $client_id);
     if ($set === null) {
-        flashAlert('A location needs a name.', 'error');
+        flashAlert('A location needs a name', 'error');
         redirect();
     }
 
@@ -133,7 +133,7 @@ if (isset($_GET['make_location_primary'])) {
     $location_id = intval($row['location_id']);
 
     if ($row['location_archived_at']) {
-        flashAlert('Restore the location before making it primary.', 'error');
+        flashAlert('Restore the location before making it primary', 'error');
         redirect();
     }
 
@@ -154,14 +154,14 @@ if (isset($_POST['set_location_records'])) {
     $row = locationForRequest($_POST['location_id'] ?? 0);
     $kind = (string) ($_POST['kind'] ?? '');
     if (!isset(LOCATION_KINDS[$kind])) {
-        flashAlert('Nothing to move.', 'error');
+        flashAlert('Nothing to move', 'error');
         redirect();
     }
 
     enforceUserPermission(LOCATION_KINDS[$kind]['module'], 2);
 
     if ($row['location_archived_at']) {
-        flashAlert('Restore the location before moving anything to it.', 'error');
+        flashAlert('Restore the location before moving anything to it', 'error');
         redirect();
     }
 
@@ -169,7 +169,7 @@ if (isset($_POST['set_location_records'])) {
     $k = LOCATION_KINDS[$kind];
 
     if (!$moved) {
-        flashAlert("Nothing new to move to <strong>{$row['location_name']}</strong>.", 'warning');
+        flashAlert("Nothing new to move to <strong>{$row['location_name']}</strong>", 'warning');
     } elseif (count($moved) === 1) {
         flashAlert(ucfirst($k['label']) . " <strong>{$moved[0]}</strong> moved to <strong>{$row['location_name']}</strong>");
     } else {
@@ -212,7 +212,7 @@ if (isset($_GET['archive_location'])) {
 
     // The client header and overview show the primary location - another one has to take over first
     if (intval($row['location_primary'])) {
-        flashAlert("<strong>{$row['location_name']}</strong> is the primary location - make another location primary first.", 'error');
+        flashAlert("<strong>{$row['location_name']}</strong> is the primary location - make another location primary first", 'error');
         redirect();
     }
 
@@ -256,7 +256,7 @@ if (isset($_GET['delete_location'])) {
     $row = locationForRequest($_GET['delete_location']);
 
     if (intval($row['location_primary'])) {
-        flashAlert("<strong>{$row['location_name']}</strong> is the primary location - make another location primary first.", 'error');
+        flashAlert("<strong>{$row['location_name']}</strong> is the primary location - make another location primary first", 'error');
         redirect();
     }
 

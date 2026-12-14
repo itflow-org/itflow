@@ -91,7 +91,7 @@ $t_detail_row = function ($key, array $d) {
 
 <div data-asset-type-form data-asset-type-starts="<?= escapeHtml(json_encode($t_starts)) ?>">
 
-    <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3" role="tablist">
+    <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
         <li class="nav-item">
             <a class="nav-link active" data-bs-toggle="pill" href="#assetTypeFormType"><i class="fas fa-fw fa-layer-group me-2 d-none d-lg-inline"></i>Type</a>
         </li>

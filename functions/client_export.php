@@ -31,7 +31,7 @@ const CLIENT_EXPORT_PASSWORD_MIN = 8;
  */
 function clientExportSections() {
     return [
-        'contacts' => ['label' => 'Contacts', 'icon' => 'fa-users', 'module' => 'module_client', 'feature' => '', 'pdf' => true],
+        'contacts' => ['label' => 'Contacts', 'icon' => 'fa-address-book', 'module' => 'module_client', 'feature' => '', 'pdf' => true],
         'locations' => ['label' => 'Locations', 'icon' => 'fa-map-marker-alt', 'module' => 'module_client', 'feature' => '', 'pdf' => true],
         'vendors' => ['label' => 'Vendors', 'icon' => 'fa-building', 'module' => 'module_client', 'feature' => '', 'pdf' => true],
         'networks' => ['label' => 'Networks and IP addresses', 'icon' => 'fa-network-wired', 'module' => 'module_support', 'feature' => 'itdoc', 'pdf' => true],
@@ -43,7 +43,7 @@ function clientExportSections() {
         'services' => ['label' => 'Services', 'icon' => 'fa-stream', 'module' => 'module_support', 'feature' => 'itdoc', 'pdf' => true],
         'credentials' => ['label' => 'Credentials', 'icon' => 'fa-key', 'module' => 'module_credential', 'feature' => 'itdoc', 'pdf' => true, 'pdf_default' => false],
         'documents' => ['label' => 'Documents', 'icon' => 'fa-file-alt', 'module' => 'module_client', 'feature' => 'itdoc', 'pdf' => true],
-        'files' => ['label' => 'Files', 'icon' => 'fa-paperclip', 'module' => 'module_client', 'feature' => 'itdoc', 'pdf' => true],
+        'files' => ['label' => 'Files', 'icon' => 'fa-folder', 'module' => 'module_client', 'feature' => 'itdoc', 'pdf' => true],
         'tickets' => ['label' => 'Tickets and projects', 'icon' => 'fa-life-ring', 'module' => 'module_support', 'feature' => 'ticketing', 'pdf' => false],
         'billing' => ['label' => 'Invoices, quotes and payments', 'icon' => 'fa-file-invoice-dollar', 'module' => 'module_sales', 'feature' => 'accounting', 'pdf' => false],
     ];
@@ -910,7 +910,8 @@ function clientExportLinks($client_id, $options) {
     $rows = [];
     foreach (LINK_RELATIONS as $pair => $relation) {
         [$a, $b] = explode('|', $pair);
-        if (!clientExportHas($options, $type_section[$a]) || !clientExportHas($options, $type_section[$b])) {
+        // A ticket's documentation isn't part of the export - tickets aren't
+        if (!isset($type_section[$a], $type_section[$b]) || !clientExportHas($options, $type_section[$a]) || !clientExportHas($options, $type_section[$b])) {
             continue;
         }
         $ea = LINK_ENTITIES[$a];
@@ -1479,7 +1480,7 @@ function clientExportPdf($client_id, $options) {
                 'Runs on' => $e(implode(', ', $on['Asset'] ?? [])),
                 'Domains' => $e(implode(', ', $on['Domain'] ?? [])),
                 'Certificates' => $e(implode(', ', $on['Certificate'] ?? [])),
-                'Logins' => $e(implode(', ', $on['Credential'] ?? [])),
+                'Credentials' => $e(implode(', ', $on['Credential'] ?? [])),
                 'Supported by' => $e(implode(', ', array_merge($on['Vendor'] ?? [], $on['Contact'] ?? []))),
                 'Documents' => $e(implode(', ', $on['Document'] ?? [])),
                 'Backup' => $e($service['backup']),

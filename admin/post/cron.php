@@ -23,7 +23,7 @@ if (isset($_GET['enable_cron']) || isset($_GET['disable_cron'])) {
 
     logAudit("Cron", "Edit", "$session_name " . ($enabled ? 'enabled' : 'disabled') . " the master cron switch");
 
-    flashAlert("Cron turned " . ($enabled ? 'on' : 'off') . ".", $enabled ? 'success' : 'error');
+    flashAlert("Cron turned " . ($enabled ? 'on' : 'off'), $enabled ? 'success' : 'error');
 
     redirect();
 
@@ -41,13 +41,13 @@ if (isset($_POST['edit_cron_job'])) {
     $registry = cronJobRegistryByName();
 
     if (!$row || !isset($registry[$row['cron_job_name']])) {
-        flashAlert("That cron job is not part of this version of ITFlow.", 'error');
+        flashAlert("That cron job is not part of this version of ITFlow", 'error');
         redirect();
     }
 
     // The Backup job's schedule is the manager's while it sets this ITFlow's backups (functions/managed.php)
     if ($row['cron_job_name'] === 'backup' && managedLocks()['backups']) {
-        flashAlert(escapeHtml(managedManagerName()) . " sets when backups are made here.", 'error');
+        flashAlert(escapeHtml(managedManagerName()) . " sets when backups are made here", 'error');
         redirect();
     }
 
@@ -71,7 +71,7 @@ if (isset($_POST['edit_cron_job'])) {
     if ($schedule === 'Daily') {
         $submitted = trim($_POST['daily_at']);
         if (!preg_match('/^([01][0-9]|2[0-3]):[0-5][0-9]$/', $submitted)) {
-            flashAlert("Enter the daily run time as a 24-hour time, for example 03:00.", 'error');
+            flashAlert("Enter the daily run time as a 24-hour time, for example 03:00", 'error');
             redirect();
         }
         $daily_at = "'" . escapeSql($submitted) . ":00'";
@@ -104,7 +104,7 @@ if (isset($_GET['run_cron_job'])) {
     $registry = cronJobRegistryByName();
 
     if (!$row || !isset($registry[$row['cron_job_name']])) {
-        flashAlert("That cron job is not part of this version of ITFlow.", 'error');
+        flashAlert("That cron job is not part of this version of ITFlow", 'error');
         redirect();
     }
 
@@ -118,7 +118,7 @@ if (isset($_GET['run_cron_job'])) {
 
     logAudit("Cron", "Run", "$session_name requested an immediate run of cron job $cron_job_name", 0, $cron_job_id);
 
-    flashAlert("$cron_job_label is queued and will start within a minute.");
+    flashAlert("$cron_job_label is queued and will start within a minute");
 
     redirect();
 
@@ -138,7 +138,7 @@ if (isset($_GET['enable_cron_job']) || isset($_GET['disable_cron_job'])) {
     }
 
     if ($row['cron_job_name'] === 'backup' && managedLocks()['backups']) {
-        flashAlert(escapeHtml(managedManagerName()) . " sets when backups are made here.", 'error');
+        flashAlert(escapeHtml(managedManagerName()) . " sets when backups are made here", 'error');
         redirect();
     }
 
@@ -151,7 +151,7 @@ if (isset($_GET['enable_cron_job']) || isset($_GET['disable_cron_job'])) {
 
     logAudit("Cron", "Edit", "$session_name " . ($enabled ? 'enabled' : 'disabled') . " cron job $cron_job_name", 0, $cron_job_id);
 
-    flashAlert("$cron_job_label turned " . ($enabled ? 'on' : 'off') . ".", $enabled ? 'success' : 'error');
+    flashAlert("$cron_job_label turned " . ($enabled ? 'on' : 'off'), $enabled ? 'success' : 'error');
 
     redirect();
 
@@ -181,7 +181,7 @@ if (isset($_POST['edit_cron_alerts'])) {
     validateCSRFToken();
 
     if (!cronHealthReady()) {
-        flashAlert("Cron alerts need the database update - Maintenance > Update.", 'error');
+        flashAlert("Cron alerts need the database update - Maintenance > Update", 'error');
         redirect();
     }
 
@@ -209,12 +209,12 @@ if (isset($_POST['test_cron_alert'])) {
     validateCSRFToken();
 
     if (!cronHealthReady()) {
-        flashAlert("Cron alerts need the database update - Maintenance > Update.", 'error');
+        flashAlert("Cron alerts need the database update - Maintenance > Update", 'error');
         redirect();
     }
 
     if (!emailReady()) {
-        flashAlert("Set up outgoing mail first - Admin > Settings > Mail.", 'error');
+        flashAlert("Set up outgoing mail first - Admin > Settings > Mail", 'error');
         redirect();
     }
 
@@ -229,13 +229,13 @@ if (isset($_POST['test_cron_alert'])) {
     $recipients = cronHealthRecipients(implode(', ', $addresses));
 
     if (!$recipients) {
-        flashAlert("Nobody to send to - add an address, or give an admin an email address.", 'error');
+        flashAlert("Nobody to send to - add an address, or give an admin an email address", 'error');
         redirect();
     }
 
     cronHealthMail("ITFlow cron alerts: test", [
         'tone' => 'primary', 'title' => 'Cron alerts: test',
-        'intro' => ['This is a test from Maintenance > Cron. When a cron job fails, gets stuck or falls behind, the alert comes to this address.'],
+        'intro' => ['This is a test from Maintenance > Cron. When a cron job keeps failing, gets stuck or falls behind, the alert comes to this address.'],
     ], implode(', ', $addresses));
 
     logAudit("Cron", "Edit", "$session_name sent a test cron alert");
@@ -257,7 +257,7 @@ if (isset($_GET['renew_cron_health_key'])) {
     validateCSRFToken();
 
     if (!cronHealthReady()) {
-        flashAlert("The health address needs the database update - Maintenance > Update.", 'error');
+        flashAlert("The health address needs the database update - Maintenance > Update", 'error');
         redirect();
     }
 
@@ -265,7 +265,7 @@ if (isset($_GET['renew_cron_health_key'])) {
 
     logAudit("Cron", "Edit", "$session_name made a new health address for cron");
 
-    flashAlert("New health address made - the old one no longer works, so give your uptime monitor the new one.");
+    flashAlert("New health address made - the old one no longer works, so give your uptime monitor the new one");
 
     redirect();
 

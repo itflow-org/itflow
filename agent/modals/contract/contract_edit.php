@@ -19,9 +19,9 @@ if ($form_client_id) {
 
 ob_start();
 
-if (!$form_contract) { ?>
-    <div class="modal-body text-center text-secondary py-5">That contract is gone - it may have been deleted.</div>
-<?php } else { ?>
+if (!$form_contract) {
+    modalRefuse('That contract is gone - it may have been deleted.');
+} else { ?>
 
 <div class="modal-header bg-dark">
     <h5 class="modal-title"><i class="fas fa-fw fa-file-contract me-2"></i>Edit Contract <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($form_contract['contract_name']) ?></span></h5>

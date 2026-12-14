@@ -33,7 +33,8 @@ $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT document_archived_at, do
     LIMIT 1"));
 
 if (!$row) {
-    echo "<div class='text-center'><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='files.php?client_id=$client_id'><i class='fas fa-fw fa-arrow-left me-2'></i>Back to files</a></div>";
+    echo emptyStateHtml(['thing' => 'documents', 'title' => 'That document is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-file-alt', 'filtered' => false,
+        'actions' => [['label' => 'Back to Files', 'href' => 'files.php?client_id=' . intval($client_id), 'icon' => 'fa-arrow-left']]]);
     require_once "../includes/footer.php";
     exit();
 }
@@ -84,14 +85,20 @@ $page_title = $row['document_name'];
 
 <!-- What it is, and what you can do with it -->
 <div class="card mb-3 itflow-document-head">
-    <div class="card-body d-flex flex-wrap align-items-start gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
         <?= documentTile('lg') ?>
         <div class="min-w-0 flex-grow-1">
             <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center column-gap-2">
                 <span class="text-break"><?= $document_name ?></span>
-                <?php if (intval($row['document_favorite'])) { ?><i class="fas fa-star text-warning fs-6" title="Favorite - on the client's overview"></i><?php } ?>
-                <?php if ($document_archived) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6">Archived</span><?php } ?>
-                <?php if ($document_visible) { ?><span class="badge rounded-pill bg-info-subtle text-info-emphasis fw-normal fs-6" title="Technical contacts can read this in the client portal">Portal</span><?php } ?>
+                <?php if ($can_edit && !$document_archived) { ?>
+                    <a class="text-decoration-none fs-6" href="post.php?toggle_document_favorite=<?= $document_id ?>&csrf_token=<?= $csrf ?>" title="<?= intval($row['document_favorite']) ? 'Unfavorite' : 'Favorite - on the client\'s overview' ?>">
+                        <i class="<?= intval($row['document_favorite']) ? 'fas text-warning' : 'far text-body-secondary' ?> fa-star"></i>
+                    </a>
+                <?php } elseif (intval($row['document_favorite'])) { ?>
+                    <i class="fas fa-star text-warning fs-6" title="Favorite"></i>
+                <?php } ?>
+                <?php if ($document_archived) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
+                <?php if ($document_visible) { ?><span class="fs-6"><span class="badge rounded-pill bg-info-subtle text-info-emphasis fw-normal" title="Technical contacts can read this in the client portal">Portal</span></span><?php } ?>
             </h1>
             <?php if ($document_description) { ?>
                 <div class="text-body-secondary"><?= $document_description ?></div>
@@ -119,10 +126,10 @@ $page_title = $row['document_name'];
                         <div class="dropdown-menu">
                             <?php if ($review) { ?>
                                 <span class="dropdown-item-text small text-body-secondary">
-                                    <?= $review['reviewed'] ? 'Reviewed' : (strtotime($review['last']) === strtotime($row['document_created_at']) ? 'Made' : 'Edited') ?> <?= timeAgo($review['last']) ?><?= $review['reviewed'] && $row['reviewed_by_name'] !== null ? ' by ' . escapeHtml($row['reviewed_by_name']) : '' ?>
+                                    <?= $review['reviewed'] ? 'Reviewed' : (strtotime($review['last']) === strtotime($row['document_created_at']) ? 'Made' : 'Edited') ?> <span title="<?= formatDateTime($review['last']) ?>"><?= timeAgo($review['last']) ?></span><?= $review['reviewed'] && $row['reviewed_by_name'] !== null ? ' by ' . escapeHtml($row['reviewed_by_name']) : '' ?>
                                     &middot; <?= lcfirst(DOCUMENT_TEMPLATE_REVIEW_MONTHS[$review['months']] ?? '') ?><?= $review['own'] ? '' : ', as its template says' ?>
                                 </span>
-                                <a class="dropdown-item" href="post.php?mark_document_reviewed=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-check me-2"></i>Mark Reviewed</a>
+                                <a class="dropdown-item" href="post.php?mark_document_reviewed=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Reviewed</a>
                                 <div class="dropdown-divider"></div>
                             <?php } ?>
                             <h6 class="dropdown-header">How often it's reviewed</h6>
@@ -145,7 +152,7 @@ $page_title = $row['document_name'];
                 <div class="mt-2"><?= $document_tags_display ?></div>
             <?php } ?>
         </div>
-        <div class="d-flex flex-wrap gap-2 d-print-none">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
             <?php if ($can_edit && !$document_archived) { ?>
                 <a class="btn btn-primary" href="document_edit.php?client_id=<?= $client_id ?>&document_id=<?= $document_id ?>">
                     <i class="fas fa-edit me-2"></i>Edit
@@ -166,10 +173,10 @@ $page_title = $row['document_name'];
                     <i class="fas fa-download me-2"></i>Export
                 </button>
                 <div class="dropdown-menu dropdown-menu-end">
-                    <a class="dropdown-item" href="post.php?export_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-file-pdf me-2"></i>PDF</a>
-                    <a class="dropdown-item" href="post.php?export_document_markdown=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fab fa-fw fa-markdown me-2"></i>Markdown (.md)</a>
+                    <a class="dropdown-item" href="post.php?export_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-file-pdf text-secondary me-2"></i>PDF</a>
+                    <a class="dropdown-item" href="post.php?export_document_markdown=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fab fa-fw fa-markdown text-secondary me-2"></i>Markdown (.md)</a>
                     <div class="dropdown-divider"></div>
-                    <button type="button" class="dropdown-item" onclick="window.print();"><i class="fas fa-fw fa-print me-2"></i>Print</button>
+                    <button type="button" class="dropdown-item" onclick="window.print();"><i class="fas fa-fw fa-print text-secondary me-2"></i>Print</button>
                 </div>
             </div>
             <?php if ($can_edit) { ?>
@@ -177,26 +184,25 @@ $page_title = $row['document_name'];
                     <button type="button" class="btn btn-outline-secondary" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-ellipsis-v"></i></button>
                     <div class="dropdown-menu dropdown-menu-end">
                         <?php if (!$document_archived) { ?>
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_rename.php?id=<?= $document_id ?>"><i class="fas fa-fw fa-pen me-2"></i>Rename</a>
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/file/file_move.php?document_ids[]=<?= $document_id ?>"><i class="fas fa-fw fa-folder-open me-2"></i>Move</a>
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_copy.php?id=<?= $document_id ?>" title="For this client or another"><i class="far fa-fw fa-copy me-2"></i>Copy</a>
-                            <?= linkPickerButton('document', $document_id, '', 'Link', 'dropdown-item', 'fas fa-fw fa-link me-2') ?>
-                            <a class="dropdown-item" href="post.php?toggle_document_favorite=<?= $document_id ?>&csrf_token=<?= $csrf ?>" title="Favorites show on the client's overview"><i class="<?= intval($row['document_favorite']) ? 'far' : 'fas' ?> fa-fw fa-star me-2"></i><?= intval($row['document_favorite']) ? 'Unfavorite' : 'Favorite' ?></a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_rename.php?id=<?= $document_id ?>"><i class="fas fa-fw fa-pen text-secondary me-2"></i>Rename</a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/file/file_move.php?document_ids[]=<?= $document_id ?>"><i class="fas fa-fw fa-folder-open text-secondary me-2"></i>Move</a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_copy.php?id=<?= $document_id ?>" title="For this client or another"><i class="far fa-fw fa-copy text-secondary me-2"></i>Copy</a>
+                            <?= linkPickerButton('document', $document_id, '', 'Link', 'dropdown-item', 'fas fa-fw fa-link text-secondary me-2') ?>
                             <?php if ($config_client_portal_enable) { ?>
-                                <a class="dropdown-item" href="post.php?toggle_document_visibility=<?= $document_id ?>&csrf_token=<?= $csrf ?>" title="Only the client's technical contacts see documents there, and only to read"><i class="fas fa-fw fa-eye<?= $document_visible ? '-slash' : '' ?> me-2"></i><?= $document_visible ? 'Hide from' : 'Show in' ?> client portal</a>
+                                <a class="dropdown-item" href="post.php?toggle_document_visibility=<?= $document_id ?>&csrf_token=<?= $csrf ?>" title="Only the client's technical contacts see documents there, and only to read"><i class="fas fa-fw fa-eye<?= $document_visible ? '-slash' : '' ?> text-secondary me-2"></i><?= $document_visible ? 'Hide from' : 'Show in' ?> Client Portal</a>
                             <?php } ?>
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_template_link.php?id=<?= $document_id ?>" title="The template it counts as made from"><i class="fas fa-fw fa-puzzle-piece me-2"></i>Template</a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_template_link.php?id=<?= $document_id ?>" title="The template it counts as made from"><i class="fas fa-fw fa-puzzle-piece text-secondary me-2"></i>Template</a>
                             <?php if (kbCan(2)) { ?>
-                                <a class="dropdown-item" href="post.php?copy_document_to_kb=<?= $document_id ?>&csrf_token=<?= $csrf ?>" title="A draft article from it, for every client"><i class="fas fa-fw fa-book me-2"></i>Copy to Knowledge Base</a>
+                                <a class="dropdown-item" href="post.php?copy_document_to_kb=<?= $document_id ?>&csrf_token=<?= $csrf ?>" title="A draft article from it, for every client"><i class="fas fa-fw fa-book text-secondary me-2"></i>Copy to Knowledge Base</a>
                             <?php } ?>
                             <div class="dropdown-divider"></div>
                             <a class="dropdown-item text-danger" href="post.php?archive_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
                         <?php } else { ?>
-                            <a class="dropdown-item" href="post.php?restore_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo me-2"></i>Restore</a>
+                            <a class="dropdown-item" href="post.php?restore_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
                         <?php } ?>
                         <?php if ($can_delete) { ?>
-                            <div class="dropdown-divider"></div>
-                            <a class="dropdown-item text-danger confirm-link" href="post.php?delete_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>&from=document_details" data-confirm-text="The document and all its versions are deleted for good."><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
+                            <?php if ($document_archived) { ?><div class="dropdown-divider"></div><?php } ?>
+                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this document?" href="post.php?delete_document=<?= $document_id ?>&csrf_token=<?= $csrf ?>&from=document_details" data-confirm-text="The document and all its versions are deleted for good."><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                         <?php } ?>
                     </div>
                 </div>
@@ -287,7 +293,7 @@ $page_title = $row['document_name'];
                         <li class="list-group-item d-flex align-items-center gap-2">
                             <div class="min-w-0 flex-grow-1">
                                 <div class="fw-semibold small">Now</div>
-                                <div class="small text-body-secondary">Updated <?= timeAgo($document_updated_at) ?><?= $document_updated_by ? " by $document_updated_by" : '' ?></div>
+                                <div class="small text-body-secondary">Updated <span title="<?= formatDateTime($document_updated_at) ?>"><?= timeAgo($document_updated_at) ?></span><?= $document_updated_by ? " by $document_updated_by" : '' ?></div>
                             </div>
                             <?php if ($versions) { ?>
                                 <!-- What the last edit changed (modals/document/document_changes.php) -->
@@ -308,7 +314,7 @@ $page_title = $row['document_name'];
                                 </div>
                                 <a class="itflow-copy ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/document/document_changes.php?document_id=<?= $document_id ?>&version_id=<?= $version_id ?>" title="What changed"><i class="fas fa-exchange-alt"></i></a>
                                 <?php if ($can_delete) { ?>
-                                    <a class="itflow-copy confirm-link text-danger" href="post.php?delete_document_version=<?= $version_id ?>&csrf_token=<?= $csrf ?>" title="Delete this version" data-confirm-text="This version is removed from the history for good."><i class="fas fa-trash"></i></a>
+                                    <a class="itflow-copy confirm-link text-danger" data-confirm-title="Delete this version?" href="post.php?delete_document_version=<?= $version_id ?>&csrf_token=<?= $csrf ?>" title="Delete this version" data-confirm-text="This version is removed from the history for good."><i class="fas fa-trash"></i></a>
                                 <?php } ?>
                             </li>
                         <?php } ?>

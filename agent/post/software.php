@@ -22,7 +22,7 @@ function softwareForRequest($software_id) {
     global $client_id;
     $row = softwareRow($software_id);
     if (!$row) {
-        flashAlert('That license no longer exists.', 'error');
+        flashAlert('That license no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['software_client_id']);
@@ -57,7 +57,7 @@ if (isset($_POST['add_software'])) {
     enforceClientAccess();
 
     if (trim((string) ($_POST['name'] ?? '')) === '') {
-        flashAlert('A license needs a name.', 'error');
+        flashAlert('A license needs a name', 'error');
         redirect();
     }
 
@@ -102,13 +102,13 @@ if (isset($_POST['add_software_from_template'])) {
     enforceClientAccess();
 
     if (!mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id AND client_archived_at IS NULL"))) {
-        flashAlert('Pick the client it is for.', 'error');
+        flashAlert('Pick the client it is for', 'error');
         redirect();
     }
     $template = softwareTemplateRow($_POST['software_template_id'] ?? 0);
     $software_id = softwareTemplateMakeLicense($_POST['software_template_id'] ?? 0, $client_id, $_POST, intval(lookupUserPermission('module_client')) >= 2, $vendor_made);
     if (!$software_id) {
-        flashAlert('That license template is gone or archived.', 'error');
+        flashAlert('That license template is gone or archived', 'error');
         redirect();
     }
 
@@ -136,7 +136,7 @@ if (isset($_POST['edit_software'])) {
 
     $set = softwareFormSet($_POST, $client_id);
     if ($set === null) {
-        flashAlert('A license needs a name.', 'error');
+        flashAlert('A license needs a name', 'error');
         redirect();
     }
 
@@ -175,7 +175,7 @@ if (isset($_POST['renew_software'])) {
     $reference = trim((string) ($_POST['purchase_reference'] ?? ''));
 
     if (!$rows || ($mode === 'extend' && !isset(SOFTWARE_RENEWAL_TERMS[$term])) || ($mode === 'date' && !$new_date)) {
-        flashAlert('Pick a term or a new renewal date.', 'error');
+        flashAlert('Pick a term or a new renewal date', 'error');
         redirect();
     }
 
@@ -217,7 +217,7 @@ if (isset($_POST['add_software_keys'])) {
         logAudit("License", "Keys", "$session_name added $added key" . ($added === 1 ? '' : 's') . " to license " . escapeSql($row['software_name']), $client_id, $software_id);
         flashAlert("Added <strong>$added</strong> key" . ($added === 1 ? '' : 's') . " to <strong>{$row['software_name']}</strong>");
     } else {
-        flashAlert("No new keys to add - blank, or <strong>{$row['software_name']}</strong> already has them.", 'warning');
+        flashAlert("No new keys to add - blank, or <strong>{$row['software_name']}</strong> already has them", 'warning');
     }
 
     redirect();
@@ -233,7 +233,7 @@ if (isset($_POST['edit_software_key'])) {
     $software_key_id = intval($_POST['software_key_id'] ?? 0);
     $key_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT software_key, software_key_software_id FROM software_keys WHERE software_key_id = $software_key_id"));
     if (!$key_row) {
-        flashAlert('That key no longer exists.', 'error');
+        flashAlert('That key no longer exists', 'error');
         redirect();
     }
     $row = softwareForRequest($key_row['software_key_software_id']);
@@ -241,7 +241,7 @@ if (isset($_POST['edit_software_key'])) {
 
     $key = mb_substr(trim((string) ($_POST['key'] ?? '')), 0, 400);
     if ($key === '') {
-        flashAlert('A key cannot be blank - delete it instead.', 'error');
+        flashAlert('A key cannot be blank - delete it instead', 'error');
         redirect();
     }
     mysqli_query($mysqli, "UPDATE software_keys SET software_key = '" . escapeSql($key) . "' WHERE software_key_id = $software_key_id");
@@ -281,7 +281,7 @@ if (isset($_GET['delete_software_key'])) {
     $software_key_id = intval($_GET['delete_software_key']);
     $key_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT software_key_software_id FROM software_keys WHERE software_key_id = $software_key_id"));
     if (!$key_row) {
-        flashAlert('That key no longer exists.', 'error');
+        flashAlert('That key no longer exists', 'error');
         redirect();
     }
     $row = softwareForRequest($key_row['software_key_software_id']);
@@ -291,6 +291,26 @@ if (isset($_GET['delete_software_key'])) {
     logAudit("License", "Keys", "$session_name deleted a key from license " . escapeSql($row['software_name']), $client_id, intval($row['software_id']));
 
     flashAlert("Key deleted from <strong>{$row['software_name']}</strong>", 'error');
+
+    redirect();
+
+}
+
+if (isset($_GET['favorite_software']) || isset($_GET['unfavorite_software'])) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_support', 2);
+
+    $favorite = isset($_GET['favorite_software']) ? 1 : 0;
+    $row = softwareForRequest($favorite ? $_GET['favorite_software'] : $_GET['unfavorite_software']);
+    $software_id = intval($row['software_id']);
+
+    mysqli_query($mysqli, "UPDATE software SET software_favorite = $favorite WHERE software_id = $software_id");
+
+    logAudit("License", "Edit", "$session_name " . ($favorite ? 'favorited' : 'unfavorited') . " license " . escapeSql($row['software_name']), $client_id, $software_id);
+
+    flashAlert("License <strong>" . escapeHtml($row['software_name']) . "</strong> " . ($favorite ? 'favorited' : 'unfavorited'));
 
     redirect();
 

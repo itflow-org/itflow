@@ -26,12 +26,12 @@ if (isset($_GET['queue_backup'])) {
         $cron_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_enable_cron FROM settings WHERE company_id = 1"));
 
         if (intval($cron_row['config_enable_cron']) === 0) {
-            flashAlert(backupTypeLabel($type) . " queued, but cron is switched off in Maintenance > Cron, so it will not start until that is enabled.", 'error');
+            flashAlert(backupTypeLabel($type) . " queued, but cron is switched off in Maintenance > Cron, so it will not start until that is enabled", 'error');
         } else {
-            flashAlert(backupTypeLabel($type) . " queued - it will start within a minute and you will be notified when it is ready.");
+            flashAlert(backupTypeLabel($type) . " queued - it will start within a minute and you will be notified when it is ready");
         }
     } else {
-        flashAlert($error ?? "Could not queue the backup.", 'error');
+        flashAlert($error ?? "Could not queue the backup", 'error');
     }
 
     redirect("backup.php");
@@ -47,17 +47,17 @@ if (isset($_POST['vault_rekey'])) {
     validateCSRFToken();
 
     if (vaultRekeyed()) {
-        flashAlert("The vault has been re-keyed already.", 'error');
+        flashAlert("The vault has been re-keyed already", 'error');
         redirect("backup.php#vault");
     }
 
     if (!vaultRekeyBackup()) {
-        flashAlert("Take a backup first - the vault is re-keyed only after a Full or Database Only backup from the last hour.", 'error');
+        flashAlert("Take a backup first - the vault is re-keyed only after a Full or Database Only backup from the last hour", 'error');
         redirect("backup.php#vault");
     }
 
     if (backupRestoreInProgress() || backupRestoreRequest()) {
-        flashAlert("A restore is waiting or under way - re-key the vault once it's done.", 'error');
+        flashAlert("A restore is waiting or under way - re-key the vault once it's done", 'error');
         redirect("backup.php#vault");
     }
 
@@ -66,13 +66,13 @@ if (isset($_POST['vault_rekey'])) {
 
     if (!$row || !password_verify($password, $row['user_password'])) {
         logAudit("Master Key", "Re-key", ($session_name ?? 'Unknown User') . " typed a wrong password to re-key the credential vault");
-        flashAlert("Incorrect password - the vault was not re-keyed.", 'error');
+        flashAlert("Incorrect password - the vault was not re-keyed", 'error');
         redirect("backup.php#vault");
     }
 
     $old = decryptUserSpecificKey($row['user_specific_encryption_ciphertext'], $password);
     if ($old === false) {
-        flashAlert("Your password is correct but your copy of the vault key did not open - the vault was not re-keyed.", 'error');
+        flashAlert("Your password is correct but your copy of the vault key did not open - the vault was not re-keyed", 'error');
         redirect("backup.php#vault");
     }
 
@@ -120,13 +120,13 @@ if (isset($_GET['retire_old_vault_copies'])) {
     validateCSRFToken();
 
     if (vaultWrapIsOld(getFieldById('users', $session_user_id, 'user_specific_encryption_ciphertext'))) {
-        flashAlert("Sign out and back in first, so your own copy of the key is current.", 'error');
+        flashAlert("Sign out and back in first, so your own copy of the key is current", 'error');
         redirect("backup.php#vault");
     }
 
     $master = vaultSessionMaster();
     if (vaultOldKeyKept() && !vaultKeyIsNew($master)) {
-        flashAlert("Your credentials are locked in this session - unlock them, then retire the old copies.", 'error');
+        flashAlert("Your credentials are locked in this session - unlock them, then retire the old copies", 'error');
         redirect("backup.php#vault");
     }
 
@@ -161,7 +161,7 @@ if (isset($_GET['retire_old_vault_copies'])) {
     if ($count) {
         flashAlert("Retired <strong>$count</strong> old cop" . ($count === 1 ? 'y' : 'ies') . " of the vault key." . ($finished ? " The key from before the re-key is gone." : ''));
     } else {
-        flashAlert($finished ? "The key from before the re-key is gone." : "There were no old copies to retire.");
+        flashAlert($finished ? "The key from before the re-key is gone" : "There were no old copies to retire");
     }
 
     redirect("backup.php#vault");
@@ -182,13 +182,13 @@ if (isset($_GET['delete_backup'])) {
         // One still waiting has no file yet - taking it off the queue is all there is to it
         if ($row['backup_status'] === 'Pending') {
             logAudit("Backup", "Delete", ($session_name ?? 'Unknown User') . " took a queued " . backupTypeLabel($row['backup_type']) . " off the queue");
-            flashAlert(backupTypeLabel($row['backup_type']) . " taken off the queue.", 'error');
+            flashAlert(backupTypeLabel($row['backup_type']) . " taken off the queue", 'error');
         } else {
             logAudit("Backup", "Delete", ($session_name ?? 'Unknown User') . " deleted backup " . escapeSql($row['backup_file_name']));
-            flashAlert($row['backup_status'] === 'Complete' ? "Backup deleted." : "Backup removed from the list.", 'error');
+            flashAlert($row['backup_status'] === 'Complete' ? "Backup deleted" : "Backup removed from the list", 'error');
         }
     } else {
-        flashAlert("Backup not found.", 'error');
+        flashAlert("Backup not found", 'error');
     }
 
     redirect("backup.php");
@@ -200,7 +200,7 @@ if (isset($_POST['edit_backup_settings'])) {
 
     // Set by the manager of this ITFlow (functions/managed.php) - not here
     if (managedLocks()['backups']) {
-        flashAlert(escapeHtml(managedManagerName()) . " sets this ITFlow's backups.", 'error');
+        flashAlert(escapeHtml(managedManagerName()) . " sets this ITFlow's backups", 'error');
         redirect("backup.php");
     }
 
@@ -233,7 +233,7 @@ if (isset($_POST['backup_master_key'])) {
 
     if (!$row || !password_verify($password, $row['user_password'])) {
         logAudit("Master Key", "Download", ($session_name ?? 'Unknown User') . " attempted to retrieve the master encryption key but failed");
-        flashAlert("Incorrect password.", 'error');
+        flashAlert("Incorrect password", 'error');
         redirect("backup.php");
     }
 
@@ -241,7 +241,7 @@ if (isset($_POST['backup_master_key'])) {
 
     if ($site_encryption_master_key === false) {
         logAudit("Master Key", "Download", ($session_name ?? 'Unknown User') . " could not unwrap the master encryption key");
-        flashAlert("Your password is correct but the master key could not be unwrapped from your account.", 'error');
+        flashAlert("Your password is correct but the master key could not be unwrapped from your account", 'error');
         redirect("backup.php");
     }
 
@@ -274,12 +274,12 @@ if (isset($_POST['edit_dev_mode'])) {
     $dev_mail_to = trim((string) ($_POST['dev_mail_to'] ?? ''));
 
     if ($dev_mail_to !== '' && !filter_var($dev_mail_to, FILTER_VALIDATE_EMAIL)) {
-        flashAlert("The test inbox isn't an email address.", 'error');
+        flashAlert("The test inbox isn't an email address", 'error');
         redirect("backup.php#dev-mode");
     }
 
     if ($dev_on && $dev_mail_to === '') {
-        flashAlert("Give a test inbox - in development mode every email goes there.", 'error');
+        flashAlert("Give a test inbox - in development mode every email goes there", 'error');
         redirect("backup.php#dev-mode");
     }
 
@@ -294,9 +294,9 @@ if (isset($_POST['edit_dev_mode'])) {
     logAudit("Settings", "Edit", "$session_name " . ($dev_on ? ($dev_was_on ? "set development mode's test inbox to $dev_mail_to" : "turned development mode on, with email to $dev_mail_to") : ($dev_was_on ? 'turned development mode off' : 'saved development mode, off')));
 
     if ($dev_on) {
-        flashAlert("Development mode is on - every email goes to " . escapeHtml($dev_mail_to) . ", and nothing reaches clients or other systems.", 'warning');
+        flashAlert("Development mode is on - every email goes to " . escapeHtml($dev_mail_to) . ", and nothing reaches clients or other systems", 'warning');
     } else {
-        flashAlert($dev_was_on ? "Development mode is off - email, texts and the integrations work normally again." : "Development mode is off.");
+        flashAlert($dev_was_on ? "Development mode is off - email, texts and the integrations work normally again" : "Development mode is off");
     }
 
     redirect("backup.php#dev-mode");
@@ -316,12 +316,12 @@ if (isset($_POST['restore_backup'])) {
 
     if (!$user_row || !password_verify((string) ($_POST['password'] ?? ''), (string) $user_row['user_password'])) {
         logAudit("Backup", "Restore", "$session_name tried to restore a backup with the wrong password");
-        flashAlert("That isn't your password - nothing was restored.", 'error');
+        flashAlert("That isn't your password - nothing was restored", 'error');
         redirect("backup.php");
     }
 
     if (trim((string) ($_POST['confirm'] ?? '')) !== 'RESTORE') {
-        flashAlert("Type RESTORE to confirm - nothing was restored.", 'error');
+        flashAlert("Type RESTORE to confirm - nothing was restored", 'error');
         redirect("backup.php");
     }
 
@@ -337,7 +337,7 @@ if (isset($_POST['restore_backup'])) {
     $cron_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_enable_cron FROM settings WHERE company_id = 1"));
 
     if (intval($cron_row['config_enable_cron']) === 0) {
-        flashAlert("Restore queued, but cron is switched off in Maintenance > Cron - it's only done if cron runs within " . BACKUP_RESTORE_WAIT_MINUTES . " minutes.", 'warning');
+        flashAlert("Restore queued, but cron is switched off in Maintenance > Cron - it's only done if cron runs within " . BACKUP_RESTORE_WAIT_MINUTES . " minutes", 'warning');
     } else {
         flashAlert("Restore queued - cron starts it within a minute. ITFlow is backed up as it is first, then the backup is restored.");
     }
@@ -351,9 +351,9 @@ if (isset($_GET['cancel_restore'])) {
 
     if (backupRestoreCancel(stripslashes((string) $session_name))) {
         logAudit("Backup", "Restore", "$session_name cancelled a restore before it started");
-        flashAlert("Restore cancelled - nothing was changed.");
+        flashAlert("Restore cancelled - nothing was changed");
     } else {
-        flashAlert("There's no restore waiting to start - it may have started already.", 'error');
+        flashAlert("There's no restore waiting to start - it may have started already", 'error');
     }
 
     redirect("backup.php");
@@ -368,7 +368,7 @@ if (isset($_POST['backup_upload'])) {
 
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'] ?? '')) {
         $too_big = in_array($file['error'] ?? 0, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
-        flashAlert($too_big ? "It's bigger than this server takes in one go (" . escapeHtml(backupFormatBytes(backupMaxUploadBytes())) . ") - upload it with JavaScript on, which sends it in pieces, or restore it from the command line." : "Pick a backup .zip to upload.", 'error');
+        flashAlert($too_big ? "It's bigger than this server takes in one go (" . escapeHtml(backupFormatBytes(backupMaxUploadBytes())) . ") - upload it with JavaScript on, which sends it in pieces, or restore it from the command line" : "Pick a backup .zip to upload", 'error');
         redirect("backup.php");
     }
 

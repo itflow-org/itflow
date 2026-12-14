@@ -14,9 +14,9 @@ $row = apiKeyRow($_GET['id'] ?? 0);
 
 ob_start();
 
-if (!$row) { ?>
-    <div class="modal-body text-center text-secondary py-5">That key is gone - it may have been deleted.</div>
-<?php } else {
+if (!$row) {
+    modalRefuse('That key is gone - it may have been deleted.');
+} else {
     $api_key_id = intval($row['api_key_id']);
     $role = roleRow($row['user_role_id'] ?? 0);
     $daily = apiKeyUsageDaily($api_key_id, 30);
@@ -29,14 +29,14 @@ if (!$row) { ?>
     $peak = max(1, max($daily)); ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-chart-bar me-2"></i>API Key: <strong><?= escapeHtml($row['api_key_name']) ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-chart-bar me-2"></i>API Key Usage <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($row['api_key_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body">
 
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
         <?= apiKeyStatePill($row, $role) ?>
-        <span class="small text-body-secondary"><span class="font-monospace">••••<?= escapeHtml(substr((string) $row['api_key_secret'], -4)) ?></span> · last used <?= $row['api_key_last_used_at'] ? escapeHtml(timeAgo($row['api_key_last_used_at'])) : 'never' ?></span>
+        <span class="small text-body-secondary"><span class="font-monospace">••••<?= escapeHtml(substr((string) $row['api_key_secret'], -4)) ?></span> · last used <?= $row['api_key_last_used_at'] ? '<span title="' . formatDateTime($row['api_key_last_used_at']) . '">' . escapeHtml(timeAgo($row['api_key_last_used_at'])) . '</span>' : 'never' ?></span>
     </div>
 
     <div class="row g-2 mb-3 text-center" data-api-usage-totals>
@@ -98,7 +98,7 @@ if (!$row) { ?>
 
             <?php if ($turned_away['count']) { ?>
                 <div class="alert alert-warning small py-2 mt-3 mb-0" data-api-usage-turned-away>
-                    <i class="fas fa-fw fa-ban me-1"></i><?= number_format($turned_away['count']) ?> call<?= $turned_away['count'] === 1 ? ' was' : 's were' ?> turned away after it expired, the last <?= escapeHtml(timeAgo($turned_away['last_at'])) ?>.
+                    <i class="fas fa-fw fa-ban me-1"></i><?= number_format($turned_away['count']) ?> call<?= $turned_away['count'] === 1 ? ' was' : 's were' ?> turned away after it expired, the last <span title="<?= formatDateTime($turned_away['last_at']) ?>"><?= escapeHtml(timeAgo($turned_away['last_at'])) ?></span>.
                     <a href="/admin/audit_logs.php?type=API&amp;entity=<?= $api_key_id ?>">See them</a>
                 </div>
             <?php } ?>

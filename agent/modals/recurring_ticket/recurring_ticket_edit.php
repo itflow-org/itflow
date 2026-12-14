@@ -51,7 +51,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-redo-alt me-2"></i>Edit Recurring Ticket <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($client_id ? $recurring['client_name'] : 'Internal') ?></span></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-redo-alt me-2"></i>Edit Recurring Ticket <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($client_id ? $recurring['client_name'] : 'Internal') ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">
@@ -63,23 +63,23 @@ ob_start();
         <?php if ($paused) { ?>
             <div class="alert alert-secondary d-flex align-items-center gap-2 py-2">
                 <i class="fas fa-pause"></i>
-                <div class="flex-grow-1">Paused <?= timeAgo($recurring['recurring_ticket_paused_at']) ?> - it raises nothing until it is resumed.</div>
+                <div class="flex-grow-1">Paused <span title="<?= formatDateTime($recurring['recurring_ticket_paused_at']) ?>"><?= timeAgo($recurring['recurring_ticket_paused_at']) ?></span> - it raises nothing until it is resumed.</div>
                 <a class="btn btn-sm btn-light" href="post.php?resume_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-play me-1"></i>Resume</a>
             </div>
         <?php } ?>
 
-        <ul class="nav nav-pills nav-justified mb-3">
+        <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
             <li class="nav-item">
-                <a class="nav-link active" data-bs-toggle="pill" href="#pills-recurring-details"><i class="fas fa-fw fa-life-ring me-2"></i>Details</a>
+                <a class="nav-link active" data-bs-toggle="pill" href="#pills-recurring-details"><i class="fas fa-fw fa-life-ring me-2 d-none d-lg-inline"></i>Details</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" data-bs-toggle="pill" href="#pills-recurring-schedule"><i class="fas fa-fw fa-calendar-alt me-2"></i>Planning</a>
+                <a class="nav-link" data-bs-toggle="pill" href="#pills-recurring-schedule"><i class="fas fa-fw fa-calendar-alt me-2 d-none d-lg-inline"></i>Planning</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" data-bs-toggle="pill" href="#pills-recurring-related"><i class="fas fa-fw fa-link me-2"></i>Related</a>
+                <a class="nav-link" data-bs-toggle="pill" href="#pills-recurring-related"><i class="fas fa-fw fa-link me-2 d-none d-lg-inline"></i>Related</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" data-bs-toggle="pill" href="#pills-recurring-tasks"><i class="fas fa-fw fa-tasks me-2"></i>Tasks</a>
+                <a class="nav-link" data-bs-toggle="pill" href="#pills-recurring-tasks"><i class="fas fa-fw fa-tasks me-2 d-none d-lg-inline"></i>Tasks</a>
             </li>
         </ul>
 
@@ -213,7 +213,7 @@ ob_start();
                         <div class="mb-3">
                             <label class="form-label">Category</label>
                             <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                                <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                                 <select class="form-select select2" name="category_id" data-template-field="category">
                                     <option value="0">- Not categorized -</option>
                                     <?= categoryOptionsHtml('Ticket', $category_id) ?>

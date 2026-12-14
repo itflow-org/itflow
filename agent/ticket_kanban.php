@@ -162,7 +162,7 @@ $tickets_tags = tagsForRecords('ticket', $board_ids);
                                 <?php } else { ?>
                                     <i class="far fa-clock me-1"></i>
                                 <?php } ?>
-                                <?= timeAgo($reply ? $reply['ticket_reply_created_at'] : $row['ticket_created_at']) ?>
+                                <span title="<?= formatDateTime($reply ? $reply['ticket_reply_created_at'] : $row['ticket_created_at']) ?>"><?= timeAgo($reply ? $reply['ticket_reply_created_at'] : $row['ticket_created_at']) ?></span>
                             </span>
                         </div>
                     </article>

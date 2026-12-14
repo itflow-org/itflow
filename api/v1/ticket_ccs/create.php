@@ -13,7 +13,7 @@
  *   ticket_cc_email   required - An email address, or several: a list, or one string
  *                                separated by commas
  *   ticket_cc_notify  optional - 1 emails each new CC a link to the ticket now, as
- *                                "Email them a link to this ticket now" does
+ *                                the paper plane beside a CC on the ticket page does
  *   client_id         the ticket's client - needed when the key's user is limited to
  *                     certain clients
  *

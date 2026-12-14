@@ -42,7 +42,7 @@ $txt_records = array_values(array_filter(array_map('trim', preg_split('/\r?\n/',
 $record = function ($value) {
     $value = trim((string) $value);
     return '<div class="d-flex align-items-center min-w-0"><span class="font-monospace small text-truncate" title="' . escapeHtml($value) . '">' . escapeHtml($value) . '</span>'
-        . '<button type="button" class="itflow-copy clipboardjs" title="Copy" data-clipboard-text="' . escapeHtml($value) . '"><i class="far fa-copy"></i></button></div>';
+        . '<button type="button" class="itflow-copy clipboardjs" title="Copy record" data-clipboard-text="' . escapeHtml($value) . '"><i class="far fa-copy"></i></button></div>';
 };
 $records = function ($text) use ($record) {
     $lines = domainLines($text);
@@ -78,8 +78,8 @@ ob_start();
         <?php if (intval($domain['domain_auto_renew'])) { ?>
             <span class="badge rounded-pill bg-info-subtle text-info-emphasis border border-info-subtle fw-normal"><i class="fas fa-sync-alt me-1"></i>Auto-renews</span>
         <?php } ?>
-        <a href="https://<?= $domain_name ?>" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt me-1"></i>Open the website</a>
-        <span title="<?= escapeHtml($domain['domain_refreshed_at'] ?? '') ?>"><i class="fas fa-search me-1"></i><?= $domain['domain_refreshed_at'] ? 'Looked up ' . timeAgo($domain['domain_refreshed_at']) : 'Not looked up yet' ?></span>
+        <a href="https://<?= $domain_name ?>" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt me-1"></i>Open the Website</a>
+        <span title="<?= formatDateTime($domain['domain_refreshed_at']) ?>"><i class="fas fa-search me-1"></i><?= $domain['domain_refreshed_at'] ? 'Looked up ' . timeAgo($domain['domain_refreshed_at']) : 'Not looked up yet' ?></span>
         <?php if ($tags) { ?><span><?= tagPills('domain', $domain_id, $tags, "domains.php?client_id=$client_id&", false) ?></span><?php } ?>
     </div>
 
@@ -88,12 +88,12 @@ ob_start();
             <div class="small text-body-secondary fw-semibold text-uppercase mb-2">Registration</div>
             <dl class="itflow-asset-dl itflow-domain-dl mb-3">
                 <dt>Expires</dt>
-                <dd><?= $expiry ? escapeHtml($expiry['date']) : '<span class="text-body-secondary">Unknown</span>' ?></dd>
+                <dd><?= $expiry ? formatDate($expiry['date']) : '<span class="text-body-secondary">Unknown</span>' ?></dd>
                 <dt>Auto-renew</dt>
                 <dd><?= intval($domain['domain_auto_renew']) ? 'Yes' : 'No' ?></dd>
                 <?php if (!empty($facts['registered'])) { ?>
                     <dt>Registered</dt>
-                    <dd><?= escapeHtml($facts['registered']) ?> <span class="small text-body-secondary">(<?= timeAgo($facts['registered']) ?>)</span></dd>
+                    <dd><?= formatDate($facts['registered']) ?: escapeHtml($facts['registered']) ?> <span class="small text-body-secondary">(<?= timeAgo($facts['registered']) ?>)</span></dd>
                 <?php } ?>
                 <?php if (!empty($facts['registrar'])) { ?>
                     <dt>Registry says</dt>
@@ -139,7 +139,7 @@ ob_start();
             <div class="small text-body-secondary fw-semibold text-uppercase me-auto">Certificates</div>
             <?php if ($can_edit) { ?>
                 <?= linkPickerButton('domain', $domain_id, 'certificate', 'Link', 'small me-3', 'fas fa-link me-1') ?>
-                <a class="small ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/certificate/certificate_add.php?domain_id=<?= $domain_id ?>"><i class="fas fa-plus me-1"></i>New certificate</a>
+                <a class="small ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/certificate/certificate_add.php?domain_id=<?= $domain_id ?>"><i class="fas fa-plus me-1"></i>New Certificate</a>
             <?php } ?>
         </div>
         <?php if ($certificates) { ?>
@@ -169,7 +169,7 @@ ob_start();
         <div class="d-flex align-items-center mt-3 mb-1">
             <span class="small text-body-secondary fw-semibold text-uppercase me-auto">Services that use it</span>
             <?php if ($can_edit) { ?>
-                <?= linkPickerButton('domain', $domain_id, 'service', 'Link a service', 'small', 'fas fa-link me-1') ?>
+                <?= linkPickerButton('domain', $domain_id, 'service', 'Link a Service', 'small', 'fas fa-link me-1') ?>
             <?php } ?>
         </div>
         <?php if ($services) { ?>
@@ -182,7 +182,7 @@ ob_start();
     <?php } ?>
 
     <?php if ($logins) { ?>
-        <div class="small text-body-secondary fw-semibold text-uppercase mt-3 mb-1">Logins for the registrar and hosts</div>
+        <div class="small text-body-secondary fw-semibold text-uppercase mt-3 mb-1">Credentials for the registrar and hosts</div>
         <?= credentialListHtml($logins) ?>
     <?php } ?>
 
@@ -209,7 +209,11 @@ ob_start();
         </details>
     <?php } ?>
 
-    <?php if ($history) { ?>
+    <?php if ($history) {
+        // A date changed reads the way pages write them
+        $shown = function ($value) {
+            return preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) ? formatDate($value) : escapeHtml($value);
+        }; ?>
         <details class="mt-3">
             <summary class="small text-body-secondary fw-semibold text-uppercase">History</summary>
             <ul class="list-unstyled small mt-2 mb-0">
@@ -220,7 +224,7 @@ ob_start();
                         <span class="flex-grow-1 min-w-0 text-break">
                             <strong><?= escapeHtml($entry['label']) ?></strong>
                             <?php if (mb_strlen($old) <= 60 && mb_strlen($new) <= 60 && strpos($old . $new, "\n") === false) { ?>
-                                <?= $old === '' ? 'set to' : '<span class="text-body-secondary">' . escapeHtml($old) . '</span> &rarr;' ?> <?= $new === '' ? '<span class="text-body-secondary">cleared</span>' : escapeHtml($new) ?>
+                                <?= $old === '' ? 'set to' : '<span class="text-body-secondary">' . $shown($old) . '</span> &rarr;' ?> <?= $new === '' ? '<span class="text-body-secondary">cleared</span>' : $shown($new) ?>
                             <?php } else { ?>
                                 changed
                             <?php } ?>

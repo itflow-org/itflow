@@ -65,15 +65,15 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-compress-alt me-2"></i>Merge <?= count($merging) === 1 ? 'Tag' : count($merging) . ' Tags' ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-compress-alt me-2"></i><?= count($merging) === 1 ? 'Merge into Another Tag <span class="fw-normal text-white-50 ms-1">' . escapeHtml(reset($merging)['tag_name']) . '</span>' : 'Merge into One Tag <span class="fw-normal text-white-50 ms-1">' . count($merging) . ' tags ticked</span>' ?></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
-<?php if (!$merging || !$kind) { ?>
-    <div class="modal-body text-center text-secondary py-5"><?= $merging ? 'Tags of one kind can be merged - pick client tags, or asset tags, and so on.' : 'Those tags are gone - they may have been merged or deleted already.' ?></div>
-<?php } elseif (!$into) { ?>
-    <div class="modal-body text-center text-secondary py-5">There's no other <?= strtolower($kind['title']) ?> tag to merge it into yet.</div>
-<?php } else { ?>
+<?php if (!$merging || !$kind) {
+    modalRefuse($merging ? 'Tags of one kind can be merged - pick client tags, or asset tags, and so on.' : 'Those tags are gone - they may have been merged or deleted already.');
+} elseif (!$into) {
+    modalRefuse("There's no other " . strtolower($kind['title']) . ' tag to merge it into yet.');
+} else { ?>
     <form action="post.php" method="post" autocomplete="off">
         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
         <?php foreach ($merging as $merge_id => $row) { ?>

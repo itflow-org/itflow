@@ -34,7 +34,8 @@ $contract = contractRow($contract_id);
 
 if (!$contract || ($client_url && intval($contract['contract_client_id']) !== intval($client_id))) {
 
-    echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='javascript:history.back()'><i class='fas fa-fw fa-arrow-left'></i> Go Back</a></center>";
+    echo emptyStateHtml(['thing' => 'contracts', 'title' => 'That contract is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-file-signature', 'filtered' => false,
+        'actions' => [['label' => 'Back to Contracts', 'href' => 'contracts.php' . (isset($_GET['client_id']) ? '?client_id=' . intval($_GET['client_id']) : ''), 'icon' => 'fa-arrow-left']]]);
 
 } else {
 
@@ -112,7 +113,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
     </ol>
 
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
             <span class="itflow-asset-icon itflow-asset-icon-lg itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw <?= $type['icon'] ?>"></i></span>
             <div class="flex-grow-1 min-w-0">
                 <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
@@ -126,7 +127,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                 </div>
             </div>
             <?php if ($can_edit) { ?>
-                <div class="d-flex flex-wrap gap-2 d-print-none">
+                <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
                     <?php if ($latest_state && $latest_state['key'] === 'countersign') { ?>
                         <button type="button" class="btn btn-success ajax-modal" data-modal-url="modals/contract/contract_countersign.php?id=<?= intval($latest['contract_signature_id']) ?>"><i class="fas fa-pen-nib me-2"></i>Countersign</button>
                     <?php } elseif ($can_send && $status === 'Draft' && (!$latest_state || !contractSignaturePending($latest))) { ?>
@@ -150,12 +151,15 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/contract/contract_hours_add.php?id=<?= $contract_id ?>"><i class="fas fa-fw fa-hourglass-half text-secondary me-2"></i>Add Prepaid Hours</a>
                             <?php } ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/contract/contract_add.php?client_id=<?= $client_id ?>&copy=<?= $contract_id ?>"><i class="far fa-fw fa-copy text-secondary me-2"></i>Copy</a>
+                            <?php // Cancel and Delete together, after a line
+                            if ($status === 'Active' || $can_delete) { ?>
+                                <div class="dropdown-divider"></div>
+                            <?php } ?>
                             <?php if ($status === 'Active') { ?>
                                 <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/contract/contract_cancel.php?id=<?= $contract_id ?>"><i class="fas fa-fw fa-ban me-2"></i>Cancel</a>
                             <?php } ?>
                             <?php if ($can_delete) {
                                 $delete_blocked = contractDeleteBlocker($contract); ?>
-                                <div class="dropdown-divider"></div>
                                 <?php if ($delete_blocked !== '') { ?>
                                     <div class="dropdown-item-text small text-body-secondary text-wrap" style="max-width: 18rem;" data-delete-blocked><i class="fas fa-fw fa-lock me-1"></i>Can't be deleted. <?= escapeHtml($delete_blocked) ?></div>
                                 <?php } else { ?>
@@ -228,7 +232,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                 <div class="input-group input-group-sm mb-3">
                                     <span class="input-group-text"><i class="fas fa-fw fa-link"></i></span>
                                     <input type="text" class="form-control" name="signing_link" value="<?= escapeHtml(contractSignatureUrl($latest)) ?>" readonly aria-label="Signing link">
-                                    <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="input[name=signing_link]" title="Copy the link"><i class="far fa-copy"></i></button>
+                                    <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="input[name=signing_link]" title="Copy link"><i class="far fa-copy"></i></button>
                                 </div>
                             <?php } ?>
                             <?php if ($outdated) { ?>
@@ -238,7 +242,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                 <?php if ($can_edit && $latest_state['key'] === 'countersign') { ?>
                                     <button type="button" class="btn btn-success btn-sm ajax-modal" data-modal-url="modals/contract/contract_countersign.php?id=<?= intval($latest['contract_signature_id']) ?>"><i class="fas fa-pen-nib me-2"></i>Countersign</button>
                                 <?php } ?>
-                                <a class="btn btn-outline-secondary btn-sm" href="contract_document.php?client_id=<?= $client_id ?>&contract_id=<?= $contract_id ?>&round=<?= intval($latest['contract_signature_id']) ?>"><i class="fas fa-eye me-2"></i><?= $latest_state['key'] === 'signed' ? 'Signed copy' : 'Copy sent' ?></a>
+                                <a class="btn btn-outline-secondary btn-sm" href="contract_document.php?client_id=<?= $client_id ?>&contract_id=<?= $contract_id ?>&round=<?= intval($latest['contract_signature_id']) ?>"><i class="fas fa-eye me-2"></i><?= $latest_state['key'] === 'signed' ? 'Signed Copy' : 'Copy Sent' ?></a>
                                 <a class="btn btn-outline-secondary btn-sm" href="post.php?export_contract_pdf=<?= $contract_id ?>&round=<?= intval($latest['contract_signature_id']) ?>" title="Download PDF"><i class="fas fa-file-pdf"></i></a>
                                 <?php if ($can_edit && contractSignaturePending($latest)) { ?>
                                     <div class="dropdown">
@@ -573,7 +577,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                         <span class="fw-semibold text-nowrap"><?= $use['hours'] > 0 ? escapeHtml(contractHoursText($use['hours'])) : '<span class="text-body-secondary fw-normal" title="Covered - no time to bill">No time</span>' ?></span>
                                         <?php if ($can_edit && !intval($use['ticket_invoice_id'])) { ?>
                                             <a class="btn btn-sm btn-outline-secondary confirm-link" href="post.php?put_back_contract_hours=<?= intval($use['ticket_id']) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Put the hours back"
-                                                data-confirm-title="Put <?= escapeHtml($reference) ?> back?" data-confirm-text="<?= $use['hours'] > 0 ? 'Its ' . escapeHtml(contractHoursText($use['hours'])) . ' go back on the prepaid hours, and the ticket goes' : 'It had no time to bill, and goes' ?> to Unbilled Time to bill as usual. Tonight's draw leaves it alone." data-confirm-button="Put back"><i class="fas fa-fw fa-undo"></i></a>
+                                                data-confirm-title="Put <?= escapeHtml($reference) ?> back?" data-confirm-text="<?= $use['hours'] > 0 ? 'Its ' . escapeHtml(contractHoursText($use['hours'])) . ' go back on the prepaid hours, and the ticket goes' : 'It had no time to bill, and goes' ?> to Unbilled Time to bill as usual. Tonight's draw leaves it alone." data-confirm-button="Put Back"><i class="fas fa-fw fa-undo"></i></a>
                                         <?php } ?>
                                     </li>
                                 <?php } ?>

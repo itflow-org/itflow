@@ -128,7 +128,7 @@ $unit = tripUnit();
     <div class="col-md-6">
         <label class="form-label">Client</label>
         <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-building"></i></span>
+            <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
             <select class="form-select select2" name="client_id" data-trip-client <?= $form_billed ? 'disabled' : '' ?>>
                 <option value="0">- Our own - not for a client -</option>
                 <?php foreach ($form_clients as $client) { ?>

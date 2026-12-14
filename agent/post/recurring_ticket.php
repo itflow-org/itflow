@@ -28,12 +28,12 @@ function recurringTicketFromPost($client_id, $current = null) {
 
     $subject = trim((string) ($_POST['subject'] ?? ''));
     if ($subject === '') {
-        flashAlert('A recurring ticket needs a subject.', 'error');
+        flashAlert('A recurring ticket needs a subject', 'error');
         redirect();
     }
     $frequency = recurringTicketFrequency($_POST['frequency'] ?? '');
     if (!$frequency) {
-        flashAlert('Pick how often it runs.', 'error');
+        flashAlert('Pick how often it runs', 'error');
         redirect();
     }
 
@@ -132,7 +132,7 @@ if (isset($_POST['add_recurring_ticket'])) {
     // Internal - our own work, its tickets internal (functions/ticket_internal.php)
     $internal = !$client_id && ticketInternalPicked($_POST['client_id'] ?? '');
     if (!$internal && (!$client_id || !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id")))) {
-        flashAlert('Pick the client it is for.', 'error');
+        flashAlert('Pick the client it is for', 'error');
         redirect();
     }
     if ($client_id) {
@@ -141,7 +141,7 @@ if (isset($_POST['add_recurring_ticket'])) {
 
     $start_date = recurringTicketDate($_POST['start_date'] ?? '');
     if (!$start_date || $start_date < date('Y-m-d')) {
-        flashAlert('Pick when it starts - today or later.', 'error');
+        flashAlert('Pick when it starts - today or later', 'error');
         redirect();
     }
 
@@ -187,7 +187,7 @@ if (isset($_POST['edit_recurring_ticket'])) {
     $next_run = recurringTicketDate($_POST['next_date'] ?? '');
     $current_next_run = substr((string) $row['recurring_ticket_next_run'], 0, 10);
     if (!$next_run || ($next_run < date('Y-m-d') && $next_run !== $current_next_run)) {
-        flashAlert('Pick when it runs next - today or later.', 'error');
+        flashAlert('Pick when it runs next - today or later', 'error');
         redirect();
     }
 
@@ -237,7 +237,7 @@ if (isset($_GET['force_recurring_ticket'])) {
 
     $ticket_id = recurringTicketRunNow($row, $session_name);
     if (!$ticket_id) {
-        flashAlert("The ticket could not be raised.", 'error');
+        flashAlert("The ticket could not be raised", 'error');
         redirect();
     }
 
@@ -369,13 +369,13 @@ if (isset($_POST['bulk_edit_recurring_tickets'])) {
     $set_agent = bulkEditPicked('assign_to');
     $assign_to = $set_agent ? ticketAgentId($_POST['assign_to']) : 0;
     if ($set_agent && intval($_POST['assign_to']) && !$assign_to) {
-        flashAlert('Pick an active agent.', 'error');
+        flashAlert('Pick an active agent', 'error');
         redirect();
     }
     $set_priority = bulkEditPicked('priority');
     $priority = $set_priority ? (string) $_POST['priority'] : '';
     if ($set_priority && !in_array($priority, TICKET_PRIORITIES, true)) {
-        flashAlert('Pick a priority.', 'error');
+        flashAlert('Pick a priority', 'error');
         redirect();
     }
     $set_category = bulkEditPicked('category');
@@ -388,11 +388,11 @@ if (isset($_POST['bulk_edit_recurring_tickets'])) {
     $set_next_run = trim((string) ($_POST['next_run_date'] ?? '')) !== '';
     $next_run = $set_next_run ? recurringTicketDate($_POST['next_run_date']) : '';
     if ($set_next_run && (!$next_run || $next_run < date('Y-m-d'))) {
-        flashAlert('Pick when they run next - today or later.', 'error');
+        flashAlert('Pick when they run next - today or later', 'error');
         redirect();
     }
     if (!$set_agent && !$set_priority && !$set_category && !$set_billable && !$set_next_run) {
-        flashAlert('Nothing picked to change.', 'warning');
+        flashAlert('Nothing picked to change', 'warning');
         redirect();
     }
 
@@ -433,7 +433,7 @@ if (isset($_POST['bulk_edit_recurring_tickets'])) {
             if (byDayReady()) {
                 $sets[] = "recurring_ticket_by_day = " . recurringTicketByDaySql($row['recurring_ticket_frequency'], $next_run, null, $row['recurring_ticket_by_day'] ?? '');
             }
-            logAudit("Recurring Ticket", "Edit", "$session_name moved the next run of recurring ticket $subject from " . escapeSql($row['recurring_ticket_next_run']) . " to $next_run", $client_id, $recurring_ticket_id);
+            logAudit("Recurring Ticket", "Edit", "$session_name moved the next run of recurring ticket $subject from " . escapeSql(formatDate($row['recurring_ticket_next_run'])) . " to " . escapeSql(formatDate($next_run)), $client_id, $recurring_ticket_id);
         }
         if (!$sets) {
             continue; // an internal one asked to be billable, and nothing else

@@ -29,10 +29,6 @@ if (isset($_GET['client_id'])) {
 // Perms
 enforceUserPermission('module_support');
 
-// filter_header.php fills in canned_date=custom when no range was asked for - not a filter here, so not carried into links
-if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
-    unset($_GET['canned_date']);
-}
 
 $can_edit = serviceCan(2);
 $can_delete = serviceCan(3);
@@ -137,7 +133,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-stream me-2"></i>Services</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-stream me-2"></i>Services</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
@@ -149,11 +145,11 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if ($can_edit && $client_url) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=services">
-                            <i class="fas fa-fw fa-upload me-2"></i>Import
+                            <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                         </a>
                     <?php } ?>
                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/service/service_export.php', ['client_id', 'client', 'show', 'importance', 'category', 'tags', 'q'], $archived && $show === '' ? ['show' => 'archived'] : []) ?>">
-                        <i class="fas fa-fw fa-download me-2"></i>Export
+                        <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                     </a>
                 </div>
             </div>
@@ -223,31 +219,31 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/service/service_bulk_edit.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                        <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                     </a>
-                                    <button class="dropdown-item confirm-link" type="submit" form="bulkActions" name="bulk_review_services"
+                                    <button class="dropdown-item confirm-link" data-confirm-title="Mark the ticked services reviewed?" type="submit" form="bulkActions" name="bulk_review_services"
                                         data-confirm-text="Each one is marked reviewed today, and its next review set from its schedule.">
-                                        <i class="fas fa-fw fa-clipboard-check me-2"></i>Mark Reviewed
+                                        <i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>Mark Reviewed
                                     </button>
                                     <?php if (!$archived) { ?>
                                         <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="service" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                            <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                            <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                         </a>
                                     <?php } ?>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_favorite_services">
                                         <i class="fas fa-fw fa-star text-warning me-2"></i>Favorite
                                     </button>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_unfavorite_services">
-                                        <i class="far fa-fw fa-star me-2"></i>Unfavorite
+                                        <i class="far fa-fw fa-star text-secondary me-2"></i>Unfavorite
                                     </button>
                                     <div class="dropdown-divider"></div>
                                     <?php if ($archived) { ?>
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_services">
-                                            <i class="fas fa-fw fa-redo me-2"></i>Restore
+                                            <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                         </button>
                                         <?php if ($can_delete) { ?>
-                                            <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_services"
-                                                data-confirm-text="The services go for good. What they linked to - assets, logins, documents - stays.">
+                                            <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked services?" type="submit" form="bulkActions" name="bulk_delete_services"
+                                                data-confirm-text="The services go for good. What they linked to - assets, credentials, documents - stays.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </button>
                                         <?php } ?>
@@ -368,7 +364,7 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                             <?php if ($chips) { ?>
                                 <a class="d-flex flex-wrap gap-1 text-decoration-none itflow-service-chips" href="<?= $url ?>"><?= $chips ?></a>
                             <?php } else { ?>
-                                <span class="small text-body-secondary" title="Link the assets, logins and vendors it depends on from its page">Nothing linked</span>
+                                <span class="small text-body-secondary" title="Link the assets, credentials and vendors it depends on from its page">Nothing linked</span>
                             <?php } ?>
                         </td>
 
@@ -421,8 +417,8 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </a>
                                             <?php if ($can_delete) { ?>
-                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_service=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
-                                                    data-confirm-text="<?= $name ?> goes for good. What it linked to - assets, logins, documents - stays.">
+                                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this service?" href="post.php?delete_service=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                    data-confirm-text="<?= $name ?> goes for good. What it linked to - assets, credentials, documents - stays.">
                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                 </a>
                                             <?php } ?>

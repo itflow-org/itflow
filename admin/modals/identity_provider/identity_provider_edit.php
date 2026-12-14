@@ -46,7 +46,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="<?= escapeHtml($kind['icon']) ?> fa-fw me-2"></i><?= $row ? '<strong>' . escapeHtml($row['identity_provider_name']) . '</strong>' : 'New ' . escapeHtml($kind['name']) . ' Identity Provider' ?></h5>
+    <h5 class="modal-title"><i class="<?= escapeHtml($kind['icon']) ?> fa-fw me-2"></i><?= $row ? 'Edit Identity Provider <span class="fw-normal text-white-50 ms-1">' . escapeHtml($row['identity_provider_name']) . '</span>' : 'New ' . escapeHtml($kind['name']) . ' Identity Provider' ?></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off" data-identity-provider-form="<?= escapeHtml($kind_key) ?>">
@@ -87,7 +87,7 @@ ob_start();
                         <div class="input-group input-group-sm mt-2">
                             <span class="input-group-text"><i class="fas fa-fw fa-link"></i></span>
                             <input type="text" class="form-control font-monospace" id="<?= $form_id ?>Redirect" value="<?= escapeHtml($redirect_uri) ?>" readonly aria-label="Redirect address" data-identity-provider-redirect>
-                            <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#<?= $form_id ?>Redirect" title="Copy"><i class="far fa-fw fa-copy"></i></button>
+                            <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#<?= $form_id ?>Redirect" title="Copy URL"><i class="far fa-fw fa-copy"></i></button>
                         </div>
                     <?php } ?>
                 </div>

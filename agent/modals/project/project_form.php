@@ -58,7 +58,7 @@ $form_manager_id = intval($form['project_manager'] ?? 0);
         <div class="mb-3">
             <label class="form-label">Template</label>
             <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-cubes"></i></span>
+            <span class="input-group-text"><i class="fas fa-fw fa-cube"></i></span>
             <select class="form-select select2" name="project_template_id" id="projectTemplateSelect">
                 <option value="0">None - start empty</option>
                 <?php while ($row = mysqli_fetch_assoc($sql_templates)) {
@@ -127,7 +127,7 @@ $form_manager_id = intval($form['project_manager'] ?? 0);
     <div class="col-md-4">
         <label class="form-label">Due</label>
         <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-flag-checkered"></i></span>
+            <span class="input-group-text"><i class="fas fa-fw fa-calendar-check"></i></span>
             <input type="date" class="form-control" name="due_date" id="projectDue" value="<?= escapeHtml($form['project_due'] ?? '') ?>" min="<?= escapeHtml($form['project_start'] ?? '') ?>">
         </div>
     </div>

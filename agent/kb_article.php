@@ -24,7 +24,8 @@ $kb_article_id = intval($_GET['kb_article_id'] ?? 0);
 $row = kbArticleRow($kb_article_id);
 
 if (!$row) {
-    echo "<div class='text-center'><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='kb.php'><i class='fas fa-fw fa-arrow-left me-2'></i>Back to the Knowledge Base</a></div>";
+    echo emptyStateHtml(['thing' => 'articles', 'title' => 'That article is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-book', 'filtered' => false,
+        'actions' => [['label' => 'Back to the Knowledge Base', 'href' => 'kb.php', 'icon' => 'fa-arrow-left']]]);
     require_once "../includes/footer.php";
     exit();
 }
@@ -82,18 +83,15 @@ $page_title = $row['kb_article_title'];
 
 <!-- What it is, and what you can do with it -->
 <div class="card mb-3">
-    <div class="card-body d-flex flex-wrap align-items-start gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
         <?= kbArticleTile($row, 'lg') ?>
         <div class="min-w-0 flex-grow-1">
-            <h1 class="h3 mb-1 d-flex flex-wrap align-items-center column-gap-2">
+            <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center column-gap-2">
                 <span class="text-break"><?= $title ?></span>
                 <?= kbArticleBadges($row, 'lg') ?>
             </h1>
             <?php if ($summary !== '') { ?>
                 <div class="text-body-secondary"><?= $summary ?></div>
-            <?php } ?>
-            <?php if ($tags_display) { ?>
-                <div class="mt-1 d-print-none"><?= $tags_display ?></div>
             <?php } ?>
             <div class="small text-body-secondary mt-1">
                 <span title="<?= formatDateTime($updated_at) ?>">Updated <?= timeAgo($updated_at) ?></span><?= $updated_by !== '' ? " by $updated_by" : '' ?>
@@ -101,8 +99,11 @@ $page_title = $row['kb_article_title'];
                 <?php if ($versions) { ?>&middot; <a class="text-reset d-print-none" href="#kbArticleVersions"><?= count($versions) ?> earlier version<?= count($versions) === 1 ? '' : 's' ?></a><?php } ?>
                 <?php if (($row['kb_article_markdown'] ?? null) !== null) { ?>&middot; <span title="Written in Markdown - Edit shows the Markdown"><i class="fab fa-fw fa-markdown me-1"></i>Markdown</span><?php } ?>
             </div>
+            <?php if ($tags_display) { ?>
+                <div class="mt-2 d-print-none"><?= $tags_display ?></div>
+            <?php } ?>
         </div>
-        <div class="d-flex flex-wrap gap-2 d-print-none">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
             <?php if ($can_edit && !$archived) { ?>
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-size="xl" data-modal-url="<?= $edit_url ?>">
                     <i class="fas fa-edit me-2"></i>Edit
@@ -123,10 +124,10 @@ $page_title = $row['kb_article_title'];
                     <i class="fas fa-download"></i><span class="d-none d-md-inline ms-2">Export</span>
                 </button>
                 <div class="dropdown-menu dropdown-menu-end">
-                    <a class="dropdown-item" href="post.php?export_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-file-pdf me-2"></i>PDF</a>
-                    <a class="dropdown-item" href="post.php?export_kb_article_markdown=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fab fa-fw fa-markdown me-2"></i>Markdown (.md)</a>
+                    <a class="dropdown-item" href="post.php?export_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-file-pdf text-secondary me-2"></i>PDF</a>
+                    <a class="dropdown-item" href="post.php?export_kb_article_markdown=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fab fa-fw fa-markdown text-secondary me-2"></i>Markdown (.md)</a>
                     <div class="dropdown-divider"></div>
-                    <button type="button" class="dropdown-item" onclick="window.print();"><i class="fas fa-fw fa-print me-2"></i>Print</button>
+                    <button type="button" class="dropdown-item" onclick="window.print();"><i class="fas fa-fw fa-print text-secondary me-2"></i>Print</button>
                 </div>
             </div>
             <?php if ($can_edit || $copy_links) { ?>
@@ -140,20 +141,20 @@ $page_title = $row['kb_article_title'];
                         <?php } ?>
                         <?php if ($can_edit && !$archived) { ?>
                             <?php if ($published) { ?>
-                                <a class="dropdown-item" href="post.php?draft_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>" title="Back to a draft - not finished"><i class="fas fa-fw fa-pencil-alt me-2"></i>Make Draft</a>
+                                <a class="dropdown-item" href="post.php?draft_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>" title="Back to a draft - not finished"><i class="fas fa-fw fa-pencil-alt text-secondary me-2"></i>Make Draft</a>
                             <?php } ?>
                             <?php if ($review) { ?>
-                                <a class="dropdown-item" href="post.php?mark_kb_article_reviewed=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-calendar-check me-2"></i>Mark Reviewed</a>
+                                <a class="dropdown-item" href="post.php?mark_kb_article_reviewed=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-calendar-check text-secondary me-2"></i>Mark Reviewed</a>
                             <?php } ?>
-                            <a class="dropdown-item" href="post.php?copy_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>" title="A new draft starting from this one"><i class="far fa-fw fa-copy me-2"></i>Copy</a>
+                            <a class="dropdown-item" href="post.php?copy_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>" title="A new draft starting from this one"><i class="far fa-fw fa-copy text-secondary me-2"></i>Copy</a>
                             <div class="dropdown-divider"></div>
                             <a class="dropdown-item text-danger" href="post.php?archive_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
                         <?php } elseif ($can_edit) { ?>
-                            <a class="dropdown-item" href="post.php?restore_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo me-2"></i>Restore</a>
+                            <a class="dropdown-item" href="post.php?restore_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
                         <?php } ?>
                         <?php if ($can_delete) { ?>
                             <div class="dropdown-divider"></div>
-                            <a class="dropdown-item text-danger confirm-link" href="post.php?delete_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"
+                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_kb_article=<?= $kb_article_id ?>&csrf_token=<?= $csrf ?>"
                                 data-confirm-title="Delete <?= $title ?>?" data-confirm-text="It goes for good, with its versions." data-confirm-button="Delete"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                         <?php } ?>
                     </div>
@@ -191,12 +192,12 @@ $page_title = $row['kb_article_title'];
                                 <?= fileTypeTile($ext) ?>
                                 <div class="min-w-0 flex-grow-1">
                                     <a class="fw-semibold text-break" href="kb_file.php?file_id=<?= $file_id ?>&action=view" target="_blank" rel="noopener" title="Open it - or download it, for a kind the browser can't show"><?= escapeHtml($file['kb_article_file_name']) ?></a>
-                                    <div class="small text-body-secondary"><?= formatBytes(intval($file['kb_article_file_size'])) ?> &middot; added <?= timeAgo($file['kb_article_file_created_at']) ?><?= $file['user_name'] !== null ? ' by ' . escapeHtml($file['user_name']) : '' ?></div>
+                                    <div class="small text-body-secondary"><?= formatBytes(intval($file['kb_article_file_size'])) ?> &middot; added <span title="<?= formatDateTime($file['kb_article_file_created_at']) ?>"><?= timeAgo($file['kb_article_file_created_at']) ?></span><?= $file['user_name'] !== null ? ' by ' . escapeHtml($file['user_name']) : '' ?></div>
                                 </div>
                                 <a class="btn btn-sm btn-light border" href="kb_file.php?file_id=<?= $file_id ?>" title="Download"><i class="fas fa-download"></i></a>
                                 <?php if ($can_edit) { ?>
                                     <a class="itflow-copy text-danger confirm-link" href="post.php?delete_kb_article_file=<?= $file_id ?>&csrf_token=<?= $csrf ?>" title="Take it off"
-                                        data-confirm-title="Take <?= escapeHtml($file['kb_article_file_name']) ?> off?" data-confirm-text="It goes for good." data-confirm-button="Take it off"><i class="fas fa-trash"></i></a>
+                                        data-confirm-title="Take <?= escapeHtml($file['kb_article_file_name']) ?> off?" data-confirm-text="It goes for good." data-confirm-button="Take It Off"><i class="fas fa-trash"></i></a>
                                 <?php } ?>
                             </li>
                         <?php } ?>
@@ -278,7 +279,7 @@ $page_title = $row['kb_article_title'];
                             <?php if ($visibility === 'public' && kbPublicOn() && $published && !$archived) { ?>
                                 <span class="d-flex align-items-center small mt-1 min-w-0">
                                     <a class="text-truncate" href="<?= escapeHtml($public_url) ?>" target="_blank" rel="noopener"><?= escapeHtml(preg_replace('#^https://#', '', $public_url)) ?></a>
-                                    <button type="button" class="itflow-copy clipboardjs" title="Copy the link" data-clipboard-text="<?= escapeHtml($public_url) ?>"><i class="far fa-copy"></i></button>
+                                    <button type="button" class="itflow-copy clipboardjs" title="Copy link" data-clipboard-text="<?= escapeHtml($public_url) ?>"><i class="far fa-copy"></i></button>
                                 </span>
                             <?php } ?>
                         <?php } ?>
@@ -288,7 +289,7 @@ $page_title = $row['kb_article_title'];
                     <i class="fas fa-fw fa-<?= $archived ? 'archive' : ($published ? 'check-circle' : 'pencil-alt') ?>"></i>
                     <span class="min-w-0">
                         <?php if ($archived) { ?>
-                            Archived <?= timeAgo($row['kb_article_archived_at']) ?>
+                            Archived <span title="<?= formatDateTime($row['kb_article_archived_at']) ?>"><?= timeAgo($row['kb_article_archived_at']) ?></span>
                         <?php } elseif ($published) { ?>
                             Published <span title="<?= formatDateTime($row['kb_article_published_at']) ?>"><?= date('M j, Y', strtotime($row['kb_article_published_at'])) ?></span>
                         <?php } else { ?>
@@ -302,7 +303,7 @@ $page_title = $row['kb_article_title'];
                         <?php if ($review) { ?>
                             <span class="d-block"><?= $review['due'] ? '<strong>Review due</strong> since ' . date('M j, Y', strtotime($review['next'])) : 'Next review ' . date('M j, Y', strtotime($review['next'])) ?></span>
                             <span class="d-block small text-body-secondary">
-                                <?= $review['reviewed'] ? 'Reviewed' : (strtotime($review['last']) === strtotime($row['kb_article_created_at']) ? 'Written' : 'Edited') ?> <?= timeAgo($review['last']) ?><?= $review['reviewed'] && $row['reviewed_by_name'] !== null ? ' by ' . escapeHtml($row['reviewed_by_name']) : '' ?>
+                                <?= $review['reviewed'] ? 'Reviewed' : (strtotime($review['last']) === strtotime($row['kb_article_created_at']) ? 'Written' : 'Edited') ?> <span title="<?= formatDateTime($review['last']) ?>"><?= timeAgo($review['last']) ?></span><?= $review['reviewed'] && $row['reviewed_by_name'] !== null ? ' by ' . escapeHtml($row['reviewed_by_name']) : '' ?>
                                 &middot; <?= lcfirst(KB_REVIEW_MONTHS[intval($row['kb_article_review_months'])] ?? '') ?>
                             </span>
                             <?php if ($can_edit) { ?>
@@ -386,7 +387,7 @@ $page_title = $row['kb_article_title'];
             <ul class="list-group list-group-flush itflow-document-history">
                 <li class="list-group-item">
                     <div class="fw-semibold small">Now</div>
-                    <div class="small text-body-secondary">Updated <?= timeAgo($updated_at) ?><?= $updated_by !== '' ? " by $updated_by" : '' ?></div>
+                    <div class="small text-body-secondary">Updated <span title="<?= formatDateTime($updated_at) ?>"><?= timeAgo($updated_at) ?></span><?= $updated_by !== '' ? " by $updated_by" : '' ?></div>
                 </li>
                 <?php foreach ($versions as $version) {
                     $version_id = intval($version['kb_article_version_id']); ?>
@@ -401,7 +402,7 @@ $page_title = $row['kb_article_title'];
                             </div>
                         </div>
                         <?php if ($can_delete) { ?>
-                            <a class="itflow-copy confirm-link text-danger" href="post.php?delete_kb_article_version=<?= $version_id ?>&csrf_token=<?= $csrf ?>" title="Delete this version" data-confirm-text="This version is removed from the history for good."><i class="fas fa-trash"></i></a>
+                            <a class="itflow-copy confirm-link text-danger" data-confirm-title="Delete this version?" href="post.php?delete_kb_article_version=<?= $version_id ?>&csrf_token=<?= $csrf ?>" title="Delete this version" data-confirm-text="This version is removed from the history for good."><i class="fas fa-trash"></i></a>
                         <?php } ?>
                     </li>
                 <?php } ?>

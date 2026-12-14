@@ -133,7 +133,7 @@ function itflowReconcile(opts) {
             });
             pending--;
             redraw();
-            itflowToast(message || 'That tick was not saved - try again.', 'error');
+            itflowToast(message || 'That tick was not saved - try again', 'error');
         };
         itflowPost('ajax.php', {
             reconcile_tick: 1,

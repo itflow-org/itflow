@@ -15,7 +15,7 @@ defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 function cannedResponseForRequest($canned_response_id) {
     $row = cannedResponseRow($canned_response_id);
     if (!$row) {
-        flashAlert('That canned response no longer exists.', 'error');
+        flashAlert('That canned response no longer exists', 'error');
         redirect('canned_responses.php');
     }
     return $row;
@@ -139,7 +139,7 @@ if (isset($_POST['export_canned_responses']) || isset($_GET['export_canned_respo
         $export = cannedResponsesExport((array) ($_POST['canned_response_ids'] ?? []), !empty($_POST['archived']), !empty($_POST['files']));
     }
     if (!$export['responses']) {
-        flashAlert('There are no canned responses to export.', 'error');
+        flashAlert('There are no canned responses to export', 'error');
         redirect();
     }
 
@@ -161,15 +161,15 @@ if (isset($_POST['import_canned_responses'])) {
 
     $file = $_FILES['file'] ?? null;
     if ($file && in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
-        flashAlert('That file is bigger than this server takes in an upload - export them without their files, or a few at a time.', 'error');
+        flashAlert('That file is bigger than this server takes in an upload - export them without their files, or a few at a time', 'error');
         redirect('canned_responses.php');
     }
     if (!$file || $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-        flashAlert('Pick the file to import.', 'error');
+        flashAlert('Pick the file to import', 'error');
         redirect('canned_responses.php');
     }
     if ($file['size'] > 200 * 1024 * 1024) {
-        flashAlert('That file is too big to be canned responses.', 'error');
+        flashAlert('That file is too big to be canned responses', 'error');
         redirect('canned_responses.php');
     }
     $responses = cannedResponsesImportRead(file_get_contents($file['tmp_name']), $import_error);

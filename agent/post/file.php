@@ -160,7 +160,7 @@ if (isset($_POST['upload_files'])) {
     } elseif ($uploaded) {
         flashAlert("Uploaded <strong>" . count($uploaded) . "</strong>, skipped <strong>" . count($skipped) . "</strong> (not an allowed type, empty or too big): " . implode(', ', $skipped) . ($markdown_notes ? ". $markdown_notes" : ''), 'warning');
     } else {
-        flashAlert($skipped ? "Nothing uploaded - not an allowed type, empty or too big: " . implode(', ', $skipped) : 'Choose a file to upload.', 'error');
+        flashAlert($skipped ? "Nothing uploaded - not an allowed type, empty or too big: " . implode(', ', $skipped) : 'Choose a file to upload', 'error');
     }
 
     redirect();
@@ -275,7 +275,7 @@ if (isset($_POST['make_file_document'])) {
     $file_id = intval($_POST['file_id'] ?? 0);
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT file_name, file_client_id FROM files WHERE file_id = $file_id"));
     if (!$row) {
-        flashAlert('That file no longer exists.', 'error');
+        flashAlert('That file no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['file_client_id']);
@@ -283,7 +283,7 @@ if (isset($_POST['make_file_document'])) {
 
     $made = markdownFileMakeDocument($file_id);
     if (!$made['document_id']) {
-        flashAlert('<strong>' . escapeHtml($row['file_name']) . '</strong> couldn\'t be made a document - ' . escapeHtml($made['why']) . '.', 'error');
+        flashAlert('<strong>' . escapeHtml($row['file_name']) . '</strong> couldn\'t be made a document - ' . escapeHtml($made['why']), 'error');
         redirect();
     }
 
@@ -305,7 +305,7 @@ if (isset($_POST['rename_file'])) {
 
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT file_name, file_client_id FROM files WHERE file_id = $file_id"));
     if (!$row) {
-        flashAlert('That file no longer exists.', 'error');
+        flashAlert('That file no longer exists', 'error');
         redirect();
     }
     $old_file_name = escapeSql($row['file_name']);
@@ -314,7 +314,7 @@ if (isset($_POST['rename_file'])) {
     enforceClientAccess();
 
     if ($file_name === '') {
-        flashAlert('A file needs a name.', 'error');
+        flashAlert('A file needs a name', 'error');
         redirect();
     }
 
@@ -338,7 +338,7 @@ if (isset($_GET['archive_file'])) {
 
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT file_name, file_client_id FROM files WHERE file_id = $file_id"));
     if (!$row) {
-        flashAlert('That file no longer exists.', 'error');
+        flashAlert('That file no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['file_client_id']);
@@ -367,7 +367,7 @@ if (isset($_GET['restore_file'])) {
 
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT file_name, file_client_id FROM files WHERE file_id = $file_id"));
     if (!$row) {
-        flashAlert('That file no longer exists.', 'error');
+        flashAlert('That file no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['file_client_id']);
@@ -393,7 +393,7 @@ if (isset($_GET['delete_file'])) {
     $file_name = fileDeleteForGood(intval($_GET['delete_file']));
 
     if ($file_name === null) {
-        flashAlert('That file no longer exists.', 'error');
+        flashAlert('That file no longer exists', 'error');
     } else {
         flashAlert("File <strong>$file_name</strong> deleted", 'error');
     }
@@ -526,7 +526,7 @@ if (isset($_POST['bulk_move_files'])) {
     // A folder of a client this agent can reach - another's name isn't said back
     $folder_client_id = $target_folder ? intval(getFieldById('folders', $target_folder, 'folder_client_id')) : 0;
     if ($target_folder && (!$folder_client_id || !hasClientAccess($folder_client_id))) {
-        flashAlert('That folder no longer exists.', 'error');
+        flashAlert('That folder no longer exists', 'error');
         redirect();
     }
     $folder_name = folderDisplayName($target_folder);

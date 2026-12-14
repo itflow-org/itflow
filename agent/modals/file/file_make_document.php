@@ -27,7 +27,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fab fa-fw fa-markdown me-2"></i>Make <strong><?= $file_name ?></strong> a document</h5>
+    <h5 class="modal-title"><i class="fab fa-fw fa-markdown me-2"></i>Make a Document <span class="fw-normal text-white-50 ms-1"><?= $file_name ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">
@@ -48,7 +48,7 @@ ob_start();
     </div>
     <div class="modal-footer">
         <?php if ($is_markdown && !$row['file_archived_at'] && documentMarkdownReady()) { ?>
-            <button type="submit" name="make_file_document" class="btn btn-primary fw-bold"><i class="fas fa-file-alt me-2"></i>Make it a document</button>
+            <button type="submit" name="make_file_document" class="btn btn-primary fw-bold"><i class="fas fa-file-alt me-2"></i>Make It a Document</button>
         <?php } ?>
         <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
     </div>

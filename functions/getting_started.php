@@ -39,7 +39,7 @@ const GETTING_STARTED_STEPS = [
         'about' => 'The people who work tickets, send invoices and look after clients with you.'],
     'content' => ['label' => 'Content', 'title' => 'Starter content', 'icon' => 'fa-seedling',
         'about' => 'Ticket and project templates, canned responses, documents, vendors, licenses and products to start from - all yours to change.'],
-    'client' => ['label' => 'First client', 'title' => 'Your first client', 'icon' => 'fa-user-friends',
+    'client' => ['label' => 'First client', 'title' => 'Your first client', 'icon' => 'fa-users',
         'about' => 'A client to raise tickets and send invoices for - or the demo data, to look around first.'],
 ];
 

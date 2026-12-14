@@ -136,7 +136,7 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-redo-alt me-2"></i>Recurring Expenses</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-redo-alt me-2"></i>Recurring Expenses</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
@@ -235,7 +235,7 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
                     <td class="ps-3">
                         <div class="d-flex align-items-center gap-1">
                             <?= vendorTile((string) $row['vendor_name'], 'xs') ?>
-                            <a class="fw-semibold ajax-modal text-truncate" style="max-width: 16rem;" href="#" <?= $row_open ?>><?= escapeHtml($row['vendor_name'] ?: 'No vendor') ?></a>
+                            <a class="fw-semibold text-body ajax-modal text-truncate" style="max-width: 16rem;" href="#" <?= $row_open ?>><?= escapeHtml($row['vendor_name'] ?: 'No vendor') ?></a>
                         </div>
                         <div class="small text-body-secondary text-truncate" style="max-width: 18rem;" title="<?= escapeHtml((string) $row['recurring_expense_description']) ?>"><?= escapeHtml((string) $row['recurring_expense_description']) ?: '&nbsp;' ?></div>
                     </td>
@@ -258,13 +258,13 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
                     </td>
                     <td class="text-end itflow-money text-nowrap"><?= escapeHtml(billingMoney($row['monthly'], $row_currency)) ?></td>
                     <td class="text-nowrap">
-                        <?= $row_state === 'ended' ? '' : escapeHtml($row_next) ?>
+                        <?= $row_state === 'ended' ? '' : formatDate($row_next) ?>
                         <div><?= recurringExpenseNextPill($row) ?></div>
                         <?php if ($row['recurring_expense_end_date'] && $row_state !== 'ended') { ?><div class="small text-body-secondary" title="Its last run is on or before this date">Ends <?= formatDate($row['recurring_expense_end_date']) ?></div><?php } ?>
                     </td>
                     <td class="text-nowrap small">
                         <?php if ($row['recurring_expense_last_sent']) { ?>
-                            <a class="text-reset" href="expenses.php?recurring_expense_id=<?= $id ?>" title="The expenses it recorded"><?= escapeHtml($row['recurring_expense_last_sent']) ?></a>
+                            <a class="text-reset" href="expenses.php?recurring_expense_id=<?= $id ?>" title="The expenses it recorded"><?= formatDate($row['recurring_expense_last_sent']) ?></a>
                         <?php } else { ?>
                             <span class="text-body-secondary">Not yet</span>
                         <?php } ?>
@@ -273,6 +273,7 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
                         <div class="dropdown dropstart">
                             <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                             <div class="dropdown-menu">
+                                <a class="dropdown-item ajax-modal" href="#" <?= $row_open ?>><i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look</a>
                                 <a class="dropdown-item" href="expenses.php?recurring_expense_id=<?= $id ?>"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Expenses Recorded</a>
                                 <?php if ($can_edit) { ?>
                                     <div class="dropdown-divider"></div>
@@ -285,7 +286,7 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
                                     <?php } ?>
                                     <?php if ($row_state === 'active' && $row_next < date('Y-m-d')) { ?>
                                         <a class="dropdown-item confirm-link" href="<?= $row_post('recurring_expense_catch_up') ?>"
-                                            data-confirm-title="Skip the missed runs?" data-confirm-text="The next date moves on to <?= escapeHtml(recurringExpenseCatchUp($row)) ?>. Nothing is recorded for the runs it missed." data-confirm-button="Move on">
+                                            data-confirm-title="Skip the missed runs?" data-confirm-text="The next date moves on to <?= escapeHtml(recurringExpenseCatchUp($row)) ?>. Nothing is recorded for the runs it missed." data-confirm-button="Move On">
                                             <i class="fas fa-fw fa-forward text-secondary me-2"></i>Move On to <?= escapeHtml(recurringExpenseCatchUp($row)) ?>
                                         </a>
                                     <?php } ?>
@@ -298,7 +299,7 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
                                 <?php } ?>
                                 <?php if ($can_delete) { ?>
                                     <div class="dropdown-divider"></div>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="<?= $row_post('delete_recurring_expense') ?>"
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this recurring expense?" href="<?= $row_post('delete_recurring_expense') ?>"
                                         data-confirm-text="<?= escapeHtml(recurringExpenseLabel($row)) ?> goes for good. The expenses it recorded stay.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>

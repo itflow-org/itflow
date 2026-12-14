@@ -26,7 +26,7 @@ $kind = isset($kinds[$_GET['category'] ?? '']) ? (string) $_GET['category'] : (s
 $_GET['category'] = $kind;
 $url_query_strings_sort = http_build_query(['category' => $kind] + array_diff_key($_GET, ['sort' => 1, 'order' => 1]));
 $config = categoryKind($kind);
-// ?archived=1 is how older links asked for the archived ones
+// Archived by the Archived button (?archived=1; ?show=archived, from before, is the same)
 $show_archived = ($_GET['show'] ?? '') === 'archived' || !empty($_GET['archived']);
 $search = trim((string) ($_GET['q'] ?? ''));
 
@@ -37,16 +37,14 @@ if (!isset($sort) || !isset($sort_first[$sort])) {
     $sort = $default_sort;
 }
 
-// The kind's categories, what the search leaves - counted for the pills, then this pill's
+// The kind's categories, what the search and the archive state leave
 $usage = categoryUsage($kind);
 $empty_use = ['all' => 0, 'archived' => 0, 'uses' => []];
 $categories = [];
-$counts = [0, 0];
 foreach (categoryRows($kind) as $category_id => $row) {
     if ($search !== '' && mb_stripos($row['category_name'], $search) === false && mb_stripos((string) $row['category_description'], $search) === false) {
         continue;
     }
-    $counts[$row['category_archived_at'] ? 1 : 0]++;
     if ((bool) $row['category_archived_at'] !== $show_archived) {
         continue;
     }
@@ -89,9 +87,7 @@ while ($row = mysqli_fetch_row($sql)) {
 $sort_link = function ($column, $label) use ($sort_first) {
     return sortLink($column, $label, $sort_first[$column] ?? null);
 };
-$pill_url = function ($archived) use ($kind) {
-    return '?' . http_build_query(array_filter(['category' => $kind, 'q' => $_GET['q'] ?? '', 'show' => $archived ? 'archived' : '']));
-};
+$archived_url = '?' . http_build_query(array_filter(['category' => $kind, 'q' => $_GET['q'] ?? '', 'archived' => $show_archived ? '' : 1]));
 
 $new_label = 'New ' . ucwords($config['one']);
 $add_url = 'modals/category/category_add.php?category=' . urlencode($kind);
@@ -103,7 +99,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-list-ul me-2"></i>Categories</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-list-ul me-2"></i>Categories</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-url="<?= escapeHtml($add_url) ?>"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2"><?= escapeHtml($new_label) ?></span></button>
         </div>
@@ -127,7 +123,7 @@ $csrf = $_SESSION['csrf_token'];
             <div class="card-header py-3">
                 <form autocomplete="off">
                     <input type="hidden" name="category" value="<?= escapeHtml($kind) ?>">
-                    <?php if ($show_archived) { ?><input type="hidden" name="show" value="archived"><?php } ?>
+                    <?php if ($show_archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
                     <div class="row g-2 align-items-center">
                         <div class="col-lg-5 col-md-8">
                             <div class="input-group">
@@ -137,25 +133,29 @@ $csrf = $_SESSION['csrf_token'];
                         </div>
                         <div class="col-lg-7 col-md-4">
                             <div class="d-flex justify-content-end gap-2">
+                                <a href="<?= escapeHtml($archived_url) ?>" class="btn <?= $show_archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= ($show_archived ? 'Back to active ' : 'Show archived ') . escapeHtml($config['many']) ?>">
+                                    <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                                </a>
                                 <div class="dropdown" id="bulkActionButton" hidden>
                                     <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
                                         <i class="fas fa-fw fa-layer-group me-2"></i>Bulk Action (<span id="selectedCount">0</span>)
                                     </button>
                                     <div class="dropdown-menu dropdown-menu-end">
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/category/category_merge.php" data-bulk="true">
-                                            <i class="fas fa-fw fa-compress-alt text-secondary me-2"></i>Merge into One...
+                                            <i class="fas fa-fw fa-compress-alt text-secondary me-2"></i>Merge into One
                                         </a>
                                         <?php if ($show_archived) { ?>
                                             <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_categories">
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </button>
-                                        <?php } else { ?>
-                                            <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_archive_categories">
-                                                <i class="fas fa-fw fa-archive text-secondary me-2"></i>Archive
-                                            </button>
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_delete_categories"
+                                        <?php if (!$show_archived) { ?>
+                                            <button class="dropdown-item text-danger" type="submit" form="bulkActions" name="bulk_archive_categories">
+                                                <i class="fas fa-fw fa-archive me-2"></i>Archive
+                                            </button>
+                                        <?php } ?>
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_categories"
                                             data-confirm-title="Delete these <?= escapeHtml($config['many']) ?>?"
                                             data-confirm-text="Only the ones nothing uses are deleted - the rest are kept, to merge into another or archive."
                                             data-confirm-button="Delete">
@@ -167,10 +167,6 @@ $csrf = $_SESSION['csrf_token'];
                         </div>
                     </div>
                 </form>
-                <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-                    <a class="nav-link text-nowrap <?= $show_archived ? '' : 'active' ?>" href="<?= escapeHtml($pill_url(false)) ?>"><i class="fas fa-fw <?= $config['icon'] ?> me-1"></i>Active <span class="badge rounded-pill ms-1"><?= number_format(intval($counts[0])) ?></span></a>
-                    <a class="nav-link text-nowrap <?= $show_archived ? 'active' : '' ?>" href="<?= escapeHtml($pill_url(true)) ?>" title="They stay on their records, but aren't offered for new ones"><i class="fas fa-fw fa-archive me-1"></i>Archived <span class="badge rounded-pill ms-1"><?= number_format(intval($counts[1])) ?></span></a>
-                </nav>
             </div>
 
             <form id="bulkActions" action="post.php" method="post">
@@ -232,7 +228,7 @@ $csrf = $_SESSION['csrf_token'];
                                                 <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                             </a>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/category/category_merge.php?category_ids[]=<?= $category_id ?>">
-                                                <i class="fas fa-fw fa-compress-alt text-secondary me-2"></i>Merge Into...
+                                                <i class="fas fa-fw fa-compress-alt text-secondary me-2"></i>Merge into Another
                                             </a>
                                             <?php if ($can_reorder) { ?>
                                                 <?php if ($position > 0) { ?>
@@ -286,7 +282,7 @@ $csrf = $_SESSION['csrf_token'];
                 'icon' => $config['icon'],
                 'filtered' => $search !== '',
                 'archived' => $show_archived,
-                'views' => ['category', 'show'],
+                'views' => ['category'],
                 'text' => escapeHtml($config['about']),
                 'actions' => [['label' => $new_label, 'modal' => $add_url]],
             ];

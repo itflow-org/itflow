@@ -113,7 +113,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card" data-email-rules>
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-route me-2"></i>Email Rules</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-route me-2"></i>Email Rules</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/email_routing_rule/email_routing_rule.php"<?= $route_ready ? '' : ' disabled' ?>>
@@ -122,10 +122,10 @@ $csrf = $_SESSION['csrf_token'];
                 <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" title="Another kind of rule"></button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if ($route_ready) { ?>
-                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/email_routing_rule/email_routing_rule.php"><i class="fas fa-fw fa-route me-2"></i>Route Their Tickets</a>
+                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/email_routing_rule/email_routing_rule.php"><i class="fas fa-fw fa-route text-secondary me-2"></i>Route Their Tickets</a>
                     <?php } ?>
                     <?php if ($ignore_ready) { ?>
-                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/email_ignored_sender/email_ignored_sender.php" data-email-rule-ignore-add><i class="fas fa-fw fa-eye-slash me-2"></i>Set Their Email Aside</a>
+                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/email_ignored_sender/email_ignored_sender.php" data-email-rule-ignore-add><i class="fas fa-fw fa-eye-slash text-secondary me-2"></i>Set Their Email Aside</a>
                     <?php } ?>
                 </div>
             </div>
@@ -204,24 +204,24 @@ $csrf = $_SESSION['csrf_token'];
                     }
                     if (intval($route['routing_rule_category_id'])) {
                         if ($route['category_name'] !== null && $route['category_archived_at'] === null) {
-                            $sets[] = '<span class="badge text-bg-light border fw-normal" title="Category"><i class="fas fa-fw fa-layer-group me-1 text-body-secondary"></i>' . escapeHtml($route['category_name']) . '</span>';
+                            $sets[] = '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Category"><i class="fas fa-fw fa-layer-group me-1 text-body-secondary"></i>' . escapeHtml($route['category_name']) . '</span>';
                         } else {
                             $gone[] = 'Category archived or deleted';
                         }
                     }
                     if ((string) $route['routing_rule_priority'] !== '') {
-                        $sets[] = '<span class="badge text-bg-' . ticketPriorityColor($route['routing_rule_priority']) . '" title="Priority">' . escapeHtml($route['routing_rule_priority']) . '</span>';
+                        $sets[] = '<span class="badge rounded-pill text-bg-' . ticketPriorityColor($route['routing_rule_priority']) . '" title="Priority">' . escapeHtml($route['routing_rule_priority']) . '</span>';
                     }
                     if (intval($route['routing_rule_assigned_to'])) {
                         if ($route['agent_name'] !== null && intval($route['agent_status']) === 1 && $route['agent_archived_at'] === null) {
-                            $sets[] = '<span class="badge text-bg-light border fw-normal" title="Assigned to"><i class="fas fa-fw fa-user-check me-1 text-body-secondary"></i>' . escapeHtml($route['agent_name']) . '</span>';
+                            $sets[] = '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Assigned to"><i class="fas fa-fw fa-user-check me-1 text-body-secondary"></i>' . escapeHtml($route['agent_name']) . '</span>';
                         } else {
                             $gone[] = 'Agent disabled or archived';
                         }
                     }
                     if (intval($route['routing_rule_ticket_template_id'])) {
                         if ($route['ticket_template_name'] !== null && $route['ticket_template_archived_at'] === null) {
-                            $sets[] = '<span class="badge text-bg-light border fw-normal" title="Ticket template"><i class="fas fa-fw fa-life-ring me-1 text-body-secondary"></i>' . escapeHtml($route['ticket_template_name']) . '</span>';
+                            $sets[] = '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Ticket template"><i class="fas fa-fw fa-life-ring me-1 text-body-secondary"></i>' . escapeHtml($route['ticket_template_name']) . '</span>';
                         } else {
                             $gone[] = 'Template archived or deleted';
                         }
@@ -251,7 +251,7 @@ $csrf = $_SESSION['csrf_token'];
                         <?php } ?>
                     </td>
                     <td data-email-rule-count><?= number_format(intval($row['rule_matches'])) ?> <span class="small text-body-secondary"><?= $routing ? 'ticket' : 'email' ?><?= intval($row['rule_matches']) === 1 ? '' : 's' ?></span></td>
-                    <td class="d-none d-lg-table-cell small text-nowrap text-body-secondary"><?= $row['rule_matched_at'] ? escapeHtml(timeAgo($row['rule_matched_at'])) : 'Never' ?></td>
+                    <td class="d-none d-lg-table-cell small text-nowrap text-body-secondary"><?= $row['rule_matched_at'] ? '<span title="' . formatDateTime($row['rule_matched_at']) . '">' . escapeHtml(timeAgo($row['rule_matched_at'])) . '</span>' : 'Never' ?></td>
                     <td class="d-none d-xl-table-cell small text-nowrap text-body-secondary">
                         <?= escapeHtml(date('M j, Y', strtotime((string) $row['rule_created_at']))) ?>
                         <?php if ($row['creator_name'] !== null) { ?><div><?= escapeHtml($row['creator_name']) ?></div><?php } ?>
@@ -263,11 +263,11 @@ $csrf = $_SESSION['csrf_token'];
                                 <a class="dropdown-item ajax-modal" href="#" <?= $edit ?>><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($routing) { ?>
-                                    <a class="dropdown-item text-danger confirm-link" href="post.php?delete_routing_rule=<?= $id ?>&csrf_token=<?= $csrf ?>" data-routing-delete>
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this rule?" href="post.php?delete_routing_rule=<?= $id ?>&csrf_token=<?= $csrf ?>" data-routing-delete>
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
                                 <?php } else { ?>
-                                    <a class="dropdown-item text-danger confirm-link" href="post.php?delete_ignored_sender=<?= $id ?>&csrf_token=<?= $csrf ?>" data-ignored-delete>
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Stop ignoring this sender?" href="post.php?delete_ignored_sender=<?= $id ?>&csrf_token=<?= $csrf ?>" data-ignored-delete>
                                         <i class="fas fa-fw fa-trash me-2"></i>Stop Ignoring
                                     </a>
                                 <?php } ?>

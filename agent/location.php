@@ -30,7 +30,8 @@ $location = locationRow($location_id);
 
 if (!$location || ($client_url && intval($location['location_client_id']) !== intval($client_id))) {
 
-    echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='javascript:history.back()'><i class='fas fa-fw fa-arrow-left'></i> Go Back</a></center>";
+    echo emptyStateHtml(['thing' => 'locations', 'title' => 'That location is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-map-marker-alt', 'filtered' => false,
+        'actions' => [['label' => 'Back to Locations', 'href' => 'locations.php' . (isset($_GET['client_id']) ? '?client_id=' . intval($_GET['client_id']) : ''), 'icon' => 'fa-arrow-left']]]);
 
 } else {
 
@@ -113,14 +114,14 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
     $history = auditLogHistory('Location', $location_id);
 
     $location_tabs = [
-        'people' => ['label' => 'People', 'icon' => 'fa-users', 'count' => count($people)],
+        'people' => ['label' => 'People', 'icon' => 'fa-address-book', 'count' => count($people)],
         'assets' => ['label' => 'Assets', 'icon' => 'fa-desktop', 'count' => count($assets)],
         'networks' => ['label' => 'Networks', 'icon' => 'fa-network-wired', 'count' => count($networks)],
         'racks' => ['label' => 'Racks', 'icon' => 'fa-server', 'count' => count($racks)],
         'tickets' => ['label' => 'Tickets', 'icon' => 'fa-life-ring', 'count' => $ticket_count, 'badge' => $ticket_open_count],
         'trips' => ['label' => 'Trips', 'icon' => 'fa-route', 'count' => $trip_count],
         'documents' => ['label' => 'Documents', 'icon' => 'fa-file-alt', 'count' => count($documents)],
-        'files' => ['label' => 'Files', 'icon' => 'fa-paperclip', 'count' => count($files)],
+        'files' => ['label' => 'Files', 'icon' => 'fa-folder', 'count' => count($files)],
         'history' => ['label' => 'History', 'icon' => 'fa-history', 'count' => $history['count']],
     ];
     if (!$show_trips) {
@@ -158,7 +159,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
 
     <!-- Where it is and how to get there -->
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
             <?php if ($location['location_photo']) { ?>
                 <a href="<?= "../uploads/clients/$client_id/" . escapeHtml($location['location_photo']) ?>" target="_blank" rel="noopener" title="Open photo"><?= locationTile($location, 'lg') ?></a>
             <?php } else { ?>
@@ -168,8 +169,8 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
             <div class="flex-grow-1 min-w-0">
                 <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
                     <span><?= $location_name ?></span>
-                    <?php if ($location_primary) { ?><span class="badge rounded-pill text-bg-primary fw-normal fs-6">Primary</span><?php } ?>
-                    <?php if ($location_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6">Archived</span><?php } ?>
+                    <?php if ($location_primary) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-primary fw-normal">Primary</span></span><?php } ?>
+                    <?php if ($location_archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
                 </h1>
                 <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
                     <?php if ($location_address_text !== '') { ?>
@@ -184,7 +185,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                 <?php } ?>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 d-print-none">
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
                 <?php if ($location_directions_url) { ?>
                     <a class="btn btn-outline-primary" href="<?= escapeHtml($location_directions_url) ?>" target="_blank" rel="noopener"><i class="fas fa-directions me-2"></i>Directions</a>
                 <?php } ?>
@@ -207,7 +208,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                                 </a>
                                 <?php } ?>
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/contact/contact_add.php?client_id=<?= $client_id ?>&location_id=<?= $location_id ?>">
-                                    <i class="fas fa-fw fa-user text-secondary me-2"></i>Contact
+                                    <i class="fas fa-fw fa-address-book text-secondary me-2"></i>Contact
                                 </a>
                             <?php } ?>
                             <?php if ($can_support_edit && $location_itdoc) { ?>
@@ -248,7 +249,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $move_url . $kind ?>"><i class="fas fa-fw <?= $k['icon'] ?> text-secondary me-2"></i><?= $k['plural'] ?></a>
                             <?php } ?>
                             <div class="dropdown-divider"></div>
-                            <?= linkPickerButton('location', $location_id, '', 'Link a document or file', 'dropdown-item', 'fas fa-fw fa-link text-secondary me-2') ?>
+                            <?= linkPickerButton('location', $location_id, '', 'Link a Document or File', 'dropdown-item', 'fas fa-fw fa-link text-secondary me-2') ?>
                         </div>
                     </div>
                 <?php } ?>
@@ -276,7 +277,7 @@ if (!$location || ($client_url && intval($location['location_client_id']) !== in
                                         <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                     </a>
                                     <?php if ($can_delete) { ?>
-                                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_location=<?= $location_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this location?" href="post.php?delete_location=<?= $location_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                             data-confirm-text="<?= $location_name ?> goes for good. Its people, assets, networks, racks and tickets stay, with no location.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </a>

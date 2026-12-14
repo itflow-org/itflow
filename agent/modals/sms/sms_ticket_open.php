@@ -29,7 +29,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-life-ring me-2"></i>Open a Ticket <small class="ms-1 opacity-75">from <?= escapeHtml(smsNumberText($number)) ?></small></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-life-ring me-2"></i>Open a Ticket <span class="fw-normal text-white-50 ms-1">from <?= escapeHtml(smsNumberText($number)) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">
@@ -54,7 +54,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label" for="client_select">Client</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-users"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
                 <select class="form-select select2" name="client_id" id="client_select">
                     <option value="">- No client -</option>
                     <?php

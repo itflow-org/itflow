@@ -35,7 +35,7 @@ foreach (['retry' => 'retry_text', 'cancel' => 'cancel_text', 'delete' => 'delet
         validateCSRFToken();
         $done = textMessagesAct([$_GET[$key]], $action);
         if (!$done) {
-            flashAlert('That text can\'t be ' . ['retry' => 'retried', 'cancel' => 'cancelled', 'delete' => 'deleted'][$action] . ' - it may have gone already, or be going now.', 'error');
+            flashAlert('That text can\'t be ' . ['retry' => 'retried', 'cancel' => 'cancelled', 'delete' => 'deleted'][$action] . ' - it may have gone already, or be going now', 'error');
             redirect();
         }
         logAudit("Text Message", ['retry' => 'Edit', 'cancel' => 'Edit', 'delete' => 'Delete'][$action], "$session_name " . ['retry' => 'retried', 'cancel' => 'cancelled', 'delete' => 'deleted'][$action] . " text " . intval($_GET[$key]));

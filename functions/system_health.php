@@ -193,9 +193,9 @@ function healthItflowChecks() {
             $items[] = healthItem('Updates', 'info', 'Not checked yet', 'The Update Check job looks each night.', 'update.php', 'Maintenance > Update');
         } elseif ($latest !== '' && $latest !== $commit) {
             $count = is_array($pending) ? count($pending) : 0;
-            $items[] = healthItem('Updates', 'info', ($count ? "$count " . ($count === 1 ? 'change' : 'changes') . ' waiting' : 'An update is waiting') . ' - checked ' . healthAgo($update['config_update_checked_at']), '', 'update.php', 'See what\'s new');
+            $items[] = healthItem('Updates', 'info', ($count ? "$count " . ($count === 1 ? 'change' : 'changes') . ' waiting' : 'An update is waiting') . ' - checked ' . healthAgo($update['config_update_checked_at']), '', 'update.php', 'See what\'s new') + ['when' => formatDateTime($update['config_update_checked_at'])];
         } else {
-            $items[] = healthItem('Updates', 'ok', 'Up to date - checked ' . healthAgo($update['config_update_checked_at']));
+            $items[] = healthItem('Updates', 'ok', 'Up to date - checked ' . healthAgo($update['config_update_checked_at'])) + ['when' => formatDateTime($update['config_update_checked_at'])];
         }
     }
     return $items;
@@ -212,9 +212,9 @@ function healthJobChecks() {
     $command = '* * * * * php ' . dirname(__DIR__) . '/cron/cron.php >/dev/null';
     if (!$heard || time() - strtotime($heard) >= 300) {
         $items[] = healthItem('Cron', 'danger', 'Last ran ' . healthAgo($heard),
-            'Nothing runs without it - no mail goes out, no email becomes a ticket, nothing is invoiced or backed up. Add this line to the crontab of the user that owns the ITFlow files: <code>' . escapeHtml($command) . '</code>', 'cron.php', 'Maintenance > Cron');
+            'Nothing runs without it - no mail goes out, no email becomes a ticket, nothing is invoiced or backed up. Add this line to the crontab of the user that owns the ITFlow files: <code>' . escapeHtml($command) . '</code>', 'cron.php', 'Maintenance > Cron') + ['when' => formatDateTime($heard)];
     } else {
-        $items[] = healthItem('Cron', 'ok', 'Last ran ' . healthAgo($heard));
+        $items[] = healthItem('Cron', 'ok', 'Last ran ' . healthAgo($heard)) + ['when' => formatDateTime($heard)];
     }
     // Old crontab lines that run job scripts on their own, besides cron.php (functions/cron_health.php)
     $stray = function_exists('cronStrayLines') ? cronStrayLines() : [];
@@ -272,7 +272,7 @@ function healthMailChecks() {
             $items[] = healthItem('Sending', $queue['level'], $queue['title'], escapeHtml($queue['text']), $queue['url'], $queue['action']);
         } else {
             $summary = mailQueueSummary();
-            $items[] = healthItem('Sending', 'ok', $summary['last_sent'] ? 'Last sent ' . healthAgo($summary['last_sent']) : 'Nothing sent yet');
+            $items[] = healthItem('Sending', 'ok', $summary['last_sent'] ? 'Last sent ' . healthAgo($summary['last_sent']) : 'Nothing sent yet') + ['when' => formatDateTime($summary['last_sent'])];
         }
         $summary = mailQueueSummary();
         if ($summary['failed_week']) {
@@ -294,9 +294,9 @@ function healthMailChecks() {
         if ($job && !intval($job['cron_job_enabled'])) {
             $items[] = healthItem('Email to tickets', 'warning', 'Its job is switched off', 'Email to the ticket mailbox isn\'t being read.', 'cron.php', 'Maintenance > Cron');
         } elseif ($job && !empty($job['cron_job_last_error']) && !empty($job['cron_job_last_error_at']) && strtotime($job['cron_job_last_error_at']) > time() - 3600) {
-            $items[] = healthItem('Email to tickets', 'warning', 'Failed ' . healthAgo($job['cron_job_last_error_at']), escapeHtml(mb_strimwidth((string) $job['cron_job_last_error'], 0, 200, '...')), 'settings_mail.php?tab=receiving', 'Settings > Mail');
+            $items[] = healthItem('Email to tickets', 'warning', 'Failed ' . healthAgo($job['cron_job_last_error_at']), escapeHtml(mb_strimwidth((string) $job['cron_job_last_error'], 0, 200, '...')), 'settings_mail.php?tab=receiving', 'Settings > Mail') + ['when' => formatDateTime($job['cron_job_last_error_at'])];
         } elseif ($job) {
-            $items[] = healthItem('Email to tickets', 'ok', 'Mailbox last read ' . healthAgo($job['cron_job_last_run_at']));
+            $items[] = healthItem('Email to tickets', 'ok', 'Mailbox last read ' . healthAgo($job['cron_job_last_run_at'])) + ['when' => formatDateTime($job['cron_job_last_run_at'])];
         }
     } else {
         $items[] = healthItem('Email to tickets', 'info', 'Off', '', 'settings_mail.php?tab=receiving', 'Settings > Mail');
@@ -319,13 +319,13 @@ function healthBackupChecks() {
         $age = time() - strtotime($last['backup_completed_at']);
         $value = healthAgo($last['backup_completed_at']) . ' - ' . (function_exists('backupTypeLabel') ? backupTypeLabel((string) $last['backup_type']) : $last['backup_type']) . ', ' . formatBytes(intval($last['backup_size']), 1);
         $items[] = $age > 7 * 86400
-            ? healthItem('Last backup', 'warning', $value, 'It has been more than a week. Check the Backup job is on, and take one now.', 'backup.php', 'Maintenance > Backup')
-            : healthItem('Last backup', 'ok', $value);
+            ? healthItem('Last backup', 'warning', $value, 'It has been more than a week. Check the Backup job is on, and take one now.', 'backup.php', 'Maintenance > Backup') + ['when' => formatDateTime($last['backup_completed_at'])]
+            : healthItem('Last backup', 'ok', $value) + ['when' => formatDateTime($last['backup_completed_at'])];
     }
     // One that failed this week - unless one has worked since
     $failed = healthRow("SELECT backup_error, backup_created_at FROM backups WHERE backup_status = 'Failed' AND backup_created_at > NOW() - INTERVAL 7 DAY ORDER BY backup_created_at DESC LIMIT 1");
     if ($failed && (!$last || strtotime($failed['backup_created_at']) > strtotime($last['backup_completed_at']))) {
-        $items[] = healthItem('Failed', 'warning', healthAgo($failed['backup_created_at']), escapeHtml(mb_strimwidth((string) $failed['backup_error'], 0, 200, '...')), 'backup.php', 'Maintenance > Backup');
+        $items[] = healthItem('Failed', 'warning', healthAgo($failed['backup_created_at']), escapeHtml(mb_strimwidth((string) $failed['backup_error'], 0, 200, '...')), 'backup.php', 'Maintenance > Backup') + ['when' => formatDateTime($failed['backup_created_at'])];
     }
     $dir = !empty($config_backup_path) ? rtrim($config_backup_path, '/\\') : dirname(__DIR__) . '/uploads/backups';
     $writable = is_dir($dir) ? is_writable($dir) : is_writable(dirname($dir));

@@ -33,7 +33,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-share-alt me-2"></i>Share <?= escapeHtml($calendar['calendar_name']) ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-share-alt me-2"></i>Share Calendar <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($calendar['calendar_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
@@ -65,7 +65,7 @@ ob_start();
                 </div>
                 <div class="form-text">
                     Made <?= $calendar['calendar_feed_created_at'] ? escapeHtml(date('M j, Y', strtotime($calendar['calendar_feed_created_at']))) : '' ?> &middot;
-                    <?= $calendar['calendar_feed_accessed_at'] ? 'last fetched ' . escapeHtml(timeAgo($calendar['calendar_feed_accessed_at'])) : 'not fetched by a calendar yet' ?>
+                    <?= $calendar['calendar_feed_accessed_at'] ? 'last fetched <span title="' . formatDateTime($calendar['calendar_feed_accessed_at']) . '">' . escapeHtml(timeAgo($calendar['calendar_feed_accessed_at'])) . '</span>' : 'not fetched by a calendar yet' ?>
                 </div>
             </div>
         <?php } ?>
@@ -91,11 +91,11 @@ ob_start();
                 <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-ellipsis-v"></i></button>
                 <div class="dropdown-menu">
                     <a class="dropdown-item confirm-link" href="post.php?regenerate_calendar_feed=<?= $calendar_id ?>&csrf_token=<?= $csrf ?>"
-                        data-confirm-title="Make a new link?" data-confirm-button="New link"
-                        data-confirm-text="The current link stops working - everyone subscribed needs the new one."><i class="fas fa-fw fa-sync me-2"></i>Make a New Link</a>
+                        data-confirm-title="Make a new link?" data-confirm-button="New Link"
+                        data-confirm-text="The current link stops working - everyone subscribed needs the new one."><i class="fas fa-fw fa-sync text-secondary me-2"></i>Make a New Link</a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item text-danger confirm-link" href="post.php?unshare_calendar=<?= $calendar_id ?>&csrf_token=<?= $csrf ?>"
-                        data-confirm-title="Stop sharing?" data-confirm-button="Stop sharing"
+                        data-confirm-title="Stop sharing?" data-confirm-button="Stop Sharing"
                         data-confirm-text="Calendars subscribed to it stop updating."><i class="fas fa-fw fa-unlink me-2"></i>Stop Sharing</a>
                 </div>
             </div>

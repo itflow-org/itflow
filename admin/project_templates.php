@@ -13,7 +13,7 @@ $order = "ASC";
 
 require_once "includes/inc_all_admin.php";
 
-$show_archived = ($_GET['show'] ?? '') === 'archived';
+$show_archived = !empty($_GET['archived']) || ($_GET['show'] ?? '') === 'archived';
 
 // Only these sort - an unknown column would take the page down
 $sortable_columns = [
@@ -41,36 +41,36 @@ $sql = mysqli_query($mysqli, "SELECT SQL_CALC_FOUND_ROWS project_templates.proje
 
 $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
 
-$counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COALESCE(SUM(project_template_archived_at IS NULL), 0), COALESCE(SUM(project_template_archived_at IS NOT NULL), 0) FROM project_templates WHERE $search"));
-
-
 ?>
 
 <?= adminNavGroupTabsHtml('templates') ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-cubes me-2"></i>Project Templates</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-cubes me-2"></i>Project Templates</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/project_template/project_template_add.php"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Project Template</span></button>
         </div>
     </div>
     <div class="card-header py-3">
         <form autocomplete="off">
-            <?php if ($show_archived) { ?><input type="hidden" name="show" value="archived"><?php } ?>
+            <?php if ($show_archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
-                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search project templates...">
+                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search project templates..." title="Name or description">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
+                    </div>
+                </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'archived' => $show_archived ? '' : 1]))) ?>" class="btn <?= $show_archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $show_archived ? 'Back to active project templates' : 'Show archived project templates' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
                     </div>
                 </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <a class="nav-link text-nowrap <?= $show_archived ? '' : 'active' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '']))) ?>"><i class="fas fa-fw fa-cubes me-1"></i>Active <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
-            <a class="nav-link text-nowrap <?= $show_archived ? 'active' : '' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => 'archived']))) ?>"><i class="fas fa-fw fa-archive me-1"></i>Archived <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
-        </nav>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -111,7 +111,7 @@ $counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COALESCE(SUM(project_te
                                     <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                 </a>
                                 <a class="dropdown-item" href="post.php?duplicate_project_template=<?= $project_template_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                    <i class="far fa-fw fa-copy text-secondary me-2"></i>Duplicate
+                                    <i class="far fa-fw fa-copy text-secondary me-2"></i>Copy
                                 </a>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($row['project_template_archived_at']) { ?>
@@ -123,7 +123,7 @@ $counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COALESCE(SUM(project_te
                                         <i class="fas fa-fw fa-archive me-2"></i>Archive
                                     </a>
                                 <?php } ?>
-                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_project_template=<?= $project_template_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this project template?" href="post.php?delete_project_template=<?= $project_template_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                     data-confirm-text="The template goes for good. Its ticket templates stay, and so do projects started from it.">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                 </a>

@@ -20,11 +20,9 @@ if ($contract) {
 
 ob_start();
 
-if (!$contract || !contractSignaturesReady() || in_array($contract['contract_status'], ['Ended', 'Cancelled'], true)) { ?>
-    <div class="modal-body text-center text-secondary py-5">
-        <?= !$contract ? 'That contract is gone - it may have been deleted.' : (!contractSignaturesReady() ? 'Signing needs the database update - run it from Maintenance > Update first.' : "An ended or cancelled contract isn't sent for signature - renew it first.") ?>
-    </div>
-<?php } else {
+if (!$contract || !contractSignaturesReady() || in_array($contract['contract_status'], ['Ended', 'Cancelled'], true)) {
+    modalRefuse(!$contract ? 'That contract is gone - it may have been deleted.' : (!contractSignaturesReady() ? 'Signing needs the database update - run it from Maintenance > Update first.' : "An ended or cancelled contract isn't sent for signature - renew it first."));
+} else {
     $contacts = [];
     $sql = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_title, contact_email, contact_photo, contact_primary, contact_billing FROM contacts
         WHERE contact_client_id = $client_id AND contact_archived_at IS NULL ORDER BY contact_primary DESC, contact_billing DESC, contact_name ASC");
@@ -50,7 +48,7 @@ if (!$contract || !contractSignaturesReady() || in_array($contract['contract_sta
     ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-file-signature me-2"></i>Send <strong><?= escapeHtml($contract['contract_name']) ?></strong> to sign</h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-file-signature me-2"></i>Send to Sign <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($contract['contract_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">

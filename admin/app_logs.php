@@ -85,7 +85,7 @@ $filters_url = function ($modal) use ($dtf, $dtt, $view, $category_filter) {
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-clipboard-list me-2"></i>App Logs</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-clipboard-list me-2"></i>App Logs</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-url="<?= $filters_url('modals/app_log/app_log_export.php') ?>">
@@ -93,15 +93,15 @@ $filters_url = function ($modal) use ($dtf, $dtt, $view, $category_filter) {
                 </button>
                 <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More actions"></button>
                 <div class="dropdown-menu dropdown-menu-end">
-                    <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="<?= $filters_url('modals/app_log/app_log_clear.php') ?>" data-app-log-clear>
-                        <i class="fas fa-fw fa-trash me-2"></i>Clear
-                    </a>
-                    <div class="dropdown-divider"></div>
                     <a class="dropdown-item" href="settings_logs.php">
                         <i class="fas fa-fw fa-cog text-secondary me-2"></i>Keeping and Forwarding
                     </a>
                     <a class="dropdown-item" href="audit_logs.php">
                         <i class="fas fa-fw fa-history text-secondary me-2"></i>Audit Logs
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item text-danger fw-bold ajax-modal" href="#" data-modal-url="<?= $filters_url('modals/app_log/app_log_clear.php') ?>" data-app-log-clear>
+                        <i class="fas fa-fw fa-trash me-2"></i>Clear
                     </a>
                 </div>
             </div>

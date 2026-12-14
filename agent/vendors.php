@@ -2,9 +2,10 @@
 
 /*
  * Vendors - one client's (their ISP, phone provider, software maker), ours
- * (our suppliers - what expenses are booked against), or every client's from
- * Across clients (?view=clients) - which is how an outage at one ISP is
- * checked against every client that uses it.
+ * (our suppliers - what expenses are booked against), or every client's
+ * (?view=clients) - which is how an outage at one ISP is checked against every
+ * client that uses it. Ours and every client's are the main menu's Vendors,
+ * with the Ours and Clients' switch between them.
  *
  * Favorite vendors come first. Each row is what a tech needs to make the call -
  * the support line and hours, the account number and PIN - and what the
@@ -23,8 +24,8 @@ if (isset($_GET['client_id'])) {
     $client_query = "AND vendor_client_id = $client_id";
     $client_url = "client_id=$client_id&";
 } elseif (($_GET['view'] ?? '') === 'clients') {
-    // Every client's vendors
-    require_once "includes/inc_client_overview_all.php";
+    // Every client's vendors - in the main menu, as the other half of Vendors
+    require_once "includes/inc_all.php";
     $view = 'clients';
     $client_query = "AND vendor_client_id > 0";
     $client_url = "view=clients&";
@@ -130,7 +131,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-building me-2"></i>Vendors</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-building me-2"></i>Vendors</h3>
         <div class="card-tools">
             <?php if ($can_edit || $num_rows[0]) { ?>
             <div class="btn-group">
@@ -144,20 +145,20 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                     <?php if ($can_edit && $has_templates) { ?>
                         <?php if ($view !== 'ours') { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/vendor/vendor_template_clients.php">
-                                <i class="fas fa-fw fa-users me-2"></i>Add a Template to Clients
+                                <i class="fas fa-fw fa-users text-secondary me-2"></i>Add a Template to Clients
                             </a>
                         <?php } ?>
                     <?php } ?>
                     <?php if ($can_edit && $view !== 'clients') { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=vendors">
-                            <i class="fas fa-fw fa-upload me-2"></i>Import
+                            <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                         </a>
                     <?php } ?>
                     <?php if ($num_rows[0] > 0) { ?>
                         <?php if ($can_edit && ($has_templates || $view !== 'clients')) { ?><div class="dropdown-divider"></div><?php } ?>
                         <a class="dropdown-item ajax-modal" href="#"
                             data-modal-url="<?= buildExportModalUrl('modals/vendor/vendor_export.php', ['client_id', 'view', 'client', 'tags', 'archived', 'q']) ?>">
-                            <i class="fas fa-fw fa-download me-2"></i>Export
+                            <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                         </a>
                     <?php } ?>
                 </div>
@@ -181,7 +182,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                     </div>
                 </div>
                 <?php if ($view === 'clients') { ?>
-                <div class="col-lg-3 col-md-6">
+                <div class="col-lg col-md-6">
                     <select class="form-select select2" name="client" onchange="this.form.submit()">
                         <option value="" <?php if ($client == "") { echo "selected"; } ?>>- Any client -</option>
                         <?php
@@ -200,7 +201,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                     </select>
                 </div>
                 <?php } ?>
-                <div class="col-lg-3 col-md-6">
+                <div class="<?= $view === 'clients' ? 'col-lg' : 'col-lg-3' ?> col-md-6">
                     <select onchange="this.form.submit()" class="form-select select2" name="tags[]" data-placeholder="- Any tag -" multiple>
                         <?php
                         // Tags in use on vendors in this scope, plus any already picked
@@ -220,8 +221,22 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                         <?php } ?>
                     </select>
                 </div>
-                <div class="<?= $view === 'clients' ? 'col-lg-2' : 'col-lg-5' ?> col-md-6 ms-auto">
+                <!-- As wide as its buttons - the client and tag pickers share what's left -->
+                <div class="col-lg-auto col-md-6 ms-auto">
                     <div class="d-flex justify-content-end gap-2">
+                        <?php if ($scope_counts) { ?>
+                            <!-- Ours, or every client's -->
+                            <div class="btn-group text-nowrap" role="group" aria-label="Ours or clients'">
+                                <a href="vendors.php<?= $archived ? '?archived=1' : '' ?>" class="btn <?= $view === 'ours' ? 'btn-dark' : 'btn-outline-dark' ?>" title="Ours">
+                                    <i class="fas fa-fw fa-building"></i><span class="d-none d-xl-inline ms-1">Ours</span>
+                                    <span class="badge rounded-pill <?= $view === 'ours' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format($scope_counts['ours']) ?></span>
+                                </a>
+                                <a href="vendors.php?view=clients<?= $archived ? '&archived=1' : '' ?>" class="btn <?= $view === 'clients' ? 'btn-dark' : 'btn-outline-dark' ?>" title="Clients'">
+                                    <i class="fas fa-fw fa-users"></i><span class="d-none d-xl-inline ms-1">Clients'</span>
+                                    <span class="badge rounded-pill <?= $view === 'clients' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format($scope_counts['clients']) ?></span>
+                                </a>
+                            </div>
+                        <?php } ?>
                         <a href="?<?= $client_url ?>archived=<?= $archived ? 0 : 1 ?>"
                             class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active vendors' : 'Show archived vendors' ?>">
                             <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
@@ -233,7 +248,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                             </button>
                             <div class="dropdown-menu dropdown-menu-end">
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="vendor" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                    <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                    <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                 </a>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($archived) { ?>
@@ -241,7 +256,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                                         <i class="fas fa-fw fa-redo me-2"></i>Restore
                                     </button>
                                     <?php if ($can_delete) { ?>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_vendors"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked vendors?" type="submit" form="bulkActions" name="bulk_delete_vendors"
                                             data-confirm-text="The vendors go for good. Their cases, licenses, assets and domains stay, with no vendor. Vendors with expenses are kept.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -258,17 +273,6 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                 </div>
             </div>
         </form>
-        <?php if ($scope_counts) { ?>
-            <!-- Ours, or every client's -->
-            <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-                <a class="nav-link text-nowrap <?= $view === 'ours' ? 'active' : '' ?>" href="vendors.php<?= $archived ? '?archived=1' : '' ?>">
-                    <i class="fas fa-fw fa-building me-1"></i>Ours <span class="badge rounded-pill ms-1"><?= number_format($scope_counts['ours']) ?></span>
-                </a>
-                <a class="nav-link text-nowrap <?= $view === 'clients' ? 'active' : '' ?>" href="vendors.php?view=clients<?= $archived ? '&archived=1' : '' ?>">
-                    <i class="fas fa-fw fa-users me-1"></i>Clients' <span class="badge rounded-pill ms-1"><?= number_format($scope_counts['clients']) ?></span>
-                </a>
-            </nav>
-        <?php } ?>
     </div>
     <?php if ($missing_templates) { ?>
         <!-- The vendor templates this client should have a vendor from, and hasn't -->
@@ -280,7 +284,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                         <i class="fas fa-plus me-1 text-secondary"></i><?= escapeHtml($missing_name) ?>
                     </button>
                 <?php } else { ?>
-                    <span class="badge rounded-pill text-bg-light border fw-normal" data-missing-template-id="<?= $missing_id ?>"><?= escapeHtml($missing_name) ?></span>
+                    <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" data-missing-template-id="<?= $missing_id ?>"><?= escapeHtml($missing_name) ?></span>
                 <?php } ?>
             <?php } ?>
         </div>
@@ -411,7 +415,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                                         <?php }
                                     } ?>
                                     <?php if ($can_credentials && $counts['credential']) { ?>
-                                        <a class="itflow-contact-chip" href="<?= $vendor_url ?>#logins" title="<?= $counts['credential'] ?> login<?= $counts['credential'] === 1 ? '' : 's' ?>"><i class="fas fa-key"></i><?= $counts['credential'] ?></a>
+                                        <a class="itflow-contact-chip" href="<?= $vendor_url ?>#logins" title="<?= $counts['credential'] ?> credential<?= $counts['credential'] === 1 ? '' : 's' ?>"><i class="fas fa-key"></i><?= $counts['credential'] ?></a>
                                     <?php } ?>
                                 <?php } ?>
                                 <?php
@@ -447,7 +451,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </a>
                                             <?php if ($can_delete) { ?>
-                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_vendor=<?= $vendor_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this vendor?" href="post.php?delete_vendor=<?= $vendor_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                     data-confirm-text="<?= $vendor_name ?> goes for good. Its cases, licenses, assets and domains stay, with no vendor.">
                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                 </a>

@@ -14,6 +14,9 @@
  *
  * A note with time worked needs a date, start and end that make sense to go -
  * checked as the form is sent, before the timer resets.
+ *
+ * Until they're clicked, or something is wrong with them, they're said in one
+ * line - "Today, 2:05 - 2:30 PM" - in place of the three boxes.
  */
 document.addEventListener('DOMContentLoaded', function () {
     'use strict';
@@ -31,6 +34,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     const mode = form.querySelector('[data-work-times-mode]');
     const problemLine = form.querySelector('[data-work-times-problem]');
+    const when = form.querySelector('[data-work-when]');
+    const whenText = form.querySelector('[data-work-when-text]');
+    const whenEdit = form.querySelector('[data-work-when-edit]');
 
     // Company time: the page's clock, moved on by this browser's
     const drawn = Date.parse(box.dataset.now || '');
@@ -42,6 +48,60 @@ document.addEventListener('DOMContentLoaded', function () {
     const pad = (n) => String(n).padStart(2, '0');
     const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
     const hm = (d) => pad(d.getHours()) + ':' + pad(d.getMinutes());
+
+    // 14:05 as 2:05 PM
+    function clock(value) {
+        const [hours, minutes] = value.split(':').map(Number);
+        return (hours % 12 || 12) + ':' + pad(minutes) + ' ' + (hours < 12 ? 'AM' : 'PM');
+    }
+
+    // The one line - the day, and from when to when once there is time worked; today's times go without the day
+    function sayWhen() {
+        if (!whenText) {
+            return;
+        }
+        const today = now();
+        const yesterday = now();
+        yesterday.setDate(yesterday.getDate() - 1);
+        let text = '';
+        if (date.value === ymd(today)) {
+            text = start.value && end.value ? '' : 'Today';
+        } else if (date.value === ymd(yesterday)) {
+            text = 'Yesterday';
+        } else if (date.value) {
+            text = new Date(date.value + 'T00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        }
+        if (start.value && end.value) {
+            const from = clock(start.value);
+            const to = clock(end.value);
+            // One AM or PM when they're both the same
+            text += (text ? ', ' : '') + (from.slice(-2) === to.slice(-2) ? from.slice(0, -3) : from) + ' - ' + to;
+        }
+        whenText.textContent = text || 'Not set';
+    }
+
+    // The three boxes in place of the line - clicked, or something to fix in them; the line again once it follows the timer
+    function openWhen() {
+        if (when && whenEdit) {
+            when.hidden = true;
+            whenEdit.hidden = false;
+        }
+    }
+
+    function closeWhen() {
+        if (when && whenEdit) {
+            whenEdit.hidden = true;
+            when.hidden = false;
+        }
+        sayWhen();
+    }
+
+    if (when) {
+        when.addEventListener('click', function () {
+            openWhen();
+            start.focus();
+        });
+    }
 
     function worked() {
         return (parseInt(h.value, 10) || 0) * 3600 + (parseInt(m.value, 10) || 0) * 60 + (s ? parseInt(s.value, 10) || 0 : 0);
@@ -90,13 +150,14 @@ document.addEventListener('DOMContentLoaded', function () {
             date.value = ymd(to);
             start.value = '';
             end.value = '';
-            return;
+        } else {
+            // At least a minute, so a few seconds on the timer still has a start before its end
+            const from = new Date(to.getTime() - Math.max(1, Math.round(secs / 60)) * 60000);
+            date.value = ymd(from);
+            start.value = hm(from);
+            end.value = hm(to);
         }
-        // At least a minute, so a few seconds on the timer still has a start before its end
-        const from = new Date(to.getTime() - Math.max(1, Math.round(secs / 60)) * 60000);
-        date.value = ymd(from);
-        start.value = hm(from);
-        end.value = hm(to);
+        sayWhen();
     }
 
     function showMode() {
@@ -112,12 +173,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 showMode();
                 follow();
                 showProblem('');
+                closeWhen();
             });
             mode.append(back);
-        } else {
-            const icon = document.createElement('i');
-            icon.className = 'fas fa-fw fa-link me-1';
-            mode.append(icon, 'From the timer - type a time to set it yourself');
         }
     }
 
@@ -137,6 +195,9 @@ document.addEventListener('DOMContentLoaded', function () {
     function showProblem(text) {
         problemLine.textContent = text;
         problemLine.hidden = !text;
+        if (text) {
+            openWhen();
+        }
         [date, start, end].forEach((el) => el.classList.toggle('is-invalid', !!text && !el.value));
     }
 
@@ -152,6 +213,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 setWorked(secs);
             }
             showProblem('');
+            sayWhen();
         });
     });
 
@@ -166,6 +228,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 const from = new Date(to.getTime() - Math.round(worked() / 60) * 60000);
                 date.value = ymd(from);
                 start.value = hm(from);
+                sayWhen();
             } else {
                 follow();
             }
@@ -184,6 +247,15 @@ document.addEventListener('DOMContentLoaded', function () {
             (date.value ? start : date).focus();
         }
     }, true);
+
+    // Sent without the page loading again (agent/js/ticket_live.js) - the next one follows the timer again
+    form.addEventListener('ticket:reply-sent', function () {
+        typed = false;
+        showMode();
+        follow();
+        showProblem('');
+        closeWhen();
+    });
 
     showMode();
     follow();

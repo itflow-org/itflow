@@ -12,9 +12,9 @@ $default_location = 1;
 
 ob_start();
 
-if (!$custom_link) { ?>
-    <div class="modal-body text-center text-secondary py-5">That link is gone - it may have been deleted.</div>
-<?php } else {
+if (!$custom_link) {
+    modalRefuse('That link is gone - it may have been deleted.');
+} else {
     $custom_link_id = intval($custom_link['custom_link_id']); ?>
 
 <div class="modal-header bg-dark">

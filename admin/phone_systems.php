@@ -56,7 +56,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-phone-volume me-2"></i>Phone Systems</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-phone-volume me-2"></i>Phone Systems</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-url="<?= $add_url ?>"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Phone System</span></button>
         </div>
@@ -147,7 +147,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <?php } ?>
                                 <?php if ($on) { ?>
                                     <a class="dropdown-item confirm-link" href="post.php?turn_phone_system_off=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"
-                                        data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn off"
+                                        data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn Off"
                                         data-confirm-text="What it sends is turned away - calls aren't kept and caller ID gets no names - until it is on again.">
                                         <i class="fas fa-fw fa-toggle-off text-secondary me-2"></i>Turn Off
                                     </a>
@@ -155,7 +155,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <a class="dropdown-item" href="post.php?turn_phone_system_on=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-toggle-on text-secondary me-2"></i>Turn On</a>
                                 <?php } ?>
                                 <div class="dropdown-divider"></div>
-                                <a class="dropdown-item text-danger confirm-link" href="post.php?delete_phone_system=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"
+                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_phone_system=<?= $phone_system_id ?>&amp;csrf_token=<?= $csrf ?>"
                                     data-confirm-title="Delete <?= escapeHtml($name) ?>?" data-confirm-button="Delete"
                                     data-confirm-text="Its domains and the calls it sent go with it. Notes already on tickets stay.">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete

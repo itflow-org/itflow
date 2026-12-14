@@ -180,7 +180,7 @@
             var box = select.closest('.mb-3, .form-group, [class^="col"], [class*=" col"]');
             label = box && box.querySelector('label');
         }
-        return label ? label.textContent.replace(/\*/g, '').trim() : '';
+        return label ? label.textContent.replace(/\*/g, '').trim() : (select.getAttribute('aria-label') || '').trim();
     }
 
     /* Everything the picker draws for one <option>, read fresh each time. */
@@ -309,6 +309,12 @@
             wrap.style.maxWidth = select.style.maxWidth;
         }
         var control = this.control = make('div', 'itflow-select-control form-select');
+        // and how tall - a small <select> stays small, like the records per page under a list
+        ['form-select-sm', 'form-select-lg'].forEach(function (name) {
+            if (select.classList.contains(name)) {
+                control.classList.add(name);
+            }
+        });
         control.setAttribute('role', 'combobox');
         control.setAttribute('aria-haspopup', 'listbox');
         control.setAttribute('aria-expanded', 'false');

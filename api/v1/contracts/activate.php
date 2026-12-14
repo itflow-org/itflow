@@ -33,7 +33,7 @@ if ($contract) {
     contractHoursSync($contract_id);
     $return_arr['recurring'] = contractRecurringFollow($contract_id, 'The API');
     $update_count = 1;
-    logAudit("Contract", "Edit", "Made contract $contract_label active from " . escapeSql($start) . ($end !== '' ? " to " . escapeSql($end) : '') . " via API ($api_key_name)", $client_id, $contract_id);
+    logAudit("Contract", "Edit", "Made contract $contract_label active from " . escapeSql(formatDate($start)) . ($end !== '' ? " to " . escapeSql(formatDate($end)) : '') . " via API ($api_key_name)", $client_id, $contract_id);
     logAudit("API", "Success", "Made contract $contract_label active via API ($api_key_name)", $client_id);
 }
 

@@ -26,7 +26,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-paper-plane me-2"></i>Update & Reply <strong><?= $count ?></strong> ticket<?= $count === 1 ? '' : 's' ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-paper-plane me-2"></i>Update & Reply <span class="fw-normal text-white-50 ms-1"><?= $count ?> ticket<?= $count === 1 ? '' : 's' ?> ticked</span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
@@ -36,13 +36,15 @@ ob_start();
     <input type="hidden" name="bulk_private_reply" value="0">
 
     <div class="modal-body">
-        <div class="input-group mb-3">
-                <span class="input-group-text"><i class="fas fa-fw fa-thermometer-half"></i></span>
+        <label class="form-label" for="bulkReplyStatus">Status</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="fas fa-fw fa-thermometer-half"></i></span>
 
-            <select class="form-select select2" name="bulk_status" required>
+            <select class="form-select select2" id="bulkReplyStatus" name="bulk_status">
 
-                <!-- Show all active ticket statuses, apart from new or closed as these are system-managed -->
-                <?php $sql_ticket_status = mysqli_query($mysqli, "SELECT ticket_status_id, ticket_status_name, ticket_status_color FROM ticket_statuses WHERE ticket_status_id != 1 AND ticket_status_id != 5 AND ticket_status_active = 1");
+                <!-- Each ticket's own status - a New one becomes Open, as a reply on the ticket makes it - or one for them all: the active statuses, apart from New and Closed, which ITFlow sets itself -->
+                <option value="">Leave as it is</option>
+                <?php $sql_ticket_status = mysqli_query($mysqli, "SELECT ticket_status_id, ticket_status_name, ticket_status_color FROM ticket_statuses WHERE ticket_status_id != 1 AND ticket_status_id != 5 AND ticket_status_active = 1 ORDER BY ticket_status_order, ticket_status_id");
                 while ($row = mysqli_fetch_assoc($sql_ticket_status)) {
                     $ticket_status_id_select = intval($row['ticket_status_id']);
                     $ticket_status_name_select = escapeHtml($row['ticket_status_name']); ?>
@@ -51,8 +53,8 @@ ob_start();
 
                 <?php } ?>
             </select>
-
         </div>
+        <div class="form-text mb-3">Left as it is, each ticket keeps its status - a New one becomes Open.</div>
 
         <?php require __DIR__ . '/../../includes/inc_canned_response_picker.php'; ?>
 
@@ -63,10 +65,10 @@ ob_start();
 
         <div class="col-3">
             <div class="mb-3">
-                <label class="form-label">Time worked</label>
+                <label class="form-label" for="time_worked">Time worked</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-stopwatch"></i></span>
-                    <input class="form-control timepicker" id="time_worked" name="time" type="text" placeholder="HH:MM:SS" pattern="([01]?[0-9]|2[0-3]):([0-5]?[0-9]):([0-5]?[0-9])" value="00:01:00" required/>
+                    <input class="form-control timepicker" id="time_worked" name="time" type="text" placeholder="HH:MM:SS" pattern="([01]?[0-9]|2[0-3]):([0-5]?[0-9]):([0-5]?[0-9])" title="Time worked on each ticket - left empty, none is booked">
                 </div>
             </div>
         </div>

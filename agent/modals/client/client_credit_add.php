@@ -2,7 +2,7 @@
     <div class="modal-dialog">
         <div class="modal-content border-dark">
             <div class="modal-header bg-dark">
-                <h5 class="modal-title"><i class="fas fa-fw fa-wallet me-2"></i>Adding <strong>Credit</strong> (Credit Balance: <?= billingMoney($credit_balance, $client_currency_code) ?>)</h5>
+                <h5 class="modal-title"><i class="fas fa-fw fa-wallet me-2"></i>Add Credit <span class="fw-normal text-white-50 ms-1">balance <?= billingMoney($credit_balance, $client_currency_code) ?></span></h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form action="post.php" method="post" autocomplete="off">
@@ -12,7 +12,7 @@
                     <div class="mb-3">
                         <label class="form-label">Expire</label>
                         <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
+                                <span class="input-group-text"><i class="fas fa-fw fa-calendar-times"></i></span>
                             <input type="date" class="form-control" name="expire" max="2999-12-31">
                         </div>
                     </div>
@@ -41,7 +41,7 @@
                     <div class="mb-3">
                         <label class="form-label">Note <strong class="text-danger">*</strong></label>
                         <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-fw fa-file-alt"></i></span>
+                                <span class="input-group-text"><i class="fas fa-fw fa-sticky-note"></i></span>
                             <input type="text" class="form-control" name="note" placeholder="What the credit is for" maxlength="250" required>
                         </div>
                     </div>
@@ -51,7 +51,7 @@
                     <?php } else { ?>
 
                         <div class="mb-3">
-                            <label class="form-label">Client</label>
+                            <label class="form-label">Client <strong class="text-danger">*</strong></label>
                             <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
                                 <select class="form-select select2" name="client" required>

@@ -61,7 +61,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-sms me-2"></i>Text Messaging</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-sms me-2"></i>Text Messaging</h3>
         <div class="card-tools">
             <a class="btn btn-outline-light me-1 ajax-modal" href="#" data-modal-url="modals/sms_provider/sms_numbers.php" title="Numbers that replied STOP, and numbers blocked as spam">
                 <i class="fas fa-fw fa-ban"></i><span class="d-none d-lg-inline ms-2">Opted Out and Blocked</span><?php if ($opted_out + $blocked) { ?> <span class="badge rounded-pill text-bg-light ms-1"><?= $opted_out + $blocked ?></span><?php } ?>
@@ -131,7 +131,7 @@ $csrf = $_SESSION['csrf_token'];
                     <td class="d-none d-lg-table-cell small" style="max-width: 28rem;">
                         <div class="input-group input-group-sm">
                             <input type="text" class="form-control font-monospace" readonly value="<?= escapeHtml($inbound_url) ?>" id="smsInbound<?= $provider_id ?>" aria-label="Where texts come back to">
-                            <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#smsInbound<?= $provider_id ?>" title="Copy"><i class="far fa-fw fa-copy"></i></button>
+                            <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#smsInbound<?= $provider_id ?>" title="Copy URL"><i class="far fa-fw fa-copy"></i></button>
                         </div>
                         <div class="text-body-secondary mt-1">In <?= escapeHtml($name) ?>'s portal: the number &gt; SMS &gt; Callback URL, by POST.</div>
                     </td>
@@ -155,13 +155,13 @@ $csrf = $_SESSION['csrf_token'];
                                     </a>
                                 <?php } ?>
                                 <a class="dropdown-item confirm-link" href="post.php?new_sms_inbound_key=<?= $provider_id ?>&csrf_token=<?= $csrf ?>"
-                                    data-confirm-title="Make a new address for texts to come back to?" data-confirm-button="Make a new one"
+                                    data-confirm-title="Make a new address for texts to come back to?" data-confirm-button="Make a New One"
                                     data-confirm-text="The one <?= escapeHtml($name) ?> has stops working - paste the new one into its portal, or texts to the number won't reach ITFlow.">
                                     <i class="fas fa-fw fa-sync-alt text-secondary me-2"></i>New Inbound Address
                                 </a>
                                 <?php if ($on) { ?>
                                     <a class="dropdown-item confirm-link" href="post.php?turn_sms_provider_off=<?= $provider_id ?>&csrf_token=<?= $csrf ?>"
-                                        data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-text="No texts go out, and texts to the number aren't taken in until it is on again. Waiting texts wait." data-confirm-button="Turn off">
+                                        data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-text="No texts go out, and texts to the number aren't taken in until it is on again. Waiting texts wait." data-confirm-button="Turn Off">
                                         <i class="fas fa-fw fa-toggle-off text-secondary me-2"></i>Turn Off
                                     </a>
                                 <?php } else { ?>
@@ -170,7 +170,7 @@ $csrf = $_SESSION['csrf_token'];
                                     </a>
                                 <?php } ?>
                                 <div class="dropdown-divider"></div>
-                                <a class="dropdown-item text-danger confirm-link" href="post.php?delete_sms_provider=<?= $provider_id ?>&csrf_token=<?= $csrf ?>"
+                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_sms_provider=<?= $provider_id ?>&csrf_token=<?= $csrf ?>"
                                     data-confirm-title="Delete <?= escapeHtml($name) ?>?" data-confirm-button="Delete"
                                     data-confirm-text="Nothing more is texted, and texts to the number stop reaching ITFlow. The texts already sent and received stay in the log and on their tickets.">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete

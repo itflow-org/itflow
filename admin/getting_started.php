@@ -110,9 +110,9 @@ define('FROM_GETTING_STARTED', true);
                 <form action="post.php" method="post" class="m-0">
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                     <button type="submit" name="getting_started_skip_all" value="1" class="btn btn-sm btn-link text-body-secondary text-decoration-none confirm-link" data-gs-skip-all
-                        data-confirm-title="Skip all of Get started?" data-confirm-text="Every step still to do is skipped, and the dashboard stops showing Finish setting up. Each one is in Admin > Get started whenever you want it." data-confirm-button="Skip all">Skip all</button>
+                        data-confirm-title="Skip all of Get started?" data-confirm-text="Every step still to do is skipped, and the dashboard stops showing Finish setting up. Each one is in Admin > Get started whenever you want it." data-confirm-button="Skip All">Skip All</button>
                 </form>
-                <a href="/agent/dashboard.php" class="btn btn-sm btn-outline-secondary" data-gs-later title="The dashboard shows what is left, to carry on from">Do it later<i class="fas fa-arrow-right ms-2"></i></a>
+                <a href="/agent/dashboard.php" class="btn btn-sm btn-outline-secondary" data-gs-later title="The dashboard shows what is left, to carry on from">Do It Later<i class="fas fa-arrow-right ms-2"></i></a>
             </div>
         <?php } ?>
     </header>
@@ -173,7 +173,7 @@ define('FROM_GETTING_STARTED', true);
                     <?php } else { ?>
                         <form action="post.php" method="post" class="m-0">
                             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-                            <button type="submit" name="getting_started_skip" value="<?= escapeHtml($gs_step) ?>" class="btn btn-outline-secondary" data-gs-skip><?= $gs_step === 'team' ? "It's just me" : 'Skip for now' ?></button>
+                            <button type="submit" name="getting_started_skip" value="<?= escapeHtml($gs_step) ?>" class="btn btn-outline-secondary" data-gs-skip><?= $gs_step === 'team' ? "It's Just Me" : 'Skip for Now' ?></button>
                         </form>
                     <?php } ?>
                 </div>

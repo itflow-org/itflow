@@ -170,10 +170,10 @@ ob_start();
                     <span class="itflow-link-icon" aria-hidden="true"><i class="fas fa-fw fa-share-alt"></i></span>
                     <div class="min-w-0 flex-grow-1">
                         <a class="d-block text-truncate ajax-modal" href="#" data-modal-url="modals/share/share.php?id=<?= intval($share['item_id']) ?>" title="Details and history"><?= escapeHtml($share['item_recipient'] ?: 'Anyone with the link') ?></a>
-                        <div class="small text-body-secondary"><?= $views ?><?= $limit ? " of $limit" : '' ?> view<?= ($limit ?: $views) === 1 ? '' : 's' ?>, expires <?= timeAgo($share['item_expire_at']) ?></div>
+                        <div class="small text-body-secondary"><?= $views ?><?= $limit ? " of $limit" : '' ?> view<?= ($limit ?: $views) === 1 ? '' : 's' ?>, expires <span title="<?= formatDateTime($share['item_expire_at']) ?>"><?= timeAgo($share['item_expire_at']) ?></span></div>
                     </div>
                     <?php if ($can_share) { ?>
-                        <a class="btn btn-sm btn-link text-danger confirm-link" href="post.php?share_revoke=<?= intval($share['item_id']) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Turn off this link"><i class="fas fa-fw fa-unlink"></i></a>
+                        <a class="btn btn-sm btn-link text-danger confirm-link" data-confirm-title="Turn off this link?" href="post.php?share_revoke=<?= intval($share['item_id']) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Turn off this link"><i class="fas fa-fw fa-unlink"></i></a>
                     <?php } ?>
                 </li>
             <?php } ?>
@@ -183,7 +183,7 @@ ob_start();
     <!-- Earlier passwords, newest first: kept encrypted, shown on asking -->
     <?php if ($earlier) { ?>
         <details class="mt-3" data-credential-earlier>
-            <summary class="small text-body-secondary fw-semibold text-uppercase">Earlier passwords <span class="badge rounded-pill text-bg-light border fw-normal ms-1"><?= count($earlier) ?></span></summary>
+            <summary class="small text-body-secondary fw-semibold text-uppercase">Earlier passwords <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal ms-1"><?= count($earlier) ?></span></summary>
             <ul class="list-unstyled small mt-2 mb-0">
                 <?php foreach ($earlier as $old) {
                     $old_id = intval($old['password_history_id']);
@@ -195,11 +195,11 @@ ob_start();
                             <?= $old_from ? escapeHtml($old_from) . ' to ' : 'Until ' ?><?= escapeHtml($old_to) ?><?= $old['user_name'] ? ', changed by ' . escapeHtml($old['user_name']) : '' ?>
                         </span>
                         <?php if ($can_edit) { ?>
-                            <a class="btn btn-sm btn-link p-0 confirm-link" href="post.php?restore_credential_password=<?= $old_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                            <a class="btn btn-sm btn-link p-0 confirm-link" data-confirm-title="Put this password back?" href="post.php?restore_credential_password=<?= $old_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                 data-confirm-text="This makes it the password again. The one it has now goes under Earlier passwords." title="Make this the password again">Put back</a>
                         <?php } ?>
                         <?php if ($can_delete) { ?>
-                            <a class="btn btn-sm btn-link p-0 text-danger confirm-link" href="post.php?delete_credential_password_history=<?= $old_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                            <a class="btn btn-sm btn-link p-0 text-danger confirm-link" data-confirm-title="Delete this earlier password?" href="post.php?delete_credential_password_history=<?= $old_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                 data-confirm-text="This earlier password goes for good." title="Delete this earlier password"><i class="fas fa-fw fa-trash"></i></a>
                         <?php } ?>
                     </li>

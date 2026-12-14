@@ -48,14 +48,14 @@ echo settingsPageStart('calendar_sync');
                 </div>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('microsoft', 'Microsoft 365', (isset($ready['microsoft']) ? '<span class="badge text-bg-success me-1">On</span> ' : '<span class="badge text-bg-secondary me-1">Not set up</span> ')
+            <?= settingsSectionStart('microsoft', 'Microsoft 365', (isset($ready['microsoft']) ? '<span class="badge rounded-pill text-bg-success me-1">On</span> ' : '<span class="badge rounded-pill bg-body-tertiary text-body border me-1">Not set up</span> ')
                 . 'Outlook calendars of your Microsoft 365 work accounts. In the Microsoft Entra admin center, under App registrations, make a New registration with a Web redirect address of the one here - or use the one mail or sign-in uses, adding it. Under API permissions, add Microsoft Graph\'s delegated User.Read and Calendars.ReadWrite, and grant admin consent; under Certificates &amp; secrets, make a client secret.') ?>
                 <div class="mb-3">
                     <label class="form-label" for="calendarSyncReturn">Redirect address</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-link"></i></span>
                         <input type="text" class="form-control font-monospace" id="calendarSyncReturn" value="<?= escapeHtml(calendarSyncReturnUrl()) ?>" readonly data-settings-untracked>
-                        <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#calendarSyncReturn" title="Copy"><i class="far fa-fw fa-copy"></i></button>
+                        <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#calendarSyncReturn" title="Copy URL"><i class="far fa-fw fa-copy"></i></button>
                     </div>
                 </div>
                 <div class="row g-3">
@@ -75,7 +75,7 @@ echo settingsPageStart('calendar_sync');
                 </div>
             <?= settingsSectionEnd() ?>
 
-            <?= settingsSectionStart('caldav', 'CalDAV', (isset($ready['caldav']) ? '<span class="badge text-bg-success me-1">On</span> ' : '<span class="badge text-bg-secondary me-1">Off</span> ')
+            <?= settingsSectionStart('caldav', 'CalDAV', (isset($ready['caldav']) ? '<span class="badge rounded-pill text-bg-success me-1">On</span> ' : '<span class="badge rounded-pill text-bg-secondary me-1">Off</span> ')
                 . 'Nextcloud, Stalwart, Fastmail, iCloud and any other CalDAV calendar - each agent signs in with their username and an app password. Give your server here and agents type only those; leave it empty and each types their own server\'s address, which has to be reached by https on the public internet.') ?>
                 <div class="mb-3">
                     <?= settingsSwitch('config_calendar_sync_caldav', $calendar_sync['config_calendar_sync_caldav'], ['label' => 'Agents can connect a CalDAV calendar']) ?>
@@ -91,7 +91,7 @@ echo settingsPageStart('calendar_sync');
 
 <div class="card mt-3">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-users me-2"></i>Connected calendars</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-users me-2"></i>Connected calendars</h3>
     </div>
     <?php if (!$connections) { ?>
         <div class="card-body text-body-secondary">No agent has connected their calendar yet - each does under Account &gt; Calendar.</div>
@@ -116,7 +116,7 @@ echo settingsPageStart('calendar_sync');
                         <td class="ps-3">
                             <?= escapeHtml($row['user_name']) ?>
                             <?php if ($row['user_archived_at'] !== null) { ?>
-                                <span class="badge text-bg-secondary ms-1" title="Archived agents' calendars aren't synced">Archived</span>
+                                <span class="badge rounded-pill text-bg-secondary ms-1" title="Archived agents' calendars aren't synced">Archived</span>
                             <?php } ?>
                         </td>
                         <td class="d-none d-md-table-cell">
@@ -127,11 +127,11 @@ echo settingsPageStart('calendar_sync');
                             <?php if ($error !== '') { ?>
                                 <div class="text-danger small"><i class="fas fa-fw fa-exclamation-triangle me-1"></i><?= escapeHtml($error) ?></div>
                             <?php } ?>
-                            <span class="small text-body-secondary"><?= $row['calendar_connection_synced_at'] ? 'Last synced ' . escapeHtml(timeAgo($row['calendar_connection_synced_at'])) : 'Not yet' ?></span>
+                            <span class="small text-body-secondary"<?= $row['calendar_connection_synced_at'] ? ' title="' . formatDateTime($row['calendar_connection_synced_at']) . '"' : '' ?>><?= $row['calendar_connection_synced_at'] ? 'Last synced ' . escapeHtml(timeAgo($row['calendar_connection_synced_at'])) : 'Not yet' ?></span>
                         </td>
                         <td class="text-end pe-3 text-nowrap">
-                            <a class="btn btn-sm btn-outline-secondary" href="post.php?sync_agent_calendar=<?= $user_id ?>&csrf_token=<?= $csrf ?>" title="Bring it in line now, and check it for changes made there"><i class="fas fa-fw fa-sync-alt"></i><span class="d-none d-lg-inline ms-1">Sync now</span></a>
-                            <a class="btn btn-sm btn-outline-danger confirm-link" href="post.php?disconnect_agent_calendar=<?= $user_id ?>&csrf_token=<?= $csrf ?>" title="ITFlow's events are taken out of it, and it is no longer synced"><i class="fas fa-fw fa-unlink"></i><span class="d-none d-lg-inline ms-1">Disconnect</span></a>
+                            <a class="btn btn-sm btn-outline-secondary" href="post.php?sync_agent_calendar=<?= $user_id ?>&csrf_token=<?= $csrf ?>" title="Bring it in line now, and check it for changes made there"><i class="fas fa-fw fa-sync-alt"></i><span class="d-none d-lg-inline ms-1">Sync Now</span></a>
+                            <a class="btn btn-sm btn-outline-danger confirm-link" data-confirm-title="Disconnect their calendar?" href="post.php?disconnect_agent_calendar=<?= $user_id ?>&csrf_token=<?= $csrf ?>" title="ITFlow's events are taken out of it, and it is no longer synced"><i class="fas fa-fw fa-unlink"></i><span class="d-none d-lg-inline ms-1">Disconnect</span></a>
                         </td>
                     </tr>
                 <?php } ?>

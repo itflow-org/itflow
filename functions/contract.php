@@ -815,11 +815,11 @@ function contractsNightly($today = null) {
                 $end = contractNextEnd($end, $row['contract_term_months'], contractAnchorDay($row));
             }
             contractRenew($row, $end);
-            logAudit("Contract", "Edit", "Contract $name renewed itself to " . escapeSql($end), intval($row['contract_client_id']), intval($row['contract_id']));
+            logAudit("Contract", "Edit", "Contract $name renewed itself to " . escapeSql(formatDate($end)), intval($row['contract_client_id']), intval($row['contract_id']));
             $done['renewed']++;
         } else {
             mysqli_query($mysqli, "UPDATE contracts SET contract_status = 'Ended' WHERE contract_id = " . intval($row['contract_id']));
-            logAudit("Contract", "Edit", "Contract $name ended on " . escapeSql($row['contract_end_date']), intval($row['contract_client_id']), intval($row['contract_id']));
+            logAudit("Contract", "Edit", "Contract $name ended on " . escapeSql(formatDate($row['contract_end_date'])), intval($row['contract_client_id']), intval($row['contract_id']));
             appNotify("Contract", "Contract $name for " . escapeSql($row['client_name']) . " has ended", "/agent/contract.php?client_id=" . intval($row['contract_client_id']) . "&contract_id=" . intval($row['contract_id']), intval($row['contract_client_id']), intval($row['contract_id']));
             $done['ended']++;
         }

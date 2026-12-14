@@ -26,7 +26,7 @@ if (isset($_GET['check_update'])) {
     enforceAdminPermission();
 
     if (!settingsColumnExists($mysqli, 'config_update_latest_commit')) {
-        flashAlert("Checking needs a schema change this install has not caught up with yet - run php scripts/update_cli.php from a shell once, and it will work from then on.", 'error');
+        flashAlert("Checking needs a schema change this install has not caught up with yet - run php scripts/update_cli.php from a shell once, and it will work from then on", 'error');
         redirect();
     }
 
@@ -34,7 +34,7 @@ if (isset($_GET['check_update'])) {
 
     logAudit("App", "Update", "$session_name asked cron to check for updates");
 
-    flashAlert("Checking for updates - cron will run the check within a minute.");
+    flashAlert("Checking for updates - cron will run the check within a minute");
 
     redirect();
 
@@ -48,7 +48,7 @@ if (isset($_GET['queue_update'])) {
 
     // A managed instance is updated by its manager (functions/managed.php)
     if (managedLocks()['updates']) {
-        flashAlert(escapeHtml(managedManagerName()) . " manages this ITFlow, so updates come from there.", 'error');
+        flashAlert(escapeHtml(managedManagerName()) . " manages this ITFlow, so updates come from there", 'error');
         redirect();
     }
 
@@ -56,7 +56,7 @@ if (isset($_GET['queue_update'])) {
     // close - and the column the queue is written to arrives with a migration. There is no
     // longer a button that applies migrations on their own, so the way out is the shell.
     if (!settingsColumnExists($mysqli, 'config_update_queued_at')) {
-        flashAlert("Queueing needs a schema change this install has not caught up with yet - run php scripts/update_cli.php from a shell once, and it will work from then on.", 'error');
+        flashAlert("Queueing needs a schema change this install has not caught up with yet - run php scripts/update_cli.php from a shell once, and it will work from then on", 'error');
         redirect();
     }
 
@@ -65,7 +65,7 @@ if (isset($_GET['queue_update'])) {
 
     logAudit("App", "Update", "$session_name queued an update to be applied by cron");
 
-    flashAlert("Updating ITFlow - cron starts within a minute, and this page shows how it goes.");
+    flashAlert("Updating ITFlow - cron starts within a minute, and this page shows how it goes");
 
     redirect();
 

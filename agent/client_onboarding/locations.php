@@ -26,7 +26,7 @@ $co_country = (string) settingsValue('country', $session_company_country);
                 <span class="itflow-gs-person-initials" aria-hidden="true"><i class="fas fa-map-marker-alt"></i></span>
                 <div class="min-w-0 flex-grow-1">
                     <div class="fw-semibold text-truncate"><?= escapeHtml($co_loc['location_name']) ?>
-                        <?php if (intval($co_loc['location_primary'])) { ?><span class="badge rounded-pill bg-primary-subtle text-primary-emphasis fw-normal ms-1">Primary</span><?php } ?>
+                        <?php if (intval($co_loc['location_primary'])) { ?><span class="badge rounded-pill text-bg-primary fw-normal ms-1">Primary</span><?php } ?>
                     </div>
                     <div class="small text-body-secondary text-truncate"><?= escapeHtml(locationAddressText($co_loc) ?: 'No address') ?></div>
                 </div>
@@ -59,7 +59,7 @@ $co_country = (string) settingsValue('country', $session_company_country);
             <?= settingsInput('state', '', ['id' => 'coLocState', 'icon' => 'fa-flag', 'label' => 'State or province', 'maxlength' => 200]) ?>
         </div>
         <div class="col-sm-3">
-            <?= settingsInput('zip', '', ['id' => 'coLocZip', 'icon' => 'fa-mail-bulk', 'label' => 'Zip or postal code', 'maxlength' => 200]) ?>
+            <?= settingsInput('zip', '', ['id' => 'coLocZip', 'icon' => 'fa-mail-bulk', 'label' => 'Postal code', 'maxlength' => 200]) ?>
         </div>
         <div class="col-sm-6">
             <div class="itflow-settings-field">
@@ -91,5 +91,5 @@ $co_country = (string) settingsValue('country', $session_company_country);
             </div>
         <?php } ?>
     </div>
-    <button type="submit" name="client_onboarding_location" value="1" class="btn btn-primary" data-gs-save><i class="fas fa-plus me-2"></i>Add <?= $co_locations ? 'it' : 'the location' ?></button>
+    <button type="submit" name="client_onboarding_location" value="1" class="btn btn-primary" data-gs-save><i class="fas fa-plus me-2"></i>Add <?= $co_locations ? 'It' : 'the Location' ?></button>
 </form>

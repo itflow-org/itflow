@@ -14,9 +14,9 @@ $payment_method = paymentMethodRow(intval($_GET['id'] ?? 0));
 
 ob_start();
 
-if (!$payment_method) { ?>
-    <div class="modal-body text-center text-secondary py-5">That payment method is gone - it may have been deleted.</div>
-<?php } else {
+if (!$payment_method) {
+    modalRefuse('That payment method is gone - it may have been deleted.');
+} else {
     $payment_method_id = intval($payment_method['payment_method_id']);
     $name = escapeHtml($payment_method['payment_method_name']);
     $usage = paymentMethodUsageFor($payment_method['payment_method_name']);
@@ -26,7 +26,7 @@ if (!$payment_method) { ?>
     }); ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-trash me-2"></i>Delete <strong><?= $name ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-trash me-2"></i>Delete Payment Method <span class="fw-normal text-white-50 ms-1"><?= $name ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">
@@ -60,7 +60,7 @@ if (!$payment_method) { ?>
         <?php } ?>
     </div>
     <div class="modal-footer">
-        <button type="submit" name="delete_payment_method" class="btn btn-danger fw-bold"><i class="fas fa-trash me-2"></i><?= $usage['total'] ? 'Merge and delete' : 'Delete' ?></button>
+        <button type="submit" name="delete_payment_method" class="btn btn-danger fw-bold"><i class="fas fa-trash me-2"></i><?= $usage['total'] ? 'Merge and Delete' : 'Delete' ?></button>
         <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
     </div>
 </form>

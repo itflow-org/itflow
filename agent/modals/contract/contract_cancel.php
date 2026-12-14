@@ -17,9 +17,9 @@ if ($contract) {
 
 ob_start();
 
-if (!$contract || $contract['contract_status'] !== 'Active') { ?>
-    <div class="modal-body text-center text-secondary py-5"><?= $contract ? 'Only an active contract can be cancelled.' : 'That contract is gone - it may have been deleted.' ?></div>
-<?php } else {
+if (!$contract || $contract['contract_status'] !== 'Active') {
+    modalRefuse($contract ? 'Only an active contract can be cancelled.' : 'That contract is gone - it may have been deleted.');
+} else {
     $notice = contractNoticeDate($contract);
     $last_day = date('Y-m-d');
     if ($contract['contract_end_date'] && $notice !== '' && $notice >= date('Y-m-d')) {
@@ -27,7 +27,7 @@ if (!$contract || $contract['contract_status'] !== 'Active') { ?>
     } ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-ban me-2"></i>Cancel <strong><?= escapeHtml($contract['contract_name']) ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-ban me-2"></i>Cancel Contract <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($contract['contract_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">
@@ -49,7 +49,7 @@ if (!$contract || $contract['contract_status'] !== 'Active') { ?>
         <div class="mb-1">
             <label class="form-label">Why</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-comment"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-sticky-note"></i></span>
                 <input type="text" class="form-control" name="reason" maxlength="255" placeholder="Moving to another provider, bought out, closing down">
             </div>
         </div>

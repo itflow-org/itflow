@@ -108,6 +108,6 @@ function guestLinkExpiredHtml($type) {
         . ($portal ? 'Sign in to the client portal to see it, or ask us for a new link.' : 'Ask us if you need it again.');
     return '<div class="itflow-asset-empty mt-5" data-guest-link-expired><i class="fas ' . $icon . ' fa-3x mb-3 opacity-50"></i>'
         . '<h1 class="h4">This ' . $what . ' link has expired</h1><p>' . escapeHtml($text) . '</p>'
-        . ($portal ? '<a class="btn btn-primary" href="https://' . escapeHtml((string) $config_base_url) . '/client/"><i class="fas fa-sign-in-alt me-2"></i>Client portal</a>' : '')
+        . ($portal ? '<a class="btn btn-primary" href="https://' . escapeHtml((string) $config_base_url) . '/client/"><i class="fas fa-sign-in-alt me-2"></i>Client Portal</a>' : '')
         . '</div>';
 }

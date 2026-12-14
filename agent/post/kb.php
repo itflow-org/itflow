@@ -31,11 +31,11 @@ if ($kb_requested) {
 function kbArticleForHandler($kb_article_id, $live = true) {
     $row = kbArticleRow($kb_article_id);
     if (!$row) {
-        flashAlert('That article no longer exists.', 'error');
+        flashAlert('That article no longer exists', 'error');
         redirect('kb.php');
     }
     if ($live && $row['kb_article_archived_at']) {
-        flashAlert('Restore the article first.', 'error');
+        flashAlert('Restore the article first', 'error');
         redirect();
     }
     return $row;
@@ -53,7 +53,7 @@ function kbBulkArticles() {
         }
     }
     if (!$articles) {
-        flashAlert('No articles were ticked.', 'error');
+        flashAlert('No articles were ticked', 'error');
         redirect();
     }
     return $articles;
@@ -153,11 +153,15 @@ if (isset($_GET['archive_kb_article']) || isset($_GET['restore_kb_article'])) {
     $row = kbArticleForHandler($archive ? $_GET['archive_kb_article'] : $_GET['restore_kb_article'], false);
     $kb_article_id = intval($row['kb_article_id']);
 
+    $undo = $archive ? undoArchivedBefore('kb_articles', 'kb_article_id', [$kb_article_id]) : null; // for Undo on the message
     mysqli_query($mysqli, "UPDATE kb_articles SET kb_article_archived_at = " . ($archive ? 'NOW()' : 'NULL') . " WHERE kb_article_id = $kb_article_id");
 
     logAudit("Knowledge Base", $archive ? "Archive" : "Restore", "$session_name " . ($archive ? 'archived' : 'restored') . " article " . escapeSql($row['kb_article_title']), 0, $kb_article_id);
 
     flashAlert("Article <strong>" . escapeHtml($row['kb_article_title']) . "</strong> " . ($archive ? 'archived' : 'restored'), $archive ? 'error' : 'success');
+    if ($undo) {
+        undoOfferArchived($undo, 'article', $row['kb_article_title'], [], 's', 'module_support', 2, 'kb_article_restore');
+    }
 
     redirect();
 }
@@ -167,7 +171,7 @@ if (isset($_GET['delete_kb_article'])) {
     $kb_article_id = intval($_GET['delete_kb_article']);
     $title = kbArticleDelete($kb_article_id);
     if ($title === null) {
-        flashAlert('That article no longer exists.', 'error');
+        flashAlert('That article no longer exists', 'error');
         redirect('kb.php');
     }
 
@@ -222,7 +226,7 @@ if (isset($_POST['restore_kb_article_version'])) {
             " . kbMarkdownSql('kb_article_version_markdown') . ", kb_article_version_kb_article_id
         FROM kb_article_versions WHERE kb_article_version_id = $kb_article_version_id"));
     if (!$version) {
-        flashAlert('That version no longer exists.', 'error');
+        flashAlert('That version no longer exists', 'error');
         redirect();
     }
     $row = kbArticleForHandler($version['kb_article_version_kb_article_id']);
@@ -252,7 +256,7 @@ if (isset($_GET['delete_kb_article_version'])) {
     $version = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT kb_article_version_title, kb_article_version_created_at, kb_article_version_kb_article_id
         FROM kb_article_versions WHERE kb_article_version_id = $kb_article_version_id"));
     if (!$version) {
-        flashAlert('That version no longer exists.', 'error');
+        flashAlert('That version no longer exists', 'error');
         redirect();
     }
 
@@ -303,6 +307,7 @@ if (isset($_POST['bulk_publish_kb_articles']) || isset($_POST['bulk_draft_kb_art
     while ($row = mysqli_fetch_assoc($sql)) {
         $changed[intval($row['kb_article_id'])] = $row['kb_article_title'];
     }
+    $undo = $changed && $action === 'Archive' ? undoArchivedBefore('kb_articles', 'kb_article_id', array_keys($changed)) : null; // for Undo on the message
     if ($changed) {
         mysqli_query($mysqli, "UPDATE kb_articles SET $set WHERE kb_article_id IN (" . implode(',', array_keys($changed)) . ")");
     }
@@ -313,6 +318,9 @@ if (isset($_POST['bulk_publish_kb_articles']) || isset($_POST['bulk_draft_kb_art
     $count = count($changed);
     $left = count($articles) - $count;
     flashAlert("<strong>$count</strong> article" . ($count === 1 ? '' : 's') . " $verb" . ($left ? " - $left already " . ($left === 1 ? 'was' : 'were') : ''), in_array($action, ['Archive'], true) ? 'error' : 'success');
+    if ($undo) {
+        undoOfferArchived($undo, 'article', '', [], 's', 'module_support', 2, 'kb_article_restore');
+    }
 
     redirect();
 }
@@ -337,7 +345,7 @@ if (isset($_GET['copy_document_to_kb'])) {
     $document_id = intval($_GET['copy_document_to_kb']);
     $document = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT document_name, document_client_id FROM documents WHERE document_id = $document_id"));
     if (!$document) {
-        flashAlert('That document no longer exists.', 'error');
+        flashAlert('That document no longer exists', 'error');
         redirect();
     }
     $client_id = intval($document['document_client_id']);
@@ -360,7 +368,7 @@ if (isset($_GET['copy_document_to_kb'])) {
 if (isset($_GET['deal_with_kb_feedback']) || isset($_GET['deal_with_kb_article_feedback'])) {
 
     if (!kbFeedbackReady()) {
-        flashAlert('The Knowledge Base needs the database update - ask an admin to run it from Maintenance > Update.', 'error');
+        flashAlert('The Knowledge Base needs the database update - ask an admin to run it from Maintenance > Update', 'error');
         redirect();
     }
     if (isset($_GET['deal_with_kb_feedback'])) {
@@ -508,7 +516,7 @@ if (isset($_GET['export_kb_article_markdown'])) {
 if (isset($_POST['import_markdown_kb_articles'])) {
 
     if (!kbMarkdownReady()) {
-        flashAlert('Markdown files can\'t be imported here yet - run the database update from Maintenance &gt; Update first.', 'error');
+        flashAlert('Markdown files can\'t be imported here yet - run the database update from Maintenance &gt; Update first', 'error');
         redirect();
     }
     $category_id = kbCategoryId($_POST['category_id'] ?? 0);
@@ -560,7 +568,7 @@ if (isset($_POST['import_markdown_kb_articles'])) {
     }
 
     if (!$imported) {
-        flashAlert('Nothing was imported' . ($skipped ? ': ' . escapeHtml(implode(', ', $skipped)) : ' - pick the .md files to import.'), 'error');
+        flashAlert('Nothing was imported' . ($skipped ? ': ' . escapeHtml(implode(', ', $skipped)) : ' - pick the .md files to import'), 'error');
         redirect();
     }
 

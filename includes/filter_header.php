@@ -63,46 +63,42 @@ if (!empty($_GET['sort'])) {
     $sort = escapeSql(preg_replace('/[^a-z_]/', '', $_GET['sort'])); // JQ 2023-05-09 - See issue #673 on GitHub to see the reasoning why we used preg_replace technically escapeSql() should have been enough to escape SQL Commands
 }
 
-// Date Handling
-if (empty($_GET['canned_date'])) {
-    //Prevents lots of undefined variable errors.
-    // $dtf and $dtt will be set by the below else to 0000-00-00 / 9999-00-00
-    $_GET['canned_date'] = 'custom';
+// Date Handling - 'custom' with no start date is no range at all: it isn't kept, so it isn't carried into a page's links
+if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
+    unset($_GET['canned_date']);
 }
+$canned_date = (string) ($_GET['canned_date'] ?? '');
 
-// Date Filter
-if ($_GET['canned_date'] == "custom" && !empty($_GET['dtf'])) {
+// Date Filter - with none, all time
+if ($canned_date === "custom") {
     $dtf = escapeSql($_GET['dtf']);
     $dtt = !empty($_GET['dtt']) ? escapeSql($_GET['dtt']) : '2099-12-31'; // A start and no end is open-ended, as All time is
-} elseif ($_GET['canned_date'] == "today") {
+} elseif ($canned_date === "today") {
     $dtf = date('Y-m-d');
     $dtt = date('Y-m-d');
-} elseif ($_GET['canned_date'] == "yesterday") {
+} elseif ($canned_date === "yesterday") {
     $dtf = date('Y-m-d', strtotime("yesterday"));
     $dtt = date('Y-m-d', strtotime("yesterday"));
-} elseif ($_GET['canned_date'] == "thisweek") {
+} elseif ($canned_date === "thisweek") {
     $dtf = date('Y-m-d', strtotime("monday this week"));
     $dtt = date('Y-m-d');
-} elseif ($_GET['canned_date'] == "lastweek") {
+} elseif ($canned_date === "lastweek") {
     $dtf = date('Y-m-d', strtotime("monday last week"));
     $dtt = date('Y-m-d', strtotime("sunday last week"));
-} elseif ($_GET['canned_date'] == "thismonth") {
+} elseif ($canned_date === "thismonth") {
     $dtf = date('Y-m-01');
     $dtt = date('Y-m-d');
-} elseif ($_GET['canned_date'] == "lastmonth") {
+} elseif ($canned_date === "lastmonth") {
     $dtf = date('Y-m-d', strtotime("first day of last month"));
     $dtt = date('Y-m-d', strtotime("last day of last month"));
-} elseif ($_GET['canned_date'] == "thisyear") {
+} elseif ($canned_date === "thisyear") {
     $dtf = date('Y-01-01');
     $dtt = date('Y-m-d');
-} elseif ($_GET['canned_date'] == "lastyear") {
+} elseif ($canned_date === "lastyear") {
     $dtf = date('Y-m-d', strtotime("first day of january last year"));
     $dtt = date('Y-m-d', strtotime("last day of december last year"));
-}elseif (isset($_GET['canned_date']) && $_GET['canned_date'] === "alltime") {
-    $dtf = '1970-01-01';
-    $dtt = '2099-12-31';
 } else {
-    // Fallback acts like all time
+    // All time - picked, or no range
     $dtf = '1970-01-01';
     $dtt = '2099-12-31';
 }

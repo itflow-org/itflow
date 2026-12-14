@@ -63,10 +63,11 @@ function getSlaSettings($refresh = false)
 }
 
 /*
- * The business days and hours as words - "Mon-Fri, 09:00-17:00" - or '' when
+ * The business days and hours as words - "Mon-Fri, 9:00 AM - 5:00 PM" - or '' when
  * none are set and every hour is a business hour (contractAfterHours()).
  */
 function slaBusinessHoursText() {
+    global $config_time_format;
     $settings = getSlaSettings();
     $days = $settings['business_days'];
     $start = substr((string) $settings['business_hours_start'], 0, 5);
@@ -78,7 +79,7 @@ function slaBusinessHoursText() {
     $names = [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'];
     $day_text = count($days) > 2 && $days === range($days[0], end($days)) ? $names[$days[0]] . '-' . $names[end($days)]
         : implode(', ', array_map(function ($day) use ($names) { return $names[$day]; }, $days));
-    return "$day_text, $start-$end";
+    return "$day_text, " . date($config_time_format, strtotime($start)) . ' - ' . date($config_time_format, strtotime($end));
 }
 
 // Closure days for the business calendar, fetched once per request. Returns a

@@ -86,7 +86,7 @@ $form_id = 'locationForm' . ($location_form_mode === 'edit' ? $location_id : 'Ne
             </div>
             <?php if ($location_primary && $location_form_mode === 'edit') { ?>
                 <input type="hidden" name="location_primary" value="1">
-                <div class="form-text mt-0">Make another location primary to change it.</div>
+                <div class="form-text">Make another location primary to change it.</div>
             <?php } ?>
         </div>
         <div class="col-12">
@@ -141,14 +141,14 @@ $form_id = 'locationForm' . ($location_form_mode === 'edit' ? $location_id : 'Ne
             <label class="form-label">State / province</label>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-flag"></i></span>
-                <input type="text" class="form-control" name="state" placeholder="State or Province" maxlength="200" value="<?= $location_state ?>">
+                <input type="text" class="form-control" name="state" placeholder="State or province" maxlength="200" value="<?= $location_state ?>">
             </div>
         </div>
         <div class="col-md-3">
             <label class="form-label">Postal code</label>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-mail-bulk"></i></span>
-                <input type="text" class="form-control" name="zip" placeholder="Zip" maxlength="200" value="<?= $location_zip ?>">
+                <input type="text" class="form-control" name="zip" placeholder="Postal code" maxlength="200" value="<?= $location_zip ?>">
             </div>
         </div>
         <div class="col-12">

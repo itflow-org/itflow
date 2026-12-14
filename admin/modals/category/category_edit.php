@@ -11,9 +11,9 @@ $category = categoryRow(intval($_GET['id'] ?? 0));
 
 ob_start();
 
-if (!$category) { ?>
-    <div class="modal-body text-center text-secondary py-5">That category is gone - it may have been merged into another, or deleted.</div>
-<?php } else {
+if (!$category) {
+    modalRefuse('That category is gone - it may have been merged into another, or deleted.');
+} else {
     $category_id = intval($category['category_id']);
     $kind = (string) $category['category_type'];
     $kind_config = categoryKind($kind);

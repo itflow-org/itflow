@@ -400,7 +400,7 @@ if ($action === 'submit') {
     $payload = shareSeal($fields, shareContentKey($secret));
     mysqli_query($mysqli, "UPDATE shared_items SET item_payload = '" . escapeSql($payload) . "', item_received_at = NOW() WHERE item_id = " . intval($row['item_id']));
     $row = shareRow($row['item_id']);
-    shareGuestRecord($row, 'Receive', 'The login was sent back', 'Login sent back', shareName($row) . ' was sent back - save it to the credentials');
+    shareGuestRecord($row, 'Receive', 'The credential was sent back', 'Credential sent back', shareName($row) . ' was sent back - save it to the credentials');
     exit(json_encode(['state' => 'sent']));
 }
 

@@ -31,7 +31,8 @@ $service = serviceRow($service_id);
 
 if (!$service || ($client_url && intval($service['service_client_id']) !== intval($client_id))) {
 
-    echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='javascript:history.back()'><i class='fas fa-fw fa-arrow-left'></i> Go Back</a></center>";
+    echo emptyStateHtml(['thing' => 'services', 'title' => 'That service is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-stream', 'filtered' => false,
+        'actions' => [['label' => 'Back to Services', 'href' => 'services.php' . (isset($_GET['client_id']) ? '?client_id=' . intval($_GET['client_id']) : ''), 'icon' => 'fa-arrow-left']]]);
 
 } else {
 
@@ -122,7 +123,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
 
     $service_tabs = [
         'assets' => ['label' => 'Runs on', 'icon' => 'fa-desktop', 'count' => count($assets)],
-        'logins' => ['label' => 'Logins', 'icon' => 'fa-key', 'count' => count($credentials) + count($asset_credentials) + count($archived_credentials)],
+        'logins' => ['label' => 'Credentials', 'icon' => 'fa-key', 'count' => count($credentials) + count($asset_credentials) + count($archived_credentials)],
         'web' => ['label' => 'Domains &amp; SSL', 'icon' => 'fa-globe', 'count' => count($domains) + count($certificates)],
         'documents' => ['label' => 'Documents', 'icon' => 'fa-file-alt', 'count' => count($documents)],
         'tickets' => ['label' => 'Tickets', 'icon' => 'fa-life-ring', 'count' => count($tickets), 'alarm' => $open_tickets],
@@ -165,14 +166,20 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
 
     <!-- What it is, how much it matters, when it is next checked -->
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
             <?= serviceTile($service['service_category'], 'lg') ?>
 
             <div class="flex-grow-1 min-w-0">
                 <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
                     <span><?= $service_name ?></span>
-                    <?php if ($is_favorite) { ?><i class="fas fa-star text-warning fs-6" title="Favorite"></i><?php } ?>
-                    <?php if ($service_archived) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6">Archived</span><?php } ?>
+                    <?php if ($can_edit) { ?>
+                        <a class="text-decoration-none fs-6" href="post.php?<?= $is_favorite ? 'unfavorite_service' : 'favorite_service' ?>=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="<?= $is_favorite ? 'Unfavorite' : 'Favorite - favorite services come first' ?>">
+                            <i class="<?= $is_favorite ? 'fas text-warning' : 'far text-body-secondary' ?> fa-star"></i>
+                        </a>
+                    <?php } elseif ($is_favorite) { ?>
+                        <i class="fas fa-star text-warning fs-6" title="Favorite"></i>
+                    <?php } ?>
+                    <?php if ($service_archived) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
                     <span class="fs-6"><?= serviceImportancePill($service['service_importance'], true) ?></span>
                     <span class="fs-6"><?= serviceReviewPill($review, true) ?></span>
                 </h1>
@@ -185,7 +192,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                 <?php } ?>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 d-print-none">
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
                 <?php if ($can_edit) { ?>
                     <?php if (isset($service_tabs['tickets'])) { ?>
                     <button type="button" class="btn btn-outline-danger ajax-modal" data-modal-size="lg" data-modal-url="<?= escapeHtml($report_url) ?>">
@@ -195,13 +202,13 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                     <div class="dropdown">
                         <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-link me-2"></i>Link</button>
                         <div class="dropdown-menu dropdown-menu-end">
-                            <?= linkPickerButton('service', $service_id, 'asset', 'Asset it runs on', 'dropdown-item', 'fas fa-fw fa-desktop text-secondary me-2') ?>
+                            <?= linkPickerButton('service', $service_id, 'asset', 'Asset It Runs On', 'dropdown-item', 'fas fa-fw fa-desktop text-secondary me-2') ?>
                             <?php if ($can_link_credentials) { ?>
-                                <?= linkPickerButton('service', $service_id, 'credential', 'Login', 'dropdown-item', 'fas fa-fw fa-key text-secondary me-2') ?>
+                                <?= linkPickerButton('service', $service_id, 'credential', 'Credential', 'dropdown-item', 'fas fa-fw fa-key text-secondary me-2') ?>
                             <?php } ?>
                             <?= linkPickerButton('service', $service_id, 'domain', 'Domain', 'dropdown-item', 'fas fa-fw fa-globe text-secondary me-2') ?>
                             <?= linkPickerButton('service', $service_id, 'certificate', 'Certificate', 'dropdown-item', 'fas fa-fw fa-lock text-secondary me-2') ?>
-                            <?= linkPickerButton('service', $service_id, 'contact', 'Person', 'dropdown-item', 'fas fa-fw fa-user text-secondary me-2') ?>
+                            <?= linkPickerButton('service', $service_id, 'contact', 'Person', 'dropdown-item', 'fas fa-fw fa-address-book text-secondary me-2') ?>
                             <?= linkPickerButton('service', $service_id, 'vendor', 'Vendor', 'dropdown-item', 'fas fa-fw fa-building text-secondary me-2') ?>
                             <?= linkPickerButton('service', $service_id, 'document', 'Document', 'dropdown-item', 'fas fa-fw fa-file-alt text-secondary me-2') ?>
                             <?= linkPickerButton('service', $service_id, 'ticket', 'Ticket', 'dropdown-item', 'fas fa-fw fa-life-ring text-secondary me-2') ?>
@@ -225,17 +232,14 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                                     <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                 </a>
                                 <?php if ($can_delete) { ?>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_service=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
-                                        data-confirm-text="<?= $service_name ?> goes for good. What it linked to - assets, logins, documents - stays.">
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this service?" href="post.php?delete_service=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                        data-confirm-text="<?= $service_name ?> goes for good. What it linked to - assets, credentials, documents - stays.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
                                 <?php } ?>
                             <?php } else { ?>
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-size="xl" data-modal-url="modals/document/document_add.php?client_id=<?= $client_id ?>&service_id=<?= $service_id ?>">
                                     <i class="fas fa-fw fa-file-alt text-secondary me-2"></i>New Runbook Document
-                                </a>
-                                <a class="dropdown-item" href="post.php?<?= $is_favorite ? 'unfavorite_service' : 'favorite_service' ?>=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                    <i class="<?= $is_favorite ? 'far' : 'fas' ?> fa-fw fa-star text-secondary me-2"></i><?= $is_favorite ? 'Unfavorite' : 'Favorite' ?>
                                 </a>
                                 <div class="dropdown-divider"></div>
                                 <a class="dropdown-item text-danger" href="post.php?archive_service=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
@@ -326,14 +330,14 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
 
             <!-- Who to call - the vendors and the people at the client -->
             <div class="card mb-3">
-                <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-phone text-secondary me-2"></i>Who to call</h3>
+                <div class="card-header py-2 d-flex align-items-center">
+                    <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-phone text-secondary me-2"></i>Who to call</h3>
                     <?php if ($can_edit) { ?>
                         <div class="dropdown">
                             <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-link me-1"></i>Link</button>
                             <div class="dropdown-menu dropdown-menu-end">
                                 <?= linkPickerButton('service', $service_id, 'vendor', 'Vendor', 'dropdown-item', 'fas fa-fw fa-building text-secondary me-2') ?>
-                                <?= linkPickerButton('service', $service_id, 'contact', 'Person at the client', 'dropdown-item', 'fas fa-fw fa-user text-secondary me-2') ?>
+                                <?= linkPickerButton('service', $service_id, 'contact', 'Person at the Client', 'dropdown-item', 'fas fa-fw fa-address-book text-secondary me-2') ?>
                             </div>
                         </div>
                     <?php } ?>
@@ -356,7 +360,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                                     <?= vendorLink($vendor_id, $vendor['name'], ['page' => true, 'client_id' => $client_id, 'class' => 'fw-semibold']) ?>
                                     <span class="small text-body-secondary ms-1">Vendor</span>
                                     <?php if ($can_edit) { ?>
-                                        <a class="itflow-link-remove ms-auto confirm-link" href="<?= escapeHtml($unlink_url('vendor', $vendor_id)) ?>" title="Unlink vendor" data-confirm-text="<?= escapeHtml($vendor['name']) ?> is no longer listed on this service."><i class="fas fa-unlink"></i></a>
+                                        <a class="itflow-link-remove ms-auto confirm-link" data-confirm-title="Unlink this vendor?" href="<?= escapeHtml($unlink_url('vendor', $vendor_id)) ?>" title="Unlink vendor" data-confirm-text="<?= escapeHtml($vendor['name']) ?> is no longer listed on this service."><i class="fas fa-unlink"></i></a>
                                     <?php } ?>
                                 </div>
                                 <?php if ($vendor['vendor_description']) { ?><div class="small text-body-secondary text-truncate"><?= escapeHtml($vendor['vendor_description']) ?></div><?php } ?>
@@ -383,7 +387,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                                     <?= contactLink($client_id, $contact_id, $contact['name'], $contact['contact_photo'], ['class' => 'fw-semibold']) ?>
                                     <span class="small text-body-secondary ms-1 text-truncate"><?= escapeHtml($contact['contact_title'] ?: 'At the client') ?></span>
                                     <?php if ($can_edit) { ?>
-                                        <a class="itflow-link-remove ms-auto confirm-link" href="<?= escapeHtml($unlink_url('contact', $contact_id)) ?>" title="Unlink person" data-confirm-text="<?= escapeHtml($contact['name']) ?> is no longer listed on this service."><i class="fas fa-unlink"></i></a>
+                                        <a class="itflow-link-remove ms-auto confirm-link" data-confirm-title="Unlink this person?" href="<?= escapeHtml($unlink_url('contact', $contact_id)) ?>" title="Unlink person" data-confirm-text="<?= escapeHtml($contact['name']) ?> is no longer listed on this service."><i class="fas fa-unlink"></i></a>
                                     <?php } ?>
                                 </div>
                                 <div class="small d-flex flex-wrap column-gap-3 row-gap-1 mt-1">
@@ -401,7 +405,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
 
             <div class="card mb-3">
                 <div class="card-header">
-                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-pen text-secondary me-2"></i>Notes</h3>
+                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-sticky-note text-secondary me-2"></i>Notes</h3>
                 </div>
                 <textarea class="form-control border-0 rounded-0 rounded-bottom itflow-service-notes" rows="7" placeholder="How it fits together, the quirks, what to check first when it breaks - saves when you click away"
                     data-service-id="<?= $service_id ?>" data-csrf="<?= escapeHtml($_SESSION['csrf_token']) ?>" <?= $can_edit ? '' : 'readonly' ?>><?= escapeHtml($service['service_notes']) ?></textarea>
@@ -475,7 +479,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                                             </td>
                                             <td class="text-end text-nowrap">
                                                 <?php if ($can_edit) { ?>
-                                                    <a href="<?= escapeHtml($unlink_url('asset', $asset_id)) ?>" class="btn btn-sm btn-light confirm-link" title="Unlink" data-confirm-text="<?= escapeHtml($asset['asset_name']) ?> is no longer listed as something it runs on."><i class="fas fa-fw fa-unlink"></i></a>
+                                                    <a href="<?= escapeHtml($unlink_url('asset', $asset_id)) ?>" class="btn btn-sm btn-light confirm-link" data-confirm-title="Unlink this asset?" title="Unlink" data-confirm-text="<?= escapeHtml($asset['asset_name']) ?> is no longer listed as something it runs on."><i class="fas fa-fw fa-unlink"></i></a>
                                                 <?php } ?>
                                             </td>
                                         </tr>
@@ -487,7 +491,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                             <div class="itflow-asset-empty">
                                 <div>Nothing linked as what it runs on.</div>
                                 <?php if ($can_edit) { ?>
-                                    <?= linkPickerButton('service', $service_id, 'asset', 'Link assets', 'btn btn-sm btn-outline-primary mt-3', 'fas fa-link me-2') ?>
+                                    <?= linkPickerButton('service', $service_id, 'asset', 'Link Assets', 'btn btn-sm btn-outline-primary mt-3', 'fas fa-link me-2') ?>
                                 <?php } ?>
                             </div>
                         <?php } ?>
@@ -520,7 +524,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                             <?= credentialTableHtml($asset_credentials, ['for' => true]) ?>
                         <?php } ?>
                         <?php if (!$credentials && !$asset_credentials && !$archived_credentials) { ?>
-                            <div class="itflow-asset-empty">No logins linked, and none on the assets it runs on.</div>
+                            <div class="itflow-asset-empty">No credentials linked, and none on the assets it runs on.</div>
                         <?php } ?>
                     </div>
                     <?php } ?>
@@ -620,7 +624,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
                                     <span>Raised about the service:</span>
                                     <?php foreach ($linked_tickets as $row) { ?>
                                         <span class="itflow-contact-chip"><?= escapeHtml(ticketReference($row)) ?>
-                                            <a class="text-body-secondary ms-1 confirm-link" href="post.php?unlink_service_ticket=<?= intval($row['ticket_id']) ?>&service_id=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Not about this service"><i class="fas fa-times"></i></a>
+                                            <a class="text-body-secondary ms-1 confirm-link" data-confirm-title="Unlink this ticket?" href="post.php?unlink_service_ticket=<?= intval($row['ticket_id']) ?>&service_id=<?= $service_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Not about this service"><i class="fas fa-times"></i></a>
                                         </span>
                                     <?php } ?>
                                 </div>

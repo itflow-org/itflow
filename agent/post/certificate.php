@@ -18,7 +18,7 @@ function certificateForRequest($certificate_id, $level) {
     enforceUserPermission('module_support', $level);
     $row = certificateRow($certificate_id);
     if (!$row) {
-        flashAlert('That certificate no longer exists.', 'error');
+        flashAlert('That certificate no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['certificate_client_id']);
@@ -71,7 +71,7 @@ if (isset($_POST['add_certificate'])) {
     enforceClientAccess();
 
     if (!$client_id || !getFieldById('clients', $client_id, 'client_name')) {
-        flashAlert('Pick the client this certificate is for.', 'error');
+        flashAlert('Pick the client this certificate is for', 'error');
         redirect();
     }
 

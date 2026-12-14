@@ -55,7 +55,7 @@ ob_start();
     </div>
     <div class="modal-footer">
         <?php if (kbMarkdownReady()) { ?>
-            <button type="submit" name="import_markdown_kb_articles" class="btn btn-primary fw-bold"><i class="fas fa-file-import me-2"></i>Import</button>
+            <button type="submit" name="import_markdown_kb_articles" class="btn btn-primary fw-bold"><i class="fas fa-upload me-2"></i>Import</button>
         <?php } ?>
         <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
     </div>

@@ -15,7 +15,7 @@ require_once "includes/inc_all_admin.php";
 $template = ticketTemplateRow($_GET['ticket_template_id'] ?? 0);
 if (!$template) {
     echo emptyStateHtml(['thing' => 'ticket templates', 'title' => 'That ticket template is gone', 'text' => 'It may have been deleted.', 'icon' => 'fa-life-ring', 'filtered' => false,
-        'actions' => [['label' => 'Ticket Templates', 'href' => 'ticket_templates.php']]]);
+        'actions' => [['label' => 'Back to Ticket Templates', 'href' => 'ticket_templates.php', 'icon' => 'fa-arrow-left']]]);
     require_once "../includes/footer.php";
     exit();
 }
@@ -77,7 +77,7 @@ $when_select = ticketTemplateWhenSelectHtml($fill_ins);
 // [Words] marked where they appear - escaped text, or HTML already made safe. Fill-ins in blue.
 $mark = function ($html) use ($known) {
     return preg_replace_callback('/\[(' . TICKET_PLACEHOLDER_NAME . ')\]/', function ($match) use ($known) {
-        $tone = in_array(strtolower(trim($match[1])), $known, true) ? 'text-bg-light border' : 'text-primary-emphasis bg-primary-subtle border border-primary-subtle';
+        $tone = in_array(strtolower(trim($match[1])), $known, true) ? 'bg-body-tertiary text-body border' : 'text-primary-emphasis bg-primary-subtle border border-primary-subtle';
         return '<span class="badge rounded-pill ' . $tone . ' font-monospace fw-normal">[' . $match[1] . ']</span>';
     }, $html);
 };
@@ -104,25 +104,27 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
 ?>
 
 <ol class="breadcrumb d-print-none">
-    <li class="breadcrumb-item"><a href="../index.php">Home</a></li>
     <li class="breadcrumb-item"><a href="users.php">Admin</a></li>
     <li class="breadcrumb-item"><a href="ticket_templates.php">Ticket Templates</a></li>
     <li class="breadcrumb-item active"><?= $name ?></li>
 </ol>
 
 <div class="card mb-3">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3">
-        <span class="itflow-asset-icon itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-life-ring"></i></span>
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
+        <span class="itflow-asset-icon itflow-asset-icon-lg itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-life-ring"></i></span>
         <div class="min-w-0 flex-grow-1">
-            <h1 class="h4 mb-0"><?= $name ?></h1>
+            <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
+                <span class="text-break"><?= $name ?></span>
+                <?php if ($archived) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
+            </h1>
             <?php if (trim((string) $template['ticket_template_description']) !== '') { ?>
-                <div class="text-secondary"><?= escapeHtml($template['ticket_template_description']) ?></div>
+                <div class="text-body-secondary"><?= escapeHtml($template['ticket_template_description']) ?></div>
             <?php } ?>
             <?php if ($archived) { ?>
-                <div class="small text-secondary"><i class="fas fa-fw fa-archive me-1"></i>Archived <?= date('M j, Y', strtotime($template['ticket_template_archived_at'])) ?> - not offered for new tickets</div>
+                <div class="small text-body-secondary"><i class="fas fa-fw fa-archive me-1"></i>Archived <?= date('M j, Y', strtotime($template['ticket_template_archived_at'])) ?> - not offered for new tickets</div>
             <?php } ?>
         </div>
-        <div class="d-flex flex-wrap gap-2">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
             <?php if (!$archived) { ?>
                 <a class="btn btn-primary" href="/agent/tickets.php?new_from_template=<?= $ticket_template_id ?>"><i class="fas fa-fw fa-plus me-2"></i>New Ticket from It</a>
             <?php } ?>
@@ -130,15 +132,15 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
             <div class="dropdown">
                 <button class="btn btn-outline-secondary" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                 <div class="dropdown-menu dropdown-menu-end">
-                    <a class="dropdown-item" href="post.php?copy_ticket_template=<?= $ticket_template_id ?>&csrf_token=<?= $csrf ?>"><i class="far fa-fw fa-copy me-2"></i>Copy</a>
-                    <a class="dropdown-item" href="post.php?export_ticket_template=<?= $ticket_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-download me-2"></i>Export</a>
-                    <?php if ($archived) { ?>
-                        <a class="dropdown-item" href="post.php?restore_ticket_template=<?= $ticket_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo me-2"></i>Restore</a>
-                    <?php } else { ?>
-                        <a class="dropdown-item" href="post.php?archive_ticket_template=<?= $ticket_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
-                    <?php } ?>
+                    <a class="dropdown-item" href="post.php?copy_ticket_template=<?= $ticket_template_id ?>&csrf_token=<?= $csrf ?>"><i class="far fa-fw fa-copy text-secondary me-2"></i>Copy</a>
+                    <a class="dropdown-item" href="post.php?export_ticket_template=<?= $ticket_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-download text-secondary me-2"></i>Export</a>
                     <div class="dropdown-divider"></div>
-                    <a class="dropdown-item text-danger confirm-link" href="post.php?delete_ticket_template=<?= $ticket_template_id ?>&from_page=1&csrf_token=<?= $csrf ?>"
+                    <?php if ($archived) { ?>
+                        <a class="dropdown-item" href="post.php?restore_ticket_template=<?= $ticket_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
+                    <?php } else { ?>
+                        <a class="dropdown-item text-danger" href="post.php?archive_ticket_template=<?= $ticket_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
+                    <?php } ?>
+                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_ticket_template=<?= $ticket_template_id ?>&from_page=1&csrf_token=<?= $csrf ?>"
                         data-confirm-title="Delete <?= $name ?>?" data-confirm-text="Its tasks go with it. Tickets raised from it stay as they are." data-confirm-button="Delete"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                 </div>
             </div>
@@ -150,9 +152,9 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
     <div class="col-lg-8">
 
         <div class="card mb-3">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-life-ring me-2"></i>The ticket it starts</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>The ticket it starts</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body">
                 <div class="small text-secondary">Subject</div>
@@ -163,10 +165,10 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
         </div>
 
         <div class="card mb-3">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-pen-square me-2"></i>Fill-ins</h3>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-pen-square text-secondary me-2"></i>Fill-ins</h3>
                 <span class="ms-auto small text-secondary me-2"><?= $fill_ins ? count($fill_ins) . ' asked for' : '' ?></span>
-                <button type="button" class="btn btn-sm btn-link ajax-modal" data-modal-url="<?= $fill_in_url ?>"><i class="fas fa-plus me-1"></i>Add</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="<?= $fill_in_url ?>"><i class="fas fa-plus me-1"></i>Add</button>
             </div>
             <div class="card-body">
                 <?php if ($fill_ins) { ?>
@@ -187,9 +189,9 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
                                 <div class="min-w-0 flex-grow-1">
                                     <div class="d-flex flex-wrap align-items-center gap-1">
                                         <span class="fw-semibold me-1"><?= escapeHtml($fill_in['name']) ?></span>
-                                        <span class="badge rounded-pill text-bg-light border fw-normal"><i class="fas fa-fw <?= $kind['icon'] ?> me-1 text-secondary"></i><?= $kind['label'] ?></span>
-                                        <?php if ($fill_in['required']) { ?><span class="badge rounded-pill text-bg-light border fw-normal"><i class="fas fa-fw fa-asterisk me-1 text-danger"></i>Required</span><?php } ?>
-                                        <?php if (!$fill_in['client']) { ?><span class="badge rounded-pill text-bg-light border fw-normal" title="Not asked on the portal's request form, and not shown to the client"><i class="fas fa-fw fa-user-lock me-1 text-secondary"></i>Agents only</span><?php } ?>
+                                        <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal"><i class="fas fa-fw <?= $kind['icon'] ?> me-1 text-secondary"></i><?= $kind['label'] ?></span>
+                                        <?php if ($fill_in['required']) { ?><span class="badge rounded-pill bg-body-tertiary text-body border fw-normal"><i class="fas fa-fw fa-asterisk me-1 text-danger"></i>Required</span><?php } ?>
+                                        <?php if (!$fill_in['client']) { ?><span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Not asked on the portal's request form, and not shown to the client"><i class="fas fa-fw fa-user-lock me-1 text-secondary"></i>Agents only</span><?php } ?>
                                         <?php if (!$fill_in['in_text']) { ?><span class="badge rounded-pill text-bg-warning fw-normal" title="Not in the subject, details or tasks - asked for, and kept on the ticket, but put in nowhere">Not in the text</span><?php } ?>
                                     </div>
                                     <?php if ($about) { ?><div class="small text-secondary text-truncate"><?= implode(' - ', $about) ?></div><?php } ?>
@@ -197,14 +199,14 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
                                 <div class="dropdown dropstart">
                                     <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                     <div class="dropdown-menu">
-                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $fill_in_url ?>&name=<?= urlencode($fill_in['name']) ?>"><i class="fas fa-fw fa-edit me-2"></i>Edit</a>
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $fill_in_url ?>&name=<?= urlencode($fill_in['name']) ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                         <?php if ($fill_in['id']) { ?>
                                             <div class="dropdown-divider"></div>
                                             <?php if ($fill_in['in_text']) { ?>
                                                 <a class="dropdown-item confirm-link" href="post.php?delete_ticket_template_fill_in=<?= $fill_in['id'] ?>&csrf_token=<?= $csrf ?>"
-                                                    data-confirm-title="Reset <?= escapeHtml($fill_in['name']) ?>?" data-confirm-text="It is still in the text, so it stays asked for - as plain, optional text." data-confirm-button="Reset"><i class="fas fa-fw fa-undo me-2"></i>Reset</a>
+                                                    data-confirm-title="Reset <?= escapeHtml($fill_in['name']) ?>?" data-confirm-text="It is still in the text, so it stays asked for - as plain, optional text." data-confirm-button="Reset"><i class="fas fa-fw fa-undo text-secondary me-2"></i>Reset</a>
                                             <?php } else { ?>
-                                                <a class="dropdown-item text-danger confirm-link" href="post.php?delete_ticket_template_fill_in=<?= $fill_in['id'] ?>&csrf_token=<?= $csrf ?>"
+                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_ticket_template_fill_in=<?= $fill_in['id'] ?>&csrf_token=<?= $csrf ?>"
                                                     data-confirm-title="Remove <?= escapeHtml($fill_in['name']) ?>?" data-confirm-text="It is no longer asked for. Tickets already raised keep their answers." data-confirm-button="Remove"><i class="fas fa-fw fa-trash me-2"></i>Remove</a>
                                             <?php } ?>
                                         <?php } ?>
@@ -221,7 +223,7 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
 
         <div class="card mb-3">
             <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-tasks me-2"></i>Tasks</h3>
+                <h3 class="card-title mb-0"><i class="fas fa-fw fa-tasks text-secondary me-2"></i>Tasks</h3>
                 <span class="ms-auto small text-secondary"><?= count($tasks) ?> task<?= count($tasks) === 1 ? '' : 's' ?><?= $task_minutes ? ' · <i class="far fa-clock me-1"></i>' . escapeHtml(ticketTemplateMinutesText($task_minutes)) : '' ?></span>
             </div>
             <div class="card-body">
@@ -270,9 +272,9 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
                                 <div class="dropdown dropstart">
                                     <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                     <div class="dropdown-menu">
-                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket_template/ticket_template_task_edit.php?id=<?= $task['id'] ?>"><i class="fas fa-fw fa-edit me-2"></i>Edit</a>
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket_template/ticket_template_task_edit.php?id=<?= $task['id'] ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger confirm-link" href="post.php?delete_task_template=<?= $task['id'] ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
+                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this task?" href="post.php?delete_task_template=<?= $task['id'] ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                     </div>
                                 </div>
                             </div>
@@ -289,9 +291,9 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
     <div class="col-lg-4">
 
         <div class="card mb-3">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-sliders-h me-2"></i>Sets up</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-sliders-h text-secondary me-2"></i>Sets up</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body">
                 <?php
@@ -319,9 +321,9 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
         </div>
 
         <div class="card mb-3">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-door-open me-2"></i>Client portal</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-door-open text-secondary me-2"></i>Client portal</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body">
                 <?php if ($portal) { ?>
@@ -359,12 +361,12 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
 
         <?php if ($filled) { ?>
             <div class="card mb-3">
-                <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-code me-2"></i>Placeholders</h3></div>
+                <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-code text-secondary me-2"></i>Placeholders</h3></div>
                 <div class="card-body small">
                     <div class="text-secondary mb-1">Filled in from the ticket</div>
                     <div class="d-flex flex-wrap gap-1">
                         <?php foreach ($filled as $word) { ?>
-                            <span class="badge rounded-pill text-bg-light border font-monospace fw-normal" title="<?= escapeHtml(ucfirst(TICKET_PLACEHOLDERS[ucfirst(strtolower($word))] ?? '')) ?>">[<?= escapeHtml($word) ?>]</span>
+                            <span class="badge rounded-pill bg-body-tertiary text-body border font-monospace fw-normal" title="<?= escapeHtml(ucfirst(TICKET_PLACEHOLDERS[ucfirst(strtolower($word))] ?? '')) ?>">[<?= escapeHtml($word) ?>]</span>
                         <?php } ?>
                     </div>
                 </div>
@@ -372,10 +374,10 @@ $edit_url = "modals/ticket_template/ticket_template_edit.php?id=$ticket_template
         <?php } ?>
 
         <div class="card mb-3">
-            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line me-2"></i>Used</h3></div>
+            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line text-secondary me-2"></i>Used</h3></div>
             <div class="card-body">
                 <?php if ($usage['count']) { ?>
-                    <div class="mb-2"><strong><?= $usage['count'] ?></strong> ticket<?= $usage['count'] === 1 ? '' : 's' ?> raised<?= $usage['open'] ? ', <strong>' . $usage['open'] . '</strong> still open' : '' ?> <span class="small text-secondary">- last <?= timeAgo($usage['last']) ?></span></div>
+                    <div class="mb-2"><strong><?= $usage['count'] ?></strong> ticket<?= $usage['count'] === 1 ? '' : 's' ?> raised<?= $usage['open'] ? ', <strong>' . $usage['open'] . '</strong> still open' : '' ?> <span class="small text-secondary" title="<?= formatDateTime($usage['last']) ?>">- last <?= timeAgo($usage['last']) ?></span></div>
                     <div class="list-group list-group-flush small">
                         <?php foreach ($recent as $row) {
                             $open = !$row['ticket_resolved_at'] && !$row['ticket_closed_at']; ?>

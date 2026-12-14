@@ -25,7 +25,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-edit me-2"></i>Edit <strong><?= $count ?></strong> asset<?= $count === 1 ? '' : 's' ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-edit me-2"></i>Edit <span class="fw-normal text-white-50 ms-1"><?= $count ?> asset<?= $count === 1 ? '' : 's' ?> ticked</span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
@@ -39,7 +39,7 @@ ob_start();
             <div class="mb-3">
                 <label class="form-label">Assign to</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-user-check"></i></span>
                     <select class="form-select select2" name="contact_id">
                         <?= bulkEditNoChangeOption() ?>
                         <?php
@@ -69,7 +69,7 @@ ob_start();
         <?php } ?>
 
         <div class="mb-3">
-            <?= bulkEditTextHtml('physical_location', 'Physical location', 'fa-door-closed', ['maxlength' => 200, 'hint' => 'Floor 2, Closet B - left empty, each keeps its own.']) ?>
+            <?= bulkEditTextHtml('physical_location', 'Where in the building', 'fa-door-open', ['maxlength' => 200, 'hint' => 'Floor 2, Closet B - left empty, each keeps its own.']) ?>
         </div>
 
         <div class="mb-0">

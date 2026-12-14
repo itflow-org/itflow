@@ -19,9 +19,9 @@ $state = contractSignatureState($round);
 
 ob_start();
 
-if (!$round || $state['key'] !== 'countersign') { ?>
-    <div class="modal-body text-center text-secondary py-5"><?= $round ? "That contract isn't waiting for a countersignature." : 'That signing request is gone.' ?></div>
-<?php } else {
+if (!$round || $state['key'] !== 'countersign') {
+    modalRefuse($round ? "That contract isn't waiting for a countersignature." : 'That signing request is gone.');
+} else {
     $me = mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_name FROM users WHERE user_id = " . intval($session_user_id)))[0] ?? '';
     // The title used last time, to start with
     $title = mysqli_fetch_row(mysqli_query($mysqli, "SELECT contract_signature_agent_title FROM contract_signatures
@@ -32,7 +32,7 @@ if (!$round || $state['key'] !== 'countersign') { ?>
     ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-pen-nib me-2"></i>Countersign <strong><?= escapeHtml($round['contract_name']) ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-pen-nib me-2"></i>Countersign <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($round['contract_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">
@@ -52,7 +52,7 @@ if (!$round || $state['key'] !== 'countersign') { ?>
         </small>
     </div>
     <div class="modal-footer">
-        <a class="btn btn-link me-auto" href="contract_document.php?client_id=<?= $client_id ?>&contract_id=<?= intval($round['contract_id']) ?>&round=<?= intval($round['contract_signature_id']) ?>" target="_blank" rel="noopener"><i class="fas fa-eye me-2"></i>Read what they signed</a>
+        <a class="btn btn-link me-auto" href="contract_document.php?client_id=<?= $client_id ?>&contract_id=<?= intval($round['contract_id']) ?>&round=<?= intval($round['contract_signature_id']) ?>" target="_blank" rel="noopener"><i class="fas fa-eye me-2"></i>Read What They Signed</a>
         <button type="submit" name="countersign_contract" class="btn btn-success fw-bold"><i class="fas fa-pen-nib me-2"></i>Countersign</button>
         <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
     </div>

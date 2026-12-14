@@ -29,12 +29,12 @@ $co_client = null;
 if ($client_id) {
     $co_client = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM clients WHERE client_id = $client_id LIMIT 1"));
     if (!$co_client) {
-        flashAlert('That client no longer exists.', 'error');
+        flashAlert('That client no longer exists', 'error');
         redirect('/agent/clients.php');
     }
     enforceClientAccess($client_id);
     if ($co_client['client_archived_at']) {
-        flashAlert('An archived client isn\'t onboarded - restore it first.', 'error');
+        flashAlert('An archived client isn\'t onboarded - restore it first', 'error');
         redirect("/agent/client_overview.php?client_id=$client_id");
     }
     $co_row = clientOnboardingRow($client_id) ?? clientOnboardingStart($client_id);
@@ -113,7 +113,7 @@ define('FROM_CLIENT_ONBOARDING', true);
             <span class="itflow-setup-brand-sub">Onboarding</span>
         </a>
         <a href="<?= escapeHtml($co_leave) ?>" class="btn btn-sm btn-outline-secondary flex-shrink-0" data-co-later
-            title="<?= $client_id ? 'Their overview shows what is left, to carry on from' : 'Back to the clients' ?>"><?= $client_id && !$co_progress['finished'] ? 'Do it later' : ($client_id ? 'Go to the client' : 'Cancel') ?><i class="fas fa-arrow-right ms-2"></i></a>
+            title="<?= $client_id ? 'Their overview shows what is left, to carry on from' : 'Back to the clients' ?>"><?= $client_id && !$co_progress['finished'] ? 'Do It Later' : ($client_id ? 'Go to the Client' : 'Cancel') ?><i class="fas fa-arrow-right ms-2"></i></a>
     </header>
 
     <!-- The steps, and where each stands -->

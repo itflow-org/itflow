@@ -280,7 +280,7 @@ if ($client_id > 0) {
     }
 }
 
-// No client - the app's own page, with the agent menu, saying so (as billingNotFound() does for an invoice)
+// No client - the app's own page, with the agent menu, saying so as every record's page does
 if ($client_not_here) {
     require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/header.php';
     require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/top_nav.php';
@@ -288,14 +288,9 @@ if ($client_not_here) {
     require_once $_SERVER['DOCUMENT_ROOT'] . '/agent/includes/side_nav.php';
     require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/inc_wrapper.php';
     require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/inc_alert_feedback.php';
-    ?>
-    <div class="itflow-asset-empty mt-5" data-client-not-here>
-        <i class="fas fa-building fa-3x mb-3 opacity-50"></i>
-        <h1 class="h4">That client isn't here</h1>
-        <p><?= $client_id > 0 ? 'It may have been deleted, or the address is wrong.' : 'The address doesn\'t say which client - it may be from an old bookmark.' ?></p>
-        <a class="btn btn-outline-secondary" href="/agent/clients.php"><i class="fas fa-arrow-left me-2"></i>Back to Clients</a>
-    </div>
-    <?php
+    echo emptyStateHtml(['thing' => 'clients', 'title' => $client_id > 0 ? 'That client is gone' : 'That page needs a client', 'icon' => 'fa-users', 'filtered' => false,
+        'text' => $client_id > 0 ? "It may have been deleted, or it isn't one you can open." : "The address doesn't say which client - it may be from an old bookmark.",
+        'actions' => [['label' => 'Back to Clients', 'href' => '/agent/clients.php', 'icon' => 'fa-arrow-left']]]);
     require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/footer.php';
     exit;
 }

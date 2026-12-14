@@ -36,7 +36,7 @@ $page_title = 'Count Stock';
 ?>
 
 <ol class="breadcrumb d-print-none">
-    <li class="breadcrumb-item"><a href="products.php">Products</a></li>
+    <li class="breadcrumb-item"><a href="products.php">Products and Services</a></li>
     <li class="breadcrumb-item"><a href="products.php?type=stocked">Stocked</a></li>
     <li class="breadcrumb-item active">Count Stock</li>
 </ol>
@@ -46,7 +46,7 @@ $page_title = 'Count Stock';
 
     <div class="card">
         <div class="card-header bg-dark py-2 d-flex align-items-center">
-            <h3 class="card-title mt-1 mb-1 flex-grow-1"><i class="fas fa-fw fa-clipboard-check me-2"></i>Count Stock<?= $location !== '' ? ' <span class="fw-normal text-white-50">' . escapeHtml($location) . '</span>' : '' ?></h3>
+            <h3 class="card-title my-2 flex-grow-1"><i class="fas fa-fw fa-clipboard-check me-2"></i>Count Stock<?= $location !== '' ? ' <span class="fw-normal text-white-50">' . escapeHtml($location) . '</span>' : '' ?></h3>
             <div class="d-flex gap-2 d-print-none">
                 <button type="button" class="btn btn-outline-light" onclick="window.print()"><i class="fas fa-print me-2"></i>Count Sheet</button>
             </div>

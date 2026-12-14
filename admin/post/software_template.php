@@ -18,7 +18,7 @@ defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 function softwareTemplateForRequest($software_template_id) {
     $row = softwareTemplateRow($software_template_id);
     if (!$row) {
-        flashAlert('That license template no longer exists.', 'error');
+        flashAlert('That license template no longer exists', 'error');
         redirect('software_templates.php');
     }
     return $row;
@@ -55,12 +55,12 @@ if (isset($_POST['make_licenses_from_template'])) {
     $row = softwareTemplateForRequest($_POST['software_template_id'] ?? 0);
     $software_template_id = intval($row['software_template_id']);
     if ($row['software_template_archived_at']) {
-        flashAlert('That template is archived - restore it to make licenses from it.', 'error');
+        flashAlert('That template is archived - restore it to make licenses from it', 'error');
         redirect();
     }
     $client_ids = array_values(array_filter(array_map('intval', (array) ($_POST['client_ids'] ?? []))));
     if (!$client_ids) {
-        flashAlert('Pick the clients to make one for.', 'error');
+        flashAlert('Pick the clients to make one for', 'error');
         redirect();
     }
 
@@ -101,7 +101,7 @@ if (isset($_POST['save_software_template_required'])) {
     $required = intval($_POST['required'] ?? 0);
     $tag_ids = array_map('intval', (array) ($_POST['tags'] ?? []));
     if ($required === SOFTWARE_TEMPLATE_REQUIRED_TAGGED && !array_filter($tag_ids)) {
-        flashAlert('Pick the client tags - or Every client.', 'error');
+        flashAlert('Pick the client tags - or Every client', 'error');
         redirect();
     }
     softwareTemplateSetRequired($software_template_id, $required, $tag_ids);
@@ -130,7 +130,7 @@ if (isset($_POST['true_up_software_template'])) {
         $seats[$software_id] = $_POST['seats'][$software_id] ?? '';
     }
     if (!$seats) {
-        flashAlert('Tick the licenses to true up.', 'error');
+        flashAlert('Tick the licenses to true up', 'error');
         redirect();
     }
 
@@ -160,7 +160,7 @@ if (isset($_POST['bill_software_template'])) {
     $software_template_id = intval($row['software_template_id']);
     $software_ids = array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['software_ids'] ?? [])))));
     if (!$software_ids) {
-        flashAlert('Tick the licenses to bill.', 'error');
+        flashAlert('Tick the licenses to bill', 'error');
         redirect();
     }
     $count = ($_POST['count'] ?? '') === 'used' ? 'used' : 'total';
@@ -269,7 +269,7 @@ if (isset($_POST['export_software_templates']) || isset($_GET['export_software_t
         $export = softwareTemplatesExport((array) ($_POST['software_template_ids'] ?? []), !empty($_POST['archived']));
     }
     if (!$export['templates']) {
-        flashAlert('There are no license templates to export.', 'error');
+        flashAlert('There are no license templates to export', 'error');
         redirect();
     }
 
@@ -291,15 +291,15 @@ if (isset($_POST['import_software_templates'])) {
 
     $file = $_FILES['file'] ?? null;
     if ($file && in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
-        flashAlert('That file is bigger than this server takes in an upload - export a few at a time.', 'error');
+        flashAlert('That file is bigger than this server takes in an upload - export a few at a time', 'error');
         redirect('software_templates.php');
     }
     if (!$file || $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-        flashAlert('Pick the file to import.', 'error');
+        flashAlert('Pick the file to import', 'error');
         redirect('software_templates.php');
     }
     if ($file['size'] > 20 * 1024 * 1024) {
-        flashAlert('That file is too big to be license templates.', 'error');
+        flashAlert('That file is too big to be license templates', 'error');
         redirect('software_templates.php');
     }
     $templates = softwareTemplatesImportRead(file_get_contents($file['tmp_name']), $import_error);

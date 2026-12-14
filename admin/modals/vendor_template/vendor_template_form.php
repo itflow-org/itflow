@@ -88,7 +88,7 @@ $contact_phone_value = ($vt['contact_phone'] ?? '') !== '' ? escapeHtml(formatPh
         <div class="col-md-6">
             <label class="form-label">SLA</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-handshake"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-stopwatch"></i></span>
                 <input type="text" class="form-control" name="sla" placeholder="4 hour response, next business day" maxlength="200" value="<?= $value('sla') ?>">
             </div>
         </div>
@@ -156,7 +156,7 @@ $contact_phone_value = ($vt['contact_phone'] ?? '') !== '' ? escapeHtml(formatPh
         <div class="col-md-6">
             <label class="form-label">Their direct line</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-phone-alt"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-phone"></i></span>
                 <input type="hidden" name="contact_phone_country_code" value="<?= $value('contact_phone_country_code') ?>">
                 <input type="tel" class="form-control" name="contact_phone" value="<?= $contact_phone_value ?>" placeholder="Phone number" maxlength="200" data-itflow-phone="contact_phone_country_code">
             </div>
@@ -164,7 +164,7 @@ $contact_phone_value = ($vt['contact_phone'] ?? '') !== '' ? escapeHtml(formatPh
         <div class="col-md-6">
             <label class="form-label">Their email</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-at"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-envelope"></i></span>
                 <input type="email" class="form-control" name="contact_email" placeholder="name@vendor.com" maxlength="200" value="<?= $value('contact_email') ?>">
             </div>
         </div>

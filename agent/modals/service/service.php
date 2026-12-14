@@ -145,9 +145,12 @@ ob_start();
         <a class="btn btn-outline-secondary ajax-modal me-auto" href="#" data-modal-size="lg" data-modal-url="<?= escapeHtml('modals/ticket/ticket_add.php?' . http_build_query(['client_id' => $client_id, 'service_id' => $service_id])) ?>">
             <i class="fas fa-life-ring me-2"></i>Report a Problem
         </a>
+    <?php } ?>
+    <a class="btn btn-primary fw-bold" href="<?= $page_url ?>"><i class="fas fa-arrow-right me-2"></i>Open Service</a>
+    <?php if ($can_edit) { ?>
         <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/service/service_edit.php?id=<?= $service_id ?>"><i class="fas fa-edit me-2"></i>Edit</button>
     <?php } ?>
-    <a class="btn btn-primary" href="<?= $page_url ?>"><i class="fas fa-arrow-right me-2"></i>Open Service</a>
+    <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button>
 </div>
 
 <?php

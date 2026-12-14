@@ -189,7 +189,8 @@ function ticketReplyRecipientsPick($ticket_id, array $posted, $remember = true) 
         $recipients[] = [
             'email' => $email,
             'name' => $person['name'],
-            'greet' => in_array($person['group'], ['cc', 'added'], true) ? '' : $person['name'],
+            // By name where it's known - a CC who is one of the client's contacts, or was given one - else "Hello,"
+            'greet' => $person['name'],
             'footnote' => $why[$person['group']] ?? "You get this because $company_name copied you in on ticket $reference.",
             'group' => $person['group'],
         ];

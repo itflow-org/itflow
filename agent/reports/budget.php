@@ -156,11 +156,11 @@ $used_meter = function ($spent, $plan) {
             <input type="hidden" name="year" value="<?= $year ?>">
 
             <div class="card itflow-report-section itflow-report-long">
-                <div class="card-header d-flex flex-wrap align-items-center gap-2">
-                    <h3 class="card-title mb-0 me-auto">Plan for <?= $year ?></h3>
+                <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
+                    <h3 class="card-title my-2 me-auto">Plan for <?= $year ?></h3>
                     <?php if ($has_prev_budget) { ?>
                         <button type="submit" name="copy_budget" value="1" class="btn btn-outline-secondary btn-sm confirm-link"
-                                data-confirm-title="Copy <?= $year - 1 ?>'s budget?" data-confirm-text="Every amount in <?= $year ?> is replaced with <?= $year - 1 ?>'s, month for month." data-confirm-button="Copy it">
+                                data-confirm-title="Copy <?= $year - 1 ?>'s budget?" data-confirm-text="Every amount in <?= $year ?> is replaced with <?= $year - 1 ?>'s, month for month." data-confirm-button="Copy It">
                             <i class="far fa-fw fa-copy me-1"></i>Copy <?= $year - 1 ?>
                         </button>
                     <?php } ?>
@@ -241,7 +241,7 @@ $used_meter = function ($spent, $plan) {
                     <div class="fw-semibold">No budget for <?= $year ?> yet</div>
                     <div class="small text-body-secondary mb-3">Set what you plan to spend each month by category, and this report compares it with what you actually spend.</div>
                     <?php if ($can_edit) { ?>
-                        <a class="btn btn-primary" href="<?= escapeHtml(reportUrl(['view' => 'edit'])) ?>"><i class="fas fa-pen me-2"></i>Set the <?= $year ?> budget</a>
+                        <a class="btn btn-primary" href="<?= escapeHtml(reportUrl(['view' => 'edit'])) ?>"><i class="fas fa-pen me-2"></i>Set the <?= $year ?> Budget</a>
                     <?php } ?>
                 </div>
             </div>

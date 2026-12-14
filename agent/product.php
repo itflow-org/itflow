@@ -25,8 +25,8 @@ $product = productRow(intval($_GET['product_id'] ?? 0));
 
 if (!$product) {
 
-    echo '<div class="itflow-asset-empty mt-5"><i class="fas fa-box-open fa-3x mb-3 opacity-50"></i><h1 class="h4">That product isn\'t here</h1>'
-        . '<p>It may have been deleted.</p><a class="btn btn-outline-secondary" href="products.php"><i class="fas fa-arrow-left me-2"></i>Back to Products</a></div>';
+    echo emptyStateHtml(['thing' => 'products', 'title' => 'That product is gone', 'text' => 'It may have been deleted.', 'icon' => 'fa-box-open', 'filtered' => false,
+        'actions' => [['label' => 'Back to Products and Services', 'href' => 'products.php', 'icon' => 'fa-arrow-left']]]);
 
 } else {
 
@@ -84,7 +84,7 @@ if (!$product) {
         foreach ($tabs as $tab_key => $tab) {
             $with_assets[$tab_key] = $tab;
             if ($tab_key === 'invoices') {
-                $with_assets['assets'] = ['label' => 'Assets', 'icon' => 'fa-laptop', 'count' => count($assets)];
+                $with_assets['assets'] = ['label' => 'Assets', 'icon' => 'fa-desktop', 'count' => count($assets)];
             }
         }
         $tabs = $with_assets;
@@ -104,21 +104,21 @@ if (!$product) {
     ?>
 
     <ol class="breadcrumb d-print-none">
-        <li class="breadcrumb-item"><a href="products.php">Products</a></li>
+        <li class="breadcrumb-item"><a href="products.php">Products and Services</a></li>
         <li class="breadcrumb-item"><a href="products.php?type=<?= $type ?>"><?= $type_info['plural'] ?></a></li>
         <li class="breadcrumb-item active"><?= escapeHtml($product['product_name']) ?></li>
     </ol>
 
     <!-- What it is -->
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
             <?= productTile($type, 'lg') ?>
 
             <div class="flex-grow-1 min-w-0">
                 <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
                     <span><?= escapeHtml($product['product_name']) ?></span>
-                    <span class="badge rounded-pill text-bg-light border fw-normal fs-6"><?= $type_info['label'] ?></span>
-                    <?php if ($archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6" title="<?= formatDateTime($archived_at) ?>">Archived</span><?php } ?>
+                    <span class="fs-6"><span class="badge rounded-pill bg-body-tertiary text-body border fw-normal"><?= $type_info['label'] ?></span></span>
+                    <?php if ($archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal" title="<?= formatDateTime($archived_at) ?>">Archived</span></span><?php } ?>
                 </h1>
                 <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
                     <?php if ($product['product_code']) { ?><span title="Your code"><i class="fas fa-fw fa-barcode me-1"></i><span class="font-monospace"><?= escapeHtml($product['product_code']) ?></span></span><?php } ?>
@@ -128,14 +128,14 @@ if (!$product) {
                 </div>
             </div>
 
-            <?php if (poLevel() >= 2 && $type === 'product' && !$archived_at) { ?>
-                <!-- Onto Purchasing's To Order (functions/purchase_orders.php) -->
-                <button type="button" class="btn btn-outline-primary ajax-modal d-print-none" data-modal-url="modals/purchasing/order_item.php?product_id=<?= $product_id ?>" title="Put it on To Order">
-                    <i class="fas fa-cart-plus me-2"></i><?= $needs_reorder ? 'Order More' : 'Order' ?>
-                </button>
-            <?php } ?>
-            <?php if ($can_edit) { ?>
-                <div class="d-flex flex-wrap gap-2 d-print-none">
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
+                <?php if (poLevel() >= 2 && $type === 'product' && !$archived_at) { ?>
+                    <!-- Onto Purchasing's To Order (functions/purchase_orders.php) -->
+                    <button type="button" class="btn btn-outline-primary ajax-modal" data-modal-url="modals/purchasing/order_item.php?product_id=<?= $product_id ?>" title="Put it on To Order">
+                        <i class="fas fa-cart-plus me-2"></i><?= $needs_reorder ? 'Order More' : 'Order' ?>
+                    </button>
+                <?php } ?>
+                <?php if ($can_edit) { ?>
                     <?php if ($tracked && !$archived_at) { ?>
                         <div class="btn-group">
                             <button type="button" class="btn btn-primary ajax-modal" data-modal-url="<?= $stock_url('receive') ?>">
@@ -165,7 +165,7 @@ if (!$product) {
                                     <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                 </a>
                                 <?php if ($can_delete) { ?>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_product=<?= $product_id ?>&csrf_token=<?= $csrf ?>"
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this product?" href="post.php?delete_product=<?= $product_id ?>&csrf_token=<?= $csrf ?>"
                                         data-confirm-text="<?= escapeHtml($product['product_name']) ?> goes for good, with its stock. Lines it is on keep their text and amounts.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
@@ -177,8 +177,8 @@ if (!$product) {
                             <?php } ?>
                         </div>
                     </div>
-                </div>
-            <?php } ?>
+                <?php } ?>
+            </div>
         </div>
     </div>
 
@@ -347,7 +347,7 @@ if (!$product) {
             <?php if ($type === 'product') { ?>
                 <div class="card mb-3">
                     <div class="card-header">
-                        <h3 class="card-title mb-0"><i class="fas fa-fw fa-laptop text-secondary me-2"></i>Client asset</h3>
+                        <h3 class="card-title mb-0"><i class="fas fa-fw fa-desktop text-secondary me-2"></i>Client asset</h3>
                     </div>
                     <?php if ($asset_type !== '') { ?>
                         <div class="card-body">
@@ -551,7 +551,7 @@ if (!$product) {
                                 <div class="small text-body-secondary px-3 py-2 border-top">The latest 200.</div>
                             <?php } ?>
                         <?php } else { ?>
-                            <div class="itflow-asset-empty"><i class="fas fa-laptop fa-2x mb-2 opacity-50"></i><div>Not on any client's assets yet. When it is sold, the invoice offers to add it.</div></div>
+                            <div class="itflow-asset-empty"><i class="fas fa-desktop fa-2x mb-2 opacity-50"></i><div>Not on any client's assets yet. When it is sold, the invoice offers to add it.</div></div>
                         <?php } ?>
                     </div>
                     <?php } ?>
@@ -581,7 +581,7 @@ if (!$product) {
                                                     <a href="invoice.php?invoice_id=<?= intval($move['stock_invoice_id']) ?>"><?= escapeHtml($move['invoice_prefix'] . $move['invoice_number']) ?></a>
                                                 <?php } ?>
                                                 <?php if ($move['expense_description'] !== null) { ?>
-                                                    <div class="text-body-secondary"><i class="fas fa-receipt me-1"></i><?php if (lookupUserPermission('module_financial') >= 1) { ?><a class="text-reset ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/expense/expense.php?id=<?= intval($move['stock_expense_id']) ?>"><?= escapeHtml($move['expense_date'] . ' - ' . mb_strimwidth((string) $move['expense_description'], 0, 60, '...')) ?></a><?php } else { ?><?= escapeHtml($move['expense_date'] . ' - ' . mb_strimwidth((string) $move['expense_description'], 0, 60, '...')) ?><?php } ?></div>
+                                                    <div class="text-body-secondary"><i class="fas fa-receipt me-1"></i><?php if (lookupUserPermission('module_financial') >= 1) { ?><a class="text-reset ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/expense/expense.php?id=<?= intval($move['stock_expense_id']) ?>"><?= escapeHtml(formatDate($move['expense_date']) . ' - ' . mb_strimwidth((string) $move['expense_description'], 0, 60, '...')) ?></a><?php } else { ?><?= escapeHtml(formatDate($move['expense_date']) . ' - ' . mb_strimwidth((string) $move['expense_description'], 0, 60, '...')) ?><?php } ?></div>
                                                 <?php } ?>
                                                 <?php if (trim((string) $move['stock_note']) !== '' && !($move['invoice_open'] && trim((string) $move['stock_note']) === $move['invoice_prefix'] . $move['invoice_number'])) { ?>
                                                     <div class="text-body-secondary"><?= escapeHtml($move['stock_note']) ?></div>

@@ -60,7 +60,7 @@ function identityProviderKinds() {
     return [
         'microsoft' => [
             'name' => 'Microsoft 365',
-            'button' => 'Sign in with Microsoft',
+            'button' => 'Sign In with Microsoft',
             'icon' => 'fab fa-microsoft',
             'oauth' => true,
             'domains_optional' => true,
@@ -69,7 +69,7 @@ function identityProviderKinds() {
         ],
         'google' => [
             'name' => 'Google Workspace',
-            'button' => 'Sign in with Google',
+            'button' => 'Sign In with Google',
             'icon' => 'fab fa-google',
             'oauth' => true,
             'domains_optional' => true,
@@ -78,7 +78,7 @@ function identityProviderKinds() {
         ],
         'nextcloud' => [
             'name' => 'Nextcloud',
-            'button' => 'Sign in with Nextcloud',
+            'button' => 'Sign In with Nextcloud',
             'icon' => 'fas fa-cloud',
             'oauth' => true,
             'domains_optional' => false,

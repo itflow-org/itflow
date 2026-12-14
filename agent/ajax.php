@@ -436,6 +436,14 @@ if (isset($_GET['quick_pick_options'])) {
         foreach (NETWORK_TYPES as $type => [$icon, $tone, $hint]) {
             $options[] = ['value' => $type, 'label' => $type, 'icon' => "fas $icon", 'color' => networkToneColor($tone), 'description' => $hint];
         }
+    } elseif (in_array($field, TICKET_QUICK_FIELDS, true)) {
+        // A ticket's category, contact, site or SLA plan - contacts and sites are its client's (functions/ticket_fields.php)
+        $options = ticketQuickOptions($field, intval($_GET['scope'] ?? 0));
+        if ($options === null) {
+            http_response_code(403);
+            echo json_encode(['error' => 'You cannot see that client.']);
+            exit();
+        }
     } elseif (in_array($field, ASSET_QUICK_FIELDS, true)) {
         // Locations are the client's own - functions/asset.php
         $options = assetQuickOptions($field, intval($_GET['scope'] ?? 0));
@@ -560,6 +568,25 @@ if (isset($_POST['quick_pick_set'])) {
         }
         $response['message'] = count($rows) === 1 ? 'Importance set to ' . $value : 'Updated ' . count($rows) . ' services';
         echo json_encode($response);
+        exit();
+    }
+
+    // A ticket's category, contact, site or SLA plan - one ticket, open or resolved but not closed, of a client this agent
+    // can reach. The page draws itself again after (agent/js/ticket_live.js), so the value is all that comes back
+    if (in_array($field, TICKET_QUICK_FIELDS, true)) {
+        $row = count($ticket_ids) === 1 && lookupUserPermission('module_support') >= 2 ? ticketFieldsRow($ticket_ids[0]) : null;
+        if (!$row || $row['ticket_closed_at'] || (intval($row['ticket_client_id']) && !hasClientAccess($row['ticket_client_id']))) {
+            http_response_code(403);
+            echo json_encode(['error' => 'You cannot change that on this ticket.']);
+            exit();
+        }
+        [$ok, $message] = ticketQuickSet($ticket_ids[0], $field, $value);
+        if (!$ok) {
+            http_response_code(422);
+            echo json_encode(['error' => $message]);
+            exit();
+        }
+        echo json_encode(['records' => [], 'message' => $message, 'refresh' => true]);
         exit();
     }
 
@@ -941,8 +968,11 @@ if (isset($_GET['ticket_add_view'])) {
 
 /*
  * Ticketing Collision Detection/Avoidance
- * Returns formatted text of the agents currently viewing a ticket
- * Called upon loading a ticket, and every 2 mins thereafter
+ * Who else is on a ticket - the agents who looked at it in the last two minutes, and which of
+ * them are writing a reply (their unsent reply saved in that time, functions/ticket_reply_draft.php)
+ * - as their faces for beside its subject ('html'), and in words ('message'). And its newest reply
+ * (last_reply_*) and change (last_change_*), for the page to say one came from someone else since it was opened.
+ * Called upon loading a ticket, and every 30 seconds thereafter
  */
 if (isset($_GET['ticket_query_views'])) {
     header('Content-Type: application/json');
@@ -950,20 +980,57 @@ if (isset($_GET['ticket_query_views'])) {
     $ticket_id = intval($_GET['ticket_id'] ?? 0);
     $view_ticket = ticketRow($ticket_id);
     $users = [];
+    $last_reply = null;
+    $last_change = null;
 
     if (lookupUserPermission('module_support') >= 1 && $view_ticket && (!intval($view_ticket['ticket_client_id']) || hasClientAccess($view_ticket['ticket_client_id']))) {
-        $query = mysqli_query($mysqli, "SELECT user_name FROM ticket_views LEFT JOIN users ON view_user_id = user_id WHERE view_ticket_id = $ticket_id AND view_user_id != $session_user_id AND view_timestamp > DATE_SUB(NOW(), INTERVAL 2 MINUTE)");
+        // Its newest reply - for the page to say when one came in after it was opened, by anyone but this agent - and its newest
+        // change (ticket_history), for one made somewhere else since
+        $last_reply = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply_type, ticket_reply_by, user_name, contact_name FROM ticket_replies
+            LEFT JOIN users ON ticket_reply_type != 'Client' AND user_id = ticket_reply_by
+            LEFT JOIN contacts ON ticket_reply_type = 'Client' AND contact_id = ticket_reply_by
+            WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_archived_at IS NULL
+            ORDER BY ticket_reply_id DESC LIMIT 1"));
+        $last_change = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_history_id, ticket_history_description FROM ticket_history
+            WHERE ticket_history_ticket_id = $ticket_id ORDER BY ticket_history_id DESC LIMIT 1"));
+
+        $query = mysqli_query($mysqli, "SELECT DISTINCT user_id, user_name, user_avatar FROM ticket_views JOIN users ON view_user_id = user_id
+            WHERE view_ticket_id = $ticket_id AND view_user_id != $session_user_id AND view_timestamp > DATE_SUB(NOW(), INTERVAL 2 MINUTE) ORDER BY user_name");
         while ($row = mysqli_fetch_assoc($query)) {
-            $users[] = $row['user_name'];
+            $users[intval($row['user_id'])] = $row + ['replying' => false];
+        }
+        if ($users && ticketReplyDraftsReady()) {
+            $query = mysqli_query($mysqli, "SELECT user_id FROM ticket_reply_drafts WHERE ticket_id = $ticket_id AND user_id IN (" . implode(',', array_keys($users)) . ")
+                AND draft_updated_at > DATE_SUB(NOW(), INTERVAL 2 MINUTE)");
+            while ($row = mysqli_fetch_row($query)) {
+                $users[intval($row[0])]['replying'] = true;
+            }
         }
     }
 
-    $users = array_values(array_unique($users));
-    $response = ['message' => ''];
-    if (count($users) > 1) {
-        $response['message'] = "<i class='fas fa-fw fa-eye me-2'></i>" . escapeHtml(implode(", ", $users) . " are viewing this ticket.");
-    } elseif ($users) {
-        $response['message'] = "<i class='fas fa-fw fa-eye me-2'></i>" . escapeHtml($users[0] . " is viewing this ticket.");
+    $names = array_column($users, 'user_name');
+    $response = ['message' => '', 'html' => ''];
+    if ($last_reply) {
+        $response['last_reply_id'] = intval($last_reply['ticket_reply_id']);
+        $response['last_reply_mine'] = $last_reply['ticket_reply_type'] !== 'Client' && intval($last_reply['ticket_reply_by']) === intval($session_user_id);
+        $response['last_reply_by'] = (string) ($last_reply['ticket_reply_type'] === 'Client' ? ($last_reply['contact_name'] ?: 'The client') : ($last_reply['user_name'] ?: 'Someone'));
+        $response['last_reply_internal'] = $last_reply['ticket_reply_type'] === 'Internal';
+    }
+    if ($last_change) {
+        $response['last_change_id'] = intval($last_change['ticket_history_id']);
+        $response['last_change'] = (string) $last_change['ticket_history_description'];
+    }
+    if (count($names) > 1) {
+        $response['message'] = "<i class='fas fa-fw fa-eye me-2'></i>" . escapeHtml(implode(", ", $names) . " are viewing this ticket.");
+    } elseif ($names) {
+        $response['message'] = "<i class='fas fa-fw fa-eye me-2'></i>" . escapeHtml($names[0] . " is viewing this ticket.");
+    }
+    foreach ($users as $user_id => $user) {
+        $words = $user['user_name'] . ($user['replying'] ? ' is writing a reply' : ' is looking at this ticket');
+        $response['html'] .= '<span class="ticket-viewer' . ($user['replying'] ? ' is-replying' : '') . '" title="' . escapeHtml($words) . '">'
+            . userAvatar($user_id, $user['user_name'], $user['user_avatar'], 'sm')
+            . ($user['replying'] ? '<span class="ticket-viewer-typing" aria-hidden="true"><i class="fas fa-pen"></i></span>' : '')
+            . '<span class="visually-hidden">' . escapeHtml($words) . '</span></span>';
     }
 
     echo json_encode($response);
@@ -1596,8 +1663,8 @@ if (isset($_GET['kb_picker']) || isset($_GET['kb_article_reply'])) {
 
 /*
  * The reply an agent is writing on a ticket, kept as they type (agent/js/ticket_reply_extras.js;
- * functions/ticket_reply_draft.php). POST ticket_id, html - empty drops it - and type, how it was to go; answers whether one
- * is kept now, and the time on the agent's clock.
+ * functions/ticket_reply_draft.php). POST ticket_id, html - empty drops it - type, how it was to go, and status, the status
+ * Send was to set ('' for none); answers whether one is kept now, and the time on the agent's clock.
  */
 if (isset($_POST['ticket_reply_draft'])) {
     header('Content-Type: application/json');
@@ -1614,7 +1681,7 @@ if (isset($_POST['ticket_reply_draft'])) {
         echo json_encode(['ok' => false]);
         exit;
     }
-    ticketReplyDraftSave($draft_ticket['ticket_id'], $session_user_id, (string) ($_POST['html'] ?? ''), $_POST['type'] ?? null);
+    ticketReplyDraftSave($draft_ticket['ticket_id'], $session_user_id, (string) ($_POST['html'] ?? ''), $_POST['type'] ?? null, $_POST['status'] ?? null);
     $kept = ticketReplyDraft($draft_ticket['ticket_id'], $session_user_id) !== null;
     echo json_encode(['ok' => true, 'kept' => $kept, 'time' => date('g:i A', strtotime(timezoneToView(date('Y-m-d H:i:s'))))]);
     exit;
@@ -1783,7 +1850,7 @@ if (isset($_GET['ticket_also_open'])) {
                 $html .= '<div class="d-flex align-items-center gap-2 py-1 border-top border-warning-subtle" data-also-open="' . intval($row['ticket_id']) . '">'
                     . '<div class="min-w-0 me-auto"><div class="text-truncate"><a class="font-monospace text-nowrap" href="' . escapeHtml($also_url) . '">' . escapeHtml(ticketReference($row)) . '</a> '
                     . '<a class="text-body" href="' . escapeHtml($also_url) . '">' . escapeHtml($row['ticket_subject']) . '</a></div>'
-                    . '<div class="text-body-secondary text-truncate">' . escapeHtml($also_who) . ' · ' . escapeHtml(timeAgo($row['ticket_updated_at'] ?: $row['ticket_created_at'])) . '</div></div>'
+                    . '<div class="text-body-secondary text-truncate">' . escapeHtml($also_who) . ' · <span title="' . formatDateTime($row['ticket_updated_at'] ?: $row['ticket_created_at']) . '">' . escapeHtml(timeAgo($row['ticket_updated_at'] ?: $row['ticket_created_at'])) . '</span></div></div>'
                     . '<span class="flex-shrink-0">' . ticketStatusHtml($row['ticket_status_name'], $row['ticket_status_color'], 'detail') . '</span>'
                     . '<button type="button" class="btn btn-sm btn-outline-dark flex-shrink-0" data-ticket-work="' . intval($row['ticket_id']) . '" data-url="' . escapeHtml($also_url) . '">Work on This One</button></div>';
             } else {

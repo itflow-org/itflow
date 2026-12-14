@@ -122,7 +122,7 @@ if (isset($_POST['edit_asset'])) {
     $sql = mysqli_query($mysqli,"SELECT asset_photo, asset_client_id FROM assets WHERE asset_id = $asset_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That asset no longer exists.', 'error');
+        flashAlert('That asset no longer exists', 'error');
         redirect();
     }
     $existing_file_name = $row['asset_photo'] ?? '';
@@ -202,7 +202,7 @@ if (isset($_GET['archive_asset'])) {
     $sql = mysqli_query($mysqli,"SELECT asset_name, asset_client_id FROM assets WHERE asset_id = $asset_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That asset no longer exists.', 'error');
+        flashAlert('That asset no longer exists', 'error');
         redirect();
     }
     $asset_name = escapeSql($row['asset_name']);
@@ -237,7 +237,7 @@ if (isset($_GET['restore_asset'])) {
     $sql = mysqli_query($mysqli,"SELECT asset_name, asset_client_id FROM assets WHERE asset_id = $asset_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That asset no longer exists.', 'error');
+        flashAlert('That asset no longer exists', 'error');
         redirect();
     }
     $asset_name = escapeSql($row['asset_name']);
@@ -270,7 +270,7 @@ if (isset($_GET['delete_asset'])) {
     $sql = mysqli_query($mysqli,"SELECT asset_name, asset_client_id FROM assets WHERE asset_id = $asset_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That asset no longer exists.', 'error');
+        flashAlert('That asset no longer exists', 'error');
         redirect();
     }
     $asset_name = escapeSql($row['asset_name']);
@@ -303,7 +303,7 @@ if (isset($_POST['rmm_link_asset'])) {
 
     $device = rmmDeviceById(intval($_POST['device_id'] ?? 0));
     if (!$device) {
-        flashAlert('That device is no longer in its RMM.', 'error');
+        flashAlert('That device is no longer in its RMM', 'error');
         redirect();
     }
     $client_id = intval($device['rmm_device_client_id']);
@@ -362,7 +362,7 @@ if (isset($_POST['rmm_assign_contact'])) {
     $contact_id = intval($_POST['contact_id'] ?? 0);
     $client_id = intval(getFieldById('assets', $asset_id, 'asset_client_id'));
     if (!$client_id || !$contact_id) {
-        flashAlert('That asset no longer exists.', 'error');
+        flashAlert('That asset no longer exists', 'error');
         redirect();
     }
 
@@ -420,7 +420,7 @@ if (isset($_POST['add_asset_note'])) {
     $sql = mysqli_query($mysqli,"SELECT asset_name, asset_client_id FROM assets WHERE asset_id = $asset_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That asset no longer exists.', 'error');
+        flashAlert('That asset no longer exists', 'error');
         redirect();
     }
     $asset_name = escapeSql($row['asset_name']);
@@ -453,7 +453,7 @@ if (isset($_GET['archive_asset_note'])) {
     $sql = mysqli_query($mysqli,"SELECT asset_note_type, asset_id, asset_name, asset_client_id FROM asset_notes LEFT JOIN assets ON asset_id = asset_note_asset_id WHERE asset_note_id = $asset_note_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That note no longer exists.', 'error');
+        flashAlert('That note no longer exists', 'error');
         redirect();
     }
     $asset_note_type = escapeSql($row['asset_note_type']);
@@ -491,7 +491,7 @@ if (isset($_GET['delete_asset_note'])) {
     $sql = mysqli_query($mysqli,"SELECT asset_note_type, asset_id, asset_name, asset_client_id FROM asset_notes LEFT JOIN assets ON asset_id = asset_note_asset_id WHERE asset_note_id = $asset_note_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That note no longer exists.', 'error');
+        flashAlert('That note no longer exists', 'error');
         redirect();
     }
     $asset_note_type = escapeSql($row['asset_note_type']);
@@ -522,7 +522,7 @@ if (isset($_POST['bulk_edit_assets'])) {
     if (bulkEditPicked('contact_id')) {
         $contact = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id FROM contacts WHERE contact_id = " . intval($_POST['contact_id'])));
         if (!$contact || !hasClientAccess($contact['contact_client_id'])) {
-            flashAlert('That contact no longer exists.', 'error');
+            flashAlert('That contact no longer exists', 'error');
             redirect();
         }
     }
@@ -530,14 +530,14 @@ if (isset($_POST['bulk_edit_assets'])) {
     if (bulkEditPicked('location_id')) {
         $location = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT location_id, location_name, location_client_id FROM locations WHERE location_id = " . intval($_POST['location_id'])));
         if (!$location || !hasClientAccess($location['location_client_id'])) {
-            flashAlert('That location no longer exists.', 'error');
+            flashAlert('That location no longer exists', 'error');
             redirect();
         }
     }
     $physical_location = bulkEditText('physical_location', 200);
     $status = bulkEditPicked('status') ? mb_substr(trim((string) $_POST['status']), 0, 200) : '';
     if (!$contact && !$location && $physical_location === null && $status === '') {
-        flashAlert('Nothing picked to change.', 'warning');
+        flashAlert('Nothing picked to change', 'warning');
         redirect();
     }
 
@@ -628,7 +628,7 @@ if (isset($_POST['bulk_transfer_client_asset'])) {
 
     $new_client_id = intval($_POST['bulk_client_id'] ?? 0);
     if (!$new_client_id || !getFieldById('clients', $new_client_id, 'client_name')) {
-        flashAlert('Pick the client to move them to.', 'error');
+        flashAlert('Pick the client to move them to', 'error');
         redirect();
     }
 
@@ -731,6 +731,34 @@ if (isset($_POST['bulk_transfer_client_asset'])) {
 
         flashAlert("Transferred <strong>$asset_count</strong> asset" . ($asset_count === 1 ? '' : 's') . " to <strong>" . stripslashes($new_client_name) . "</strong>");
     }
+
+    redirect();
+
+}
+
+if (isset($_GET['favorite_asset']) || isset($_GET['unfavorite_asset'])) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_support', 2);
+
+    $favorite = isset($_GET['favorite_asset']) ? 1 : 0;
+    $asset_id = intval($favorite ? $_GET['favorite_asset'] : $_GET['unfavorite_asset']);
+
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT asset_name, asset_client_id FROM assets WHERE asset_id = $asset_id"));
+    if (!$row) {
+        flashAlert('That asset no longer exists', 'error');
+        redirect();
+    }
+    $client_id = intval($row['asset_client_id']);
+
+    enforceClientAccess();
+
+    mysqli_query($mysqli, "UPDATE assets SET asset_favorite = $favorite WHERE asset_id = $asset_id");
+
+    logAudit("Asset", "Edit", "$session_name " . ($favorite ? 'favorited' : 'unfavorited') . " asset " . escapeSql($row['asset_name']), $client_id, $asset_id);
+
+    flashAlert("Asset <strong>" . escapeHtml($row['asset_name']) . "</strong> " . ($favorite ? 'favorited' : 'unfavorited'));
 
     redirect();
 
@@ -953,14 +981,14 @@ if (isset($_GET['unlink_asset_link'])) {
     $other_id = intval($_GET['other'] ?? 0);
     $row = linkRecord('asset', $asset_id);
     if (!$row) {
-        flashAlert('That asset no longer exists.', 'error');
+        flashAlert('That asset no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['client_id']);
     enforceClientAccess();
 
     $name = assetLinkRemove($asset_id, $other_id);
-    flashAlert($name !== '' ? 'Unlinked <strong>' . escapeHtml($name) . '</strong> from <strong>' . escapeHtml($row['name']) . '</strong>' : 'They weren\'t linked.', $name !== '' ? 'error' : 'info');
+    flashAlert($name !== '' ? 'Unlinked <strong>' . escapeHtml($name) . '</strong> from <strong>' . escapeHtml($row['name']) . '</strong>' : 'They weren\'t linked', $name !== '' ? 'error' : 'info');
     redirect();
 
 }
@@ -976,13 +1004,13 @@ if (isset($_GET['move_linked_asset'])) {
     $move = assetQuickRow($move_id);
     $with = assetQuickRow($with_id);
     if (!$move || !$with) {
-        flashAlert('That asset no longer exists.', 'error');
+        flashAlert('That asset no longer exists', 'error');
         redirect();
     }
     $client_id = intval($move['asset_client_id']);
     enforceClientAccess();
     if (intval($with['asset_client_id']) !== $client_id || !assetLinkedTo($move_id, $with_id)) {
-        flashAlert('Those two aren\'t linked.', 'error');
+        flashAlert('Those two aren\'t linked', 'error');
         redirect();
     }
 

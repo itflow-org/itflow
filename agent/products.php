@@ -121,6 +121,8 @@ $money = function ($amount, $currency = null) use ($session_company_currency) {
     return escapeHtml(billingMoney($amount, $currency ?: $session_company_currency));
 };
 $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true) ? 'product' : 'service';
+// New says what it adds - a product on the product views, a service on Services, either on the rest
+$add_label = $add_type === 'product' ? 'New Product' : ($view === 'service' ? 'New Service' : 'New Product or Service');
 
 ?>
 
@@ -194,12 +196,12 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-box-open me-2"></i>Products and Services</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-box-open me-2"></i>Products and Services</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/product/product_add.php?type=<?= $add_type ?>">
-                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New</span>
+                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2"><?= $add_label ?></span>
                     </button>
                 <?php } ?>
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
@@ -273,15 +275,15 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/product/product_bulk_edit_category.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-list me-2"></i>Set Category
+                                        <i class="fas fa-fw fa-list text-secondary me-2"></i>Set Category
                                     </a>
                                     <div class="dropdown-divider"></div>
                                     <?php if ($archived) { ?>
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_products">
-                                            <i class="fas fa-fw fa-redo me-2"></i>Restore
+                                            <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                         </button>
                                         <?php if ($can_delete) { ?>
-                                            <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_products">
+                                            <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked products?" type="submit" form="bulkActions" name="bulk_delete_products">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </button>
                                         <?php } ?>
@@ -358,7 +360,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
                             <div class="d-flex align-items-center gap-2">
                                 <?= productTile($row_type, 'sm') ?>
                                 <div class="min-w-0">
-                                    <a class="fw-semibold" href="<?= $row_url ?>"><?= escapeHtml($row['product_name']) ?></a>
+                                    <a class="fw-semibold text-body" href="<?= $row_url ?>"><?= escapeHtml($row['product_name']) ?></a>
                                     <?php if ($row['product_archived_at']) { ?><span class="badge rounded-pill text-bg-secondary fw-normal ms-1">Archived</span><?php } ?>
                                     <div class="small text-body-secondary text-truncate" style="max-width: 28rem;"><?= implode(' &middot; ', $row_meta) ?: '&nbsp;' ?></div>
                                 </div>
@@ -403,7 +405,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
                             <?php if ($can_edit) {
                                 // Its name opens it - the menu has the rest ?>
                             <div class="dropdown dropstart">
-                                <button class="btn btn-sm btn-link text-body-secondary" title="More actions" type="button" data-bs-toggle="dropdown">
+                                <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown">
                                     <i class="fas fa-fw fa-ellipsis-v"></i>
                                 </button>
                                 <div class="dropdown-menu">
@@ -427,7 +429,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
                                             <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                         </a>
                                         <?php if ($can_delete) { ?>
-                                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_product=<?= $product_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this product?" href="post.php?delete_product=<?= $product_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                 data-confirm-text="<?= escapeHtml($row['product_name']) ?> goes for good, with its stock. Lines it is on keep their text and amounts.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </a>
@@ -443,26 +445,6 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
                         </td>
                     </tr>
                 <?php } ?>
-                <?php if (!$products) { ?>
-                    <tr>
-                        <td colspan="8" class="text-center text-body-secondary py-5">
-                            <?php if (!$catalog_count) { ?>
-                                <i class="fas fa-box-open fa-2x mb-3 opacity-50"></i>
-                                <div class="fw-semibold">Nothing in the catalog yet</div>
-                                <div class="small mb-3">Add the services and products you sell, and pick them as lines on invoices, quotes and recurring invoices.</div>
-                                <?php if ($can_edit) { ?>
-                                    <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/product/product_add.php?type=service"><i class="fas fa-plus me-2"></i>New Service</button>
-                                    <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/import/import.php?kind=products"><i class="fas fa-upload me-2"></i>Import</button>
-                                    <?php if ($session_is_admin ?? false) { ?>
-                                        <div class="small mt-3">Or load a starter catalog from <a href="../admin/starter_content.php">Starter Content</a>.</div>
-                                    <?php } ?>
-                                <?php } ?>
-                            <?php } else { ?>
-                                Nothing here<?= $q !== '' || $category_filter || $vendor_filter ? ' that matches' : '' ?>.
-                            <?php } ?>
-                        </td>
-                    </tr>
-                <?php } ?>
                 </tbody>
             </table>
         </div>
@@ -473,10 +455,12 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
         'icon' => 'fa-box-open',
         'views' => ['type'],
         'view' => emptyStatePill($views, $view, 'all', ['reorder']),
-        'text' => 'What you sell - your services and the products you resell - with their prices, ready to add to an invoice.',
+        'text' => 'What you sell - your services and the products you resell - with their prices, ready to add to an invoice.'
+            . (!$catalog_count && $can_edit && ($session_is_admin ?? false) ? ' Or load a starter catalog from <a href="../admin/starter_content.php">Starter Content</a>.' : ''),
         'actions' => $can_edit ? [
             ['label' => 'New Service', 'modal' => 'modals/product/product_add.php?type=service', 'size' => 'lg', 'icon' => 'fa-wrench'],
             ['label' => 'New Product', 'modal' => 'modals/product/product_add.php?type=product', 'size' => 'lg', 'icon' => 'fa-box-open'],
+            ['label' => 'Import', 'modal' => 'modals/import/import.php?kind=products', 'size' => 'lg', 'icon' => 'fa-upload'],
         ] : [],
     ];
     ?>

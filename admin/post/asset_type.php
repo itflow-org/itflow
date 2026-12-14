@@ -15,7 +15,7 @@ if (isset($_POST['add_asset_type']) || isset($_POST['edit_asset_type'])) {
 
     $row = isset($_POST['edit_asset_type']) ? assetTypeRow($_POST['asset_type_id'] ?? 0) : null;
     if (isset($_POST['edit_asset_type']) && !$row) {
-        flashAlert("That type is gone - it may have been deleted.", 'error');
+        flashAlert("That type is gone - it may have been deleted", 'error');
         redirect();
     }
 
@@ -49,7 +49,7 @@ if (isset($_GET['switch_off_asset_type'])) {
 
     $name = assetTypeName($_GET['switch_off_asset_type']);
     if ($name === 'Other') {
-        flashAlert("Other can't be switched off - it is what any type ITFlow doesn't know is shown as.", 'error');
+        flashAlert("Other can't be switched off - it is what any type ITFlow doesn't know is shown as", 'error');
         redirect();
     }
     if ($name !== '' && assetTypes()[$name]['active']) {
@@ -87,7 +87,7 @@ if (isset($_POST['delete_asset_type'])) {
 
     $row = assetTypeRow($_POST['asset_type_id'] ?? 0);
     if (!$row) {
-        flashAlert("That type is gone - it may have been deleted.", 'error');
+        flashAlert("That type is gone - it may have been deleted", 'error');
         redirect();
     }
     $name = $row['asset_type_name'];

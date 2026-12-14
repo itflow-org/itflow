@@ -4,9 +4,10 @@
  * Admin > Settings > Tickets > SLAs - the response and resolution targets tickets are held to, and
  * when their clocks run.
  *
- * One list with four views: the SLAs in use and the archived ones, and the
- * closure days coming up and gone by - holidays and other days the office is
- * shut, when no clock runs. Each SLA shows its targets as business time and
+ * One list with three views: the SLAs in use, and the closure days coming up
+ * and gone by - holidays and other days the office is shut, when no clock
+ * runs. Archived SLAs by the Archived button (?archived=1; ?show=archived, from
+ * before, is the same). Each SLA shows its targets as business time and
  * as typed (48 hours of a 9-5 day is six business days), the priorities it is
  * the default for, and what uses it. Beside the list: the default SLA for
  * each ticket priority, the business hours the clocks keep and who is warned,
@@ -18,8 +19,11 @@
  */
 
 $show = (string) ($_GET['show'] ?? '');
-$show = in_array($show, ['archived', 'days', 'past'], true) ? $show : '';
-$on_days = $show === 'days' || $show === 'past';
+if ($show === 'archived') {
+    $_GET['archived'] = '1';
+}
+$show = in_array($show, ['days', 'past'], true) ? $show : '';
+$on_days = $show !== '';
 
 // Default Column Sortby Filter - SLAs by name; closure days by date, the next one first and the last one gone first
 $sort = $on_days ? "holiday_date" : "sla_name";
@@ -27,10 +31,9 @@ $order = $show === 'past' ? "DESC" : "ASC";
 
 require_once "includes/inc_all_admin.php";
 
-// filter_header.php fills in canned_date=custom when no range was asked for - not a filter here, so not carried into the page links
-if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
-    unset($_GET['canned_date']);
-}
+// Archived SLAs - the closure days have none
+$archived = !$on_days && ($_GET['archived'] ?? '') === '1';
+
 
 $csrf = $_SESSION['csrf_token'];
 $today = date('Y-m-d');
@@ -48,8 +51,8 @@ $day_minutes = slaBusinessDayMinutes();
 $weekdays = [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'];
 
 $views = [
-    '' => ['label' => 'Active', 'icon' => 'fa-stopwatch', 'title' => 'The SLAs new tickets can get'],
-    'archived' => ['label' => 'Archived', 'icon' => 'fa-archive', 'title' => 'Kept on the tickets that have them, not given to new ones'],
+    '' => $archived ? ['label' => 'Archived', 'icon' => 'fa-archive', 'title' => 'Kept on the tickets that have them, not given to new ones']
+        : ['label' => 'Active', 'icon' => 'fa-stopwatch', 'title' => 'The SLAs new tickets can get'],
     'days' => ['label' => 'Closure days', 'icon' => 'fa-calendar-times', 'title' => 'Holidays and other days the office is shut - today and coming up'],
     'past' => ['label' => 'Past closure days', 'icon' => 'fa-history', 'title' => 'Closure days gone by - kept, as the time on older tickets is counted around them'],
 ];
@@ -61,8 +64,7 @@ $sla_search = "(sla_name LIKE '%$sla_q%' OR sla_description LIKE '%$sla_q%')";
 $day_search = "(holiday_name LIKE '%$day_q%' OR holiday_date LIKE '%$day_q%' OR DATE_FORMAT(holiday_date, '%W %M %e %Y') LIKE '%$day_q%')";
 
 $counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT
-    (SELECT COUNT(*) FROM slas WHERE $sla_search AND sla_archived_at IS NULL),
-    (SELECT COUNT(*) FROM slas WHERE $sla_search AND sla_archived_at IS NOT NULL),
+    (SELECT COUNT(*) FROM slas WHERE $sla_search AND sla_archived_at IS " . ($archived ? 'NOT NULL' : 'NULL') . "),
     (SELECT COUNT(*) FROM business_holidays WHERE $day_search AND holiday_date >= '$today'),
     (SELECT COUNT(*) FROM business_holidays WHERE $day_search AND holiday_date < '$today')"));
 $view_counts = array_combine(array_keys($views), array_map('intval', $counts));
@@ -92,7 +94,7 @@ if ($on_days) {
     $sql = mysqli_query($mysqli, "SELECT SQL_CALC_FOUND_ROWS sla_id, sla_name, sla_description, sla_response_minutes, sla_resolution_minutes, sla_archived_at,
             (SELECT COUNT(*) FROM tickets WHERE ticket_sla_id = sla_id AND " . TICKET_OPEN_SQL . ") AS n_tickets
         FROM slas
-        WHERE $sla_search AND sla_archived_at IS " . ($show === 'archived' ? 'NOT NULL' : 'NULL') . "
+        WHERE $sla_search AND sla_archived_at IS " . ($archived ? 'NOT NULL' : 'NULL') . "
         ORDER BY {$sortable_columns[$sort]}, sla_id ASC
         LIMIT $record_from, $record_to");
 }
@@ -211,9 +213,9 @@ $sort_link = function ($column, $label) use ($sort_first) {
     return sortLink($column, $label, $sort_first[$column] ?? null);
 };
 // A view keeps the search only on its own side - a name typed for an SLA is no use against closure days
-$pill_url = function ($view) use ($on_days) {
+$pill_url = function ($view, $to_archived = false) use ($on_days) {
     $same_side = in_array($view, ['days', 'past'], true) === $on_days;
-    return '?' . http_build_query(array_filter(['q' => $same_side ? ($_GET['q'] ?? '') : '', 'show' => $view]));
+    return '?' . http_build_query(array_filter(['q' => $same_side ? ($_GET['q'] ?? '') : '', 'show' => $view, 'archived' => $to_archived ? 1 : '']));
 };
 
 ?>
@@ -226,7 +228,7 @@ $pill_url = function ($view) use ($on_days) {
 
         <div class="card mb-3">
             <div class="card-header bg-dark py-2">
-                <h3 class="card-title mt-2"><i class="fas fa-fw fa-stopwatch me-2"></i>SLAs</h3>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-stopwatch me-2"></i>SLAs</h3>
                 <div class="card-tools">
                     <div class="btn-group">
                         <?php if ($on_days) { ?>
@@ -269,6 +271,7 @@ $pill_url = function ($view) use ($on_days) {
             <div class="card-header py-3">
                 <form autocomplete="off">
                     <?php if ($show !== '') { ?><input type="hidden" name="show" value="<?= $show ?>"><?php } ?>
+                    <?php if ($archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
                     <div class="row g-2 align-items-center">
                         <div class="col-xl-6 col-lg-4 col-md-6">
                             <div class="input-group">
@@ -277,12 +280,21 @@ $pill_url = function ($view) use ($on_days) {
                                 <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                             </div>
                         </div>
+                        <?php if (!$on_days) { ?>
+                            <div class="col-xl-6 col-lg-8 col-md-6">
+                                <div class="d-flex justify-content-end gap-2">
+                                    <a href="<?= escapeHtml($pill_url('', !$archived)) ?>" class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active SLAs' : 'Show archived SLAs' ?>">
+                                        <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                                    </a>
+                                </div>
+                            </div>
+                        <?php } ?>
                     </div>
                 </form>
                 <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
                     <?php foreach ($views as $view_key => $view) {
                         if ($view_key === 'days') { ?><span class="vr mx-1 my-1"></span><?php } ?>
-                        <a class="nav-link text-nowrap <?= $show === (string) $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key)) ?>" title="<?= escapeHtml($view['title']) ?>" data-sla-view="<?= $view_key ?>">
+                        <a class="nav-link text-nowrap <?= $show === (string) $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key, $archived && $view_key === '')) ?>" title="<?= escapeHtml($view['title']) ?>">
                             <i class="fas fa-fw <?= $view['icon'] ?> me-1"></i><?= $view['label'] ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($view_counts[$view_key])) ?></span>
                         </a>
                     <?php } ?>
@@ -435,7 +447,7 @@ $pill_url = function ($view) use ($on_days) {
                 'thing' => 'SLAs',
                 'icon' => 'fa-stopwatch',
                 'filtered' => $q !== '',
-                'archived' => $show === 'archived',
+                'archived' => $archived,
                 'views' => ['show'],
                 'text' => 'How long there is to first reply to a ticket, and to resolve it. SLAs are optional - with none, nothing about tickets changes.',
                 'actions' => [['label' => 'New SLA', 'modal' => 'modals/sla/sla_add.php']],
@@ -447,7 +459,7 @@ $pill_url = function ($view) use ($on_days) {
         <!-- What is on tickets now - each count is the list its link opens -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-life-ring me-2"></i>On tickets now</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>On tickets now</h3>
             </div>
             <div class="row g-0 text-center" data-sla-now>
                 <div class="col-4 p-3 border-end">
@@ -489,9 +501,9 @@ $pill_url = function ($view) use ($on_days) {
     <div class="col-xl-4">
 
         <!-- Which SLA a new ticket gets, by its priority -->
-        <div class="card card-dark mb-3">
+        <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-flag me-2"></i>Default SLA by priority</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-flag text-secondary me-2"></i>Default SLA by priority</h3>
             </div>
             <form action="post.php" method="post" autocomplete="off">
                 <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
@@ -523,9 +535,9 @@ $pill_url = function ($view) use ($on_days) {
         </div>
 
         <!-- When the clocks run, and who is warned -->
-        <div class="card card-dark mb-3">
+        <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-business-time me-2"></i>Business hours and alerts</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-business-time text-secondary me-2"></i>Business hours and alerts</h3>
             </div>
             <form action="post.php" method="post" autocomplete="off">
                 <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
@@ -542,7 +554,7 @@ $pill_url = function ($view) use ($on_days) {
                     </div>
 
                     <div class="mb-3" data-setting="config_business_hours_start" id="setting-config_business_hours_start">
-                        <label class="form-label">Business hours</label>
+                        <label class="form-label">Business hours <strong class="text-danger">*</strong></label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-clock"></i></span>
                             <input type="time" class="form-control" name="business_hours_start" value="<?= escapeHtml($business_hours_start) ?>" required aria-label="The business day starts">

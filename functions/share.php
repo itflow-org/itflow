@@ -56,12 +56,12 @@ const SHARE_PASSPHRASE_MIN = 6;
 /** What can be shared: what it is called, its icon, and whether it holds a secret. */
 function shareTypes() {
     return [
-        'Credential' => ['label' => 'Login', 'icon' => 'fa-key', 'secret' => true],
+        'Credential' => ['label' => 'Credential', 'icon' => 'fa-key', 'secret' => true],
         'Note' => ['label' => 'Secure note', 'icon' => 'fa-user-secret', 'secret' => true],
         'Document' => ['label' => 'Document', 'icon' => 'fa-file-alt', 'secret' => false],
-        'File' => ['label' => 'File', 'icon' => 'fa-paperclip', 'secret' => false],
+        'File' => ['label' => 'File', 'icon' => 'fa-folder', 'secret' => false],
         'Export' => ['label' => 'IT documentation', 'icon' => 'fa-book', 'secret' => false],
-        'Request' => ['label' => 'Login request', 'icon' => 'fa-inbox', 'secret' => false],
+        'Request' => ['label' => 'Credential request', 'icon' => 'fa-inbox', 'secret' => false],
     ];
 }
 
@@ -455,7 +455,7 @@ function shareCreate(array $in, &$error = '') {
         $username = decryptCredentialEntry($credential['credential_username']);
         $password = decryptCredentialEntry($credential['credential_password']);
         if ($password === false || $username === false || encryptCredentialEntry('probe') === false) {
-            $error = 'Your vault session has expired, so the login could not be read - sign out and back in, then try again.';
+            $error = 'Your vault session has expired, so the credential could not be read - sign out and back in, then try again.';
             return null;
         }
         $name = (string) $credential['credential_name'];
@@ -507,7 +507,7 @@ function shareCreate(array $in, &$error = '') {
         $related_id = 0;
         $name = trim((string) ($in['name'] ?? ''));
         if ($name === '') {
-            $error = 'Say what login you are asking for - it is shown to them, and becomes the credential\'s name.';
+            $error = 'Say what you are asking for - it is shown to them, and becomes the credential\'s name.';
             return null;
         }
         // What they send is encrypted with the link's key; the vault keeps a
@@ -701,7 +701,7 @@ function shareNotifyCreator($row, $title, $details, $email = false, $always = fa
         notification_action = '" . escapeSql($action) . "', notification_client_id = $client_id, notification_entity_id = " . intval($row['item_id']) . ", notification_user_id = $user_id");
     if ($email && shareMailReady()) {
         global $config_base_url;
-        emailQueue([['email' => $user['user_email'], 'name' => $user['user_name'], 'footnote' => 'You get this because you asked for this login with a shared link.']],
+        emailQueue([['email' => $user['user_email'], 'name' => $user['user_name'], 'footnote' => 'You get this because you asked for this credential with a shared link.']],
             "$title - " . $row['client_name'], [
                 'kind' => 'Shared links', 'tone' => 'primary', 'preview' => $details,
                 'title' => $title, 'intro' => [$details, "Open it in Shared Links to save it to the client's credentials, or discard it."],
@@ -1003,10 +1003,10 @@ function shareItemMenuLink($row) {
         return '';
     }
     if ($type === 'Document') {
-        return '<a class="dropdown-item" href="document.php?client_id=' . intval($row['item_client_id']) . '&amp;document_id=' . $id . '"><i class="fas fa-fw fa-file-alt text-secondary me-2"></i>Open the document</a>';
+        return '<a class="dropdown-item" href="document.php?client_id=' . intval($row['item_client_id']) . '&amp;document_id=' . $id . '"><i class="fas fa-fw fa-file-alt text-secondary me-2"></i>Open the Document</a>';
     }
     if ($type === 'File') {
-        return '<a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/file/file.php?id=' . $id . '"><i class="fas fa-fw fa-paperclip text-secondary me-2"></i>Open the file</a>';
+        return '<a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/file/file.php?id=' . $id . '"><i class="fas fa-fw fa-folder text-secondary me-2"></i>Open the File</a>';
     }
     return '';
 }

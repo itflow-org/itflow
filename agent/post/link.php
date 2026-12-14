@@ -24,7 +24,7 @@ function linkHandle($action, $from, $id, $to, $ids) {
     $relation = linkRelation($from, $to);
     $source = linkRecord($from, $id);
     if (!$relation || !$source) {
-        flashAlert('That link no longer exists.', 'error');
+        flashAlert('That link no longer exists', 'error');
         redirect();
     }
 
@@ -47,7 +47,7 @@ function linkHandle($action, $from, $id, $to, $ids) {
         }
 
         if (!$added) {
-            flashAlert("Nothing new to link to <strong>{$source['name']}</strong>.", 'warning');
+            flashAlert("Nothing new to link to <strong>{$source['name']}</strong>", 'warning');
         } elseif (count($added) === 1) {
             flashAlert(ucfirst($to_entity['label']) . " <strong>{$added[0]}</strong> linked to <strong>{$source['name']}</strong>$seat_warning", $seat_warning ? 'warning' : 'success');
         } else {

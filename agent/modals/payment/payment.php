@@ -170,7 +170,7 @@ ob_start();
         <a class="btn btn-primary fw-bold" href="invoice.php?invoice_id=<?= intval($row['invoice_id']) ?>"><i class="fas fa-file-invoice-dollar me-2"></i>Open Invoice</a>
     <?php } ?>
     <?php if ($can_receipt) { ?>
-        <a class="btn btn-outline-secondary confirm-link <?= $receipt_to ? '' : 'disabled' ?>" href="post.php?payment_send_receipt=<?= $payment_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
+        <a class="btn btn-outline-secondary confirm-link <?= $receipt_to ? '' : 'disabled' ?>" data-confirm-title="Email the receipt?" href="post.php?payment_send_receipt=<?= $payment_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
             title="<?= $receipt_to ? 'To ' . escapeHtml(implode(', ', $receipt_to)) : 'No billing contact with an email' ?>"
             data-confirm-text="The receipt for <?= $money($amount) ?> goes to <?= escapeHtml(implode(', ', $receipt_to)) ?>."><i class="fas fa-paper-plane"></i><span class="d-none d-sm-inline ms-2">Email Receipt</span></a>
     <?php } ?>
@@ -181,7 +181,7 @@ ob_start();
         <?php if ($cleared) { ?>
             <?= reconcileLockedButtonHtml($cleared) ?>
         <?php } else { ?>
-            <a class="btn btn-outline-danger confirm-link" href="post.php?delete_payment=<?= $payment_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
+            <a class="btn btn-outline-danger confirm-link" data-confirm-title="Delete this payment?" href="post.php?delete_payment=<?= $payment_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
                 data-confirm-text="The payment of <?= $money($amount) ?> comes off <?= escapeHtml($row['invoice_prefix'] . $row['invoice_number']) ?>, which is owed again."><i class="fas fa-trash"></i><span class="d-none d-sm-inline ms-2">Delete</span></a>
         <?php } ?>
     <?php } ?>

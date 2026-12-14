@@ -619,7 +619,7 @@ function generateUserSessionKey($site_encryption_master_key) {
     } else {
         // Not secure without HTTPS, but still out of reach of page scripts
         setcookie("user_encryption_session_key", base64_encode($user_encryption_session_key), ['path' => '/', 'httponly' => true, 'samesite' => 'Lax']);
-        flashAlert("Unencrypted connection flag set: Using non-secure cookies.", 'warning');
+        flashAlert("Unencrypted connection flag set: Using non-secure cookies", 'warning');
     }
 }
 

@@ -87,7 +87,7 @@ if (isset($_GET['recurring_expense_set_status'])) {
     $label = recurringExpenseLabel($row);
 
     if ($status === 1 && recurringExpenseEnded($row)) {
-        flashAlert("<strong>" . escapeHtml($label) . "</strong> ended on " . escapeHtml($row['recurring_expense_end_date']) . " - change its end date in Edit to run it again", 'error');
+        flashAlert("<strong>" . escapeHtml($label) . "</strong> ended on " . formatDate($row['recurring_expense_end_date']) . " - change its end date in Edit to run it again", 'error');
         redirect();
     }
 

@@ -135,7 +135,7 @@ $export_extra = [
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-lock me-2"></i>Certificates</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-lock me-2"></i>Certificates</h3>
         <div class="card-tools">
             <?php if ($can_edit || $num_rows[0]) { ?>
             <div class="btn-group">
@@ -149,13 +149,13 @@ $export_extra = [
                     <div class="dropdown-menu dropdown-menu-end">
                         <?php if ($can_edit && $client_url) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=certificates">
-                                <i class="fas fa-fw fa-upload me-2"></i>Import
+                                <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                             </a>
                         <?php } ?>
                         <?php if ($num_rows[0] > 0) { ?>
                             <a class="dropdown-item ajax-modal" href="#"
                                 data-modal-url="<?= buildExportModalUrl('modals/certificate/certificate_export.php', ['client_id', 'client', 'expire_days', 'archived', 'q'], $export_extra) ?>">
-                                <i class="fas fa-fw fa-download me-2"></i>Export
+                                <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                             </a>
                         <?php } ?>
                     </div>
@@ -221,14 +221,14 @@ $export_extra = [
                             <div class="dropdown-menu dropdown-menu-end">
                                 <?php if (!$archived) { ?>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_check_certificates">
-                                        <i class="fas fa-fw fa-sync-alt me-2"></i>Check Now
+                                        <i class="fas fa-fw fa-sync-alt text-secondary me-2"></i>Check Now
                                     </button>
                                 <?php } ?>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_favorite_certificates">
                                     <i class="fas fa-fw fa-star text-warning me-2"></i>Favorite
                                 </button>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_unfavorite_certificates">
-                                    <i class="far fa-fw fa-star me-2"></i>Unfavorite
+                                    <i class="far fa-fw fa-star text-secondary me-2"></i>Unfavorite
                                 </button>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($archived) { ?>
@@ -236,7 +236,7 @@ $export_extra = [
                                         <i class="fas fa-fw fa-redo me-2"></i>Restore
                                     </button>
                                     <?php if ($can_delete) { ?>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_certificates"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked certificates?" type="submit" form="bulkActions" name="bulk_delete_certificates"
                                             data-confirm-text="The certificates go for good, with their history. Services stop pointing at them.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -349,7 +349,7 @@ $export_extra = [
                             <?php if ($host) { ?>
                                 <div class="d-flex align-items-center min-w-0">
                                     <span class="font-monospace small text-truncate"><?= escapeHtml($host['display']) ?></span>
-                                    <button type="button" class="itflow-copy clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($host['display']) ?>"><i class="far fa-copy"></i></button>
+                                    <button type="button" class="itflow-copy clipboardjs" title="Copy host" data-clipboard-text="<?= escapeHtml($host['display']) ?>"><i class="far fa-copy"></i></button>
                                 </div>
                             <?php } else { ?>
                                 <span class="small text-body-secondary">No host</span>
@@ -388,11 +388,12 @@ $export_extra = [
                         <td><a data-client-card="<?= $row_client_id ?>" href="certificates.php?client_id=<?= $row_client_id ?>"><?= escapeHtml($row['client_name']) ?></a></td>
                         <?php } ?>
                         <td class="text-end">
-                            <?php if ($host || $can_edit) {
-                                // Its name opens the quick look - the menu has the rest ?>
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $quick_url ?>">
+                                        <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
+                                    </a>
                                     <?php if ($host) { ?>
                                         <a class="dropdown-item" href="https://<?= escapeHtml($host['display']) ?>" target="_blank" rel="noopener noreferrer">
                                             <i class="fas fa-fw fa-external-link-alt text-secondary me-2"></i>Open the Site
@@ -418,7 +419,7 @@ $export_extra = [
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </a>
                                             <?php if ($can_delete) { ?>
-                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_certificate=<?= $certificate_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this certificate?" href="post.php?delete_certificate=<?= $certificate_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                     data-confirm-text="<?= $certificate_name ?> goes for good, with its history. Services stop pointing at it.">
                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                 </a>
@@ -431,7 +432,6 @@ $export_extra = [
                                     <?php } ?>
                                 </div>
                             </div>
-                            <?php } ?>
                         </td>
                     </tr>
 

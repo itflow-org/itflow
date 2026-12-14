@@ -47,16 +47,16 @@ $contact_roles = [
 <!-- Tabs, like the other add / edit modals -->
 <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
     <li class="nav-item">
-        <a class="nav-link active" data-bs-toggle="pill" href="#contactFormDetails"><i class="fas fa-fw fa-id-badge me-2 d-none d-sm-inline"></i>Details</a>
+        <a class="nav-link active" data-bs-toggle="pill" href="#contactFormDetails"><i class="fas fa-fw fa-id-badge me-2 d-none d-lg-inline"></i>Details</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#contactFormRoles"><i class="fas fa-fw fa-user-tag me-2 d-none d-sm-inline"></i>Roles</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#contactFormRoles"><i class="fas fa-fw fa-user-tag me-2 d-none d-lg-inline"></i>Roles</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#contactFormAccess"><i class="fas fa-fw fa-lock me-2 d-none d-sm-inline"></i>Access</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#contactFormAccess"><i class="fas fa-fw fa-lock me-2 d-none d-lg-inline"></i>Access</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#contactFormNotes"><i class="fas fa-fw fa-<?= $contact_form_mode === 'edit' ? 'tags' : 'sticky-note' ?> me-2 d-none d-sm-inline"></i><?= $contact_form_mode === 'edit' ? 'Photo & Tags' : 'Notes' ?></a>
+        <a class="nav-link" data-bs-toggle="pill" href="#contactFormNotes"><i class="fas fa-fw fa-<?= $contact_form_mode === 'edit' ? 'tags' : 'sticky-note' ?> me-2 d-none d-lg-inline"></i><?= $contact_form_mode === 'edit' ? 'Photo & Tags' : 'Notes' ?></a>
     </li>
 </ul>
 
@@ -69,7 +69,7 @@ $contact_roles = [
             <div class="col-12">
                 <label class="form-label">Client <strong class="text-danger">*</strong></label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-users fa-fw"></i></span>
+                    <span class="input-group-text"><i class="fas fa-user fa-fw"></i></span>
                     <select class="form-select select2" name="client_id" required>
                         <option value="">- Select a client -</option>
                         <?php foreach ($client_options as $client_option) { ?>

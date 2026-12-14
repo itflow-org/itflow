@@ -61,7 +61,7 @@ $files = !empty($r['canned_response_id']) ? cannedResponseFiles($r['canned_respo
             </select>
             <?= categoryAddButtonHtml('Ticket', 'btn btn-secondary') ?>
         </div>
-        <small class="text-secondary">Tickets in these categories. Leave it empty to offer it on every ticket.</small>
+        <div class="form-text">Tickets in these categories. Leave it empty to offer it on every ticket.</div>
     </div>
 
     <div class="mb-2">
@@ -92,7 +92,7 @@ $files = !empty($r['canned_response_id']) ? cannedResponseFiles($r['canned_respo
                 <?php } ?>
             </select>
         </div>
-        <small class="text-secondary">An email reply on a ticket with nobody to email is a public note.</small>
+        <div class="form-text">An email reply on a ticket with nobody to email is a public note.</div>
     </div>
 
     <div class="mb-3">
@@ -106,7 +106,7 @@ $files = !empty($r['canned_response_id']) ? cannedResponseFiles($r['canned_respo
                 <?php } ?>
             </select>
         </div>
-        <small class="text-secondary">Resolved waits for a ticket's open tasks to be done.</small>
+        <div class="form-text">Resolved waits for a ticket's open tasks to be done.</div>
     </div>
 
     <div class="mb-3">
@@ -116,7 +116,7 @@ $files = !empty($r['canned_response_id']) ? cannedResponseFiles($r['canned_respo
             <input type="number" class="form-control" name="minutes" min="0" max="<?= CANNED_RESPONSE_MAX_MINUTES ?>" step="1" placeholder="None" value="<?= $minutes ?: '' ?>">
             <span class="input-group-text">minutes</span>
         </div>
-        <small class="text-secondary">Added to the reply's time worked.</small>
+        <div class="form-text">Added to the reply's time worked.</div>
     </div>
 </div>
 
@@ -145,7 +145,7 @@ $files = !empty($r['canned_response_id']) ? cannedResponseFiles($r['canned_respo
         <span class="input-group-text"><i class="fas fa-fw fa-paperclip"></i></span>
         <input type="file" class="form-control" id="cannedResponseFiles" name="files[]" multiple accept="<?= escapeHtml(ticketAttachmentAccept()) ?>">
     </div>
-    <small class="text-secondary">The kinds a ticket takes - PDFs, documents, spreadsheets, images, zips.</small>
+    <div class="form-text">The kinds a ticket takes - PDFs, documents, spreadsheets, images, zips.</div>
 </div>
 
 </div>

@@ -82,7 +82,7 @@ ob_start();
             <div class="col-sm-6">
                 <label class="form-label">Status</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-circle fa-fw" data-assets-status-icon style="color: <?= escapeHtml($statuses[$status_default] ?? 'var(--bs-secondary-color)') ?>"></i></span>
+                    <span class="input-group-text"><i class="fas fa-info-circle fa-fw" data-assets-status-icon style="color: <?= escapeHtml($statuses[$status_default] ?? 'var(--bs-secondary-color)') ?>"></i></span>
                     <select class="form-select select2" name="status" data-assets-status>
                         <option value="" data-color="var(--bs-secondary-color)">- No status -</option>
                         <?php foreach ($statuses as $status_name => $status_color) { ?>

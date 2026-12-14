@@ -65,10 +65,10 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                 <div class="flex-grow-1 overflow-hidden itflow-ov-hero-name">
                     <h1 class="itflow-dash-greeting mb-1">
                         <?= $client_name ?>
-                        <?php if ($client_is_lead) { ?><span class="badge rounded-pill text-bg-info align-middle fs-6 fw-normal ms-1">Lead</span><?php } ?>
-                        <?php if ($client_archived_at) { ?><span class="badge rounded-pill text-bg-secondary align-middle fs-6 fw-normal ms-1">Archived</span><?php } ?>
+                        <?php if ($client_is_lead) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-info align-middle fw-normal ms-1">Lead</span></span><?php } ?>
+                        <?php if ($client_archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary align-middle fw-normal ms-1">Archived</span></span><?php } ?>
                         <?php if (!empty($config_module_enable_accounting) && ($ov_tax = taxClient($client_id))['exempt']) { ?>
-                            <span class="badge rounded-pill align-middle fs-6 fw-normal ms-1 <?= $ov_tax['expired'] ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success-emphasis' ?>" title="<?= escapeHtml(taxExemptText($ov_tax)) ?>"><?= $ov_tax['expired'] ? 'Tax exempt - certificate expired' : 'Tax exempt' ?></span>
+                            <span class="fs-6"><span class="badge rounded-pill align-middle fw-normal ms-1 <?= $ov_tax['expired'] ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success-emphasis' ?>" title="<?= escapeHtml(taxExemptText($ov_tax)) ?>"><?= $ov_tax['expired'] ? 'Tax exempt - certificate expired' : 'Tax exempt' ?></span></span>
                         <?php } ?>
                     </h1>
                     <div class="d-flex flex-wrap align-items-center gap-1">
@@ -138,7 +138,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                             </li>
                         <?php } ?>
                     </ul>
-                    <a href="<?= clientOnboardingUrl($client_id, $ob_progress['next']) ?>" class="btn btn-primary btn-sm" data-co-card-continue>Carry on<i class="fas fa-arrow-right ms-2"></i></a>
+                    <a href="<?= clientOnboardingUrl($client_id, $ob_progress['next']) ?>" class="btn btn-primary btn-sm" data-co-card-continue>Carry On<i class="fas fa-arrow-right ms-2"></i></a>
                 </div>
             </div>
         </section>
@@ -169,7 +169,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
             <div class="col-xl-8">
                 <div class="card h-100 mb-0">
                     <div class="card-header d-flex flex-wrap align-items-center gap-2">
-                        <h3 class="card-title mb-0 me-auto">Open tickets</h3>
+                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Open tickets</h3>
                         <span class="small text-body-secondary"><?= $open_tickets['opened_30'] ?> opened, <?= $open_tickets['resolved_30'] ?> resolved in the last 30 days</span>
                         <?php if ($open_tickets['total']) { ?><a class="small ms-2" href="tickets.php?client_id=<?= $client_id ?>">View all <?= $open_tickets['total'] ?></a><?php } ?>
                     </div>
@@ -204,7 +204,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
         <div class="<?= $open_tickets !== null ? 'col-xl-4' : 'col-md-6 col-xl-4' ?>">
             <div class="card h-100 mb-0">
                 <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto">Quick notes</h3>
+                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-pen text-secondary me-2"></i>Quick notes</h3>
                     <span class="small text-body-secondary" data-notes-status><?= $access['edit'] ? 'Saves when you click away' : '' ?></span>
                 </div>
                 <div class="card-body pt-2 d-flex">
@@ -217,7 +217,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
         <div class="col-md-6 col-xl-4">
             <div class="card h-100 mb-0">
                 <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto">Key contacts</h3>
+                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-address-book text-secondary me-2"></i>Key contacts</h3>
                     <a class="small" href="contacts.php?client_id=<?= $client_id ?>">All contacts</a>
                 </div>
                 <?php if ($overview_contacts) { ?>
@@ -261,8 +261,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
             <div class="col-md-6 col-xl-4">
                 <div class="card h-100 mb-0">
                     <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto">Favorites</h3>
-                        <i class="fas fa-star text-warning" aria-hidden="true"></i>
+                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-star text-secondary me-2"></i>Favorites</h3>
                     </div>
                     <div class="list-group list-group-flush">
                         <?php foreach ($favorites['documents'] as $favorite_document) { ?>
@@ -328,7 +327,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
             <div class="col-md-6 col-xl-4">
                 <div class="card h-100 mb-0">
                     <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto">Coming up <span class="small text-body-secondary fw-normal ms-1">14 days</span></h3>
+                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-calendar-alt text-secondary me-2"></i>Coming up <span class="small text-body-secondary fw-normal ms-1">14 days</span></h3>
                         <?php if (moduleOn('calendar')) { ?><a class="small" href="calendar.php?client_id=<?= $client_id ?>">Calendar</a><?php } ?>
                     </div>
                     <div class="itflow-dash-schedule">
@@ -358,7 +357,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
             <div class="col-md-6 col-xl-4">
                 <div class="card h-100 mb-0">
                     <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto">Projects</h3>
+                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-project-diagram text-secondary me-2"></i>Projects</h3>
                         <a class="small" href="projects.php?client_id=<?= $client_id ?>">View all <?= $open_projects['total'] ?></a>
                     </div>
                     <div class="list-group list-group-flush">
@@ -381,7 +380,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
             <div class="col-md-6 col-xl-4">
                 <div class="card h-100 mb-0">
                     <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto">Services</h3>
+                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-stream text-secondary me-2"></i>Services</h3>
                         <a class="small" href="services.php?client_id=<?= $client_id ?>">View all <?= $client_services['total'] ?></a>
                     </div>
                     <div class="list-group list-group-flush">
@@ -413,7 +412,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
             <div class="col-md-6 col-xl-4" id="clientRenewals">
                 <div class="card h-100 mb-0">
                     <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto">Renewals</h3>
+                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-sync-alt text-secondary me-2"></i>Renewals</h3>
                         <span class="small text-body-secondary">Expired or due in <?= $renewals['days'] ?> days</span>
                     </div>
                     <?php if ($renewals['items']) { ?>
@@ -449,7 +448,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
             <div class="col-md-6 col-xl-4">
                 <div class="card h-100 mb-0">
                     <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto">Assets</h3>
+                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-desktop text-secondary me-2"></i>Assets</h3>
                         <a class="small" href="assets.php?client_id=<?= $client_id ?>">View all <?= $asset_summary['total'] ?></a>
                     </div>
                     <div class="list-group list-group-flush">
@@ -480,7 +479,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
             <div class="col-md-6 col-xl-4" data-rmm-summary>
                 <div class="card h-100 mb-0">
                     <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto"><?= escapeHtml($rmm_title) ?></h3>
+                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-laptop-medical text-secondary me-2"></i><?= escapeHtml($rmm_title) ?></h3>
                         <a class="small" href="assets.php?client_id=<?= $client_id ?>&rmm=any">View all <?= $rmm_summary['total'] ?></a>
                     </div>
                     <div class="list-group list-group-flush">
@@ -496,7 +495,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                         <?php } ?>
                     </div>
                     <div class="card-footer small text-body-secondary py-2" title="<?= escapeHtml((string) $rmm_summary['synced_at']) ?>">
-                        As <?= escapeHtml($rmm_title) ?> said <?= escapeHtml(timeAgo($rmm_summary['synced_at'])) ?>
+                        As <?= escapeHtml($rmm_title) ?> said <span title="<?= formatDateTime($rmm_summary['synced_at']) ?>"><?= escapeHtml(timeAgo($rmm_summary['synced_at'])) ?></span>
                     </div>
                 </div>
             </div>
@@ -506,7 +505,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
             <div class="col-md-6 col-xl-4">
                 <div class="card h-100 mb-0">
                     <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto">Shared links</h3>
+                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-share-alt text-secondary me-2"></i>Shared links</h3>
                         <a class="small" href="shares.php?client_id=<?= $client_id ?>">All shared links</a>
                     </div>
                     <?php if (!$shared_items) { ?>
@@ -535,13 +534,13 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                                     <a class="d-block text-truncate ajax-modal" href="#" data-modal-url="modals/share/share.php?id=<?= intval($item['item_id']) ?>"><?= $item_label ?></a>
                                     <span class="d-block small text-body-secondary text-truncate">
                                         <?php if ($item_received) { ?>
-                                            <span class="text-warning-emphasis"><i class="fas fa-inbox me-1"></i>Sent back <?= escapeHtml(timeAgo($item['item_received_at'])) ?> - save it</span>
+                                            <span class="text-warning-emphasis"><i class="fas fa-inbox me-1"></i>Sent back <span title="<?= formatDateTime($item['item_received_at']) ?>"><?= escapeHtml(timeAgo($item['item_received_at'])) ?></span> - save it</span>
                                         <?php } else { ?>
-                                            <?= escapeHtml(ucfirst(($item['item_recipient'] ? $item['item_recipient'] . ', ' : '') . strtolower(shareViewsText($item)) . ', expires ' . timeAgo($item['item_expire_at']))) ?>
+                                            <?= escapeHtml(ucfirst(($item['item_recipient'] ? $item['item_recipient'] . ', ' : '') . strtolower(shareViewsText($item)))) ?>, expires <span title="<?= formatDateTime($item['item_expire_at']) ?>"><?= timeAgo($item['item_expire_at']) ?></span>
                                         <?php } ?>
                                     </span>
                                 </span>
-                                <?php if (!$item_received && shareCanMake($item['item_type'])) { ?><a class="btn btn-sm btn-link text-danger confirm-link" href="post.php?share_revoke=<?= intval($item['item_id']) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Turn off this link"><i class="fas fa-fw fa-unlink" aria-hidden="true"></i></a><?php } ?>
+                                <?php if (!$item_received && shareCanMake($item['item_type'])) { ?><a class="btn btn-sm btn-link text-danger confirm-link" data-confirm-title="Turn off this link?" href="post.php?share_revoke=<?= intval($item['item_id']) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Turn off this link"><i class="fas fa-fw fa-unlink" aria-hidden="true"></i></a><?php } ?>
                             </div>
                         <?php } ?>
                     </div>
@@ -552,7 +551,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
         <div class="col-md-6 col-xl-4">
             <div class="card h-100 mb-0">
                 <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto">Recent activity</h3>
+                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-history text-secondary me-2"></i>Recent activity</h3>
                     <a class="small" href="audit_log.php?client_id=<?= $client_id ?>">Audit log</a>
                 </div>
                 <?php if ($activity) { ?>
@@ -663,7 +662,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                 <div class="col-xl-8">
                     <div class="card h-100 mb-0">
                         <div class="card-header d-flex align-items-center">
-                            <h3 class="card-title mb-0 me-auto">Unpaid invoices</h3>
+                            <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-file-invoice-dollar text-secondary me-2"></i>Unpaid invoices</h3>
                             <a class="small" href="invoices.php?client_id=<?= $client_id ?>">All invoices</a>
                         </div>
                         <?php if ($open_invoices['invoices']) { ?>
@@ -698,7 +697,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                 <div class="col-xl-4">
                     <div class="card h-100 mb-0">
                         <div class="card-header d-flex align-items-center">
-                            <h3 class="card-title mb-0 me-auto">Recurring invoices</h3>
+                            <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Recurring invoices</h3>
                             <a class="small" href="recurring_invoices.php?client_id=<?= $client_id ?>">View all</a>
                         </div>
                         <?php if ($recurring_invoices) { ?>
@@ -724,7 +723,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                 <div class="col-12">
                     <div class="card mb-0">
                         <div class="card-header d-flex align-items-center">
-                            <h3 class="card-title mb-0 me-auto">Invoiced and paid</h3>
+                            <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-chart-bar text-secondary me-2"></i>Invoiced and paid</h3>
                             <span class="small text-body-secondary">Last 12 months</span>
                         </div>
                         <?php if (array_sum($chart_data['monthly']['invoiced']) + array_sum($chart_data['monthly']['paid']) > 0) { ?>

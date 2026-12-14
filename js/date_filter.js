@@ -7,7 +7,8 @@
  * gave us for free are built here as a panel injected into the calendar via
  * the onReady hook. Behaviour is unchanged: picking a preset writes its canned
  * value and clears dtf/dtt; picking a custom range writes 'custom' plus both
- * dates; either way the form auto-submits.
+ * dates; either way the form auto-submits. All Time - picked, or no range -
+ * sends none of them, so it stays out of the page's address.
  *
  * Date maths is plain Date - weeks start Monday, matching the old isoWeek.
  */
@@ -21,6 +22,12 @@
         var m = String(d.getMonth() + 1).padStart(2, '0');
         var day = String(d.getDate()).padStart(2, '0');
         return d.getFullYear() + '-' + m + '-' + day;
+    }
+
+    // A date the way pages write them - Dec 14, 2026 - with the year left off a range's first date in the same year
+    var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function shown(d, withYear) {
+        return MONTHS[d.getMonth()] + ' ' + d.getDate() + (withYear ? ', ' + d.getFullYear() : '');
     }
 
     function parseYmd(s) {
@@ -92,16 +99,26 @@
             dtt.value = ALL_TIME_END;
         }
 
+        // What the form sends of it: a range of your own its dates, a preset its name, All Time nothing
+        function sendWhatIsSet() {
+            var preset = canned.value !== '' && canned.value !== 'alltime';
+            canned.disabled = !preset;
+            dtf.disabled = dtt.disabled = canned.value !== 'custom';
+        }
+        sendWhatIsSet();
+
         var ranges = buildRanges();
         var submitting = false;
         var presetClicked = false;
 
+        // A preset shows its name, a range of your own its dates
         function setDisplay(start, end, label) {
-            if (label === 'All Time' ||
-                (ymd(start) === ALL_TIME_START && ymd(end) === ALL_TIME_END)) {
+            if (label) {
+                input.value = label;
+            } else if (ymd(start) === ALL_TIME_START && ymd(end) === ALL_TIME_END) {
                 input.value = 'All Time';
             } else {
-                input.value = ymd(start) + ' \u2014 ' + ymd(end);
+                input.value = shown(start, start.getFullYear() !== end.getFullYear()) + ' \u2014 ' + shown(end, true);
             }
         }
 
@@ -120,6 +137,7 @@
                 dtt.value = ymd(end);
             }
             setDisplay(start, end, range ? range.label : undefined);
+            sendWhatIsSet();
             if (input.form) {
                 input.form.submit();
             }
@@ -136,6 +154,7 @@
         // calendar opens on the current month with no range highlighted, so the
         // first click starts a fresh selection.
         var allTimeActive = initialKey === ALL_TIME_START + '|' + ALL_TIME_END;
+        var initialLabel = (ranges.find(function (r) { return r.canned === canned.value; }) || {}).label;
 
         // The page wrote the words in the box already (dateFilterLabel() in functions/format.php),
         // so it isn't empty until this runs. Flatpickr would try to read them as dates, so the box
@@ -187,19 +206,19 @@
                     } else {
                         instance.setDate([initialStart, initialEnd], false);
                     }
-                    setDisplay(initialStart, initialEnd);
+                    setDisplay(initialStart, initialEnd, initialLabel);
                     return;
                 }
                 // Dismissed without actually changing the range - daterangepicker
                 // only applied on its Apply button, so don't resubmit here.
                 if (ymd(selectedDates[0]) + '|' + ymd(selectedDates[1]) === initialKey) {
-                    setDisplay(initialStart, initialEnd);
+                    setDisplay(initialStart, initialEnd, initialLabel);
                     return;
                 }
                 apply(selectedDates[0], selectedDates[1], null);
             }
         });
 
-        setDisplay(initialStart, initialEnd);
+        setDisplay(initialStart, initialEnd, initialLabel);
     });
 })();

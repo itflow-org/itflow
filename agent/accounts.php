@@ -36,6 +36,21 @@ if ($q_text !== '') {
         return mb_stripos($account['account_name'] . ' ' . $account['account_description'] . ' ' . $account['account_notes'], $q_text) !== false;
     });
 }
+// Sorted by a heading, as on the other lists - in their usual order until one is clicked
+$sort_by = [
+    'account_name' => function ($account) { return mb_strtolower($account['account_name']); },
+    'account_type' => function ($account) use ($types) { return $types[$account['type']]['label']; },
+    'balance' => function ($account) { return $account['balance']; },
+    'month_in' => function ($account) { return $account['month_in'] - $account['month_out']; },
+    'last_date' => function ($account) { return (string) $account['last_date']; },
+];
+if (isset($sort_by[$sort ?? ''])) {
+    $sort_key = $sort_by[$sort];
+    $sort_desc = ($order ?? '') === 'DESC';
+    uasort($accounts, function ($a, $b) use ($sort_key, $sort_desc) {
+        return $sort_desc ? $sort_key($b) <=> $sort_key($a) : $sort_key($a) <=> $sort_key($b);
+    });
+}
 $cards = array_filter($open_accounts, function ($account) { return $account['type'] === 3; });
 $owing_cards = array_filter($cards, function ($account) { return $account['balance'] < 0; });
 $money = function ($amount, $currency = '') {
@@ -101,7 +116,7 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-piggy-bank me-2"></i>Accounts</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-piggy-bank me-2"></i>Accounts</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <?php if ($can_edit) {
@@ -144,11 +159,11 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
         <table class="table table-hover align-middle mb-0 itflow-billing-table">
             <thead class="<?= $accounts ? '' : 'd-none' ?> text-nowrap table-light">
             <tr>
-                <th>Account</th>
-                <th>Kind</th>
-                <th class="text-end">Holds</th>
-                <th class="text-end">This month</th>
-                <th>Latest</th>
+                <th><?= sortLink('account_name', 'Account') ?></th>
+                <th><?= sortLink('account_type', 'Kind') ?></th>
+                <th class="text-end"><?= sortLink('balance', 'Holds') ?></th>
+                <th class="text-end"><?= sortLink('month_in', 'This month') ?></th>
+                <th><?= sortLink('last_date', 'Latest') ?></th>
                 <th></th>
             </tr>
             </thead>
@@ -164,7 +179,7 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
                         <div class="d-flex align-items-center gap-2 min-w-0">
                             <span class="itflow-asset-icon bg-body-secondary text-body-secondary" aria-hidden="true"><i class="fas <?= $type['icon'] ?>"></i></span>
                             <div class="min-w-0">
-                                <a class="fw-semibold text-truncate d-block" href="transactions.php?account=<?= $account_id ?>" title="Open its transactions"><?= escapeHtml($account['account_name']) ?></a>
+                                <a class="fw-semibold text-body text-truncate d-block" href="transactions.php?account=<?= $account_id ?>" title="Open its transactions"><?= escapeHtml($account['account_name']) ?></a>
                                 <div class="small text-body-secondary text-truncate">
                                     <?= escapeHtml($account['account_description'] ?: trim(strtok((string) $account['account_notes'], "\n"))) ?: '&nbsp;' ?>
                                 </div>
@@ -216,7 +231,7 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
                                 <a class="dropdown-item" href="transactions.php?account=<?= $account_id ?>"><i class="fas fa-fw fa-list-alt text-secondary me-2"></i>Transactions</a>
                                 <a class="dropdown-item" href="payments.php?account=<?= $account_id ?>"><i class="fas fa-fw fa-hand-holding-usd text-secondary me-2"></i>Payments into It</a>
                                 <a class="dropdown-item" href="expenses.php?account=<?= $account_id ?>"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Expenses from It</a>
-                                <a class="dropdown-item" href="reconcile.php?account=<?= $account_id ?>"><i class="fas fa-fw fa-tasks text-secondary me-2"></i><?= $account['reconciling_id'] ? 'Carry on reconciling' : 'Reconcile' ?></a>
+                                <a class="dropdown-item" href="reconcile.php?account=<?= $account_id ?>"><i class="fas fa-fw fa-tasks text-secondary me-2"></i><?= $account['reconciling_id'] ? 'Carry On Reconciling' : 'Reconcile' ?></a>
                                 <?php if ($can_edit && !$account['account_archived_at']) { ?>
                                     <div class="dropdown-divider"></div>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/account/account_edit.php?id=<?= $account_id ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
@@ -236,7 +251,7 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
                                     <a class="dropdown-item" href="post.php?restore_account=<?= $account_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
                                 <?php } ?>
                                 <?php if ($can_delete && !$in_use && !accountInUse($account_id)) { ?>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_account=<?= $account_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this account?" href="post.php?delete_account=<?= $account_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                         data-confirm-text="<?= escapeHtml($account['account_name']) ?> has never been used, so it goes for good."><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                 <?php } ?>
                             </div>
@@ -258,10 +273,15 @@ $month_url = 'canned_date=custom&dtf=' . $stats['month_start'] . '&dtt=' . date(
         </table>
     </div>
     <?php if (!$accounts) { ?>
-        <div class="itflow-asset-empty">
-            <i class="fas fa-piggy-bank fa-2x mb-2 opacity-50"></i>
-            <div><?= $q_text !== '' ? 'Nothing matches.' : ($archived ? 'Nothing archived.' : 'No accounts yet.') ?></div>
-        </div>
+        <?= emptyStateHtml([
+            'thing' => 'accounts',
+            'icon' => 'fa-piggy-bank',
+            'filtered' => $q_text !== '',
+            'clear_url' => 'accounts.php' . ($archived ? '?archived=1' : ''),
+            'archived' => $archived,
+            'text' => 'The bank accounts, cards and cash your money moves through - payments come into one, expenses go out of one.',
+            'actions' => $can_edit ? [['label' => 'New Account', 'modal' => 'modals/account/account_add.php', 'size' => 'lg']] : [],
+        ]) ?>
     <?php } ?>
 </div>
 

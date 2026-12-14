@@ -204,7 +204,7 @@ $can_onboard = $can_edit && clientOnboardingCan();
 if ($clients) {
     $page_ids = implode(',', array_keys($clients));
 
-    // Onboarding begun and not finished - Carry on onboarding in the row's menu (functions/client_onboarding.php)
+    // Onboarding begun and not finished - Carry On Onboarding in the row's menu (functions/client_onboarding.php)
     if ($can_onboard) {
         $sql_onboarding = mysqli_query($mysqli, "SELECT onboarding_client_id FROM client_onboardings
             WHERE onboarding_client_id IN ($page_ids) AND onboarding_finished_at IS NULL AND onboarding_dismissed_at IS NULL");
@@ -330,7 +330,7 @@ if ($clients) {
     }
 }
 
-// Clients / Leads counts for the pills under the search, in the archive state being shown
+// Clients / Leads counts for the switch beside Archived, in the archive state being shown
 $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COALESCE(SUM(client_lead = 0), 0) AS clients, COALESCE(SUM(client_lead = 1), 0) AS leads
     FROM clients WHERE client_$archive_query $client_scope"));
 $total_clients = intval($row['clients']);
@@ -340,7 +340,7 @@ $total_leads = intval($row['leads']);
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-user-friends me-2"></i>Clients</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-users me-2"></i>Clients</h3>
         <?php if ($can_edit) { ?>
             <div class="card-tools">
                 <div class="btn-group">
@@ -351,16 +351,16 @@ $total_leads = intval($row['leads']);
                     <div class="dropdown-menu dropdown-menu-end">
                         <?php if ($can_onboard) { ?>
                             <a class="dropdown-item" href="<?= clientOnboardingUrl() ?>" data-onboard-new>
-                                <i class="fas fa-fw fa-route me-2"></i>Onboard a Client
+                                <i class="fas fa-fw fa-route text-secondary me-2"></i>Onboard a Client
                             </a>
                             <div class="dropdown-divider"></div>
                         <?php } ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/import/import.php?kind=clients">
-                            <i class="fas fa-fw fa-upload me-2"></i>Import
+                            <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                         </a>
                         <a class="dropdown-item ajax-modal" href="#"
                             data-modal-url="<?= buildExportModalUrl('modals/client/client_export.php', ['leads', 'tags', 'industry', 'referral', 'q', 'archived'], ['dtf' => $dtf, 'dtt' => $dtt]) ?>">
-                            <i class="fas fa-fw fa-download me-2"></i>Export
+                            <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                         </a>
                     </div>
                 </div>
@@ -395,25 +395,25 @@ $total_leads = intval($row['leads']);
                             <div class="dropdown-menu dropdown-menu-end">
                                 <?php if ($can_add_ticket) { ?>
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_bulk_add_ticket.php" data-modal-size="lg" data-bulk="true">
-                                    <i class="fas fa-fw fa-life-ring me-2"></i>Open Tickets
+                                    <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Open Tickets
                                 </a>
                                 <?php } ?>
                                 <?php if ($can_edit) { ?>
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_bulk_email.php" data-modal-size="lg" data-bulk="true">
-                                    <i class="fas fa-fw fa-paper-plane me-2"></i>Send Email
+                                    <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Email
                                 </a>
                                 <?php } ?>
                                 <?php if ($can_edit) { ?>
                                 <div class="dropdown-divider"></div>
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="client" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                    <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                    <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                 </a>
                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_bulk_edit.php" data-bulk="true">
-                                    <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                    <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                 </a>
                                 <?php if ($can_add_contract) { ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_bulk_add_contract.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-file-contract me-2"></i>Start Contract
+                                        <i class="fas fa-fw fa-file-contract text-secondary me-2"></i>Start Contract
                                     </a>
                                 <?php } ?>
                                 <div class="dropdown-divider"></div>
@@ -428,6 +428,17 @@ $total_leads = intval($row['leads']);
                                 <?php } ?>
                                 <?php } // can_edit ?>
                             </div>
+                        </div>
+                        <!-- Clients or leads - in the archive state being shown -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="Clients or leads">
+                            <a href="<?= clientsFilterUrl(['leads' => null, 'industry' => null, 'referral' => null]) ?>" class="btn <?= $leads_filter ? 'btn-outline-dark' : 'btn-dark' ?>" title="Clients">
+                                <i class="fas fa-fw fa-users"></i><span class="d-none d-sm-inline ms-1">Clients</span>
+                                <span class="badge rounded-pill <?= $leads_filter ? 'bg-secondary' : 'bg-white' ?> bg-opacity-25 text-reset ms-1"><?= number_format($total_clients) ?></span>
+                            </a>
+                            <a href="<?= clientsFilterUrl(['leads' => 1, 'industry' => null, 'referral' => null]) ?>" class="btn <?= $leads_filter ? 'btn-dark' : 'btn-outline-dark' ?>" title="Leads">
+                                <i class="fas fa-fw fa-bullseye"></i><span class="d-none d-sm-inline ms-1">Leads</span>
+                                <span class="badge rounded-pill <?= $leads_filter ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format($total_leads) ?></span>
+                            </a>
                         </div>
                         <a href="<?= clientsFilterUrl(['archived' => $archived ? null : 1]) ?>" class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active ' . ($leads_filter ? 'leads' : 'clients') : 'Show archived ' . ($leads_filter ? 'leads' : 'clients') ?>">
                             <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
@@ -491,7 +502,7 @@ $total_leads = intval($row['leads']);
                         </div>
                     <?php } ?>
                     <div class="col-md-3">
-                        <label class="form-label">Created</label>
+                        <label class="form-label">Added</label>
                         <input type="text" id="dateFilter" value="<?= escapeHtml(dateFilterLabel($dtf ?? '', $dtt ?? '')) ?>" class="form-control" autocomplete="off">
                         <input type="hidden" name="canned_date" id="canned_date" value="<?= escapeHtml($_GET['canned_date'] ?? '') ?>">
                         <input type="hidden" name="dtf" id="dtf" value="<?= escapeHtml($dtf ?? '') ?>">
@@ -500,16 +511,6 @@ $total_leads = intval($row['leads']);
                 </div>
             </div>
         </form>
-
-        <!-- Clients or leads - in the archive state being shown -->
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <a class="nav-link text-nowrap <?= $leads_filter ? '' : 'active' ?>" href="<?= clientsFilterUrl(['leads' => null, 'industry' => null, 'referral' => null]) ?>">
-                <i class="fas fa-fw fa-user-friends me-1"></i>Clients <span class="badge rounded-pill ms-1"><?= number_format($total_clients) ?></span>
-            </a>
-            <a class="nav-link text-nowrap <?= $leads_filter ? 'active' : '' ?>" href="<?= clientsFilterUrl(['leads' => 1, 'industry' => null, 'referral' => null]) ?>">
-                <i class="fas fa-fw fa-bullseye me-1"></i>Leads <span class="badge rounded-pill ms-1"><?= number_format($total_leads) ?></span>
-            </a>
-        </nav>
     </div>
 
     <form id="bulkActions" action="post.php" method="post">
@@ -586,7 +587,7 @@ $total_leads = intval($row['leads']);
                             <div class="d-flex align-items-center gap-3">
                                 <span class="itflow-client-avatar d-none d-sm-inline-flex bg-<?= $client_tone ?>-subtle text-<?= $client_tone ?>-emphasis" aria-hidden="true"><?= $client_initials ?></span>
                                 <div class="overflow-hidden">
-                                    <a class="fw-semibold stretched-link" href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a>
+                                    <a class="fw-semibold stretched-link text-body" href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a>
                                     <?php if ($client_type) { ?>
                                         <div class="small text-body-secondary"><?= $client_type ?></div>
                                     <?php } ?>
@@ -707,33 +708,33 @@ $total_leads = intval($row['leads']);
 
                         <?php if ($can_edit) { ?>
                             <td class="text-end">
-                                <div class="dropdown">
-                                    <button class="btn btn-sm btn-link text-body-secondary" title="More actions" type="button" data-bs-toggle="dropdown">
+                                <div class="dropdown dropstart">
+                                    <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown">
                                         <i class="fas fa-fw fa-ellipsis-v"></i>
                                     </button>
-                                    <div class="dropdown-menu dropdown-menu-end">
-                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_edit.php?id=<?= $client_id ?>">
-                                            <i class="fas fa-fw fa-edit me-2"></i>Edit
-                                        </a>
-                                        <?= tagMenuItem('client', $client_id) ?>
+                                    <div class="dropdown-menu">
                                         <?php if ($can_add_ticket && !$client_archived_at) { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add.php?client_id=<?= $client_id ?>" data-modal-size="lg">
-                                                <i class="fas fa-fw fa-life-ring me-2"></i>New Ticket
+                                                <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>New Ticket
                                             </a>
                                         <?php } ?>
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_edit.php?id=<?= $client_id ?>">
+                                            <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
+                                        </a>
+                                        <?= tagMenuItem('client', $client_id) ?>
                                         <?php if ($can_onboard && !$client_archived_at && (intval($row['client_lead']) || isset($client_onboarding_open[$client_id]))) { ?>
                                             <a class="dropdown-item" href="<?= clientOnboardingUrl($client_id) ?>" data-onboard="<?= $client_id ?>">
-                                                <i class="fas fa-fw fa-route me-2"></i><?= isset($client_onboarding_open[$client_id]) ? 'Carry on onboarding' : 'Onboard' ?>
+                                                <i class="fas fa-fw fa-route text-secondary me-2"></i><?= isset($client_onboarding_open[$client_id]) ? 'Carry On Onboarding' : 'Onboard' ?>
                                             </a>
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>
                                         <?php if ($client_archived_at) { ?>
-                                            <a class="dropdown-item text-info" href="post.php?restore_client=<?= $client_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                                <i class="fas fa-fw fa-redo me-2"></i>Restore
+                                            <a class="dropdown-item" href="post.php?restore_client=<?= $client_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </a>
                                         <?php } else { ?>
                                             <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/client/client_offboard.php?client_id=<?= $client_id ?>">
-                                                <i class="fas fa-fw fa-archive me-2"></i>Archive...
+                                                <i class="fas fa-fw fa-archive me-2"></i>Archive
                                             </a>
                                         <?php } ?>
                                     </div>
@@ -750,7 +751,7 @@ $total_leads = intval($row['leads']);
     <?php
     $empty_state = [
         'thing' => $leads_filter ? 'leads' : 'clients',
-        'icon' => 'fa-user-friends',
+        'icon' => 'fa-users',
         'views' => ['leads'],
         'text' => $leads_filter ? 'Prospects you are talking to, kept apart from your clients.' : 'Add the companies you look after, or import them all at once.',
         'actions' => $can_edit ? array_merge(

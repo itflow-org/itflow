@@ -58,7 +58,7 @@ function projectForRequest($project_id, $level) {
     enforceUserPermission('module_support', $level);
     $row = projectRow($project_id);
     if (!$row) {
-        flashAlert('That project no longer exists.', 'error');
+        flashAlert('That project no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['project_client_id']);
@@ -255,13 +255,12 @@ function projectDuePill($row) {
     return '';
 }
 
-/** Hours for people: "45m", "3 h", "12.5 h". */
+/** Hours for people, as a ticket's time worked reads: "45m", "3h", "12h 30m". */
 function projectHoursText($seconds) {
-    $seconds = max(0, intval($seconds));
-    if ($seconds < 3600) {
-        return round($seconds / 60) . 'm';
-    }
-    return rtrim(rtrim(number_format($seconds / 3600, 1, '.', ''), '0'), '.') . ' h';
+    $minutes = intval(round(max(0, intval($seconds)) / 60));
+    $hours = intdiv($minutes, 60);
+    $minutes %= 60;
+    return trim(($hours ? $hours . 'h ' : '') . ($minutes || !$hours ? $minutes . 'm' : ''));
 }
 
 /** A budget in hours as posted - a positive number up to 999999, or null for none. */

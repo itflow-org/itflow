@@ -11,14 +11,14 @@ $template = ticketTemplateRow($_GET['id'] ?? 0);
 
 ob_start();
 
-if (!$template) { ?>
-    <div class="modal-body text-center text-secondary py-5">That ticket template is gone - it may have been deleted.</div>
-<?php } else {
+if (!$template) {
+    modalRefuse('That ticket template is gone - it may have been deleted.');
+} else {
     $ticket_template_id = intval($template['ticket_template_id']);
     $template_tag_ids = ticketTemplateTagIds($ticket_template_id); ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-life-ring me-2"></i>Edit Ticket Template <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($template['ticket_template_name']) ?></span></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-life-ring me-2"></i>Edit Ticket Template <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($template['ticket_template_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">

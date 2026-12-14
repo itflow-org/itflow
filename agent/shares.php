@@ -59,7 +59,7 @@ $type_query = $type_filter !== '' ? "AND item_type = '$type_filter'" : '';
 // Which ones - the pills along the top
 $shows = [
     '' => ['label' => 'Open', 'icon' => 'fa-link', 'where' => shareOpenSql(), 'title' => 'Still work - not used up, expired or turned off'],
-    'received' => ['label' => 'Sent back', 'icon' => 'fa-inbox', 'where' => "item_type = 'Request' AND item_received_at IS NOT NULL AND item_ended_at IS NULL", 'title' => 'Logins clients sent back, waiting to be saved'],
+    'received' => ['label' => 'Sent back', 'icon' => 'fa-inbox', 'where' => "item_type = 'Request' AND item_received_at IS NOT NULL AND item_ended_at IS NULL", 'title' => 'Credentials clients sent back, waiting to be saved'],
     'ended' => ['label' => 'Ended', 'icon' => 'fa-history', 'where' => 'NOT (' . shareLiveSql() . ')', 'title' => 'Used up, expired, turned off, locked - kept for ' . SHARE_KEEP_DAYS . ' days'],
     'all' => ['label' => 'All', 'where' => '1'],
 ];
@@ -106,7 +106,7 @@ $filter_url = function ($changes) {
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-share-alt me-2"></i>Shared Links</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-share-alt me-2"></i>Shared Links</h3>
         <div class="card-tools">
             <?php if ($can_note || $can_request || $can_export || ($client_url && $can_end && $counts[''])) { ?>
             <div class="btn-group">
@@ -119,12 +119,12 @@ $filter_url = function ($changes) {
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if ($can_export) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/share/share_add.php?type=Export&amp;client_id=<?= intval($client_id) ?>">
-                            <i class="fas fa-fw fa-book me-2"></i>Share the IT Documentation
+                            <i class="fas fa-fw fa-book text-secondary me-2"></i>Share the IT Documentation
                         </a>
                     <?php } ?>
                     <?php if ($can_request) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/share/share_add.php?type=Request&amp;client_id=<?= intval($client_id) ?>">
-                            <i class="fas fa-fw fa-inbox me-2"></i>Ask the Client for a Login
+                            <i class="fas fa-fw fa-inbox text-secondary me-2"></i>Ask the Client for a Credential
                         </a>
                     <?php } ?>
                     <?php if ($client_url && $can_end && $counts['']) { ?>
@@ -132,7 +132,7 @@ $filter_url = function ($changes) {
                         <form action="post.php" method="post" class="m-0">
                             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                             <input type="hidden" name="client_id" value="<?= intval($client_id) ?>">
-                            <button type="submit" name="share_revoke_all" value="1" class="dropdown-item text-danger confirm-link"
+                            <button type="submit" name="share_revoke_all" value="1" class="dropdown-item text-danger confirm-link" data-confirm-title="Turn off every link?"
                                 data-confirm-text="Every open link for <?= $client_name ?> stops working straight away - <?= $counts[''] ?> of them. Requests not answered yet are cancelled too.">
                                 <i class="fas fa-fw fa-unlink me-2"></i>Turn Off Every Open Link
                             </button>
@@ -193,7 +193,7 @@ $filter_url = function ($changes) {
                                 <i class="fas fa-fw fa-layer-group me-2"></i>Bulk Action (<span id="selectedCount">0</span>)
                             </button>
                             <div class="dropdown-menu dropdown-menu-end">
-                                <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="share_bulk_revoke" value="1"
+                                <button class="dropdown-item text-danger confirm-link" data-confirm-title="Turn off the ticked links?" type="submit" form="bulkActions" name="share_bulk_revoke" value="1"
                                     data-confirm-text="The ticked links stop working straight away.">
                                     <i class="fas fa-fw fa-unlink me-2"></i>Turn Off
                                 </button>
@@ -327,7 +327,7 @@ $filter_url = function ($changes) {
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $quick_url ?>">
-                                        <i class="fas fa-fw fa-eye text-secondary me-2"></i>Details and History
+                                        <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
                                     </a>
                                     <?= shareItemMenuLink($row) ?>
                                     <?php if ($can_end_row && $state === 'received') { ?>
@@ -335,15 +335,15 @@ $filter_url = function ($changes) {
                                             <i class="fas fa-fw fa-save text-secondary me-2"></i>Review and Save
                                         </a>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger confirm-link" href="post.php?share_request_discard=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Discard this request?" href="post.php?share_request_discard=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                             data-confirm-text="What they sent is deleted without being saved.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Discard
                                         </a>
                                     <?php } elseif ($can_end_row && $is_open) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger confirm-link" href="post.php?share_revoke=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                        <a class="dropdown-item text-danger confirm-link" data-confirm-title="Turn off this link?" href="post.php?share_revoke=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                             data-confirm-text="The link stops working straight away.">
-                                            <i class="fas fa-fw fa-unlink me-2"></i><?= $type === 'Request' ? 'Cancel the request' : 'Turn off' ?>
+                                            <i class="fas fa-fw fa-unlink me-2"></i><?= $type === 'Request' ? 'Cancel the Request' : 'Turn Off' ?>
                                         </a>
                                     <?php } ?>
                                 </div>
@@ -365,11 +365,11 @@ $filter_url = function ($changes) {
         'views' => ['show'],
         'view' => emptyStatePill($shows, $show),
         'title' => 'No open links' . ($client_url ? ' for this client' : ''),
-        'text' => 'Share a credential, document or file from its menu' . ($can_note || $can_request || $can_export ? ', or send a secure note, the IT documentation or ask for a login here' : '') . '.',
+        'text' => 'Share a credential, document or file from its menu' . ($can_note || $can_request || $can_export ? ', or send a secure note, the IT documentation or ask for a credential here' : '') . '.',
         'actions' => array_merge(
             $can_note ? [['label' => 'Secure Note', 'modal' => 'modals/share/share_add.php?type=Note&client_id=' . intval($client_id), 'icon' => 'fa-user-secret']] : [],
             $can_export ? [['label' => 'IT Documentation', 'modal' => 'modals/share/share_add.php?type=Export&client_id=' . intval($client_id), 'icon' => 'fa-book', 'size' => 'lg']] : [],
-            $can_request ? [['label' => 'Ask the Client for a Login', 'modal' => 'modals/share/share_add.php?type=Request&client_id=' . intval($client_id), 'icon' => 'fa-inbox']] : []
+            $can_request ? [['label' => 'Ask the Client for a Credential', 'modal' => 'modals/share/share_add.php?type=Request&client_id=' . intval($client_id), 'icon' => 'fa-inbox']] : []
         ),
     ];
     require_once "../includes/filter_footer.php";

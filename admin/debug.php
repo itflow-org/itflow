@@ -43,11 +43,11 @@ $stats = [
     ['label' => 'Database', 'value' => CURRENT_DATABASE_VERSION, 'tone' => $db_behind ? 'danger' : '', 'url' => $db_behind ? 'update.php' : '',
         'sub' => $db_behind ? '<span class="text-danger-emphasis">Update to ' . escapeHtml(LATEST_DATABASE_VERSION) . ' waiting</span>' : 'Up to date'],
     ['label' => 'PHP', 'value' => PHP_VERSION, 'sub' => escapeHtml(PHP_SAPI)],
-    ['label' => 'Cron', 'value' => healthShortAgo($cron_heard), 'title' => $cron_heard ? 'Last ran ' . healthAgo($cron_heard) : '', 'tone' => $cron_stale ? 'danger' : '', 'url' => 'cron.php',
+    ['label' => 'Cron', 'value' => healthShortAgo($cron_heard), 'title' => $cron_heard ? 'Last ran ' . formatDateTime($cron_heard) : '', 'tone' => $cron_stale ? 'danger' : '', 'url' => 'cron.php',
         'sub' => $cron_stale ? '<span class="text-danger-emphasis">Not running</span>' : 'Running'],
     ['label' => 'Failed email', 'value' => $mail ? number_format($mail['failed_week']) : '-', 'tone' => $mail && $mail['failed_week'] ? 'warning' : '',
         'url' => $mail && $mail['failed_week'] ? 'mail_queue.php?show=failed' : 'mail_queue.php', 'sub' => $mail ? 'This week · ' . number_format($mail['waiting']) . ' waiting' : 'Database update needed'],
-    ['label' => 'Last backup', 'value' => $last_backup ? healthShortAgo($last_backup['backup_completed_at']) : 'None yet', 'url' => 'backup.php',
+    ['label' => 'Last backup', 'value' => $last_backup ? healthShortAgo($last_backup['backup_completed_at']) : 'None yet', 'title' => $last_backup ? 'Taken ' . formatDateTime($last_backup['backup_completed_at']) : '', 'url' => 'backup.php',
         'tone' => !$last_backup || strtotime($last_backup['backup_completed_at']) < time() - 7 * 86400 ? 'warning' : '',
         'sub' => $last_backup ? escapeHtml(formatBytes(intval($last_backup['backup_size']), 1)) : 'Take one now'],
     ['label' => 'Errors', 'value' => $errors_day ? number_format(intval($errors_day['n'])) : '-', 'tone' => !empty($errors_day['n']) ? 'warning' : '',
@@ -75,9 +75,9 @@ $action_link = function (array $item, $class) {
 
 <?= adminNavGroupTabsHtml('update') ?>
 
-<div class="card card-dark">
-    <div class="card-header py-3">
-        <h3 class="card-title mt-1"><i class="fas fa-fw fa-bug me-2"></i>Debug</h3>
+<div class="card">
+    <div class="card-header bg-dark py-2">
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-bug me-2"></i>Debug</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-outline-light clipboardjs" data-clipboard-target="#debugReport" title="Everything here as plain text, for a forum post or a support email - without host names, paths or keys" data-debug-copy>
                 <i class="far fa-fw fa-copy"></i><span class="d-none d-md-inline ms-2">Copy for Support</span>
@@ -109,7 +109,7 @@ $action_link = function (array $item, $class) {
                         <li class="d-flex align-items-baseline gap-2 py-1" data-debug-attention-item>
                             <i class="fas fa-fw <?= $levels[$item['level']]['icon'] ?> text-<?= $levels[$item['level']]['tone'] ?>" title="<?= $levels[$item['level']]['word'] ?>"></i>
                             <div class="d-flex flex-wrap align-items-baseline column-gap-3 flex-grow-1 min-w-0">
-                                <span class="min-w-0 text-break"><span class="text-body-secondary"><?= escapeHtml($item['section']) ?> ·</span> <strong><?= escapeHtml($item['label']) ?></strong> - <?= escapeHtml($item['value']) ?></span>
+                                <span class="min-w-0 text-break"><span class="text-body-secondary"><?= escapeHtml($item['section']) ?> ·</span> <strong><?= escapeHtml($item['label']) ?></strong> - <span<?= !empty($item['when']) ? ' title="' . $item['when'] . '"' : '' ?>><?= escapeHtml($item['value']) ?></span></span>
                                 <?= $action_link($item, 'ms-auto small text-nowrap alert-link') ?>
                             </div>
                         </li>
@@ -137,9 +137,8 @@ $action_link = function (array $item, $class) {
                 } ?>
                 <div class="col">
                     <section class="card h-100 mb-0 itflow-debug-section" data-debug-section="<?= $section['key'] ?>">
-                        <div class="card-header d-flex align-items-center gap-2 py-2">
-                            <span class="itflow-debug-section-icon"><i class="fas fa-fw <?= $section['icon'] ?>"></i></span>
-                            <h2 class="h6 mb-0 me-auto"><?= escapeHtml($section['title']) ?></h2>
+                        <div class="card-header py-2 d-flex align-items-center gap-2">
+                            <h3 class="card-title my-2 me-auto"><i class="fas fa-fw <?= $section['icon'] ?> text-secondary me-2"></i><?= escapeHtml($section['title']) ?></h3>
                             <?php if ($bad) { ?>
                                 <span class="badge rounded-pill text-bg-<?= $worst ?>"><?= $bad ?> to look at</span>
                             <?php } elseif ($section['key'] !== 'server') { ?>
@@ -154,7 +153,7 @@ $action_link = function (array $item, $class) {
                                     <div class="min-w-0 flex-grow-1">
                                         <div class="d-flex flex-wrap column-gap-2">
                                             <span class="fw-semibold"><?= escapeHtml($item['label']) ?></span>
-                                            <span class="text-body-secondary text-break"><?= escapeHtml($item['value']) ?></span>
+                                            <span class="text-body-secondary text-break"<?= !empty($item['when']) ? ' title="' . $item['when'] . '"' : '' ?>><?= escapeHtml($item['value']) ?></span>
                                         </div>
                                         <?php if ($item['fix'] !== '' && $item['level'] !== 'ok') { ?>
                                             <div class="small mt-1 itflow-debug-fix"><?= $item['fix'] ?></div>
@@ -176,9 +175,8 @@ $action_link = function (array $item, $class) {
             <!-- The database -->
             <div class="col-xl-7">
                 <section class="card h-100 mb-0" id="debug-database" data-debug-database>
-                    <div class="card-header d-flex align-items-center gap-2 py-2">
-                        <span class="itflow-debug-section-icon"><i class="fas fa-fw fa-database"></i></span>
-                        <h2 class="h6 mb-0 me-auto">Database</h2>
+                    <div class="card-header py-2 d-flex align-items-center gap-2">
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-database text-secondary me-2"></i>Database</h3>
                         <span class="small text-body-secondary"><?= $plural(count($database_stats['tables']), 'table', 'tables') ?> · <?= $exact ? '' : 'about ' ?><?= number_format($database_stats['rows']) ?> rows · <?= escapeHtml(formatBytes($database_stats['size'], 1)) ?></span>
                     </div>
                     <div class="card-body">
@@ -271,7 +269,7 @@ $action_link = function (array $item, $class) {
                             </table>
                         </div>
                         <?php if (count($database_stats['tables']) > 10) { ?>
-                            <button type="button" class="btn btn-link btn-sm px-0" data-debug-show-tables>Show all <?= count($database_stats['tables']) ?> tables</button>
+                            <button type="button" class="btn btn-link btn-sm px-0" data-debug-show-tables>Show All <?= count($database_stats['tables']) ?> Tables</button>
                         <?php } ?>
                         <p class="small text-body-secondary mt-2 mb-0" data-debug-rows="<?= $exact ? 'exact' : 'estimate' ?>">
                             <?php if ($exact) { ?>
@@ -287,9 +285,8 @@ $action_link = function (array $item, $class) {
             <!-- The uploads folder -->
             <div class="col-xl-5">
                 <section class="card h-100 mb-0" data-debug-uploads>
-                    <div class="card-header d-flex align-items-center gap-2 py-2">
-                        <span class="itflow-debug-section-icon"><i class="fas fa-fw fa-folder-open"></i></span>
-                        <h2 class="h6 mb-0 me-auto">Uploads</h2>
+                    <div class="card-header py-2 d-flex align-items-center gap-2">
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-folder-open text-secondary me-2"></i>Uploads</h3>
                         <span class="small text-body-secondary"><?= $plural($uploads['files'], 'file', 'files') ?> · <?= escapeHtml(formatBytes($uploads['bytes'], 1)) ?><?= $uploads['partial'] ? ' at least' : '' ?></span>
                     </div>
                     <div class="card-body">

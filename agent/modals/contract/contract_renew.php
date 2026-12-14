@@ -18,16 +18,16 @@ if ($contract) {
 
 ob_start();
 
-if (!$contract || $contract['contract_status'] === 'Draft' || !$contract['contract_end_date']) { ?>
-    <div class="modal-body text-center text-secondary py-5"><?= $contract ? 'Only a contract with an end date can be renewed - a draft is made active first.' : 'That contract is gone - it may have been deleted.' ?></div>
-<?php } else {
+if (!$contract || $contract['contract_status'] === 'Draft' || !$contract['contract_end_date']) {
+    modalRefuse($contract ? 'Only a contract with an end date can be renewed - a draft is made active first.' : 'That contract is gone - it may have been deleted.');
+} else {
     $end = (string) $contract['contract_end_date'];
     $from = $end >= date('Y-m-d', strtotime('-1 day')) ? $end : date('Y-m-d', strtotime('-1 day'));
     // Carried on from its last day, on the day of the month it started; from today, a term from today
     $new_end = contractNextEnd($from, $contract['contract_term_months'], $from === $end ? contractAnchorDay($contract) : 0); ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-sync-alt me-2"></i>Renew <strong><?= escapeHtml($contract['contract_name']) ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-sync-alt me-2"></i>Renew <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($contract['contract_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">

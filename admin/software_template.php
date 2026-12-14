@@ -20,7 +20,7 @@ require_once "includes/inc_all_admin.php";
 $template = softwareTemplateRow($_GET['software_template_id'] ?? 0);
 if (!$template) {
     echo emptyStateHtml(['thing' => 'license templates', 'title' => 'That license template is gone', 'text' => 'It may have been deleted.', 'icon' => 'fa-cube', 'filtered' => false,
-        'actions' => [['label' => 'License Templates', 'href' => 'software_templates.php']]]);
+        'actions' => [['label' => 'Back to License Templates', 'href' => 'software_templates.php', 'icon' => 'fa-arrow-left']]]);
     require_once "../includes/footer.php";
     exit();
 }
@@ -97,33 +97,36 @@ $facts = array_filter([
 ?>
 
 <ol class="breadcrumb d-print-none">
-    <li class="breadcrumb-item"><a href="../index.php">Home</a></li>
     <li class="breadcrumb-item"><a href="users.php">Admin</a></li>
     <li class="breadcrumb-item"><a href="software_templates.php">License Templates</a></li>
     <li class="breadcrumb-item active"><?= $name ?></li>
 </ol>
 
 <div class="card mb-3">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3">
-        <span class="itflow-asset-icon itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw <?= $type_style['icon'] ?>"></i></span>
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
+        <span class="itflow-asset-icon itflow-asset-icon-lg itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw <?= $type_style['icon'] ?>"></i></span>
         <div class="min-w-0 flex-grow-1">
-            <h1 class="h4 mb-0"><?= $name ?><?php if ($template['software_template_version']) { ?> <span class="text-secondary fw-normal fs-6"><?= escapeHtml($template['software_template_version']) ?></span><?php } ?></h1>
+            <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
+                <span class="text-break"><?= $name ?></span>
+                <?php if ($template['software_template_version']) { ?><span class="text-body-secondary fw-normal"><?= escapeHtml($template['software_template_version']) ?></span><?php } ?>
+                <?php if ($archived) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
+            </h1>
             <?php if (trim((string) $template['software_template_description']) !== '') { ?>
-                <div class="text-secondary"><?= escapeHtml($template['software_template_description']) ?></div>
+                <div class="text-body-secondary"><?= escapeHtml($template['software_template_description']) ?></div>
             <?php } ?>
             <?php if ($archived) { ?>
-                <div class="small text-secondary"><i class="fas fa-fw fa-archive me-1"></i>Archived <?= date('M j, Y', strtotime($template['software_template_archived_at'])) ?> - not offered for new licenses</div>
+                <div class="small text-body-secondary"><i class="fas fa-fw fa-archive me-1"></i>Archived <?= date('M j, Y', strtotime($template['software_template_archived_at'])) ?> - not offered for new licenses</div>
             <?php } ?>
         </div>
-        <div class="d-flex flex-wrap gap-2 d-print-none">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
             <?php if (!$archived) { ?>
                 <div class="btn-group">
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="<?= $use_url ?>"><i class="fas fa-fw fa-plus me-2"></i>New License for a Client</button>
                     <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More ways to make one"></button>
                     <div class="dropdown-menu dropdown-menu-end">
-                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $several_url ?>"><i class="far fa-fw fa-copy me-2"></i>For Several Clients</a>
+                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $several_url ?>"><i class="far fa-fw fa-copy text-secondary me-2"></i>For Several Clients</a>
                         <?php if ($coverage && $coverage['missing']) { ?>
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $several_url ?>&missing=1"><i class="fas fa-fw fa-clipboard-check me-2"></i>For <?= $missing_text ?></a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $several_url ?>&missing=1"><i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>For <?= $missing_text ?></a>
                         <?php } ?>
                     </div>
                 </div>
@@ -132,16 +135,16 @@ $facts = array_filter([
             <div class="dropdown">
                 <button class="btn btn-outline-secondary" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                 <div class="dropdown-menu dropdown-menu-end">
-                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $required_url ?>"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who Should Have It</a>
-                    <a class="dropdown-item" href="post.php?copy_software_template=<?= $software_template_id ?>&csrf_token=<?= $csrf ?>"><i class="far fa-fw fa-copy me-2"></i>Copy</a>
-                    <a class="dropdown-item" href="post.php?export_software_template=<?= $software_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-download me-2"></i>Export</a>
-                    <?php if ($archived) { ?>
-                        <a class="dropdown-item" href="post.php?restore_software_template=<?= $software_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo me-2"></i>Restore</a>
-                    <?php } else { ?>
-                        <a class="dropdown-item" href="post.php?archive_software_template=<?= $software_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
-                    <?php } ?>
+                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $required_url ?>"><i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>Who Should Have It</a>
+                    <a class="dropdown-item" href="post.php?copy_software_template=<?= $software_template_id ?>&csrf_token=<?= $csrf ?>"><i class="far fa-fw fa-copy text-secondary me-2"></i>Copy</a>
+                    <a class="dropdown-item" href="post.php?export_software_template=<?= $software_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-download text-secondary me-2"></i>Export</a>
                     <div class="dropdown-divider"></div>
-                    <a class="dropdown-item text-danger confirm-link" href="post.php?delete_software_template=<?= $software_template_id ?>&from_page=1&csrf_token=<?= $csrf ?>"
+                    <?php if ($archived) { ?>
+                        <a class="dropdown-item" href="post.php?restore_software_template=<?= $software_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
+                    <?php } else { ?>
+                        <a class="dropdown-item text-danger" href="post.php?archive_software_template=<?= $software_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
+                    <?php } ?>
+                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_software_template=<?= $software_template_id ?>&from_page=1&csrf_token=<?= $csrf ?>"
                         data-confirm-title="Delete <?= $name ?>?" data-confirm-text="Licenses made from it stay as they are." data-confirm-button="Delete"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                 </div>
             </div>
@@ -153,9 +156,9 @@ $facts = array_filter([
     <div class="col-lg-8">
 
         <div class="card mb-3">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-cube me-2"></i>What a license starts with</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-cube text-secondary me-2"></i>What a license starts with</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body">
                 <dl class="row mb-0">
@@ -178,18 +181,18 @@ $facts = array_filter([
         </div>
 
         <div class="card mb-3" id="softwareTemplateLicenses">
-            <div class="card-header d-flex flex-wrap align-items-center gap-2">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-list me-2"></i>Clients with it</h3>
+            <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-list text-secondary me-2"></i>Clients with it</h3>
                 <?php if ($all_licenses) { ?>
                     <div class="dropdown ms-auto" id="bulkActionButton" hidden>
                         <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
                             <i class="fas fa-fw fa-layer-group me-1"></i>Bulk Action (<span id="selectedCount"></span>)
                         </button>
                         <div class="dropdown-menu dropdown-menu-end">
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $renew_url ?>" data-modal-size="lg" data-bulk="true"><i class="fas fa-fw fa-redo-alt me-2"></i>Renew</a>
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $true_up_url ?>" data-modal-size="lg" data-bulk="true"><i class="fas fa-fw fa-balance-scale me-2"></i>True Up Seats</a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $renew_url ?>" data-modal-size="lg" data-bulk="true"><i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Renew</a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $true_up_url ?>" data-modal-size="lg" data-bulk="true"><i class="fas fa-fw fa-balance-scale text-secondary me-2"></i>True Up Seats</a>
                             <?php if ($has_product) { ?>
-                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $bill_url ?>" data-modal-size="lg" data-bulk="true"><i class="fas fa-fw fa-file-invoice-dollar me-2"></i>Bill Seats</a>
+                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $bill_url ?>" data-modal-size="lg" data-bulk="true"><i class="fas fa-fw fa-file-invoice-dollar text-secondary me-2"></i>Bill Seats</a>
                             <?php } ?>
                         </div>
                     </div>
@@ -286,10 +289,10 @@ $facts = array_filter([
     <div class="col-lg-4 d-print-none">
 
         <div class="card mb-3">
-            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line me-2"></i>Used</h3></div>
+            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line text-secondary me-2"></i>Used</h3></div>
             <div class="card-body">
                 <?php if ($usage['count']) { ?>
-                    <div class="mb-2"><strong><?= $usage['count'] ?></strong> license<?= $usage['count'] === 1 ? '' : 's' ?> made from it<?= $usage['clients'] > 1 ? ', for <strong>' . $usage['clients'] . '</strong> clients' : '' ?> <span class="small text-secondary">- last <?= timeAgo($usage['last']) ?></span></div>
+                    <div class="mb-2"><strong><?= $usage['count'] ?></strong> license<?= $usage['count'] === 1 ? '' : 's' ?> made from it<?= $usage['clients'] > 1 ? ', for <strong>' . $usage['clients'] . '</strong> clients' : '' ?> <span class="small text-secondary">- last <span title="<?= formatDateTime($usage['last']) ?>"><?= timeAgo($usage['last']) ?></span></span></div>
                     <ul class="list-unstyled small mb-0">
                         <li class="mb-1"><i class="fas fa-fw fa-users text-secondary me-1"></i><?= $usage['seats'] ? '<strong>' . $usage['used'] . '</strong> of <strong>' . $usage['seats'] . '</strong> seats in use' : '<strong>' . $usage['used'] . '</strong> seats in use' ?></li>
                         <?php if ($usage['renewing']) { ?><li class="mb-1 text-warning-emphasis"><i class="fas fa-fw fa-hourglass-half me-1"></i><?= $usage['renewing'] ?> renewing in the next 30 days</li><?php } ?>
@@ -305,9 +308,9 @@ $facts = array_filter([
         </div>
 
         <div class="card mb-3" id="softwareTemplateCoverage">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who should have it</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-url="<?= $required_url ?>"><i class="fas fa-edit me-1"></i>Set up</button>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>Who should have it</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-url="<?= $required_url ?>"><i class="fas fa-edit me-1"></i>Set Up</button>
             </div>
             <div class="card-body">
                 <?php if (!$required) { ?>
@@ -349,7 +352,7 @@ $facts = array_filter([
         </div>
 
         <div class="card mb-3">
-            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-info-circle me-2"></i>Details</h3></div>
+            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-info-circle text-secondary me-2"></i>Details</h3></div>
             <div class="card-body">
                 <dl class="row mb-0 small">
                     <dt class="col-5 fw-normal text-secondary">Made</dt>

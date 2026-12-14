@@ -17,13 +17,13 @@ if (isset($_POST['add_ticket_ai_note'])) {
     $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
     $ticket_id = intval($row['ticket_id']);
     if (!empty($row['ticket_closed_at'])) {
-        flashAlert('Ticket <strong>' . escapeHtml(ticketReference($row)) . '</strong> is closed - nothing more goes on it.', 'error');
+        flashAlert('Ticket <strong>' . escapeHtml(ticketReference($row)) . '</strong> is closed - nothing more goes on it', 'error');
         redirect();
     }
     // What the window showed, cleaned again - it came back from the page
     $note = trim(documentHtmlPurify((string) ($_POST['note'] ?? '')));
     if (trim(strip_tags($note)) === '') {
-        flashAlert('There was no summary to save - ask for it again.', 'error');
+        flashAlert('There was no summary to save - ask for it again', 'error');
         redirect();
     }
     $note = mysqli_real_escape_string($mysqli, '<p><strong>AI summary</strong></p>' . $note);
@@ -66,7 +66,7 @@ if (isset($_POST['apply_ticket_ai_triage']) || isset($_POST['dismiss_ticket_ai_t
     $ticket_id = intval($row['ticket_id']);
     $triage = aiTriageRow($ticket_id);
     if (!$triage || $triage['ai_triage_state'] !== 'suggested') {
-        flashAlert('There is no AI triage waiting on this ticket.', 'info');
+        flashAlert('There is no AI triage waiting on this ticket', 'info');
         redirect();
     }
 
@@ -77,7 +77,7 @@ if (isset($_POST['apply_ticket_ai_triage']) || isset($_POST['dismiss_ticket_ai_t
     }
 
     if (!ticketIsOpen($row)) {
-        flashAlert('Ticket <strong>' . escapeHtml(ticketReference($row)) . '</strong> isn\'t open - reopen it to change it.', 'error');
+        flashAlert('Ticket <strong>' . escapeHtml(ticketReference($row)) . '</strong> isn\'t open - reopen it to change it', 'error');
         redirect();
     }
     // Those ticked - both, without the window's script

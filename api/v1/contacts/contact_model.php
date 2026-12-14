@@ -44,13 +44,29 @@ if (contactEmailAltReady() && isset($_POST['contact_email_alt'])) {
     $email_alt_sql = ", contact_email_alt = '" . escapeSql(contactEmailAltClean($_POST['contact_email_alt'], stripslashes($email))) . "'";
 }
 
-if (isset($_POST['contact_phone'])) {
-    $phone = preg_replace(number_regex, '', $_POST['contact_phone']);
-} elseif ($contact_row) {
-    $phone = mysqli_real_escape_string($mysqli, $contact_row['contact_phone']);
-} else {
-    $phone = '';
-}
+// Phone and mobile, each with its dial code - contact_phone_country_code and
+// contact_mobile_country_code (353 for Ireland), or the one a number sent as
+// +353 87 000 0001 or 00353 87 000 0001 starts with (importPhone()). A number
+// with neither keeps the dial code it had - none, for a new contact.
+$contact_number = function ($field) use ($contact_row) {
+    if (isset($_POST["contact_$field"])) {
+        [$found, $number] = importPhone((string) $_POST["contact_$field"]);
+        $number = preg_replace(number_regex, '', $number);
+    } else {
+        $found = '';
+        $number = (string) ($contact_row["contact_$field"] ?? '');
+    }
+    if (isset($_POST["contact_{$field}_country_code"])) {
+        $code = preg_replace('/\D/', '', (string) $_POST["contact_{$field}_country_code"]);
+    } elseif ($found !== '') {
+        $code = $found;
+    } else {
+        $code = (string) ($contact_row["contact_{$field}_country_code"] ?? '');
+    }
+    return [escapeSql(mb_substr($number, 0, 200)), escapeSql(substr($code, 0, 10))];
+};
+
+[$phone, $phone_country_code] = $contact_number('phone');
 
 if (isset($_POST['contact_extension'])) {
     $extension = preg_replace(number_regex, '', $_POST['contact_extension']);
@@ -60,13 +76,7 @@ if (isset($_POST['contact_extension'])) {
     $extension = '';
 }
 
-if (isset($_POST['contact_mobile'])) {
-    $mobile = preg_replace(number_regex, '', $_POST['contact_mobile']);
-} elseif ($contact_row) {
-    $mobile = mysqli_real_escape_string($mysqli, $contact_row['contact_mobile']);
-} else {
-    $mobile = '';
-}
+[$mobile, $mobile_country_code] = $contact_number('mobile');
 
 if (isset($_POST['contact_notes'])) {
     $notes = escapeSql($_POST['contact_notes']);

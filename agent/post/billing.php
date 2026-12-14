@@ -23,13 +23,13 @@ function billingPostDocument($type, $id) {
     $t = billingType($type);
     $row = $t ? billingRow($type, $id) : null;
     if (!$row) {
-        flashAlert('That document no longer exists, or is not one you can open.', 'error');
+        flashAlert('That document no longer exists, or is not one you can open', 'error');
         redirect();
     }
     $client_id = intval($row['client_id']);
     enforceClientAccess();
     if (!billingCanEditItems($type, $row)) {
-        flashAlert(billingNumber($type, $row) . " can't be changed now - " . ($type === 'quote' ? 'it has been answered or invoiced.' : 'it is paid, cancelled or non-billable.'), 'error');
+        flashAlert(billingNumber($type, $row) . " can't be changed now - " . ($type === 'quote' ? 'it has been answered or invoiced' : 'it is paid, cancelled or non-billable'), 'error');
         redirect();
     }
     return $row;
@@ -159,7 +159,7 @@ if (isset($_POST['billing_ai_lines'])) {
     $type = (string) ($_POST['type'] ?? '');
     $doc_id = intval($_POST['doc_id'] ?? 0);
     if (!in_array($type, ['quote', 'invoice'], true)) {
-        flashAlert('That document no longer exists, or is not one you can open.', 'error');
+        flashAlert('That document no longer exists, or is not one you can open', 'error');
         redirect();
     }
     $row = billingPostDocument($type, $doc_id);
@@ -219,7 +219,7 @@ if (isset($_POST['billing_ai_lines'])) {
 
     $not_added = $failed ? '<br>Not added: ' . escapeHtml(implode('; ', $failed)) . '.' : '';
     if (!$added && !$kept) {
-        flashAlert('Nothing was added to <strong>' . escapeHtml($number) . '</strong> - ' . ($failed ? 'none of the lines could go on.' . $not_added : 'tick the lines to add.'), 'error');
+        flashAlert('Nothing was added to <strong>' . escapeHtml($number) . '</strong> - ' . ($failed ? 'none of the lines could go on.' . $not_added : 'tick the lines to add'), 'error');
         billingPostBack($type, $doc_id);
     }
 
@@ -246,7 +246,7 @@ if (isset($_GET['billing_item_delete'])) {
 
     $item = billingItemDelete($type, $doc_id, $item_id);
     if (!$item) {
-        flashAlert('That line was already gone.', 'error');
+        flashAlert('That line was already gone', 'error');
         billingPostBack($type, $doc_id);
     }
 
@@ -294,7 +294,7 @@ if (isset($_GET['recurring_invoice_set_status'])) {
     $status = intval($_GET['status'] ?? 0) ? 1 : 0;
     $row = billingRow('recurring', $recurring_invoice_id);
     if (!$row) {
-        flashAlert('That recurring invoice no longer exists.', 'error');
+        flashAlert('That recurring invoice no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['client_id']);
@@ -307,7 +307,7 @@ if (isset($_GET['recurring_invoice_set_status'])) {
     logAudit('Recurring Invoice', 'Edit', escapeSql("$session_name " . ($status ? 'resumed' : 'paused') . " recurring invoice $number"), $client_id, $recurring_invoice_id);
 
     if ($status && $row['recurring_invoice_next_date'] < date('Y-m-d')) {
-        flashAlert("<strong>" . escapeHtml($number) . "</strong> resumed - its next date has passed, so move it on before it will run again.", 'warning');
+        flashAlert("<strong>" . escapeHtml($number) . "</strong> resumed - its next date has passed, so move it on before it will run again", 'warning');
     } else {
         flashAlert("<strong>" . escapeHtml($number) . "</strong> " . ($status ? 'resumed' : 'paused'));
     }
@@ -330,7 +330,7 @@ if (isset($_POST['bulk_recurring_invoices'])) {
 
     $action = (string) ($_POST['bulk_action'] ?? '');
     if (!in_array($action, ['pause', 'resume', 'edit'], true)) {
-        flashAlert('Pick what to do with them.', 'error');
+        flashAlert('Pick what to do with them', 'error');
         redirect();
     }
 
@@ -343,7 +343,7 @@ if (isset($_POST['bulk_recurring_invoices'])) {
         if ($until !== '') {
             $until_date = DateTime::createFromFormat('!Y-m-d', $until);
             if (!$until_date || $until_date->format('Y-m-d') !== $until || $until <= date('Y-m-d')) {
-                flashAlert('Pause until a day after today, or leave the day empty to pause until resumed.', 'error');
+                flashAlert('Pause until a day after today, or leave the day empty to pause until resumed', 'error');
                 redirect();
             }
             if (!recurringPauseReady()) {
@@ -355,16 +355,16 @@ if (isset($_POST['bulk_recurring_invoices'])) {
         $next_date = trim((string) ($_POST['next_date'] ?? ''));
         $next_date_check = $next_date !== '' ? DateTime::createFromFormat('!Y-m-d', $next_date) : null;
         if ($next_date !== '' && (!$next_date_check || $next_date_check->format('Y-m-d') !== $next_date)) {
-            flashAlert('Pick the next date.', 'error');
+            flashAlert('Pick the next date', 'error');
             redirect();
         }
         $frequency = bulkEditPicked('frequency') ? (string) $_POST['frequency'] : '';
         if ($frequency !== '' && !isset(recurringInvoiceFrequencies()[$frequency])) {
-            flashAlert('Pick how often they run.', 'error');
+            flashAlert('Pick how often they run', 'error');
             redirect();
         }
         if ($next_date === '' && $frequency === '') {
-            flashAlert('Nothing picked to change.', 'warning');
+            flashAlert('Nothing picked to change', 'warning');
             redirect();
         }
     }
@@ -416,7 +416,7 @@ if (isset($_POST['bulk_recurring_invoices'])) {
     }
 
     if (!$done) {
-        flashAlert('Nothing to change - they are like that already.');
+        flashAlert('Nothing to change - they are like that already');
         redirect();
     }
     $words = ['pause' => $until !== '' ? "paused until $until" : 'paused', 'resume' => 'resumed',
@@ -440,7 +440,7 @@ if (isset($_GET['recurring_invoice_catch_up'])) {
     $recurring_invoice_id = intval($_GET['recurring_invoice_catch_up']);
     $row = billingRow('recurring', $recurring_invoice_id);
     if (!$row) {
-        flashAlert('That recurring invoice no longer exists.', 'error');
+        flashAlert('That recurring invoice no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['client_id']);
@@ -449,7 +449,7 @@ if (isset($_GET['recurring_invoice_catch_up'])) {
     $next = recurringInvoiceCatchUp($row);
     $number = billingNumber('recurring', $row);
     if ($next === $row['recurring_invoice_next_date']) {
-        flashAlert("<strong>" . escapeHtml($number) . "</strong> is not behind.");
+        flashAlert("<strong>" . escapeHtml($number) . "</strong> is not behind");
         redirect();
     }
     mysqli_query($mysqli, "UPDATE recurring_invoices SET recurring_invoice_next_date = '" . escapeSql($next) . "' WHERE recurring_invoice_id = $recurring_invoice_id");
@@ -475,7 +475,7 @@ if (isset($_GET['recurring_invoice_sync'])) {
     $recurring_invoice_id = intval($_GET['recurring_invoice_sync']);
     $row = billingRow('recurring', $recurring_invoice_id);
     if (!$row) {
-        flashAlert('That recurring invoice no longer exists.', 'error');
+        flashAlert('That recurring invoice no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['client_id']);
@@ -487,7 +487,7 @@ if (isset($_GET['recurring_invoice_sync'])) {
         logAudit('Recurring Invoice', 'Edit', escapeSql("$session_name updated the seats on recurring invoice $number: " . implode('; ', $changes)), $client_id, $recurring_invoice_id);
         flashAlert('<strong>' . escapeHtml($number) . '</strong> seats updated - ' . escapeHtml(implode('; ', $changes)));
     } else {
-        flashAlert('<strong>' . escapeHtml($number) . '</strong> already bills what the client has.');
+        flashAlert('<strong>' . escapeHtml($number) . '</strong> already bills what the client has');
     }
 
     redirect();
@@ -580,7 +580,7 @@ if (isset($_POST['unbilled_invoice_clients'])) {
     }
 
     if (!$made) {
-        flashAlert($failed ? escapeHtml(implode(' ', $failed)) : 'Nothing billed - tick at least one client.', 'error');
+        flashAlert($failed ? escapeHtml(implode(' ', $failed)) : 'Nothing billed - tick at least one client', 'error');
         redirect('unbilled_time.php');
     }
 
@@ -622,7 +622,7 @@ if (isset($_POST['unbilled_write_off'])) {
     $trip_ids = array_keys(unbilledPostTripPrices());
     $done_trips = $trip_ids ? tripWriteOff($client_id, $trip_ids, stripslashes($session_name)) : [];
     if (!$done && !$done_expenses && !$done_trips) {
-        flashAlert('Nothing changed - tick the tickets, expenses or trips that are not billable.', 'error');
+        flashAlert('Nothing changed - tick the tickets, expenses or trips that are not billable', 'error');
         redirect();
     }
     if ($done) {

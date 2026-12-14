@@ -19,16 +19,14 @@ if ($contract) {
 
 ob_start();
 
-if (!$contract || !contractHoursReady() || !($contract['contract_status'] === 'Draft' || contractHoursLive($contract))) { ?>
-    <div class="modal-body text-center text-secondary py-5">
-        <?= !$contract ? 'That contract is gone - it may have been deleted.' : (!contractHoursReady() ? 'Prepaid hours need the database update - run it from Maintenance > Update first.' : "Hours are added to a draft or active contract, or a cancelled one until its last day - renew it first.") ?>
-    </div>
-<?php } else {
+if (!$contract || !contractHoursReady() || !($contract['contract_status'] === 'Draft' || contractHoursLive($contract))) {
+    modalRefuse(!$contract ? 'That contract is gone - it may have been deleted.' : (!contractHoursReady() ? 'Prepaid hours need the database update - run it from Maintenance > Update first.' : "Hours are added to a draft or active contract, or a cancelled one until its last day - renew it first."));
+} else {
     $can_invoice = intval($config_module_enable_accounting) === 1;
     $currency = (string) $session_company_currency; ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-hourglass-half me-2"></i>Add hours to <strong><?= escapeHtml($contract['contract_name']) ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-hourglass-half me-2"></i>Add Hours <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($contract['contract_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">
@@ -39,7 +37,7 @@ if (!$contract || !contractHoursReady() || !($contract['contract_status'] === 'D
             <div class="col-sm-6">
                 <label class="form-label">Hours <strong class="text-danger">*</strong></label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-hourglass-half"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-clock"></i></span>
                     <input type="text" inputmode="decimal" class="form-control" name="hours" placeholder="20" required autofocus>
                     <span class="input-group-text">hours</span>
                 </div>

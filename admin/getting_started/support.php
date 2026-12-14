@@ -93,5 +93,5 @@ $gs_use_standard = settingsChecked('standard_slas', true);
             'help' => 'And to pay invoices, see quotes and documents - what each contact sees is set on the contact. Invite them from their client\'s Contacts.']) ?>
     </div>
 
-    <button type="submit" name="getting_started_support" value="1" class="btn btn-primary" data-gs-save>Save and continue<i class="fas fa-arrow-right ms-2"></i></button>
+    <button type="submit" name="getting_started_support" value="1" class="btn btn-primary" data-gs-save>Save and Continue<i class="fas fa-arrow-right ms-2"></i></button>
 </form>

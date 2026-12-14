@@ -342,6 +342,11 @@ function mailGraphError(array $response, $what) {
     return trim("$what failed" . ($response['status'] ? " (HTTP {$response['status']})" : '') . ($message !== '' ? ": $message" : '') . ($hint !== '' ? " $hint" : ''));
 }
 
+/* Whether a failed call was Microsoft too busy to answer - throttled (429) or a passing 502, 503 or 504, which it asks to be tried again */
+function mailGraphBusy(Throwable $e) {
+    return (bool) preg_match('/\(HTTP (429|502|503|504)\)/', $e->getMessage());
+}
+
 /*
  * Send an email PHPMailer has put together through Graph, as the signed-in
  * mailbox - the finished message (its attachments, pictures and calendar invite

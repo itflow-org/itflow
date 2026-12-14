@@ -213,12 +213,12 @@ function tagSpot($entity, $record_id, $filter = '') {
  * row's tag line only once it has a tag (.itflow-tags-row), so this is how an
  * untagged one gets its first. The caller checks the row can be edited.
  */
-function tagMenuItem($entity, $record_id, $icon_class = 'text-secondary ') {
+function tagMenuItem($entity, $record_id) {
     if (!tagEntity($entity)) {
         return '';
     }
     return '<button type="button" class="dropdown-item" data-tag-picker data-tag-entity="' . escapeHtml($entity) . '" data-tag-ids="' . intval($record_id) . '" data-csrf="' . escapeHtml($_SESSION['csrf_token'] ?? '') . '">'
-        . '<i class="fas fa-fw fa-tags ' . $icon_class . 'me-2"></i>Tags</button>';
+        . '<i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags</button>';
 }
 
 /* A pill link base - a page of ours with a query string, or the default list. */

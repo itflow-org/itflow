@@ -15,20 +15,16 @@ $template = documentTemplateRow($_GET['id'] ?? 0);
 
 ob_start();
 
-if (!$template) { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who Should Have One</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5">That document template no longer exists.</div>
-<?php } else {
+if (!$template) {
+    modalRefuse('That document template no longer exists.');
+} else {
     $document_template_id = intval($template['document_template_id']);
     $required = intval($template['document_template_required']);
     $tag_ids = array_keys(documentTemplateRequiredTags([$document_template_id])[$document_template_id]);
     ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who Should Have One <small class="ms-1 opacity-75"><?= escapeHtml($template['document_template_name']) ?></small></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who Should Have One <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($template['document_template_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">

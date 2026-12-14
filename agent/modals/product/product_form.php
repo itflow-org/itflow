@@ -96,7 +96,7 @@ if ($form_vendor_id && !isset($form_vendors[$form_vendor_id]) && $form_value('ve
                 <div class="col-sm-7">
                     <label class="form-label">Category <strong class="text-danger">*</strong></label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                         <select class="form-select select2" name="category" required>
                             <option value="">- Select a category -</option>
                             <?= categoryOptionsHtml('Income', $form_category_id) ?>
@@ -107,7 +107,7 @@ if ($form_vendor_id && !isset($form_vendors[$form_vendor_id]) && $form_value('ve
                 <div class="col-sm-5">
                     <label class="form-label">Tax</label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-balance-scale"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-percent"></i></span>
                         <select class="form-select select2" name="tax">
                             <?= taxOptionsHtml($form_taxes, $form_tax_id) ?>
                         </select>
@@ -301,7 +301,7 @@ if ($form_vendor_id && !isset($form_vendors[$form_vendor_id]) && $form_value('ve
                 <div class="col-sm-6" data-product-only data-product-asset>
                     <label class="form-label">Model</label>
                     <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-cube"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-box"></i></span>
                         <input type="text" class="form-control" name="model" maxlength="200" value="<?= escapeHtml($form_value('product_model')) ?>" placeholder="OptiPlex 7020, U6-Pro, RS1221+">
                     </div>
                 </div>
@@ -343,8 +343,15 @@ if ($form_vendor_id && !isset($form_vendors[$form_vendor_id]) && $form_value('ve
             return amount.toFixed(2);
         }
     }
+    var title = form.closest('.modal-content') ? form.closest('.modal-content').querySelector('[data-product-title]') : null;
+    var types = <?= json_encode(productTypes()) ?>;
     function update() {
         var type = (form.querySelector('[data-product-type]:checked') || {}).value;
+        // The window's title says what it is - New Service, Edit Product - with its icon
+        if (title && types[type]) {
+            title.querySelector('i').className = 'fas fa-fw ' + types[type].icon + ' me-2';
+            title.querySelector('[data-product-title-type]').textContent = types[type].label;
+        }
         form.querySelectorAll('[data-product-only]').forEach(function (el) {
             el.hidden = type !== 'product';
         });

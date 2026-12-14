@@ -15,12 +15,12 @@ $csrf = $_SESSION['csrf_token'];
 
 ob_start();
 
-if (!$person) { ?>
-    <div class="modal-body text-center text-secondary py-5">That person isn't an agent here.</div>
-<?php } else { ?>
+if (!$person) {
+    modalRefuse("That person isn't an agent here.");
+} else { ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-umbrella-beach me-2"></i>Leave <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($person['user_name']) ?></span></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-umbrella-beach me-2"></i>Leave <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($person['user_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body">
@@ -79,14 +79,14 @@ if (!$person) { ?>
             <div class="col-sm-3">
                 <label class="form-label small">Hours <strong class="text-danger">*</strong></label>
                 <div class="input-group input-group-sm">
-                    <span class="input-group-text"><i class="fas fa-fw fa-exchange-alt"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-clock"></i></span>
                     <input type="text" class="form-control" name="hours" placeholder="16 or -4" required>
                 </div>
             </div>
             <div class="col-sm-5">
                 <label class="form-label small">Date <strong class="text-danger">*</strong></label>
                 <div class="input-group input-group-sm">
-                    <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-calendar"></i></span>
                     <input type="date" class="form-control" name="date" value="<?= date('Y-m-d') ?>" required>
                 </div>
             </div>
@@ -125,7 +125,7 @@ if (!$person) { ?>
                             <td class="text-end <?= $row['minutes'] < 0 ? 'text-danger' : 'text-success' ?>" style="width: 5rem"><?= ($row['minutes'] > 0 ? '+' : '-') . timesheetHours(abs($row['minutes']), false, 'decimal') ?></td>
                             <td style="width: 2rem">
                                 <?php if (in_array($row['kind'], ['adjust', 'start'], true)) { ?>
-                                    <a class="text-danger confirm-link" href="post.php?delete_leave_adjustment=<?= intval($row['leave_ledger_id']) ?>&csrf_token=<?= $csrf ?>" title="Remove"><i class="fas fa-times"></i></a>
+                                    <a class="text-danger confirm-link" data-confirm-title="Remove this adjustment?" href="post.php?delete_leave_adjustment=<?= intval($row['leave_ledger_id']) ?>&csrf_token=<?= $csrf ?>" title="Remove"><i class="fas fa-times"></i></a>
                                 <?php } ?>
                             </td>
                         </tr>

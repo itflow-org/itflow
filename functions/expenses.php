@@ -547,7 +547,7 @@ function expenseReceiptRemove($expense_id) {
  * Raw.
  */
 function expenseLabel(array $row) {
-    return trim(($row['vendor_name'] ?? 'Expense') . ' ' . billingMoney($row['expense_amount'], $row['expense_currency_code']) . ' on ' . $row['expense_date']);
+    return trim(($row['vendor_name'] ?? 'Expense') . ' ' . billingMoney($row['expense_amount'], $row['expense_currency_code']) . ' on ' . formatDate($row['expense_date']));
 }
 
 /* ------------------------------------------------------- Recurring expenses */
@@ -702,10 +702,11 @@ function recurringExpenseNextPill(array $row) {
         $title = -$days <= RECURRING_EXPENSE_GRACE_DAYS ? 'Missed - the next nightly run records it' : 'Too far behind to be recorded by itself - record the missed runs, or move it on';
         return '<span class="badge rounded-pill text-bg-danger fw-normal" title="' . $title . '"><i class="fas fa-exclamation-triangle me-1"></i>' . (-$days) . ' ' . (-$days === 1 ? 'day' : 'days') . ' late</span>';
     }
+    $title = ' title="' . formatDate($row['recurring_expense_next_date']) . '"';
     if ($days === 0) {
-        return '<span class="badge rounded-pill text-bg-info fw-normal">Today</span>';
+        return '<span class="badge rounded-pill text-bg-info fw-normal"' . $title . '>Today</span>';
     }
-    return '<span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal">In ' . $days . ' ' . ($days === 1 ? 'day' : 'days') . '</span>';
+    return '<span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal"' . $title . '>In ' . $days . ' ' . ($days === 1 ? 'day' : 'days') . '</span>';
 }
 
 /** The pills on the recurring expenses list - ?status=. */

@@ -38,7 +38,7 @@ const TIMESHEET_PAY_TYPES = ['hourly' => 'Hourly', 'salary' => 'Salaried (no ove
 const TIMESHEET_PAY_TYPE_SHORT = ['hourly' => 'Hourly', 'salary' => 'Salaried', 'contractor' => 'Contractor'];
 const TIMESHEET_WEEKDAYS = [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'];
 const TIMESHEET_STATUSES = [
-    'open' => ['Open', 'text-bg-light border'],
+    'open' => ['Open', 'bg-body-tertiary text-body border'],
     'submitted' => ['Submitted', 'text-bg-warning'],
     'returned' => ['Sent back', 'text-bg-danger'],
     'approved' => ['Approved', 'text-bg-success'],
@@ -518,7 +518,7 @@ function timesheetSheets(array $user_ids, array $period) {
 /** A status badge. */
 function timesheetBadge($status) {
     [$label, $class] = TIMESHEET_STATUSES[$status] ?? TIMESHEET_STATUSES['open'];
-    return '<span class="badge ' . $class . '">' . $label . '</span>';
+    return '<span class="badge rounded-pill ' . $class . '">' . $label . '</span>';
 }
 
 /** The people whose own approver is the signed-in agent. */
@@ -1477,7 +1477,7 @@ function timesheetSheetForRequest($timesheet_id) {
     global $mysqli;
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT timesheet_user_id, timesheet_period_start, timesheet_period_end FROM timesheets WHERE timesheet_id = " . intval($timesheet_id)));
     if (!$row || !timesheetMaySee($row['timesheet_user_id'])) {
-        flashAlert("That timesheet isn't there, or isn't yours.", 'error');
+        flashAlert("That timesheet isn't there, or isn't yours", 'error');
         redirect();
     }
     $period = timesheetPeriodOf($row);
@@ -1931,7 +1931,7 @@ function timesheetViewDays($user_id, array $period, array $only = []) {
         // What the day adds up to: hours worked (the typed times on California rules), leave, and paid breaks
         $total = ($d['ca'] ? $d['clocked'] : $d['billable'] + $d['other'] + $d['work'] + $d['lost'] + $d['break_paid'] + $d['break_code_paid']) + $d['leave_paid'] + $d['leave_unpaid'];
         $out[$date] = [
-            'dow' => date('D', strtotime($date)), 'label' => date('M j', strtotime($date)), 'long' => date('l, F j', strtotime($date)),
+            'dow' => date('D', strtotime($date)), 'label' => date('M j', strtotime($date)), 'long' => date('l, M j', strtotime($date)),
             'closure' => timesheetClosure($date), 'expected' => $expected, 'today' => $date === $today, 'future' => $date > $today,
             'tickets' => ['billable' => $d['billable'], 'other' => $d['other']], 'codes' => (object) $codes,
             'break_paid' => $d['break_paid'], 'auto_lost' => $d['auto_lost'], 'unallocated' => $d['unallocated'], 'filled' => (object) $d['filled'],

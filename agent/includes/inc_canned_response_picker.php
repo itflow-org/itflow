@@ -4,8 +4,8 @@
  * the responses on offer to search, each with a line of what it says and
  * what it sets up. Picking one puts it into the reply, filled in for the
  * ticket, and sets up what it sets up (agent/js/canned_response_picker.js).
- * Typing / in the reply box offers the same ones (js/app.js reads them from
- * here - the editor's textarea names this picker in data-canned-picker). The
+ * Typing / in the reply box opens this list at the cursor (js/app.js - the
+ * editor's textarea names this picker in data-canned-picker). The
  * files that go with one show under it, each one that can be left off, and
  * go with the reply (canned_response_file_ids[]).
  *
@@ -31,10 +31,9 @@ isset($mysqli) || die("Direct file access is not allowed");
 
 if (!empty($canned_picker_groups) || intval($canned_picker_ticket_id) > 0) { ?>
     <div class="dropdown itflow-canned-picker mb-2" id="<?= escapeHtml($canned_picker_id) ?>" data-canned-picker data-editor="<?= escapeHtml($canned_picker_editor) ?>" data-ticket-id="<?= intval($canned_picker_ticket_id) ?>" data-canned-filled="<?= escapeHtml(implode('|', array_keys(CANNED_RESPONSE_PLACEHOLDERS))) ?>">
-        <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-canned-toggle>
+        <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-canned-toggle title="Or type / in the reply">
             <i class="fas fa-fw fa-comment-dots me-1"></i>Canned Response
         </button>
-        <span class="small text-body-secondary ms-2 d-none d-md-inline">or type <kbd>/</kbd> in the reply</span>
         <div class="dropdown-menu p-0 itflow-canned-menu">
             <div class="p-2 border-bottom d-flex align-items-center gap-1">
                 <input type="search" class="form-control form-control-sm" placeholder="Search canned responses..." aria-label="Search canned responses" autocomplete="off" data-canned-search>

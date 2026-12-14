@@ -47,14 +47,16 @@ else {
     $return_arr['success'] = "False";
     $return_arr['message'] = "No resource (for this client and company) with the specified parameter(s).";
 
-    // Paging past the last page is how a client finds the end - only a failed query, or nothing at the start, is logged
-    if (!$sql || empty($offset)) {
-        logApp("API", "Error", "Read query failed on API call to " . escapeSql(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)) . " containing " . count($_GET) . " GET variables" . " via API key " . escapeSql($api_key_name) . " from IP " . escapeSql(getIP()) . " with agent " . escapeSql(getUserAgent()));
-    }
+    // Only a query that failed is logged - finding nothing (a ticket with no replies yet, a page past the end) is a normal answer,
+    // and integrations that poll every minute would otherwise fill App Logs (and anything forwarding them) with errors.
+    // Some endpoints set $sql = false themselves for a record that isn't there - that's not a failure either, so go by the database's error
+    $db_error = mysqli_error($mysqli);
+    if (!$sql && $db_error) {
+        // logApp() escapes its text itself
+        logApp("API", "Error", "Read query failed on API call to " . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) . " containing " . count($_GET) . " GET variables via API key " . $api_key_name . " from IP " . getIP() . " with agent " . getUserAgent() . ": " . $db_error);
 
-    // Log any database/schema related errors to the PHP Error log
-    if (mysqli_error($mysqli)) {
-        error_log("API Database Error: " . mysqli_error($mysqli));
+        // And to the PHP error log
+        error_log("API Database Error: " . $db_error);
     }
 
     echo json_encode($return_arr);

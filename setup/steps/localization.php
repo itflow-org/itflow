@@ -52,7 +52,7 @@ $hint = function ($key, $text) use ($region_errors, $suggested) {
             <a href="?<?= $resume_step ?>" class="btn btn-primary" data-setup-next>Continue<i class="fas fa-arrow-right ms-2"></i></a>
         <?php } elseif (!$company_exists) { ?>
             <div class="alert alert-info mb-3"><i class="fas fa-info-circle me-2"></i>The company comes first.</div>
-            <a href="?<?= $resume_step ?>" class="btn btn-primary">Carry on where setup is<i class="fas fa-arrow-right ms-2"></i></a>
+            <a href="?<?= $resume_step ?>" class="btn btn-primary">Carry On Where Setup Is<i class="fas fa-arrow-right ms-2"></i></a>
         <?php } else { ?>
             <?php if ($region_errors) { ?>
                 <div class="alert alert-danger d-flex gap-2" role="alert" data-step-errors>
@@ -110,7 +110,7 @@ $hint = function ($key, $text) use ($region_errors, $suggested) {
                 </div>
 
                 <div class="d-flex justify-content-end mt-4">
-                    <button type="submit" name="add_localization_settings" class="btn btn-primary" data-setup-next>Save and carry on<i class="fas fa-arrow-right ms-2"></i></button>
+                    <button type="submit" name="add_localization_settings" class="btn btn-primary" data-setup-next>Save and Carry On<i class="fas fa-arrow-right ms-2"></i></button>
                 </div>
             </form>
         <?php } ?>

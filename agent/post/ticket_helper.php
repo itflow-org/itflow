@@ -14,7 +14,7 @@ if (isset($_POST['save_ticket_helper'])) {
 
     $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
     if (!ticketIsOpen($row)) {
-        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is resolved or closed - reopen it to add agents.", 'error');
+        flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is resolved or closed - reopen it to add agents", 'error');
         redirect();
     }
 
@@ -50,7 +50,7 @@ if (isset($_GET['remove_ticket_helper'])) {
 
     $name = ticketHelperRemove($row, intval($_GET['user_id'] ?? 0));
     if ($name === false) {
-        flashAlert('That agent is not on this ticket.', 'error');
+        flashAlert('That agent is not on this ticket', 'error');
         redirect();
     }
 

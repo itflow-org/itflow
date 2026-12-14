@@ -19,7 +19,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-edit me-2"></i>Edit <strong><?= $count ?></strong> project<?= $count === 1 ? '' : 's' ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-edit me-2"></i>Edit <span class="fw-normal text-white-50 ms-1"><?= $count ?> project<?= $count === 1 ? '' : 's' ?> ticked</span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
@@ -49,7 +49,7 @@ ob_start();
         </div>
 
         <div class="mb-3">
-            <?= bulkEditTextHtml('due_date', 'Due', 'fa-flag-checkered', ['type' => 'date', 'hint' => "Left empty, each keeps its own. Not on one that starts after it."]) ?>
+            <?= bulkEditTextHtml('due_date', 'Due', 'fa-calendar-check', ['type' => 'date', 'hint' => "Left empty, each keeps its own. Not on one that starts after it."]) ?>
         </div>
 
         <div class="form-text">Open projects only - completed and archived ones stay as they are.</div>

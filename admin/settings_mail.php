@@ -186,7 +186,7 @@ if (!$config_module_enable_ticketing) {
                     <i class="fas fa-fw fa-inbox text-body-secondary"></i>
                     <span class="me-auto">
                         <strong>Mail Queue</strong>
-                        <span class="text-body-secondary">- <?= $mail_queue['last_sent'] ? 'last sent ' . escapeHtml(timeAgo($mail_queue['last_sent'])) : 'nothing sent yet' ?></span>
+                        <span class="text-body-secondary">- <?= $mail_queue['last_sent'] ? 'last sent <span title="' . formatDateTime($mail_queue['last_sent']) . '">' . escapeHtml(timeAgo($mail_queue['last_sent'])) . '</span>' : 'nothing sent yet' ?></span>
                         <?php if ($mail_queue['waiting']) { ?><span class="badge rounded-pill text-bg-primary ms-1"><?= number_format(intval($mail_queue['waiting'])) ?> waiting</span><?php } ?>
                         <?php if ($mail_queue['retrying']) { ?><span class="badge rounded-pill text-bg-warning ms-1"><?= number_format(intval($mail_queue['retrying'])) ?> retrying</span><?php } ?>
                         <?php if ($mail_queue['failed_day']) { ?><span class="badge rounded-pill text-bg-danger ms-1"><?= number_format(intval($mail_queue['failed_day'])) ?> failed in the last day</span><?php } ?>
@@ -256,7 +256,7 @@ if (!$config_module_enable_ticketing) {
                                     <?php if ($config_ticket_from_email) { ?><option value="4"><?= escapeHtml($config_ticket_from_name) ?> (<?= escapeHtml($config_ticket_from_email) ?>)</option><?php } ?>
                                 </select>
                                 <input type="email" class="form-control" name="email_to" placeholder="recipient@example.com">
-                                <button type="submit" name="test_email_smtp" class="btn btn-success"><i class="fas fa-fw fa-paper-plane me-2"></i>Send</button>
+                                <button type="submit" name="test_email_smtp" class="btn btn-outline-secondary"><i class="fas fa-fw fa-paper-plane me-2"></i>Send</button>
                             </div>
                         </form>
                     </div>
@@ -307,7 +307,7 @@ if (!$config_module_enable_ticketing) {
                         <form action="post.php" method="post" autocomplete="off">
                             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                             <input type="hidden" name="tab" value="receiving">
-                            <button type="submit" name="test_email_imap" class="btn btn-success"><i class="fas fa-fw fa-inbox me-2"></i>Test the Mailbox</button>
+                            <button type="submit" name="test_email_imap" class="btn btn-outline-secondary"><i class="fas fa-fw fa-inbox me-2"></i>Test the Mailbox</button>
                         </form>
                     </div>
                     <?php } else { ?>
@@ -377,7 +377,7 @@ if (!$config_module_enable_ticketing) {
                             <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-fw fa-link"></i></span>
                                 <input type="text" class="form-control font-monospace" id="mailOauthRedirect" value="<?= escapeHtml($mail_oauth_callback_uri) ?>" readonly>
-                                <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#mailOauthRedirect" title="Copy"><i class="far fa-fw fa-copy"></i></button>
+                                <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#mailOauthRedirect" title="Copy URL"><i class="far fa-fw fa-copy"></i></button>
                             </div>
                             <div class="form-text">Under Authentication in the app registration, as a Web platform.</div>
                             <div class="mt-3">
@@ -404,7 +404,7 @@ if (!$config_module_enable_ticketing) {
                             <input type="hidden" name="tab" value="oauth">
                             <input type="hidden" name="oauth_provider" value="<?= escapeHtml($oauth_provider_for_test) ?>">
                             <p class="text-body-secondary mb-2">Validates the refresh token and stores a new access token for <?= $oauth_provider_for_test === 'microsoft_oauth' ? 'Microsoft 365' : 'Google Workspace' ?>.</p>
-                            <button type="submit" name="test_oauth_token_refresh" class="btn btn-success"><i class="fas fa-fw fa-sync-alt me-2"></i>Test OAuth Token Refresh</button>
+                            <button type="submit" name="test_oauth_token_refresh" class="btn btn-outline-secondary"><i class="fas fa-fw fa-sync-alt me-2"></i>Test OAuth Token Refresh</button>
                         </form>
                     </div>
                     <?php } else { ?>
@@ -448,7 +448,7 @@ if (!$config_module_enable_ticketing) {
                                 <?php foreach ($preview_entries as $preview_key => $preview_entry) { ?>
                                     <button type="button" class="list-group-item list-group-item-action <?= $preview_key === $preview_first ? 'active' : '' ?>" data-preview="<?= escapeHtml($preview_key) ?>"
                                         data-preview-text="<?= escapeHtml(strtolower($preview_group . ' ' . $preview_entry['label'] . ' ' . $preview_entry['to'] . ' ' . $preview_entry['when'])) ?>">
-                                        <div class="fw-semibold"><?= escapeHtml($preview_entry['label']) ?><?php if (emailTemplateEdited($preview_key)) { ?> <span class="badge text-bg-info ms-1" data-preview-edited title="Its wording is your own">Edited</span><?php } ?></div>
+                                        <div class="fw-semibold"><?= escapeHtml($preview_entry['label']) ?><?php if (emailTemplateEdited($preview_key)) { ?> <span class="badge rounded-pill text-bg-info ms-1" data-preview-edited title="Its wording is your own">Edited</span><?php } ?></div>
                                         <div class="small opacity-75"><?= escapeHtml($preview_entry['to']) ?></div>
                                     </button>
                                 <?php } ?>

@@ -54,7 +54,7 @@ ob_start();
             <?php if ($pause_ends) { ?>
                 <label class="form-label">Until</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-calendar-check"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-calendar-times"></i></span>
                     <input type="date" class="form-control" name="paused_until" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" max="2999-12-31">
                 </div>
                 <div class="form-text">
@@ -74,7 +74,7 @@ ob_start();
             <div class="mb-0">
                 <label class="form-label">Billed</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-sync-alt"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-redo-alt"></i></span>
                     <select class="form-select select2" name="frequency">
                         <?= bulkEditNoChangeOption() ?>
                         <?php foreach (recurringInvoiceFrequencies() as $frequency => $label) { ?>

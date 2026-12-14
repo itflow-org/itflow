@@ -52,7 +52,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-magic me-2"></i>Write <?= escapeHtml($number) ?> with AI</h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-magic me-2"></i>Write with AI <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($number) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off" data-ai-billing-form data-type="<?= $type ?>" data-doc-id="<?= $doc_id ?>" data-currency="<?= escapeHtml($currency) ?>">
@@ -251,7 +251,7 @@ ob_start();
         qty.value = item.qty;
         numbers.appendChild(field(item.kind === 'labor' ? 'Hours' : 'Qty', item.kind === 'labor' ? 'fa-clock' : 'fa-balance-scale', qty, 'itflow-ai-line-qty'));
         if (type === 'quote') {
-            var billed = el('select', 'form-select');
+            var billed = el('select', 'form-select select2');
             billed.name = base + '[frequency]';
             Object.keys(frequencies).forEach(function (value) {
                 var option = el('option', '', frequencies[value]);

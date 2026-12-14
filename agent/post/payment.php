@@ -557,7 +557,7 @@ if (isset($_GET['delete_payment'])) {
     );
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That payment no longer exists.', 'error');
+        flashAlert('That payment no longer exists', 'error');
         redirect();
     }
     $invoice_id = intval($row['payment_invoice_id']);
@@ -604,7 +604,7 @@ if (isset($_GET['refund_payment_stripe'])) {
     );
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That payment no longer exists.', 'error');
+        flashAlert('That payment no longer exists', 'error');
         redirect();
     }
     $invoice_id = intval($row['payment_invoice_id']);

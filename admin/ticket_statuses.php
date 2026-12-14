@@ -68,7 +68,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-info-circle me-2"></i>Ticket Statuses</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-info-circle me-2"></i>Ticket Statuses</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/ticket_status/ticket_status_add.php">
                 <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Status</span>
@@ -85,13 +85,22 @@ $csrf = $_SESSION['csrf_token'];
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <!-- In use, or switched off - with how many of each -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="In use or switched off">
+                            <?php foreach ($views as $view_key => $view) {
+                                $on = $show === (string) $view_key; ?>
+                                <a href="<?= escapeHtml($pill_url($view_key)) ?>" class="btn <?= $on ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= escapeHtml($view['title']) ?>">
+                                    <i class="fas fa-fw <?= $view['icon'] ?>"></i><span class="d-none d-sm-inline ms-1"><?= escapeHtml($view['label']) ?></span>
+                                    <span class="badge rounded-pill <?= $on ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($view_counts[$view_key])) ?></span>
+                                </a>
+                            <?php } ?>
+                        </div>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <?php foreach ($views as $view_key => $view) { ?>
-                <a class="nav-link text-nowrap <?= $show === (string) $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key)) ?>" title="<?= escapeHtml($view['title']) ?>"><i class="fas fa-fw <?= $view['icon'] ?> me-1"></i><?= escapeHtml($view['label']) ?> <span class="badge rounded-pill ms-1"><?= intval($view_counts[$view_key]) ?></span></a>
-            <?php } ?>
-        </nav>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -145,7 +154,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <div class="d-flex flex-wrap align-items-center gap-2">
                                     <a class="ajax-modal text-decoration-none" href="#" data-modal-url="<?= $edit_url ?>" title="Edit <?= $name ?>"><?= ticketStatusBadgeHtml($row['ticket_status_name'], $row['ticket_status_color'], 'list') ?></a>
                                     <?php if ($builtin) { ?>
-                                        <span class="badge rounded-pill text-bg-light border fw-normal" title="<?= escapeHtml($builtin['set_by']) ?>"><i class="fas fa-fw fa-lock text-secondary me-1"></i>Built in</span>
+                                        <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="<?= escapeHtml($builtin['set_by']) ?>"><i class="fas fa-fw fa-lock text-secondary me-1"></i>Built in</span>
                                     <?php } ?>
                                 </div>
                                 <?php if ($about !== '') { ?>
@@ -206,7 +215,7 @@ $csrf = $_SESSION['csrf_token'];
                                             <i class="fas fa-fw fa-power-off text-secondary me-2"></i>Switch On
                                         </a>
                                     <?php } ?>
-                                    <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/ticket_status/ticket_status_remove.php?id=<?= $ticket_status_id ?>&action=delete">
+                                    <a class="dropdown-item text-danger fw-bold ajax-modal" href="#" data-modal-url="modals/ticket_status/ticket_status_remove.php?id=<?= $ticket_status_id ?>&action=delete">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
                                 <?php } ?>

@@ -36,7 +36,8 @@ $sql = mysqli_query(
 
 if (mysqli_num_rows($sql) == 0) {
 
-    echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='racks.php?client_id=$client_id'><i class='fas fa-fw fa-arrow-left'></i> Back to racks</a></center>";
+    echo emptyStateHtml(['thing' => 'racks', 'title' => 'That rack is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-server', 'filtered' => false,
+        'actions' => [['label' => 'Back to Racks', 'href' => 'racks.php?client_id=' . intval($client_id), 'icon' => 'fa-arrow-left']]]);
 
 } else {
 
@@ -102,15 +103,13 @@ if (mysqli_num_rows($sql) == 0) {
     </ol>
 
     <!-- Rack header -->
-    <div class="card mb-3 itflow-rack-head">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
-            <span class="itflow-rack-head-icon" aria-hidden="true"><i class="fas fa-server"></i></span>
+    <div class="card mb-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
+            <span class="itflow-asset-icon itflow-asset-icon-lg itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-server"></i></span>
             <div class="flex-grow-1 min-w-0">
-                <h1 class="h4 mb-1 fw-semibold">
-                    <?= $rack_name ?>
-                    <?php if ($rack_archived_at) { ?>
-                        <span class="badge rounded-pill text-bg-secondary fw-normal align-middle fs-6 ms-1">Archived</span>
-                    <?php } ?>
+                <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
+                    <span><?= $rack_name ?></span>
+                    <?php if ($rack_archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
                 </h1>
                 <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
                     <span><i class="fas fa-fw fa-arrows-alt-v me-1"></i><?= $rack_units ?>U</span>
@@ -127,7 +126,7 @@ if (mysqli_num_rows($sql) == 0) {
                     <?php } ?>
                 </div>
             </div>
-            <div class="d-flex flex-wrap gap-2 d-print-none">
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
                 <?php if ($can_edit && !$rack_archived_at) { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/rack/rack_device_add.php?id=<?= $rack_id ?>">
                         <i class="fas fa-plus me-2"></i>Add Item
@@ -149,7 +148,7 @@ if (mysqli_num_rows($sql) == 0) {
                         <div class="dropdown-menu">
                             <?php if ($rack_archived_at) { ?>
                                 <a class="dropdown-item" href="post.php?restore_rack=<?= $rack_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                    <i class="fas fa-fw fa-redo me-2"></i>Restore
+                                    <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                 </a>
                             <?php } else { ?>
                                 <a class="dropdown-item text-danger" href="post.php?archive_rack=<?= $rack_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
@@ -157,8 +156,8 @@ if (mysqli_num_rows($sql) == 0) {
                                 </a>
                             <?php } ?>
                             <?php if ($can_delete) { ?>
-                                <div class="dropdown-divider"></div>
-                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_rack=<?= $rack_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                <?php if ($rack_archived_at) { ?><div class="dropdown-divider"></div><?php } ?>
+                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this rack?" href="post.php?delete_rack=<?= $rack_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                 </a>
                             <?php } ?>
@@ -273,7 +272,7 @@ if (mysqli_num_rows($sql) == 0) {
                                         <td class="small text-nowrap">
                                             <?= ucfirst($item['face']) ?>
                                             <?php if ($item['full_depth']) { ?>
-                                                <span class="badge rounded-pill text-bg-light border fw-normal ms-1">Full depth</span>
+                                                <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal ms-1">Full depth</span>
                                             <?php } ?>
                                         </td>
                                         <td class="small text-end text-nowrap"><?= $item['power'] ? number_format($item['power']) . ' W' : '<span class="text-body-secondary">-</span>' ?></td>

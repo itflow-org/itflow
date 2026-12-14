@@ -14,7 +14,7 @@ if (isset($_POST['add_custom_link']) || isset($_POST['edit_custom_link'])) {
 
     $row = isset($_POST['edit_custom_link']) ? customLinkRow($_POST['custom_link_id'] ?? 0) : null;
     if (isset($_POST['edit_custom_link']) && !$row) {
-        flashAlert("That link is gone - it may have been deleted.", 'error');
+        flashAlert("That link is gone - it may have been deleted", 'error');
         redirect();
     }
 

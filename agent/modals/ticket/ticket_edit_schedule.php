@@ -27,7 +27,7 @@ ob_start();
 
 <div class="modal-header bg-dark">
     <h5 class="modal-title">
-        <i class="fas fa-fw fa-calendar-check me-2"></i>Schedule <small class="ms-1 opacity-75"><?= "$ticket_prefix$ticket_number" ?></small>
+        <i class="fas fa-fw fa-calendar-check me-2"></i>Schedule <span class="fw-normal text-white-50 ms-1"><?= "$ticket_prefix$ticket_number" ?></span>
     </h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
@@ -40,7 +40,7 @@ ob_start();
             <label class="form-label">Date and time</label>
             <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
-                <input type="datetime-local" class="form-control" name="book_at" id="scheduleDateTime" placeholder="Scheduled Date & Time" min="<?= substr(timezoneNow(), 0, 16) ?>" <?php if ($ticket_scheduled_for) { echo "value='$ticket_scheduled_for'"; } ?>>
+                <input type="datetime-local" class="form-control" name="book_at" id="scheduleDateTime" placeholder="Scheduled date & time" min="<?= substr(timezoneNow(), 0, 16) ?>" <?php if ($ticket_scheduled_for) { echo "value='$ticket_scheduled_for'"; } ?>>
             </div>
             <?= timezoneFormHint() ?>
         </div>
@@ -74,7 +74,7 @@ ob_start();
         </div>
 
         <div class="mb-3">
-            <label class="form-label">Visit</label>
+            <label class="form-label">Visit <strong class="text-danger">*</strong></label>
             <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-map-marker-alt"></i></span>
                 <select class="form-select select2" name="onsite" required>
@@ -98,7 +98,7 @@ ob_start();
 
     <div class="modal-footer">
     <?php if ($ticket_scheduled_for) { ?>
-        <a href="post.php?cancel_ticket_schedule=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-outline-danger confirm-link me-auto" data-confirm-title="Remove from the schedule?" data-confirm-text="A cancellation email goes to the assigned agent, and to the contact and CCs if client notifications are on." data-confirm-button="Remove from schedule">
+        <a href="post.php?cancel_ticket_schedule=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-outline-danger confirm-link me-auto" data-confirm-title="Remove from the schedule?" data-confirm-text="A cancellation email goes to the assigned agent, and to the contact and CCs if client notifications are on." data-confirm-button="Remove from Schedule">
             <i class="fas fa-calendar-times me-2"></i>Remove from Schedule
         </a>
     <?php } ?>

@@ -580,7 +580,7 @@ function isExportRequest($trigger) {
  */
 function guardExportHasRows($num_rows, $what) {
     if ($num_rows < 1) {
-        flashAlert("No $what match - nothing to export.", 'error');
+        flashAlert("No $what match - nothing to export", 'error');
         redirect();
     }
 }
@@ -651,7 +651,7 @@ function renderExportColumnPicker($export_type) {
         <label class="d-flex justify-content-between align-items-center">
             <span>Columns</span>
             <span>
-                <button type="button" class="btn btn-link btn-sm p-0 me-2 export-columns-all">Select all</button>
+                <button type="button" class="btn btn-link btn-sm p-0 me-2 export-columns-all">Select All</button>
                 <button type="button" class="btn btn-link btn-sm p-0 export-columns-none">None</button>
             </span>
         </label>

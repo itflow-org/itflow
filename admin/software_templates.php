@@ -8,10 +8,11 @@
  * often it renews, its vendor, the product it is sold as), how many licenses
  * have been made from it and for how many clients, with their seats, when it
  * was last used and last changed. A template every client, or the clients
- * with a tag, should have shows how many of them have it; the Required tab
- * lists those. New licenses can be made from one for a client or several at
- * once. They can be exported to a file and imported from one, and the MSP
- * starter pack added from Maintenance > Starter Content.
+ * with a tag, should have shows how many of them have it; Required, beside
+ * the search, lists those, and the Archived button the archived ones. New
+ * licenses can be made from one for a client or several at once. They can be
+ * exported to a file and imported from one, and the MSP starter pack added
+ * from Maintenance > Starter Content.
  * A template can be changed, copied as the start of another, archived - not
  * offered for new licenses, while the licenses made from it stay - or
  * deleted. The work is in functions/software_template.php; the handlers are
@@ -24,15 +25,12 @@ $order = "ASC";
 
 require_once "includes/inc_all_admin.php";
 
-// '' current, 'required' the current ones someone should have, 'archived'
-$show = (string) ($_GET['show'] ?? '');
-$show = in_array($show, ['required', 'archived'], true) ? $show : '';
-$show_archived = $show === 'archived';
-$show_where = [
-    '' => 'software_template_archived_at IS NULL',
-    'required' => 'software_template_archived_at IS NULL AND software_template_required > 0',
-    'archived' => 'software_template_archived_at IS NOT NULL',
-][$show];
+// All of them, or 'required' - the ones someone should have - in the archive state shown: archived ones
+// by the Archived button (?archived=1; ?show=archived, from before, is the same)
+$show_archived = !empty($_GET['archived']) || ($_GET['show'] ?? '') === 'archived';
+$show = ($_GET['show'] ?? '') === 'required' ? 'required' : '';
+$archived_where = 'software_template_archived_at IS ' . ($show_archived ? 'NOT NULL' : 'NULL');
+$show_where = $archived_where . ($show === 'required' ? ' AND software_template_required > 0' : '');
 
 // Tab title - the file is named for the table, the page for what it holds
 $page_title = 'License Templates';
@@ -92,11 +90,12 @@ foreach ($rows as $template_id => $row) {
     }
 }
 
-$counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COALESCE(SUM(software_template_archived_at IS NULL), 0), COALESCE(SUM(software_template_archived_at IS NOT NULL), 0),
-    COALESCE(SUM(software_template_archived_at IS NULL AND software_template_required > 0), 0) FROM software_templates $joins WHERE $search"));
+$counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COALESCE(SUM($archived_where), 0), COALESCE(SUM($archived_where AND software_template_required > 0), 0)
+    FROM software_templates $joins WHERE $search"));
 
-$pill_url = function ($show) {
-    return '?' . http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => $show]));
+// Each view's link - the search, view and archive state kept unless changed
+$view_url = function (array $changes) use ($show, $show_archived) {
+    return '?' . http_build_query(array_filter($changes + ['q' => $_GET['q'] ?? '', 'show' => $show, 'archived' => $show_archived ? 1 : '']));
 };
 
 $add_url = 'modals/software_template/software_template_add.php';
@@ -108,14 +107,14 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-cube me-2"></i>License Templates</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-cube me-2"></i>License Templates</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="<?= $add_url ?>"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New License Template</span></button>
                 <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More actions"></button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/software_template/software_template_import.php">
-                        <i class="fas fa-fw fa-file-upload text-secondary me-2"></i>Import
+                        <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                     </a>
                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/software_template/software_template_export.php">
                         <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
@@ -134,6 +133,7 @@ $csrf = $_SESSION['csrf_token'];
     <div class="card-header py-3">
         <form autocomplete="off">
             <?php if ($show !== '') { ?><input type="hidden" name="show" value="<?= $show ?>"><?php } ?>
+            <?php if ($show_archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
@@ -141,13 +141,26 @@ $csrf = $_SESSION['csrf_token'];
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <!-- All, or the required ones - in the archive state being shown -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="All or required">
+                            <a href="<?= escapeHtml($view_url(['show' => ''])) ?>" class="btn <?= $show === '' ? 'btn-dark' : 'btn-outline-dark' ?>" title="All of them">
+                                <i class="fas fa-fw fa-cube"></i><span class="d-none d-sm-inline ms-1">All</span>
+                                <span class="badge rounded-pill <?= $show === '' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[0])) ?></span>
+                            </a>
+                            <a href="<?= escapeHtml($view_url(['show' => 'required'])) ?>" class="btn <?= $show === 'required' ? 'btn-dark' : 'btn-outline-dark' ?>" title="Every client, or the clients with a tag, should have it">
+                                <i class="fas fa-fw fa-clipboard-check"></i><span class="d-none d-sm-inline ms-1">Required</span>
+                                <span class="badge rounded-pill <?= $show === 'required' ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[1])) ?></span>
+                            </a>
+                        </div>
+                        <a href="<?= escapeHtml($view_url(['archived' => $show_archived ? '' : 1])) ?>" class="btn <?= $show_archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $show_archived ? 'Back to active license templates' : 'Show archived license templates' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <a class="nav-link text-nowrap <?= $show === '' ? 'active' : '' ?>" href="<?= escapeHtml($pill_url('')) ?>"><i class="fas fa-fw fa-cube me-1"></i>Active <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
-            <a class="nav-link text-nowrap <?= $show === 'required' ? 'active' : '' ?>" href="<?= escapeHtml($pill_url('required')) ?>" title="Every client, or the clients with a tag, should have it"><i class="fas fa-fw fa-clipboard-check me-1"></i>Required <span class="badge rounded-pill ms-1"><?= intval($counts[2]) ?></span></a>
-            <a class="nav-link text-nowrap <?= $show_archived ? 'active' : '' ?>" href="<?= escapeHtml($pill_url('archived')) ?>" title="Not offered for new licenses - the licenses made from them stay"><i class="fas fa-fw fa-archive me-1"></i>Archived <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
-        </nav>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -206,7 +219,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <?php } ?>
                                 <!-- On smaller screens its type and use come along under the name -->
                                 <div class="d-lg-none small text-body-secondary mt-1"><?= escapeHtml(implode(' · ', array_filter([$row['software_template_type'], $row['software_template_license_type']]))) ?></div>
-                                <div class="d-md-none small text-body-secondary"><?= $used_count ? escapeHtml($used_text) . ' · last ' . timeAgo($use['last']) : 'Not used yet' ?></div>
+                                <div class="d-md-none small text-body-secondary"><?= $used_count ? escapeHtml($used_text) . ' · last <span title="' . formatDateTime($use['last']) . '">' . timeAgo($use['last']) . '</span>' : 'Not used yet' ?></div>
                             </div>
                         </div>
                     </td>
@@ -280,7 +293,7 @@ $csrf = $_SESSION['csrf_token'];
         'views' => ['show'],
         'view' => $show === 'required' ? ['title' => 'No required templates', 'text' => 'Set one up from its page - <strong>Who should have it</strong> - to see which clients are missing a license from it.'] : null,
         'text' => 'A license you sell or look after again and again - Microsoft 365 Business Premium, an endpoint protection agent, a backup product - ready to start a client\'s from. Agents start one from <strong>New License</strong> on a client\'s Licenses.',
-        'actions' => [['label' => 'New License Template', 'modal' => $add_url, 'size' => 'lg'], ['label' => 'Import', 'modal' => 'modals/software_template/software_template_import.php', 'icon' => 'fa-file-upload'],
+        'actions' => [['label' => 'New License Template', 'modal' => $add_url, 'size' => 'lg'], ['label' => 'Import', 'modal' => 'modals/software_template/software_template_import.php', 'icon' => 'fa-upload'],
             ['label' => 'Starter License Templates', 'href' => 'starter_content.php', 'icon' => 'fa-seedling']],
     ];
     require_once "../includes/filter_footer.php";

@@ -14,7 +14,8 @@
  *     is offered, in groups - their values "type:id";
  *   - a project's tickets, a phase's tickets (ones on its project, or that
  *     come onto it with the phase), a service's tickets, a ticket's services,
- *     and a ticket's related tickets;
+ *     a ticket's related tickets, and the Knowledge Base articles that help
+ *     with a ticket (ticket_kb_articles, functions/ticket_link.php);
  *   - an asset's linked assets - a printer and the knife unit on it - linked
  *     both ways (functions/asset_link.php).
  * Each goes through the same code as the windows it replaces did.
@@ -27,6 +28,9 @@ const LINK_PICKER_OWN = [
     'service|ticket' => ['module_support' => 2],
     'ticket|service' => ['module_support' => 2],
     'ticket|ticket' => ['module_support' => 2],
+    'ticket|kb' => ['module_support' => 2],
+    'ticket|asset' => ['module_support' => 2],
+    'ticket|cc' => ['module_support' => 2],
     'asset|asset' => ['module_support' => 2],
 ];
 
@@ -99,8 +103,17 @@ function linkPickerSource($from, $id, $to) {
     if ($from === 'ticket' && $to === 'service' && !$client_id) {
         return [null, 'A ticket with no client has no services to link.'];
     }
+    if ($from === 'ticket' && $to === 'asset' && !$client_id) {
+        return [null, 'A ticket with no client has no assets to add.'];
+    }
+    if ($from === 'ticket' && ($to === 'asset' || $to === 'cc') && !empty($row['ticket']['ticket_closed_at'])) {
+        return [null, 'Ticket ' . ticketReference($row['ticket']) . ' is closed - a closed ticket stays as it was.'];
+    }
     if ($from === 'ticket' && $to === 'ticket' && !ticketLinksReady()) {
         return [null, 'Related tickets need the database update.'];
+    }
+    if ($from === 'ticket' && $to === 'kb' && (!ticketLinkedReady() || !kbCan(1))) {
+        return [null, ticketLinkedReady() ? kbClosedText(1) : 'Linking articles to a ticket needs the database update.'];
     }
     if ($from === 'asset' && $to === 'asset' && !assetLinksReady()) {
         return [null, 'Linking assets needs the database update.'];
@@ -298,6 +311,68 @@ function linkPickerOptions($from, $id, $to) {
                 ]));
             }
             return ['title' => 'Related to ' . $source['name'], 'options' => $options, 'count' => $count, 'linked' => $linked];
+
+        case 'ticket|asset':
+            // The ones on it - its main one and the others (ticket_assets) - then the rest of the client's, as Edit Ticket's Assets
+            $ticket = $source['ticket'];
+            $on = array_values(array_filter(array_merge([intval($ticket['ticket_asset_id'])], ticketOtherAssetIds($source['id'], $ticket['ticket_asset_id']))));
+            $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_archived_at, " . assetContactNamesSql() . " AS contact_name FROM assets
+                WHERE asset_client_id = $client_id AND (asset_archived_at IS NULL OR asset_id IN (" . implode(',', array_merge([0], $on)) . "))
+                ORDER BY asset_id IN (" . implode(',', array_merge([0], $on)) . ") DESC, asset_name ASC");
+            while ($row = mysqli_fetch_assoc($sql)) {
+                $description = implode(' - ', array_filter([trim($row['asset_make'] . ' ' . $row['asset_model']), (string) $row['contact_name']]));
+                $add($row['asset_id'], $row['asset_name'] . ($row['asset_archived_at'] ? ' (archived)' : ''), in_array(intval($row['asset_id']), $on, true),
+                    selectOptionAsset($row['asset_type'] ?? '', $description));
+            }
+            return ['title' => 'Assets ' . ticketReference($ticket) . ' is about', 'options' => $options, 'count' => $count, 'linked' => $linked];
+
+        case 'ticket|cc':
+            // Who is copied in, then the client's other contacts with an email - not the one it is for. Any address can be
+            // typed (tags), so it opens with none of them too
+            $ticket = $source['ticket'];
+            $have = [];
+            // Named as they were copied in, or as the client's contact with that address - one copied in before names were kept
+            $sql = mysqli_query($mysqli, "SELECT ticket_cc_email, COALESCE(NULLIF(ticket_cc_name, ''), (SELECT contact_name FROM contacts WHERE contact_client_id = $client_id
+                    AND contact_email = ticket_cc_email AND contact_archived_at IS NULL LIMIT 1), '') AS cc_name
+                FROM ticket_ccs WHERE ticket_cc_ticket_id = " . intval($source['id']) . " ORDER BY ticket_cc_id");
+            while ($row = mysqli_fetch_assoc($sql)) {
+                $email = strtolower((string) $row['ticket_cc_email']);
+                $have[$email] = true;
+                $named = (string) $row['cc_name'] !== '';
+                $add($email, $named ? $row['cc_name'] : $email, true, selectOptionData(['description' => $named ? $email : '', 'keywords' => $email]));
+            }
+            if ($client_id) {
+                $sql = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id, contact_photo, contact_email FROM contacts
+                    WHERE contact_client_id = $client_id AND contact_email <> '' AND contact_archived_at IS NULL AND contact_id <> " . intval($ticket['ticket_contact_id']) . "
+                    ORDER BY contact_name ASC");
+                while ($row = mysqli_fetch_assoc($sql)) {
+                    $email = strtolower((string) $row['contact_email']);
+                    if (!isset($have[$email])) {
+                        $add($email, $row['contact_name'], false, selectOptionContact($row['contact_client_id'], $row['contact_name'], $row['contact_photo'], $row['contact_email'], $row['contact_id']));
+                    }
+                }
+            }
+            return ['title' => 'Copied in on ' . ticketReference($ticket), 'options' => $options, 'count' => $count, 'linked' => $linked, 'tags' => true];
+
+        case 'ticket|kb':
+            // The ones linked, then every other article - published ones first, saying how its client could read each
+            $ticket_id = intval($source['id']);
+            $sql = mysqli_query($mysqli, "SELECT kb_articles.kb_article_id, kb_article_title, kb_article_summary, kb_article_visibility, kb_article_all_clients, kb_article_published_at,
+                    ticket_kb_articles.ticket_id IS NOT NULL AS linked
+                FROM kb_articles
+                LEFT JOIN ticket_kb_articles ON ticket_kb_articles.kb_article_id = kb_articles.kb_article_id AND ticket_kb_articles.ticket_id = $ticket_id
+                WHERE kb_article_archived_at IS NULL
+                ORDER BY linked DESC, kb_article_published_at IS NULL, kb_article_title LIMIT 1000");
+            $rows = mysqli_fetch_all($sql, MYSQLI_ASSOC);
+            $readable = kbClientReadableIds(array_column($rows, 'kb_article_id'), $client_id);
+            foreach ($rows as $row) {
+                $reach = kbReachFor($row, isset($readable[intval($row['kb_article_id'])]));
+                $add($row['kb_article_id'], $row['kb_article_title'], (bool) $row['linked'], selectOptionData([
+                    'icon' => 'fas fa-book',
+                    'description' => implode(' · ', array_filter([$row['kb_article_published_at'] ? '' : 'Draft', $row['kb_article_summary'], $reach['text']])),
+                ]));
+            }
+            return ['title' => 'Articles that help with ' . ticketReference($source['ticket']), 'options' => $options, 'count' => $count, 'linked' => $linked];
     }
 
     // LINK_RELATIONS - one kind, or every kind a document or file can be linked to, in groups
@@ -474,6 +549,76 @@ function linkPickerSave($from, $id, $to, array $add, array $remove) {
             }
             break;
 
+        case 'ticket|asset':
+            // Saved as Edit Ticket saves them - the main one kept while it stays on, the history saying what came and went
+            $ticket = $source['ticket'];
+            $before = [intval($ticket['ticket_asset_id']), ticketOtherAssetIds($source_id, $ticket['ticket_asset_id'])];
+            $now = array_values(array_unique(array_merge(array_filter(array_merge([$before[0]], $before[1])), ticketClientOwnedAssetIds($ids($add), $client_id))));
+            $now = array_values(array_diff($now, $ids($remove)));
+            $main = in_array($before[0], $now, true) ? $before[0] : ($now[0] ?? 0);
+            [$linked, $unlinked] = ticketAssetsSave($source_id, $main, array_values(array_diff($now, [$main])), $before);
+            if ($linked || $unlinked) {
+                logAudit("Ticket", "Edit", "$session_name changed the assets on ticket " . escapeSql(ticketReference($ticket)), $client_id, $source_id);
+            }
+            break;
+
+        case 'ticket|cc':
+            // As Add CC did - addresses only, not ITFlow's own - and taken off as the x beside one does
+            $reference = escapeSql(ticketReference($source['ticket']));
+            $added = ticketAddCcs($source_id, ticketCcEmails($add));
+            foreach ($added as $email) {
+                logTicketHistory($source_id, "$session_name added " . escapeSql($email) . " as a CC");
+                logAudit("Ticket", "Edit", "$session_name added " . escapeSql($email) . " as a CC on ticket $reference", $client_id, $source_id);
+            }
+            $removed = [];
+            foreach (ticketCcEmails($remove) as $email) {
+                mysqli_query($mysqli, "DELETE FROM ticket_ccs WHERE ticket_cc_ticket_id = $source_id AND ticket_cc_email = '" . escapeSql($email) . "'");
+                if (mysqli_affected_rows($mysqli) > 0) {
+                    $removed[] = $email;
+                    logTicketHistory($source_id, "$session_name removed " . escapeSql($email) . " as a CC");
+                    logAudit("Ticket", "Edit", "$session_name removed " . escapeSql($email) . " as a CC on ticket $reference", $client_id, $source_id);
+                }
+            }
+            if (!$added && !$removed) {
+                return ['message' => $add ? 'No new CCs - those are copied in already, not email addresses, or ITFlow\'s own' : 'Nothing changed', 'type' => $add ? 'error' : 'info'];
+            }
+            $said = function (array $list) {
+                return count($list) === 1 ? '<strong>' . escapeHtml($list[0]) . '</strong>' : '<strong>' . count($list) . '</strong> people';
+            };
+            return ['message' => implode(', ', array_filter([
+                $added ? 'Copied in ' . $said($added) : '',
+                $removed ? ($added ? 'stopped copying in ' : 'Stopped copying in ') . $said($removed) : '',
+            ])), 'type' => 'success'];
+
+        case 'ticket|kb':
+            $reference = ticketReference($source['ticket']);
+            foreach ($ids($add) as $kb_article_id) {
+                $article = kbArticleRow($kb_article_id);
+                if (!$article || $article['kb_article_archived_at']) {
+                    continue;
+                }
+                mysqli_query($mysqli, "INSERT IGNORE INTO ticket_kb_articles SET ticket_id = $source_id, kb_article_id = " . intval($kb_article_id));
+                if (mysqli_affected_rows($mysqli) > 0) {
+                    $linked[] = $article['kb_article_title'];
+                    logTicketHistory($source_id, "$session_name linked article " . escapeSql($article['kb_article_title']));
+                }
+            }
+            foreach ($ids($remove) as $kb_article_id) {
+                mysqli_query($mysqli, "DELETE FROM ticket_kb_articles WHERE ticket_id = $source_id AND kb_article_id = " . intval($kb_article_id));
+                if (mysqli_affected_rows($mysqli) > 0) {
+                    $title = (string) getFieldById('kb_articles', $kb_article_id, 'kb_article_title');
+                    $unlinked[] = $title;
+                    logTicketHistory($source_id, "$session_name unlinked article " . escapeSql($title));
+                }
+            }
+            if ($linked || $unlinked) {
+                logAudit("Ticket", "Link", "$session_name " . implode(' and ', array_filter([
+                    $linked ? 'linked ' . count($linked) . ' article(s) to' : '',
+                    $unlinked ? 'unlinked ' . count($unlinked) . ' article(s) from' : '',
+                ])) . " ticket " . escapeSql($reference), $client_id, $source_id);
+            }
+            break;
+
         default:
             // LINK_RELATIONS - ids of one kind, or "type:id" for a document's or file's Link
             $by_type = function (array $list) use ($to) {
@@ -512,7 +657,7 @@ function linkPickerSave($from, $id, $to, array $add, array $remove) {
     }
 
     // One message for the lot - what was linked and what was unlinked
-    $plural = $to === 'ticket' ? 'tickets' : ($to !== '' ? strtolower(LINK_ENTITIES[$to]['plural']) : 'records');
+    $plural = $to === 'ticket' ? 'tickets' : ($to === 'kb' ? 'articles' : ($to !== '' ? strtolower(LINK_ENTITIES[$to]['plural']) : 'records'));
     $names = function (array $list) use ($plural) {
         return count($list) === 1 ? '<strong>' . escapeHtml($list[0]) . '</strong>' : '<strong>' . count($list) . "</strong> $plural";
     };

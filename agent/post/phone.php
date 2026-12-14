@@ -16,17 +16,17 @@ if (isset($_POST['phone_call_ticket'])) {
 
     $call = phoneCallRow($_POST['phone_call_id'] ?? 0);
     if (!$call || (phoneCallClientFor($call) && !hasClientAccess($call['phone_call_client_id']))) {
-        flashAlert('That call is gone.', 'error');
+        flashAlert('That call is gone', 'error');
         redirect();
     }
     $ticket = ticketRow($_POST['ticket_id'] ?? 0);
     if (!$ticket || !hasClientAccess($ticket['ticket_client_id'])) {
-        flashAlert('Pick one of the open tickets.', 'error');
+        flashAlert('Pick one of the open tickets', 'error');
         redirect();
     }
     $client_id = intval($ticket['ticket_client_id']);
     if (phoneCallClientFor($call) && phoneCallClientFor($call) !== $client_id) {
-        flashAlert('That ticket is another client\'s.', 'error');
+        flashAlert('That ticket is another client\'s', 'error');
         redirect();
     }
 

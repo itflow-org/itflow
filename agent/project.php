@@ -38,16 +38,14 @@ $not_here = !$project
     || (intval($project['project_client_id']) && !hasClientAccess($project['project_client_id']))
     || ($client_url && intval($project['project_client_id']) !== $page_client_id);
 
-if ($not_here) { ?>
-    <div class="text-center mt-5">
-        <h1 class="h3 text-secondary">Nothing to see here</h1>
-        <?php if ($project && (!intval($project['project_client_id']) || hasClientAccess($project['project_client_id']))) { ?>
-            <!-- The right project, the wrong client in the address -->
-            <a class="btn btn-primary mt-3" href="<?= escapeHtml(projectUrl($project['project_id'], $project['project_client_id'])) ?>"><i class="fas fa-fw fa-project-diagram me-2"></i>Open <?= escapeHtml(projectReference($project)) ?></a>
-        <?php } ?>
-        <a class="btn btn-secondary mt-3" href="projects.php<?= $client_url ? "?client_id=$page_client_id" : '' ?>"><i class="fas fa-fw fa-arrow-left me-2"></i>Projects</a>
-    </div>
-    <?php
+if ($not_here) {
+    $not_here_actions = [];
+    if ($project && (!intval($project['project_client_id']) || hasClientAccess($project['project_client_id']))) {
+        // The right project, the wrong client in the address
+        $not_here_actions[] = ['label' => 'Open ' . projectReference($project), 'href' => projectUrl($project['project_id'], $project['project_client_id']), 'icon' => 'fa-project-diagram'];
+    }
+    $not_here_actions[] = ['label' => 'Back to Projects', 'href' => 'projects.php' . ($client_url ? "?client_id=$page_client_id" : ''), 'icon' => 'fa-arrow-left'];
+    echo emptyStateHtml(['thing' => 'projects', 'title' => 'That project is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-project-diagram', 'filtered' => false, 'actions' => $not_here_actions]);
     require_once "../includes/footer.php";
     exit;
 }
@@ -171,12 +169,15 @@ echo agentBannersHtml($project_client_id);
         <li class="breadcrumb-item"><a href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></li>
     <?php } ?>
     <li class="breadcrumb-item"><a href="projects.php<?= $client_url ? "?client_id=$client_id" : '' ?>">Projects</a></li>
+    <?php if (!$client_url && $project_client_id) { ?>
+        <li class="breadcrumb-item"><a data-client-card="<?= $project_client_id ?>" href="projects.php?client_id=<?= $project_client_id ?>"><?= escapeHtml($project['client_name']) ?></a></li>
+    <?php } ?>
     <li class="breadcrumb-item active"><?= $reference ?></li>
 </ol>
 
 <!-- What it is -->
 <div class="card mb-3">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
         <span class="itflow-asset-icon itflow-asset-icon-lg itflow-project-icon <?= $is_open ? '' : 'is-done' ?>" aria-hidden="true"><i class="fas fa-fw fa-<?= $state === 'completed' ? 'flag-checkered' : 'project-diagram' ?>"></i></span>
 
         <div class="flex-grow-1 min-w-0">
@@ -187,9 +188,8 @@ echo agentBannersHtml($project_client_id);
             </h1>
             <div class="text-body-secondary small d-flex flex-wrap align-items-center column-gap-3 row-gap-1">
                 <span class="font-monospace"><?= $reference ?></span>
-                <?php if ($project_client_id) { ?>
-                    <a class="text-body-secondary" href="client_overview.php?client_id=<?= $project_client_id ?>"><i class="fas fa-fw fa-users me-1"></i><?= escapeHtml($project['client_name']) ?></a>
-                <?php } else { ?>
+                <?php // The client is in the breadcrumbs above, and the client and contact in Details on the right
+                if (!$project_client_id) { ?>
                     <span><i class="fas fa-fw fa-building me-1"></i>Internal</span>
                 <?php } ?>
                 <?php if ($current_phase) { ?>
@@ -200,13 +200,10 @@ echo agentBannersHtml($project_client_id);
                 <span class="d-inline-flex align-items-center" title="Project manager"><i class="fas fa-fw fa-user-tie me-1"></i>
                     <?= $can_edit && $is_open ? quickPick('project_manager', $project_id, (string) intval($project['project_manager']), $manager, 'detail') : $manager ?>
                 </span>
-                <?php if (intval($project['project_contact_id']) && $project['contact_name'] !== null) { ?>
-                    <span class="d-inline-flex align-items-center" title="Client contact"><?= contactLink($project_client_id, $project['project_contact_id'], $project['contact_name'], $project['contact_photo'] ?? '', ['archived' => $contact_archived]) ?></span>
-                <?php } ?>
             </div>
         </div>
 
-        <div class="d-flex flex-wrap gap-2 d-print-none">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
             <?php if ($can_edit && $is_open) { ?>
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="<?= $new_ticket_url ?>">
                     <i class="fas fa-plus me-2"></i>New Ticket
@@ -214,7 +211,7 @@ echo agentBannersHtml($project_client_id);
                 <div class="dropdown">
                     <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-link me-2"></i>Add Tickets</button>
                     <div class="dropdown-menu dropdown-menu-end">
-                        <?= linkPickerButton('project', $project_id, 'ticket', 'Tickets already raised', 'dropdown-item', 'fas fa-fw fa-life-ring text-secondary me-2') ?>
+                        <?= linkPickerButton('project', $project_id, 'ticket', 'Tickets Already Raised', 'dropdown-item', 'fas fa-fw fa-life-ring text-secondary me-2') ?>
                         <?php if ($has_templates) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/project/project_apply_template.php?project_id=<?= $project_id ?>">
                                 <i class="fas fa-fw fa-cubes text-secondary me-2"></i>From a Project Template
@@ -234,7 +231,7 @@ echo agentBannersHtml($project_client_id);
                         <i class="fas fa-check me-2"></i>Mark Complete
                     </button>
                 <?php } else { ?>
-                    <a class="btn <?= $stats['tickets'] ? 'btn-success' : 'btn-outline-success' ?> confirm-link" href="post.php?complete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $reference ?> is marked complete.">
+                    <a class="btn <?= $stats['tickets'] ? 'btn-success' : 'btn-outline-success' ?> confirm-link" data-confirm-title="Mark this project complete?" href="post.php?complete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $reference ?> is marked complete.">
                         <i class="fas fa-check me-2"></i>Mark Complete
                     </a>
                 <?php } ?>
@@ -263,7 +260,7 @@ echo agentBannersHtml($project_client_id);
                             </a>
                         <?php } ?>
                         <?php if ($can_delete) { ?>
-                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this project?" href="post.php?delete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                 data-confirm-text="<?= $reference ?> goes for good. Its tickets stay, no longer part of a project.">
                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                             </a>
@@ -288,10 +285,10 @@ echo agentBannersHtml($project_client_id);
 <!-- How it stands -->
 <div class="row g-3 mb-3">
     <div class="col-sm-6 col-xl-3">
-        <div class="card h-100 mb-0 itflow-project-stat">
+        <div class="card h-100 mb-0 itflow-stat">
             <div class="card-body">
-                <div class="itflow-project-stat-label"><i class="fas fa-fw fa-life-ring me-1"></i>Tickets done</div>
-                <div class="itflow-project-stat-value"><?= $stats['done'] ?><span class="text-body-secondary fs-6 fw-normal"> / <?= $stats['tickets'] ?></span></div>
+                <div class="itflow-stat-label"><i class="fas fa-fw fa-life-ring me-1"></i>Tickets done</div>
+                <div class="itflow-stat-value"><?= $stats['done'] ?><span class="text-body-secondary fs-6 fw-normal"> / <?= $stats['tickets'] ?></span></div>
                 <div class="progress mt-2" role="progressbar" aria-label="Tickets done" aria-valuenow="<?= $stats['tickets'] ? round($stats['done'] / $stats['tickets'] * 100) : 0 ?>" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-bar <?= $stats['tickets'] && $stats['done'] === $stats['tickets'] ? 'bg-success' : 'bg-primary' ?>" style="width: <?= $stats['tickets'] ? round($stats['done'] / $stats['tickets'] * 100) : 0 ?>%"></div>
                 </div>
@@ -303,10 +300,10 @@ echo agentBannersHtml($project_client_id);
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="card h-100 mb-0 itflow-project-stat">
+        <div class="card h-100 mb-0 itflow-stat">
             <div class="card-body">
-                <div class="itflow-project-stat-label"><i class="fas fa-fw fa-tasks me-1"></i>Tasks done</div>
-                <div class="itflow-project-stat-value"><?= $stats['tasks_done'] ?><span class="text-body-secondary fs-6 fw-normal"> / <?= $stats['tasks'] ?></span></div>
+                <div class="itflow-stat-label"><i class="fas fa-fw fa-tasks me-1"></i>Tasks done</div>
+                <div class="itflow-stat-value"><?= $stats['tasks_done'] ?><span class="text-body-secondary fs-6 fw-normal"> / <?= $stats['tasks'] ?></span></div>
                 <div class="progress mt-2" role="progressbar" aria-label="Tasks done" aria-valuenow="<?= $stats['tasks'] ? round($stats['tasks_done'] / $stats['tasks'] * 100) : 0 ?>" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-bar bg-secondary" style="width: <?= $stats['tasks'] ? round($stats['tasks_done'] / $stats['tasks'] * 100) : 0 ?>%"></div>
                 </div>
@@ -315,14 +312,14 @@ echo agentBannersHtml($project_client_id);
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="card h-100 mb-0 itflow-project-stat">
+        <div class="card h-100 mb-0 itflow-stat">
             <div class="card-body">
-                <div class="itflow-project-stat-label"><i class="far fa-fw fa-clock me-1"></i>Time logged</div>
+                <div class="itflow-stat-label"><i class="far fa-fw fa-clock me-1"></i>Time logged</div>
                 <?php
                 $used = $budget_hours > 0 ? $stats['seconds'] / ($budget_hours * 3600) : 0;
                 $budget_tone = $used > 1 ? 'bg-danger' : ($used >= .8 ? 'bg-warning' : 'bg-info');
                 ?>
-                <div class="itflow-project-stat-value <?= $used > 1 ? 'text-danger-emphasis' : '' ?>"><?= projectHoursText($stats['seconds']) ?>
+                <div class="itflow-stat-value <?= $used > 1 ? 'text-danger-emphasis' : '' ?>"><?= projectHoursText($stats['seconds']) ?>
                     <?php if ($budget_hours > 0) { ?><span class="text-body-secondary fs-6 fw-normal"> / <?= projectHoursText($budget_hours * 3600) ?></span><?php } ?>
                 </div>
                 <?php if ($budget_hours > 0) { ?>
@@ -342,21 +339,21 @@ echo agentBannersHtml($project_client_id);
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="card h-100 mb-0 itflow-project-stat">
+        <div class="card h-100 mb-0 itflow-stat">
             <div class="card-body">
-                <div class="itflow-project-stat-label"><i class="far fa-fw fa-calendar me-1"></i><?= $due['key'] === 'done' ? 'Completed' : 'Due' ?></div>
+                <div class="itflow-stat-label"><i class="far fa-fw fa-calendar me-1"></i><?= $due['key'] === 'done' ? 'Completed' : 'Due' ?></div>
                 <?php if ($due['key'] === 'done') { ?>
-                    <div class="itflow-project-stat-value"><?= escapeHtml(date('M j, Y', strtotime($project['project_completed_at']))) ?></div>
+                    <div class="itflow-stat-value"><?= escapeHtml(date('M j, Y', strtotime($project['project_completed_at']))) ?></div>
                     <div class="small mt-2 <?= $due['late'] ? 'text-warning-emphasis' : 'text-body-secondary' ?>">
                         <?= $project['project_due'] ? ($due['late'] ? $due['days_late'] . ' day' . ($due['days_late'] === 1 ? '' : 's') . ' after its due date' : 'On time - due ' . escapeHtml(date('M j', strtotime($project['project_due'])))) : 'It had no due date' ?>
                     </div>
                 <?php } elseif ($project['project_due']) { ?>
-                    <div class="itflow-project-stat-value <?= $due['key'] === 'overdue' ? 'text-danger-emphasis' : '' ?>"><?= escapeHtml(date('M j, Y', strtotime($project['project_due']))) ?></div>
+                    <div class="itflow-stat-value <?= $due['key'] === 'overdue' ? 'text-danger-emphasis' : '' ?>"><?= escapeHtml(date('M j, Y', strtotime($project['project_due']))) ?></div>
                     <div class="small mt-2 <?= ['overdue' => 'text-danger-emphasis', 'soon' => 'text-warning-emphasis'][$due['key']] ?? 'text-body-secondary' ?>">
                         <?= $due['key'] === 'overdue' ? abs($due['days']) . ' day' . (abs($due['days']) === 1 ? '' : 's') . ' overdue' : 'Due ' . projectDaysText($due['days']) ?>
                     </div>
                 <?php } else { ?>
-                    <div class="itflow-project-stat-value text-body-secondary">No due date</div>
+                    <div class="itflow-stat-value text-body-secondary">No due date</div>
                 <?php } ?>
                 <?php if ($project['project_start']) { ?>
                     <div class="small text-body-secondary"><?= $state === 'upcoming' ? 'Starts' : 'Started' ?> <?= escapeHtml(date('M j, Y', strtotime($project['project_start']))) ?></div>
@@ -407,17 +404,17 @@ echo agentBannersHtml($project_client_id);
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_bulk_edit.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                        <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                     </a>
                                     <div class="dropdown-divider"></div>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_bulk_reply.php" data-modal-size="lg" data-bulk="true">
-                                        <i class="fas fa-fw fa-paper-plane me-2"></i>Reply or Add a Note
+                                        <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Reply or Add a Note
                                     </a>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_bulk_resolve.php" data-modal-size="lg" data-bulk="true">
-                                        <i class="fas fa-fw fa-check me-2"></i>Resolve
+                                        <i class="fas fa-fw fa-check text-secondary me-2"></i>Resolve
                                     </a>
                                     <div class="dropdown-divider"></div>
-                                    <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="remove_tickets_from_project"
+                                    <button class="dropdown-item text-danger confirm-link" data-confirm-title="Take the ticked tickets off the project?" type="submit" form="bulkActions" name="remove_tickets_from_project"
                                         data-confirm-text="The tickets stay as they are, just no longer part of this project.">
                                         <i class="fas fa-fw fa-unlink me-2"></i>Take Off the Project
                                     </button>
@@ -803,7 +800,7 @@ echo agentBannersHtml($project_client_id);
                     <?php } ?>
                     <dt>Due</dt><dd><?= $project['project_due'] ? escapeHtml(date('D, M j, Y', strtotime($project['project_due']))) : '<span class="text-body-secondary">-</span>' ?></dd>
                     <dt>Budget</dt><dd><?= $budget_hours > 0 ? projectHoursText($budget_hours * 3600) : '<span class="text-body-secondary">-</span>' ?></dd>
-                    <dt>Created</dt><dd title="<?= formatDateTime($project['project_created_at']) ?>"><?= escapeHtml(date('M j, Y', strtotime($project['project_created_at']))) ?></dd>
+                    <dt>Added</dt><dd title="<?= formatDateTime($project['project_created_at']) ?>"><?= timeAgo($project['project_created_at']) ?></dd>
                     <?php if ($project['project_completed_at']) { ?>
                         <dt>Completed</dt><dd><?= escapeHtml(date('M j, Y', strtotime($project['project_completed_at']))) ?></dd>
                     <?php } ?>

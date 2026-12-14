@@ -18,7 +18,7 @@ require_once "includes/inc_all_admin.php";
 $template = vendorTemplateInfo($_GET['vendor_template_id'] ?? 0);
 if (!$template) {
     echo emptyStateHtml(['thing' => 'vendor templates', 'title' => 'That vendor template is gone', 'text' => 'It may have been deleted.', 'icon' => 'fa-building', 'filtered' => false,
-        'actions' => [['label' => 'Vendor Templates', 'href' => 'vendor_templates.php']]]);
+        'actions' => [['label' => 'Back to Vendor Templates', 'href' => 'vendor_templates.php', 'icon' => 'fa-arrow-left']]]);
     require_once "../includes/footer.php";
     exit();
 }
@@ -122,32 +122,34 @@ foreach (vendorTemplateFieldLabels() as $field) {
 ?>
 
 <ol class="breadcrumb d-print-none">
-    <li class="breadcrumb-item"><a href="../index.php">Home</a></li>
     <li class="breadcrumb-item"><a href="users.php">Admin</a></li>
     <li class="breadcrumb-item"><a href="vendor_templates.php">Vendor Templates</a></li>
     <li class="breadcrumb-item active"><?= $name ?></li>
 </ol>
 
 <div class="card mb-3">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
         <?= vendorTemplateTile($template['vendor_template_name'], 'lg') ?>
         <div class="min-w-0 flex-grow-1">
-            <h1 class="h4 mb-0"><?= $name ?></h1>
+            <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
+                <span class="text-break"><?= $name ?></span>
+                <?php if ($archived) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
+            </h1>
             <?php if (trim((string) $template['vendor_template_description']) !== '') { ?>
-                <div class="text-secondary"><?= escapeHtml($template['vendor_template_description']) ?></div>
+                <div class="text-body-secondary"><?= escapeHtml($template['vendor_template_description']) ?></div>
             <?php } ?>
             <?php if ($archived) { ?>
-                <div class="small text-secondary"><i class="fas fa-fw fa-archive me-1"></i>Archived <?= date('M j, Y', strtotime($template['vendor_template_archived_at'])) ?> - not offered for new vendors</div>
+                <div class="small text-body-secondary"><i class="fas fa-fw fa-archive me-1"></i>Archived <?= date('M j, Y', strtotime($template['vendor_template_archived_at'])) ?> - not offered for new vendors</div>
             <?php } ?>
         </div>
-        <div class="d-flex flex-wrap gap-2 d-print-none">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
             <?php if (!$archived) { ?>
                 <?php if ($missing_text) { ?>
                     <div class="btn-group">
                         <button type="button" class="btn btn-primary ajax-modal" data-modal-url="<?= $clients_url ?>"><i class="fas fa-fw fa-users me-2"></i>Add to Clients</button>
                         <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More ways to add it"></button>
                         <div class="dropdown-menu dropdown-menu-end">
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $clients_url ?>&missing=1"><i class="fas fa-fw fa-clipboard-check me-2"></i>To <?= $missing_text ?></a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $clients_url ?>&missing=1"><i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>To <?= $missing_text ?></a>
                         </div>
                     </div>
                 <?php } else { ?>
@@ -158,17 +160,17 @@ foreach (vendorTemplateFieldLabels() as $field) {
             <div class="dropdown">
                 <button class="btn btn-outline-secondary" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                 <div class="dropdown-menu dropdown-menu-end">
-                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $required_url ?>"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who Should Have It</a>
-                    <a class="dropdown-item" href="post.php?copy_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="far fa-fw fa-copy me-2"></i>Copy</a>
-                    <a class="dropdown-item" href="post.php?export_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>" title="A file to import into another ITFlow - without account numbers or PINs"><i class="fas fa-fw fa-download me-2"></i>Export</a>
-                    <a class="dropdown-item" href="/agent/reports/vendor_templates.php" title="Reports > Template Usage"><i class="fas fa-fw fa-chart-bar me-2"></i>How they are used</a>
-                    <?php if ($archived) { ?>
-                        <a class="dropdown-item" href="post.php?restore_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo me-2"></i>Restore</a>
-                    <?php } else { ?>
-                        <a class="dropdown-item" href="post.php?archive_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
-                    <?php } ?>
+                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $required_url ?>"><i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>Who Should Have It</a>
+                    <a class="dropdown-item" href="post.php?copy_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="far fa-fw fa-copy text-secondary me-2"></i>Copy</a>
+                    <a class="dropdown-item" href="post.php?export_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>" title="A file to import into another ITFlow - without account numbers or PINs"><i class="fas fa-fw fa-download text-secondary me-2"></i>Export</a>
+                    <a class="dropdown-item" href="/agent/reports/vendor_templates.php" title="Reports > Template Usage"><i class="fas fa-fw fa-chart-bar text-secondary me-2"></i>How They Are Used</a>
                     <div class="dropdown-divider"></div>
-                    <a class="dropdown-item text-danger confirm-link" href="post.php?delete_vendor_template=<?= $vendor_template_id ?>&from_page=1&csrf_token=<?= $csrf ?>"
+                    <?php if ($archived) { ?>
+                        <a class="dropdown-item" href="post.php?restore_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore</a>
+                    <?php } else { ?>
+                        <a class="dropdown-item text-danger" href="post.php?archive_vendor_template=<?= $vendor_template_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-archive me-2"></i>Archive</a>
+                    <?php } ?>
+                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_vendor_template=<?= $vendor_template_id ?>&from_page=1&csrf_token=<?= $csrf ?>"
                         data-confirm-title="Delete <?= $name ?>?" data-confirm-text="The vendors made from it stay as they are." data-confirm-button="Delete"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                 </div>
             </div>
@@ -180,9 +182,9 @@ foreach (vendorTemplateFieldLabels() as $field) {
     <div class="col-lg-8">
 
         <div class="card mb-3">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-building me-2"></i>What a vendor starts with</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-building text-secondary me-2"></i>What a vendor starts with</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-edit me-1"></i>Edit</button>
             </div>
             <div class="card-body">
                 <dl class="row mb-0" data-vendor-template-facts>
@@ -208,8 +210,8 @@ foreach (vendorTemplateFieldLabels() as $field) {
         </div>
 
         <div class="card mb-3" id="vendorTemplateVendors">
-            <div class="card-header d-flex flex-wrap align-items-center gap-2">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-users me-2"></i>Clients with it</h3>
+            <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-users text-secondary me-2"></i>Clients with it</h3>
                 <div class="ms-auto d-flex flex-wrap align-items-center gap-2">
                 <?php if ($current) { ?>
                     <div class="dropdown" id="bulkActionButton" hidden>
@@ -217,12 +219,12 @@ foreach (vendorTemplateFieldLabels() as $field) {
                             <i class="fas fa-fw fa-layer-group me-1"></i>Bulk Action (<span id="selectedCount"></span>)
                         </button>
                         <div class="dropdown-menu dropdown-menu-end">
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $in_line_url ?>" data-bulk="true"><i class="fas fa-fw fa-sync-alt me-2"></i>Bring in Line</a>
+                            <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $in_line_url ?>" data-bulk="true"><i class="fas fa-fw fa-sync-alt text-secondary me-2"></i>Bring in Line</a>
                         </div>
                     </div>
                 <?php } ?>
                 <?php if (!$archived) { ?>
-                    <button type="button" class="btn btn-sm btn-link ajax-modal" data-modal-url="<?= $clients_url ?>"><i class="fas fa-plus me-1"></i>Add to clients</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="<?= $clients_url ?>"><i class="fas fa-plus me-1"></i>Add to Clients</button>
                 <?php } ?>
                 </div>
             </div>
@@ -329,7 +331,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
             <!-- Vendors made by hand that look like it -->
             <div class="card mb-3" id="vendorTemplateMatches">
                 <div class="card-header d-flex flex-wrap align-items-center gap-2">
-                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-link me-2"></i>Not linked yet <span class="badge rounded-pill text-bg-light border fw-normal ms-1"><?= count($matches) ?></span></h3>
+                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-link text-secondary me-2"></i>Not linked yet <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal ms-1"><?= count($matches) ?></span></h3>
                 </div>
                 <div class="card-body small text-secondary pb-2">Vendors made by hand with its name or support site, at clients without one from it. Linked, they count as made from it and are kept in step with it - nothing on them changes unless you say so.</div>
                 <div class="list-group list-group-flush">
@@ -365,7 +367,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
                             <input class="form-check-input" type="checkbox" role="switch" name="bring" value="1" id="vendorTemplateLinkBring">
                             <label class="form-check-label small" for="vendorTemplateLinkBring">and take the template's support details, notes and name</label>
                         </div>
-                        <button type="submit" name="link_vendors_to_template" class="btn btn-sm btn-outline-primary ms-auto"><i class="fas fa-link me-1"></i>Link <?= count($matches) === 1 ? 'it' : 'all ' . count($matches) ?></button>
+                        <button type="submit" name="link_vendors_to_template" class="btn btn-sm btn-outline-primary ms-auto"><i class="fas fa-link me-1"></i>Link <?= count($matches) === 1 ? 'It' : 'All ' . count($matches) ?></button>
                     </form>
                 <?php } ?>
             </div>
@@ -376,13 +378,13 @@ foreach (vendorTemplateFieldLabels() as $field) {
     <div class="col-lg-4 d-print-none">
 
         <div class="card mb-3">
-            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line me-2"></i>Used</h3></div>
+            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-chart-line text-secondary me-2"></i>Used</h3></div>
             <div class="card-body" data-vendor-template-used>
                 <?php if ($usage['clients'] || $usage['ours']) { ?>
                     <div class="mb-2">
                         <?php if ($usage['clients']) { ?><strong><?= $usage['clients'] ?></strong> client<?= $usage['clients'] === 1 ? ' has' : 's have' ?> a vendor from it<?php } ?>
                         <?php if ($usage['ours']) { ?><?= $usage['clients'] ? ', and it is one of ours' : 'It is one of our own vendors' ?><?php } ?>
-                        <span class="small text-secondary">- last added <?= timeAgo($usage['last']) ?></span>
+                        <span class="small text-secondary">- last added <span title="<?= formatDateTime($usage['last']) ?>"><?= timeAgo($usage['last']) ?></span></span>
                     </div>
                     <?php if ($current) { ?>
                         <div class="small mb-1 <?= $out_of_step ? 'text-warning-emphasis' : 'text-success' ?>" data-vendor-template-in-step><i class="fas fa-fw <?= $out_of_step ? 'fa-not-equal' : 'fa-check' ?> me-1"></i><?= $out_of_step ? "$out_of_step out of step with it" : (count($current) === 1 ? 'In step with it' : 'Every one in step with it') ?></div>
@@ -398,13 +400,13 @@ foreach (vendorTemplateFieldLabels() as $field) {
 
         <?php if ($license_templates) { ?>
             <div class="card mb-3">
-                <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-cube me-2"></i>License templates</h3></div>
+                <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-cube text-secondary me-2"></i>License templates</h3></div>
                 <div class="list-group list-group-flush small" data-vendor-template-licenses>
                     <?php foreach ($license_templates as $software_template_id => $license_template) { ?>
                         <a class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="software_template.php?software_template_id=<?= $software_template_id ?>">
                             <i class="fas fa-fw fa-cube text-secondary"></i>
                             <span class="min-w-0 text-truncate <?= $license_template['archived'] ? 'text-body-secondary' : '' ?>"><?= escapeHtml($license_template['name']) ?></span>
-                            <?php if ($license_template['archived']) { ?><span class="badge rounded-pill text-bg-light border fw-normal ms-auto">Archived</span><?php } ?>
+                            <?php if ($license_template['archived']) { ?><span class="badge rounded-pill bg-body-tertiary text-body border fw-normal ms-auto">Archived</span><?php } ?>
                         </a>
                     <?php } ?>
                 </div>
@@ -413,9 +415,9 @@ foreach (vendorTemplateFieldLabels() as $field) {
         <?php } ?>
 
         <div class="card mb-3" id="vendorTemplateCoverage">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-clipboard-check me-2"></i>Who should have it</h3>
-                <button type="button" class="btn btn-sm btn-link ms-auto ajax-modal" data-modal-url="<?= $required_url ?>"><i class="fas fa-edit me-1"></i>Set up</button>
+            <div class="card-header py-2 d-flex align-items-center">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-clipboard-check text-secondary me-2"></i>Who should have it</h3>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto ajax-modal" data-modal-url="<?= $required_url ?>"><i class="fas fa-edit me-1"></i>Set Up</button>
             </div>
             <div class="card-body">
                 <?php if (!$required) { ?>
@@ -457,7 +459,7 @@ foreach (vendorTemplateFieldLabels() as $field) {
         </div>
 
         <div class="card mb-3">
-            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-info-circle me-2"></i>Details</h3></div>
+            <div class="card-header"><h3 class="card-title mb-0"><i class="fas fa-fw fa-info-circle text-secondary me-2"></i>Details</h3></div>
             <div class="card-body">
                 <dl class="row mb-0 small">
                     <dt class="col-5 fw-normal text-secondary">Made</dt>

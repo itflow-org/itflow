@@ -65,20 +65,20 @@ if (moduleOn('accounting')) {
 // What needs looking at
 $attention = [];
 if (empty($config_smtp_provider)) {
-    $attention[] = ['danger', 'fa-envelope', 'Mail sending is off', 'No email leaves ITFlow - not invoices, reminders, ticket replies or password resets.', 'settings_mail.php?tab=sending#setting=config_smtp_provider', 'Set up sending'];
+    $attention[] = ['danger', 'fa-envelope', 'Mail sending is off', 'No email leaves ITFlow - not invoices, reminders, ticket replies or password resets.', 'settings_mail.php?tab=sending#setting=config_smtp_provider', 'Set Up Sending'];
 }
 if ($config_ticket_email_parse && $config_module_enable_ticketing && empty($config_imap_provider)) {
-    $attention[] = ['warning', 'fa-inbox', 'Email to ticket has no mailbox', 'Turning emails into tickets is on, but no mailbox is set up for ITFlow to read.', 'settings_mail.php?tab=receiving#setting=config_imap_provider', 'Set up receiving'];
+    $attention[] = ['warning', 'fa-inbox', 'Email to ticket has no mailbox', 'Turning emails into tickets is on, but no mailbox is set up for ITFlow to read.', 'settings_mail.php?tab=receiving#setting=config_imap_provider', 'Set Up Receiving'];
 }
 // The mail queue - email given up on, or a queue that isn't moving (sending off is said above)
 $mail_queue = mailQueueSummary();
 if ($mail_queue['failed_day']) {
     $attention[] = ['danger', 'fa-envelope-open-text', $mail_queue['failed_day'] . ' email' . ($mail_queue['failed_day'] === 1 ? '' : 's') . ' failed to send',
-        'In the last day - out of tries, or turned away for good by the mail server. The Mail Queue says why, and can try again.', 'mail_queue.php?show=failed', 'See why'];
+        'In the last day - out of tries, or turned away for good by the mail server. The Mail Queue says why, and can try again.', 'mail_queue.php?show=failed', 'See Why'];
 }
 $mail_queue_health = mailQueueHealth();
 if (!empty($config_smtp_provider) && in_array($mail_queue_health['key'], ['cron_off', 'cron_stopped', 'job_off', 'slow'], true)) {
-    $attention[] = [$mail_queue_health['level'], 'fa-inbox', $mail_queue_health['title'], $mail_queue_health['text'], 'mail_queue.php', 'Mail Queue'];
+    $attention[] = [$mail_queue_health['level'], 'fa-inbox', $mail_queue_health['title'], $mail_queue_health['text'], 'mail_queue.php', 'Mail Queue', !empty($mail_queue_health['when']) ? 'Last heard from ' . $mail_queue_health['when'] : ''];
 }
 // Taking card payments - test keys, an account that is archived or gone, fees not being recorded
 if ($config_module_enable_accounting) {
@@ -91,7 +91,7 @@ foreach (aiProblems() as $problem) {
     $attention[] = $problem;
 }
 if (trim((string) $config_timezone) === '') {
-    $attention[] = ['warning', 'fa-clock', 'No timezone', 'Dates and times are in the server\'s timezone until one is picked.', 'settings_company.php#setting=config_timezone', 'Pick one'];
+    $attention[] = ['warning', 'fa-clock', 'No timezone', 'Dates and times are in the server\'s timezone until one is picked.', 'settings_company.php#setting=config_timezone', 'Pick One'];
 }
 
 $pages = settingsPages();
@@ -120,10 +120,11 @@ $pages = settingsPages();
 
     <?php if ($attention) { ?>
         <div class="mb-4" data-settings-attention>
-            <?php foreach ($attention as [$tone, $icon, $title, $text, $url, $action]) { ?>
+            <?php foreach ($attention as $item) {
+                [$tone, $icon, $title, $text, $url, $action] = $item; ?>
                 <div class="alert alert-<?= $tone ?> d-flex flex-wrap align-items-center gap-3 py-2 mb-2">
                     <i class="fas fa-fw <?= $icon ?>"></i>
-                    <div class="itflow-settings-attention-text"><strong><?= escapeHtml($title) ?></strong> - <?= escapeHtml($text) ?></div>
+                    <div class="itflow-settings-attention-text"<?= !empty($item[6]) ? ' title="' . escapeHtml($item[6]) . '"' : '' ?>><strong><?= escapeHtml($title) ?></strong> - <?= escapeHtml($text) ?></div>
                     <a href="<?= escapeHtml($url) ?>" class="btn btn-sm btn-<?= $tone ?>"><?= escapeHtml($action) ?><i class="fas fa-arrow-right ms-2"></i></a>
                 </div>
             <?php } ?>

@@ -35,7 +35,7 @@ if (isset($_POST['edit_your_user_details'])) {
 
     $email_changed = strcasecmp($email, $me['user_email']) !== 0;
     if ($email_changed && !userCurrentPasswordOk($_POST['current_password'] ?? '')) {
-        flashAlert('Your email signs you in - enter your current password to change it.', 'error');
+        flashAlert('Your email signs you in - enter your current password to change it', 'error');
         redirect();
     }
 
@@ -87,7 +87,7 @@ if (isset($_POST['edit_your_user_password'])) {
     $new_password = (string) ($_POST['new_password'] ?? '');
 
     if (!userCurrentPasswordOk($_POST['current_password'] ?? '')) {
-        flashAlert('That is not your current password - nothing was changed.', 'error');
+        flashAlert('That is not your current password - nothing was changed', 'error');
         redirect('user_security.php');
     }
     if ($problem = userPasswordProblem($new_password)) {
@@ -95,7 +95,7 @@ if (isset($_POST['edit_your_user_password'])) {
         redirect('user_security.php');
     }
     if ($new_password !== (string) ($_POST['confirm_password'] ?? '')) {
-        flashAlert('The new password and its confirmation are not the same.', 'error');
+        flashAlert('The new password and its confirmation are not the same', 'error');
         redirect('user_security.php');
     }
 
@@ -201,15 +201,15 @@ if (isset($_POST['send_weekly_summary_now'])) {
     validateCSRFToken();
 
     if (empty($session_is_admin)) {
-        flashAlert('The weekly summary is for admins.', 'error');
+        flashAlert('The weekly summary is for admins', 'error');
         redirect();
     }
     if (!weeklySummaryReady() || !filter_var($session_email ?? '', FILTER_VALIDATE_EMAIL)) {
-        flashAlert('There is nowhere to send it - your account has no email address.', 'error');
+        flashAlert('There is nowhere to send it - your account has no email address', 'error');
         redirect();
     }
     $sent = weeklySummarySend([['email' => $session_email, 'name' => $session_name]], date('Y-m-d'));
-    flashAlert($sent ? 'The weekly summary is on its way to <strong>' . escapeHtml($session_email) . '</strong>.' : 'It could not be queued - check Admin &gt; Mail Queue.', $sent ? 'success' : 'error');
+    flashAlert($sent ? 'The weekly summary is on its way to <strong>' . escapeHtml($session_email) . '</strong>' : 'It could not be queued - check Admin &gt; Mail Queue', $sent ? 'success' : 'error');
     redirect();
 
 }
@@ -220,7 +220,7 @@ if (isset($_POST['enable_mfa'])) {
 
     // Setting it up again over one that is on would skip the password that turning it off asks for
     if (trim((string) $session_token) !== '') {
-        flashAlert("Multi-factor authentication is already on - turn it off first to set it up again.", 'error');
+        flashAlert("Multi-factor authentication is already on - turn it off first to set it up again", 'error');
         redirect("user_security.php");
     }
 
@@ -261,7 +261,7 @@ if (isset($_POST['enable_mfa'])) {
 
     } else {
 
-        flashAlert("That code did not match - check the time on your phone, and try the newest code.", 'error');
+        flashAlert("That code did not match - check the time on your phone, and try the newest code", 'error');
 
         // Open the set up again, with the same secret
         $_SESSION['show_mfa_modal'] = true;
@@ -280,11 +280,11 @@ if (isset($_POST['disable_your_mfa'])) {
     validateCSRFToken();
 
     if ($session_user_config_force_mfa) {
-        flashAlert("Your administrator requires multi-factor authentication on your account - it cannot be turned off.", 'error');
+        flashAlert("Your administrator requires multi-factor authentication on your account - it cannot be turned off", 'error');
         redirect("user_security.php");
     }
     if (!userCurrentPasswordOk($_POST['current_password'] ?? '')) {
-        flashAlert('That is not your current password - MFA is still on.', 'error');
+        flashAlert('That is not your current password - MFA is still on', 'error');
         redirect("user_security.php");
     }
 
@@ -340,7 +340,7 @@ if (isset($_POST['add_your_passkey'])) {
     validateCSRFToken();
 
     if (!passkeysOn()) {
-        flashAlert('Passkeys are turned off - ask an administrator.', 'error');
+        flashAlert('Passkeys are turned off - ask an administrator', 'error');
         redirect("user_security.php");
     }
 
@@ -391,7 +391,7 @@ if (isset($_GET['delete_your_passkey'])) {
 
     $name = passkeyDelete($session_user_id, intval($_GET['delete_your_passkey']));
     if ($name === false) {
-        flashAlert('That passkey is already gone.', 'error');
+        flashAlert('That passkey is already gone', 'error');
         redirect("user_security.php");
     }
 

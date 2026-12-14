@@ -16,9 +16,9 @@ $delete = ($_GET['action'] ?? '') === 'delete';
 
 ob_start();
 
-if (!$ticket_status || ticketStatusIsBuiltIn($ticket_status['ticket_status_id'])) { ?>
-    <div class="modal-body text-center text-secondary py-5"><?= $ticket_status ? 'ITFlow\'s own statuses can\'t be switched off or deleted.' : 'That status is gone - it may have been deleted.' ?></div>
-<?php } else {
+if (!$ticket_status || ticketStatusIsBuiltIn($ticket_status['ticket_status_id'])) {
+    modalRefuse($ticket_status ? "ITFlow's own statuses can't be switched off or deleted." : 'That status is gone - it may have been deleted.');
+} else {
     $ticket_status_id = intval($ticket_status['ticket_status_id']);
     $name = escapeHtml($ticket_status['ticket_status_name']);
     $counts = ticketStatusTicketCounts()[$ticket_status_id] ?? ['all' => 0, 'open' => 0, 'shown' => 0];
@@ -30,7 +30,7 @@ if (!$ticket_status || ticketStatusIsBuiltIn($ticket_status['ticket_status_id'])
     }; ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-<?= $delete ? 'trash' : 'power-off' ?> me-2"></i><?= $delete ? 'Delete' : 'Switch off' ?> <strong><?= $name ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-<?= $delete ? 'trash' : 'power-off' ?> me-2"></i><?= $delete ? 'Delete' : 'Switch Off' ?> Ticket Status <span class="fw-normal text-white-50 ms-1"><?= $name ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">

@@ -12,7 +12,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-life-ring me-2"></i>New Tickets for <strong><?= $count ?></strong> client<?= $count === 1 ? '' : 's' ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-life-ring me-2"></i>New Tickets <span class="fw-normal text-white-50 ms-1"><?= $count ?> client<?= $count === 1 ? '' : 's' ?> ticked</span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
@@ -61,7 +61,7 @@ ob_start();
                 <div class="mb-3">
                     <label class="form-label">Category</label>
                     <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                            <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                         <select class="form-select select2" name="bulk_category" data-template-field="category">
                             <option value="0">- Not categorized -</option>
                             <?= categoryOptionsHtml('Ticket') ?>

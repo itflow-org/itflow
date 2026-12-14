@@ -19,7 +19,7 @@ function contractPostRow($id) {
     global $client_id;
     $row = contractRow($id);
     if (!$row) {
-        flashAlert("That contract is gone - it may have been deleted.", 'error');
+        flashAlert("That contract is gone - it may have been deleted", 'error');
         redirect();
     }
     $client_id = intval($row['contract_client_id']);
@@ -32,7 +32,7 @@ function contractSignaturePostRound($id) {
     global $client_id;
     $round = contractSignatureRow($id);
     if (!$round) {
-        flashAlert("That signing request is gone - it may have been deleted with its contract.", 'error');
+        flashAlert("That signing request is gone - it may have been deleted with its contract", 'error');
         redirect();
     }
     $client_id = intval($round['contract_client_id']);
@@ -94,18 +94,18 @@ if (isset($_POST['activate_contract'])) {
     $row = contractPostRow($_POST['contract_id'] ?? 0);
     $start = trim((string) ($_POST['start_date'] ?? ''));
     if ($row['contract_status'] !== 'Draft' || !contractDateValid($start)) {
-        flashAlert("Pick the day it is in force from.", 'error');
+        flashAlert("Pick the day it is in force from", 'error');
         redirect();
     }
     if ($row['contract_end_date'] && $row['contract_end_date'] < $start) {
-        flashAlert("It ends before that day - change its end date first.", 'error');
+        flashAlert("It ends before that day - change its end date first", 'error');
         redirect();
     }
 
     $end = contractActivate($row, $start);
     contractHoursSync(intval($row['contract_id']));
     $recurring_state = contractRecurringFollow(intval($row['contract_id']), stripslashes($session_name));
-    logAudit("Contract", "Edit", "$session_name made contract " . escapeSql($row['contract_name']) . " active from " . escapeSql($start) . ($end !== '' ? " to " . escapeSql($end) : ''), $client_id, intval($row['contract_id']));
+    logAudit("Contract", "Edit", "$session_name made contract " . escapeSql($row['contract_name']) . " active from " . escapeSql(formatDate($start)) . ($end !== '' ? " to " . escapeSql(formatDate($end)) : ''), $client_id, intval($row['contract_id']));
     flashAlert("Contract <strong>" . escapeHtml($row['contract_name']) . "</strong> is active" . ($recurring_state === 'started' ? ' - its recurring invoice is running' : ''));
 
     redirect();
@@ -120,14 +120,14 @@ if (isset($_POST['renew_contract'])) {
     $row = contractPostRow($_POST['contract_id'] ?? 0);
     $end = trim((string) ($_POST['end_date'] ?? ''));
     if ($row['contract_status'] === 'Draft' || !contractDateValid($end) || $end < date('Y-m-d') || ($row['contract_end_date'] && $end <= $row['contract_end_date'])) {
-        flashAlert("Pick a new last day - after its current one, and not in the past.", 'error');
+        flashAlert("Pick a new last day - after its current one, and not in the past", 'error');
         redirect();
     }
 
     contractRenew($row, $end);
     contractHoursSync(intval($row['contract_id']));
     $recurring_state = contractRecurringFollow(intval($row['contract_id']), stripslashes($session_name));
-    logAudit("Contract", "Edit", "$session_name renewed contract " . escapeSql($row['contract_name']) . " to " . escapeSql($end), $client_id, intval($row['contract_id']));
+    logAudit("Contract", "Edit", "$session_name renewed contract " . escapeSql($row['contract_name']) . " to " . escapeSql(formatDate($end)), $client_id, intval($row['contract_id']));
     flashAlert("Contract <strong>" . escapeHtml($row['contract_name']) . "</strong> renewed to " . date('M j, Y', strtotime($end)) . ($recurring_state === 'started' ? ' - its recurring invoice is running again' : ''));
 
     redirect();
@@ -144,7 +144,7 @@ if (isset($_POST['cancel_contract'])) {
     $reason = mb_substr(trim(strip_tags((string) ($_POST['reason'] ?? ''))), 0, 255);
     if ($row['contract_status'] !== 'Active' || !contractDateValid($last_day)
         || ($row['contract_start_date'] && $last_day < $row['contract_start_date'])) {
-        flashAlert("Pick its last day - not before it started.", 'error');
+        flashAlert("Pick its last day - not before it started", 'error');
         redirect();
     }
 
@@ -192,15 +192,15 @@ if (isset($_POST['send_contract_signature'])) {
     $row = contractPostRow($_POST['contract_id'] ?? 0);
     $contract_id = intval($row['contract_id']);
     if (!contractSignaturesReady()) {
-        flashAlert("Signing needs the database update - run it from Maintenance > Update first.", 'error');
+        flashAlert("Signing needs the database update - run it from Maintenance > Update first", 'error');
         redirect();
     }
     if (in_array($row['contract_status'], ['Ended', 'Cancelled'], true)) {
-        flashAlert("An ended or cancelled contract isn't sent for signature - renew it first.", 'error');
+        flashAlert("An ended or cancelled contract isn't sent for signature - renew it first", 'error');
         redirect();
     }
     if (!empty(getFieldById('clients', $client_id, 'client_archived_at'))) {
-        flashAlert("The client is archived - restore them before sending them a contract to sign.", 'error');
+        flashAlert("The client is archived - restore them before sending them a contract to sign", 'error');
         redirect();
     }
 
@@ -211,7 +211,7 @@ if (isset($_POST['send_contract_signature'])) {
         $to_name = (string) ($contact['contact_name'] ?? '');
         $to_email = trim((string) ($contact['contact_email'] ?? ''));
         if (!$contact || !filter_var($to_email, FILTER_VALIDATE_EMAIL)) {
-            flashAlert("That contact has no email address - pick another, or type a name and an address.", 'error');
+            flashAlert("That contact has no email address - pick another, or type a name and an address", 'error');
             redirect();
         }
     } else {
@@ -219,7 +219,7 @@ if (isset($_POST['send_contract_signature'])) {
         $to_name = mb_substr(trim(preg_replace('/\s+/u', ' ', strip_tags((string) ($_POST['to_name'] ?? '')))), 0, 200);
         $to_email = trim((string) ($_POST['to_email'] ?? ''));
         if ($to_name === '' || !filter_var($to_email, FILTER_VALIDATE_EMAIL) || strlen($to_email) > 255) {
-            flashAlert("Pick a contact, or give a name and an email address.", 'error');
+            flashAlert("Pick a contact, or give a name and an email address", 'error');
             redirect();
         }
     }
@@ -245,7 +245,7 @@ if (isset($_GET['resend_contract_signature'])) {
     $round = contractSignaturePostRound($_GET['resend_contract_signature']);
     $state = contractSignatureState($round);
     if (!$state || !in_array($state['key'], ['sent', 'viewed'], true)) {
-        flashAlert("That request isn't waiting for the client any more.", 'error');
+        flashAlert("That request isn't waiting for the client any more", 'error');
         redirect();
     }
     $queued = contractSignatureRequestEmail($round);
@@ -263,7 +263,7 @@ if (isset($_GET['withdraw_contract_signature'])) {
 
     $round = contractSignaturePostRound($_GET['withdraw_contract_signature']);
     if (!contractSignaturePending($round) || !contractSignatureWithdraw($round, 'Withdrawn by ' . stripslashes($session_name))) {
-        flashAlert("That request isn't waiting on anyone any more.", 'error');
+        flashAlert("That request isn't waiting on anyone any more", 'error');
         redirect();
     }
     logAudit("Contract", "Withdraw", "$session_name withdrew the signing request for contract " . escapeSql($round['contract_name']) . " sent to " . escapeSql($round['contract_signature_sent_to_name']), $client_id, intval($round['contract_id']));
@@ -281,7 +281,7 @@ if (isset($_POST['countersign_contract'])) {
     $round = contractSignaturePostRound($_POST['contract_signature_id'] ?? 0);
     $state = contractSignatureState($round);
     if (!$state || $state['key'] !== 'countersign') {
-        flashAlert("That contract isn't waiting for a countersignature.", 'error');
+        flashAlert("That contract isn't waiting for a countersignature", 'error');
         redirect();
     }
     [$f, $error] = contractSignatureFromInput($_POST);
@@ -291,7 +291,7 @@ if (isset($_POST['countersign_contract'])) {
     }
     $was_draft = $round['contract_status'] === 'Draft';
     if (!contractSignatureAgentSign($round, $f, $session_user_id)) {
-        flashAlert("That contract isn't waiting for a countersignature.", 'error');
+        flashAlert("That contract isn't waiting for a countersignature", 'error');
         redirect();
     }
     if ($was_draft) {
@@ -314,7 +314,7 @@ if (isset($_GET['export_contract_pdf'])) {
     if (!empty($_GET['round'])) {
         $round = contractSignatureRow($_GET['round']);
         if (!$round || intval($round['contract_id']) !== intval($row['contract_id'])) {
-            flashAlert("That copy of the contract is gone.", 'error');
+            flashAlert("That copy of the contract is gone", 'error');
             redirect();
         }
     }
@@ -331,11 +331,11 @@ if (isset($_POST['add_contract_hours'])) {
 
     $row = contractPostRow($_POST['contract_id'] ?? 0);
     if (!contractHoursReady()) {
-        flashAlert("Prepaid hours need the database update - run it from Maintenance > Update first.", 'error');
+        flashAlert("Prepaid hours need the database update - run it from Maintenance > Update first", 'error');
         redirect();
     }
     if (!($row['contract_status'] === 'Draft' || contractHoursLive($row))) {
-        flashAlert("Hours are added to a draft or active contract, or a cancelled one until its last day - renew it first.", 'error');
+        flashAlert("Hours are added to a draft or active contract, or a cancelled one until its last day - renew it first", 'error');
         redirect();
     }
     [$f, $error] = contractHoursFromInput($_POST);
@@ -365,12 +365,12 @@ if (isset($_GET['delete_contract_block'])) {
 
     $block = contractBlockRow($_GET['delete_contract_block']);
     if (!$block) {
-        flashAlert("Those hours are gone - they may have been deleted.", 'error');
+        flashAlert("Those hours are gone - they may have been deleted", 'error');
         redirect();
     }
     $row = contractPostRow($block['contract_id']);
     if (intval($block['uses']) || !contractHoursBlockDelete($block['contract_block_id'])) {
-        flashAlert("Time was drawn from those hours, so they stay - put the tickets back first.", 'error');
+        flashAlert("Time was drawn from those hours, so they stay - put the tickets back first", 'error');
         redirect();
     }
     $hours = contractHoursWords($block['contract_block_hours']);
@@ -397,7 +397,7 @@ if (isset($_POST['draw_contract_hours'])) {
         $client_id = intval($_POST['client_id'] ?? 0);
     }
     if (!$client_id || !contractHoursReady()) {
-        flashAlert("Pick a client with prepaid hours.", 'error');
+        flashAlert("Pick a client with prepaid hours", 'error');
         redirect();
     }
     enforceClientAccess();
@@ -405,7 +405,7 @@ if (isset($_POST['draw_contract_hours'])) {
     $result = contractHoursDraw($client_id, $ticket_ids, stripslashes($session_name), $session_user_id);
     $count = count($result['drawn']);
     if (!$count) {
-        flashAlert($result['contracts'] ? 'Nothing to draw - no done tickets waiting to bill fall within prepaid hours with time left.' : 'Nothing to draw - the client has no active contract with prepaid hours.', 'warning');
+        flashAlert($result['contracts'] ? 'Nothing to draw - no done tickets waiting to bill fall within prepaid hours with time left' : 'Nothing to draw - the client has no active contract with prepaid hours', 'warning');
         redirect();
     }
     logAudit("Contract", "Edit", "$session_name drew " . escapeSql(contractHoursWords($result['hours'])) . " of prepaid hours for $count ticket" . ($count === 1 ? '' : 's') . ": " . escapeSql(implode(', ', array_keys($result['drawn']))), $client_id);
@@ -429,14 +429,14 @@ if (isset($_GET['put_back_contract_hours'])) {
     $ticket_id = intval($_GET['put_back_contract_hours']);
     $ticket = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_client_id, ticket_invoice_id FROM tickets WHERE ticket_id = $ticket_id"));
     if (!$ticket || !contractHoursReady()) {
-        flashAlert("That ticket is gone.", 'error');
+        flashAlert("That ticket is gone", 'error');
         redirect();
     }
     $client_id = intval($ticket['ticket_client_id']);
     enforceClientAccess();
     $hours = contractHoursPutBack($ticket_id, stripslashes($session_name), $session_user_id);
     if ($hours === null) {
-        flashAlert(intval($ticket['ticket_invoice_id']) ? "That ticket is on an invoice now, so its hours stay drawn." : "That ticket drew no prepaid hours.", 'error');
+        flashAlert(intval($ticket['ticket_invoice_id']) ? "That ticket is on an invoice now, so its hours stay drawn" : "That ticket drew no prepaid hours", 'error');
         redirect();
     }
     $reference = $ticket['ticket_prefix'] . $ticket['ticket_number'];
@@ -460,19 +460,19 @@ function contractRecurringPostRow($id) {
     global $config_module_enable_accounting;
     $row = contractPostRow($id);
     if (!contractBillingReady()) {
-        flashAlert("Linking a recurring invoice needs the database update - run it from Maintenance > Update first.", 'error');
+        flashAlert("Linking a recurring invoice needs the database update - run it from Maintenance > Update first", 'error');
         redirect();
     }
     if (intval($config_module_enable_accounting) !== 1) {
-        flashAlert("Recurring invoices need accounting turned on, in Admin > Settings > Modules.", 'error');
+        flashAlert("Recurring invoices need accounting turned on, in Admin > Settings > Modules", 'error');
         redirect();
     }
     if (!contractRecurringShouldRun($row) && $row['contract_status'] !== 'Draft') {
-        flashAlert("An ended contract isn't billed - renew it first.", 'error');
+        flashAlert("An ended contract isn't billed - renew it first", 'error');
         redirect();
     }
     if (contractRecurringRow($row)) {
-        flashAlert("It already has a recurring invoice - unlink that one first.", 'error');
+        flashAlert("It already has a recurring invoice - unlink that one first", 'error');
         redirect();
     }
     return $row;
@@ -507,7 +507,7 @@ if (isset($_POST['link_contract_recurring'])) {
     $recurring_id = intval($_POST['recurring_invoice_id'] ?? 0);
     $choices = contractRecurringChoices($client_id, intval($row['contract_id']));
     if (!isset($choices[$recurring_id])) {
-        flashAlert("Pick one of the client's recurring invoices that isn't another contract's.", 'error');
+        flashAlert("Pick one of the client's recurring invoices that isn't another contract's", 'error');
         redirect();
     }
     $number = billingNumber('recurring', $choices[$recurring_id]);
@@ -528,7 +528,7 @@ if (isset($_GET['unlink_contract_recurring'])) {
     $row = contractPostRow($_GET['unlink_contract_recurring']);
     $recurring = contractRecurringRow($row);
     if (!$recurring) {
-        flashAlert("It has no recurring invoice to unlink.", 'error');
+        flashAlert("It has no recurring invoice to unlink", 'error');
         redirect();
     }
     $number = billingNumber('recurring', $recurring);

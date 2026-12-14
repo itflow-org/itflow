@@ -108,6 +108,14 @@ function redirect($url = null, $permanent = false) {
         $url = $_SERVER['HTTP_REFERER'] ?? 'index.php';
     }
 
+    // Asked for from a page that draws itself again in place (agent/js/ticket_live.js): where it would have gone, for it to
+    // decide - the same page again in place, anywhere else by going there. The message for it stays in the session
+    if (($_SERVER['HTTP_X_ITFLOW_LIVE'] ?? '') === '1' && !headers_sent()) {
+        header('Content-Type: application/json');
+        echo json_encode(['redirect' => (string) $url]);
+        exit;
+    }
+
     if (!headers_sent()) {
         header('Location: ' . $url, true, $permanent ? 301 : 302);
         exit;
@@ -134,8 +142,15 @@ function inlineSaveAnswer(array $answer): void {
     exit;
 }
 
-//Flash Alert Function
+/*
+ * The message after an action. One sentence ends without a full stop, two or more keep theirs -
+ * written that way, and held to it here for a message made elsewhere (a check's error, an exception).
+ */
 function flashAlert(string $message, string $type = 'success'): void {
+    $text = trim(preg_replace('/\s+/', ' ', preg_replace('/<[^>]*>/', ' ', $message)));
+    if (substr($message, -1) === '.' && substr($message, -3) !== '...' && !preg_match('/[.!?]["\')]?\s+["(]?[A-Z0-9]/', $text)) {
+        $message = substr($message, 0, -1);
+    }
     $_SESSION['alert_type'] = $type;
     $_SESSION['alert_message'] = $message;
     // A new message carries no Undo until undoOffer() gives it one (functions/undo.php)

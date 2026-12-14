@@ -20,7 +20,7 @@ if (isset($_POST['save_budget'])) {
 
     $year = budgetYear($_POST['year'] ?? 0);
     if (!$year) {
-        flashAlert('That is not a year a budget can be set for.', 'error');
+        flashAlert('That is not a year a budget can be set for', 'error');
         redirect('/agent/reports/budget.php');
     }
 
@@ -90,14 +90,14 @@ if (isset($_POST['copy_budget'])) {
 
     $year = budgetYear($_POST['year'] ?? 0);
     if (!$year) {
-        flashAlert('That is not a year a budget can be set for.', 'error');
+        flashAlert('That is not a year a budget can be set for', 'error');
         redirect('/agent/reports/budget.php');
     }
     $from_year = $year - 1;
 
     $count = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM budget WHERE budget_year = $from_year"))[0]);
     if (!$count) {
-        flashAlert("There is no $from_year budget to copy.", 'error');
+        flashAlert("There is no $from_year budget to copy", 'error');
         redirect("/agent/reports/budget.php?year=$year&view=edit");
     }
 

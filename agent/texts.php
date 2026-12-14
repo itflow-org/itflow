@@ -25,14 +25,9 @@ if (lookupUserPermission('module_support') < 1 && lookupUserPermission('module_c
 
 $page_title = 'Texts';
 
-if (!smsProvider()) { ?>
-    <div class="card">
-        <div class="card-body text-center text-body-secondary py-5">
-            <i class="fas fa-sms fa-2x mb-2 d-block opacity-50"></i>
-            Texting isn't set up - an admin sets it up in Admin &gt; Integrations &gt; Text Messaging.
-        </div>
-    </div>
-    <?php
+if (!smsProvider()) {
+    echo emptyStateHtml(['thing' => 'texts', 'title' => "Texting isn't set up", 'text' => 'An admin sets it up in Admin &gt; Integrations &gt; Text Messaging.', 'icon' => 'fa-sms', 'filtered' => false,
+        'actions' => $session_is_admin ? [['label' => 'Text Messaging', 'href' => '/admin/text_messaging.php', 'icon' => 'fa-cog']] : []]);
     require_once "../includes/footer.php";
     exit;
 }
@@ -54,7 +49,7 @@ $searching = trim((string) ($_GET['q'] ?? '')) !== '';
 $all_action = [
     'unmatched' => ['dismiss', 'Dismiss All', 'fa-check-double', 'btn-outline-secondary', 'Dismiss all %d unmatched texts?', 'They leave Texts and stay in the text log for ' . SMS_SPAM_KEEP_DAYS . ' days. No number is blocked.'],
     'codes' => ['clear', 'Clear All', 'fa-broom', 'btn-outline-secondary', 'Clear all %d codes?', 'Their words and codes are wiped now - ones that could still be revealed too.'],
-    'spam' => ['delete', 'Delete All', 'fa-trash-alt', 'btn-outline-danger', 'Delete all %d spam texts?', 'They are gone for good. Their numbers stay blocked.'],
+    'spam' => ['delete', 'Delete All', 'fa-trash', 'btn-outline-danger', 'Delete all %d spam texts?', 'They are gone for good. Their numbers stay blocked.'],
 ][$show];
 
 // Only these sort - an unknown column would take the page down
@@ -99,8 +94,8 @@ $provider = smsProvider();
 <?= agentNavGroupTabsHtml('phone') ?>
 
 <div class="card">
-    <div class="card-header py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-sms me-2"></i>Texts <span class="small text-body-secondary fw-normal ms-1">to <?= escapeHtml(smsNumberText($provider['sms_provider_number'])) ?></span></h3>
+    <div class="card-header bg-dark py-2">
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-sms me-2"></i>Texts <span class="small text-white-50 fw-normal ms-1">to <?= escapeHtml(smsNumberText($provider['sms_provider_number'])) ?></span></h3>
     </div>
     <div class="card-header py-3">
         <form autocomplete="off">
@@ -126,7 +121,7 @@ $provider = smsProvider();
                                         </button>
                                         <div class="dropdown-divider"></div>
                                         <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_texts" value="spam"
-                                            data-confirm-title="Mark the ticked texts as spam?" data-confirm-button="Mark as spam"
+                                            data-confirm-title="Mark the ticked texts as spam?" data-confirm-button="Mark as Spam"
                                             data-confirm-text="Their numbers are blocked - what they send goes straight to Spam, and their texts here go there now.">
                                             <i class="fas fa-fw fa-ban me-2"></i>Mark as Spam
                                         </button>
@@ -141,10 +136,10 @@ $provider = smsProvider();
                                             <i class="fas fa-fw fa-undo text-secondary me-2"></i>Not Spam
                                         </button>
                                         <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_texts" value="delete"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_texts" value="delete"
                                             data-confirm-title="Delete the ticked spam texts?" data-confirm-button="Delete"
                                             data-confirm-text="They are gone for good. Their numbers stay blocked.">
-                                            <i class="fas fa-fw fa-trash-alt me-2"></i>Delete
+                                            <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
                                     <?php } ?>
                                 </div>
@@ -229,10 +224,10 @@ $provider = smsProvider();
                             <?php } elseif ($fresh) { ?>
                                 <span class="font-monospace fs-5 me-2" data-sms-code><?= escapeHtml(smsCodeMasked((string) $row['sms_message_code'])) ?></span>
                                 <button type="button" class="btn btn-sm btn-outline-primary" data-sms-reveal="<?= $message_id ?>"><i class="fas fa-fw fa-eye me-1"></i>Reveal</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary clipboardjs d-none" data-sms-copy title="Copy the code"><i class="far fa-fw fa-copy"></i></button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary clipboardjs d-none" data-sms-copy title="Copy code"><i class="far fa-fw fa-copy"></i></button>
                             <?php } else { ?>
                                 <span class="font-monospace fs-5 me-2 text-body-secondary"><?= escapeHtml(smsCodeMasked((string) $row['sms_message_code'])) ?></span>
-                                <span class="badge rounded-pill text-bg-light border" title="Codes can be revealed for <?= SMS_CODE_MASK_MINUTES ?> minutes after they come">Expired</span>
+                                <span class="badge rounded-pill bg-body-tertiary text-body border" title="Codes can be revealed for <?= SMS_CODE_MASK_MINUTES ?> minutes after they come">Expired</span>
                             <?php } ?>
                         </td>
                     <?php } ?>
@@ -259,7 +254,7 @@ $provider = smsProvider();
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/sms/sms_label.php?id=<?= $message_id ?>"><i class="fas fa-fw fa-tag text-secondary me-2"></i>Name This Number</a>
                                         <div class="dropdown-divider"></div>
                                         <a class="dropdown-item text-danger confirm-link" href="post.php?sms_mark_spam=<?= $message_id ?>&csrf_token=<?= $csrf ?>"
-                                            data-confirm-title="Mark as spam?" data-confirm-button="Mark as spam"
+                                            data-confirm-title="Mark as spam?" data-confirm-button="Mark as Spam"
                                             data-confirm-text="<?= escapeHtml(smsNumberText($number)) ?> is blocked - what it sends goes straight to Spam, and its texts here go there now."><i class="fas fa-fw fa-ban me-2"></i>Mark as Spam</a>
                                     <?php } elseif ($codes) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/sms/sms_label.php?id=<?= $message_id ?>"><i class="fas fa-fw fa-tag text-secondary me-2"></i>Name This Sender</a>
@@ -277,7 +272,7 @@ $provider = smsProvider();
                                     <?php } else { ?>
                                         <a class="dropdown-item" href="post.php?sms_not_spam=<?= $message_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-undo text-secondary me-2"></i>Not Spam</a>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger" href="post.php?sms_delete=<?= $message_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
+                                        <a class="dropdown-item text-danger fw-bold" href="post.php?sms_delete=<?= $message_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                     <?php } ?>
                                 </div>
                             </div>

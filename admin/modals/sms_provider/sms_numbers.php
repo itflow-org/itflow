@@ -59,16 +59,16 @@ ob_start();
                         </td>
                         <td class="small">
                             <?php if ($row['sms_number_opted_out_at']) { ?>
-                                <div><i class="fas fa-fw fa-hand-paper text-secondary me-1"></i>Replied STOP <?= escapeHtml(timeAgo($row['sms_number_opted_out_at'])) ?></div>
+                                <div><i class="fas fa-fw fa-hand-paper text-secondary me-1"></i>Replied STOP <span title="<?= formatDateTime($row['sms_number_opted_out_at']) ?>"><?= escapeHtml(timeAgo($row['sms_number_opted_out_at'])) ?></span></div>
                             <?php } ?>
                             <?php if ($row['sms_number_blocked_at']) { ?>
-                                <div><i class="fas fa-fw fa-ban text-secondary me-1"></i>Blocked as spam <?= escapeHtml(timeAgo($row['sms_number_blocked_at'])) ?><?= $row['user_name'] ? ' by ' . escapeHtml($row['user_name']) : '' ?></div>
+                                <div><i class="fas fa-fw fa-ban text-secondary me-1"></i>Blocked as spam <span title="<?= formatDateTime($row['sms_number_blocked_at']) ?>"><?= escapeHtml(timeAgo($row['sms_number_blocked_at'])) ?></span><?= $row['user_name'] ? ' by ' . escapeHtml($row['user_name']) : '' ?></div>
                             <?php } ?>
                         </td>
                         <td class="text-end pe-3 text-nowrap">
                             <?php if ($row['sms_number_opted_out_at']) { ?>
                                 <a class="btn btn-sm btn-light border confirm-link" href="post.php?sms_number_opt_in=<?= urlencode($number) ?>&csrf_token=<?= $csrf ?>"
-                                    data-confirm-title="Text <?= escapeHtml(smsNumberText($number)) ?> again?" data-confirm-button="Opt back in"
+                                    data-confirm-title="Text <?= escapeHtml(smsNumberText($number)) ?> again?" data-confirm-button="Opt Back In"
                                     data-confirm-text="Only when they've asked for texts again - by phone, email or in person. Otherwise they text START themselves.">Opt Back In</a>
                             <?php } ?>
                             <?php if ($row['sms_number_blocked_at']) { ?>

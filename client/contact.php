@@ -150,7 +150,7 @@ $value = function ($field, $fallback = '') use ($form, $contact) {
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                             <?= portalStateBadge($access) ?>
                             <?php if (in_array($access['key'], ['local', 'azure'], true)) { ?>
-                                <span class="small text-body-secondary"><?= $last ? 'Last signed in ' . escapeHtml(timeAgo($last)) : "Hasn't signed in yet" ?></span>
+                                <span class="small text-body-secondary"><?= $last ? 'Last signed in <span title="' . formatDateTime($last) . '">' . escapeHtml(timeAgo($last)) . '</span>' : "Hasn't signed in yet" ?></span>
                             <?php } ?>
                         </div>
                         <?php if (in_array($access['key'], ['local', 'azure'], true)) { ?>
@@ -161,7 +161,7 @@ $value = function ($field, $fallback = '') use ($form, $contact) {
                                 <input type="hidden" name="method" value="<?= escapeHtml($access['key']) ?>">
                                 <button type="submit" class="btn btn-outline-primary" name="portal_contact_access" value="invite"><i class="fas fa-paper-plane me-2"></i>Email the Invite Again</button>
                                 <button type="submit" class="btn btn-outline-danger confirm-link" name="portal_contact_access" value="off"
-                                    data-confirm-title="Turn off <?= escapeHtml($contact['contact_name']) ?>'s access?" data-confirm-text="They are signed out straight away and can't sign in again until you give them access." data-confirm-button="Turn off"><i class="fas fa-ban me-2"></i>Turn Off Access</button>
+                                    data-confirm-title="Turn off <?= escapeHtml($contact['contact_name']) ?>'s access?" data-confirm-text="They are signed out straight away and can't sign in again until you give them access." data-confirm-button="Turn Off"><i class="fas fa-ban me-2"></i>Turn Off Access</button>
                             </form>
                         <?php } else { ?>
                             <p class="small text-body-secondary">Give them access and we email <strong><?= escapeHtml($contact['contact_email'] ?: 'them') ?></strong> a link to sign in.</p>
@@ -173,7 +173,7 @@ $value = function ($field, $fallback = '') use ($form, $contact) {
                                         <label class="form-label" for="accessMethod">They sign in</label>
                                         <div class="input-group">
                                             <span class="input-group-text"><i class="fas fa-fw fa-sign-in-alt"></i></span>
-                                            <select class="form-select" id="accessMethod" name="method">
+                                            <select class="form-select select2" id="accessMethod" name="method">
                                                 <?php foreach ($methods as $key => $label) { ?>
                                                     <option value="<?= $key ?>"><?= escapeHtml($label) ?></option>
                                                 <?php } ?>
@@ -199,7 +199,7 @@ $value = function ($field, $fallback = '') use ($form, $contact) {
                             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                             <input type="hidden" name="contact_id" value="<?= intval($contact['contact_id']) ?>">
                             <button type="submit" class="btn btn-outline-danger confirm-link" name="portal_contact_left" value="1"
-                                data-confirm-title="Has <?= escapeHtml($contact['contact_name']) ?> left?" data-confirm-text="Their portal access is turned off, and a new ticket opens for you to tell us what else to close down." data-confirm-button="Yes, they've left"><i class="fas fa-user-slash me-2"></i><?= escapeHtml(strtok($contact['contact_name'], ' ')) ?> has left</button>
+                                data-confirm-title="Has <?= escapeHtml($contact['contact_name']) ?> left?" data-confirm-text="Their portal access is turned off, and a new ticket opens for you to tell us what else to close down." data-confirm-button="Yes, They've Left"><i class="fas fa-user-slash me-2"></i><?= escapeHtml(strtok($contact['contact_name'], ' ')) ?> Has Left</button>
                         </form>
                     </div>
                 </section>

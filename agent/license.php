@@ -30,7 +30,8 @@ $license = $license ? vendorRedact($license, $license['vendor_id']) : $license;
 
 if (!$license || ($client_url && intval($license['software_client_id']) !== intval($client_id))) {
 
-    echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='javascript:history.back()'><i class='fas fa-fw fa-arrow-left'></i> Go Back</a></center>";
+    echo emptyStateHtml(['thing' => 'licenses', 'title' => 'That license is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-cube', 'filtered' => false,
+        'actions' => [['label' => 'Back to Licenses', 'href' => 'software.php' . (isset($_GET['client_id']) ? '?client_id=' . intval($_GET['client_id']) : ''), 'icon' => 'fa-arrow-left']]]);
 
 } else {
 
@@ -83,7 +84,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
         'keys' => ['label' => 'Keys', 'icon' => 'fa-key', 'count' => count($keys) + ($software_key ? 1 : 0)],
         'credentials' => ['label' => 'Credentials', 'icon' => 'fa-key', 'count' => count($credentials)],
         'documents' => ['label' => 'Documents', 'icon' => 'fa-file-alt', 'count' => count($documents)],
-        'files' => ['label' => 'Files', 'icon' => 'fa-paperclip', 'count' => count($files)],
+        'files' => ['label' => 'Files', 'icon' => 'fa-folder', 'count' => count($files)],
         'history' => ['label' => 'History', 'icon' => 'fa-history', 'count' => $history['count']],
     ];
     if (!$can_credentials) {
@@ -119,15 +120,21 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
 
     <!-- What it is, when it renews, whether the seats add up -->
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
             <?= softwareTile($license['software_type'], 'lg') ?>
 
             <div class="flex-grow-1 min-w-0">
                 <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
                     <span><?= $software_name ?></span>
                     <?php if ($software_version) { ?><span class="text-body-secondary fw-normal"><?= $software_version ?></span><?php } ?>
-                    <?php if ($software_favorite) { ?><i class="fas fa-star text-warning fs-6" title="Favorite"></i><?php } ?>
-                    <?php if ($software_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6">Archived</span><?php } ?>
+                    <?php if ($can_edit) { ?>
+                        <a class="text-decoration-none fs-6" href="post.php?<?= $software_favorite ? 'unfavorite_software' : 'favorite_software' ?>=<?= $software_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="<?= $software_favorite ? 'Unfavorite' : 'Favorite - pinned to the client overview' ?>">
+                            <i class="<?= $software_favorite ? 'fas text-warning' : 'far text-body-secondary' ?> fa-star"></i>
+                        </a>
+                    <?php } elseif ($software_favorite) { ?>
+                        <i class="fas fa-star text-warning fs-6" title="Favorite"></i>
+                    <?php } ?>
+                    <?php if ($software_archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
                     <span class="fs-6"><?= softwareRenewalPill($renewal, true) ?></span>
                     <?php if ($seats['state'] === 'over') { ?>
                         <span class="fs-6"><span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle fw-normal"><i class="fas fa-exclamation-triangle me-1"></i><?= $seats['over'] ?> over seats</span></span>
@@ -144,7 +151,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                 <?php } ?>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 d-print-none">
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
                 <?php if ($can_edit) { ?>
                     <button type="button" class="btn btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/software/software_renew.php?id=<?= $software_id ?>">
                         <i class="fas fa-redo-alt me-2"></i>Renew
@@ -172,12 +179,12 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                         <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-link me-2"></i>Link</button>
                         <div class="dropdown-menu dropdown-menu-end">
                             <?= linkPickerButton('software', $software_id, 'asset', 'Device', 'dropdown-item', 'fas fa-fw fa-desktop text-secondary me-2') ?>
-                            <?= linkPickerButton('software', $software_id, 'contact', 'User', 'dropdown-item', 'fas fa-fw fa-user text-secondary me-2') ?>
+                            <?= linkPickerButton('software', $software_id, 'contact', 'User', 'dropdown-item', 'fas fa-fw fa-address-book text-secondary me-2') ?>
                             <?php if ($can_link_credentials) { ?>
-                                <?= linkPickerButton('software', $software_id, 'credential', 'Credential', 'dropdown-item', 'fas fa-fw fa-lock text-secondary me-2') ?>
+                                <?= linkPickerButton('software', $software_id, 'credential', 'Credential', 'dropdown-item', 'fas fa-fw fa-key text-secondary me-2') ?>
                             <?php } ?>
                             <?= linkPickerButton('software', $software_id, 'document', 'Document', 'dropdown-item', 'fas fa-fw fa-file-alt text-secondary me-2') ?>
-                            <?= linkPickerButton('software', $software_id, 'file', 'File', 'dropdown-item', 'fas fa-fw fa-paperclip text-secondary me-2') ?>
+                            <?= linkPickerButton('software', $software_id, 'file', 'File', 'dropdown-item', 'fas fa-fw fa-folder text-secondary me-2') ?>
                         </div>
                     </div>
                     <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/software/software_edit.php?id=<?= $software_id ?>">
@@ -195,7 +202,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                                     <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                 </a>
                                 <?php if ($can_delete) { ?>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_software=<?= $software_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this license?" href="post.php?delete_software=<?= $software_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                         data-confirm-text="<?= $software_name ?> goes for good, with its seats and keys.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
@@ -311,7 +318,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
 
             <div class="card mb-3">
                 <div class="card-header">
-                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-pen text-secondary me-2"></i>Notes</h3>
+                    <h3 class="card-title mb-0"><i class="fas fa-fw fa-sticky-note text-secondary me-2"></i>Notes</h3>
                 </div>
                 <textarea class="form-control border-0 rounded-0 rounded-bottom itflow-license-notes" rows="6" placeholder="Admin portal, how it is billed, who to call to renew - saves when you click away"
                     data-software-id="<?= $software_id ?>" data-csrf="<?= escapeHtml($_SESSION['csrf_token']) ?>" <?= $can_edit ? '' : 'readonly' ?>><?= $software_notes ?></textarea>
@@ -386,7 +393,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                                             </td>
                                             <td class="text-end">
                                                 <?php if ($can_edit) { ?>
-                                                    <a href="<?= $unlink_url('asset', $holder_id) ?>" class="btn btn-sm btn-light confirm-link" title="Take off this license" data-confirm-text="Frees the seat, and any key it had."><i class="fas fa-fw fa-unlink"></i></a>
+                                                    <a href="<?= $unlink_url('asset', $holder_id) ?>" class="btn btn-sm btn-light confirm-link" data-confirm-title="Take it off this license?" title="Take off this license" data-confirm-text="Frees the seat, and any key it had."><i class="fas fa-fw fa-unlink"></i></a>
                                                 <?php } ?>
                                             </td>
                                         </tr>
@@ -419,7 +426,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                                             </td>
                                             <td class="text-end">
                                                 <?php if ($can_edit) { ?>
-                                                    <a href="<?= $unlink_url('contact', $holder_id) ?>" class="btn btn-sm btn-light confirm-link" title="Take off this license" data-confirm-text="Frees the seat, and any key they had."><i class="fas fa-fw fa-unlink"></i></a>
+                                                    <a href="<?= $unlink_url('contact', $holder_id) ?>" class="btn btn-sm btn-light confirm-link" data-confirm-title="Take them off this license?" title="Take off this license" data-confirm-text="Frees the seat, and any key they had."><i class="fas fa-fw fa-unlink"></i></a>
                                                 <?php } ?>
                                             </td>
                                         </tr>
@@ -489,7 +496,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                                             <td class="text-end text-nowrap">
                                                 <?php if ($can_edit) { ?>
                                                     <button type="button" class="btn btn-sm btn-light ajax-modal" title="Hand out or change" data-modal-url="modals/software/software_key_edit.php?id=<?= $key['id'] ?>"><i class="fas fa-fw fa-user-tag"></i></button>
-                                                    <a href="post.php?delete_software_key=<?= $key['id'] ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-light text-danger confirm-link" title="Delete key" data-confirm-text="The key is removed from the license and from whoever has it."><i class="fas fa-fw fa-trash"></i></a>
+                                                    <a href="post.php?delete_software_key=<?= $key['id'] ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-light text-danger confirm-link" data-confirm-title="Delete this key?" title="Delete key" data-confirm-text="The key is removed from the license and from whoever has it."><i class="fas fa-fw fa-trash"></i></a>
                                                 <?php } ?>
                                             </td>
                                         </tr>
@@ -506,7 +513,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
                     <!-- Credentials: the vendor portal, the admin console -->
                     <div class="tab-pane fade" id="license-pane-credentials" role="tabpanel">
                         <div class="itflow-asset-pane-bar">
-                            <span class="text-body-secondary small">Logins that go with it - the vendor portal, the admin console. Passwords are fetched only when you ask.</span>
+                            <span class="text-body-secondary small">Credentials that go with it - the vendor portal, the admin console. Passwords are fetched only when you ask.</span>
                             <?php if ($can_link_credentials) { ?>
                                 <?= linkPickerButton('software', $software_id, 'credential', 'Link', 'btn btn-sm btn-outline-secondary', 'fas fa-link me-2') ?>
                             <?php } ?>

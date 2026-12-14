@@ -90,7 +90,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-comment-dots me-2"></i>Canned Responses</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-comment-dots me-2"></i>Canned Responses</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="<?= escapeHtml($add_url) ?>"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Canned Response</span></button>
         </div>
@@ -114,13 +114,22 @@ $csrf = $_SESSION['csrf_token'];
                         <?php } ?>
                     </select>
                 </div>
+                <div class="col-lg-auto col-md-6 ms-auto">
+                    <div class="d-flex justify-content-end gap-2">
+                        <!-- Yours, or the shared ones - with how many of each -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="Yours or shared">
+                            <?php foreach ($views as $view_key => $view) {
+                                $on = $show === (string) $view_key; ?>
+                                <a href="<?= escapeHtml($pill_url($view_key)) ?>" class="btn <?= $on ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= escapeHtml($view['title']) ?>">
+                                    <i class="fas fa-fw <?= $view['icon'] ?>"></i><span class="d-none d-sm-inline ms-1"><?= escapeHtml($view['label']) ?></span>
+                                    <span class="badge rounded-pill <?= $on ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($view_counts[$view_key])) ?></span>
+                                </a>
+                            <?php } ?>
+                        </div>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <?php foreach ($views as $view_key => $view) { ?>
-                <a class="nav-link text-nowrap <?= $show === $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key)) ?>" title="<?= escapeHtml($view['title']) ?>"><i class="fas fa-fw <?= $view['icon'] ?> me-1"></i><?= escapeHtml($view['label']) ?> <span class="badge rounded-pill ms-1"><?= intval($view_counts[$view_key]) ?></span></a>
-            <?php } ?>
-        </nav>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -143,9 +152,9 @@ $csrf = $_SESSION['csrf_token'];
                 $categories = $response_categories[$canned_response_id] ?? [];
                 $offered_html = $categories
                     ? '<span class="d-inline-flex flex-wrap gap-1">' . implode('', array_map(function ($category) {
-                        return '<span class="badge rounded-pill text-bg-light border fw-normal">' . categoryChip($category) . '</span>';
+                        return '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal">' . categoryChip($category) . '</span>';
                     }, $categories)) . '</span>'
-                    : '<span class="badge rounded-pill text-bg-light border fw-normal"><i class="fas fa-fw fa-globe text-secondary me-1"></i>Every ticket</span>';
+                    : '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal"><i class="fas fa-fw fa-globe text-secondary me-1"></i>Every ticket</span>';
                 $preview = cannedResponsePreview($row['canned_response_body']);
                 $sets_up = cannedResponseSetsUpHtml($row);
                 $files = $response_files[$canned_response_id] ?? [];
@@ -167,7 +176,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <div class="mt-1 d-flex flex-wrap gap-1">
                                         <?php if ($sets_up !== '') { ?><span title="Set on the reply when it is picked"><?= $sets_up ?></span><?php } ?>
                                         <?php if ($files) { ?>
-                                            <span class="badge rounded-pill text-bg-light border fw-normal" title="Goes out with the reply: <?= escapeHtml(implode(', ', array_column($files, 'canned_response_file_name'))) ?>"><i class="fas fa-fw fa-paperclip text-secondary me-1"></i><?= count($files) ?> file<?= count($files) === 1 ? '' : 's' ?></span>
+                                            <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Goes out with the reply: <?= escapeHtml(implode(', ', array_column($files, 'canned_response_file_name'))) ?>"><i class="fas fa-fw fa-paperclip text-secondary me-1"></i><?= count($files) ?> file<?= count($files) === 1 ? '' : 's' ?></span>
                                         <?php } ?>
                                     </div>
                                 <?php } ?>
@@ -176,7 +185,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <?php } ?>
                                 <!-- On smaller screens where it is offered and its use come along under the name -->
                                 <div class="d-lg-none mt-1"><?= $offered_html ?></div>
-                                <div class="d-md-none small text-body-secondary mt-1"><?= $use_count ? 'You used it ' . $used_text . ' · last ' . timeAgo($row['last_used']) : 'Not used by you yet' ?></div>
+                                <div class="d-md-none small text-body-secondary mt-1"><?= $use_count ? 'You used it ' . $used_text . ' · last <span title="' . formatDateTime($row['last_used']) . '">' . timeAgo($row['last_used']) . '</span>' : 'Not used by you yet' ?></div>
                             </div>
                         </div>
                     </td>

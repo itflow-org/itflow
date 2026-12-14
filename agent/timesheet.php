@@ -89,8 +89,8 @@ $data = [
             <div class="small text-body-secondary d-flex flex-wrap align-items-center gap-2">
                 <?php if ($approval || $status === 'approved') { ?><?= timesheetBadge($status) ?><?php } ?>
                 <span><?= escapeHtml($status_text) ?></span>
-                <?php if ($ca) { ?><span class="badge text-bg-light border fw-normal" title="Start, meal and end times are kept; California overtime and premium pay">California non-exempt</span><?php } ?>
-                <?php if ($zone !== '') { ?><span class="badge text-bg-light border fw-normal" title="Days, today and the day ticket time falls on follow this time zone"><i class="fas fa-globe-americas me-1"></i><?= escapeHtml(timezoneName($zone)) ?></span><?php } ?>
+                <?php if ($ca) { ?><span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Start, meal and end times are kept; California overtime and premium pay">California non-exempt</span><?php } ?>
+                <?php if ($zone !== '') { ?><span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Days, today and the day ticket time falls on follow this time zone"><i class="fas fa-globe-americas me-1"></i><?= escapeHtml(timezoneName($zone)) ?></span><?php } ?>
             </div>
         </div>
         <?php if (count($people) > 1) { ?>
@@ -149,7 +149,7 @@ $data = [
             <span class="small text-success d-none d-md-inline"><i class="fas fa-file-signature me-1"></i>Signed by <?= escapeHtml($attest['attestation_signature_name']) ?>, <?= date('M j, g:i A', strtotime($attest['attestation_at'])) ?></span>
         <?php } ?>
         <?php if ($approval && $own && $status === 'submitted') { ?>
-            <button type="submit" name="withdraw_timesheet" value="<?= intval($sheet['timesheet_id']) ?>" class="btn btn-outline-secondary"><i class="fas fa-undo me-2"></i>Take it back</button>
+            <button type="submit" name="withdraw_timesheet" value="<?= intval($sheet['timesheet_id']) ?>" class="btn btn-outline-secondary"><i class="fas fa-undo me-2"></i>Take It Back</button>
         <?php } ?>
         <?php if ($may_approve && $approval && $status === 'submitted') { ?>
             <button type="button" class="btn btn-outline-danger ajax-modal" data-modal-url="modals/timesheet/timesheet_decide.php?user_id=<?= $user_id ?>&start=<?= $period['start'] ?>&decision=return"><i class="fas fa-undo me-2"></i>Send Back</button>
@@ -158,7 +158,7 @@ $data = [
             <button type="button" class="btn btn-success ajax-modal" data-modal-url="modals/timesheet/timesheet_decide.php?user_id=<?= $user_id ?>&start=<?= $period['start'] ?>&decision=approve"><i class="fas fa-check me-2"></i>Approve</button>
         <?php } ?>
         <?php if ($may_approve && $status === 'approved') { ?>
-            <button type="submit" name="reopen_timesheet" value="<?= intval($sheet['timesheet_id']) ?>" class="btn btn-outline-secondary confirm-link" data-confirm-title="Reopen this timesheet?" data-confirm-text="Its ticket and unaccounted time count as they are now again, and it needs approving again."><i class="fas fa-lock-open me-2"></i>Reopen</button>
+            <button type="submit" name="reopen_timesheet" value="<?= intval($sheet['timesheet_id']) ?>" class="btn btn-outline-secondary confirm-link" data-confirm-title="Reopen this timesheet?" data-confirm-text="Its ticket and unaccounted time count as they are now again, and it needs approving again."><i class="fas fa-redo me-2"></i>Reopen</button>
         <?php } ?>
         <?php if ($can_submit || $can_sign) { ?>
             <button type="submit" name="timesheet_save" value="submit" class="btn btn-primary" data-timesheet-submit>

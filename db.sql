@@ -1591,6 +1591,7 @@ CREATE TABLE `cron_jobs` (
   `cron_job_last_status` varchar(200) DEFAULT NULL,
   `cron_job_last_error` text DEFAULT NULL,
   `cron_job_last_error_at` datetime DEFAULT NULL,
+  `cron_job_failing_since` datetime DEFAULT NULL,
   `cron_job_outside_at` datetime DEFAULT NULL,
   PRIMARY KEY (`cron_job_id`),
   UNIQUE KEY `cron_job_name` (`cron_job_name`)
@@ -5214,6 +5215,40 @@ CREATE TABLE `ticket_ccs` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `ticket_credentials`
+--
+
+DROP TABLE IF EXISTS `ticket_credentials`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ticket_credentials` (
+  `ticket_id` int(11) NOT NULL,
+  `credential_id` int(11) NOT NULL,
+  PRIMARY KEY (`ticket_id`,`credential_id`),
+  KEY `credential_id` (`credential_id`),
+  CONSTRAINT `ticket_credentials_ibfk_1` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`ticket_id`) ON DELETE CASCADE,
+  CONSTRAINT `ticket_credentials_ibfk_2` FOREIGN KEY (`credential_id`) REFERENCES `credentials` (`credential_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ticket_documents`
+--
+
+DROP TABLE IF EXISTS `ticket_documents`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ticket_documents` (
+  `ticket_id` int(11) NOT NULL,
+  `document_id` int(11) NOT NULL,
+  PRIMARY KEY (`ticket_id`,`document_id`),
+  KEY `document_id` (`document_id`),
+  CONSTRAINT `ticket_documents_ibfk_1` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`ticket_id`) ON DELETE CASCADE,
+  CONSTRAINT `ticket_documents_ibfk_2` FOREIGN KEY (`document_id`) REFERENCES `documents` (`document_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `ticket_fill_ins`
 --
 
@@ -5233,6 +5268,23 @@ CREATE TABLE `ticket_fill_ins` (
   PRIMARY KEY (`ticket_fill_in_id`),
   KEY `ticket_fill_in_ticket_id` (`ticket_fill_in_ticket_id`),
   CONSTRAINT `ticket_fill_ins_ibfk_1` FOREIGN KEY (`ticket_fill_in_ticket_id`) REFERENCES `tickets` (`ticket_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ticket_files`
+--
+
+DROP TABLE IF EXISTS `ticket_files`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ticket_files` (
+  `ticket_id` int(11) NOT NULL,
+  `file_id` int(11) NOT NULL,
+  PRIMARY KEY (`ticket_id`,`file_id`),
+  KEY `file_id` (`file_id`),
+  CONSTRAINT `ticket_files_ibfk_1` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`ticket_id`) ON DELETE CASCADE,
+  CONSTRAINT `ticket_files_ibfk_2` FOREIGN KEY (`file_id`) REFERENCES `files` (`file_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -5273,6 +5325,23 @@ CREATE TABLE `ticket_history` (
   `ticket_history_ticket_id` int(11) NOT NULL,
   PRIMARY KEY (`ticket_history_id`),
   KEY `ticket_history_ticket_id` (`ticket_history_ticket_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `ticket_kb_articles`
+--
+
+DROP TABLE IF EXISTS `ticket_kb_articles`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ticket_kb_articles` (
+  `ticket_id` int(11) NOT NULL,
+  `kb_article_id` int(11) NOT NULL,
+  PRIMARY KEY (`ticket_id`,`kb_article_id`),
+  KEY `kb_article_id` (`kb_article_id`),
+  CONSTRAINT `ticket_kb_articles_ibfk_1` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`ticket_id`) ON DELETE CASCADE,
+  CONSTRAINT `ticket_kb_articles_ibfk_2` FOREIGN KEY (`kb_article_id`) REFERENCES `kb_articles` (`kb_article_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -5367,6 +5436,7 @@ CREATE TABLE `ticket_replies` (
   `ticket_reply_created_at` datetime NOT NULL DEFAULT current_timestamp(),
   `ticket_reply_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
   `ticket_reply_archived_at` datetime DEFAULT NULL,
+  `ticket_reply_pinned_at` datetime DEFAULT NULL,
   `ticket_reply_by` int(11) NOT NULL,
   `ticket_reply_from_name` varchar(200) DEFAULT NULL,
   `ticket_reply_from_email` varchar(255) DEFAULT NULL,
@@ -5390,6 +5460,7 @@ CREATE TABLE `ticket_reply_drafts` (
   `user_id` int(11) NOT NULL,
   `draft_body` longtext NOT NULL,
   `draft_type` tinyint(1) DEFAULT NULL,
+  `draft_status` int(11) DEFAULT NULL,
   `draft_updated_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`ticket_id`,`user_id`),
   KEY `draft_updated_at` (`draft_updated_at`)
@@ -5553,7 +5624,8 @@ CREATE TABLE `ticket_views` (
   `view_ticket_id` int(11) NOT NULL,
   `view_user_id` int(11) NOT NULL,
   `view_timestamp` datetime NOT NULL,
-  PRIMARY KEY (`view_id`)
+  PRIMARY KEY (`view_id`),
+  KEY `view_ticket_user` (`view_ticket_id`,`view_user_id`,`view_timestamp`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -6030,6 +6102,7 @@ CREATE TABLE `user_settings` (
   `user_config_notify_assigned_email` tinyint(1) NOT NULL DEFAULT 1,
   `user_config_notify_helper_replies` tinyint(1) NOT NULL DEFAULT 1,
   `user_config_board_by_hand` tinyint(1) NOT NULL DEFAULT 0,
+  `user_config_ticket_oldest_first` tinyint(1) NOT NULL DEFAULT 0,
   `user_config_weekly_summary` tinyint(1) NOT NULL DEFAULT 0,
   `user_config_timesheet_reminders` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`user_id`)

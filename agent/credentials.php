@@ -81,7 +81,7 @@ $shows = [
     'starred' => ['label' => 'Favorites', 'icon' => 'fa-star', 'where' => 'c.credential_favorite = 1'],
     'nootp' => ['label' => 'No 2FA', 'icon' => 'fa-unlock', 'where' => "(c.credential_otp_secret IS NULL OR c.credential_otp_secret = '') AND NOT $external_sql"],
     'due' => ['label' => "Not changed in $rotate_days days", 'icon' => 'fa-history', 'where' => "(c.credential_password_changed_at IS NULL OR c.credential_password_changed_at < NOW() - INTERVAL $rotate_days DAY) AND NOT $external_sql"],
-    'reused' => ['label' => 'Reused password', 'icon' => 'fa-clone', 'where' => $reused_where, 'title' => 'No two of these logins share a password.'],
+    'reused' => ['label' => 'Reused password', 'icon' => 'fa-clone', 'where' => $reused_where, 'title' => 'No two of these credentials share a password.'],
     'shared' => ['label' => 'Shared', 'icon' => 'fa-share-alt', 'where' => "c.credential_id IN (SELECT item_related_id FROM shared_items WHERE item_type = 'Credential' AND " . shareOpenSql() . ")"],
 ];
 if (credentialExternalReady()) {
@@ -158,7 +158,7 @@ $filter_url = function ($changes) use ($client_url) {
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-key me-2"></i>Credentials</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-key me-2"></i>Credentials</h3>
         <div class="card-tools">
             <?php if ($can_edit || $num_rows[0]) { ?>
             <div class="btn-group">
@@ -171,18 +171,18 @@ $filter_url = function ($changes) use ($client_url) {
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if ($can_request) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/share/share_add.php?type=Request&amp;client_id=<?= intval($client_id) ?>">
-                            <i class="fas fa-fw fa-inbox me-2"></i>Ask the Client for a Login
+                            <i class="fas fa-fw fa-inbox text-secondary me-2"></i>Ask the Client for a Credential
                         </a>
                     <?php } ?>
                     <?php if ($client_url && $can_edit) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=credentials">
-                            <i class="fas fa-fw fa-upload me-2"></i>Import
+                            <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                         </a>
                     <?php } ?>
                     <?php if ($num_rows[0] > 0) { ?>
                         <a class="dropdown-item ajax-modal" href="#"
                             data-modal-url="<?= buildExportModalUrl('modals/credential/credential_export.php', ['client_id', 'client', 'tags', 'archived', 'q']) ?>">
-                            <i class="fas fa-fw fa-download me-2"></i>Export
+                            <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                         </a>
                     <?php } ?>
                 </div>
@@ -267,13 +267,13 @@ $filter_url = function ($changes) use ($client_url) {
                             </button>
                             <div class="dropdown-menu dropdown-menu-end">
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="credential" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                    <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                    <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                 </a>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_favorite_credentials">
                                     <i class="fas fa-fw fa-star text-warning me-2"></i>Favorite
                                 </button>
                                 <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_unfavorite_credentials">
-                                    <i class="far fa-fw fa-star me-2"></i>Unfavorite
+                                    <i class="far fa-fw fa-star text-secondary me-2"></i>Unfavorite
                                 </button>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($archived) { ?>
@@ -281,7 +281,7 @@ $filter_url = function ($changes) use ($client_url) {
                                         <i class="fas fa-fw fa-redo me-2"></i>Restore
                                     </button>
                                     <?php if ($can_delete) { ?>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_credentials"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked credentials?" type="submit" form="bulkActions" name="bulk_delete_credentials"
                                             data-confirm-text="The credentials go for good, with any share links still open.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -403,11 +403,12 @@ $filter_url = function ($changes) use ($client_url) {
                         <td data-label="Client"><a data-client-card="<?= $row_client_id ?>" href="credentials.php?client_id=<?= $row_client_id ?>"><?= escapeHtml($row['client_name']) ?></a></td>
                         <?php } ?>
                         <td class="text-end">
-                            <?php if ($can_edit || ($can_share && !$credential_archived_at)) {
-                                // Its name opens the quick look - the menu has the rest ?>
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $quick_url ?>">
+                                        <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
+                                    </a>
                                     <?php if ($can_edit && !$credential_archived_at) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/credential/credential_edit.php?id=<?= $credential_id ?>">
                                             <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
@@ -431,7 +432,7 @@ $filter_url = function ($changes) use ($client_url) {
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </a>
                                             <?php if ($can_delete) { ?>
-                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_credential=<?= $credential_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this credential?" href="post.php?delete_credential=<?= $credential_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                     data-confirm-text="<?= $credential_name ?> goes for good, with any share links still open.">
                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                 </a>
@@ -444,7 +445,6 @@ $filter_url = function ($changes) use ($client_url) {
                                     <?php } ?>
                                 </div>
                             </div>
-                            <?php } ?>
                         </td>
                     </tr>
 
@@ -461,7 +461,7 @@ $filter_url = function ($changes) use ($client_url) {
         'filtered' => $q || $tag_query,
         'views' => ['show'],
         'view' => emptyStatePill($shows, $show, '', ['nootp', 'due', 'reused']),
-        'text' => 'The logins for their systems, encrypted in the vault.',
+        'text' => 'The usernames and passwords for their systems, encrypted in the vault.',
         'actions' => $can_edit ? array_merge(
             [['label' => 'New Credential', 'modal' => "modals/credential/credential_add.php?$client_url", 'size' => 'lg']],
             $client_url ? [['label' => 'Import', 'modal' => "modals/import/import.php?{$client_url}kind=credentials", 'icon' => 'fa-upload', 'size' => 'lg']] : []

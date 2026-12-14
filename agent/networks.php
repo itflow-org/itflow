@@ -31,10 +31,6 @@ if (isset($_GET['client_id'])) {
 // Perms
 enforceUserPermission('module_support');
 
-// filter_header.php fills in canned_date=custom when no range was asked for - not a filter here, so not carried into links
-if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
-    unset($_GET['canned_date']);
-}
 
 $can_edit = networkCan(2);
 $can_delete = networkCan(3);
@@ -87,7 +83,7 @@ $archive_where = $archived ? 'network_archived_at IS NOT NULL' : 'network_archiv
 
 // The views and the type
 $shows = [
-    '' => ['label' => $archived ? 'Archived' : 'Active', 'icon' => $archived ? 'fa-archive' : 'fa-network-wired', 'where' => $archive_where],
+    '' => ['label' => 'All', 'where' => $archive_where],
     'starred' => ['label' => 'Favorites', 'icon' => 'fa-star', 'where' => "$archive_where AND network_favorite = 1"],
 ];
 $show = isset($shows[$_GET['show'] ?? '']) ? ($_GET['show'] ?? '') : '';
@@ -154,7 +150,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-network-wired me-2"></i>Networks</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-network-wired me-2"></i>Networks</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
@@ -164,14 +160,14 @@ $csrf = $_SESSION['csrf_token'];
                 <?php } ?>
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
                 <div class="dropdown-menu dropdown-menu-end">
-                    <?php if ($num_rows[0] > 0) { ?>
-                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/network/network_export.php', ['client_id', 'client', 'location', 'type', 'tags', 'q', 'archived']) ?>">
-                            <i class="fas fa-fw fa-download me-2"></i>Export
-                        </a>
-                    <?php } ?>
                     <?php if ($can_edit && $client_url) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=networks">
-                            <i class="fas fa-fw fa-upload me-2"></i>Import
+                            <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
+                        </a>
+                    <?php } ?>
+                    <?php if ($num_rows[0] > 0) { ?>
+                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/network/network_export.php', ['client_id', 'client', 'location', 'type', 'tags', 'q', 'archived']) ?>">
+                            <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                         </a>
                     <?php } ?>
                 </div>
@@ -240,26 +236,26 @@ $csrf = $_SESSION['csrf_token'];
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/network/network_bulk_edit.php?<?= $client_url ?>" data-bulk="true">
-                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                        <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                     </a>
                                     <?php if (!$archived) { ?>
                                         <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="network" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                            <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                            <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                         </a>
                                     <?php } ?>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_favorite_networks">
                                         <i class="fas fa-fw fa-star text-warning me-2"></i>Favorite
                                     </button>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_unfavorite_networks">
-                                        <i class="far fa-fw fa-star me-2"></i>Unfavorite
+                                        <i class="far fa-fw fa-star text-secondary me-2"></i>Unfavorite
                                     </button>
                                     <div class="dropdown-divider"></div>
                                     <?php if ($archived) { ?>
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_networks">
-                                            <i class="fas fa-fw fa-redo me-2"></i>Restore
+                                            <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                         </button>
                                         <?php if ($can_delete) { ?>
-                                            <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_networks"
+                                            <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked networks?" type="submit" form="bulkActions" name="bulk_delete_networks"
                                                 data-confirm-text="The networks and the addresses documented on them go for good. The devices on them are left with no network.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </button>
@@ -280,7 +276,7 @@ $csrf = $_SESSION['csrf_token'];
         <!-- The types, counted over what the filters above leave - then the favorites -->
         <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
             <a class="nav-link text-nowrap <?= $show === '' && !$type_filter ? 'active' : '' ?>" href="<?= escapeHtml($filter_url(['show' => null, 'type' => null])) ?>">
-                <i class="fas fa-fw <?= $shows['']['icon'] ?> me-1"></i><?= $shows['']['label'] ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($view_counts[''])) ?></span>
+                <?= $shows['']['label'] ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($view_counts[''])) ?></span>
             </a>
             <?php foreach (NETWORK_TYPES as $type => [$icon]) {
                 if (empty($type_counts[$type]) && $type_filter !== $type) {
@@ -424,7 +420,7 @@ $csrf = $_SESSION['csrf_token'];
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </a>
                                             <?php if ($can_delete) { ?>
-                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_network=<?= $network_id ?>&csrf_token=<?= $csrf ?>"
+                                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this network?" href="post.php?delete_network=<?= $network_id ?>&csrf_token=<?= $csrf ?>"
                                                     data-confirm-text="<?= $name ?> and the addresses documented on it go for good. The devices on it are left with no network.">
                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                 </a>

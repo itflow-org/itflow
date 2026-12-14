@@ -51,7 +51,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Category</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                 <select class="form-select select2" name="category">
                     <option value="">- Any category -</option>
                     <?= categoryFilterOptionsHtml('Income', $category_filter, "SELECT DISTINCT quote_category_id FROM quotes") ?>

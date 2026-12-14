@@ -77,7 +77,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-inbox me-2"></i>Mail Queue</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-inbox me-2"></i>Mail Queue</h3>
         <div class="card-tools">
             <a class="btn btn-outline-light" href="settings_mail.php?tab=sending#setting=test_email" title="Send a test email"><i class="fas fa-vial"></i><span class="d-none d-lg-inline ms-2">Send a Test</span></a>
         </div>
@@ -86,7 +86,7 @@ $csrf = $_SESSION['csrf_token'];
     <?php if ($health['level'] !== '') { ?>
         <div class="alert alert-<?= $health['level'] ?> rounded-0 border-0 border-bottom mb-0 d-flex flex-wrap align-items-center gap-2" data-mail-queue-health="<?= $health['key'] ?>">
             <i class="fas fa-fw fa-exclamation-triangle"></i>
-            <div class="me-auto"><strong><?= escapeHtml($health['title']) ?></strong> - <?= escapeHtml($health['text']) ?></div>
+            <div class="me-auto"<?= !empty($health['when']) ? ' title="Last heard from ' . $health['when'] . '"' : '' ?>><strong><?= escapeHtml($health['title']) ?></strong> - <?= escapeHtml($health['text']) ?></div>
             <a class="btn btn-sm btn-<?= $health['level'] ?>" href="<?= escapeHtml($health['url']) ?>"><?= escapeHtml($health['action']) ?></a>
         </div>
     <?php } ?>
@@ -121,7 +121,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <i class="fas fa-fw fa-ban text-secondary me-2"></i>Cancel
                                 </button>
                                 <div class="dropdown-divider"></div>
-                                <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_delete_emails"
+                                <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_emails"
                                     data-confirm-title="Delete these emails?" data-confirm-text="Any not sent yet never will be." data-confirm-button="Delete">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                 </button>
@@ -198,7 +198,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <div class="small text-body-secondary" title="<?= escapeHtml(implode(', ', array_column($cc, 'email'))) ?>" data-email-cc>+ <?= count($cc) ?> copied in</div>
                             <?php } ?>
                             <!-- On smaller screens the subject comes along under who it is to, and on a phone where it stands -->
-                            <div class="d-md-none small"><a class="ajax-modal" href="#" <?= $view ?>><?= $subject ?></a></div>
+                            <div class="d-md-none small"><a class="ajax-modal text-body" href="#" <?= $view ?>><?= $subject ?></a></div>
                             <div class="d-sm-none small mt-1"><span class="badge rounded-pill <?= $state['badge'] ?>"><?= $state['label'] ?></span> <span class="text-body-secondary"><?= escapeHtml($state['detail']) ?></span></div>
                             <?php if ($state['error'] !== '') { ?><div class="d-sm-none small text-danger-emphasis"><?= escapeHtml(mb_strimwidth($state['error'], 0, 160, '...')) ?></div><?php } ?>
                         </td>
@@ -225,7 +225,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <?php } ?>
                                     <?php if (mailQueueCan($row, 'delete')) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger confirm-link" href="post.php?delete_mail=<?= $email_id ?>&csrf_token=<?= $csrf ?>" data-email-delete
+                                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_mail=<?= $email_id ?>&csrf_token=<?= $csrf ?>" data-email-delete
                                             data-confirm-title="Delete this email?" data-confirm-text="<?= intval($row['email_status']) === 3 ? 'It has been sent - this only takes it off the list.' : 'It won\'t be sent.' ?>" data-confirm-button="Delete"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                     <?php } ?>
                                 </div>

@@ -86,7 +86,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-network-wired me-2"></i>Managed Instances</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-network-wired me-2"></i>Managed Instances</h3>
         <div class="card-tools">
             <?php if ($session_is_admin && managerTicketsReady()) {
                 $ticket_level = managerTicketSettings()['level']; ?>
@@ -109,12 +109,23 @@ $csrf = $_SESSION['csrf_token'];
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <!-- Managed or removed, with how many of each - where Archived sits on other lists -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="Managed or removed">
+                            <a href="?<?= escapeHtml(http_build_query(array_filter(['client_id' => $client_url ? $client_id : '', 'q' => $_GET['q'] ?? '']))) ?>" class="btn <?= $show_removed ? 'btn-outline-dark' : 'btn-dark' ?>" title="Managed">
+                                <i class="fas fa-fw fa-network-wired"></i><span class="d-none d-sm-inline ms-1">Managed</span>
+                                <span class="badge rounded-pill <?= $show_removed ? 'bg-secondary' : 'bg-white' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[0])) ?></span>
+                            </a>
+                            <a href="?<?= escapeHtml(http_build_query(array_filter(['client_id' => $client_url ? $client_id : '', 'q' => $_GET['q'] ?? '', 'show' => 'removed']))) ?>" class="btn <?= $show_removed ? 'btn-dark' : 'btn-outline-dark' ?>" title="Removed - no longer managed, they let go at their next check-in">
+                                <i class="fas fa-fw fa-unlink"></i><span class="d-none d-sm-inline ms-1">Removed</span>
+                                <span class="badge rounded-pill <?= $show_removed ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[1])) ?></span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <a class="nav-link text-nowrap <?= $show_removed ? '' : 'active' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['client_id' => $client_url ? $client_id : '', 'q' => $_GET['q'] ?? '']))) ?>"><i class="fas fa-fw fa-network-wired me-1"></i>Managed <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
-            <a class="nav-link text-nowrap <?= $show_removed ? 'active' : '' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['client_id' => $client_url ? $client_id : '', 'q' => $_GET['q'] ?? '', 'show' => 'removed']))) ?>" title="No longer managed - they let go at their next check-in"><i class="fas fa-fw fa-unlink me-1"></i>Removed <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
-        </nav>
     </div>
 
     <div class="table-responsive">
@@ -253,6 +264,7 @@ $csrf = $_SESSION['csrf_token'];
                                         </a>
                                     <?php } ?>
                                 <?php } elseif ($show_removed && managedCan(3)) { ?>
+                                    <div class="dropdown-divider"></div>
                                     <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_managed_instance=<?= $instance_id ?>&csrf_token=<?= $csrf ?>"
                                         data-confirm-title="Delete <?= $name ?>?" data-confirm-text="Its record and history here go for good. The instance itself isn't touched." data-confirm-button="Delete">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
@@ -273,6 +285,7 @@ $csrf = $_SESSION['csrf_token'];
         'filtered' => $q !== '',
         'archived' => $show_removed,
         'archived_title' => 'No removed instances',
+        'title' => intval($counts[1]) ? 'No managed instances' : null, // not "yet" with removed ones beside it
         'views' => ['show'],
         'text' => 'Manage other ITFlow installs from here - a client\'s, a reseller\'s or your own hosted ones. Each checks in every minute with how it\'s doing; from here you set its seat limit, white label and updates, update it, make it read-only or suspend it, and sign in to it as support.',
         'actions' => managedCan(2) ? [['label' => 'New Instance', 'modal' => 'modals/managed_instance/managed_instance_form.php' . ($client_url ? "?client_id=$client_id" : '')]] : [],

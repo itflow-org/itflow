@@ -90,7 +90,7 @@ ob_start();
             <?php foreach ($deposit as $item) { ?>
                 <div class="d-flex justify-content-between gap-2 small py-1 border-bottom">
                     <a class="text-truncate ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/<?= $item['kind'] === 'payment' ? 'payment/payment' : 'revenue/revenue' ?>.php?id=<?= intval($item['id']) ?>">
-                        <span class="text-body-secondary me-1"><?= escapeHtml($item['date']) ?></span><?= escapeHtml($item['what']) ?><?= $item['client_name'] !== null ? ' - ' . escapeHtml($item['client_name']) : '' ?>
+                        <span class="text-body-secondary me-1"><?= formatDate($item['date']) ?></span><?= escapeHtml($item['what']) ?><?= $item['client_name'] !== null ? ' - ' . escapeHtml($item['client_name']) : '' ?>
                         <?php if (trim((string) $item['method']) !== '') { ?><span class="text-body-secondary"> - <?= escapeHtml($item['method']) ?><?= trim((string) $item['reference']) !== '' ? ' #' . escapeHtml($item['reference']) : '' ?></span><?php } ?>
                     </a>
                     <span class="itflow-money text-nowrap"><?= escapeHtml(billingMoney($item['amount'], $row['transfer_currency_code'])) ?></span>
@@ -119,7 +119,7 @@ ob_start();
         <?php if ($cleared_out || $cleared_in) { ?>
             <?= reconcileLockedButtonHtml($cleared_out ?: $cleared_in) ?>
         <?php } else { ?>
-            <a class="btn btn-outline-danger confirm-link" href="post.php?delete_transfer=<?= $transfer_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
+            <a class="btn btn-outline-danger confirm-link" data-confirm-title="Delete this transfer?" href="post.php?delete_transfer=<?= $transfer_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
                 data-confirm-text="<?= escapeHtml(transferLabel($row)) ?> - both sides go, and the balances go back to before it."><i class="fas fa-trash"></i><span class="d-none d-sm-inline ms-2">Delete</span></a>
         <?php } ?>
     <?php } ?>

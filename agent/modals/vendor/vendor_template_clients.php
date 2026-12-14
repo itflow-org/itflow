@@ -67,7 +67,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Template</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-puzzle-piece"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-cube"></i></span>
                 <select class="form-select select2" name="vendor_template_id" data-template-pick>
                     <?php foreach ($templates as $template) {
                         $option_id = intval($template['vendor_template_id']); ?>

@@ -511,20 +511,24 @@ function validateDate($date) {
 
 /**
  * What a list's date filter box (#dateFilter, js/date_filter.js) says for the range in its
- * hidden dtf and dtt fields - "All Time", or "2026-11-01 — 2026-11-21". Written into the box by
- * the page, so it isn't empty until the script fills in the same words. Worked out the way the
- * script does: a date that isn't one is no bound, and 1970-01-01 to 2099-12-31 is All Time.
+ * hidden dtf and dtt fields - "All Time", or "Nov 1 — Nov 21, 2026". Written into the box by
+ * the page, so it isn't empty until the script fills it in - with the same words, or a preset's
+ * name. Worked out the way the script does: a date that isn't one is no bound, and 1970-01-01
+ * to 2099-12-31 is All Time.
  */
 function dateFilterLabel($dtf, $dtt) {
     $day = function ($value, $fallback) {
         if (!preg_match('/^(\d+)-(\d+)-(\d+)$/', trim((string) $value), $m)) {
             return $fallback;
         }
-        return date('Y-m-d', mktime(0, 0, 0, intval($m[2]), intval($m[3]), intval($m[1])));
+        return mktime(0, 0, 0, intval($m[2]), intval($m[3]), intval($m[1]));
     };
-    $from = $day($dtf, '1970-01-01');
-    $to = $day($dtt, '2099-12-31');
-    return $from === '1970-01-01' && $to === '2099-12-31' ? 'All Time' : "$from \u{2014} $to";
+    $from = $day($dtf, mktime(0, 0, 0, 1, 1, 1970));
+    $to = $day($dtt, mktime(0, 0, 0, 12, 31, 2099));
+    if (date('Y-m-d', $from) === '1970-01-01' && date('Y-m-d', $to) === '2099-12-31') {
+        return 'All Time';
+    }
+    return date(date('Y', $from) === date('Y', $to) ? 'M j' : 'M j, Y', $from) . " \u{2014} " . date('M j, Y', $to);
 }
 
 /*
@@ -688,8 +692,9 @@ function sortLink($column, $label, $first = null, $title = '', $class = '') {
     global $sort, $disp, $order_icon, $url_query_strings_sort;
     $active = isset($sort) && (string) $sort === (string) $column;
     $order = $active ? $disp : (in_array($first, ['ASC', 'DESC'], true) ? $first : sortFirstOrder($column));
-    return '<a class="text-reset text-decoration-none' . ($class !== '' ? ' ' . $class : '') . '" href="?' . escapeHtml($url_query_strings_sort ?? '')
-        . '&amp;sort=' . escapeHtml($column) . '&amp;order=' . $order . '"' . ($title !== '' ? ' title="' . escapeHtml($title) . '"' : '') . '>'
+    $query = trim((string) ($url_query_strings_sort ?? ''), '&');
+    return '<a class="text-reset text-decoration-none' . ($class !== '' ? ' ' . $class : '') . '" href="?' . ($query !== '' ? escapeHtml($query) . '&amp;' : '')
+        . 'sort=' . escapeHtml($column) . '&amp;order=' . $order . '"' . ($title !== '' ? ' title="' . escapeHtml($title) . '"' : '') . '>'
         . $label . ($active ? " $order_icon" : '') . '</a>';
 }
 
@@ -739,7 +744,7 @@ function emptyStateHtml(array $o) {
         $icon = 'fas fa-filter';
         $title = $o['match_title'] ?? 'No ' . escapeHtml($thing) . ' match';
         $text = $o['match_text'] ?? 'Try a different search, or clear the filters to see everything.';
-        $buttons = '<a class="btn btn-outline-secondary" href="' . escapeHtml($o['clear_url'] ?? emptyStateClearUrl($views)) . '"><i class="fas fa-times me-2"></i>Clear filters</a>';
+        $buttons = '<a class="btn btn-outline-secondary" href="' . escapeHtml($o['clear_url'] ?? emptyStateClearUrl($views)) . '"><i class="fas fa-times me-2"></i>Clear Filters</a>';
     } elseif (!empty($o['archived'])) {
         $icon = 'fas fa-archive';
         $title = $o['archived_title'] ?? 'No archived ' . escapeHtml($thing);

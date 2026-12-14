@@ -14,13 +14,13 @@ defined('FROM_SETUP') || die("Direct file access is not allowed");
 
         <?php if ($install_is_live) { ?>
             <p class="lead text-body-secondary mb-4">This install was left part-way through setup. Pick up where it stopped - what was saved is kept.</p>
-            <a href="?<?= $resume_step ?>" class="btn btn-primary btn-lg" data-setup-begin>Continue setup<i class="fas fa-arrow-right ms-2"></i></a>
+            <a href="?<?= $resume_step ?>" class="btn btn-primary btn-lg" data-setup-begin>Continue Setup<i class="fas fa-arrow-right ms-2"></i></a>
         <?php } elseif ($database_ready) { ?>
             <p class="lead text-body-secondary mb-4">The database is ready. Make your account to carry on - or bring a backup back instead.</p>
             <div class="d-flex flex-wrap gap-2">
-                <a href="?user" class="btn btn-primary btn-lg" data-setup-begin>Create your account<i class="fas fa-arrow-right ms-2"></i></a>
+                <a href="?user" class="btn btn-primary btn-lg" data-setup-begin>Create Your Account<i class="fas fa-arrow-right ms-2"></i></a>
                 <?php if ($can_show_restore) { ?>
-                    <a href="?restore" class="btn btn-outline-secondary btn-lg"><i class="fas fa-upload me-2"></i>Restore a backup</a>
+                    <a href="?restore" class="btn btn-outline-secondary btn-lg"><i class="fas fa-upload me-2"></i>Restore a Backup</a>
                 <?php } ?>
             </div>
         <?php } else { ?>
@@ -32,8 +32,8 @@ defined('FROM_SETUP') || die("Direct file access is not allowed");
                 <li><i class="fas fa-fw fa-globe-americas"></i><div><strong>Your language, currency and timezone</strong></div></li>
             </ul>
             <div class="d-flex flex-wrap align-items-center gap-3">
-                <a href="?checks" class="btn btn-primary btn-lg" data-setup-begin>Begin setup<i class="fas fa-arrow-right ms-2"></i></a>
-                <span class="small text-body-secondary">Bringing a backup back? Begin the same way - the database step comes first, then Restore a backup.</span>
+                <a href="?checks" class="btn btn-primary btn-lg" data-setup-begin>Begin Setup<i class="fas fa-arrow-right ms-2"></i></a>
+                <span class="small text-body-secondary">Bringing a backup back? Begin the same way - the database step comes first, then Restore a Backup.</span>
             </div>
         <?php } ?>
 

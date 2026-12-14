@@ -16,7 +16,7 @@ $order = "ASC";
 
 require_once "includes/inc_all_admin.php";
 
-// ?archived=1 is how older links asked for the archived ones
+// Archived by the Archived button (?archived=1; ?show=archived, from before, is the same)
 $show_archived = ($_GET['show'] ?? '') === 'archived' || !empty($_GET['archived']);
 
 // Only these sort - an unknown column would take the page down. Admin roles stay first, as on Users
@@ -52,9 +52,6 @@ foreach ($roles as $role_id => $row) {
 }
 $agents = roleAgents(array_keys($roles), 5);
 
-$counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COALESCE(SUM(role_archived_at IS NULL), 0), COALESCE(SUM(role_archived_at IS NOT NULL), 0) FROM user_roles WHERE $search"));
-
-
 $csrf = $_SESSION['csrf_token'];
 
 ?>
@@ -63,14 +60,14 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-user-shield me-2"></i>Roles</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-user-shield me-2"></i>Roles</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/role/role_add.php"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Role</span></button>
         </div>
     </div>
     <div class="card-header py-3">
         <form autocomplete="off">
-            <?php if ($show_archived) { ?><input type="hidden" name="show" value="archived"><?php } ?>
+            <?php if ($show_archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
@@ -78,12 +75,15 @@ $csrf = $_SESSION['csrf_token'];
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'archived' => $show_archived ? '' : 1]))) ?>" class="btn <?= $show_archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $show_archived ? 'Back to active roles' : 'Show archived roles' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <a class="nav-link text-nowrap <?= $show_archived ? '' : 'active' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '']))) ?>"><i class="fas fa-fw fa-user-shield me-1"></i>Active <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
-            <a class="nav-link text-nowrap <?= $show_archived ? 'active' : '' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => 'archived']))) ?>" title="Kept for the agents archived with them, not given to anyone new"><i class="fas fa-fw fa-archive me-1"></i>Archived <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
-        </nav>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

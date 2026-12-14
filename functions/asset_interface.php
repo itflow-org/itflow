@@ -54,7 +54,7 @@ function interfaceForRequest($interface_id, $level) {
     enforceUserPermission('module_support', $level);
     $row = interfaceRow($interface_id);
     if (!$row) {
-        flashAlert('That interface no longer exists.', 'error');
+        flashAlert('That interface no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['asset_client_id']);
@@ -88,7 +88,7 @@ function interfaceAssetForRequest($asset_id, $level = 2) {
     enforceUserPermission('module_support', $level);
     $asset = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_client_id FROM assets WHERE asset_id = " . intval($asset_id) . " LIMIT 1"));
     if (!$asset) {
-        flashAlert('That asset no longer exists.', 'error');
+        flashAlert('That asset no longer exists', 'error');
         redirect();
     }
     $client_id = intval($asset['asset_client_id']);

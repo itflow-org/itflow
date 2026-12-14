@@ -52,8 +52,9 @@ $can_delete = lookupUserPermission('module_client') >= 3;
 $can_credentials = lookupUserPermission('module_credential') >= 1;
 $can_support = lookupUserPermission('module_support') >= 1;
 
-// The roles an MSP reaches for
-$contact_role_tabs = [
+// The roles an MSP reaches for - across clients, each client's primary contact too (within one client there is only one)
+$contact_role_tabs = $client_url ? [] : ['primary' => ['label' => 'Primary', 'icon' => 'fa-user-tie', 'query' => "contact_primary = 1"]];
+$contact_role_tabs += [
     'important' => ['label' => 'Important', 'icon' => 'fa-star', 'query' => "contact_important = 1"],
     'billing' => ['label' => 'Billing', 'icon' => 'fa-file-invoice-dollar', 'query' => "contact_billing = 1"],
     'technical' => ['label' => 'Technical', 'icon' => 'fa-tools', 'query' => "contact_technical = 1"],
@@ -117,6 +118,7 @@ $show_invites_tab = $invites_on && ($client_url || $invites_count || $invites_vi
 $row = mysqli_fetch_assoc(mysqli_query($mysqli, "
     SELECT
         COUNT(*) AS all_count,
+        SUM(contact_primary = 1) AS primary_count,
         SUM(contact_important = 1) AS important_count,
         SUM(contact_billing = 1) AS billing_count,
         SUM(contact_technical = 1) AS technical_count,
@@ -235,7 +237,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-address-book me-2"></i>Contacts</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-address-book me-2"></i>Contacts</h3>
         <div class="card-tools">
             <?php if ($can_edit) { ?>
             <div class="btn-group">
@@ -247,19 +249,19 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                     <?php if ($client_url && $invites_on) { ?>
                     <a class="dropdown-item ajax-modal" href="#"
                         data-modal-url="modals/contact/contact_invite.php?<?= $client_url ?>">
-                        <i class="fas fa-fw fa-user-plus me-2"></i>Invite to the Portal
+                        <i class="fas fa-fw fa-user-plus text-secondary me-2"></i>Invite to the Portal
                     </a>
                     <?php } ?>
                     <?php if ($client_url) { ?>
                     <a class="dropdown-item ajax-modal" href="#"
                         data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=contacts">
-                        <i class="fas fa-fw fa-upload me-2"></i>Import
+                        <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                     </a>
                     <div class="dropdown-divider"></div>
                     <?php } ?>
                     <a class="dropdown-item ajax-modal" href="#"
                         data-modal-url="<?= buildExportModalUrl('modals/contact/contact_export.php', ['client_id', 'client', 'location', 'tags', 'archived', 'q']) ?>">
-                        <i class="fas fa-fw fa-download me-2"></i>Export
+                        <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                     </a>
                 </div>
             </div>
@@ -388,17 +390,17 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                 <a class="dropdown-item ajax-modal" href="#"
                                     data-modal-url="modals/contact/contact_bulk_edit.php?<?= $client_url ?>"
                                     data-bulk="true">
-                                    <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                    <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                 </a>
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="contact" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                    <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                    <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                 </a>
                                 <div class="dropdown-divider"></div>
                                 <a class="dropdown-item ajax-modal" href="#"
                                     data-modal-url="modals/contact/contact_bulk_email.php"
                                     data-modal-size="lg"
                                     data-bulk="true">
-                                    <i class="fas fa-fw fa-paper-plane me-2"></i>Send Email
+                                    <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Email
                                 </a>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($archived) { ?>
@@ -407,7 +409,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                         <i class="fas fa-fw fa-redo me-2"></i>Restore
                                     </button>
                                     <?php if ($can_delete) { ?>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked contacts?"
                                             type="submit" form="bulkActions" name="bulk_delete_contacts">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -490,7 +492,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                             <div class="min-w-0">
                                 <div class="fw-semibold text-break"><?= escapeHtml($row['invite_email']) ?></div>
                                 <?php if ($invite_name !== '') { ?><div class="small text-body-secondary"><?= escapeHtml($invite_name) ?></div><?php } ?>
-                                <div class="small text-body-secondary d-sm-none">Sent <?= escapeHtml(timeAgo($row['invite_created_at'])) ?></div>
+                                <div class="small text-body-secondary d-sm-none">Sent <span title="<?= formatDateTime($row['invite_created_at']) ?>"><?= escapeHtml(timeAgo($row['invite_created_at'])) ?></span></div>
                             </div>
                         </div>
                     </td>
@@ -516,7 +518,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                         <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Again
                                     </a>
                                     <div class="dropdown-divider"></div>
-                                    <a class="dropdown-item text-danger confirm-link" href="post.php?cancel_portal_invite=<?= $invite_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                    <a class="dropdown-item text-danger confirm-link" data-confirm-title="Cancel this invite?" href="post.php?cancel_portal_invite=<?= $invite_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                         <i class="fas fa-fw fa-ban me-2"></i>Cancel Invite
                                     </a>
                                 </div>
@@ -657,11 +659,13 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                         <td data-label="Client"><a data-client-card="<?= $client_id ?>" href="contacts.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></td>
                         <?php } ?>
                         <td class="text-end">
-                            <?php $row_new_ticket = !$contact_archived_at && $config_module_enable_ticketing && lookupUserPermission('module_support') >= 2;
-                            if ($row_new_ticket || $can_edit) { ?>
+                            <?php $row_new_ticket = !$contact_archived_at && $config_module_enable_ticketing && lookupUserPermission('module_support') >= 2; ?>
                                 <div class="dropdown dropstart">
                                     <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                     <div class="dropdown-menu">
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/contact/contact.php?id=<?= $contact_id ?>">
+                                            <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
+                                        </a>
                                         <?php if ($row_new_ticket) { ?>
                                             <!-- A ticket for them, without opening the contact first -->
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_add.php?client_id=<?= $client_id ?>&contact_id=<?= $contact_id ?>">
@@ -669,7 +673,6 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                             </a>
                                         <?php } ?>
                                     <?php if ($can_edit) { ?>
-                                        <?php if ($row_new_ticket) { ?><div class="dropdown-divider"></div><?php } ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/contact/contact_edit.php?id=<?= $contact_id ?>">
                                             <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                         </a>
@@ -688,13 +691,13 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                                     <i class="fas fa-fw fa-archive me-2"></i>Archive
                                                 </a>
                                                 <?php if ($can_delete) { ?>
-                                                    <a class="dropdown-item text-danger confirm-link" href="post.php?anonymize_contact=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                    <a class="dropdown-item text-danger confirm-link" data-confirm-title="Anonymize and archive this contact?" href="post.php?anonymize_contact=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                         <i class="fas fa-fw fa-user-secret me-2"></i>Anonymize &amp; Archive
                                                     </a>
                                                 <?php } ?>
                                             <?php } ?>
                                             <?php if ($can_delete && $contact_archived_at) { ?>
-                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_contact=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this contact?" href="post.php?delete_contact=<?= $contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                 </a>
                                             <?php } ?>
@@ -702,7 +705,6 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                     <?php } ?>
                                     </div>
                                 </div>
-                            <?php } ?>
                         </td>
                     </tr>
 

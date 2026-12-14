@@ -202,7 +202,7 @@ if (isset($_POST['bulk_edit_expenses'])) {
         $plans[$field] = [$set, $label, $value];
     }
     if (!$plans) {
-        flashAlert('Nothing picked to change.', 'warning');
+        flashAlert('Nothing picked to change', 'warning');
         redirect();
     }
 

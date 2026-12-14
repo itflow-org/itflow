@@ -29,7 +29,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-shield-alt me-2"></i>Require Approval <small class="ms-1 opacity-75"><?= $task_name ?></small></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-shield-alt me-2"></i>Require Approval <span class="fw-normal text-white-50 ms-1"><?= $task_name ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">
@@ -65,7 +65,7 @@ ob_start();
         <div class="mb-3 d-none" id="specific_user_wrapper">
             <label class="form-label">Agent <strong class="text-danger">*</strong></label>
             <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-user-circle"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-user-check"></i></span>
                 <select class="form-select select2" name="approval_required_user_id" id="specific_user_select">
                     <option value="">- Select an agent -</option>
                 </select>

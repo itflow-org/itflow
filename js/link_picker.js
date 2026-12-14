@@ -100,12 +100,15 @@
                 if (inModal) {
                     toast(answer.message.replace(/<[^>]*>/g, ''), answer.type);
                     reloadModal(modal);
+                } else if (window.itflowLive) {
+                    // Drawn again in place, with the message (agent/js/ticket_live.js)
+                    window.itflowLive.refresh();
                 } else {
                     window.location.reload();
                 }
             })
             .catch(function () {
-                toast('That didn\'t save - try again.', 'error');
+                toast('That didn\'t save - try again', 'error');
             });
     }
 
@@ -120,6 +123,11 @@
         select.dataset.placeholder = data.title;
         select.dataset.search = 'true';
         select.dataset.recent = 'false';
+        // Anything can be typed in, as well as picked - a ticket's CCs, any email address
+        if (data.tags) {
+            select.dataset.tags = 'true';
+            select.dataset.avatar = 'initials';
+        }
         select.innerHTML = data.options;
         holder.appendChild(select);
 
@@ -180,15 +188,15 @@
                 delete button.dataset.loading;
                 if (data.error) {
                     toast(data.error, 'error');
-                } else if (!data.count) {
-                    toast('There is nothing of this client\'s to link here yet.', 'info');
+                } else if (!data.count && !data.tags) {
+                    toast('There is nothing of this client\'s to link here yet', 'info');
                 } else {
                     show(button, data);
                 }
             })
             .catch(function () {
                 delete button.dataset.loading;
-                toast('That didn\'t load - try again.', 'error');
+                toast('That didn\'t load - try again', 'error');
             });
     });
 

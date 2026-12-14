@@ -10,27 +10,27 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-user-plus me-2"></i>New <?php if($leads_filter == 0){ echo "Client"; } else { echo "Lead"; } ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-users me-2"></i>New <?php if($leads_filter == 0){ echo "Client"; } else { echo "Lead"; } ?></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
-<ul class="modal-header nav nav-pills nav-justified">
+<ul class="nav nav-pills nav-fill flex-nowrap overflow-auto px-3 pt-3 itflow-asset-form-tabs" role="tablist">
     <li class="nav-item">
-        <a class="nav-link active" data-bs-toggle="pill" href="#pills-details">Details</a>
+        <a class="nav-link active" data-bs-toggle="pill" href="#pills-details"><i class="fas fa-fw fa-users me-2 d-none d-lg-inline"></i>Details</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#pills-location">Location</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#pills-location"><i class="fas fa-fw fa-map-marker-alt me-2 d-none d-lg-inline"></i>Location</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#pills-contact" id="contactNavPill">Contact</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#pills-contact" id="contactNavPill"><i class="fas fa-fw fa-user me-2 d-none d-lg-inline"></i>Contact</a>
     </li>
     <?php if ($config_module_enable_accounting) { ?>
         <li class="nav-item">
-            <a class="nav-link" data-bs-toggle="pill" href="#pills-billing">Billing</a>
+            <a class="nav-link" data-bs-toggle="pill" href="#pills-billing"><i class="fas fa-fw fa-file-invoice-dollar me-2 d-none d-lg-inline"></i>Billing</a>
         </li>
     <?php } ?>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#pills-notes">Notes</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#pills-notes"><i class="fas fa-fw fa-sticky-note me-2 d-none d-lg-inline"></i>Notes</a>
     </li>
 </ul>
 
@@ -43,10 +43,10 @@ ob_start();
             <div class="tab-pane fade show active" id="pills-details">
 
                 <div class="mb-3">
-                    <label class="form-label">Name <strong class="text-danger">*</strong> / <span class="text-secondary">Is Lead</span></label>
+                    <label class="form-label">Name <strong class="text-danger">*</strong> / <span class="text-secondary">is lead</span></label>
                     <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
-                        <input type="text" class="form-control" name="name" id="client_name" placeholder="Name or Company" maxlength="200" onfocusout="checkClientDuplicate()" required autofocus>
+                            <span class="input-group-text"><i class="fas fa-fw fa-users"></i></span>
+                        <input type="text" class="form-control" name="name" id="client_name" placeholder="Name or company" maxlength="200" onfocusout="checkClientDuplicate()" required autofocus>
                             <div class="input-group-text">
                                 <input class="form-check-input" type="checkbox" name="lead" value="1" <?php if($leads_filter == 1){ echo "checked"; } ?>>
                             </div>
@@ -110,7 +110,7 @@ ob_start();
                     <label class="form-label">Address</label>
                     <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-map-marker-alt"></i></span>
-                        <input type="text" class="form-control" name="address" placeholder="Street Address" maxlength="200">
+                        <input type="text" class="form-control" name="address" placeholder="Street address" maxlength="200">
                     </div>
                 </div>
 
@@ -126,15 +126,15 @@ ob_start();
                     <label class="form-label">State / province</label>
                     <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-flag"></i></span>
-                        <input type="text" class="form-control" name="state" placeholder="State or Province" maxlength="200">
+                        <input type="text" class="form-control" name="state" placeholder="State or province" maxlength="200">
                     </div>
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label">Postal code</label>
                     <div class="input-group">
-                            <span class="input-group-text"><i class="fab fa-fw fa-usps"></i></span>
-                        <input type="text" class="form-control" name="zip" placeholder="Zip or Postal Code" maxlength="200">
+                            <span class="input-group-text"><i class="fas fa-fw fa-mail-bulk"></i></span>
+                        <input type="text" class="form-control" name="zip" placeholder="Postal code" maxlength="200">
                     </div>
                 </div>
 
@@ -152,14 +152,14 @@ ob_start();
                 </div>
 
 
-                <label class="form-label">Location Phone / <span class="text-secondary">Extension</span></label>
+                <label class="form-label">Location phone / <span class="text-secondary">extension</span></label>
                 <div class="row g-2">
                     <div class="col-9">
                         <div class="mb-3">
                             <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-phone"></i></span>
                                 <input type="hidden" name="location_phone_country_code">
-                                <input type="tel" class="form-control" name="location_phone" placeholder="Phone Number" maxlength="200" data-itflow-phone="location_phone_country_code" data-itflow-phone-country-select="country">
+                                <input type="tel" class="form-control" name="location_phone" placeholder="Phone number" maxlength="200" data-itflow-phone="location_phone_country_code" data-itflow-phone-country-select="country">
                             </div>
                         </div>
                     </div>
@@ -180,7 +180,7 @@ ob_start();
                             <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-fax"></i></span>
                                 <input type="hidden" name="location_fax_country_code">
-                                <input type="tel" class="form-control" name="location_fax" placeholder="Fax Number" maxlength="200" data-itflow-phone="location_fax_country_code" data-itflow-phone-country-select="country">
+                                <input type="tel" class="form-control" name="location_fax" placeholder="Fax number" maxlength="200" data-itflow-phone="location_fax_country_code" data-itflow-phone-country-select="country">
                             </div>
                         </div>
                     </div>
@@ -194,7 +194,7 @@ ob_start();
                     <label class="form-label">Primary contact <strong class="text-danger">*</strong></label>
                     <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-user-check"></i></span>
-                        <input type="text" class="form-control" id="primaryContact" name="contact" placeholder="Primary Contact Person" maxlength="200" required autofocus>
+                        <input type="text" class="form-control" id="primaryContact" name="contact" placeholder="Primary contact person" maxlength="200" required autofocus>
                     </div>
                 </div>
 
@@ -206,14 +206,14 @@ ob_start();
                     </div>
                 </div>
 
-                <label class="form-label">Contact Phone / <span class="text-secondary">Extension</span></label>
+                <label class="form-label">Contact phone / <span class="text-secondary">extension</span></label>
                 <div class="row g-2">
                     <div class="col-9">
                         <div class="mb-3">
                             <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-phone"></i></span>
                                 <input type="hidden" name="contact_phone_country_code">
-                                <input type="tel" class="form-control" name="contact_phone" placeholder="Phone Number" maxlength="200" data-itflow-phone="contact_phone_country_code">
+                                <input type="tel" class="form-control" name="contact_phone" placeholder="Phone number" maxlength="200" data-itflow-phone="contact_phone_country_code">
                             </div>
                         </div>
                     </div>
@@ -234,7 +234,7 @@ ob_start();
                             <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-mobile-alt"></i></span>
                                 <input type="hidden" name="contact_mobile_country_code">
-                                <input type="tel" class="form-control" name="contact_mobile" placeholder="Mobile Phone Number" maxlength="200" data-itflow-phone="contact_mobile_country_code">
+                                <input type="tel" class="form-control" name="contact_mobile" placeholder="Mobile phone number" maxlength="200" data-itflow-phone="contact_mobile_country_code">
                             </div>
                         </div>
                     </div>
@@ -262,7 +262,7 @@ ob_start();
                         <label class="form-label">Tax ID</label>
                         <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-fw fa-balance-scale"></i></span>
-                            <input type="text" class="form-control" name="tax_id_number" placeholder="Tax ID Number" maxlength="255">
+                            <input type="text" class="form-control" name="tax_id_number" placeholder="Tax ID number" maxlength="255">
                         </div>
                     </div>
 

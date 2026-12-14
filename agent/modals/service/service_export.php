@@ -69,7 +69,7 @@ ob_start();
             <div class="col-md-6">
                 <label class="form-label">Category</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-folder"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                     <input type="text" class="form-control" name="category" value="<?= escapeHtml($category_filter) ?>" placeholder="Any category">
                 </div>
             </div>

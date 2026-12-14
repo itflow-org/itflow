@@ -20,7 +20,7 @@ if (isset($_POST['add_invoice_recurring'])) {
         invoice_date, invoice_discount_amount, invoice_note, invoice_number, invoice_prefix, invoice_scope" . (billingRulesReady() ? ', invoice_discount_percent' : '') . " FROM invoices WHERE invoice_id = $invoice_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That invoice no longer exists.', 'error');
+        flashAlert('That invoice no longer exists', 'error');
         redirect();
     }
     $invoice_prefix = escapeSql($row['invoice_prefix']);
@@ -152,7 +152,7 @@ if (isset($_POST['copy_recurring_invoice'])) {
 
     $from = billingRow('recurring', intval($_POST['recurring_invoice_id'] ?? 0));
     if (!$from) {
-        flashAlert('That recurring invoice no longer exists.', 'error');
+        flashAlert('That recurring invoice no longer exists', 'error');
         redirect();
     }
     $from_id = intval($from['recurring_invoice_id']);
@@ -163,14 +163,14 @@ if (isset($_POST['copy_recurring_invoice'])) {
     enforceClientAccess();
     $client_name = getFieldById('clients', $client_id, 'client_name');
     if (!$client_id || $client_id === intval($from['client_id']) || !$client_name) {
-        flashAlert('Pick the client to copy it to.', 'error');
+        flashAlert('Pick the client to copy it to', 'error');
         redirect();
     }
 
     $start = trim((string) ($_POST['start_date'] ?? ''));
     $start_check = DateTime::createFromFormat('!Y-m-d', $start);
     if (!$start_check || $start_check->format('Y-m-d') !== $start) {
-        flashAlert('Pick the day its first invoice is made.', 'error');
+        flashAlert('Pick the day its first invoice is made', 'error');
         redirect();
     }
     $start_sql = escapeSql($start);
@@ -205,7 +205,7 @@ if (isset($_POST['copy_recurring_invoice'])) {
 
     logAudit("Recurring Invoice", "Create", escapeSql("$session_name copied recurring invoice $from_number to $client_name as $new_number"), $client_id, $recurring_invoice_id);
 
-    flashAlert("Recurring invoice <strong>" . escapeHtml($new_number) . "</strong> made for <strong>" . escapeHtml($client_name) . "</strong>, first billing on " . escapeHtml($start)
+    flashAlert("Recurring invoice <strong>" . escapeHtml($new_number) . "</strong> made for <strong>" . escapeHtml($client_name) . "</strong>, first billing on " . formatDate($start)
         . ($seat_changes ? ' - seats counted for them: ' . escapeHtml(implode('; ', $seat_changes)) : ''));
 
     redirect("recurring_invoice.php?client_id=$client_id&recurring_invoice_id=$recurring_invoice_id");
@@ -239,7 +239,7 @@ if (isset($_POST['edit_recurring_invoice'])) {
     $sql = mysqli_query($mysqli,"SELECT recurring_invoice_prefix, recurring_invoice_number, recurring_invoice_client_id FROM recurring_invoices WHERE recurring_invoice_id = $recurring_invoice_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That recurring invoice no longer exists.', 'error');
+        flashAlert('That recurring invoice no longer exists', 'error');
         redirect();
     }
     $recurring_invoice_prefix = escapeSql($row['recurring_invoice_prefix']);
@@ -278,7 +278,7 @@ if (isset($_GET['delete_recurring_invoice'])) {
     $sql = mysqli_query($mysqli,"SELECT recurring_invoice_prefix, recurring_invoice_number, recurring_invoice_scope, recurring_invoice_client_id FROM recurring_invoices WHERE recurring_invoice_id = $recurring_invoice_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That recurring invoice no longer exists.', 'error');
+        flashAlert('That recurring invoice no longer exists', 'error');
         redirect();
     }
     $recurring_invoice_prefix = escapeSql($row['recurring_invoice_prefix']);
@@ -336,7 +336,7 @@ if (isset($_GET['force_recurring'])) {
     $recurring_invoice_id = intval($_GET['force_recurring']);
     $recurring = billingRow('recurring', $recurring_invoice_id);
     if (!$recurring) {
-        flashAlert('That recurring invoice no longer exists.', 'error');
+        flashAlert('That recurring invoice no longer exists', 'error');
         redirect();
     }
     $client_id = intval($recurring['client_id']);
@@ -348,7 +348,7 @@ if (isset($_GET['force_recurring'])) {
     $run = (string) ($_GET['run'] ?? '');
     $invoice_id = recurringInvoiceGenerate($recurring_invoice_id, stripslashes($session_name), true, $run !== '' ? $run : null);
     if (!$invoice_id) {
-        flashAlert('The run on ' . escapeHtml($run !== '' ? $run : $recurring['recurring_invoice_next_date']) . ' was already billed - nothing more was made. It next runs on ' . escapeHtml(getFieldById('recurring_invoices', $recurring_invoice_id, 'recurring_invoice_next_date')) . '.', 'warning');
+        flashAlert('The run on ' . formatDate($run !== '' ? $run : $recurring['recurring_invoice_next_date']) . ' was already billed - nothing more was made. It next runs on ' . formatDate(getFieldById('recurring_invoices', $recurring_invoice_id, 'recurring_invoice_next_date')) . '.', 'warning');
         redirect();
     }
 
@@ -375,7 +375,7 @@ if (isset($_POST['set_recurring_payment'])) {
         recurring_invoice_number, recurring_invoice_prefix FROM recurring_invoices WHERE recurring_invoice_id = $recurring_invoice_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
-        flashAlert('That recurring invoice no longer exists.', 'error');
+        flashAlert('That recurring invoice no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['recurring_invoice_client_id']);
@@ -400,7 +400,7 @@ if (isset($_POST['set_recurring_payment'])) {
         $row = mysqli_fetch_assoc($sql);
 
         if (!$row) {
-            flashAlert("Payment method not found for this client.", 'error');
+            flashAlert("Payment method not found for this client", 'error');
             redirect();
         }
 
@@ -444,7 +444,7 @@ if (isset($_POST['set_recurring_offer_autopay'])) {
     $recurring_invoice_id = intval($_POST['recurring_invoice_id'] ?? 0);
     $recurring = billingRow('recurring', $recurring_invoice_id);
     if (!$recurring || !array_key_exists('recurring_invoice_offer_autopay', $recurring)) {
-        flashAlert('That recurring invoice no longer exists.', 'error');
+        flashAlert('That recurring invoice no longer exists', 'error');
         redirect();
     }
     $client_id = intval($recurring['recurring_invoice_client_id']);
@@ -508,7 +508,7 @@ if (isExportRequest('export_recurring_invoices')) {
     $dtt = escapeSql(!empty($_POST['dtt']) ? $_POST['dtt'] : '2099-12-31');
     $date_range = formatExportDateRange($dtf, $dtt);
     if ($date_range) {
-        $filter_summary['Created'] = $date_range;
+        $filter_summary['Added'] = $date_range;
     }
 
     // Search Filter

@@ -91,7 +91,7 @@ if (isset($_POST['edit_log_settings']) || isset($_POST['test_log_forward'])) {
 
     if (isset($_POST['test_log_forward'])) {
         if ($forward['host'] === '') {
-            flashAlert($warning !== '' ? $warning : 'Give the server to send to first.', 'error');
+            flashAlert($warning !== '' ? $warning : 'Give the server to send to first', 'error');
             redirect();
         }
         $test = logForwardTest($forward, stripslashes($session_name));
@@ -101,7 +101,7 @@ if (isset($_POST['edit_log_settings']) || isset($_POST['test_log_forward'])) {
                 ? "Saved, and a test message went to $target. UDP doesn't say whether it arrived - check the server for it."
                 : "Saved, and $target took the test message."));
         } else {
-            flashAlert("Saved, but the test message couldn't be sent to $target - " . $test['error'] . '.', 'error');
+            flashAlert("Saved, but the test message couldn't be sent to $target - " . $test['error'], 'error');
         }
         redirect();
     }

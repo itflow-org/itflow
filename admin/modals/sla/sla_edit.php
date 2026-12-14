@@ -14,9 +14,9 @@ $sla = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT sla_archived_at, sla_des
 
 ob_start();
 
-if (!$sla) { ?>
-    <div class="modal-body text-center text-secondary py-5">That SLA is gone.</div>
-<?php } else {
+if (!$sla) {
+    modalRefuse('That SLA is gone.');
+} else {
     // The tickets a save moves the targets on - the handler's own rule
     $sla_tickets = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(ticket_id) FROM tickets WHERE ticket_sla_id = $sla_id AND ticket_closed_at IS NULL AND ticket_archived_at IS NULL"))[0]); ?>
 

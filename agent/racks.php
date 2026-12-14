@@ -107,7 +107,7 @@ foreach ($racks as $rack_id => $row) {
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-server me-2"></i>Racks</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-server me-2"></i>Racks</h3>
         <?php if ($client_url && $can_edit) { ?>
             <div class="card-tools">
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/rack/rack_add.php?client_id=<?= $client_id ?>">
@@ -281,7 +281,7 @@ foreach ($racks as $rack_id => $row) {
                                                         </a>
                                                     <?php } ?>
                                                     <?php if ($can_delete) { ?>
-                                                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_rack=<?= $rack_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this rack?" href="post.php?delete_rack=<?= $rack_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                         </a>
                                                     <?php } ?>

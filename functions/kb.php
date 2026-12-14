@@ -244,9 +244,10 @@ function kbReachFor(array $row, $client_readable) {
 
 /*
  * The rows of the Knowledge Base picker above a ticket reply
- * (agent/includes/inc_kb_picker.php) - each article's title, a line of what it
- * is for and how the ticket's client could read it, with Link when there is
- * a link to send them, and Insert. HTML.
+ * (agent/includes/inc_kb_picker.php) - each article's title, which opens its
+ * quick look (modals/kb/kb_article_view.php), a line of what it is for and how
+ * the ticket's client could read it, with Link when there is a link to send
+ * them, and Insert. HTML.
  */
 function kbPickerRowsHtml(array $rows, $client_id) {
     $readable = kbClientReadableIds(array_column($rows, 'kb_article_id'), $client_id);
@@ -256,7 +257,7 @@ function kbPickerRowsHtml(array $rows, $client_id) {
         $reach = kbReachFor($row, isset($readable[$id]));
         $html .= '<div class="itflow-kb-pick-item" data-kb-pick-item data-kb-id="' . $id . '" data-kb-title="' . escapeHtml($row['kb_article_title']) . '" data-kb-url="' . escapeHtml($reach['url']) . '">'
             . '<div class="itflow-kb-pick-text">'
-            . '<a class="d-block fw-semibold text-truncate text-reset" href="/agent/kb_article.php?kb_article_id=' . $id . '" target="_blank" rel="noopener" title="Read it - opens in a new tab">' . escapeHtml($row['kb_article_title']) . '</a>'
+            . '<a class="ajax-modal d-block fw-semibold text-truncate text-reset" href="#" data-modal-size="lg" data-modal-url="modals/kb/kb_article_view.php?id=' . $id . '" title="Read it">' . escapeHtml($row['kb_article_title']) . '</a>'
             . '<span class="d-block small text-body-secondary text-truncate">' . escapeHtml(kbArticleExcerpt($row, 120)) . '</span>'
             . '<span class="d-block small text-body-secondary"><i class="fas fa-fw ' . $reach['icon'] . ' me-1"></i>' . $reach['text'] . '</span>'
             . '</div>'
@@ -643,20 +644,22 @@ function kbArticleTile(array $row, $size = '') {
         . ' aria-hidden="true"><i class="fas fa-fw fa-' . $icon . '"></i></span>';
 }
 
-/** The badges after an article's title - Draft, Archived, Review due. */
+/** The badges after an article's title - Draft, Archived, Review due. 'lg' for its page's title, each the size of the other record pages' title badges. */
 function kbArticleBadges(array $row, $size = '') {
-    $fs = $size === 'lg' ? ' fs-6' : '';
-    $html = '';
+    $badges = [];
     if (!empty($row['kb_article_archived_at'])) {
-        $html .= '<span class="badge rounded-pill text-bg-secondary fw-normal' . $fs . '">Archived</span>';
+        $badges[] = '<span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span>';
     } elseif (empty($row['kb_article_published_at'])) {
-        $html .= '<span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border fw-normal' . $fs . '" title="Not finished - publish it when it is">Draft</span>';
+        $badges[] = '<span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis border fw-normal" title="Not finished - publish it when it is">Draft</span>';
     }
     $review = kbReviewState($row);
     if ($review && $review['due']) {
-        $html .= '<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-normal' . $fs . '" title="Due ' . date('M j, Y', strtotime($review['next'])) . '"><i class="fas fa-calendar-check me-1"></i>Review due</span>';
+        $badges[] = '<span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-normal" title="Due ' . date('M j, Y', strtotime($review['next'])) . '"><i class="fas fa-calendar-check me-1"></i>Review due</span>';
     }
-    return $html;
+    if ($size === 'lg') {
+        $badges = array_map(fn($badge) => '<span class="fs-6">' . $badge . '</span>', $badges);
+    }
+    return implode('', $badges);
 }
 
 /* Delete an article for good, with its versions, tags and images. Its title, or null. */

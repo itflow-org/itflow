@@ -35,7 +35,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-pen me-2"></i>Edit Wording <small class="ms-1 opacity-75"><?= escapeHtml($label) ?></small></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-pen me-2"></i>Edit Wording <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($label) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off" data-email-template-form>
@@ -60,7 +60,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label" for="emailTemplateSubject">Subject</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-envelope"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
                 <span class="input-group-text text-body-secondary" title="Every email about a ticket starts with its number, so a reply finds it">[<?= $reference ?>]</span>
                 <input type="text" class="form-control" id="emailTemplateSubject" name="email_template_subject" maxlength="255" value="<?= $value('subject') ?>">
             </div>

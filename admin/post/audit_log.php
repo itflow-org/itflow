@@ -64,7 +64,7 @@ if (isExportRequest('export_audit_logs')) {
         exit;
     }
 
-    flashAlert('No audit log entries match - nothing to export.', 'error');
+    flashAlert('No audit log entries match - nothing to export', 'error');
 
     redirect();
 

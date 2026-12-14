@@ -280,12 +280,16 @@ function undoArchivedBefore(string $table, string $id_column, $ids, string $clie
  * After archiving: Undo for what undoArchivedBefore() saw that is archived now - "Name is back"
  * with $name, or "3 tags are back" ($label 'tag'; 'categor' with $plural 'y|ies'). $also are
  * snapshots of what else the archive changed (the default it stopped being), put back with it.
- * Admins only unless $module says who else.
+ * Admins only unless $module says who else. $as runs each back through a step of its own
+ * (undoStepsAs()), for one whose page has a History to say it's back.
  */
-function undoOfferArchived(array $snapshot, string $label, string $name = '', array $also = [], string $plural = 's', string $module = 'admin', int $level = 3): string {
+function undoOfferArchived(array $snapshot, string $label, string $name = '', array $also = [], string $plural = 's', string $module = 'admin', int $level = 3, string $as = ''): string {
     $steps = undoChangedSteps($snapshot);
     if (!$steps) {
         return '';
+    }
+    if ($as !== '') {
+        $steps = undoStepsAs($as, $steps);
     }
     foreach ($also as $more) {
         foreach (undoChangedSteps($more) as $step) {
@@ -475,6 +479,16 @@ function undoStep(array $step) {
             }
             logAudit("Ticket", "Edit", "$session_name undid a bulk change on ticket " . escapeSql(ticketReference($row)), intval($row['ticket_client_id']), $ticket_id);
             triggerCustomAction('ticket_update', $ticket_id);
+            return true;
+
+        case 'kb_article_restore':
+            [, $kb_article_id, $before, $after] = $step;
+            $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT kb_article_title FROM kb_articles WHERE kb_article_id = " . intval($kb_article_id) . " AND kb_article_archived_at <=> " . undoSqlValue($after)));
+            if (!$row) {
+                return false;
+            }
+            mysqli_query($mysqli, "UPDATE kb_articles SET kb_article_archived_at = " . undoSqlValue($before) . " WHERE kb_article_id = " . intval($kb_article_id));
+            logAudit("Knowledge Base", "Restore", "$session_name restored article " . escapeSql($row['kb_article_title']), 0, intval($kb_article_id));
             return true;
 
         case 'asset_status':

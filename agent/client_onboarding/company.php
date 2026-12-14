@@ -62,6 +62,6 @@ unset($_SESSION['co_kept_tags']);
         </div>
     </div>
     <button type="submit" name="client_onboarding_company" value="1" class="btn btn-primary" data-gs-save>
-        <i class="fas <?= $client_id ? 'fa-check' : 'fa-plus' ?> me-2"></i><?= !$client_id ? 'Add the client' : (intval($co_client['client_lead']) ? 'Make them a client' : 'Save') ?>
+        <i class="fas <?= $client_id ? 'fa-check' : 'fa-plus' ?> me-2"></i><?= !$client_id ? 'Add the Client' : (intval($co_client['client_lead']) ? 'Make Them a Client' : 'Save') ?>
     </button>
 </form>

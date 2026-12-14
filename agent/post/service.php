@@ -19,7 +19,7 @@ if (isset($_POST['add_service'])) {
     $client_id = intval($_POST['client_id'] ?? 0);
     enforceClientAccess();
     if (!$client_id || !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id AND client_archived_at IS NULL"))) {
-        flashAlert('Pick the client the service is for.', 'error');
+        flashAlert('Pick the client the service is for', 'error');
         redirect();
     }
 
@@ -30,7 +30,8 @@ if (isset($_POST['add_service'])) {
         redirect();
     }
 
-    mysqli_query($mysqli, "INSERT INTO services SET $set, service_client_id = $client_id");
+    $favorite = empty($_POST['favorite']) ? 0 : 1;
+    mysqli_query($mysqli, "INSERT INTO services SET $set, service_favorite = $favorite, service_client_id = $client_id");
     $service_id = mysqli_insert_id($mysqli);
     $service_name = escapeSql(trim($_POST['name']));
 
@@ -67,7 +68,9 @@ if (isset($_POST['edit_service'])) {
         redirect();
     }
 
-    mysqli_query($mysqli, "UPDATE services SET $set WHERE service_id = $service_id");
+    // The star in the Name box - the form always has it
+    $favorite = empty($_POST['favorite']) ? 0 : 1;
+    mysqli_query($mysqli, "UPDATE services SET $set, service_favorite = $favorite WHERE service_id = $service_id");
 
     // Only a form that showed the tags changes them
     if (isset($_POST['tags_form'])) {
@@ -235,7 +238,7 @@ if (isset($_POST['bulk_edit_services'])) {
     $set_interval = $interval !== '' && isset(SERVICE_REVIEW_INTERVALS[intval($interval)]);
 
     if (!$sets && !$set_interval) {
-        flashAlert('Nothing picked to change.', 'warning');
+        flashAlert('Nothing picked to change', 'warning');
         redirect();
     }
 
@@ -470,7 +473,7 @@ if (isExportRequest('export_services')) {
         exit;
     }
 
-    flashAlert('No services match - nothing to export.', 'error');
+    flashAlert('No services match - nothing to export', 'error');
 
     redirect();
 

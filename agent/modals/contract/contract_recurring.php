@@ -33,9 +33,9 @@ if (!$contract) {
     $refuse = 'It already has a recurring invoice - unlink that one first.';
 }
 
-if ($refuse !== '') { ?>
-    <div class="modal-body text-center text-secondary py-5"><?= escapeHtml($refuse) ?></div>
-<?php } else {
+if ($refuse !== '') {
+    modalRefuse($refuse);
+} else {
     $contract_id = intval($contract['contract_id']);
     $choices = contractRecurringChoices($client_id, $contract_id);
     $draft = $contract['contract_status'] === 'Draft';
@@ -43,13 +43,13 @@ if ($refuse !== '') { ?>
     $tab = 'contractRecurring' . bin2hex(random_bytes(3)); ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-redo-alt me-2"></i>Recurring invoice for <strong><?= escapeHtml($contract['contract_name']) ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-redo-alt me-2"></i>Recurring Invoice <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($contract['contract_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body pb-0">
-    <ul class="nav nav-pills nav-justified mb-3" role="tablist">
-        <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#<?= $tab ?>Make" role="tab"><i class="fas fa-fw fa-plus me-1"></i>Make one</a></li>
-        <li class="nav-item"><a class="nav-link<?= $choices ? '' : ' disabled' ?>" data-bs-toggle="pill" href="#<?= $tab ?>Link" role="tab"><i class="fas fa-fw fa-link me-1"></i>Link one<?= $choices ? ' (' . count($choices) . ')' : '' ?></a></li>
+    <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
+        <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#<?= $tab ?>Make" role="tab"><i class="fas fa-fw fa-plus me-2 d-none d-lg-inline"></i>Make one</a></li>
+        <li class="nav-item"><a class="nav-link<?= $choices ? '' : ' disabled' ?>" data-bs-toggle="pill" href="#<?= $tab ?>Link" role="tab"><i class="fas fa-fw fa-link me-2 d-none d-lg-inline"></i>Link one<?= $choices ? ' (' . count($choices) . ')' : '' ?></a></li>
     </ul>
     <div class="small text-body-secondary mb-3">
         It runs while the contract is active<?= $draft ? ' - until then it is paused' : '' ?>, and is paused once the contract ends or its cancellation takes effect.
@@ -72,7 +72,7 @@ if ($refuse !== '') { ?>
                     <div class="col-sm-6">
                         <label class="form-label">How often</label>
                         <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-sync-alt"></i></span>
+                            <span class="input-group-text"><i class="fas fa-fw fa-redo-alt"></i></span>
                             <select class="form-select select2" name="frequency">
                                 <?php foreach (recurringInvoiceFrequencies() as $key => $label) { ?>
                                     <option value="<?= $key ?>"<?= $key === 'month' ? ' selected' : '' ?>><?= escapeHtml($label) ?></option>
@@ -92,7 +92,7 @@ if ($refuse !== '') { ?>
                     <div class="col-sm-6">
                         <label class="form-label">Category</label>
                         <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
+                            <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                             <select class="form-select select2" name="category">
                                 <option value="0">- Select a category -</option>
                                 <?= categoryOptionsHtml('Income') ?>
@@ -138,7 +138,7 @@ if ($refuse !== '') { ?>
             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
             <input type="hidden" name="contract_id" value="<?= $contract_id ?>">
             <div class="modal-body pt-0">
-                <label class="form-label">Recurring invoice</label>
+                <label class="form-label">Recurring invoice <strong class="text-danger">*</strong></label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-redo-alt"></i></span>
                     <select class="form-select select2" name="recurring_invoice_id" required>

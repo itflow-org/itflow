@@ -165,7 +165,7 @@ $pay_token = bin2hex(random_bytes(16));
                             Card payments are limited to under <?= escapeHtml(billingMoney($limit_cents / 100, $currency)) ?> at a time - untick some invoices, or pay another way.
                         </div>
                         <button type="submit" class="btn btn-success btn-lg w-100" name="portal_pay" data-pay-button<?= !$ticked ? ' disabled' : '' ?>>
-                            <i class="fas fa-lock me-2"></i><span data-pay-label><?= $usable ? 'Pay ' : 'Continue to pay ' ?><?= escapeHtml(billingMoney(($total_cents + $fee_cents) / 100, $currency)) ?></span>
+                            <i class="fas fa-lock me-2"></i><span data-pay-label><?= $usable ? 'Pay ' : 'Continue to Pay ' ?><?= escapeHtml(billingMoney(($total_cents + $fee_cents) / 100, $currency)) ?></span>
                         </button>
                         <?php if ($fee_rates) { ?>
                             <p class="small text-body-secondary text-center mt-2 mb-0">Paying by card adds a card fee: <?= escapeHtml(billingCardFeeTerms($fee_rates, $currency)) ?>. It goes on each invoice as a line.</p>

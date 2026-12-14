@@ -28,7 +28,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-ethernet me-2"></i>Add ports to <strong><?= escapeHtml($asset['asset_name']) ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-ethernet me-2"></i>Add Ports <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($asset['asset_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
@@ -55,7 +55,7 @@ ob_start();
             <div class="col-md-4 col-6">
                 <label class="form-label">How many <strong class="text-danger">*</strong></label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-ethernet"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-hashtag"></i></span>
                     <input type="number" class="form-control" name="interfaces" min="1" max="128" value="<?= $count ?>" required data-series="count">
                 </div>
             </div>
@@ -103,7 +103,7 @@ ob_start();
             <div class="col-12">
                 <label class="form-label">Notes</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-pen"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-sticky-note"></i></span>
                     <input type="text" class="form-control" name="notes" placeholder="On every one of them">
                 </div>
             </div>

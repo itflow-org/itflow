@@ -4,8 +4,9 @@
  * Admin > Lists > Custom Links - your own links in ITFlow's menus: your RMM, your
  * documentation, a booking page for clients. Tabs for each menu - the agent
  * menu, the top bar, the client portal, the admin menu and the reports menu -
- * with how many each holds, and the archived ones, which are kept but not
- * shown. Each row shows the link as its menu draws it, what it is for, where
+ * with how many each holds; the Archived button shows the archived ones, which
+ * are kept but not shown (?archived=1; ?show=archived, from before, is the
+ * same). Each row shows the link as its menu draws it, what it is for, where
  * it goes and whether it opens in a new tab. On a menu's tab they are in that
  * menu's order and can be dragged into another (or moved up and down from
  * the row's menu). The work is in functions/custom_link.php; the handlers
@@ -20,15 +21,18 @@ require_once "includes/inc_all_admin.php";
 
 $locations = customLinkLocations();
 
-// The tabs: every menu, each menu, and the archived ones
+// The tabs: every menu and each menu - the archived ones the one tab there
+$archived = ($_GET['show'] ?? '') === 'archived' || ($_GET['archived'] ?? '') === '1';
 $views = ['' => ['label' => 'All menus', 'where' => 'custom_link_archived_at IS NULL', 'title' => 'Every link that shows in a menu']];
 foreach ($locations as $location => $location_config) {
     $views[(string) $location] = ['label' => $location_config['label'], 'icon' => $location_config['icon'], 'where' => "custom_link_archived_at IS NULL AND custom_link_location = $location", 'title' => $location_config['about']];
 }
-$views['archived'] = ['label' => 'Archived', 'icon' => 'fa-archive', 'where' => 'custom_link_archived_at IS NOT NULL', 'title' => 'Kept, but not shown in any menu'];
+if ($archived) {
+    $views = ['' => ['label' => 'Archived', 'icon' => 'fa-archive', 'where' => 'custom_link_archived_at IS NOT NULL', 'title' => 'Kept, but not shown in any menu']];
+}
 $show = (string) ($_GET['show'] ?? '');
 $show = isset($views[$show]) ? $show : '';
-$show_location = $show !== '' && $show !== 'archived' ? intval($show) : 0;
+$show_location = intval($show);
 
 // Only these sort - an unknown column would take the page down
 $sortable_columns = [
@@ -60,8 +64,8 @@ $view_counts = array_combine(array_keys($views), $counts);
 // Dragging into order: one menu's links, in its order, with nothing searched
 $can_reorder = $show_location && $sort === 'custom_link_order' && $order === 'ASC' && $q === '' && $num_rows[0] > 1;
 
-$pill_url = function ($view) {
-    return '?' . http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => $view]));
+$pill_url = function ($view) use ($archived) {
+    return '?' . http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => $view, 'archived' => $archived ? 1 : '']));
 };
 
 $add_url = 'modals/custom_link/custom_link_add.php' . ($show_location ? "?location=$show_location" : '');
@@ -73,7 +77,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-external-link-alt me-2"></i>Custom Links</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-external-link-alt me-2"></i>Custom Links</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-url="<?= escapeHtml($add_url) ?>">
                 <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Link</span>
@@ -83,11 +87,19 @@ $csrf = $_SESSION['csrf_token'];
     <div class="card-header py-3">
         <form autocomplete="off">
             <?php if ($show !== '') { ?><input type="hidden" name="show" value="<?= escapeHtml($show) ?>"><?php } ?>
+            <?php if ($archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search custom links..." title="Name, address or description">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
+                    </div>
+                </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'archived' => $archived ? '' : 1]))) ?>" class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active custom links' : 'Show archived custom links' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -124,7 +136,7 @@ $csrf = $_SESSION['csrf_token'];
                 $location_config = $locations[$location] ?? ['label' => "Menu $location", 'icon' => 'fa-question-circle', 'about' => 'Not a menu ITFlow has - it shows nowhere'];
                 $new_tab = intval($row['custom_link_new_tab']) === 1;
                 $problem = customLinkUriProblem($row['custom_link_uri']);
-                $where_html = '<span class="badge rounded-pill text-bg-light border fw-normal" title="' . escapeHtml($location_config['about']) . '"><i class="fas fa-fw ' . $location_config['icon'] . ' text-secondary me-1"></i>' . escapeHtml($location_config['label']) . '</span>';
+                $where_html = '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="' . escapeHtml($location_config['about']) . '"><i class="fas fa-fw ' . $location_config['icon'] . ' text-secondary me-1"></i>' . escapeHtml($location_config['label']) . '</span>';
                 $goes_html = '<span class="font-monospace small text-break">' . escapeHtml(customLinkUriDisplay($row['custom_link_uri'])) . '</span>'
                     . ($new_tab ? ' <i class="fas fa-fw fa-external-link-alt small text-body-secondary" title="Opens in a new tab"></i>' : '');
                 ?>
@@ -211,7 +223,7 @@ $csrf = $_SESSION['csrf_token'];
         <div class="small text-body-secondary px-3 py-2 border-top"><i class="fas fa-fw fa-grip-vertical me-1"></i>Drag them into the order the <?= escapeHtml($locations[$show_location]['label']) ?> shows them in.</div>
     <?php } elseif ($show_location && $q !== '') { ?>
         <div class="small text-body-secondary px-3 py-2 border-top">Clear the search to drag them into order.</div>
-    <?php } elseif ($show === '' && $num_rows[0] > 1 && $sort === 'custom_link_order') { ?>
+    <?php } elseif ($show === '' && !$archived && $num_rows[0] > 1 && $sort === 'custom_link_order') { ?>
         <div class="small text-body-secondary px-3 py-2 border-top">In the order each menu shows them - open a menu's tab to drag them into another.</div>
     <?php } ?>
     <?php
@@ -219,7 +231,7 @@ $csrf = $_SESSION['csrf_token'];
         'thing' => 'custom links',
         'icon' => 'fa-external-link-alt',
         'filtered' => $q !== '',
-        'archived' => $show === 'archived',
+        'archived' => $archived,
         'views' => ['show'],
         'view' => $show_location ? [
             'title' => 'Nothing in the ' . escapeHtml($locations[$show_location]['label']) . ' yet',

@@ -71,27 +71,6 @@ require_once "../includes/cron_jobs.php";
  * With $paused (why), the job is not claimed: if it is due, its status says why it hasn't run,
  * and it is left due - a Run Now request standing - so it runs as soon as it isn't paused.
  */
-/*
- * Register the job the first time it is seen, seeded with the schedule it ships with. From here on
- * the row is what runs - Maintenance > Cron writes to it.
- */
-function cronJobRegister($mysqli, array $job): void
-{
-    $name = escapeSql($job['name']);
-    $default_schedule = escapeSql($job['schedule']);
-    $default_interval = intval($job['interval_minutes'] ?? 1);
-    $default_daily_at = isset($job['daily_at']) ? "'" . escapeSql($job['daily_at']) . ":00'" : 'NULL';
-
-    $default_enabled = isset($job['enabled']) ? intval($job['enabled']) : 1;
-
-    mysqli_query($mysqli, "INSERT IGNORE INTO cron_jobs SET
-        cron_job_name = '$name',
-        cron_job_enabled = $default_enabled,
-        cron_job_schedule = '$default_schedule',
-        cron_job_interval_minutes = $default_interval,
-        cron_job_daily_at = $default_daily_at");
-}
-
 function cronJobClaim($mysqli, array $job, string $paused = ''): bool
 {
     $name = escapeSql($job['name']);
@@ -195,7 +174,8 @@ function cronJobLockFailed($mysqli, array $job, string $problem): void
     $error = escapeSql(substr($problem, 0, 1000));
     $now = date('Y-m-d H:i:s');
     $hour_ago = date('Y-m-d H:i:s', time() - 3600);
-    mysqli_query($mysqli, "UPDATE cron_jobs SET cron_job_last_status = 'Failed', cron_job_last_error = '$error', cron_job_last_error_at = '$now'
+    $failing_sql = settingsDatabaseAtLeast('4.7.8') ? ", cron_job_failing_since = IFNULL(cron_job_failing_since, '$now')" : '';
+    mysqli_query($mysqli, "UPDATE cron_jobs SET cron_job_last_status = 'Failed', cron_job_last_error = '$error', cron_job_last_error_at = '$now'$failing_sql
         WHERE cron_job_name = '$name' AND NOT (cron_job_last_status <=> 'Failed' AND cron_job_last_error <=> '$error' AND cron_job_last_error_at > '$hour_ago')");
     if (mysqli_affected_rows($mysqli) === 1) {
         try {
@@ -209,7 +189,9 @@ function cronJobLockFailed($mysqli, array $job, string $problem): void
 /*
  * Record how a job ended. The status is the outcome of the run that just happened; the error
  * is sticky and survives later successes, because the run that failed is usually long gone by
- * the time anyone goes looking. Maintenance > Cron clears it.
+ * the time anyone goes looking. Maintenance > Cron clears it. A failed run keeps when the first
+ * of the failed runs in a row started (database 4.7.8), and any other outcome lets it go - Cron
+ * Watch goes by it (functions/cron_health.php).
  */
 function cronJobFinished($mysqli, string $job_name, string $status, ?float $duration = null, ?string $error = null): void
 {
@@ -233,11 +215,14 @@ function cronJobFinished($mysqli, string $job_name, string $status, ?float $dura
     }
 
     try {
+        $failing_sql = !settingsDatabaseAtLeast('4.7.8') ? ''
+            : ($status === 'Failed' ? ', cron_job_failing_since = IFNULL(cron_job_failing_since, cron_job_last_run_at)' : ', cron_job_failing_since = NULL');
         mysqli_query($mysqli, "UPDATE cron_jobs SET
             cron_job_last_finished_at = '$finished_at',
             cron_job_last_status = '$status',
             cron_job_last_duration = $duration_sql
             $error_sql
+            $failing_sql
             WHERE cron_job_name = '$name'");
     } catch (Throwable $e) {
         echo "Cron: could not record the outcome of '$job_name' - " . $e->getMessage() . "\n";

@@ -59,16 +59,16 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-download me-2"></i>Export <?= $client_name ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-download me-2"></i>Export Data <span class="fw-normal text-white-50 ms-1"><?= $client_name ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
-<ul class="modal-header nav nav-pills nav-justified">
+<ul class="nav nav-pills nav-fill flex-nowrap overflow-auto px-3 pt-3 itflow-asset-form-tabs" role="tablist">
     <li class="nav-item">
-        <a class="nav-link active" data-bs-toggle="pill" href="#clientExportPdfPane"><i class="fas fa-fw fa-file-pdf me-1"></i>Documentation PDF</a>
+        <a class="nav-link active" data-bs-toggle="pill" href="#clientExportPdfPane"><i class="fas fa-fw fa-file-pdf me-2 d-none d-lg-inline"></i>Documentation PDF</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#clientExportArchivePane"><i class="fas fa-fw fa-file-archive me-1"></i>Full export</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#clientExportArchivePane"><i class="fas fa-fw fa-file-archive me-2 d-none d-lg-inline"></i>Full export</a>
     </li>
 </ul>
 

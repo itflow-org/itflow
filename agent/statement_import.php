@@ -66,7 +66,7 @@ $steps = ['upload' => 'Statement', 'columns' => 'Columns', 'review' => 'Review']
     <?php if ($import) { ?>
         <span class="ms-auto small text-body-secondary text-truncate">
             <i class="fas fa-file-csv me-1"></i><?= escapeHtml($import['file_name']) ?> &middot; <?= escapeHtml($account['account_name'] ?? 'an account since deleted') ?>
-            <a class="ms-2 confirm-link" href="post.php?statement_import_discard&amp;csrf_token=<?= $csrf ?>" data-confirm-text="The statement you started is dropped - what you imported from it already stays.">Start over</a>
+            <a class="ms-2 confirm-link" data-confirm-title="Start over?" href="post.php?statement_import_discard&amp;csrf_token=<?= $csrf ?>" data-confirm-text="The statement you started is dropped - what you imported from it already stays.">Start over</a>
         </span>
     <?php } ?>
 </div>
@@ -82,7 +82,7 @@ $steps = ['upload' => 'Statement', 'columns' => 'Columns', 'review' => 'Review']
         <div class="alert alert-info d-flex flex-wrap align-items-center gap-2">
             <i class="fas fa-file-csv"></i>
             <span class="me-auto"><?= escapeHtml($import['file_name']) ?> is part way through.</span>
-            <a class="btn btn-sm btn-primary" href="statement_import.php?step=<?= $import['map'] ? 'review' : 'columns' ?>">Carry on with It</a>
+            <a class="btn btn-sm btn-primary" href="statement_import.php?step=<?= $import['map'] ? 'review' : 'columns' ?>">Carry On with It</a>
         </div>
     <?php } ?>
 
@@ -90,7 +90,7 @@ $steps = ['upload' => 'Statement', 'columns' => 'Columns', 'review' => 'Review']
         <div class="col-lg-7">
             <div class="card">
                 <div class="card-header bg-dark py-2">
-                    <h3 class="card-title mt-2"><i class="fas fa-fw fa-file-import me-2"></i>Import Statement</h3>
+                    <h3 class="card-title my-2"><i class="fas fa-fw fa-file-import me-2"></i>Import Statement</h3>
                 </div>
                 <form action="post.php" method="post" enctype="multipart/form-data" autocomplete="off">
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
@@ -192,12 +192,13 @@ $steps = ['upload' => 'Statement', 'columns' => 'Columns', 'review' => 'Review']
     $tab_url = function ($to) {
         return 'statement_import.php?step=review&side=' . $to;
     };
-    $tab_title = function ($n, $saved) {
+    // Not $tab_title - that is the browser tab's, which includes/footer.php writes
+    $tab_hover = function ($n, $saved) {
         return $n ? "$n to bring in" : ($saved ? 'Imported' : 'Nothing new');
     };
     echo pageTabsHtml([
-        ['url' => $tab_url('out'), 'icon' => 'fa-arrow-up', 'label' => 'Money out', 'active' => $side === 'out', 'count' => $new_out, 'tone' => 'text-bg-secondary', 'title' => $tab_title($new_out, !empty($import['saved']['out']))],
-        ['url' => $tab_url('in'), 'icon' => 'fa-arrow-down', 'label' => 'Money in', 'active' => $side === 'in', 'count' => $new_in, 'tone' => 'text-bg-secondary', 'title' => $tab_title($new_in, !empty($import['saved']['in']))],
+        ['url' => $tab_url('out'), 'icon' => 'fa-arrow-up', 'label' => 'Money out', 'active' => $side === 'out', 'count' => $new_out, 'tone' => 'text-bg-secondary', 'title' => $tab_hover($new_out, !empty($import['saved']['out']))],
+        ['url' => $tab_url('in'), 'icon' => 'fa-arrow-down', 'label' => 'Money in', 'active' => $side === 'in', 'count' => $new_in, 'tone' => 'text-bg-secondary', 'title' => $tab_hover($new_in, !empty($import['saved']['in']))],
     ]);
 
     if ($side === 'out') {

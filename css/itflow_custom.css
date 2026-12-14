@@ -366,6 +366,21 @@ a:focus {
     max-width: 100%;
     object-fit: contain;
 }
+/* The same on the pages that go dark: a logo with a see-through background and
+   dark lettering - most of them - can't be seen on a dark page, so there it sits
+   on a white tile too. The portal and help center header, an invoice, quote,
+   contract or receipt, Getting Started, and the logo on Settings > Company (its
+   whole box, as it fills it). In light mode each is as it was. */
+[data-bs-theme=dark] .itflow-portal-brand img,
+[data-bs-theme=dark] .itflow-paper-logo,
+[data-bs-theme=dark] .itflow-gs-logo {
+    padding: .25rem .4rem;
+    background-color: #fff;
+    border-radius: var(--bs-border-radius);
+}
+[data-bs-theme=dark] .itflow-picture-field.is-logo .itflow-picture-logo {
+    background-color: #fff;
+}
 /* No logo: the company's initials on the theme colour. The inner ring keeps
    the tile visible when the theme colour is close to the sidebar's (black,
    navy, gray). */
@@ -435,6 +450,14 @@ a:focus {
 /* keep close buttons visible on the dark headers they sit in */
 .bg-dark > .btn-close, .modal-header.bg-dark .btn-close {
     filter: var(--bs-btn-close-white-filter, invert(1) grayscale(100%) brightness(200%));
+}
+/* A window's title on one line: what it is, then the record's name, which is cut short with an ellipsis where it doesn't
+   fit - on a phone, or a long name */
+.modal-header > .modal-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* sidebar count badges - v3 positioned these absolutely */
@@ -1155,6 +1178,14 @@ select.select2:not([multiple]):not(.itflow-select-native):has(option:checked[val
     cursor: pointer;
     user-select: none;
     text-align: start;
+}
+/* .form-select-sm / -lg carry over from the <select> (padding, font size,
+   radius come from Bootstrap); only the height floor is ours. */
+.itflow-select-control.form-select-sm {
+    min-height: calc(1.5em + .5rem + calc(var(--bs-border-width) * 2));
+}
+.itflow-select-control.form-select-lg {
+    min-height: calc(1.5em + 1rem + calc(var(--bs-border-width) * 2));
 }
 .itflow-select-control:focus,
 .itflow-select.is-open > .itflow-select-control {
@@ -1884,6 +1915,49 @@ select.select2:not([multiple]):not(.itflow-select-native):has(option:checked[val
 .theme-teal {
     --lte-primary-color: #000000;
     --lte-primary-color-rgb: 0, 0, 0;
+}
+
+/* 3. Bootstrap re-declares its whole palette on anything carrying
+      data-bs-theme (`:root,[data-bs-theme=light]{--bs-primary:#0d6efd ...}`),
+      so the theme colour set on <body> stopped at the first element that set
+      one - the menus in the top bar (Across Clients, timers, notifications),
+      whose active item and links went back to Bootstrap blue. The page's
+      values are kept under names Bootstrap does not touch and put back on
+      every such element. Links and the soft primary shades only come back
+      where the element is in the page's own mode: a dark modal header on a
+      light page keeps Bootstrap's dark-mode link colour, which is lighter so
+      it reads on dark. */
+[data-lte-primary] {
+    --itflow-page-primary: var(--bs-primary);
+    --itflow-page-primary-rgb: var(--bs-primary-rgb);
+    --itflow-page-primary-text-emphasis: var(--bs-primary-text-emphasis);
+    --itflow-page-primary-bg-subtle: var(--bs-primary-bg-subtle);
+    --itflow-page-primary-border-subtle: var(--bs-primary-border-subtle);
+    --itflow-page-link-color: var(--bs-link-color);
+    --itflow-page-link-color-rgb: var(--bs-link-color-rgb);
+    --itflow-page-link-hover-color: var(--bs-link-hover-color);
+    --itflow-page-link-hover-color-rgb: var(--bs-link-hover-color-rgb);
+}
+[data-lte-primary] [data-bs-theme] {
+    --bs-primary: var(--itflow-page-primary);
+    --bs-primary-rgb: var(--itflow-page-primary-rgb);
+}
+[data-bs-theme=light] [data-lte-primary] [data-bs-theme=light],
+[data-bs-theme=dark] [data-lte-primary] [data-bs-theme=dark] {
+    --bs-primary-text-emphasis: var(--itflow-page-primary-text-emphasis);
+    --bs-primary-bg-subtle: var(--itflow-page-primary-bg-subtle);
+    --bs-primary-border-subtle: var(--itflow-page-primary-border-subtle);
+    --bs-link-color: var(--itflow-page-link-color);
+    --bs-link-color-rgb: var(--itflow-page-link-color-rgb);
+    --bs-link-hover-color: var(--itflow-page-link-hover-color);
+    --bs-link-hover-color-rgb: var(--itflow-page-link-hover-color-rgb);
+}
+
+/* 4. Bootstrap hardcodes the keyboard focus ring on tabs and pills
+      (`.nav-link:focus-visible{box-shadow:0 0 0 .25rem rgba(13,110,253,.25)}`),
+      where buttons and fields take theirs from the theme. */
+[data-lte-primary] .nav-link:focus-visible {
+    box-shadow: 0 0 0 .25rem rgba(var(--bs-primary-rgb), .25);
 }
 
 /* --- Colour inputs ---------------------------------------------------------
@@ -3623,14 +3697,6 @@ a:focus-visible .itflow-category-name {
     background-size: .5rem;
     margin-left: .125rem;
 }
-.tox .itflow-canned-ac-name {
-    font-weight: 600;
-}
-.tox .itflow-canned-ac-preview {
-    font-size: .8125rem;
-    opacity: .75;
-    white-space: normal;
-}
 /* @mentions in a ticket's internal notes (functions/ticket_mention.php, js/app.js
    itflowMentionAutocompleter). The name reads as a tag; one of you stands out.
    Only in an internal note - a client's reply can't dress text up as one. */
@@ -4334,20 +4400,7 @@ button.itflow-rack-cell-body:hover {
     background: repeating-linear-gradient(45deg, var(--bs-secondary-bg) 0, var(--bs-secondary-bg) 2px, transparent 2px, transparent 4px);
 }
 
-/* Rack page header and side cards */
-.itflow-rack-head-icon {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    width: 3rem;
-    height: 3rem;
-    border-radius: var(--bs-border-radius-lg);
-    background: linear-gradient(180deg, #2b3035, #1c1f23);
-    font-size: 1.2rem;
-    color: #fff;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
-}
+/* Rack page side cards */
 .itflow-rack-dl {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -4497,8 +4550,7 @@ button.itflow-rack-cell-body:hover {
     .itflow-rack-item,
     .itflow-rack-cell,
     .itflow-rack-chip,
-    .itflow-rack-swatch,
-    .itflow-rack-head-icon {
+    .itflow-rack-swatch {
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
     }
@@ -4567,6 +4619,24 @@ button.itflow-rack-cell-body:hover {
     height: 1.75rem;
     border-radius: var(--bs-border-radius);
     font-size: .8rem;
+}
+
+/* A record page's header - its tile, its name and details beside it, wrapping in the room left (on a phone they go
+   under the tile when they need the width), and its buttons: beside them where the header is wide enough, under them
+   where it isn't - the same on every record page, whatever its name and buttons. By the header's own width, as the
+   side menu changes how much there is */
+.itflow-record-head {
+    container-type: inline-size;
+}
+@container (min-width: 36rem) {
+    .itflow-record-head > .flex-grow-1 {
+        flex-basis: 0;
+    }
+}
+@container (max-width: 63.99rem) {
+    .itflow-record-head > .itflow-record-actions {
+        flex-basis: 100%;
+    }
 }
 img.itflow-asset-icon {
     object-fit: cover;
@@ -6568,20 +6638,21 @@ img.itflow-remote-image {
 [data-bs-theme="dark"] .itflow-project-icon.is-done {
     --itflow-asset-tone: #6fcf97;
 }
-.itflow-project-stat-label {
+/* A record page's figures in a row of cards under its header - a project's tickets, tasks, time and due date */
+.itflow-stat-label {
     font-size: .75rem;
     font-weight: 600;
     letter-spacing: .02em;
     text-transform: uppercase;
     color: var(--bs-secondary-color);
 }
-.itflow-project-stat-value {
+.itflow-stat-value {
     margin-top: .25rem;
     font-size: 1.5rem;
     font-weight: 600;
     line-height: 1.2;
 }
-.itflow-project-stat .progress {
+.itflow-stat .progress {
     height: .45rem;
 }
 .itflow-project-scope {
@@ -7056,11 +7127,11 @@ img.itflow-remote-image {
 }
 .itflow-dispatch-mag-grid {
     position: relative;
-    margin-left: 3rem;
+    margin-left: 3.5rem;
 }
 .itflow-dispatch-mag-row {
     position: absolute;
-    left: -3rem;
+    left: -3.5rem;
     right: 0;
     border-top: 1px solid var(--bs-border-color-translucent);
     color: var(--bs-secondary-color);
@@ -7090,7 +7161,7 @@ img.itflow-remote-image {
 .itflow-dispatch-mag-mark span {
     position: absolute;
     top: -.6rem;
-    left: -2.95rem;
+    left: -3.45rem;
     padding: 0 .25rem;
     border-radius: .2rem;
     background: var(--itflow-accent, #007bff);
@@ -11033,20 +11104,7 @@ a.itflow-portal-request:focus-visible {
     flex: 0 0 9rem;
 }
 
-/* Admin > Debug (admin/debug.php) - a grey tile for each section's icon, and
-   each check as its level's icon beside what was found and what to do */
-.itflow-debug-section-icon {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    width: 1.85rem;
-    height: 1.85rem;
-    border-radius: .5rem;
-    font-size: .85rem;
-    color: var(--bs-secondary-color);
-    background-color: var(--bs-secondary-bg);
-}
+/* Admin > Debug (admin/debug.php) - each check as its level's icon beside what was found and what to do */
 .itflow-debug-item {
     display: flex;
     gap: .6rem;

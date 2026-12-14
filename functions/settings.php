@@ -333,17 +333,7 @@ function moduleRefuse($module, $path = '') {
 
     // A window (agent/modals/, admin/modals/) - its own window says so
     if (str_contains($path, '/modals/')) {
-        while (ob_get_level()) {
-            ob_end_clean();
-        }
-        if (!headers_sent()) {
-            header('Content-Type: application/json');
-        }
-        echo json_encode(['content' => '<div class="modal-header bg-dark"><h5 class="modal-title"><i class="fas fa-fw fa-power-off me-2"></i>Switched off</h5>'
-            . '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>'
-            . '<div class="modal-body"><p class="mb-0">' . escapeHtml($message) . '</p></div>'
-            . '<div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button></div>']);
-        exit;
+        modalRefuse($message, 'Switched Off', 'fa-power-off');
     }
 
     // Someone with a link - an invoice, quote or ticket sent to a client - no settings talk
@@ -357,7 +347,7 @@ function moduleRefuse($module, $path = '') {
 
     // A client's contact in the portal - its home
     if (str_starts_with($path, 'client/')) {
-        flashAlert('That part of the portal isn\'t available.', 'error');
+        flashAlert('That part of the portal isn\'t available', 'error');
         redirect('/client/index.php');
     }
 
@@ -447,7 +437,7 @@ function adminNavGroups() {
             $ticketing ? ['file' => 'canned_responses.php', 'icon' => 'fa-comment-dots', 'label' => 'Canned Responses'] : null,
             $accounting ? ['file' => 'contract_templates.php', 'icon' => 'fa-file-contract', 'label' => 'Contracts'] : null,
             $itdoc ? ['file' => 'vendor_templates.php', 'icon' => 'fa-building', 'label' => 'Vendors', 'also' => ['vendor_template.php']] : null,
-            $itdoc ? ['file' => 'software_templates.php', 'icon' => 'fa-box-open', 'label' => 'Licenses', 'also' => ['software_template.php']] : null,
+            $itdoc ? ['file' => 'software_templates.php', 'icon' => 'fa-cube', 'label' => 'Licenses', 'also' => ['software_template.php']] : null,
             $itdoc ? ['file' => 'document_templates.php', 'icon' => 'fa-file-alt', 'label' => 'Documents', 'also' => ['document_template.php']] : null,
         ]))],
         'integrations' => ['label' => 'Integrations', 'icon' => 'fa-plug', 'pages' => array_values(array_filter([
@@ -1127,7 +1117,7 @@ function settingsSaveBar($button_name, $label = 'Save', $extra_html = '') {
     <div class="itflow-settings-savebar" data-settings-savebar>
         <span class="itflow-settings-savebar-note text-body-secondary small me-auto" data-settings-dirty-note><i class="fas fa-circle text-warning me-2"></i>Unsaved changes</span>
         <?= $extra_html ?>
-        <button type="reset" class="btn btn-link text-decoration-none" data-settings-undo>Undo changes</button>
+        <button type="reset" class="btn btn-link text-decoration-none" data-settings-undo>Undo Changes</button>
         <button type="submit" name="<?= escapeHtml($button_name) ?>" class="btn btn-primary"><i class="fas fa-check me-2"></i><?= escapeHtml($label) ?></button>
     </div>
     <?php return ob_get_clean();

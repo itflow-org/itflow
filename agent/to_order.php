@@ -88,7 +88,7 @@ $drafts = poReady() ? intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUN
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-cart-plus me-2"></i>To Order</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-cart-plus me-2"></i>To Order</h3>
         <div class="card-tools">
             <?php if ($can_edit) { ?>
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/purchasing/order_item.php"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Item</span></button>
@@ -139,8 +139,8 @@ $drafts = poReady() ? intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUN
                                     <i class="fas fa-fw fa-layer-group me-2"></i>Bulk Action (<span id="selectedCount">0</span>)
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/purchasing/po_new.php" data-bulk="true"><i class="fas fa-fw fa-file-signature me-2"></i>Make a Purchase Order</a>
-                                    <a class="dropdown-item ajax-modal <?= $drafts ? '' : 'disabled' ?>" href="#" data-modal-url="modals/purchasing/po_add_items.php" data-bulk="true"><i class="fas fa-fw fa-plus-square me-2"></i>Put on a Draft</a>
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/purchasing/po_new.php" data-bulk="true"><i class="fas fa-fw fa-file-signature text-secondary me-2"></i>Make a Purchase Order</a>
+                                    <a class="dropdown-item ajax-modal <?= $drafts ? '' : 'disabled' ?>" href="#" data-modal-url="modals/purchasing/po_add_items.php" data-bulk="true"><i class="fas fa-fw fa-plus-square text-secondary me-2"></i>Put on a Draft</a>
                                     <div class="dropdown-divider"></div>
                                     <button type="submit" form="bulkActions" name="order_items_remove" class="dropdown-item text-danger confirm-link" data-confirm-title="Take them off the list?" data-confirm-text="They're taken off To Order - nothing is ordered." data-confirm-button="Take Off"><i class="fas fa-fw fa-times me-2"></i>Take Off the List</button>
                                 </div>
@@ -197,7 +197,7 @@ $drafts = poReady() ? intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUN
                         <td class="<?= $can_edit ? '' : 'ps-3' ?>">
                             <?php $product_link = $row['product_name'] && lookupUserPermission('module_sales') >= 1 ? 'product.php?product_id=' . intval($row['order_item_product_id']) : ''; ?>
                             <div class="fw-semibold"><?= $product_link !== '' && $row['product_name'] === $row['order_item_name'] ? '<a class="text-reset" href="' . $product_link . '" title="Open the product">' . escapeHtml($row['order_item_name']) . '</a>' : escapeHtml($row['order_item_name']) ?>
-                                <?php if ($row['order_item_source'] === 'reorder') { ?><span class="badge rounded-pill text-bg-light border fw-normal ms-1" title="Added because it was low on stock"><i class="fas fa-fw fa-boxes me-1"></i>Restock</span><?php } ?>
+                                <?php if ($row['order_item_source'] === 'reorder') { ?><span class="badge rounded-pill bg-body-tertiary text-body border fw-normal ms-1" title="Added because it was low on stock"><i class="fas fa-fw fa-boxes me-1"></i>Restock</span><?php } ?>
                             </div>
                             <?php if ($product_link !== '' && $row['product_name'] !== $row['order_item_name']) { ?>
                                 <div class="small"><a class="text-body-secondary" href="<?= $product_link ?>" title="The product"><i class="fas fa-fw fa-box-open me-1"></i><?= escapeHtml($row['product_name']) ?></a></div>

@@ -244,14 +244,14 @@ function cannedResponseSetsUpHtml(array $row) {
     $reply_type = $row['canned_response_reply_type'];
     if ($reply_type !== null && isset(CANNED_RESPONSE_REPLY_TYPES[intval($reply_type)])) {
         [$label, $icon] = CANNED_RESPONSE_REPLY_TYPES[intval($reply_type)];
-        $chips[] = '<span class="badge rounded-pill text-bg-light border fw-normal"><i class="fas fa-fw ' . $icon . ' text-secondary me-1"></i>' . $label . '</span>';
+        $chips[] = '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal"><i class="fas fa-fw ' . $icon . ' text-secondary me-1"></i>' . $label . '</span>';
     }
     $status = cannedResponseStatuses()[intval($row['canned_response_ticket_status'])] ?? null;
     if ($row['canned_response_ticket_status'] !== null && $status) {
         $chips[] = ticketStatusHtml($status['name'], $status['color'], 'detail');
     }
     if (intval($row['canned_response_minutes'])) {
-        $chips[] = '<span class="badge rounded-pill text-bg-light border fw-normal"><i class="far fa-fw fa-clock text-secondary me-1"></i>+' . cannedResponseMinutesText($row['canned_response_minutes']) . '</span>';
+        $chips[] = '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal"><i class="far fa-fw fa-clock text-secondary me-1"></i>+' . cannedResponseMinutesText($row['canned_response_minutes']) . '</span>';
     }
     return $chips ? '<span class="d-inline-flex flex-wrap gap-1 align-items-center">' . implode('', $chips) . '</span>' : '';
 }

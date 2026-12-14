@@ -21,7 +21,7 @@ if (isset($_POST['timesheet_save'])) {
 
     $user_id = intval($_POST['user_id'] ?? 0);
     if (!timesheetMaySee($user_id) || !(timesheetUsers([$user_id])[$user_id] ?? null)) {
-        flashAlert("That timesheet isn't yours.", 'error');
+        flashAlert("That timesheet isn't yours", 'error');
         redirect();
     }
     $period = timesheetPeriodFromRequest($_POST['start'] ?? '');
@@ -31,13 +31,13 @@ if (isset($_POST['timesheet_save'])) {
         redirect();
     }
     if ($user_id !== intval($session_user_id) && !timesheetMayCorrect($user_id)) {
-        flashAlert('Only they can submit their timesheet.', 'error');
+        flashAlert('Only they can submit their timesheet', 'error');
         redirect();
     }
     // California non-exempt: they sign first - what they certify, their answer about breaks, their typed name
     $ca = timesheetCaOn($user_id, $period['end']);
     if (!$ca && !timesheetSettings()['approval']) {
-        flashAlert("Timesheets aren't approved here - saving is enough.", 'error');
+        flashAlert("Timesheets aren't approved here - saving is enough", 'error');
         redirect();
     }
     $ok = true;
@@ -59,7 +59,7 @@ if (isset($_POST['withdraw_timesheet'])) {
 
     [$sheet, $period] = timesheetSheetForRequest($_POST['withdraw_timesheet']);
     if (intval($sheet['timesheet_user_id']) !== intval($session_user_id)) {
-        flashAlert('Only they can take their timesheet back.', 'error');
+        flashAlert('Only they can take their timesheet back', 'error');
         redirect();
     }
     [$ok, $message] = timesheetWithdraw($sheet['timesheet_user_id'], $period);
@@ -74,11 +74,11 @@ if (isset($_POST['decide_timesheet'])) {
 
     $user_id = intval($_POST['user_id'] ?? 0);
     if (!timesheetSettings()['approval']) {
-        flashAlert("Timesheets aren't approved here (Admin > Settings > Timesheets).", 'error');
+        flashAlert("Timesheets aren't approved here (Admin > Settings > Timesheets)", 'error');
         redirect();
     }
     if (!(timesheetUsers([$user_id])[$user_id] ?? null) || !timesheetMayApprove($user_id)) {
-        flashAlert("You can't approve that timesheet.", 'error');
+        flashAlert("You can't approve that timesheet", 'error');
         redirect();
     }
     $period = timesheetPeriodFromRequest($_POST['start'] ?? '');
@@ -94,7 +94,7 @@ if (isset($_POST['reopen_timesheet'])) {
 
     [$sheet, $period] = timesheetSheetForRequest($_POST['reopen_timesheet']);
     if (!timesheetMayApprove($sheet['timesheet_user_id'])) {
-        flashAlert("You can't reopen that timesheet.", 'error');
+        flashAlert("You can't reopen that timesheet", 'error');
         redirect();
     }
     [$ok, $message] = timesheetReopen($sheet['timesheet_user_id'], $period);
@@ -141,7 +141,7 @@ if (isset($_POST['remind_timesheets'])) {
     if ($sent) {
         flashAlert('Reminded ' . escapeHtml(implode(', ', $sent)) . ($skipped ? ' - ' . count($skipped) . ' not: ' . escapeHtml(implode(' ', array_unique($skipped))) : ''));
     } else {
-        flashAlert(escapeHtml($skipped ? implode(' ', array_unique($skipped)) : 'Nobody to remind.'), 'error');
+        flashAlert(escapeHtml($skipped ? implode(' ', array_unique($skipped)) : 'Nobody to remind'), 'error');
     }
     redirect();
 
@@ -164,7 +164,7 @@ if (isset($_POST['approve_timesheets'])) {
     if ($done) {
         flashAlert("Approved $done timesheet" . ($done === 1 ? '' : 's') . ($refused ? " - $refused couldn't be, open each to see why" : ''));
     } else {
-        flashAlert($refused ? "None could be approved - open each to see why" : 'Nothing to approve - only submitted timesheets are approved here.', 'error');
+        flashAlert($refused ? "None could be approved - open each to see why" : 'Nothing to approve - only submitted timesheets are approved here', 'error');
     }
     redirect();
 

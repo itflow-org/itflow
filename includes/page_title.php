@@ -15,6 +15,8 @@ $page_dir = basename(dirname($_SERVER['PHP_SELF']));
 
 $page_names = [
     'kb' => 'Knowledge Base',
+    'kb_article' => 'Knowledge Base',
+    'software_template' => 'License Template',
     'software' => 'Licenses',
     'shares' => 'Shared Links',
     'sla' => 'SLAs',

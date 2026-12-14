@@ -174,7 +174,7 @@ $paper = [
                             <input type="hidden" name="recurring_invoice_id" value="<?= intval($recurring['recurring_invoice_id']) ?>">
                             <div class="input-group mb-2">
                                 <span class="input-group-text"><i class="fas fa-fw fa-credit-card"></i></span>
-                                <select class="form-select" name="saved_payment_id" aria-label="Card to charge">
+                                <select class="form-select select2" name="saved_payment_id" aria-label="Card to charge">
                                     <?php foreach (array_reverse($offer_cards) as $card) { ?>
                                         <option value="<?= intval($card['saved_payment_id']) ?>">Pay with <?= escapeHtml($card['card']['label']) ?></option>
                                     <?php } ?>
@@ -183,11 +183,11 @@ $paper = [
                             <?php if ($offer_past_due) { ?>
                                 <div class="mb-3"><?= autopayPastDueCheckHtml($offer_past_due, 'autopayPastDue') ?></div>
                             <?php } ?>
-                            <button type="submit" class="btn btn-outline-primary w-100"><i class="fas fa-sync-alt me-2"></i>Turn on autopay</button>
+                            <button type="submit" class="btn btn-outline-primary w-100"><i class="fas fa-sync-alt me-2"></i>Turn On Autopay</button>
                             <div class="form-text"><?= escapeHtml(autopayConsentText($autopay_offer)) ?> <a href="<?= escapeHtml($autopay_offer['url']) ?>">Use another card</a></div>
                         </form>
                     <?php } else { ?>
-                        <a class="btn btn-outline-primary w-100" href="<?= escapeHtml($autopay_offer['url']) ?>"><i class="fas fa-sync-alt me-2"></i>Set up autopay</a>
+                        <a class="btn btn-outline-primary w-100" href="<?= escapeHtml($autopay_offer['url']) ?>"><i class="fas fa-sync-alt me-2"></i>Set Up Autopay</a>
                     <?php } ?>
                 </div>
             </section>

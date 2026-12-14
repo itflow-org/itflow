@@ -219,9 +219,9 @@ function vendorDialNumber($phone, $country_code) {
 }
 
 /**
- * A PIN or code as dots, with an eye to show it and a copy button that works
- * either way - so it is not read off a shared screen. '' when there is none.
- * Takes the value raw or already escaped.
+ * A PIN or code as dots, with an eye to show it - so it is not read off a shared
+ * screen. No copy button: a PIN is read out on a call, not pasted. '' when there
+ * is none. Takes the value raw or already escaped.
  */
 function vendorSecretHtml($value, $what = 'PIN') {
     $value = escapeHtml(trim(html_entity_decode((string) $value, ENT_QUOTES, 'UTF-8')));
@@ -229,8 +229,7 @@ function vendorSecretHtml($value, $what = 'PIN') {
         return '';
     }
     return '<span class="itflow-secret"><span class="itflow-secret-mask" aria-hidden="true">&bull;&bull;&bull;&bull;&bull;&bull;</span><span class="itflow-secret-value">' . $value . '</span>'
-        . '<button type="button" class="itflow-secret-toggle" title="Show" aria-label="Show ' . $what . '" aria-pressed="false"><i class="fas fa-eye"></i></button>'
-        . '<button type="button" class="itflow-copy clipboardjs" title="Copy ' . $what . '" data-clipboard-text="' . $value . '"><i class="far fa-copy"></i></button></span>';
+        . '<button type="button" class="itflow-secret-toggle" title="Show" aria-label="Show ' . $what . '" aria-pressed="false"><i class="fas fa-eye"></i></button></span>';
 }
 
 /** One vendor by id with its client and template names - raw, or null. */

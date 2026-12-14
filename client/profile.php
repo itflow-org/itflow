@@ -372,7 +372,7 @@ $csrf = escapeHtml($_SESSION['csrf_token']);
                                     <span class="itflow-portal-ticket-meta"><span><?= passkeyMetaHtml($passkey, false) ?></span></span>
                                 </span>
                                 <?php if (!portalViewingAs()) { ?>
-                                    <a class="btn btn-sm btn-outline-secondary text-nowrap confirm-link" href="post.php?portal_passkey_remove=<?= intval($passkey['passkey_id']) ?>&csrf_token=<?= $csrf ?>">Remove</a>
+                                    <a class="btn btn-sm btn-outline-secondary text-nowrap confirm-link" data-confirm-title="Remove this passkey?" href="post.php?portal_passkey_remove=<?= intval($passkey['passkey_id']) ?>&csrf_token=<?= $csrf ?>">Remove</a>
                                 <?php } ?>
                             </li>
                         <?php } ?>

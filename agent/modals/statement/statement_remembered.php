@@ -49,16 +49,16 @@ ob_start();
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
-<ul class="nav nav-pills nav-justified px-3 pt-3" role="tablist">
+<ul class="nav nav-pills nav-fill flex-nowrap overflow-auto px-3 pt-3 itflow-asset-form-tabs" role="tablist">
     <li class="nav-item" role="presentation">
         <a class="nav-link <?= $tab === 'out' ? 'active' : '' ?>" data-bs-toggle="pill" href="#rememberedOut" role="tab">
-            <i class="fas fa-fw fa-arrow-up me-2"></i>Money out
+            <i class="fas fa-fw fa-arrow-up me-2 d-none d-lg-inline"></i>Money out
             <span class="badge rounded-pill <?= $merchants ? 'text-bg-primary' : 'bg-secondary-subtle text-secondary-emphasis' ?> ms-1"><?= count($merchants) ?></span>
         </a>
     </li>
     <li class="nav-item" role="presentation">
         <a class="nav-link <?= $tab === 'in' ? 'active' : '' ?>" data-bs-toggle="pill" href="#rememberedIn" role="tab">
-            <i class="fas fa-fw fa-arrow-down me-2"></i>Money in
+            <i class="fas fa-fw fa-arrow-down me-2 d-none d-lg-inline"></i>Money in
             <span class="badge rounded-pill <?= $payers ? 'text-bg-primary' : 'bg-secondary-subtle text-secondary-emphasis' ?> ms-1"><?= count($payers) ?></span>
         </a>
     </li>
@@ -92,7 +92,7 @@ ob_start();
                                 <td><?= escapeHtml($rule['client_name'] ?: '-') ?><?= intval($rule['import_rule_billable']) ? ' <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis fw-normal">bill on</span>' : '' ?></td>
                                 <td class="text-end"><?= intval($rule['import_rule_used_count']) ?></td>
                                 <td class="text-end pe-3">
-                                    <a class="btn btn-sm btn-link text-danger p-0 confirm-link" title="Forget" href="post.php?expense_import_rule_delete=<?= intval($rule['import_rule_id']) ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                    <a class="btn btn-sm btn-link text-danger p-0 confirm-link" data-confirm-title="Delete this rule?" title="Forget" href="post.php?expense_import_rule_delete=<?= intval($rule['import_rule_id']) ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                         data-confirm-text="Lines starting &quot;<?= escapeHtml($rule['import_rule_match']) ?>&quot; are matched afresh next time."><i class="fas fa-fw fa-times"></i></a>
                                 </td>
                             </tr>
@@ -133,7 +133,7 @@ ob_start();
                                 <td><?= escapeHtml($from) ?></td>
                                 <td class="text-end"><?= intval($rule['import_rule_used_count']) ?></td>
                                 <td class="text-end pe-3">
-                                    <a class="btn btn-sm btn-link text-danger p-0 confirm-link" title="Forget" href="post.php?income_import_rule_delete=<?= intval($rule['import_rule_id']) ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                    <a class="btn btn-sm btn-link text-danger p-0 confirm-link" data-confirm-title="Delete this rule?" title="Forget" href="post.php?income_import_rule_delete=<?= intval($rule['import_rule_id']) ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                         data-confirm-text="Deposits starting &quot;<?= escapeHtml($rule['import_rule_match']) ?>&quot; are matched afresh next time."><i class="fas fa-fw fa-times"></i></a>
                                 </td>
                             </tr>

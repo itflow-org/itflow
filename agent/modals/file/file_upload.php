@@ -67,7 +67,7 @@ ob_start();
         </label>
         <input type="file" class="visually-hidden" webkitdirectory multiple data-upload-folder-input>
         <div class="small mt-1">
-            <button type="button" class="btn btn-link btn-sm p-0" data-upload-folder><i class="fas fa-folder-open me-1"></i>Choose a folder</button>
+            <button type="button" class="btn btn-link btn-sm p-0" data-upload-folder><i class="fas fa-folder-open me-1"></i>Choose a Folder</button>
             <span class="text-body-secondary">- its folders come too</span>
         </div>
         <ul class="list-unstyled mb-0 mt-2 itflow-upload-list" data-upload-list></ul>

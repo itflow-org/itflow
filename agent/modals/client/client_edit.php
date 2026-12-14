@@ -41,7 +41,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class='fas fa-fw fa-user-edit me-2'></i>Edit Client <span class="fw-normal text-white-50 ms-1"><?= $client_name ?></span></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-users me-2"></i>Edit Client <span class="fw-normal text-white-50 ms-1"><?= $client_name ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
@@ -49,13 +49,13 @@ ob_start();
     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
     <input type="hidden" name="client_id" value="<?= $client_id ?>">
 
-    <ul class="modal-header nav nav-pills nav-justified mb-3">
+    <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto px-3 pt-3 itflow-asset-form-tabs" role="tablist">
         <li class="nav-item">
-            <a class="nav-link active" data-bs-toggle="pill" href="#pills-client-details<?= $client_id ?>">Details</a>
+            <a class="nav-link active" data-bs-toggle="pill" href="#pills-client-details<?= $client_id ?>"><i class="fas fa-fw fa-users me-2 d-none d-lg-inline"></i>Details</a>
         </li>
         <?php if ($config_module_enable_accounting) { ?>
             <li class="nav-item">
-                <a class="nav-link" data-bs-toggle="pill" href="#pills-client-billing<?= $client_id ?>">Billing</a>
+                <a class="nav-link" data-bs-toggle="pill" href="#pills-client-billing<?= $client_id ?>"><i class="fas fa-fw fa-file-invoice-dollar me-2 d-none d-lg-inline"></i>Billing</a>
             </li>
         <?php } ?>
     </ul>
@@ -67,10 +67,10 @@ ob_start();
             <div class="tab-pane fade show active" id="pills-client-details<?= $client_id ?>">
 
                 <div class="mb-3">
-                    <label class="form-label">Name <strong class="text-danger">*</strong> / <span class="text-secondary">Is Lead</span></label>
+                    <label class="form-label">Name <strong class="text-danger">*</strong> / <span class="text-secondary">is lead</span></label>
                     <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-id-badge"></i></span>
-                        <input type="text" class="form-control" name="name" placeholder="Name or Company" maxlength="200"
+                            <span class="input-group-text"><i class="fas fa-fw fa-users"></i></span>
+                        <input type="text" class="form-control" name="name" placeholder="Name or company" maxlength="200"
                                value="<?= $client_name ?>" required>
                             <div class="input-group-text">
                                 <input class="form-check-input" type="checkbox" name="lead" value="1" <?php if($client_is_lead == 1){ echo "checked"; } ?>>
@@ -144,7 +144,7 @@ ob_start();
                         <div class="input-group">
                                 <span class="input-group-text"><i class="fas fa-fw fa-balance-scale"></i></span>
                             <input type="text" class="form-control" name="tax_id_number" maxlength="255"
-                                   placeholder="Tax ID Number" value="<?= $client_tax_id_number ?>">
+                                   placeholder="Tax ID number" value="<?= $client_tax_id_number ?>">
                         </div>
                     </div>
 

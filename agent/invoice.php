@@ -107,8 +107,8 @@ $from_quote = intval($invoice['invoice_quote_id'] ?? 0)
 $progress = $state['paid'] > 0 && $totals['total'] > 0 ? min(100, round($state['paid'] / $totals['total'] * 100)) : 0;
 
 // Override Tab Title // No Sanitizing needed as this var will only be used in the tab title
-$tab_title = $invoice['client_name'];
-$page_title = $number;
+$tab_title = $number;
+$page_title = $invoice['client_name'];
 
 $paper = [
     'type' => 'invoice',
@@ -138,7 +138,7 @@ echo agentBannersHtml($client_id);
 
 <!-- What it is, where it stands, and the next thing to do -->
 <div class="card mb-3 d-print-none" data-billing-live="head">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
         <?= billingTile('invoice', 'lg') ?>
 
         <div class="flex-grow-1 min-w-0">
@@ -148,7 +148,6 @@ echo agentBannersHtml($client_id);
                 <span class="fs-6"><?= invoiceDuePill($state) ?></span>
             </h1>
             <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
-                <span><i class="fas fa-fw fa-building me-1"></i><a class="text-reset" href="invoices.php?client_id=<?= $client_id ?>"><?= escapeHtml($invoice['client_name']) ?></a></span>
                 <?php if (trim((string) $invoice['invoice_scope']) !== '') { ?><span><i class="fas fa-fw fa-comment me-1"></i><?= escapeHtml($invoice['invoice_scope']) ?></span><?php } ?>
                 <?php if ($invoice['category_name']) { ?><span><i class="fas fa-fw fa-tag me-1"></i><?= escapeHtml($invoice['category_name']) ?></span><?php } ?>
                 <?php if ($recurring) { ?>
@@ -164,7 +163,7 @@ echo agentBannersHtml($client_id);
             </div>
         </div>
 
-        <div class="d-flex flex-wrap gap-2">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2">
             <?php if ($can_edit && $status === 'Draft') { ?>
                 <div class="btn-group">
                     <?php if ($mail_ready) { ?>
@@ -174,7 +173,7 @@ echo agentBannersHtml($client_id);
                         <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More ways to send"></button>
                         <div class="dropdown-menu dropdown-menu-end">
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/invoice/invoice_mark_sent.php?invoice_id=<?= $invoice_id ?>">
-                                <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent<span class="text-body-secondary">...</span>
+                                <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent
                             </a>
                         </div>
                     <?php } else { ?>
@@ -188,7 +187,7 @@ echo agentBannersHtml($client_id);
             <?php if ($can_take_payment) { ?>
                 <div class="btn-group">
                     <button type="button" class="btn btn-success ajax-modal" data-modal-url="modals/payment/payment_add.php?id=<?= $invoice_id ?>">
-                        <i class="fas fa-credit-card me-2"></i>Add Payment
+                        <i class="fas fa-hand-holding-usd me-2"></i>Add Payment
                     </button>
                     <?php if ($saved_card) { ?>
                         <button type="button" class="btn btn-success dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More ways to pay"></button>
@@ -208,7 +207,7 @@ echo agentBannersHtml($client_id);
             <?php } ?>
 
             <?php if ($can_edit && in_array($status, ['Sent', 'Viewed'], true) && floatval($invoice['invoice_amount']) == 0) { ?>
-                <a class="btn btn-outline-dark confirm-link" href="post.php?mark_invoice_non-billable=<?= $invoice_id ?>&csrf_token=<?= $csrf ?>"
+                <a class="btn btn-outline-dark confirm-link" data-confirm-title="Mark it non-billable?" href="post.php?mark_invoice_non-billable=<?= $invoice_id ?>&csrf_token=<?= $csrf ?>"
                     data-confirm-text="Nothing is owed on it - it is closed off as non-billable.">
                     <i class="fas fa-ban me-2"></i>Non-Billable
                 </a>
@@ -233,20 +232,20 @@ echo agentBannersHtml($client_id);
                     </a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item clipboardjs" href="#" data-clipboard-text="<?= escapeHtml($guest_url) ?>"<?= $guest_expired ? ' title="It was paid more than ' . guestLinkDays() . ' days ago, so the link has expired - emailing it again makes it work" data-guest-link-expired' : '' ?>>
-                        <i class="fas fa-fw fa-link text-secondary me-2"></i>Copy Client Link<?php if ($guest_expired) { ?> <span class="badge text-bg-secondary ms-1">Expired</span><?php } ?>
+                        <i class="fas fa-fw fa-link text-secondary me-2"></i>Copy Client Link<?php if ($guest_expired) { ?> <span class="badge rounded-pill text-bg-secondary ms-1">Expired</span><?php } ?>
                     </a>
                     <a class="dropdown-item" href="<?= escapeHtml($guest_url) ?>" target="_blank" rel="noopener">
                         <i class="fas fa-fw fa-external-link-alt text-secondary me-2"></i>View as Client
                     </a>
                     <?php if ($can_remind && $mail_ready && $owed && $state['balance'] > 0) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/invoice/invoice_email.php?invoice_id=<?= $invoice_id ?>&amp;kind=reminder">
-                            <i class="fas fa-fw fa-bell text-secondary me-2"></i>Send Reminder<span class="text-body-secondary">...</span>
+                            <i class="fas fa-fw fa-bell text-secondary me-2"></i>Send Reminder
                         </a>
                     <?php } ?>
                     <?php if ($can_edit) { ?>
                         <?php if ($status !== 'Draft' && $mail_ready && !in_array($status, invoiceOpenStatuses(), true)) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/invoice/invoice_email.php?invoice_id=<?= $invoice_id ?>">
-                                <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Again<span class="text-body-secondary">...</span>
+                                <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Again
                             </a>
                         <?php } ?>
                         <div class="dropdown-divider"></div>
@@ -256,16 +255,19 @@ echo agentBannersHtml($client_id);
                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/invoice/invoice_recurring_add.php?invoice_id=<?= $invoice_id ?>">
                             <i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Make Recurring
                         </a>
-                        <?php if (!in_array($status, ['Cancelled', 'Paid', 'Non-Billable'], true)) { ?>
-                            <div class="dropdown-divider"></div>
-                            <a class="dropdown-item text-danger confirm-link" href="post.php?cancel_invoice=<?= $invoice_id ?>&csrf_token=<?= $csrf ?>"
-                                data-confirm-text="<?= escapeHtml($number) ?> is cancelled - nothing more is owed on it. It stays on record.">
-                                <i class="fas fa-fw fa-times me-2"></i>Cancel Invoice
-                            </a>
-                        <?php } ?>
+                    <?php } ?>
+                    <?php $can_cancel = $can_edit && !in_array($status, ['Cancelled', 'Paid', 'Non-Billable'], true); ?>
+                    <?php if ($can_cancel || $can_delete) { ?>
+                        <div class="dropdown-divider"></div>
+                    <?php } ?>
+                    <?php if ($can_cancel) { ?>
+                        <a class="dropdown-item text-danger confirm-link" data-confirm-title="Cancel this invoice?" href="post.php?cancel_invoice=<?= $invoice_id ?>&csrf_token=<?= $csrf ?>"
+                            data-confirm-text="<?= escapeHtml($number) ?> is cancelled - nothing more is owed on it. It stays on record.">
+                            <i class="fas fa-fw fa-times me-2"></i>Cancel Invoice
+                        </a>
                     <?php } ?>
                     <?php if ($can_delete) { ?>
-                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_invoice=<?= $invoice_id ?>&csrf_token=<?= $csrf ?>"
+                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this invoice?" href="post.php?delete_invoice=<?= $invoice_id ?>&csrf_token=<?= $csrf ?>"
                             data-confirm-text="<?= escapeHtml($number) ?> goes for good, with its lines, payments and history. Its tickets become unbilled again, and its expenses and trips are to bill again.">
                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                         </a>
@@ -290,7 +292,7 @@ echo agentBannersHtml($client_id);
 
         <div class="card mb-3">
             <div class="card-header">
-                <h3 class="card-title mb-0"><i class="fas fa-fw fa-coins text-secondary me-2"></i>Payment</h3>
+                <h3 class="card-title mb-0"><i class="fas fa-fw fa-hand-holding-usd text-secondary me-2"></i>Payment</h3>
             </div>
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-end mb-2">
@@ -355,7 +357,7 @@ echo agentBannersHtml($client_id);
 
         <div class="card mb-3">
             <div class="card-header d-flex align-items-center">
-                <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-credit-card text-secondary me-2"></i>Payments <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($payments) ?></span></h3>
+                <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-hand-holding-usd text-secondary me-2"></i>Payments <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($payments) ?></span></h3>
             </div>
             <?php if ($payments) { ?>
                 <div class="list-group list-group-flush">
@@ -379,7 +381,7 @@ echo agentBannersHtml($client_id);
                                         <?php } ?>
                                         <?php if ($can_delete_payments) { ?>
                                             <?php if ($payment['payment_method'] === 'Stripe') { ?>
-                                                <a class="dropdown-item text-warning confirm-link" href="post.php?refund_payment_stripe=<?= $payment_id ?>&csrf_token=<?= $csrf ?>"
+                                                <a class="dropdown-item text-warning confirm-link" data-confirm-title="Refund this payment?" href="post.php?refund_payment_stripe=<?= $payment_id ?>&csrf_token=<?= $csrf ?>"
                                                     data-confirm-text="The payment is refunded to the client's card through Stripe.">
                                                     <i class="fas fa-fw fa-undo me-2"></i>Refund Through Stripe
                                                 </a>
@@ -387,7 +389,7 @@ echo agentBannersHtml($client_id);
                                             <?php if ($can_edit_payments) { ?>
                                                 <div class="dropdown-divider"></div>
                                             <?php } ?>
-                                            <a class="dropdown-item text-danger confirm-link" href="post.php?delete_payment=<?= $payment_id ?>&csrf_token=<?= $csrf ?>"
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this payment?" href="post.php?delete_payment=<?= $payment_id ?>&csrf_token=<?= $csrf ?>"
                                                 data-confirm-text="The payment comes off the invoice and its account. No money moves.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </a>
@@ -405,10 +407,10 @@ echo agentBannersHtml($client_id);
 
         <?php if ($hardware) { ?>
             <div class="card mb-3">
-                <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-laptop text-secondary me-2"></i>Hardware <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= number_format(intval($hardware_units)) ?></span></h3>
+                <div class="card-header py-2 d-flex align-items-center">
+                    <h3 class="card-title my-2 me-auto text-nowrap"><i class="fas fa-fw fa-laptop text-secondary me-2"></i>Hardware <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= number_format(intval($hardware_units)) ?></span></h3>
                     <?php if ($can_add_assets) { ?>
-                        <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="xl" data-modal-url="modals/invoice/invoice_assets.php?invoice_id=<?= $invoice_id ?>">
+                        <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal text-nowrap" data-modal-size="xl" data-modal-url="modals/invoice/invoice_assets.php?invoice_id=<?= $invoice_id ?>">
                             <i class="fas fa-plus me-1"></i>Add to Assets <span class="badge rounded-pill text-bg-primary ms-1" title="Not on their assets yet"><?= number_format(intval($hardware_to_add)) ?></span>
                         </button>
                     <?php } ?>
@@ -459,10 +461,10 @@ echo agentBannersHtml($client_id);
 
         <?php if (($tickets || $unbilled_tickets) && moduleOn('ticketing')) { ?>
             <div class="card mb-3">
-                <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Tickets <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($tickets) ?></span></h3>
+                <div class="card-header py-2 d-flex align-items-center">
+                    <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Tickets <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($tickets) ?></span></h3>
                     <?php if ($unbilled_tickets) { ?>
-                        <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=tickets">
+                        <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=tickets">
                             <i class="fas fa-plus me-1"></i>Add <span class="badge rounded-pill text-bg-primary ms-1" title="Unbilled"><?= number_format(intval($unbilled_tickets)) ?></span>
                         </button>
                     <?php } ?>
@@ -477,7 +479,7 @@ echo agentBannersHtml($client_id);
                                     <div class="small text-body-secondary"><i class="far fa-clock me-1"></i><?= billingDuration($ticket['seconds']) ?> worked</div>
                                 </div>
                                 <?php if ($can_edit) { ?>
-                                    <a class="btn btn-sm btn-link text-body-secondary confirm-link" title="Take off the invoice" href="post.php?remove_ticket_from_invoice&invoice_id=<?= $invoice_id ?>&ticket_id=<?= $ticket_id ?>&csrf_token=<?= $csrf ?>"
+                                    <a class="btn btn-sm btn-link text-body-secondary confirm-link" data-confirm-title="Take the ticket off the invoice?" title="Take off the invoice" href="post.php?remove_ticket_from_invoice&invoice_id=<?= $invoice_id ?>&ticket_id=<?= $ticket_id ?>&csrf_token=<?= $csrf ?>"
                                         data-confirm-text="The ticket becomes unbilled again. The invoice's lines don't change.">
                                         <i class="fas fa-fw fa-unlink"></i>
                                     </a>
@@ -495,10 +497,10 @@ echo agentBannersHtml($client_id);
             $expenses_cost = array_sum(array_column($billed_expenses, 'cost'));
             $expenses_billed = array_sum(array_map(function ($e) { return floatval($e['billed']); }, $billed_expenses)); ?>
             <div class="card mb-3">
-                <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Expenses <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($billed_expenses) ?></span></h3>
+                <div class="card-header py-2 d-flex align-items-center">
+                    <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Expenses <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($billed_expenses) ?></span></h3>
                     <?php if ($unbilled_expenses) { ?>
-                        <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=expenses">
+                        <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=expenses">
                             <i class="fas fa-plus me-1"></i>Add <span class="badge rounded-pill text-bg-primary ms-1" title="To bill"><?= number_format(intval($unbilled_expenses)) ?></span>
                         </button>
                     <?php } ?>
@@ -515,7 +517,7 @@ echo agentBannersHtml($client_id);
                                         <div class="small text-body-secondary text-truncate"><?= escapeHtml(implode(' · ', array_filter([$expense['vendor_name'], $expense['expense_date']]))) ?></div>
                                     </div>
                                     <?php if ($can_unbill_expenses) { ?>
-                                        <a class="btn btn-sm btn-link text-body-secondary confirm-link p-0" title="Take off the invoice" href="post.php?expense_unbill=<?= $expense_id ?>&csrf_token=<?= $csrf ?>"
+                                        <a class="btn btn-sm btn-link text-body-secondary confirm-link p-0" data-confirm-title="Take it off the invoice?" title="Take off the invoice" href="post.php?expense_unbill=<?= $expense_id ?>&csrf_token=<?= $csrf ?>"
                                             data-confirm-text="<?= $status === 'Cancelled' ? 'The invoice is cancelled, so its line stays on it' : 'Its line comes off the invoice' ?> and the expense waits to be billed again.">
                                             <i class="fas fa-fw fa-unlink"></i>
                                         </a>
@@ -542,10 +544,10 @@ echo agentBannersHtml($client_id);
             $trips_billed = array_sum(array_map(function ($t) { return floatval($t['billed']); }, $billed_trips));
             $trips_miles = array_sum(array_map(function ($t) { return floatval($t['trip_miles']); }, $billed_trips)); ?>
             <div class="card mb-3">
-                <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-route text-secondary me-2"></i>Travel <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($billed_trips) ?></span></h3>
+                <div class="card-header py-2 d-flex align-items-center">
+                    <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-route text-secondary me-2"></i>Travel <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($billed_trips) ?></span></h3>
                     <?php if ($unbilled_trips) { ?>
-                        <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=trips">
+                        <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=trips">
                             <i class="fas fa-plus me-1"></i>Add <span class="badge rounded-pill text-bg-primary ms-1" title="To bill"><?= number_format(intval($unbilled_trips)) ?></span>
                         </button>
                     <?php } ?>
@@ -561,7 +563,7 @@ echo agentBannersHtml($client_id);
                                         <div class="small text-body-secondary text-truncate"><?= escapeHtml(implode(' · ', array_filter([$trip['trip_date'], $trip['driver_name'], tripMilesText($trip['trip_miles'])]))) ?></div>
                                     </div>
                                     <?php if ($can_unbill_trips) { ?>
-                                        <a class="btn btn-sm btn-link text-body-secondary confirm-link p-0" title="Take off the invoice" href="post.php?trip_unbill=<?= $trip_id ?>&csrf_token=<?= $csrf ?>"
+                                        <a class="btn btn-sm btn-link text-body-secondary confirm-link p-0" data-confirm-title="Take it off the invoice?" title="Take off the invoice" href="post.php?trip_unbill=<?= $trip_id ?>&csrf_token=<?= $csrf ?>"
                                             data-confirm-text="<?= $status === 'Cancelled' ? 'The invoice is cancelled, so its line stays on it' : 'Its line comes off the invoice' ?> and the trip waits to be billed again.">
                                             <i class="fas fa-fw fa-unlink"></i>
                                         </a>

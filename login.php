@@ -1008,7 +1008,7 @@ $show_login_form = (!$show_role_choice && !$show_mfa_form);
                         <?php if ($demo_portal) { ?>
                             <div class="col-6">
                                 <button type="submit" class="btn btn-outline-secondary w-100" name="demo_sign_in" value="portal">
-                                    <i class="fas fa-fw fa-user me-1"></i>Client portal
+                                    <i class="fas fa-fw fa-user me-1"></i>Client Portal
                                 </button>
                             </div>
                         <?php } ?>
@@ -1100,7 +1100,7 @@ $show_login_form = (!$show_role_choice && !$show_mfa_form);
                         $login_provider_kind = identityProviderKind($login_provider);
                         $login_provider_url = ($login_provider['identity_provider_redirect_path'] ?: '/login_provider.php') . '?' . http_build_query(['provider' => intval($login_provider['identity_provider_id'])] + $provider_carry); ?>
                         <a class="btn btn-outline-secondary w-100 mb-2" href="<?= escapeHtml($login_provider_url) ?>">
-                            <i class="<?= escapeHtml($login_provider_kind['icon']) ?> fa-fw me-2"></i><?= escapeHtml(count($login_providers) > 1 || $login_provider_kind['name'] !== $login_provider['identity_provider_name'] ? 'Sign in with ' . $login_provider['identity_provider_name'] : $login_provider_kind['button']) ?>
+                            <i class="<?= escapeHtml($login_provider_kind['icon']) ?> fa-fw me-2"></i><?= escapeHtml(count($login_providers) > 1 || $login_provider_kind['name'] !== $login_provider['identity_provider_name'] ? 'Sign In with ' . $login_provider['identity_provider_name'] : $login_provider_kind['button']) ?>
                         </a>
                     <?php } ?>
                 </div>
@@ -1114,7 +1114,7 @@ $show_login_form = (!$show_role_choice && !$show_mfa_form);
                     </div>
                     <div data-passkey-message></div>
                     <button type="button" class="btn btn-outline-primary w-100 mb-3" data-passkey-button>
-                        <i class="fas fa-fingerprint me-2"></i>Sign in with a passkey
+                        <i class="fas fa-fingerprint me-2"></i>Sign In with a Passkey
                     </button>
                     <form method="post" data-passkey-form>
                         <input type="hidden" name="passkey_login" value="1">

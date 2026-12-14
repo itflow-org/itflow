@@ -34,13 +34,13 @@ $portal_client_ids = !empty($t['ticket_template_id']) ? ticketTemplatePortalClie
 
 <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
     <li class="nav-item">
-        <a class="nav-link active" data-bs-toggle="pill" href="#ticketTemplateFormTicket"><i class="fas fa-fw fa-life-ring me-2 d-none d-sm-inline"></i>Ticket</a>
+        <a class="nav-link active" data-bs-toggle="pill" href="#ticketTemplateFormTicket"><i class="fas fa-fw fa-life-ring me-2 d-none d-lg-inline"></i>Ticket</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#ticketTemplateFormSetUp"><i class="fas fa-fw fa-sliders-h me-2 d-none d-sm-inline"></i>Sets up</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#ticketTemplateFormSetUp"><i class="fas fa-fw fa-sliders-h me-2 d-none d-lg-inline"></i>Sets up</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#ticketTemplateFormPortal"><i class="fas fa-fw fa-door-open me-2 d-none d-sm-inline"></i>Client portal</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#ticketTemplateFormPortal"><i class="fas fa-fw fa-door-open me-2 d-none d-lg-inline"></i>Client portal</a>
     </li>
 </ul>
 
@@ -103,7 +103,7 @@ $portal_client_ids = !empty($t['ticket_template_id']) ? ticketTemplatePortalClie
         <div class="col-md-6">
             <label class="form-label">Category</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                 <select class="form-select select2" name="category_id">
                     <option value="0">- Leave as it is -</option>
                     <?= categoryOptionsHtml('Ticket', intval($t['ticket_template_category_id'] ?? 0) ?: null) ?>
@@ -152,7 +152,7 @@ $portal_client_ids = !empty($t['ticket_template_id']) ? ticketTemplatePortalClie
             <div class="col-md-6">
                 <label class="form-label">Billable</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-dollar-sign"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-file-invoice-dollar"></i></span>
                     <select class="form-select select2" name="billable">
                         <option value="" <?= $billable === '' ? 'selected' : '' ?>>- Leave as it is -</option>
                         <option value="1" <?= $billable === '1' ? 'selected' : '' ?>>Billable</option>

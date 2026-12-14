@@ -90,10 +90,10 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-layer-group me-2"></i>Asset Types</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-layer-group me-2"></i>Asset Types</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/asset_type/asset_type_add.php">
-                <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Type</span>
+                <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Asset Type</span>
             </button>
         </div>
     </div>
@@ -107,13 +107,22 @@ $csrf = $_SESSION['csrf_token'];
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <!-- In use, or switched off - with how many of each -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="In use or switched off">
+                            <?php foreach ($views as $view_key => $view) {
+                                $on = $show === (string) $view_key; ?>
+                                <a href="<?= escapeHtml($pill_url($view_key)) ?>" class="btn <?= $on ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= escapeHtml($view['title']) ?>">
+                                    <i class="fas fa-fw <?= $view['icon'] ?>"></i><span class="d-none d-sm-inline ms-1"><?= escapeHtml($view['label']) ?></span>
+                                    <span class="badge rounded-pill <?= $on ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($view_counts[$view_key])) ?></span>
+                                </a>
+                            <?php } ?>
+                        </div>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <?php foreach ($views as $view_key => $view) { ?>
-                <a class="nav-link text-nowrap <?= $show === (string) $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key)) ?>" title="<?= escapeHtml($view['title']) ?>"><i class="fas fa-fw <?= $view['icon'] ?> me-1"></i><?= escapeHtml($view['label']) ?> <span class="badge rounded-pill ms-1"><?= intval($view_counts[$view_key]) ?></span></a>
-            <?php } ?>
-        </nav>
     </div>
     <?php if ($not_set_up && $show === '' && $search === '') { ?>
         <!-- On assets, but not a type - an import, the API or an older ITFlow made them; until set up they show as Other -->
@@ -121,7 +130,7 @@ $csrf = $_SESSION['csrf_token'];
             <span class="text-secondary"><i class="fas fa-fw fa-question-circle text-warning-emphasis me-1"></i>On assets, but not set up - they show as Other:</span>
             <?php foreach ($not_set_up as $type_name => [$live, $archived]) { ?>
                 <a class="btn btn-sm btn-outline-secondary ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/asset_type/asset_type_add.php?name=<?= urlencode($type_name) ?>" title="Set it up as a type of its own<?= $archived ? ' - ' . number_format($archived) . ' archived too' : '' ?>">
-                    <i class="fas fa-fw fa-plus me-1"></i><?= escapeHtml($type_name) ?> <span class="badge rounded-pill text-bg-light border ms-1"><?= number_format($live + $archived) ?></span>
+                    <i class="fas fa-fw fa-plus me-1"></i><?= escapeHtml($type_name) ?> <span class="badge rounded-pill bg-body-tertiary text-body border ms-1"><?= number_format($live + $archived) ?></span>
                 </a>
             <?php } ?>
         </div>
@@ -156,7 +165,7 @@ $csrf = $_SESSION['csrf_token'];
                                         <a class="ajax-modal fw-semibold text-decoration-none" href="#" data-modal-size="lg" data-modal-url="<?= $edit_url ?>" title="Edit <?= $name_html ?>"><?= $name_html ?></a>
                                     <?php } else { ?>
                                         <span class="fw-semibold"><?= $name_html ?></span>
-                                        <span class="badge rounded-pill text-bg-light border fw-normal" title="One of ITFlow's own - it can be switched off, but not changed"><i class="fas fa-fw fa-lock text-secondary me-1"></i>Built in</span>
+                                        <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="One of ITFlow's own - it can be switched off, but not changed"><i class="fas fa-fw fa-lock text-secondary me-1"></i>Built in</span>
                                     <?php } ?>
                                     <?php if ($row['rack']) { ?>
                                         <span class="small text-secondary" title="Goes in a rack"><i class="fas fa-fw fa-server"></i></span>
@@ -200,7 +209,7 @@ $csrf = $_SESSION['csrf_token'];
                                     </a>
                                 <?php } else { ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/asset_type/asset_type_add.php?from=<?= $name_url ?>">
-                                        <i class="fas fa-fw fa-clone text-secondary me-2"></i>New Type From It
+                                        <i class="fas fa-fw fa-clone text-secondary me-2"></i>New Type from It
                                     </a>
                                 <?php } ?>
                                 <?php if ($name !== 'Other') { ?>
@@ -216,7 +225,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <?php } ?>
                                 <?php } ?>
                                 <?php if (!$row['builtin']) { ?>
-                                    <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/asset_type/asset_type_delete.php?id=<?= intval($row['id']) ?>">
+                                    <a class="dropdown-item text-danger fw-bold ajax-modal" href="#" data-modal-url="modals/asset_type/asset_type_delete.php?id=<?= intval($row['id']) ?>">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
                                 <?php } ?>
@@ -240,7 +249,7 @@ $csrf = $_SESSION['csrf_token'];
             'text' => 'A type you switch off is kept here - its assets keep it, but it can\'t be picked.',
         ] : [],
         'text' => 'Every kind of asset - add your own, like a Badge Reader or a Vehicle.',
-        'actions' => [['label' => 'New Type', 'modal' => 'modals/asset_type/asset_type_add.php', 'size' => 'lg']],
+        'actions' => [['label' => 'New Asset Type', 'modal' => 'modals/asset_type/asset_type_add.php', 'size' => 'lg']],
     ];
     require_once "../includes/filter_footer.php";
     ?>

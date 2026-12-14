@@ -56,7 +56,7 @@ $page_title = 'Update Prices';
 ?>
 
 <ol class="breadcrumb d-print-none">
-    <li class="breadcrumb-item"><a href="products.php">Products</a></li>
+    <li class="breadcrumb-item"><a href="products.php">Products and Services</a></li>
     <?php if ($filters['product_id'] && count($groups) <= 1) { ?>
         <li class="breadcrumb-item"><a href="product.php?product_id=<?= $filters['product_id'] ?>"><?= escapeHtml((string) getFieldById('products', $filters['product_id'], 'product_name')) ?></a></li>
     <?php } ?>
@@ -68,7 +68,7 @@ $page_title = 'Update Prices';
 
     <div class="card">
         <div class="card-header bg-dark py-2">
-            <h3 class="card-title mt-1 mb-1"><i class="fas fa-fw fa-tags me-2"></i>Update Prices</h3>
+            <h3 class="card-title my-2"><i class="fas fa-fw fa-tags me-2"></i>Update Prices</h3>
         </div>
 
         <div class="card-header py-3">

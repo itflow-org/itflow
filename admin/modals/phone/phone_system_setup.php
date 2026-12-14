@@ -54,7 +54,7 @@ $snippets = [
 $copy_block = function (string $id, string $text) {
     return '<div class="position-relative">'
         . '<pre class="itflow-phone-snippet small mb-0" id="' . $id . '">' . escapeHtml($text) . '</pre>'
-        . '<button type="button" class="btn btn-sm btn-light border position-absolute top-0 end-0 m-1 clipboardjs" data-clipboard-target="#' . $id . '" title="Copy"><i class="far fa-fw fa-copy"></i></button>'
+        . '<button type="button" class="btn btn-sm btn-light border position-absolute top-0 end-0 m-1 clipboardjs" data-clipboard-target="#' . $id . '" title="Copy snippet"><i class="far fa-fw fa-copy"></i></button>'
         . '</div>';
 };
 
@@ -62,7 +62,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-plug me-2"></i>Set up <strong><?= escapeHtml($name) ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-plug me-2"></i>Set Up <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($name) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 

@@ -230,7 +230,7 @@ $is_card = $account && $account['type'] === 3;
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2 text-truncate">
+        <h3 class="card-title my-2 text-truncate">
             <?php if ($account) { ?>
                 <i class="fas fa-fw <?= $types[$account['type']]['icon'] ?> me-2"></i><?= escapeHtml($account['account_name']) ?>
             <?php } else { ?>
@@ -240,8 +240,8 @@ $is_card = $account && $account['type'] === 3;
         <div class="card-tools">
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
-                    <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/transfer/transfer_add.php<?= $account ? ($is_card ? '?to=' : '?from=') . $account_filter : '' ?>">
-                        <i class="fas fa-<?= $is_card ? 'credit-card' : 'exchange-alt' ?> me-2"></i><?= $is_card ? 'Pay the Card' : 'New Transfer' ?>
+                    <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/transfer/transfer_add.php<?= $account ? ($is_card ? '?to=' : '?from=') . $account_filter : '' ?>" title="<?= $is_card ? 'Pay the Card' : 'New Transfer' ?>">
+                        <i class="fas fa-<?= $is_card ? 'credit-card' : 'exchange-alt' ?>"></i><span class="d-none d-lg-inline ms-2"><?= $is_card ? 'Pay the Card' : 'New Transfer' ?></span>
                     </button>
                 <?php } ?>
                 <button type="button" class="btn <?= $can_edit ? 'btn-primary dropdown-toggle-split' : 'btn-light' ?> dropdown-toggle" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
@@ -251,7 +251,7 @@ $is_card = $account && $account['type'] === 3;
                         <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                     </a>
                     <?php if ($account) { ?>
-                        <a class="dropdown-item" href="reconcile.php?account=<?= $account_filter ?>"><i class="fas fa-fw fa-tasks text-secondary me-2"></i><?= $account['reconciling_id'] ? 'Carry on reconciling' : 'Reconcile' ?></a>
+                        <a class="dropdown-item" href="reconcile.php?account=<?= $account_filter ?>"><i class="fas fa-fw fa-tasks text-secondary me-2"></i><?= $account['reconciling_id'] ? 'Carry On Reconciling' : 'Reconcile' ?></a>
                     <?php } ?>
                     <?php if ($account && $can_edit) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/account/account_edit.php?id=<?= $account_filter ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit Account</a>
@@ -311,7 +311,7 @@ $is_card = $account && $account['type'] === 3;
                 <div class="row g-2 mt-0">
                     <div class="col-lg-3 col-md-6">
                         <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-user-friends"></i></span>
+                            <span class="input-group-text"><i class="fas fa-fw fa-users"></i></span>
                             <select class="form-select select2" name="client" onchange="this.form.submit()" aria-label="Client">
                                 <option value="">- Any client -</option>
                                 <?php
@@ -403,7 +403,7 @@ $is_card = $account && $account['type'] === 3;
                 $meta = array_filter([(string) $row['txn_method'], $row['txn_reference'] ? '#' . $row['txn_reference'] : '']);
                 ?>
                 <tr>
-                    <td class="text-nowrap"><?php if ($row['hidden']) { ?><span class="fw-semibold" title="For a client you cannot open"><?= formatDate($row['txn_date']) ?></span><?php } else { ?><a class="fw-semibold ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= escapeHtml(accountLedgerModal($row)) ?>"><?= formatDate($row['txn_date']) ?></a><?php } ?><?php if ($row['txn_cleared_id']) { ?><a class="ms-1 text-success-emphasis small" href="<?= escapeHtml($filter_url(['reconciliation' => intval($row['txn_cleared_id']), 'account' => intval($row['txn_account_id'])])) ?>" title="<?= intval($row['txn_cleared_opening']) ? 'Brought forward as reconciled to ' : 'Cleared on the statement to ' ?><?= escapeHtml(date('M j, Y', strtotime($row['txn_cleared_date']))) ?>"><i class="fas fa-check-circle"></i></a><?php } ?></td>
+                    <td class="text-nowrap"><?php if ($row['hidden']) { ?><span class="fw-semibold" title="For a client you cannot open"><?= formatDate($row['txn_date']) ?></span><?php } else { ?><a class="fw-semibold text-body ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= escapeHtml(accountLedgerModal($row)) ?>"><?= formatDate($row['txn_date']) ?></a><?php } ?><?php if ($row['txn_cleared_id']) { ?><a class="ms-1 text-success-emphasis small" href="<?= escapeHtml($filter_url(['reconciliation' => intval($row['txn_cleared_id']), 'account' => intval($row['txn_account_id'])])) ?>" title="<?= intval($row['txn_cleared_opening']) ? 'Brought forward as reconciled to ' : 'Cleared on the statement to ' ?><?= escapeHtml(date('M j, Y', strtotime($row['txn_cleared_date']))) ?>"><i class="fas fa-check-circle"></i></a><?php } ?></td>
                     <?php if ($all) { ?>
                         <td class="text-nowrap small">
                             <a class="text-reset" href="<?= escapeHtml($filter_url(['account' => intval($row['txn_account_id'])])) ?>" title="Its transactions"><i class="fas fa-fw <?= $types[accountType($row)]['icon'] ?> text-body-secondary me-1"></i><?= escapeHtml($row['account_name']) ?></a>
@@ -447,7 +447,7 @@ $is_card = $account && $account['type'] === 3;
                 <tfoot>
                 <tr class="table-light">
                     <td colspan="<?= 4 + ($all ? 1 : 0) ?>" class="text-body-secondary small">
-                        <?= intval($num_rows[0]) ?> line<?= intval($num_rows[0]) === 1 ? '' : 's' ?><?= $num_rows[0] > count($rows) ? ' - the totals are for all of them, not just this page' : '' ?><?= $not_transfer !== '' && !in_array($show, ['in', 'out'], true) ? ' - transfers between accounts are listed but left out of the totals' : '' ?>
+                        <?= number_format(intval($num_rows[0])) ?> line<?= intval($num_rows[0]) === 1 ? '' : 's' ?><?= $num_rows[0] > count($rows) ? ' - the totals are for all of them, not just this page' : '' ?><?= $not_transfer !== '' && !in_array($show, ['in', 'out'], true) ? ' - transfers between accounts are listed but left out of the totals' : '' ?>
                     </td>
                     <td class="text-end fw-semibold text-nowrap itflow-money text-success-emphasis"><?= $money($total_in) ?></td>
                     <td class="text-end fw-semibold text-nowrap itflow-money"><?= $money($total_out) ?></td>

@@ -70,7 +70,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-brain me-2"></i>AI Models</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-brain me-2"></i>AI Models</h3>
         <div class="card-tools">
             <a class="btn btn-outline-light me-1" href="ai_usage.php" title="Each request - who, for what, and the tokens it took"><i class="fas fa-fw fa-chart-bar"></i><span class="d-none d-lg-inline ms-2">Usage</span></a>
             <?php if ($any_provider) { ?>
@@ -137,7 +137,7 @@ $csrf = $_SESSION['csrf_token'];
                     <td class="ps-3">
                         <a class="fw-semibold text-body font-monospace ajax-modal" href="#" data-modal-url="<?= $edit_url ?>"><?= escapeHtml($name) ?></a>
                         <?php if ($is_unused) { ?>
-                            <span class="badge rounded-pill text-bg-light border fw-normal ms-1" data-model-unused title="<?= escapeHtml($unused[$model_id] ? $unused[$model_id]['ai_model_name'] . " is for $use_case already, and is the one used" : "$use_case isn't a use case") ?>">Not used</span>
+                            <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal ms-1" data-model-unused title="<?= escapeHtml($unused[$model_id] ? $unused[$model_id]['ai_model_name'] . " is for $use_case already, and is the one used" : "$use_case isn't a use case") ?>">Not used</span>
                         <?php } ?>
                         <div class="d-md-none small text-body-secondary"><?= escapeHtml($row['ai_provider_name']) ?></div>
                         <?php if ($row['ai_model_temperature'] !== null) { ?>
@@ -155,7 +155,7 @@ $csrf = $_SESSION['csrf_token'];
                         <?php if ($prompt !== '') { ?>
                             <div class="text-truncate" title="<?= escapeHtml($prompt) ?>"><?= escapeHtml($prompt) ?></div>
                         <?php } else { ?>
-                            <span class="text-body-secondary">None</span>
+                            <span class="text-body-secondary">-</span>
                         <?php } ?>
                     </td>
                     <td class="d-none d-md-table-cell small text-nowrap" data-model-requests="<?= $requests ?>">
@@ -183,7 +183,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <i class="fas fa-fw fa-chart-bar text-secondary me-2"></i>Usage
                                 </a>
                                 <div class="dropdown-divider"></div>
-                                <a class="dropdown-item text-danger confirm-link" href="post.php?delete_ai_model=<?= $model_id ?>&csrf_token=<?= $csrf ?>"
+                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_ai_model=<?= $model_id ?>&csrf_token=<?= $csrf ?>"
                                     data-confirm-title="Delete <?= escapeHtml($name) ?>?" data-confirm-button="Delete" data-confirm-text="<?= escapeHtml($delete_text) ?>">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                 </a>

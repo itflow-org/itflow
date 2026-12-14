@@ -23,7 +23,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Date <strong class="text-danger">*</strong></label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-calendar"></i></span>
                 <input type="date" class="form-control" name="holiday_date" required autofocus>
             </div>
         </div>

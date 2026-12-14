@@ -24,62 +24,138 @@ function itflowStep(name, fn) {
     }
 }
 
+/* A reply box's list - canned responses, the Knowledge Base - kept clear of the screen's edges, as on a phone it is as wide as the screen */
+function itflowKeepOnScreen(config) {
+    (config.modifiers || []).forEach(function (modifier) {
+        if (modifier.name === 'preventOverflow') {
+            modifier.options = Object.assign({}, modifier.options, { padding: 8 });
+        }
+    });
+    return config;
+}
+
 /**
- * Typing / in a reply box offers the canned responses of the picker above it
- * (agent/includes/inc_canned_response_picker.php) - its textarea names the
- * picker in data-canned-picker. The list narrows as you type after the /;
- * picking one takes the / and what was typed out again and puts the response
- * in, as the picker does (agent/js/canned_response_picker.js). Called from the
- * reply editors' setup, so it is there before the editor is drawn.
+ * The ticket's reply box has its tools on the editor's toolbar (agent/ticket.php marks its textarea data-reply-tools):
+ * Attach Files opens the file field, Canned Response and Knowledge Base open their lists - which stay in the reply box,
+ * their own buttons hidden - under the toolbar button. Knowledge Base has how many articles might help beside it. Other
+ * editors with this toolbar don't have these, and the toolbar leaves out what isn't added.
  */
-function itflowCannedAutocompleter(editor) {
+function itflowReplyTools(editor) {
+    var element = editor.getElement ? editor.getElement() : null;
+    var form = element ? element.closest('form') : null;
+    if (!form || !element.hasAttribute('data-reply-tools')) {
+        return;
+    }
+    var files = form.querySelector('[data-reply-attach]');
+    var canned = form.querySelector('[data-canned-picker] [data-canned-toggle]');
+    var kb = form.querySelector('[data-kb-picker] [data-kb-pick-toggle]');
+    var toolbarButton = function (name) {
+        var container = editor.getContainer();
+        return container ? container.querySelector('[data-mce-name="' + name + '"]') : null;
+    };
+    // Under the toolbar button as it is now - the toolbar is drawn again as the reply box opens and resizes
+    var open = function (toggle, name) {
+        var current = bootstrap.Dropdown.getInstance(toggle);
+        if (current && toggle.getAttribute('aria-expanded') === 'true') {
+            current.hide();
+            return;
+        }
+        if (current) {
+            current.dispose();
+        }
+        new bootstrap.Dropdown(toggle, { reference: toolbarButton(name) || 'toggle', popperConfig: itflowKeepOnScreen }).show();
+    };
+    // Escape gives the focus to the list's own button, which is hidden here - back to the reply instead
+    [canned, kb].forEach(function (toggle) {
+        if (toggle) {
+            toggle.addEventListener('hidden.bs.dropdown', function () {
+                setTimeout(function () {
+                    if (document.activeElement === toggle) {
+                        editor.focus();
+                    }
+                });
+            });
+        }
+    });
+    if (files) {
+        editor.ui.registry.addButton('replyattach', {
+            icon: 'attachment',
+            tooltip: 'Attach Files - or drop them on the reply',
+            onAction: function () {
+                files.click();
+            }
+        });
+    }
+    if (canned) {
+        editor.ui.registry.addButton('replycanned', {
+            icon: 'comment',
+            tooltip: 'Canned Response - or type / in the reply',
+            onAction: function () {
+                open(canned, 'replycanned');
+            }
+        });
+    }
+    if (kb) {
+        editor.ui.registry.addIcon('itflow-book', '<svg width="24" height="24" viewBox="0 0 24 24"><path d="M7 3h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm0 2a1 1 0 0 0-1 1v9.17A3 3 0 0 1 7 15h10V5H7zm0 12a1 1 0 0 0 0 2h10v-2H7zm2-9h6v2H9V8z" fill-rule="nonzero"/></svg>');
+        // How many articles might help, beside the book
+        var count = kb.querySelector('.badge');
+        editor.ui.registry.addButton('replykb', {
+            icon: 'itflow-book',
+            text: count ? count.textContent.trim() : '',
+            tooltip: 'Knowledge Base - ' + (kb.getAttribute('title') || 'articles to link or put in the reply'),
+            onAction: function () {
+                open(kb, 'replykb');
+            }
+        });
+    }
+}
+
+/**
+ * Typing / in a reply box opens the canned response list of the picker above it
+ * (agent/includes/inc_canned_response_picker.php) - the list Canned Response
+ * opens, at the cursor, ready to search. Its textarea names the picker in
+ * data-canned-picker. Only a / that starts a word - not the one in and/or or
+ * 1/2. agent/js/canned_response_picker.js puts the response in place of the /,
+ * or, closed without one, leaves the / and what was searched for in the reply.
+ * Called from the reply editors' setup.
+ */
+function itflowCannedSlash(editor) {
     var element = editor.getElement ? editor.getElement() : null;
     var pickerId = element && element.dataset ? element.dataset.cannedPicker : '';
     if (!pickerId) {
         return;
     }
-    editor.ui.registry.addAutocompleter('itflowCanned', {
-        trigger: '/',
-        minChars: 0,
-        columns: 1,
-        highlightOn: ['canned_name'],
-        fetch: function (pattern) {
-            var picker = document.getElementById(pickerId);
-            var words = String(pattern || '').toLowerCase().split(/\s+/).filter(Boolean);
-            var items = picker ? Array.prototype.slice.call(picker.querySelectorAll('[data-canned-id]')) : [];
-            var seen = {};
-            return Promise.resolve(items.filter(function (item) {
-                if (seen[item.dataset.cannedId]) {
-                    return false;
-                }
-                seen[item.dataset.cannedId] = true;
-                return words.every(function (word) {
-                    return item.dataset.cannedSearchText.indexOf(word) !== -1;
-                });
-            }).slice(0, 8).map(function (item) {
-                return {
-                    type: 'cardmenuitem',
-                    value: item.dataset.cannedId,
-                    label: item.dataset.cannedName,
-                    items: [{
-                        type: 'cardcontainer',
-                        direction: 'vertical',
-                        items: [
-                            { type: 'cardtext', text: item.dataset.cannedName, name: 'canned_name', classes: ['itflow-canned-ac-name'] },
-                            { type: 'cardtext', text: (item.dataset.cannedPreview || '').slice(0, 90), classes: ['itflow-canned-ac-preview'] }
-                        ]
-                    }]
-                };
-            }));
-        },
-        onAction: function (api, range, value) {
-            api.hide();
-            editor.selection.setRng(range);
-            editor.insertContent('');
-            if (window.itflowCannedPick) {
-                window.itflowCannedPick(pickerId, value);
-            }
+    editor.on('input', function (e) {
+        if (e.data !== '/' || !window.bootstrap) {
+            return;
         }
+        var picker = document.getElementById(pickerId);
+        var toggle = picker ? picker.querySelector('[data-canned-toggle]') : null;
+        var rng = editor.selection.getRng();
+        var node = rng.startContainer;
+        var offset = rng.startOffset;
+        if (!toggle || !rng.collapsed || node.nodeType !== 3 || node.nodeValue.charAt(offset - 1) !== '/'
+            || (offset > 1 && !/\s/.test(node.nodeValue.charAt(offset - 2)))) {
+            return;
+        }
+        var slash = editor.dom.createRng();
+        slash.setStart(node, offset - 1);
+        slash.setEnd(node, offset);
+        picker.itflowSlash = { editor: editor, range: slash };
+        // Under the / - the editor's text is in an iframe, so its place on the page is the iframe's plus its own
+        var frame = editor.iframeElement;
+        var at = {
+            getBoundingClientRect: function () {
+                var r = slash.getBoundingClientRect();
+                var f = frame ? frame.getBoundingClientRect() : { left: 0, top: 0 };
+                return new DOMRect(f.left + r.left, f.top + r.top, r.width, r.height);
+            }
+        };
+        var current = bootstrap.Dropdown.getInstance(toggle);
+        if (current) {
+            current.dispose();
+        }
+        new bootstrap.Dropdown(toggle, { reference: at, popperConfig: itflowKeepOnScreen }).show();
     });
 }
 
@@ -228,7 +304,7 @@ function itflowAiReword(editor, ticket) {
 
     function run(tone, language) {
         if (editor.getContent({ format: 'text' }).trim() === '') {
-            say('Write something first - Reword works on what is there.', 'info');
+            say('Write something first - Reword works on what is there', 'info');
             return;
         }
         var element = editor.getElement();
@@ -254,7 +330,7 @@ function itflowAiReword(editor, ticket) {
                 say((done[tone] || 'Reworded') + (tone === 'translate' ? ' into ' + language : '') + ' - Undo puts your words back.', 'success');
             })
             .catch(function () {
-                say('Could not reach ITFlow to reword it - try again.', 'error');
+                say('Could not reach ITFlow to reword it - try again', 'error');
             })
             .finally(function () {
                 editor.setProgressState(false);
@@ -361,7 +437,7 @@ function itflowAiDraft(editor, ticketId, say) {
                     say('Drafted - read it through before it goes. Undo puts back what was there.', 'success');
                 })
                 .catch(function () {
-                    say('Could not reach ITFlow to draft it - try again.', 'error');
+                    say('Could not reach ITFlow to draft it - try again', 'error');
                 })
                 .finally(function () {
                     editor.setProgressState(false);
@@ -406,6 +482,8 @@ function itflowTinyMceSkin() {
             'font-size:' + body.fontSize + ';' +
         '}' +
         'a{color:' + v('--itflow-accent', '#007bff') + ';}' +
+        // The empty editor's hint - the dark skin's own is as dark as its background
+        '.mce-content-body[data-mce-placeholder]:not(.mce-visualblocks)::before{color:' + v('--bs-secondary-color', 'rgba(33,37,41,.75)') + ';}' +
         'table td,table th{border-color:' + v('--bs-border-color', '#dee2e6') + ';}' +
         // An @mention (functions/ticket_mention.php) - as it shows on the ticket
         '.itflow-mention{color:' + v('--itflow-accent', '#007bff') + ';background-color:color-mix(in srgb,' + v('--itflow-accent', '#007bff') + ' 12%,transparent);' +
@@ -605,7 +683,7 @@ function itflowInit() {
         plugins: 'link image lists table code codesample fullscreen autoresize',
         license_key: 'gpl',
         setup: function(editor) {
-            itflowCannedAutocompleter(editor);
+            itflowCannedSlash(editor);
             itflowMentionAutocompleter(editor);
             editor.on('init', function() {
                 // When the modal closes, mark editor clean
@@ -691,12 +769,12 @@ function itflowInit() {
         statusbar: false,
         toolbar: [
             ...(itflowAiOn(true) ? [{ name: 'ai', items: ['aidraft', 'reword'] }] : []),
+            // The reply box's own first (itflowReplyTools), so a narrow toolbar still shows them
+            { name: 'reply', items: ['replyattach', 'replycanned', 'replykb'] },
             { name: 'styles', items: ['styles'] },
             { name: 'formatting', items: ['bold', 'italic', 'forecolor'] },
             { name: 'link', items: ['link'] },
             { name: 'lists', items: ['bullist', 'numlist'] },
-            { name: 'indentation', items: ['outdent', 'indent'] },
-            { name: 'history', items: ['undo', 'redo'] },
             { name: 'custom', items: ['redactButton'] },
             { name: 'code', items: ['code'] },
         ],
@@ -704,12 +782,11 @@ function itflowInit() {
             menubar: false,
             toolbar: [
                 ...(itflowAiOn(true) ? [{ name: 'ai', items: ['aidraft', 'reword'] }] : []),
+                { name: 'reply', items: ['replyattach', 'replycanned', 'replykb'] },
                 { name: 'styles', items: ['styles'] },
                 { name: 'formatting', items: ['bold', 'italic', 'forecolor'] },
                 { name: 'link', items: ['link'] },
                 { name: 'lists', items: ['bullist', 'numlist'] },
-                { name: 'indentation', items: ['outdent', 'indent'] },
-                { name: 'history', items: ['undo', 'redo'] },
                 { name: 'custom', items: ['redactButton'] },
                 { name: 'code', items: ['code'] },
             ],
@@ -718,8 +795,9 @@ function itflowInit() {
         plugins: 'link image lists table code codesample fullscreen autoresize code',
         license_key: 'gpl',
         setup: function(editor) {
-            itflowCannedAutocompleter(editor);
+            itflowCannedSlash(editor);
             itflowMentionAutocompleter(editor);
+            itflowReplyTools(editor);
             editor.on('init', function() {
                 // When the modal closes, mark editor clean
                 const modal = editor.getContainer()?.closest('.modal');
@@ -1192,7 +1270,7 @@ if (!window.itflowWindowGuard) {
             icon: 'warning',
             showCancelButton: true,
             confirmButtonText: 'Discard',
-            cancelButtonText: 'Keep editing',
+            cancelButtonText: 'Keep Editing',
             reverseButtons: true,
             focusCancel: true,
             buttonsStyling: false,
@@ -1576,6 +1654,12 @@ function itflowToast(message, type) {
     var flex = document.createElement('div');
     flex.className = 'd-flex';
 
+    // A one-sentence message has no full stop at the end - the same rule as flashAlert()
+    message = String(message);
+    if (/[^.]\.$/.test(message) && !/[.!?]["')]?\s+["(]?[A-Z0-9]/.test(message)) {
+        message = message.slice(0, -1);
+    }
+
     var body = document.createElement('div');
     body.className = 'toast-body';
     body.textContent = message;
@@ -1681,6 +1765,29 @@ function itflowWatchNetworkIp(networkId, ipId) {
 
 }
 
+
+/*
+ * A record page's buttons go under its name when the header is narrow (.itflow-record-head in
+ * css/itflow_custom.css) - at the left, where a menu opening leftwards from them ends up under
+ * the side menu. There their menus open to the right instead.
+ */
+if (!window.itflowRecordMenus) {
+    window.itflowRecordMenus = true;
+    document.addEventListener('show.bs.dropdown', function (event) {
+        var actions = event.target.closest('.itflow-record-actions');
+        var holder = event.target.parentElement;
+        var menu = actions ? holder.querySelector(':scope > .dropdown-menu') : null;
+        if (!menu) {
+            return;
+        }
+        if (!('itflowLeft' in menu.dataset)) {
+            menu.dataset.itflowLeft = (menu.classList.contains('dropdown-menu-end') ? 'end' : '') + (holder.classList.contains('dropstart') ? ' start' : '');
+        }
+        var wide = getComputedStyle(actions).flexBasis !== '100%';
+        menu.classList.toggle('dropdown-menu-end', wide && menu.dataset.itflowLeft.indexOf('end') !== -1);
+        holder.classList.toggle('dropstart', wide && menu.dataset.itflowLeft.indexOf('start') !== -1);
+    });
+}
 
 // The client side nav's More - shows the pages this client has nothing on yet (agent/includes/client_side_nav.php)
 document.addEventListener('click', function (event) {

@@ -5,7 +5,8 @@
  * (agent/js/ticket_reply_extras.js posting to agent/ajax.php), one per agent per ticket, so leaving
  * the page, closing the browser or being signed out doesn't lose it. The ticket page puts it back
  * in the reply box, and opens the box on how it was to go - an internal note, a public note, an email or a text reply
- * (4.4.0, draft_type). It goes when the reply is sent (add_ticket_reply), when the agent discards it,
+ * (4.4.0, draft_type) - with the status Send was to set, if one was picked (4.7.7, draft_status). It goes when the
+ * reply is sent (add_ticket_reply), when the agent discards it,
  * and nightly once it is a month old or its ticket is closed (cron/nightly_tasks.php).
  */
 
@@ -40,22 +41,32 @@ function ticketReplyDraftTypeReady() {
     return $ready;
 }
 
-/** An agent's draft on a ticket - ['body' (HTML, as typed), 'type' (public_reply_type, or null), 'updated_at'] - or null. */
+/*
+ * An agent's draft on a ticket - ['body' (HTML, as typed), 'type' (public_reply_type, or null), 'status' (the status Send
+ * was to set, or null), 'updated_at'] - or null.
+ */
 function ticketReplyDraft($ticket_id, $user_id) {
     global $mysqli;
     if (!ticketReplyDraftsReady()) {
         return null;
     }
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT draft_body, " . (ticketReplyDraftTypeReady() ? 'draft_type' : 'NULL AS draft_type') . ", draft_updated_at FROM ticket_reply_drafts
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT draft_body, " . (ticketReplyDraftTypeReady() ? 'draft_type' : 'NULL AS draft_type') . ", "
+        . (settingsDatabaseAtLeast('4.7.7') ? 'draft_status' : 'NULL AS draft_status') . ", draft_updated_at FROM ticket_reply_drafts
         WHERE ticket_id = " . intval($ticket_id) . " AND user_id = " . intval($user_id) . " LIMIT 1"));
-    return $row ? ['body' => (string) $row['draft_body'], 'type' => $row['draft_type'] !== null ? intval($row['draft_type']) : null, 'updated_at' => $row['draft_updated_at']] : null;
+    return $row ? [
+        'body' => (string) $row['draft_body'],
+        'type' => $row['draft_type'] !== null ? intval($row['draft_type']) : null,
+        'status' => $row['draft_status'] !== null ? intval($row['draft_status']) : null,
+        'updated_at' => $row['draft_updated_at']
+    ] : null;
 }
 
 /*
- * Keep an agent's draft - made safe first - and how it was to go, $type (public_reply_type; null keeps what it had).
- * Nothing worth keeping (no words, no picture) drops it.
+ * Keep an agent's draft - made safe first - how it was to go, $type (public_reply_type; null keeps what it had), and
+ * the status Send was to set, $status ('' for none; null keeps what it had). Nothing worth keeping (no words, no
+ * picture) drops it.
  */
-function ticketReplyDraftSave($ticket_id, $user_id, $html, $type = null) {
+function ticketReplyDraftSave($ticket_id, $user_id, $html, $type = null, $status = null) {
     global $mysqli;
     if (!ticketReplyDraftsReady()) {
         return false;
@@ -72,6 +83,9 @@ function ticketReplyDraftSave($ticket_id, $user_id, $html, $type = null) {
     $type_sql = '';
     if (ticketReplyDraftTypeReady() && $type !== null && $type !== '' && isset(TICKET_REPLY_DRAFT_TYPES[intval($type)])) {
         $type_sql = ', draft_type = ' . intval($type);
+    }
+    if (settingsDatabaseAtLeast('4.7.7') && $status !== null) {
+        $type_sql .= ', draft_status = ' . (intval($status) > 0 ? intval($status) : 'NULL');
     }
     mysqli_query($mysqli, "INSERT INTO ticket_reply_drafts SET ticket_id = $ticket_id, user_id = $user_id, draft_body = '$body'$type_sql, draft_updated_at = NOW()
         ON DUPLICATE KEY UPDATE draft_body = '$body'$type_sql, draft_updated_at = NOW()");

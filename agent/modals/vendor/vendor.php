@@ -78,7 +78,7 @@ $quick_tabs = array_filter([
     'cases' => ['label' => 'Open cases', 'count' => count($cases)],
     'licenses' => ['label' => 'Licenses', 'count' => count($licenses)],
     'assets' => ['label' => 'Assets', 'count' => count($assets)],
-    'logins' => ['label' => 'Logins', 'count' => count($logins)],
+    'logins' => ['label' => 'Credentials', 'count' => count($logins)],
 ], function ($tab) {
     return $tab['count'] > 0;
 });
@@ -176,7 +176,7 @@ ob_start();
             <?php if ($spend) { ?>
                 <div class="itflow-glance-item" title="Spent with them">
                     <i class="fas fa-fw fa-receipt"></i>
-                    <span><?= billingMoney($spend['year'], $session_company_currency) ?> this year<?php if ($spend['last']) { ?> <span class="text-body-secondary">&middot; last <?= escapeHtml($spend['last']) ?></span><?php } ?></span>
+                    <span><?= billingMoney($spend['year'], $session_company_currency) ?> this year<?php if ($spend['last']) { ?> <span class="text-body-secondary">&middot; last <?= formatDate($spend['last']) ?></span><?php } ?></span>
                 </div>
             <?php } ?>
         </div>

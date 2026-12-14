@@ -95,8 +95,8 @@ $offer_on = intval($recurring['recurring_invoice_offer_autopay'] ?? 0) === 1;
 $offer_blocked = $offer_switch ? autopayOfferBlocked($recurring) : '';
 
 // Override Tab Title // No Sanitizing needed as this var will only be used in the tab title
-$tab_title = $recurring['client_name'];
-$page_title = $number;
+$tab_title = $number;
+$page_title = $recurring['client_name'];
 
 $paper = [
     'type' => 'recurring',
@@ -123,7 +123,7 @@ echo agentBannersHtml($client_id);
 
 <!-- What it is, whether it is running, and when it bills next -->
 <div class="card mb-3 d-print-none" data-billing-live="head">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
         <?= billingTile('recurring', 'lg') ?>
 
         <div class="flex-grow-1 min-w-0">
@@ -133,7 +133,6 @@ echo agentBannersHtml($client_id);
                 <?php if ($active) { ?><span class="fs-6"><?= recurringInvoiceNextPill($recurring) ?></span><?php } ?>
             </h1>
             <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
-                <span><i class="fas fa-fw fa-building me-1"></i><a class="text-reset" href="recurring_invoices.php?client_id=<?= $client_id ?>"><?= escapeHtml($recurring['client_name']) ?></a></span>
                 <?php if (trim((string) $recurring['recurring_invoice_scope']) !== '') { ?><span><i class="fas fa-fw fa-comment me-1"></i><?= escapeHtml($recurring['recurring_invoice_scope']) ?></span><?php } ?>
                 <?php if ($recurring['category_name']) { ?><span><i class="fas fa-fw fa-tag me-1"></i><?= escapeHtml($recurring['category_name']) ?></span><?php } ?>
                 <span><i class="fas fa-fw fa-sync-alt me-1"></i><?= escapeHtml($frequency_label) ?></span>
@@ -147,11 +146,11 @@ echo agentBannersHtml($client_id);
             </div>
         </div>
 
-        <div class="d-flex flex-wrap gap-2">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2">
             <?php if ($can_edit) { ?>
                 <a class="btn btn-primary confirm-link" href="post.php?force_recurring=<?= $recurring_invoice_id ?>&run=<?= escapeHtml(urlencode($recurring['recurring_invoice_next_date'])) ?>&csrf_token=<?= $csrf ?>"
                     data-confirm-title="Make an invoice from <?= escapeHtml($number) ?> now?"
-                    data-confirm-text="The invoice for the run due <?= escapeHtml($recurring['recurring_invoice_next_date']) ?> (<?= escapeHtml($next_period['{period}']) ?>) is made now, dated today<?= $send_to ? ', and emailed' : ', as a draft to check' ?>. The next one moves to <?= escapeHtml($after_next) ?>."
+                    data-confirm-text="The invoice for the run due <?= escapeHtml(formatDate($recurring['recurring_invoice_next_date'])) ?> (<?= escapeHtml($next_period['{period}']) ?>) is made now, dated today<?= $send_to ? ', and emailed' : ', as a draft to check' ?>. The next one moves to <?= escapeHtml($after_next) ?>."
                     data-confirm-button="Invoice Now">
                     <i class="fas fa-bolt me-2"></i>Invoice Now
                 </a>
@@ -186,7 +185,7 @@ echo agentBannersHtml($client_id);
                     <?php } ?>
                     <?php if ($can_delete) { ?>
                         <div class="dropdown-divider"></div>
-                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_recurring_invoice=<?= $recurring_invoice_id ?>&csrf_token=<?= $csrf ?>"
+                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this recurring invoice?" href="post.php?delete_recurring_invoice=<?= $recurring_invoice_id ?>&csrf_token=<?= $csrf ?>"
                             data-confirm-text="<?= escapeHtml($number) ?> goes for good, with its lines, autopay and history. The invoices it made stay.">
                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                         </a>
@@ -207,8 +206,8 @@ echo agentBannersHtml($client_id);
         <?php } ?>
         <?php if ($can_edit) { ?>
             <a class="btn btn-sm btn-danger confirm-link" href="post.php?recurring_invoice_catch_up=<?= $recurring_invoice_id ?>&csrf_token=<?= $csrf ?>"
-                data-confirm-title="Skip the missed runs?" data-confirm-text="The next date moves on to <?= escapeHtml(recurringInvoiceCatchUp($recurring)) ?>. Nothing is billed for the runs it missed - use Invoice Now for those." data-confirm-button="Move on">
-                <i class="fas fa-forward me-1"></i>Move on to <?= escapeHtml(recurringInvoiceCatchUp($recurring)) ?>
+                data-confirm-title="Skip the missed runs?" data-confirm-text="The next date moves on to <?= escapeHtml(recurringInvoiceCatchUp($recurring)) ?>. Nothing is billed for the runs it missed - use Invoice Now for those." data-confirm-button="Move On">
+                <i class="fas fa-forward me-1"></i>Move On to <?= escapeHtml(recurringInvoiceCatchUp($recurring)) ?>
             </a>
         <?php } ?>
     </div>
@@ -280,8 +279,8 @@ echo agentBannersHtml($client_id);
         <?php if ($seat_lines) { ?>
             <!-- Per user, per device: what it bills and what the client has now -->
             <div class="card mb-3">
-                <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-users text-secondary me-2"></i>Seats</h3>
+                <div class="card-header py-2 d-flex align-items-center">
+                    <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-users text-secondary me-2"></i>Seats</h3>
                     <?php if ($can_edit && $seat_drift) { ?>
                         <a class="btn btn-sm btn-outline-warning" href="post.php?recurring_invoice_sync=<?= $recurring_invoice_id ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-sync-alt me-1"></i>Update Now</a>
                     <?php } ?>
@@ -315,10 +314,10 @@ echo agentBannersHtml($client_id);
         <?php if ($costs) { ?>
             <!-- What it costs us: the recurring expenses it covers, and the margin left -->
             <div class="card mb-3">
-                <div class="card-header d-flex align-items-center">
-                    <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Costs <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($costs['rows']) ?></span></h3>
+                <div class="card-header py-2 d-flex align-items-center">
+                    <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Costs <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($costs['rows']) ?></span></h3>
                     <?php if ($can_add_costs) { ?>
-                        <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/recurring_expense/recurring_expense_add.php?recurring_invoice_id=<?= $recurring_invoice_id ?>" title="A recurring expense this covers">
+                        <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/recurring_expense/recurring_expense_add.php?recurring_invoice_id=<?= $recurring_invoice_id ?>" title="A recurring expense this covers">
                             <i class="fas fa-plus me-1"></i>Add
                         </button>
                     <?php } ?>
@@ -365,7 +364,7 @@ echo agentBannersHtml($client_id);
                         <input type="hidden" name="recurring_invoice_id" value="<?= $recurring_invoice_id ?>">
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-credit-card"></i></span>
-                            <select class="form-select" name="saved_payment_id" onchange="this.form.submit()" <?= $can_edit ? '' : 'disabled' ?> aria-label="Card to charge">
+                            <select class="form-select select2" name="saved_payment_id" onchange="this.form.submit()" <?= $can_edit ? '' : 'disabled' ?> aria-label="Card to charge">
                                 <option value="0">Off - the client pays each invoice</option>
                                 <?php foreach ($saved_methods as $saved_id => $method) { ?>
                                     <option value="<?= $saved_id ?>" <?= $autopay_id === $saved_id ? 'selected' : '' ?>><?= escapeHtml($method['saved_payment_description']) ?><?= $method['payment_provider_name'] ? ' (' . escapeHtml($method['payment_provider_name']) . (intval($method['payment_provider_active']) ? '' : ', turned off') . ')' : '' ?></option>

@@ -51,7 +51,7 @@ ob_start();
             <div class="col-sm-6">
                 <label class="form-label">Due</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-calendar"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-calendar-check"></i></span>
                     <input type="date" class="form-control" name="eta">
                 </div>
             </div>

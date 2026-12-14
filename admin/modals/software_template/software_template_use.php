@@ -17,19 +17,15 @@ $picked_client_id = intval($_GET['client_id'] ?? 0);
 
 ob_start();
 
-if (!$template || $template['software_template_archived_at']) { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="fas fa-fw fa-cube me-2"></i>New License</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5">That license template is gone or archived.</div>
-<?php } else {
+if (!$template || $template['software_template_archived_at']) {
+    modalRefuse('That license template is gone or archived.');
+} else {
     $term = (string) $template['software_template_term'];
     $vendor_name = $template['vendor_template_archived_at'] ? '' : (string) $template['vendor_template_name'];
     ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-cube me-2"></i>New license from <strong><?= escapeHtml($template['software_template_name']) ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-cube me-2"></i>New License <span class="fw-normal text-white-50 ms-1">from <?= escapeHtml($template['software_template_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="/agent/post.php" method="post" autocomplete="off">

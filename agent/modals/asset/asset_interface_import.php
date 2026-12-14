@@ -14,7 +14,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-upload me-2"></i>Import interfaces to <strong><?= escapeHtml($asset['asset_name']) ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-upload me-2"></i>Import Interfaces <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($asset['asset_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" enctype="multipart/form-data" autocomplete="off">
@@ -25,7 +25,11 @@ ob_start();
         <p class="text-secondary mb-0">An export opens straight back in. VLANs may be left off. IP is an address, DHCP or empty; Network is the network's name or subnet. Rows with an address outside their network, or a MAC that is not one, are skipped and listed; names the asset has already are skipped.</p>
         <hr>
         <div class="mb-3 my-4">
-            <input type="file" class="form-control" name="file" accept=".csv" required>
+            <label class="form-label">CSV file <strong class="text-danger">*</strong></label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-fw fa-file-csv"></i></span>
+                <input type="file" class="form-control" name="file" accept=".csv" required>
+            </div>
         </div>
         <hr>
         <div>Download: <a class="fw-bold" href="post.php?download_client_asset_interfaces_csv_template=<?= $asset_id ?>">sample csv template</a></div>

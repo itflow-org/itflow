@@ -290,7 +290,7 @@ function timesheetCaSave(array $sheet, array $period, $date, array $blocks, arra
     $user_id = intval($sheet['timesheet_user_id']);
     $own = $user_id === intval($session_user_id);
     $reason = mb_substr(trim((string) $reason), 0, 255);
-    $label = date('D M j', strtotime($date));
+    $label = date('D, M j', strtotime($date));
     if (timesheetLockedDates($user_id, $date, $date, ['submitted', 'approved'], $period['start'])) {
         return [false, "$label is on another timesheet that is handed in.", false];
     }
@@ -377,7 +377,7 @@ function timesheetCaProblems($user_id, array $period) {
     $days = timesheetDays([$user_id], $period['start'], $period['end'])[$user_id] ?? [];
     $problems = [];
     foreach (timesheetCaDays([$user_id], $period['start'], $period['end'])[$user_id] ?? [] as $date => $c) {
-        $label = date('D M j', strtotime($date));
+        $label = date('D, M j', strtotime($date));
         $d = $days[$date] ?? [];
         if (!$c['clocked'] && intval($d['billable'] ?? 0) + intval($d['other'] ?? 0) + intval($d['work'] ?? 0) + intval($d['lost'] ?? 0)) {
             $problems[] = "$label: hours on tickets or charge codes, but no start and end times";
@@ -516,7 +516,7 @@ function timesheetCaChangesBox($user_id, array $period, $own) {
             : 'Changes made by someone else (acknowledged)') . '</strong>';
     if ($own && $waiting) {
         $html .= '<form action="post.php" method="post" class="m-0"><input type="hidden" name="csrf_token" value="' . escapeHtml($_SESSION['csrf_token']) . '">'
-            . '<button type="submit" name="acknowledge_timesheet_changes" value="' . escapeHtml($period['start']) . '" class="btn btn-sm btn-warning"><i class="fas fa-check me-1"></i>I have reviewed these</button></form>';
+            . '<button type="submit" name="acknowledge_timesheet_changes" value="' . escapeHtml($period['start']) . '" class="btn btn-sm btn-warning"><i class="fas fa-check me-1"></i>I Have Reviewed These</button></form>';
     }
     return $html . '</div>' . timesheetCaChangesTable($others)
         . (count($changes) > count($others) ? '<details class="mt-2"><summary>All changes (' . count($changes) . ')</summary>' . timesheetCaChangesTable($changes) . '</details>' : '') . '</div>';
@@ -525,7 +525,7 @@ function timesheetCaChangesBox($user_id, array $period, $own) {
 function timesheetCaChangesTable(array $changes) {
     $html = '<div class="table-responsive"><table class="table table-sm mb-0 small"><thead><tr><th>Day</th><th>Changed</th><th>By</th><th>Before</th><th>After</th><th>Why</th><th>Acknowledged</th></tr></thead><tbody>';
     foreach ($changes as $change) {
-        $html .= '<tr><td class="text-nowrap">' . date('D M j', strtotime($change['time_change_date'])) . '</td><td class="text-nowrap">' . date('M j, g:i A', strtotime($change['time_change_at'])) . '</td>'
+        $html .= '<tr><td class="text-nowrap">' . date('D, M j', strtotime($change['time_change_date'])) . '</td><td class="text-nowrap">' . date('M j, g:i A', strtotime($change['time_change_at'])) . '</td>'
             . '<td>' . escapeHtml($change['time_change_by_name']) . '</td><td>' . escapeHtml($change['time_change_before']) . '</td><td>' . escapeHtml($change['time_change_after']) . '</td>'
             . '<td>' . escapeHtml((string) $change['time_change_reason']) . '</td><td class="text-nowrap">'
             . ($change['time_change_acknowledged_at'] ? date('M j, g:i A', strtotime($change['time_change_acknowledged_at'])) : '<span class="text-warning-emphasis">Not yet</span>') . '</td></tr>';
@@ -545,7 +545,7 @@ function timesheetCaSignModal($user_id, array $period, $form_id) {
     $name = timesheetUserName($user_id);
     $form = ' form="' . escapeHtml($form_id) . '"';
     return '<div class="modal fade" id="timesheetSign" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-lg"><div class="modal-content">'
-        . '<div class="modal-header bg-dark"><h5 class="modal-title"><i class="fas fa-fw fa-file-signature me-2"></i>Sign and submit your hours</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>'
+        . '<div class="modal-header bg-dark"><h5 class="modal-title"><i class="fas fa-fw fa-file-signature me-2"></i>Sign and Submit Your Hours</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>'
         . '<div class="modal-body"><div data-timesheet-ca-problems>' . timesheetCaProblemsHtml(timesheetCaProblems($user_id, $period)) . '</div>'
         . '<p class="border rounded p-3 bg-body-tertiary">' . escapeHtml(timesheetCaStatement($name, $period)) . '</p>'
         . '<div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="timesheet_ca_accurate" value="1" id="timesheetCaAccurate"' . $form . '><label class="form-check-label" for="timesheetCaAccurate">'
@@ -560,7 +560,7 @@ function timesheetCaSignModal($user_id, array $period, $form_id) {
         . '<label class="form-label" for="timesheetCaSignature">Type your full name to sign <span class="text-body-secondary small">(' . escapeHtml($name) . ')</span></label>'
         . '<div class="input-group"><span class="input-group-text"><i class="fas fa-fw fa-signature"></i></span><input type="text" class="form-control" id="timesheetCaSignature" name="timesheet_ca_signature" maxlength="200" autocomplete="off"' . $form . '></div>'
         . '<div class="form-text">Signed electronically with the date, time and where it was sent from. Your manager is told about anything you report.</div>'
-        . '</div><div class="modal-footer"><button type="submit" name="timesheet_save" value="submit" class="btn btn-success"' . $form . '><i class="fas fa-file-signature me-2"></i>Sign and submit</button>'
+        . '</div><div class="modal-footer"><button type="submit" name="timesheet_save" value="submit" class="btn btn-success"' . $form . '><i class="fas fa-file-signature me-2"></i>Sign and Submit</button>'
         . '<button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button></div></div></div></div>';
 }
 

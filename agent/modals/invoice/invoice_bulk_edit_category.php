@@ -15,7 +15,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-tag me-2"></i>Set Category <span class="fw-normal text-white-50 ms-1"><?= $count ?> invoice<?= $count === 1 ? '' : 's' ?></span></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-tag me-2"></i>Set Category <span class="fw-normal text-white-50 ms-1"><?= $count ?> invoice<?= $count === 1 ? '' : 's' ?> ticked</span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">
@@ -25,7 +25,7 @@ ob_start();
     <div class="modal-body">
         <label class="form-label">Category <strong class="text-danger">*</strong></label>
         <div class="input-group">
-            <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
+            <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
             <select class="form-select select2" name="bulk_category_id" required>
                 <option value="">- Select a category -</option>
                 <?= categoryOptionsHtml('Income') ?>

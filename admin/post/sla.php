@@ -26,15 +26,15 @@ if (isset($_POST['add_sla']) || isset($_POST['edit_sla'])) {
 
     // Said here, not left to the database: an SLA with no name can't be picked, and one with no response target stamps tickets as due the moment they are raised
     if ($name_input === '') {
-        flashAlert("Give the SLA a name.", 'error');
+        flashAlert("Give the SLA a name", 'error');
         redirect();
     }
     if ($response_minutes < 1) {
-        flashAlert("Give the SLA a response target - how long there is to first reply.", 'error');
+        flashAlert("Give the SLA a response target - how long there is to first reply", 'error');
         redirect();
     }
     if ($resolution_minutes > 0 && $resolution_minutes < $response_minutes) {
-        flashAlert("The resolution target can't be shorter than the response target.", 'error');
+        flashAlert("The resolution target can't be shorter than the response target", 'error');
         redirect();
     }
 
@@ -140,7 +140,7 @@ if (isset($_POST['edit_sla_settings'])) {
     $time_pattern = '/^([01][0-9]|2[0-3]):[0-5][0-9]$/';
 
     if (!preg_match($time_pattern, $business_hours_start) || !preg_match($time_pattern, $business_hours_end)) {
-        flashAlert("Enter the business hours as times, for example 09:00 to 17:00.", 'error');
+        flashAlert("Enter the business hours as times, for example 09:00 to 17:00", 'error');
         redirect();
     }
     if ($business_days && $business_hours_start >= $business_hours_end) {
@@ -182,13 +182,13 @@ if (isset($_POST['add_holiday'])) {
     $parsed_date = DateTime::createFromFormat('Y-m-d', $holiday_date_input);
 
     if (!$parsed_date || $parsed_date->format('Y-m-d') !== $holiday_date_input) {
-        flashAlert("Enter a valid date for the closure day.", 'error');
+        flashAlert("Enter a valid date for the closure day", 'error');
         redirect();
     }
 
     $holiday_name_input = trim($_POST['holiday_name'] ?? '');
     if ($holiday_name_input === '') {
-        flashAlert("Enter a name for the closure day.", 'error');
+        flashAlert("Enter a name for the closure day", 'error');
         redirect();
     }
 
@@ -220,7 +220,7 @@ if (isset($_POST['delete_holiday'])) {
 
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT holiday_date, holiday_name FROM business_holidays WHERE holiday_id = $holiday_id LIMIT 1"));
     if (!$row) {
-        flashAlert("Closure day not found.", 'error');
+        flashAlert("Closure day not found", 'error');
         redirect();
     }
     $holiday_date = escapeSql($row['holiday_date']);
@@ -248,7 +248,7 @@ if (isset($_POST['generate_holidays'])) {
     $holiday_year = intval($_POST['holiday_year']);
 
     if ($holiday_year < 2000 || $holiday_year > 2100) {
-        flashAlert("Enter a year between 2000 and 2100.", 'error');
+        flashAlert("Enter a year between 2000 and 2100", 'error');
         redirect();
     }
 

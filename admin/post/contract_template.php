@@ -13,7 +13,7 @@ defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 function contractTemplatePostRow($id) {
     $row = contractTemplateRow($id);
     if (!$row) {
-        flashAlert("That contract template is gone - it may have been deleted.", 'error');
+        flashAlert("That contract template is gone - it may have been deleted", 'error');
         redirect();
     }
     return $row;

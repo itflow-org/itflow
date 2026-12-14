@@ -52,7 +52,7 @@ ob_start();
 
 <div class="modal-footer">
     <?php if ($can_delete) { ?>
-        <a class="btn btn-outline-danger confirm-link me-auto" href="post.php?delete_kb_article_version=<?= $kb_article_version_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="This version is removed from the history for good.">
+        <a class="btn btn-outline-danger confirm-link me-auto" data-confirm-title="Delete this version?" href="post.php?delete_kb_article_version=<?= $kb_article_version_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="This version is removed from the history for good.">
             <i class="fas fa-trash me-2"></i>Delete Version
         </a>
     <?php } ?>

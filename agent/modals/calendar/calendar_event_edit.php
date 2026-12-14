@@ -38,7 +38,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-circle me-2 small" style="color:<?= escapeHtml(calendarColor($form['calendar_color'])) ?>"></i><?= escapeHtml($form['event_title']) ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-circle me-2 small" style="color:<?= escapeHtml(calendarColor($form['calendar_color'])) ?>"></i>Edit Event <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($form['event_title']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">
@@ -56,7 +56,7 @@ ob_start();
             <a class="btn btn-outline-danger me-auto confirm-link" href="post.php?delete_event=<?= $event_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                 data-confirm-title="Delete <?= escapeHtml($form['event_title']) ?>?" data-confirm-button="Delete"
                 <?php if ($form_invited) { ?>data-confirm-text="Everyone who was sent the invitation is emailed the cancellation."<?php } ?>>
-                <i class="fas fa-trash me-2"></i><?= $repeats ? 'Delete series' : 'Delete' ?>
+                <i class="fas fa-trash me-2"></i><?= $repeats ? 'Delete Series' : 'Delete' ?>
             </a>
         <?php } ?>
         <button type="submit" name="edit_event" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Save</button>

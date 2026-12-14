@@ -35,7 +35,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-clipboard-check me-2"></i>Review <strong><?= escapeHtml($row['kb_article_title']) ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-clipboard-check me-2"></i>Review with AI <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($row['kb_article_title']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off" data-ai-review-form data-ai-review-url="/agent/ajax.php?ai_kb_article_review" data-ai-review-param="kb_article_id" data-ai-review-id="<?= $kb_article_id ?>"

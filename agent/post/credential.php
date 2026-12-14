@@ -21,7 +21,7 @@ function credentialForRequest($credential_id, $level) {
     enforceUserPermission('module_credential', $level);
     $row = credentialRow($credential_id);
     if (!$row) {
-        flashAlert('That credential no longer exists.', 'error');
+        flashAlert('That credential no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['credential_client_id']);
@@ -57,7 +57,7 @@ if (isset($_POST['add_credential'])) {
     enforceClientAccess();
 
     if (!$client_id || !getFieldById('clients', $client_id, 'client_name')) {
-        flashAlert('Pick the client this credential is for.', 'error');
+        flashAlert('Pick the client this credential is for', 'error');
         redirect();
     }
 
@@ -149,24 +149,24 @@ if (isset($_GET['restore_credential_password'])) {
 
     $history = credentialPasswordHistoryRow($_GET['restore_credential_password']);
     if (!$history) {
-        flashAlert('That earlier password is no longer kept.', 'error');
+        flashAlert('That earlier password is no longer kept', 'error');
         redirect();
     }
     $row = credentialForRequest($history['credential_id'], 2);
     $credential_id = intval($row['credential_id']);
 
     if (!empty($row['credential_archived_at'])) {
-        flashAlert('Restore the credential first.', 'error');
+        flashAlert('Restore the credential first', 'error');
         redirect();
     }
     if (credentialExternal($row) !== '') {
-        flashAlert('Its password is kept in an external vault - keep it in ITFlow again first.', 'error');
+        flashAlert('Its password is kept in an external vault - keep it in ITFlow again first', 'error');
         redirect();
     }
 
     $current = decryptCredentialEntry($row['credential_password']);
     if ($current === false) {
-        flashAlert('Your vault session has expired - sign out and back in, then try again.', 'error');
+        flashAlert('Your vault session has expired - sign out and back in, then try again', 'error');
         redirect();
     }
     if ((string) $current !== '' && $current !== decryptCredentialEntry($history['password_history_password'])) {
@@ -191,7 +191,7 @@ if (isset($_GET['delete_credential_password_history'])) {
 
     $history = credentialPasswordHistoryRow($_GET['delete_credential_password_history']);
     if (!$history) {
-        flashAlert('That earlier password is no longer kept.', 'error');
+        flashAlert('That earlier password is no longer kept', 'error');
         redirect();
     }
     $row = credentialForRequest($history['credential_id'], 3);

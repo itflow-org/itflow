@@ -293,7 +293,8 @@ function itflowIncomeImport(options) {
             }
             e.target.value = '';
         }
-        if (row && !e.target.matches('[data-import-take]') && !take(row).disabled && !take(row).checked && e.isTrusted) {
+        // Changing a line ticks it - a pick in the picker counts too, though its change event is the picker's own
+        if (row && !e.target.matches('[data-import-take]') && !take(row).disabled && !take(row).checked && (e.isTrusted || e.target.itflowSelect)) {
             take(row).checked = true;
         }
         update();

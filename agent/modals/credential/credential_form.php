@@ -87,18 +87,16 @@ $external_loses = $credential_form_mode === 'edit' && !$external && ($credential
                 <div class="form-text">Pick the asset and contact it belongs to once it's saved.</div>
             </div>
         <?php } ?>
-        <div class="col-md-8">
+        <div class="col-12">
             <label class="form-label">Name <strong class="text-danger">*</strong></label>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-key"></i></span>
                 <input type="text" class="form-control" name="name" placeholder="Firewall admin, Microsoft 365 break glass, Guest Wi-Fi" maxlength="200" value="<?= $credential_name ?>" required <?= $credential_form_mode === 'edit' ? '' : 'autofocus' ?>>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label d-none d-md-block">&nbsp;</label>
-            <div class="form-check form-switch mt-md-2">
-                <input class="form-check-input" type="checkbox" role="switch" name="favorite" value="1" id="<?= $form_id ?>Favorite" <?= $credential_favorite ? 'checked' : '' ?>>
-                <label class="form-check-label" for="<?= $form_id ?>Favorite"><i class="fas fa-star text-warning me-1"></i>Favorite</label>
+                <div class="input-group-text">
+                    <label class="star-toggle mb-0" title="Favorite - pinned to the client overview">
+                        <input class="form-check-input" type="checkbox" name="favorite" value="1" <?= $credential_favorite ? 'checked' : '' ?>><i class="far fa-star"></i>
+                    </label>
+                </div>
             </div>
         </div>
         <div class="col-12">

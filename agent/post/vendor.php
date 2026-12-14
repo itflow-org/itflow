@@ -19,7 +19,7 @@ function vendorForRequest($vendor_id, $level) {
     global $client_id;
     $row = vendorRow($vendor_id);
     if (!$row) {
-        flashAlert('That vendor no longer exists.', 'error');
+        flashAlert('That vendor no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['vendor_client_id']);
@@ -52,7 +52,7 @@ function vendorCreate($fields, $client_id) {
 function vendorContactForRequest($vendor_contact_id) {
     $person = vendorContactRow($vendor_contact_id);
     if (!$person) {
-        flashAlert('That contact is no longer on the vendor.', 'error');
+        flashAlert('That contact is no longer on the vendor', 'error');
         redirect();
     }
     return [$person, vendorForRequest($person['vendor_contact_vendor_id'], 2)];
@@ -66,14 +66,14 @@ if (isset($_POST['add_vendor'])) {
     vendorEnforce($client_id, 2);
     if ($client_id && !getFieldById('clients', $client_id, 'client_name')) {
         inlineSaveAnswer(['ok' => false, 'error' => 'That client no longer exists.']);
-        flashAlert('That client no longer exists.', 'error');
+        flashAlert('That client no longer exists', 'error');
         redirect();
     }
 
     $vendor_id = vendorCreate($_POST, $client_id);
     if (!$vendor_id) {
         inlineSaveAnswer(['ok' => false, 'error' => 'A vendor needs a name.']);
-        flashAlert('A vendor needs a name.', 'error');
+        flashAlert('A vendor needs a name', 'error');
         redirect();
     }
 
@@ -101,7 +101,7 @@ if (isset($_POST['add_vendor_from_template'])) {
 
     $template = vendorTemplateRow($_POST['vendor_template_id'] ?? 0);
     if (!$template) {
-        flashAlert('That template no longer exists.', 'error');
+        flashAlert('That template no longer exists', 'error');
         redirect();
     }
 
@@ -128,7 +128,7 @@ if (isset($_POST['add_vendor_template_to_clients'])) {
 
     $template = vendorTemplateRow($_POST['vendor_template_id'] ?? 0);
     if (!$template) {
-        flashAlert('That template no longer exists.', 'error');
+        flashAlert('That template no longer exists', 'error');
         redirect();
     }
     $template_id = intval($template['vendor_template_id']);
@@ -178,13 +178,13 @@ if (isset($_POST['update_vendors_from_template'])) {
 
     $template = vendorTemplateInfo($_POST['vendor_template_id'] ?? 0);
     if (!$template) {
-        flashAlert('That template no longer exists.', 'error');
+        flashAlert('That template no longer exists', 'error');
         redirect();
     }
     $vendors = vendorsForRequest((array) ($_POST['vendor_ids'] ?? []));
     $keys = array_map('strval', array_filter((array) ($_POST['fields'] ?? []), 'is_scalar'));
     if (!$vendors || !$keys) {
-        flashAlert(!$vendors ? 'Pick the vendors to bring in line.' : 'Tick the fields to take from the template.', 'error');
+        flashAlert(!$vendors ? 'Pick the vendors to bring in line' : 'Tick the fields to take from the template', 'error');
         redirect();
     }
 
@@ -193,7 +193,7 @@ if (isset($_POST['update_vendors_from_template'])) {
         logAudit("Vendor", "Edit", "$session_name brought vendor " . escapeSql($vendor['name']) . " in line with template " . escapeSql($template['vendor_template_name']) . " - " . escapeSql(mb_strtolower(implode(', ', $vendor['fields']))), $vendor['client_id'], $vendor_id);
     }
 
-    flashAlert($changed ? "Brought " . count($changed) . " vendor" . (count($changed) === 1 ? '' : 's') . " in line with <strong>" . escapeHtml($template['vendor_template_name']) . "</strong>" : 'Nothing to change - they already say what the template says.', $changed ? 'success' : 'warning');
+    flashAlert($changed ? "Brought " . count($changed) . " vendor" . (count($changed) === 1 ? '' : 's') . " in line with <strong>" . escapeHtml($template['vendor_template_name']) . "</strong>" : 'Nothing to change - they already say what the template says', $changed ? 'success' : 'warning');
 
     redirect();
 
@@ -210,7 +210,7 @@ if (isset($_POST['link_vendors_to_template'])) {
 
     $template = vendorTemplateInfo($_POST['vendor_template_id'] ?? 0);
     if (!$template || $template['vendor_template_archived_at']) {
-        flashAlert($template ? 'That template is archived - restore it to link vendors to it.' : 'That template no longer exists.', 'error');
+        flashAlert($template ? 'That template is archived - restore it to link vendors to it' : 'That template no longer exists', 'error');
         redirect();
     }
     $vendors = vendorsForRequest((array) ($_POST['vendor_ids'] ?? []));
@@ -224,7 +224,7 @@ if (isset($_POST['link_vendors_to_template'])) {
     }
 
     flashAlert($linked ? "Linked " . count($linked) . " vendor" . (count($linked) === 1 ? '' : 's') . " to <strong>" . escapeHtml($template['vendor_template_name']) . "</strong>" . ($changed ? ", bringing " . count($changed) . " in line" : '')
-        : 'Nothing to link - they are made from a template already.', $linked ? 'success' : 'warning');
+        : 'Nothing to link - they are made from a template already', $linked ? 'success' : 'warning');
 
     redirect();
 
@@ -256,7 +256,7 @@ if (isset($_POST['edit_vendor'])) {
 
     $set = vendorFormSet($_POST);
     if ($set === null) {
-        flashAlert('A vendor needs a name.', 'error');
+        flashAlert('A vendor needs a name', 'error');
         redirect();
     }
 
@@ -285,7 +285,7 @@ if (isset($_POST['add_vendor_contact'])) {
 
     $vendor_contact_id = vendorContactAdd($vendor_id, $_POST);
     if (!$vendor_contact_id) {
-        flashAlert('A contact needs a name.', 'error');
+        flashAlert('A contact needs a name', 'error');
         redirect();
     }
     if (!empty($_POST['primary'])) {
@@ -310,7 +310,7 @@ if (isset($_POST['edit_vendor_contact'])) {
 
     $set = vendorContactFormSet($_POST);
     if ($set === null) {
-        flashAlert('A contact needs a name.', 'error');
+        flashAlert('A contact needs a name', 'error');
         redirect();
     }
     mysqli_query($mysqli, "UPDATE vendor_contacts SET $set WHERE vendor_contact_id = $vendor_contact_id");
@@ -421,7 +421,7 @@ if (isset($_GET['delete_vendor'])) {
 
     $blocker = vendorDeleteBlocker($vendor_id);
     if ($blocker) {
-        flashAlert("<strong>{$row['vendor_name']}</strong> was not deleted - $blocker.", 'error');
+        flashAlert("<strong>{$row['vendor_name']}</strong> was not deleted - $blocker", 'error');
         redirect();
     }
 

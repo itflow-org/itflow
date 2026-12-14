@@ -41,7 +41,7 @@ $form_type = (string) ($form['interface_type'] ?? '');
         <a class="nav-link" data-bs-toggle="pill" href="#<?= $form_id ?>Connection"><i class="fas fa-fw fa-plug me-2 d-none d-lg-inline"></i>Connected to</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#<?= $form_id ?>Notes"><i class="fas fa-fw fa-pen me-2 d-none d-lg-inline"></i>Notes</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#<?= $form_id ?>Notes"><i class="fas fa-fw fa-sticky-note me-2 d-none d-lg-inline"></i>Notes</a>
     </li>
 </ul>
 
@@ -75,7 +75,7 @@ $form_type = (string) ($form['interface_type'] ?? '');
         <div class="col-md-7">
             <label class="form-label">Description</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-align-left"></i></span>
                 <input type="text" class="form-control" name="description" placeholder="Uplink to firewall, Reception PC" maxlength="200" value="<?= escapeHtml($form['interface_description'] ?? '') ?>">
             </div>
         </div>
@@ -130,7 +130,7 @@ $form_type = (string) ($form['interface_type'] ?? '');
         <div class="col-md-6">
             <label class="form-label">MAC address</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-fingerprint"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-ethernet"></i></span>
                 <input type="text" class="form-control font-monospace" name="mac" placeholder="00:1A:2B:3C:4D:5E" maxlength="200" value="<?= escapeHtml($form['interface_mac'] ?? '') ?>" data-interface-mac>
             </div>
         </div>

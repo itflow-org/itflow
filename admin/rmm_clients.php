@@ -97,13 +97,18 @@ $devices_in = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FRO
 
 ?>
 
+<ol class="breadcrumb d-print-none">
+    <li class="breadcrumb-item"><a href="/admin">Admin</a></li>
+    <li class="breadcrumb-item"><a href="<?= $words['page'] ?>"><?= $words['title'] ?></a></li>
+    <li class="breadcrumb-item active"><?= escapeHtml($name) ?></li>
+</ol>
+
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="<?= escapeHtml($kind['icon']) ?> fa-fw me-2"></i><?= escapeHtml($name) ?> <span class="fw-normal opacity-75">&middot; <?= $words['Clients'] ?></span>
+        <h3 class="card-title my-2"><i class="<?= escapeHtml($kind['icon']) ?> fa-fw me-2"></i><?= escapeHtml($name) ?> <span class="small fw-normal text-white-50 ms-1">&middot; <?= $words['Clients'] ?></span>
             <?php if (!$on) { ?><span class="badge rounded-pill text-bg-secondary ms-2 fw-normal" data-rmm-provider-state="off" title="Nothing is brought in, and assets keep what it last said">Off</span><?php } ?>
         </h3>
         <div class="card-tools">
-            <a class="btn btn-outline-light me-1" href="<?= $words['page'] ?>" title="Back to <?= $words['title'] ?>"><i class="fas fa-fw fa-arrow-left"></i><span class="d-none d-lg-inline ms-2"><?= $words['title'] ?></span></a>
             <?php if ($dashboard !== '') { ?>
                 <a class="btn btn-outline-light me-1" href="<?= escapeHtml($dashboard) ?>" target="_blank" rel="noopener noreferrer" title="<?= escapeHtml($name) ?>'s dashboard"><i class="fas fa-fw fa-external-link-alt"></i><span class="d-none d-lg-inline ms-2">Open <?= escapeHtml($short) ?></span></a>
             <?php } ?>
@@ -116,11 +121,11 @@ $devices_in = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FRO
                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $edit_url ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                     <a class="dropdown-item" href="post.php?test_rmm_provider=<?= $provider_id ?>&amp;csrf_token=<?= $csrf ?>"><i class="fas fa-fw fa-vial text-secondary me-2"></i>Test the Connection</a>
                     <?php if ($suggestions) { ?>
-                        <a class="dropdown-item" href="post.php?link_rmm_suggested=all&amp;provider_id=<?= $provider_id ?>&amp;csrf_token=<?= $csrf ?>" data-rmm-sync><i class="fas fa-fw fa-link text-secondary me-2"></i>Link the <?= count($suggestions) ?> suggested</a>
+                        <a class="dropdown-item" href="post.php?link_rmm_suggested=all&amp;provider_id=<?= $provider_id ?>&amp;csrf_token=<?= $csrf ?>" data-rmm-sync><i class="fas fa-fw fa-link text-secondary me-2"></i>Link the <?= count($suggestions) ?> Suggested</a>
                     <?php } ?>
                     <?php if ($on) { ?>
                         <a class="dropdown-item confirm-link" href="post.php?turn_rmm_provider_off=<?= $provider_id ?>&amp;csrf_token=<?= $csrf ?>"
-                            data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn off"
+                            data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn Off"
                             data-confirm-text="Nothing more is brought in from it. Assets keep what it last said about them until it is on again.">
                             <i class="fas fa-fw fa-toggle-off text-secondary me-2"></i>Turn Off
                         </a>
@@ -251,14 +256,14 @@ $devices_in = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FRO
                                 <div class="dropdown-menu">
                                     <?php if (!$removed) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= $link_url ?>">
-                                            <i class="fas fa-fw fa-link text-secondary me-2"></i><?= $client_id ? 'Link to another client' : 'Link to a client' ?>
+                                            <i class="fas fa-fw fa-link text-secondary me-2"></i><?= $client_id ? 'Link to Another Client' : 'Link to a Client' ?>
                                         </a>
                                     <?php } ?>
                                     <?php if (($deleted || $networks_deleted) && $linked && !$removed) { ?>
                                         <a class="dropdown-item confirm-link" href="post.php?rmm_bring_back=<?= $rmm_client_id ?>&amp;csrf_token=<?= $csrf ?>"
-                                            data-confirm-title="Bring back <?= $deleted_words ?>?" data-confirm-button="Bring back"
+                                            data-confirm-title="Bring back <?= $deleted_words ?>?" data-confirm-button="Bring Back"
                                             data-confirm-text="<?= !$networks_deleted ? 'Their assets were deleted in ITFlow. The sync matches them to assets that are there, or makes them again.' : (!$deleted ? 'They were deleted in ITFlow. The sync matches them to networks that are there, or makes them again.' : 'They were deleted in ITFlow. The sync matches them to the assets and networks that are there, or makes them again.') ?>">
-                                            <i class="fas fa-fw fa-trash-restore text-secondary me-2"></i>Bring back <?= $deleted + $networks_deleted ?> deleted
+                                            <i class="fas fa-fw fa-trash-restore text-secondary me-2"></i>Bring Back <?= $deleted + $networks_deleted ?> Deleted
                                         </a>
                                     <?php } ?>
                                     <?php if ($client_id) { ?>

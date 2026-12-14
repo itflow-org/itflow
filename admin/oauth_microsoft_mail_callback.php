@@ -7,7 +7,7 @@ require_once "../includes/check_login.php";
 $settings_mail_path = '/admin/settings_mail.php?tab=oauth';
 
 if (!isset($session_is_admin) || !$session_is_admin) {
-    flashAlert("Admin access required.", 'error');
+    flashAlert("Admin access required", 'error');
     redirect($settings_mail_path);
 }
 
@@ -64,7 +64,7 @@ $response = mailGraphHttp('POST', MAIL_MICROSOFT_LOGIN_URL . rawurlencode($confi
 $json = $response['json'];
 if (empty($json['refresh_token']) || empty($json['access_token'])) {
     flashAlert(escapeHtml($response['status'] >= 200 && $response['status'] < 300
-        ? 'Microsoft OAuth token exchange failed: refresh token or access token missing.'
+        ? 'Microsoft OAuth token exchange failed: refresh token or access token missing'
         : mailGraphError($response, 'Microsoft OAuth token exchange')), 'error');
     redirect($settings_mail_path);
 }

@@ -424,7 +424,7 @@ function emailPreviewCatalog() {
                 global $config_base_url;
                 shareEmailLink(shareRow($s['share']), "https://$config_base_url/guest/share.php?id=" . intval($s['share']) . '#sample-key', 'passphrase');
             }],
-        'share_request' => ['group' => 'Shared links', 'label' => 'Login asked for', 'to' => 'Whoever it is asked of', 'when' => 'An agent asks a client for a login with a link',
+        'share_request' => ['group' => 'Shared links', 'label' => 'Credential asked for', 'to' => 'Whoever it is asked of', 'when' => 'An agent asks a client for a credential with a link',
             'run' => function ($s) {
                 global $config_base_url;
                 shareEmailLink(shareRow($s['request']), "https://$config_base_url/guest/share.php?id=" . intval($s['request']) . '#sample-key', 'none');
@@ -433,10 +433,10 @@ function emailPreviewCatalog() {
             'run' => function ($s) {
                 shareEmailCode(shareRow($s['share']), '482913');
             }],
-        'share_sent_back' => ['group' => 'Shared links', 'label' => 'Login sent back', 'to' => 'The agent who asked for it', 'when' => 'A client sends a login back through a link',
+        'share_sent_back' => ['group' => 'Shared links', 'label' => 'Credential sent back', 'to' => 'The agent who asked for it', 'when' => 'A client sends a credential back through a link',
             'run' => function ($s) {
                 $row = shareRow($s['request']);
-                shareNotifyCreator($row, 'Login sent back', 'A login was sent back for ' . shareName($row) . ' - ' . $row['client_name'], true);
+                shareNotifyCreator($row, 'Credential sent back', shareName($row) . ' was sent back - save it to the credentials - ' . $row['client_name'], true);
             }],
 
         // ---- Calendar
@@ -479,9 +479,9 @@ function emailPreviewCatalog() {
             'run' => function ($s) {
                 weeklySummarySend([['email' => $s['agent_email'], 'name' => $s['agent_name']]], date('Y-m-d'));
             }],
-        'cron_alert' => ['group' => 'Other', 'label' => 'Cron needs attention', 'to' => 'Every admin, or the addresses on Maintenance > Cron', 'when' => 'A cron job fails, gets stuck or falls behind, again a day later, and when it is fixed - the Cron Watch job',
+        'cron_alert' => ['group' => 'Other', 'label' => 'Cron needs attention', 'to' => 'Every admin, or the addresses on Maintenance > Cron', 'when' => 'A cron job keeps failing, gets stuck or falls behind, again a day later, and when it is fixed - the Cron Watch job',
             'run' => function ($s) {
-                cronHealthAlert([['text' => 'Ticket SLA Monitor failed 3 minutes ago.', 'detail' => 'SQLSTATE[HY000]: General error: 2006 MySQL server has gone away']],
+                cronHealthAlert([['text' => 'Ticket SLA Monitor has failed every run for 16 minutes.', 'detail' => 'SQLSTATE[HY000]: General error: 2006 MySQL server has gone away']],
                     [['text' => 'Nightly Tasks is behind - it last ran 2 days ago.', 'detail' => '']], 1, 2);
             }],
         'bulk' => ['group' => 'Other', 'label' => 'Email to many contacts', 'to' => 'The contacts picked', 'when' => 'Email on the contacts or clients list',

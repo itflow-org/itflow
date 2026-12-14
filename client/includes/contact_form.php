@@ -104,7 +104,7 @@ $mobile_input = $value('contact_mobile') !== '' ? formatPhoneNumber($value('cont
                 <?php if (count($methods) > 1) { ?>
                     <div class="input-group mt-2">
                         <span class="input-group-text"><i class="fas fa-fw fa-sign-in-alt"></i></span>
-                        <select class="form-select" name="method" aria-label="How they sign in">
+                        <select class="form-select select2" name="method" aria-label="How they sign in">
                             <?php foreach ($methods as $key => $label) { ?>
                                 <option value="<?= $key ?>"<?= ($form['method'] ?? '') === $key ? ' selected' : '' ?>><?= escapeHtml($label) ?></option>
                             <?php } ?>
@@ -114,6 +114,6 @@ $mobile_input = $value('contact_mobile') !== '' ? formatPhoneNumber($value('cont
             </fieldset>
         <?php } ?>
 
-        <button type="submit" class="btn btn-primary" name="portal_contact_save"><i class="fas fa-check me-2"></i><?= $new ? 'Add them' : 'Save' ?></button>
+        <button type="submit" class="btn btn-primary" name="portal_contact_save"><i class="fas fa-check me-2"></i><?= $new ? 'Add Them' : 'Save' ?></button>
     </div>
 </form>

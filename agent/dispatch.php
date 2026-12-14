@@ -45,8 +45,8 @@ $tell_client = intval($config_ticket_client_general_notifications) === 1;
 
     <div class="card mb-3">
         <div class="card-header py-2 d-flex flex-wrap align-items-center gap-2">
-            <h3 class="card-title me-auto my-1">
-                <i class="fas fa-fw fa-people-arrows me-2"></i>Dispatch
+            <h3 class="card-title me-auto my-2">
+                <i class="fas fa-fw fa-people-arrows text-secondary me-2"></i>Dispatch
                 <?php if (!$can_edit) { ?>
                     <span class="badge rounded-pill text-bg-secondary ms-2 align-middle" title="Booking and moving tickets takes Support at Modify in your role">View only</span>
                 <?php } ?>
@@ -139,7 +139,7 @@ $tell_client = intval($config_ticket_client_general_notifications) === 1;
     <div class="modal-dialog modal-dialog-centered">
         <form class="modal-content" autocomplete="off" data-dispatch-schedule>
             <div class="modal-header bg-dark">
-                <h5 class="modal-title"><i class="fas fa-fw fa-calendar-check me-2"></i>Schedule <small class="ms-1 opacity-75" data-dispatch-schedule-ref></small></h5>
+                <h5 class="modal-title"><i class="fas fa-fw fa-calendar-check me-2"></i>Schedule <span class="fw-normal text-white-50 ms-1" data-dispatch-schedule-ref></span></h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -147,7 +147,7 @@ $tell_client = intval($config_ticket_client_general_notifications) === 1;
                 <!-- The contact's other open tickets - a duplicate can be merged before it is booked -->
                 <div class="border rounded p-2 mb-3 small overflow-auto" style="max-height: 18rem;" data-dispatch-schedule-others hidden></div>
                 <div class="mb-3">
-                    <label class="form-label">Agent</label>
+                    <label class="form-label">Agent <strong class="text-danger">*</strong></label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-user-check"></i></span>
                         <select class="form-select select2" name="agent_id" required>
@@ -159,7 +159,7 @@ $tell_client = intval($config_ticket_client_general_notifications) === 1;
                 </div>
                 <div class="row g-2 mb-3">
                     <div class="col-sm-7">
-                        <label class="form-label">Date and time</label>
+                        <label class="form-label">Date and time <strong class="text-danger">*</strong></label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
                             <input type="datetime-local" class="form-control" name="start" required>
@@ -205,14 +205,14 @@ $tell_client = intval($config_ticket_client_general_notifications) === 1;
 <div class="modal fade" id="dispatchConfirmModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content">
-            <div class="modal-header">
+            <div class="modal-header bg-dark">
                 <h5 class="modal-title" data-dispatch-confirm-title></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body small" data-dispatch-confirm-text></div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-danger" data-dispatch-confirm-ok>Take It Off</button>
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger fw-bold" data-dispatch-confirm-ok><i class="fas fa-calendar-times me-2"></i>Take It Off</button>
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
             </div>
         </div>
     </div>

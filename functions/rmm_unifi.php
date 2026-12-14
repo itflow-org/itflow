@@ -508,7 +508,11 @@ function rmmUnifiSites(array $provider): array
         }
     }
     rmmUnifiCloudSites($map);
-    $partial = $left ? "Listed the sites of " . number_format(count($consoles['consoles']) - $left) . ' of ' . number_format(count($consoles['consoles'])) . ' consoles - the other ' . number_format($left) . ' next sync' : '';
+    // Either way the list isn't whole, so no site of a console left out is taken for gone - one that didn't answer, offline say, keeps its sites
+    $partial = implode('. ', array_filter([
+        $left ? "Listed the sites of " . number_format(count($consoles['consoles']) - $left) . ' of ' . number_format(count($consoles['consoles'])) . ' consoles - the other ' . number_format($left) . ' next sync' : '',
+        $unreached && $sites ? 'Kept the sites of ' . implode(', ', array_slice($unreached, 0, 5)) . (count($unreached) > 5 ? ' and ' . (count($unreached) - 5) . ' more' : '') . ' as they were - ' . (count($unreached) === 1 ? 'it' : 'they') . ' didn\'t answer' : '',
+    ]));
     if ($left && !$sites && !$unreached) {
         return ['ok' => true, 'clients' => [], 'error' => '', 'partial' => $partial, 'about' => ''];
     }
@@ -599,7 +603,7 @@ function rmmUnifiDevices(array $provider, string $site): array
     [$console, $site_id] = $where;
     $answer = rmmUnifiNetwork($provider, 'sites/' . rawurlencode($site_id) . '/devices', [], $console);
     if (!$answer['ok']) {
-        return ['ok' => false, 'devices' => [], 'error' => $answer['error']];
+        return rmmUnifiConsoleOffline($provider, $site, $console) + ['ok' => false, 'devices' => [], 'error' => $answer['error']];
     }
     rmmUnifiSiteDevices($provider, $site, $answer['data']);
     foreach ($answer['data'] as $device) {
@@ -608,6 +612,33 @@ function rmmUnifiDevices(array $provider, string $site): array
         }
     }
     return ['ok' => true, 'devices' => $devices, 'error' => ''];
+}
+
+/*
+ * A Site Manager site that couldn't be asked because its console isn't connected - Site Manager says so: its device
+ * that went offline, as ITFlow has it - its gateway, or failing that its first - as rmmUnifiDevices() gives it
+ * (['offline' => [remote_id, hostname, since], 'error' => what to say]), or [] when that isn't why.
+ */
+function rmmUnifiConsoleOffline(array $provider, string $site, string $console): array
+{
+    global $mysqli;
+    $consoles = rmmUnifiConsoles($provider);
+    if (!isset($consoles['down'][$console])) {
+        return [];
+    }
+    $provider_id = intval($provider['rmm_provider_id']);
+    $gateway_type = escapeSql(rmmProviderAssetTypes($provider)['Firewall/Router'] ?? 'Firewall/Router');
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT rmm_device_remote_id, rmm_device_hostname FROM rmm_devices
+        JOIN rmm_clients ON rmm_client_id = rmm_device_rmm_client_id AND rmm_client_provider_id = $provider_id AND rmm_client_remote_id = '" . escapeSql($site) . "'
+        LEFT JOIN assets ON asset_id = rmm_device_asset_id AND rmm_device_asset_id > 0
+        WHERE rmm_device_provider_id = $provider_id AND rmm_device_removed_at IS NULL
+        ORDER BY asset_type = '$gateway_type' DESC, rmm_device_hostname LIMIT 1"));
+    if (!$row) {
+        return [];
+    }
+    $name = $consoles['consoles'][$console] ?? $row['rmm_device_hostname'];
+    return ['offline' => ['remote_id' => (string) $row['rmm_device_remote_id'], 'hostname' => (string) $row['rmm_device_hostname'], 'since' => intval($consoles['down'][$console])],
+        'error' => "$name went offline - Site Manager can't reach it"];
 }
 
 /** Where a site is - for Site Manager, the console it is on and its id there: [console, site id], or null when it no longer lists it. */
@@ -865,9 +896,7 @@ function rmmUnifiAlertId(int $provider_id, string $mac, int $since): string
  */
 function rmmUnifiAlerts(array $provider): array
 {
-    global $mysqli;
     $provider_id = intval($provider['rmm_provider_id']);
-    $cloud = $provider['rmm_provider_kind'] === 'unifi_cloud';
     $alerts = [];
     $statuses = [];
     $asked = [];
@@ -881,22 +910,11 @@ function rmmUnifiAlerts(array $provider): array
         $asked[$rmm_client_id] = $answer['ok'];
         if (!$answer['ok']) {
             // A console Site Manager says is offline - the alert goes on its gateway, as ITFlow has it
-            $where = $cloud ? rmmUnifiSiteWhere($provider, (string) $rmm_client['rmm_client_remote_id']) : null;
-            $consoles = $where ? rmmUnifiConsoles($provider) : ['down' => [], 'consoles' => []];
-            if ($where && isset($consoles['down'][$where[0]])) {
-                $gateway_type = escapeSql(rmmProviderAssetTypes($provider)['Firewall/Router'] ?? 'Firewall/Router');
-                $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT rmm_device_remote_id, rmm_device_hostname, asset_type FROM rmm_devices
-                    LEFT JOIN assets ON asset_id = rmm_device_asset_id AND rmm_device_asset_id > 0
-                    WHERE rmm_device_provider_id = $provider_id AND rmm_device_rmm_client_id = $rmm_client_id AND rmm_device_removed_at IS NULL
-                    ORDER BY asset_type = '$gateway_type' DESC, rmm_device_hostname LIMIT 1"));
-                if ($row) {
-                    $mac = (string) $row['rmm_device_remote_id'];
-                    $console_name = $consoles['consoles'][$where[0]] ?? $row['rmm_device_hostname'];
-                    $alerts[] = rmmUnifiAlertShape(rmmUnifiAlertId($provider_id, $mac, intval($consoles['down'][$where[0]])),
-                        ['remote_id' => $mac, 'hostname' => $row['rmm_device_hostname'], 'asset' => ['type' => 'Firewall/Router']], null,
-                        "$console_name went offline - Site Manager can't reach it");
-                    continue;
-                }
+            if (!empty($answer['offline'])) {
+                $down = $answer['offline'];
+                $alerts[] = rmmUnifiAlertShape(rmmUnifiAlertId($provider_id, $down['remote_id'], $down['since']),
+                    ['remote_id' => $down['remote_id'], 'hostname' => $down['hostname'], 'asset' => ['type' => 'Firewall/Router']], null, $answer['error']);
+                continue;
             }
             $errors[] = $rmm_client['rmm_client_name'] . ': ' . $answer['error'];
             continue;

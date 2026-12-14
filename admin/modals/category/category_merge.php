@@ -61,15 +61,15 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-compress-alt me-2"></i>Merge <?= $one ? 'Category' : count($merging) . ' Categories' ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-compress-alt me-2"></i><?= $one ? 'Merge into Another Category <span class="fw-normal text-white-50 ms-1">' . escapeHtml(reset($merging)['category_name']) . '</span>' : 'Merge into One Category <span class="fw-normal text-white-50 ms-1">' . count($merging) . ' categories ticked</span>' ?></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
-<?php if (!$merging || !$config) { ?>
-    <div class="modal-body text-center text-secondary py-5"><?= $merging ? 'Categories of one kind can be merged - pick expense categories, or asset statuses, and so on.' : 'Those categories are gone - they may have been merged or deleted already.' ?></div>
-<?php } elseif (!$into) { ?>
-    <div class="modal-body text-center text-secondary py-5">There's no other <?= escapeHtml($config['one']) ?> to merge it into yet.</div>
-<?php } else { ?>
+<?php if (!$merging || !$config) {
+    modalRefuse($merging ? 'Categories of one kind can be merged - pick expense categories, or asset statuses, and so on.' : 'Those categories are gone - they may have been merged or deleted already.');
+} elseif (!$into) {
+    modalRefuse("There's no other " . $config['one'] . ' to merge it into yet.');
+} else { ?>
     <form action="/admin/post.php" method="post" autocomplete="off">
         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
         <?php foreach ($merging as $merge_id => $row) { ?>

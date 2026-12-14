@@ -89,11 +89,11 @@ $item_id = intval($_GET['id'] ?? 0);
             <p class="text-body-secondary text-center small">We will email a 6-digit code to <strong data-share-masked-email></strong>.</p>
             <div class="alert alert-danger py-2 small" role="alert" data-share-error hidden></div>
             <div class="alert alert-success py-2 small" role="status" data-share-code-sent hidden>Code sent - it can take a minute to arrive, and works for <?= SHARE_CODE_MINUTES ?> minutes.</div>
-            <button type="button" class="btn btn-primary w-100 fw-bold mb-3" data-share-send-code><i class="fas fa-paper-plane me-2"></i>Email me a code</button>
+            <button type="button" class="btn btn-primary w-100 fw-bold mb-3" data-share-send-code><i class="fas fa-paper-plane me-2"></i>Email Me a Code</button>
             <div data-share-code-entry hidden>
                 <?= otpCodeInput('code', ['id' => 'shareCode', 'label' => 'The 6-digit code from the email', 'class' => 'mb-3', 'submit' => true]) ?>
                 <button type="submit" class="btn btn-primary w-100 fw-bold"><i class="fas fa-unlock me-2"></i>Continue</button>
-                <button type="button" class="btn btn-link w-100 btn-sm mt-2" data-share-resend>Send another code</button>
+                <button type="button" class="btn btn-link w-100 btn-sm mt-2" data-share-resend>Send Another Code</button>
             </div>
         </form>
 
@@ -152,7 +152,7 @@ $item_id = intval($_GET['id'] ?? 0);
             </div>
             <div class="itflow-share-note mb-3" data-share-note hidden></div>
             <div class="small text-body-secondary mb-3" data-share-after></div>
-            <button type="button" class="btn btn-outline-danger w-100" data-share-destroy><i class="fas fa-fire me-2"></i>I have what I need - destroy this link</button>
+            <button type="button" class="btn btn-outline-danger w-100" data-share-destroy><i class="fas fa-fire me-2"></i>I Have What I Need - Destroy This Link</button>
         </div>
 
         <!-- A secure note -->
@@ -167,7 +167,7 @@ $item_id = intval($_GET['id'] ?? 0);
             </div>
             <div class="itflow-share-note mb-3" data-share-note hidden></div>
             <div class="small text-body-secondary mb-3" data-share-after></div>
-            <button type="button" class="btn btn-outline-danger w-100" data-share-destroy><i class="fas fa-fire me-2"></i>I have what I need - destroy this link</button>
+            <button type="button" class="btn btn-outline-danger w-100" data-share-destroy><i class="fas fa-fire me-2"></i>I Have What I Need - Destroy This Link</button>
         </div>
 
         <!-- A document -->
@@ -231,7 +231,7 @@ $item_id = intval($_GET['id'] ?? 0);
                 <label class="form-label" for="shareRequestNote">Anything we should know</label>
                 <textarea class="form-control" id="shareRequestNote" name="note" rows="2" maxlength="2000"></textarea>
             </div>
-            <button type="submit" class="btn btn-primary w-100 fw-bold"><i class="fas fa-lock me-2"></i>Send securely</button>
+            <button type="submit" class="btn btn-primary w-100 fw-bold"><i class="fas fa-lock me-2"></i>Send Securely</button>
             <div class="small text-body-secondary text-center mt-3">Encrypted on the way and when stored. It goes to <?= $company_name ?> only, and this link then stops working.</div>
         </form>
 

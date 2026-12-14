@@ -29,7 +29,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-clipboard-check me-2"></i>Review <strong><?= escapeHtml($service['service_name']) ?></strong></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-clipboard-check me-2"></i>Mark Reviewed <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($service['service_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
@@ -82,7 +82,7 @@ ob_start();
     </div>
 
     <div class="modal-footer">
-        <a class="me-auto small" href="<?= escapeHtml(serviceUrl($service_id, $client_id)) ?>">Open the service</a>
+        <a class="me-auto small" href="<?= escapeHtml(serviceUrl($service_id, $client_id)) ?>">Open the Service</a>
         <button type="submit" name="review_service" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Mark Reviewed</button>
         <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
     </div>

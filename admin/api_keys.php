@@ -71,7 +71,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-key me-2"></i>API Keys</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-key me-2"></i>API Keys</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/api/api_key_add.php"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New API Key</span></button>
         </div>
@@ -112,14 +112,21 @@ $csrf = $_SESSION['csrf_token'];
                                 </button>
                             </div>
                         </div>
+                        <!-- Active, or expired and revoked - with how many of each -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="Active or expired">
+                                <a href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '']))) ?>" class="btn <?= !$show_expired ? 'btn-dark' : 'btn-outline-dark' ?>" title="Active">
+                                    <i class="fas fa-fw fa-key"></i><span class="d-none d-sm-inline ms-1">Active</span>
+                                    <span class="badge rounded-pill <?= !$show_expired ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[0])) ?></span>
+                                </a>
+                                <a href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => 'expired']))) ?>" class="btn <?= $show_expired ? 'btn-dark' : 'btn-outline-dark' ?>" title="Expired or revoked - nothing can use them">
+                                    <i class="fas fa-fw fa-ban"></i><span class="d-none d-sm-inline ms-1">Expired</span>
+                                    <span class="badge rounded-pill <?= $show_expired ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($counts[1])) ?></span>
+                                </a>
+                        </div>
                     </div>
                 </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <a class="nav-link text-nowrap <?= $show_expired ? '' : 'active' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '']))) ?>"><i class="fas fa-fw fa-key me-1"></i>Active <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
-            <a class="nav-link text-nowrap <?= $show_expired ? 'active' : '' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => 'expired']))) ?>" title="Expired or revoked - nothing can use them"><i class="fas fa-fw fa-ban me-1"></i>Expired <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
-        </nav>
     </div>
 
     <form id="bulkActions" action="post.php" method="post">
@@ -154,7 +161,7 @@ $csrf = $_SESSION['csrf_token'];
                     }
                     if ($row['api_key_address_at'] && $row['api_key_address_at'] > $address_since) {
                         $last_used .= '<div class="text-warning-emphasis" data-api-key-address title="Sent as ?api_key= - your web server\'s access log has it. Move it to the X-API-Key header and give it a new key.">'
-                            . '<i class="fas fa-exclamation-triangle me-1"></i>In the address ' . escapeHtml(timeAgo($row['api_key_address_at'])) . '</div>';
+                            . '<i class="fas fa-exclamation-triangle me-1"></i>In the address <span title="' . formatDateTime($row['api_key_address_at']) . '">' . escapeHtml(timeAgo($row['api_key_address_at'])) . '</span></div>';
                     }
                     $usage_url = "modals/api/api_key_usage.php?id=$api_key_id";
                     ob_start(); ?>
@@ -200,7 +207,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <a class="ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $usage_url ?>" title="What it was used for"><?= number_format($use['calls']) ?></a>
                                 <div class="text-body-secondary"><?= $use['endpoints'] ?> endpoint<?= $use['endpoints'] === 1 ? '' : 's' ?></div>
                             <?php } else { ?>
-                                <span class="text-body-secondary">None</span>
+                                <span class="text-body-secondary">-</span>
                             <?php } ?>
                         </td>
                         <td class="text-end">
@@ -241,6 +248,7 @@ $csrf = $_SESSION['csrf_token'];
         'filtered' => $q !== '',
         'archived' => $show_expired,
         'archived_title' => 'No expired API keys',
+        'title' => intval($counts[1]) ? 'No active API keys' : null, // not "yet" with expired ones beside it
         'views' => ['show'],
         'text' => 'A key lets another system read and write ITFlow through its API, as one of your agents - it can do what their role allows, for the clients they see, until it expires.',
         'actions' => [['label' => 'New API Key', 'modal' => 'modals/api/api_key_add.php']],

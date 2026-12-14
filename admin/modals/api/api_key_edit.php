@@ -11,9 +11,9 @@ $row = apiKeyRow($_GET['id'] ?? 0);
 
 ob_start();
 
-if (!$row) { ?>
-    <div class="modal-body text-center text-secondary py-5">That key is gone - it may have been deleted.</div>
-<?php } else {
+if (!$row) {
+    modalRefuse('That key is gone - it may have been deleted.');
+} else {
     $api_key_id = intval($row['api_key_id']);
     $role = roleRow($row['user_role_id'] ?? 0); ?>
 
@@ -28,7 +28,7 @@ if (!$row) { ?>
 
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
             <?= apiKeyStatePill($row, $role) ?>
-            <span class="small text-body-secondary"><span class="font-monospace">••••<?= escapeHtml(substr((string) $row['api_key_secret'], -4)) ?></span> · last used <?= $row['api_key_last_used_at'] ? escapeHtml(timeAgo($row['api_key_last_used_at'])) : 'never' ?></span>
+            <span class="small text-body-secondary"><span class="font-monospace">••••<?= escapeHtml(substr((string) $row['api_key_secret'], -4)) ?></span> · last used <?= $row['api_key_last_used_at'] ? '<span title="' . formatDateTime($row['api_key_last_used_at']) . '">' . escapeHtml(timeAgo($row['api_key_last_used_at'])) . '</span>' : 'never' ?></span>
         </div>
 
         <div class="mb-3">
@@ -42,7 +42,7 @@ if (!$row) { ?>
         <div class="mb-3">
             <label class="form-label">Expires <strong class="text-danger">*</strong></label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-calendar"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-calendar-times"></i></span>
                 <input type="date" class="form-control" name="expire" max="2999-12-31" value="<?= escapeHtml($row['api_key_expire']) ?>" required>
             </div>
             <div class="form-text">It works until the start of that day. A later day brings an expired key back.</div>

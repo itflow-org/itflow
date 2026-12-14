@@ -191,7 +191,7 @@ if (isset($_POST['offboard_client'])) {
 
     $client = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name, client_archived_at FROM clients WHERE client_id = $client_id"));
     if (!$client) {
-        flashAlert('That client no longer exists.', 'error');
+        flashAlert('That client no longer exists', 'error');
         redirect();
     }
     $client_name = escapeSql($client['client_name']);
@@ -251,7 +251,7 @@ if (isset($_POST['offboard_client'])) {
     }
 
     if (!$done) {
-        flashAlert('Nothing to do - nothing was ticked that had anything to stop.', 'warning');
+        flashAlert('Nothing to do - nothing was ticked that had anything to stop', 'warning');
         redirect();
     }
 
@@ -291,7 +291,7 @@ if (isset($_POST['merge_client'])) {
     $from = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name FROM clients WHERE client_id = $from_id"));
     $into = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name FROM clients WHERE client_id = $into_id"));
     if (!$from || !$into || $from_id === $into_id) {
-        flashAlert('Pick another client to merge into.', 'error');
+        flashAlert('Pick another client to merge into', 'error');
         redirect();
     }
 
@@ -436,7 +436,7 @@ if (isExportRequest('export_clients')) {
     $dtt = escapeSql(!empty($_POST['dtt']) ? $_POST['dtt'] : '2099-12-31');
     $date_range = formatExportDateRange($dtf, $dtt);
     if ($date_range) {
-        $filter_summary['Created'] = $date_range;
+        $filter_summary['Added'] = $date_range;
     }
 
     // Search Filter
@@ -537,7 +537,7 @@ if (isset($_POST['bulk_add_client_ticket'])) {
         }
     }
     if ($subject_input === '') {
-        flashAlert('The tickets need a subject.', 'error');
+        flashAlert('The tickets need a subject', 'error');
         redirect();
     }
     $subject = escapeSql(mb_substr($subject_input, 0, 500));
@@ -613,7 +613,7 @@ if (isset($_POST['bulk_edit_clients'])) {
         $referral = $_POST['referral'] === BULK_EDIT_NONE ? '' : categoryEnsure('Referral', $_POST['referral']);
     }
     if ($industry === null && $referral === null) {
-        flashAlert('Nothing picked to change.', 'warning');
+        flashAlert('Nothing picked to change', 'warning');
         redirect();
     }
 
@@ -673,7 +673,7 @@ if (isset($_POST['bulk_add_client_contract'])) {
     $client_ids = array_values(array_unique(array_filter(array_map('intval', (array) ($_POST['client_ids'] ?? [])))));
     $template = contractTemplateRow(intval($_POST['contract_template_id'] ?? 0));
     if (!contractClientPickReady() || !$template || !empty($template['contract_template_archived_at'])) {
-        flashAlert("Pick a contract template.", 'error');
+        flashAlert("Pick a contract template", 'error');
         redirect();
     }
 
@@ -861,7 +861,7 @@ if (isset($_POST['export_client_pdf']) || isset($_POST['export_client_archive'])
 
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name FROM clients WHERE client_id = $client_id"));
     if (!$row) {
-        flashAlert('That client no longer exists.', 'error');
+        flashAlert('That client no longer exists', 'error');
         redirect('clients.php');
     }
     $client_name = $row['client_name'];

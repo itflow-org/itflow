@@ -24,7 +24,7 @@ if (isset($_POST['add_network_ip'])) {
     $ip_address = trim((string) ($_POST['ip_address'] ?? ''));
     $range_end = trim((string) ($_POST['ip_range_end'] ?? ''));
     if ($range_end !== '' && ($_POST['type'] ?? '') === 'Reservation') {
-        flashAlert('A DHCP reservation is for one device - add them one at a time.', 'error');
+        flashAlert('A DHCP reservation is for one device - add them one at a time', 'error');
         redirect();
     }
 
@@ -42,11 +42,11 @@ if (isset($_POST['add_network_ip'])) {
         $first_int = $first === false ? null : ipv4ToInt($first);
         $last_int = $last === false ? null : ipv4ToInt($last);
         if ($first_int === null || $last_int === null || $first_int > $last_int) {
-            flashAlert('A range is two IPv4 addresses, the lower first.', 'error');
+            flashAlert('A range is two IPv4 addresses, the lower first', 'error');
             redirect();
         }
         if ($last_int - $first_int >= 256) {
-            flashAlert('A range is up to 256 addresses at a time.', 'error');
+            flashAlert('A range is up to 256 addresses at a time', 'error');
             redirect();
         }
         $added = 0;
@@ -152,7 +152,7 @@ if (isset($_POST['bulk_ip_type'])) {
 
     $type = (string) $_POST['bulk_ip_type'];
     if (!isset(NETWORK_IP_TYPES[$type])) {
-        flashAlert('Pick what the addresses are.', 'warning');
+        flashAlert('Pick what the addresses are', 'warning');
         redirect();
     }
 
@@ -216,7 +216,7 @@ if (isset($_POST['document_network_interfaces'])) {
 
     logAudit("IP Address", "Create", "$session_name documented $added device address(es) on network " . escapeSql($network['network_name']), $client_id, $network_id);
 
-    flashAlert($added ? "Documented <strong>$added</strong> device address" . ($added === 1 ? '' : 'es') : 'Every device address on this network is documented already.', $added ? 'success' : 'info');
+    flashAlert($added ? "Documented <strong>$added</strong> device address" . ($added === 1 ? '' : 'es') : 'Every device address on this network is documented already', $added ? 'success' : 'info');
 
     redirect();
 
@@ -254,15 +254,15 @@ if (isset($_POST['import_network_ips_csv'])) {
     $network_id = intval($network['network_id']);
 
     if (empty($_FILES['file']['tmp_name'])) {
-        flashAlert("Please select a file to upload.", 'error');
+        flashAlert("Please select a file to upload", 'error');
         redirect();
     }
     if (strtolower(pathinfo((string) $_FILES['file']['name'], PATHINFO_EXTENSION)) !== 'csv') {
-        flashAlert("Bad file extension - only .csv files are accepted.", 'error');
+        flashAlert("Bad file extension - only .csv files are accepted", 'error');
         redirect();
     }
     if ($_FILES['file']['size'] < 1) {
-        flashAlert("Bad file size (empty file?).", 'error');
+        flashAlert("Bad file size (empty file?)", 'error');
         redirect();
     }
 
@@ -273,7 +273,7 @@ if (isset($_POST['import_network_ips_csv'])) {
     $header = fgetcsv($file, 1000, ',');
     if (!is_array($header) || !in_array(count($header), [3, 5], true)) {
         fclose($file);
-        flashAlert("Bad column count - use the template: " . implode(', ', NETWORK_IP_CSV_COLUMNS) . " (Type and MAC may be left off).", 'error');
+        flashAlert("Bad column count - use the template: " . implode(', ', NETWORK_IP_CSV_COLUMNS) . " (Type and MAC may be left off)", 'error');
         redirect();
     }
 

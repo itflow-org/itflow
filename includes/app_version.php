@@ -6,4 +6,4 @@
  * Versions are compared with version_compare() everywhere, so 26.12.10 comes after 26.12.9 - never compare them as plain strings.
  */
 
-DEFINE("APP_VERSION", "26.12.10");
+DEFINE("APP_VERSION", "26.12.11");

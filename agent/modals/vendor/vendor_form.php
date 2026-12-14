@@ -92,18 +92,16 @@ $form_id = 'vendorForm' . ($vendor_form_mode === 'edit' ? $vendor_id : 'New');
                 </div>
             </div>
         <?php } ?>
-        <div class="col-md-8">
+        <div class="col-12">
             <label class="form-label">Name <strong class="text-danger">*</strong></label>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-building"></i></span>
                 <input type="text" class="form-control" name="name" placeholder="Comcast Business, Dell, Meridian Dental" maxlength="200" value="<?= $vendor_name ?>" required <?= $vendor_form_mode === 'edit' || !empty($vendor_template_focus) ? '' : 'autofocus' ?>>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <label class="form-label d-none d-md-block">&nbsp;</label>
-            <div class="form-check form-switch mt-md-2">
-                <input class="form-check-input" type="checkbox" role="switch" name="favorite" value="1" id="<?= $form_id ?>Favorite" <?= $vendor_favorite ? 'checked' : '' ?>>
-                <label class="form-check-label" for="<?= $form_id ?>Favorite"><i class="fas fa-star text-warning me-1"></i>Favorite</label>
+                <div class="input-group-text">
+                    <label class="star-toggle mb-0" title="Favorite - favorite vendors come first">
+                        <input class="form-check-input" type="checkbox" name="favorite" value="1" <?= $vendor_favorite ? 'checked' : '' ?>><i class="far fa-star"></i>
+                    </label>
+                </div>
             </div>
         </div>
         <div class="col-12">
@@ -174,7 +172,7 @@ $form_id = 'vendorForm' . ($vendor_form_mode === 'edit' ? $vendor_id : 'New');
         <div class="col-md-6">
             <label class="form-label">SLA</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-handshake"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-stopwatch"></i></span>
                 <input type="text" class="form-control" name="sla" placeholder="4 hour response, next business day" maxlength="200" value="<?= $vendor_sla ?>">
             </div>
         </div>

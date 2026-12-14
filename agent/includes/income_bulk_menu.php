@@ -15,7 +15,7 @@ isset($mysqli) || die("Direct file access is not allowed");
         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/income/income_bulk_edit.php" data-bulk="true"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
         <?php if (incomeCanDelete()) { ?>
             <div class="dropdown-divider"></div>
-            <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_income"
+            <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked payments?" type="submit" form="bulkActions" name="bulk_delete_income"
                 data-confirm-text="The other payments ticked go for good, out of the account balances and the reports. A payment ticked with it stays - a payment is deleted from its invoice."><i class="fas fa-fw fa-trash me-2"></i>Delete</button>
         <?php } ?>
     </div>

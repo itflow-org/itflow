@@ -336,7 +336,7 @@
             box.append(el('div', 'small', text));
         }
         if (retry) {
-            const button = el('button', 'btn btn-sm btn-outline-secondary mt-2', 'Try again');
+            const button = el('button', 'btn btn-sm btn-outline-secondary mt-2', 'Try Again');
             button.type = 'button';
             button.addEventListener('click', load);
             box.append(button);

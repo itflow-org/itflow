@@ -192,7 +192,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-file-invoice-dollar me-2"></i>Invoices</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-file-invoice-dollar me-2"></i>Invoices</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
@@ -288,7 +288,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                         foreach (invoiceBulkActions() as $bulk_key => [$bulk_label, $bulk_icon]) {
                                             if (in_array($bulk_key, ['cancel', 'delete'], true) === $danger && invoiceBulkCan($bulk_key)) { ?>
                                                 <a class="dropdown-item ajax-modal<?= $danger ? ' text-danger' : '' ?>" href="#" data-modal-url="modals/invoice/invoice_bulk.php?action=<?= $bulk_key ?>" data-bulk="true">
-                                                    <i class="fas fa-fw <?= $bulk_icon ?> me-2"></i><?= escapeHtml($bulk_label) ?><span class="text-body-secondary">...</span>
+                                                    <i class="fas fa-fw <?= $bulk_icon ?><?= $danger ? '' : ' text-secondary' ?> me-2"></i><?= escapeHtml($bulk_label) ?>
                                                 </a>
                                             <?php }
                                         }
@@ -296,7 +296,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                     $bulk_items(false); ?>
                                     <?php if ($can_edit) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/invoice/invoice_bulk_edit_category.php" data-bulk="true">
-                                            <i class="fas fa-fw fa-tag me-2"></i>Set Category
+                                            <i class="fas fa-fw fa-tag text-secondary me-2"></i>Set Category
                                         </a>
                                     <?php } ?>
                                     <?php if (invoiceBulkCan('cancel') || invoiceBulkCan('delete')) { ?>
@@ -379,7 +379,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                             </td>
                         <?php } ?>
                         <td class="itflow-billing-number">
-                            <a class="fw-semibold" href="<?= $row_url ?>"><?= escapeHtml($row_number) ?></a>
+                            <a class="fw-semibold text-body" href="<?= $row_url ?>"><?= escapeHtml($row_number) ?></a>
                             <?php if (intval($row['invoice_recurring_invoice_id'])) { ?>
                                 <a class="text-body-secondary small ms-1" href="recurring_invoice.php?recurring_invoice_id=<?= intval($row['invoice_recurring_invoice_id']) ?>" title="Made by <?= escapeHtml($row['recurring_invoice_prefix'] . $row['recurring_invoice_number']) ?>"><i class="fas fa-redo-alt"></i></a>
                             <?php } ?>
@@ -425,7 +425,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                     <?php if ($row_can_pay) { ?>
                                         <div class="dropdown-divider"></div>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/payment/payment_add.php?id=<?= $invoice_id ?>">
-                                            <i class="fas fa-fw fa-credit-card text-secondary me-2"></i>Add Payment
+                                            <i class="fas fa-fw fa-hand-holding-usd text-secondary me-2"></i>Add Payment
                                         </a>
                                         <?php if (isset($saved_card_clients[$row_client_id]) && in_array($row_status, ['Sent', 'Viewed'], true)) { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/payment/payment_saved_method_add.php?id=<?= $invoice_id ?>">
@@ -437,12 +437,12 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                         <div class="dropdown-divider"></div>
                                         <?php if ($mail_ready && !in_array($row_status, ['Cancelled', 'Non-Billable'], true)) { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/invoice/invoice_email.php?invoice_id=<?= $invoice_id ?>">
-                                                <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Email<span class="text-body-secondary">...</span>
+                                                <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Email
                                             </a>
                                         <?php } ?>
                                         <?php if ($row_status === 'Draft') { ?>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/invoice/invoice_mark_sent.php?invoice_id=<?= $invoice_id ?>">
-                                                <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent<span class="text-body-secondary">...</span>
+                                                <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent
                                             </a>
                                         <?php } ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/invoice/invoice_edit.php?id=<?= $invoice_id ?>">
@@ -454,7 +454,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                     <?php } ?>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_invoice=<?= $invoice_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this invoice?" href="post.php?delete_invoice=<?= $invoice_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                             data-confirm-text="<?= escapeHtml($row_number) ?> goes for good, with its lines, payments and history.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </a>

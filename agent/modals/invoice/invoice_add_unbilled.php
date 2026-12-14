@@ -72,11 +72,11 @@ ob_start();
 </div>
 
 <?php if (count($tabs) > 1) { ?>
-    <ul class="nav nav-pills nav-justified px-3 pt-3" role="tablist">
+    <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto px-3 pt-3 itflow-asset-form-tabs" role="tablist">
         <?php foreach ($tabs as $key => [$label, $icon]) { ?>
             <li class="nav-item" role="presentation">
                 <a class="nav-link <?= $key === $tab ? 'active' : '' ?>" data-bs-toggle="pill" href="#addUnbilled-<?= $key ?>" role="tab">
-                    <i class="fas fa-fw <?= $icon ?> me-2"></i><?= $label ?>
+                    <i class="fas fa-fw <?= $icon ?> me-2 d-none d-lg-inline"></i><?= $label ?>
                     <span class="badge rounded-pill <?= $counts[$key] ? 'text-bg-primary' : 'bg-secondary-subtle text-secondary-emphasis' ?> ms-1"><?= $counts[$key] ?></span>
                 </a>
             </li>

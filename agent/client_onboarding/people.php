@@ -108,5 +108,5 @@ $co_portal_mail = $co_portal && portalMailReady();
             </div>
         <?php } ?>
     </div>
-    <button type="submit" name="client_onboarding_contact" value="1" class="btn btn-primary" data-gs-save><i class="fas fa-user-plus me-2"></i>Add <?= $co_people ? 'them' : 'the contact' ?></button>
+    <button type="submit" name="client_onboarding_contact" value="1" class="btn btn-primary" data-gs-save><i class="fas fa-user-plus me-2"></i>Add <?= $co_people ? 'Them' : 'the Contact' ?></button>
 </form>

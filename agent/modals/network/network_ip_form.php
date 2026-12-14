@@ -26,7 +26,8 @@ $pool = networkParseRange($network['network_dhcp_range'] ?? '', networkSubnetInf
 
 $ip_input = function ($name, $id, $value, $required) use ($ip_split, $ip_fixed_octets, $ip_host_octets, $ip_placeholder) {
     $html = '<div class="input-group">';
-    $html .= $ip_split ? '<span class="input-group-text font-monospace fw-semibold">' . escapeHtml($ip_fixed_octets) . '</span>' : '<span class="input-group-text"><i class="fas fa-fw fa-map-pin"></i></span>';
+    $html .= '<span class="input-group-text"><i class="fas fa-fw fa-map-pin"></i></span>';
+    $html .= $ip_split ? '<span class="input-group-text font-monospace fw-semibold">' . escapeHtml($ip_fixed_octets) . '</span>' : '';
     $html .= '<input type="text" class="form-control font-monospace" name="' . $name . '" id="' . $id . '" value="' . escapeHtml($value) . '" placeholder="' . escapeHtml($ip_placeholder) . '"'
         . ($ip_split && $ip_host_octets === 1 ? ' inputmode="numeric"' : '') . ' maxlength="45"' . ($required ? ' required' : '') . '>';
     return $html . '</div>';

@@ -82,7 +82,7 @@ ob_start();
 <div class="modal-footer">
     <?php if ($can_edit && $misses) { ?>
         <a class="btn btn-outline-danger me-auto confirm-link" href="post.php?dismiss_kb_search_misses=1&csrf_token=<?= $csrf ?>"
-            data-confirm-title="Clear the list?" data-confirm-text="Every search on it comes off. One searched again comes back." data-confirm-button="Clear the list">
+            data-confirm-title="Clear the list?" data-confirm-text="Every search on it comes off. One searched again comes back." data-confirm-button="Clear the List">
             <i class="fas fa-broom me-2"></i>Clear the List
         </a>
     <?php } ?>

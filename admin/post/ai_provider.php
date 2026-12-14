@@ -32,7 +32,7 @@ if (isset($_POST['check_ai_provider']) || isset($_POST['add_ai_provider']) || is
         if ($checking) {
             $answer(false, ['name' => 'That provider no longer exists - close this and look again.']);
         }
-        flashAlert('That AI provider no longer exists.', 'error');
+        flashAlert('That AI provider no longer exists', 'error');
         redirect('ai_providers.php');
     }
 
@@ -142,7 +142,7 @@ if (isset($_GET['test_ai_provider'])) {
 
     $row = aiProviderRow($_GET['test_ai_provider']);
     if (!$row) {
-        flashAlert('That AI provider no longer exists.', 'error');
+        flashAlert('That AI provider no longer exists', 'error');
         redirect('ai_providers.php');
     }
     $name = escapeHtml($row['ai_provider_name']);
@@ -174,7 +174,7 @@ if (isset($_GET['delete_ai_provider'])) {
 
     $row = aiProviderRow($_GET['delete_ai_provider']);
     if (!$row) {
-        flashAlert('That AI provider no longer exists.', 'error');
+        flashAlert('That AI provider no longer exists', 'error');
         redirect('ai_providers.php');
     }
     $provider_id = intval($row['ai_provider_id']);

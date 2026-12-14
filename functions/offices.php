@@ -226,7 +226,7 @@ function officesSection() {
                     </tbody>
                 </table>
             </div>
-            <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/office/office.php" data-office-add><i class="fas fa-plus me-2"></i>Add an office</button>
+            <button type="button" class="btn btn-sm btn-outline-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/office/office.php" data-office-add><i class="fas fa-plus me-2"></i>Add an Office</button>
             <div class="form-text">Agents not put in another office work from the main one. An agent's office can be changed in Users too.</div>
         </div>
     <?= settingsSectionEnd() ?>

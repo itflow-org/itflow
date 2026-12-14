@@ -174,6 +174,8 @@
             const minutes = parseInt(document.getElementById("minutes")?.value, 10) || 0;
             const seconds = parseInt(document.getElementById("seconds")?.value, 10) || 0;
             elapsedSecs = (hours * 3600) + (minutes * 60) + seconds;
+            // 90 minutes typed is shown as 01:30:00 - the boxes take 0 to 59
+            displayTime();
 
             if (!timerInterval) {
                 localStorage.setItem(getLocalStorageKey("pausedTime"), elapsedSecs.toString());
@@ -181,18 +183,6 @@
                 const newStartTime = Date.now() - (elapsedSecs * 1000);
                 localStorage.setItem(getLocalStorageKey("startTime"), newStartTime.toString());
                 localStorage.removeItem(getLocalStorageKey("pausedTime"));
-            }
-        }
-
-        // On Hold, Resolved or Closed chosen for after the reply - the work is done, so it stops counting.
-        // The select's values are status ids; data-timer-pause lists those that pause it.
-        function checkStatusAndPauseTimer() {
-            var statusEl = document.querySelector('select[name="status"]');
-            if (statusEl && timerInterval) {
-                var pausing = (statusEl.getAttribute("data-timer-pause") || "").split(",");
-                if (pausing.indexOf(String(statusEl.value)) !== -1) {
-                    pauseTimer();
-                }
             }
         }
 
@@ -223,11 +213,6 @@
             secondsEl.addEventListener('focus', handleInputFocus);
         }
 
-        const statusEl = document.querySelector('select[name="status"]');
-        if (statusEl) {
-            statusEl.addEventListener('change', checkStatusAndPauseTimer);
-        }
-
         const startStopBtn = document.getElementById("startStopTimer");
         if (startStopBtn) {
             startStopBtn.addEventListener('click', function() {
@@ -252,7 +237,8 @@
         if (addReplyBtn && addReplyBtn.form) {
             addReplyBtn.form.addEventListener('submit', function(e) {
                 setTimeout(function() {
-                    if (!e.defaultPrevented) {
+                    // Held back, unless that was to send it in the background (agent/js/ticket_live.js)
+                    if (!e.defaultPrevented || e.itflowLiveSent) {
                         forceResetTimer();
                         // ... and it stays stopped when the page comes back, rather than starting again
                         try {
@@ -260,6 +246,11 @@
                         } catch (err) {}
                     }
                 }, 0);
+            });
+            // Sent without the page loading again (agent/js/ticket_live.js) - said there and then
+            addReplyBtn.form.addEventListener('ticket:reply-sent', function() {
+                let hint = document.querySelector("[data-timer-replied]");
+                if (hint) hint.hidden = false;
             });
         }
 

@@ -74,7 +74,7 @@ $ready = smsReady();
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-sms me-2"></i>Text Messages</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-sms me-2"></i>Text Messages</h3>
         <div class="card-tools">
             <a class="btn btn-outline-light" href="text_messaging.php"><i class="fas fa-fw fa-cog"></i><span class="d-none d-lg-inline ms-2">Text Messaging</span></a>
         </div>
@@ -124,7 +124,7 @@ $ready = smsReady();
                                     <i class="fas fa-fw fa-ban text-secondary me-2"></i>Cancel
                                 </button>
                                 <div class="dropdown-divider"></div>
-                                <button class="dropdown-item text-danger confirm-link" type="submit" form="bulkActions" name="bulk_delete_texts"
+                                <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_texts"
                                     data-confirm-title="Delete these texts?" data-confirm-text="Any waiting to go never will. Replies on tickets stay on their tickets." data-confirm-button="Delete">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                 </button>
@@ -231,7 +231,7 @@ $ready = smsReady();
                                         <?php } ?>
                                         <?php if (smsLogCan($row, 'delete')) { ?>
                                             <div class="dropdown-divider"></div>
-                                            <a class="dropdown-item text-danger confirm-link" href="post.php?delete_text=<?= $message_id ?>&csrf_token=<?= $csrf ?>" data-sms-delete
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_text=<?= $message_id ?>&csrf_token=<?= $csrf ?>" data-sms-delete
                                                 data-confirm-title="Delete this text?" data-confirm-text="<?= $out && $row['sms_message_status'] === 'queued' ? 'It won\'t be sent.' : 'It comes off the log - a reply on a ticket stays on the ticket.' ?>" data-confirm-button="Delete"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                         <?php } ?>
                                     </div>

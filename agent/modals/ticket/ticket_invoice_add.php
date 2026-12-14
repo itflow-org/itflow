@@ -68,7 +68,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-file-invoice-dollar me-2"></i>Invoice <?= escapeHtml($reference) ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-file-invoice-dollar me-2"></i>Create Invoice <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($reference) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off" id="ticketInvoiceForm">
@@ -139,7 +139,7 @@ ob_start();
             <div class="col-sm-6" data-ticket-invoice-new>
                 <label class="form-label">Category <strong class="text-danger">*</strong></label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                     <select class="form-select select2" name="category" required>
                         <option value="">- Select a category -</option>
                         <?= categoryOptionsHtml('Income') ?>

@@ -15,31 +15,31 @@
     if (lookupUserPermission("module_support") >= 2 && moduleOn('ticketing') && ($client_menu_new_ticket || $client_menu_new_project)) { ?>
         <?php if ($client_menu_new_ticket) { ?>
             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_add.php?client_id=<?= $client_id ?>" data-modal-size="lg">
-                <i class="fas fa-fw fa-life-ring me-2"></i>New Ticket
+                <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>New Ticket
             </a>
         <?php } ?>
         <?php if ($client_menu_new_project) { ?>
             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/project/project_add.php?client_id=<?= $client_id ?>" data-modal-size="lg">
-                <i class="fas fa-fw fa-project-diagram me-2"></i>New Project
+                <i class="fas fa-fw fa-project-diagram text-secondary me-2"></i>New Project
             </a>
         <?php } ?>
         <div class="dropdown-divider"></div>
     <?php } ?>
     <a class="dropdown-item ajax-modal" href="#"
         data-modal-url="modals/client/client_edit.php?id=<?= $client_id ?>">
-        <i class="fas fa-fw fa-edit me-2"></i>Edit Client
+        <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit Client
     </a>
     <?php if (empty($client_archived_at) && clientOnboardingCan()) {
         // Onboard it a step at a time (functions/client_onboarding.php) - or carry on, or see where it got to
         $client_onboarding_state = clientOnboardingState($client_id); ?>
         <a class="dropdown-item" href="<?= clientOnboardingUrl($client_id, $client_onboarding_state === 'finished' ? 'done' : '') ?>" data-client-onboarding="<?= $client_onboarding_state ?>">
-            <i class="fas fa-fw fa-route me-2"></i><?= ['none' => 'Onboard', 'open' => 'Carry on onboarding', 'finished' => 'Onboarding'][$client_onboarding_state] ?>
+            <i class="fas fa-fw fa-route text-secondary me-2"></i><?= ['none' => 'Onboard', 'open' => 'Carry On Onboarding', 'finished' => 'Onboarding'][$client_onboarding_state] ?>
         </a>
     <?php } ?>
     <?php if (agentBannersReady() && agentBannerCanEdit($client_id)) {
         // A banner along the top of this client's pages for agents, and the ones it has (functions/agent_banner.php) ?>
         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/agent_banner/agent_banner_add.php?client_id=<?= $client_id ?>" data-modal-size="lg">
-            <i class="fas fa-fw fa-bullhorn me-2"></i>New Banner
+            <i class="fas fa-fw fa-bullhorn text-secondary me-2"></i>New Banner
         </a>
         <?php foreach (agentBannersForClient($client_id) as $client_banner) {
             $client_banner_state = portalAnnouncementState($client_banner); ?>
@@ -52,19 +52,19 @@
         <?php if ($show_add_credit) { ?>
         <div class="dropdown-divider"></div>
         <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#addCreditModal">
-            <i class="fas fa-fw fa-wallet me-2"></i>Add Credit
+            <i class="fas fa-fw fa-wallet text-secondary me-2"></i>Add Credit
         </a>
         <?php } ?>
     <?php } ?>
     <?php if (lookupUserPermission("module_client") >= 1) { ?>
         <div class="dropdown-divider"></div>
         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/client/client_export_data.php?client_id=<?= $client_id ?>" data-modal-size="lg">
-            <i class="fas fa-fw fa-download me-2"></i>Export Data
+            <i class="fas fa-fw fa-download text-secondary me-2"></i>Export Data
         </a>
     <?php } ?>
     <?php if (reportCan(reportFind('client_review'))) { ?>
         <a class="dropdown-item" href="/agent/reports/client_review.php?client_id=<?= $client_id ?>">
-            <i class="fas fa-fw fa-clipboard-list me-2"></i>Client Review
+            <i class="fas fa-fw fa-clipboard-list text-secondary me-2"></i>Client Review
         </a>
     <?php } ?>
 

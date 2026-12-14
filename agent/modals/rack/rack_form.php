@@ -9,12 +9,12 @@ isset($mysqli) || die("Direct file access is not allowed");
 
 ?>
 
-<ul class="nav nav-pills nav-justified mb-3">
+<ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
     <li class="nav-item">
-        <a class="nav-link active" data-bs-toggle="pill" href="#rackFormDetails">Details</a>
+        <a class="nav-link active" data-bs-toggle="pill" href="#rackFormDetails"><i class="fas fa-fw fa-server me-2 d-none d-lg-inline"></i>Details</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link" data-bs-toggle="pill" href="#rackFormPhotos">Photos &amp; Notes</a>
+        <a class="nav-link" data-bs-toggle="pill" href="#rackFormPhotos"><i class="fas fa-fw fa-camera me-2 d-none d-lg-inline"></i>Photos &amp; Notes</a>
     </li>
 </ul>
 
@@ -71,7 +71,7 @@ isset($mysqli) || die("Direct file access is not allowed");
             <div class="col-md-7">
                 <label class="form-label">Model</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-box"></i></span>
                     <input type="text" class="form-control" name="model" placeholder="APC NetShelter SX 42U" maxlength="200" value="<?= $rack_model ?>">
                 </div>
             </div>
@@ -105,7 +105,7 @@ isset($mysqli) || die("Direct file access is not allowed");
             <div class="col-md-6">
                 <label class="form-label">Where in the building</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-door-closed"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-door-open"></i></span>
                     <input type="text" class="form-control" name="physical_location" placeholder="2nd floor, comms closet B" maxlength="200" value="<?= $rack_physical_location ?>">
                 </div>
             </div>

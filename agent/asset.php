@@ -52,7 +52,8 @@ $sql = mysqli_query($mysqli, "SELECT asset_archived_at, asset_client_id, asset_c
 
 if (mysqli_num_rows($sql) == 0) {
 
-    echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='javascript:history.back()'><i class='fas fa-fw fa-arrow-left'></i> Go Back</a></center>";
+    echo emptyStateHtml(['thing' => 'assets', 'title' => 'That asset is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-desktop', 'filtered' => false,
+        'actions' => [['label' => 'Back to Assets', 'href' => 'assets.php' . (isset($_GET['client_id']) ? '?client_id=' . intval($_GET['client_id']) : ''), 'icon' => 'fa-arrow-left']]]);
 
 } else {
 
@@ -241,7 +242,7 @@ if (mysqli_num_rows($sql) == 0) {
         'recurring' => ['label' => 'Recurring', 'icon' => 'fa-redo-alt', 'count' => $recurring_ticket_count],
         'licenses' => ['label' => 'Licenses', 'icon' => 'fa-cube', 'count' => $software_count],
         'documents' => ['label' => 'Documents', 'icon' => 'fa-file-alt', 'count' => $document_count],
-        'files' => ['label' => 'Files', 'icon' => 'fa-paperclip', 'count' => $files_count],
+        'files' => ['label' => 'Files', 'icon' => 'fa-folder', 'count' => $files_count],
         'services' => ['label' => 'Services', 'icon' => 'fa-stream', 'count' => $service_count],
         'notes' => ['label' => 'Notes', 'icon' => 'fa-sticky-note', 'count' => $note_count],
         'history' => ['label' => 'History', 'icon' => 'fa-history', 'count' => $history['count']],
@@ -269,7 +270,7 @@ if (mysqli_num_rows($sql) == 0) {
 
     <!-- What it is -->
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
             <?php if ($asset_photo) { ?>
                 <a href="<?= "../uploads/clients/$client_id/$asset_photo" ?>" target="_blank" rel="noopener" title="Open photo">
                     <img class="itflow-asset-icon itflow-asset-icon-lg" src="<?= "../uploads/clients/$client_id/$asset_photo" ?>" alt="Photo of <?= $asset_name ?>">
@@ -281,8 +282,14 @@ if (mysqli_num_rows($sql) == 0) {
             <div class="flex-grow-1 min-w-0">
                 <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
                     <span><?= $asset_name ?></span>
-                    <?php if ($asset_favorite) { ?><i class="fas fa-star text-warning fs-6" title="Favorite"></i><?php } ?>
-                    <?php if ($asset_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6">Archived</span><?php } ?>
+                    <?php if ($can_edit && !$asset_archived_at) { ?>
+                        <a class="text-decoration-none fs-6" href="post.php?<?= $asset_favorite ? 'unfavorite_asset' : 'favorite_asset' ?>=<?= $asset_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="<?= $asset_favorite ? 'Unfavorite' : 'Favorite - pinned to the client overview' ?>">
+                            <i class="<?= $asset_favorite ? 'fas text-warning' : 'far text-body-secondary' ?> fa-star"></i>
+                        </a>
+                    <?php } elseif ($asset_favorite) { ?>
+                        <i class="fas fa-star text-warning fs-6" title="Favorite"></i>
+                    <?php } ?>
+                    <?php if ($asset_archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
                     <?php if ($can_edit) { ?>
                         <span class="fs-6"><?= quickPick('asset_status', $asset_id, (string) $asset_row['asset_status'], assetQuickHtml('asset_status', $asset_row), 'list', 0, $client_id) ?></span>
                     <?php } else { ?>
@@ -309,7 +316,7 @@ if (mysqli_num_rows($sql) == 0) {
                 <?php } ?>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 d-print-none">
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
                 <?php if ($rmm_urls) {
                     $rmm_name = rmmProviderName($rmm_device); ?>
                     <div class="btn-group" data-rmm-links>
@@ -381,7 +388,7 @@ if (mysqli_num_rows($sql) == 0) {
                             <?php } ?>
                             <?= linkPickerButton('asset', $asset_id, 'service', 'Service', 'dropdown-item', 'fas fa-fw fa-stream text-secondary me-2') ?>
                             <?= linkPickerButton('asset', $asset_id, 'document', 'Document', 'dropdown-item', 'fas fa-fw fa-file-alt text-secondary me-2') ?>
-                            <?= linkPickerButton('asset', $asset_id, 'file', 'File', 'dropdown-item', 'fas fa-fw fa-paperclip text-secondary me-2') ?>
+                            <?= linkPickerButton('asset', $asset_id, 'file', 'File', 'dropdown-item', 'fas fa-fw fa-folder text-secondary me-2') ?>
                         </div>
                     </div>
                     <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/asset/asset_edit.php?id=<?= $asset_id ?>">
@@ -401,7 +408,7 @@ if (mysqli_num_rows($sql) == 0) {
                                     <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                 </a>
                                 <?php if ($can_delete) { ?>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_asset=<?= $asset_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this asset?" href="post.php?delete_asset=<?= $asset_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
                                 <?php } ?>
@@ -437,8 +444,8 @@ if (mysqli_num_rows($sql) == 0) {
                 }
                 $rmm_suggested = !empty($rmm_suggested) || $rmm_user_contact; ?>
                 <div class="card mb-3" data-rmm-card="<?= escapeHtml($rmm_state['key']) ?>">
-                    <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0"><i class="<?= escapeHtml($rmm_each_kind['icon'] ?? 'fas fa-laptop-medical') ?> fa-fw text-secondary me-2"></i><?= escapeHtml($rmm_each_name) ?></h3>
+                    <div class="card-header py-2 d-flex align-items-center">
+                        <h3 class="card-title my-2"><i class="<?= escapeHtml($rmm_each_kind['icon'] ?? 'fas fa-laptop-medical') ?> fa-fw text-secondary me-2"></i><?= escapeHtml($rmm_each_name) ?></h3>
                         <?php if (isset($rmm_each_urls['open'])) { ?>
                             <a class="ms-auto ps-2 text-secondary" href="<?= escapeHtml($rmm_each_urls['open']) ?>" target="_blank" rel="noopener noreferrer" title="<?= escapeHtml(($rmm_each_kind['links']['open'] ?? 'Open') . " - $rmm_each_name") ?>"><i class="fas fa-fw fa-external-link-alt"></i></a>
                         <?php } ?>
@@ -447,7 +454,7 @@ if (mysqli_num_rows($sql) == 0) {
                                 <button class="btn btn-sm btn-link text-secondary p-0 px-1" type="button" data-bs-toggle="dropdown" title="More" aria-label="More"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/asset/asset_rmm_link.php?device_id=<?= intval($rmm_each['rmm_device_id']) ?>">
-                                        <i class="fas fa-fw fa-link me-2"></i>Link to another asset
+                                        <i class="fas fa-fw fa-link text-secondary me-2"></i>Link to Another Asset
                                     </a>
                                 </div>
                             </div>
@@ -455,7 +462,7 @@ if (mysqli_num_rows($sql) == 0) {
                     </div>
                     <div class="card-body">
                         <?php if ($rmm_state['key'] === 'removed') { ?>
-                            <p class="text-body-secondary small mb-0"><i class="fas fa-fw fa-ghost me-1"></i><?= escapeHtml($rmm_each_name) ?> stopped listing it <?= escapeHtml(timeAgo($rmm_each['rmm_device_removed_at'])) ?> - its agent was removed, or it moved to a client that isn't linked. <?= escapeHtml(preg_replace('/^[^:]*: /', '', $rmm_state['title'])) ?> there.</p>
+                            <p class="text-body-secondary small mb-0"><i class="fas fa-fw fa-ghost me-1"></i><?= escapeHtml($rmm_each_name) ?> stopped listing it <span title="<?= formatDateTime($rmm_each['rmm_device_removed_at']) ?>"><?= escapeHtml(timeAgo($rmm_each['rmm_device_removed_at'])) ?></span> - its agent was removed, or it moved to a client that isn't linked. <?= escapeHtml(preg_replace('/^[^:]*: /', '', $rmm_state['title'])) ?> there.</p>
                         <?php } else { ?>
                             <dl class="itflow-asset-dl mb-0">
                                 <dt>Status</dt>
@@ -600,7 +607,7 @@ if (mysqli_num_rows($sql) == 0) {
                             $phone_model = trim($phone_device['phone_device_vendor'] . ' ' . $phone_device['phone_device_model']);
                             if ((string) $phone_device['phone_device_ip'] !== '' && $phone_device['phone_device_ip'] !== (string) $asset_row['interface_ip']) { ?>
                                 <dt>IP address</dt>
-                                <dd><span class="font-monospace"><?= escapeHtml($phone_device['phone_device_ip']) ?></span><button type="button" class="itflow-copy clipboardjs" title="Copy IP address" data-clipboard-text="<?= escapeHtml($phone_device['phone_device_ip']) ?>"><i class="far fa-copy"></i></button></dd>
+                                <dd><span class="font-monospace"><?= escapeHtml($phone_device['phone_device_ip']) ?></span><button type="button" class="itflow-copy clipboardjs" title="Copy IP" data-clipboard-text="<?= escapeHtml($phone_device['phone_device_ip']) ?>"><i class="far fa-copy"></i></button></dd>
                             <?php } ?>
                             <?php if ((string) $phone_device['phone_device_model'] !== '' && $phone_device['phone_device_model'] !== (string) $asset_row['asset_model']) { ?>
                                 <dt>Model</dt>
@@ -798,8 +805,8 @@ if (mysqli_num_rows($sql) == 0) {
             <?php if (assetLinksReady() && ($asset_linked || ($can_edit && !$asset_archived_at))) { ?>
                 <!-- Linked assets - a printer and the knife unit on it; each shows the other -->
                 <div class="card mb-3">
-                    <div class="card-header d-flex align-items-center gap-2">
-                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-link text-secondary me-2"></i>Linked assets<?php if ($asset_linked) { ?> <span class="text-body-secondary fw-normal">(<?= count($asset_linked) ?>)</span><?php } ?></h3>
+                    <div class="card-header py-2 d-flex align-items-center gap-2">
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-link text-secondary me-2"></i>Linked assets<?php if ($asset_linked) { ?> <span class="text-body-secondary fw-normal">(<?= count($asset_linked) ?>)</span><?php } ?></h3>
                         <?php if ($can_edit && !$asset_archived_at) { ?>
                             <?= linkPickerButton('asset', $asset_id, 'asset', 'Link', 'btn btn-sm btn-outline-secondary', 'fas fa-link me-2', 'Link it to another of this client\'s assets') ?>
                         <?php } ?>
@@ -861,17 +868,17 @@ if (mysqli_num_rows($sql) == 0) {
                                         </button>
                                         <div class="dropdown-menu dropdown-menu-end">
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/asset/asset_interface_bulk_edit.php?client_id=<?= $client_id ?>" data-bulk="true">
-                                                <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                                <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                             </a>
                                             <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_edit_asset_interface_ip_dhcp">
-                                                <i class="fas fa-fw fa-random me-2"></i>Set to DHCP
+                                                <i class="fas fa-fw fa-random text-secondary me-2"></i>Set to DHCP
                                             </button>
                                             <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_disconnect_asset_interfaces">
-                                                <i class="fas fa-fw fa-unlink me-2"></i>Disconnect
+                                                <i class="fas fa-fw fa-unlink text-secondary me-2"></i>Disconnect
                                             </button>
                                             <?php if ($can_delete) { ?>
                                                 <div class="dropdown-divider"></div>
-                                                <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_asset_interfaces"
+                                                <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked interfaces?" type="submit" form="bulkActions" name="bulk_delete_asset_interfaces"
                                                     data-confirm-text="The interfaces go for good, and their connections with them.">
                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                 </button>
@@ -885,14 +892,14 @@ if (mysqli_num_rows($sql) == 0) {
                                         <button type="button" class="btn btn-sm btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More actions"></button>
                                         <div class="dropdown-menu dropdown-menu-end">
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/asset/asset_interface_multiple_add.php?asset_id=<?= $asset_id ?>">
-                                                <i class="fas fa-fw fa-th me-2"></i>Add a Run of Ports
+                                                <i class="fas fa-fw fa-th text-secondary me-2"></i>Add a Run of Ports
                                             </a>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/asset/asset_interface_import.php?asset_id=<?= $asset_id ?>">
-                                                <i class="fas fa-fw fa-upload me-2"></i>Import
+                                                <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                                             </a>
                                             <?php if ($interface_count) { ?>
                                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/asset/asset_interface_export.php?asset_id=<?= $asset_id ?>">
-                                                    <i class="fas fa-fw fa-download me-2"></i>Export
+                                                    <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                                                 </a>
                                             <?php } ?>
                                         </div>
@@ -1041,7 +1048,7 @@ if (mysqli_num_rows($sql) == 0) {
                                                             <?php } ?>
                                                             <?php if ($can_delete && !$interface_primary) { ?>
                                                                 <div class="dropdown-divider"></div>
-                                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_asset_interface=<?= $interface_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this interface?" href="post.php?delete_asset_interface=<?= $interface_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                                     data-confirm-text="<?= escapeHtml($row['interface_name']) ?> goes for good<?= $link ? ', and its connection with it' : '' ?>.">
                                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                                 </a>
@@ -1065,7 +1072,7 @@ if (mysqli_num_rows($sql) == 0) {
                     <!-- Credentials -->
                     <div class="tab-pane fade" id="asset-pane-credentials" role="tabpanel">
                         <div class="itflow-asset-pane-bar">
-                            <span class="text-body-secondary small">Logins for this asset. Passwords and codes are fetched only when you ask for them.</span>
+                            <span class="text-body-secondary small">Credentials for this asset. Passwords and codes are fetched only when you ask for them.</span>
                             <?php if ($can_edit && $can_credentials_edit) { ?>
                                 <div class="d-flex gap-2">
                                     <?= linkPickerButton('asset', $asset_id, 'credential', 'Link', 'btn btn-sm btn-outline-secondary', 'fas fa-link me-2') ?>
@@ -1159,13 +1166,13 @@ if (mysqli_num_rows($sql) == 0) {
                                                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/recurring_ticket/recurring_ticket_edit.php?id=<?= $recurring_ticket_id ?>">
                                                                 <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                                             </a>
-                                                            <a class="dropdown-item confirm-link" href="post.php?force_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                            <a class="dropdown-item confirm-link" data-confirm-title="Raise it now?" href="post.php?force_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                                 data-confirm-text="A ticket is raised now, and the next run moves on a step - this takes its place.">
                                                                 <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Raise Now
                                                             </a>
                                                             <?php if ($can_delete) { ?>
                                                                 <div class="dropdown-divider"></div>
-                                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this recurring ticket?" href="post.php?delete_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                                 </a>
                                                             <?php } ?>
@@ -1385,7 +1392,7 @@ if (mysqli_num_rows($sql) == 0) {
                                                         <i class="fas fa-fw fa-archive me-2"></i>Archive
                                                     </a>
                                                     <?php if ($can_delete) { ?>
-                                                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_asset_note=<?= $asset_note_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this note?" href="post.php?delete_asset_note=<?= $asset_note_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                         </a>
                                                     <?php } ?>

@@ -20,13 +20,9 @@ $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT email_id, email_status, 
 
 ob_start();
 
-if (!$row) { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="fas fa-fw fa-envelope me-2"></i>Email</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5" data-email-gone>That email is no longer in the queue - it may have been deleted.</div>
-<?php } else {
+if (!$row) {
+    modalRefuse('That email is no longer in the queue - it may have been deleted.');
+} else {
     $state = mailQueueState($row);
     $status = intval($row['email_status']);
     $tries = intval($row['email_attempts']);
@@ -64,7 +60,7 @@ if (!$row) { ?>
     ?>
 
     <div class="modal-header bg-dark">
-        <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-envelope-open me-2"></i><strong><?= $subject ?></strong></h5>
+        <h5 class="modal-title"><i class="fas fa-fw fa-envelope-open me-2"></i>Email <span class="fw-normal text-white-50 ms-1"><?= $subject ?></span></h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
     </div>
     <div class="modal-body" data-email-view="<?= intval($row['email_id']) ?>">
@@ -109,7 +105,7 @@ if (!$row) { ?>
                 <dt class="col-sm-2 text-body-secondary fw-normal">Attachments</dt>
                 <dd class="col-sm-10" data-email-attachments>
                     <?php foreach ($attachments as $name) { ?>
-                        <span class="badge rounded-pill text-bg-light border fw-normal me-1"><i class="fas fa-fw fa-paperclip me-1"></i><?= escapeHtml($name) ?></span>
+                        <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal me-1"><i class="fas fa-fw fa-paperclip me-1"></i><?= escapeHtml($name) ?></span>
                     <?php } ?>
                 </dd>
             <?php } ?>

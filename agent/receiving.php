@@ -34,7 +34,7 @@ $line_count = array_sum(array_map('count', $by_po));
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-truck-loading me-2"></i>Receiving</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-truck-loading me-2"></i>Receiving</h3>
         <div class="card-tools">
             <a class="btn btn-outline-light" href="purchase_orders.php?show=ordered"><i class="fas fa-file-signature"></i><span class="d-none d-lg-inline ms-2">Ordered POs</span></a>
         </div>
@@ -112,7 +112,7 @@ $line_count = array_sum(array_map('count', $by_po));
                                         <div class="fw-semibold"><?= escapeHtml($line['po_item_name']) ?></div>
                                         <div class="small text-body-secondary">
                                             <?php if ($client_id) { ?>
-                                                <i class="fas fa-fw fa-user-friends me-1"></i><?= escapeHtml((string) $line['client_name']) ?>
+                                                <i class="fas fa-fw fa-users me-1"></i><?= escapeHtml((string) $line['client_name']) ?>
                                             <?php } elseif ($stock) { ?>
                                                 <i class="fas fa-fw fa-warehouse me-1"></i>Our stock - goes on the shelf<?= $can_stock ? '' : ' (needs Sales edit access)' ?>
                                             <?php } else { ?>
@@ -140,7 +140,7 @@ $line_count = array_sum(array_map('count', $by_po));
                                             <?php if ($client_id && $can_assets) { ?>
                                                 <div class="input-group input-group-sm mt-1">
                                                     <span class="input-group-text"><i class="fas fa-fw fa-laptop"></i></span>
-                                                    <select class="form-select" name="received[<?= $item_id ?>][asset_type]" aria-label="Add to the client's assets as">
+                                                    <select class="form-select select2" name="received[<?= $item_id ?>][asset_type]" aria-label="Add to the client's assets as">
                                                         <option value="">Don't add to assets</option>
                                                         <?php foreach ($type !== '' && !in_array($type, $asset_types, true) ? array_keys(productAssetTypes($type)) : $asset_types as $asset_type) { ?>
                                                             <option value="<?= escapeHtml($asset_type) ?>" <?= $asset_type === $type ? 'selected' : '' ?>>Add to assets as <?= escapeHtml($asset_type) ?></option>

@@ -184,7 +184,7 @@ ob_start();
         <?php } ?>
         <?php if ($behind) { ?>
             <a class="btn btn-outline-secondary confirm-link" href="<?= $post_url('recurring_expense_catch_up') ?>"
-                data-confirm-title="Skip the missed runs?" data-confirm-text="The next date moves on to <?= escapeHtml(date('M j, Y', strtotime(recurringExpenseCatchUp($row)))) ?>. Nothing is recorded for the runs it missed." data-confirm-button="Move on">
+                data-confirm-title="Skip the missed runs?" data-confirm-text="The next date moves on to <?= escapeHtml(date('M j, Y', strtotime(recurringExpenseCatchUp($row)))) ?>. Nothing is recorded for the runs it missed." data-confirm-button="Move On">
                 <i class="fas fa-forward me-2"></i>Move On</a>
         <?php } ?>
         <div class="btn-group">
@@ -197,7 +197,7 @@ ob_start();
         </div>
     <?php } ?>
     <?php if ($can_delete) { ?>
-        <a class="btn btn-outline-danger confirm-link" href="<?= $post_url('delete_recurring_expense') ?>"
+        <a class="btn btn-outline-danger confirm-link" data-confirm-title="Delete this recurring expense?" href="<?= $post_url('delete_recurring_expense') ?>"
             data-confirm-text="<?= escapeHtml(recurringExpenseLabel($row)) ?> goes for good. The expenses it recorded stay."><i class="fas fa-trash"></i><span class="d-none d-sm-inline ms-2">Delete</span></a>
     <?php } ?>
     <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button>

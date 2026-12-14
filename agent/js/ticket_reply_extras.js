@@ -3,12 +3,17 @@
  *
  * - Drafts. What is typed is kept as it is written (agent/ajax.php ticket_reply_draft ->
  *   functions/ticket_reply_draft.php) - a moment after typing stops, and as the page is left - with how
- *   it was to go (the reply type picked), and the page puts it back in the reply box next time, open
- *   on that type. Discard it drops it. Sending drops it too, on the server.
- * - Files dropped on the reply box go in its Attach files field.
- * - +15m, +30m and +1h add to Time worked. The timer stops at the new total, as it does when the
- *   time is typed.
+ *   it was to go (the reply type picked) and the status Send was to set (a canned response's), and the
+ *   page puts it back in the reply box next time, open on that type, Send saying that status. Discard it
+ *   drops it. Sending drops it too, on the server.
+ * - Files dropped on the reply box go in its Attach files field, and each one picked shows as a chip - its name
+ *   and size, and an x to take it off again.
+ * - The + menu at the end of Time worked adds 15 minutes, 30 minutes or an hour. The timer stops at
+ *   the new total, as it does when the time is typed.
  * - A reply with something in it and no time, on a billable ticket, asks first.
+ * - Sent without the page loading again (agent/js/ticket_live.js): ticket:reply-sent empties what was picked and starts the
+ *   drafts afresh, after the page's own script has emptied the reply box; ticket:reply-kept, for one that didn't go, lets
+ *   the drafts carry on.
  * - Undo send: an emailed or texted reply waits the form's data-undo-seconds (Admin > Settings > Tickets,
  *   functions/ticket_reply_send.php) under the reply box, locked, with Undo and Send now. Nothing is posted until then,
  *   so Undo leaves everything as it was, the reply still in the box and kept as a draft. Last of the checks: it holds
@@ -57,12 +62,19 @@
     var saveTimer = null;
     var lastSaved = null;
     var lastType = null;
+    var lastStatus = null;
     var sending = false;
 
     // How it is to go - the reply type picked, '' while none is
     function replyType() {
         var picked = form.querySelector('input[name="public_reply_type"]:checked');
         return picked ? picked.value : '';
+    }
+
+    // The status Send is to set when one was picked - '' while Send leaves it (agent/ticket.php)
+    function replyStatus() {
+        var status = document.getElementById('ticket_reply_status');
+        return status && status.value !== (status.dataset.default || '') ? status.value : '';
     }
 
     function setStatus(text) {
@@ -75,12 +87,14 @@
         saveTimer = null;
         var html = content();
         var type = replyType();
-        if (sending || lastSaved === null || (html === lastSaved && type === lastType)) {
+        var status = replyStatus();
+        if (sending || lastSaved === null || (html === lastSaved && type === lastType && status === lastStatus)) {
             return;
         }
-        itflowPost('ajax.php', { ticket_reply_draft: 1, csrf_token: csrf, ticket_id: ticketId, html: html, type: type }, function (answer) {
+        itflowPost('ajax.php', { ticket_reply_draft: 1, csrf_token: csrf, ticket_id: ticketId, html: html, type: type, status: status }, function (answer) {
             lastSaved = html;
             lastType = type;
+            lastStatus = status;
             var ed = editor();
             if (ed && content() === html) {
                 ed.setDirty(false);
@@ -110,6 +124,7 @@
         if (ed) {
             lastSaved = ed.getContent();
             lastType = replyType();
+            lastStatus = replyStatus();
             // SetContent is a canned response or an AI rewrite going in
             ed.on('input change keyup SetContent Undo Redo', queueSave);
             return true;
@@ -134,6 +149,7 @@
                 if (textarea) {
                     lastSaved = textarea.value;
                     lastType = replyType();
+                    lastStatus = replyStatus();
                     textarea.addEventListener('input', queueSave);
                 }
                 return;
@@ -147,7 +163,7 @@
                 return;
             }
             var html = content();
-            if (html === lastSaved && replyType() === lastType) {
+            if (html === lastSaved && replyType() === lastType && replyStatus() === lastStatus) {
                 return;
             }
             var data = new FormData();
@@ -156,6 +172,7 @@
             data.append('ticket_id', ticketId);
             data.append('html', html);
             data.append('type', replyType());
+            data.append('status', replyStatus());
             // As a file, past a web application firewall (js/http.js)
             if (window.itflowFields) {
                 window.itflowFields.pack(data, ['html']);
@@ -163,13 +180,11 @@
             navigator.sendBeacon('ajax.php', data);
         });
 
-        // Another type picked, with something written - kept with the draft, so it opens on it next time
-        form.querySelectorAll('input[name="public_reply_type"]').forEach(function (radio) {
-            radio.addEventListener('change', function () {
-                if (hasWords()) {
-                    queueSave();
-                }
-            });
+        // Another type or status picked, with something written - kept with the draft, so it opens on it next time
+        form.addEventListener('change', function (e) {
+            if ((e.target.name === 'public_reply_type' || e.target.id === 'ticket_reply_status') && hasWords()) {
+                queueSave();
+            }
         });
 
         var discard = form.querySelector('[data-reply-draft-discard]');
@@ -187,6 +202,13 @@
                             document.getElementById('ticket_reply').value = '';
                         }
                         lastSaved = content();
+                        // And the status it was to set - Send leaves it again
+                        var status = document.getElementById('ticket_reply_status');
+                        if (status && status.value !== (status.dataset.default || '')) {
+                            status.value = status.dataset.default || '';
+                            status.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                        lastStatus = '';
                         var note = form.querySelector('[data-reply-draft-note]');
                         if (note) {
                             note.remove();
@@ -286,7 +308,109 @@
         }
     }
 
-    // ---- +15m, +30m, +1h
+    // ---- What is picked to attach, as chips
+
+    var attachList = form.querySelector('[data-attach-list]');
+    // What is attached, as the chips last showed it - a second pick adds to it, as a drop does
+    var held = [];
+
+    function fileSize(bytes) {
+        if (bytes < 1024) {
+            return bytes + ' B';
+        }
+        if (bytes < 1024 * 1024) {
+            return Math.round(bytes / 1024) + ' KB';
+        }
+        return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+    }
+
+    function showAttached() {
+        if (!attachList || !fileInput) {
+            return;
+        }
+        held = Array.prototype.slice.call(fileInput.files);
+        attachList.textContent = '';
+        held.forEach(function (file, index) {
+            var chip = document.createElement('span');
+            chip.className = 'ticket-attach-chip';
+            var icon = document.createElement('i');
+            icon.className = 'fas fa-fw fa-' + (/^image\//.test(file.type) ? 'image' : 'file-alt') + ' text-body-secondary';
+            var name = document.createElement('span');
+            name.className = 'ticket-attach-name';
+            name.textContent = file.name;
+            name.title = file.name;
+            var size = document.createElement('span');
+            size.className = 'text-body-secondary';
+            size.textContent = fileSize(file.size);
+            var remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'btn-close';
+            remove.setAttribute('aria-label', 'Take off ' + file.name);
+            remove.dataset.attachRemove = index;
+            chip.append(icon, name, size, remove);
+            attachList.appendChild(chip);
+        });
+    }
+
+    if (fileInput && attachList) {
+        // The browser's own picker replaces what was picked before - put that back first
+        fileInput.addEventListener('change', function (e) {
+            if (e.isTrusted && held.length) {
+                var transfer = new DataTransfer();
+                held.concat(Array.prototype.slice.call(fileInput.files)).forEach(function (file) {
+                    transfer.items.add(file);
+                });
+                fileInput.files = transfer.files;
+            }
+            showAttached();
+        });
+        attachList.addEventListener('click', function (e) {
+            var remove = e.target.closest('[data-attach-remove]');
+            if (!remove) {
+                return;
+            }
+            var drop = parseInt(remove.dataset.attachRemove, 10);
+            var transfer = new DataTransfer();
+            Array.prototype.forEach.call(fileInput.files, function (file, index) {
+                if (index !== drop) {
+                    transfer.items.add(file);
+                }
+            });
+            fileInput.files = transfer.files;
+            showAttached();
+            showFilesNote();
+        });
+        // The reply sent or the box reset - nothing left picked
+        form.addEventListener('reset', function () {
+            setTimeout(showAttached);
+        });
+    }
+
+    // ---- Sent, or not, without the page loading again
+
+    form.addEventListener('ticket:reply-sent', function () {
+        clearTimeout(saveTimer);
+        if (fileInput) {
+            fileInput.value = '';
+            showAttached();
+            showFilesNote();
+        }
+        delete form.dataset.noTimeOk;
+        delete form.dataset.cannedSendAnyway;
+        setStatus('');
+        // Once the reply box is empty - the page's script empties it on the same event
+        setTimeout(function () {
+            lastSaved = content();
+            lastType = replyType();
+            lastStatus = replyStatus();
+            sending = false;
+        }, 0);
+    });
+    form.addEventListener('ticket:reply-kept', function () {
+        sending = false;
+    });
+
+    // ---- Adding 15 minutes, 30 minutes or an hour (the + menu on Time worked)
 
     function pad(value) {
         return value < 10 ? '0' + value : String(value);
@@ -367,9 +491,10 @@
             });
             return;
         }
-        // Going, unless something after this holds it back - nothing more to keep as a draft
+        // Going, unless something after this holds it back - nothing more to keep as a draft. Held back to send it in the
+        // background (agent/js/ticket_live.js) is going too
         setTimeout(function () {
-            if (!e.defaultPrevented) {
+            if (!e.defaultPrevented || e.itflowLiveSent) {
                 sending = true;
                 clearTimeout(saveTimer);
             }

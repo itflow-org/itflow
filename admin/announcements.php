@@ -5,8 +5,8 @@
  * (functions/agent_banner.php), the notes at the top of the client portal's home page
  * (functions/portal.php), and those shown in both - for every client or one. A client's banners
  * are made here or from the client's ⋮ menu. Each row shows how loud it is, where it stands
- * (showing, scheduled, ended), where it is shown, who it is for and when. Current holds what
- * isn't archived; Archived what is. Search looks in the title and message; the filters pick where
+ * (showing, scheduled, ended), where it is shown, who it is for and when. It lists what isn't
+ * archived; Archived, beside the search, shows what is. Search looks in the title and message; the filters pick where
  * it is shown, and every client's or one client's. The handlers are agent/post/agent_banner.php
  * and the windows agent/modals/agent_banner/, shared with the client's menu. Agent Banners and
  * the Client Portal settings page's announcements until 26.12.
@@ -18,13 +18,7 @@ $order = "DESC";
 
 require_once "includes/inc_all_admin.php";
 
-$views = [
-    '' => ['label' => 'Current', 'icon' => 'fa-bullhorn', 'where' => 'announcement_archived_at IS NULL', 'title' => 'Showing, still to come, or ended and not archived'],
-    'archived' => ['label' => 'Archived', 'icon' => 'fa-archive', 'where' => 'announcement_archived_at IS NOT NULL', 'title' => 'Nobody sees them'],
-];
-$show = (string) ($_GET['show'] ?? '');
-$show = isset($views[$show]) ? $show : '';
-$show_archived = $show === 'archived';
+$show_archived = !empty($_GET['archived']) || ($_GET['show'] ?? '') === 'archived';
 
 // Where it is shown: anywhere, agents' pages, or the client portal - one shown in both is in each
 $shown_filter = in_array($_GET['shown'] ?? '', ['agents', 'portal'], true) ? (string) $_GET['shown'] : '';
@@ -57,32 +51,25 @@ if ($client_filter === 'every') {
 $ready = agentBannersReady();
 $num_rows = [0];
 $banners = [];
-$view_counts = ['' => 0, 'archived' => 0];
 if ($ready) {
     $sql = mysqli_query($mysqli, "SELECT SQL_CALC_FOUND_ROWS announcement_id, announcement_title, announcement_body, announcement_tone, announcement_client_id, announcement_audience,
             announcement_starts_at, announcement_ends_at, announcement_created_at, announcement_archived_at, client_name, user_name
         FROM portal_announcements
         LEFT JOIN clients ON client_id = announcement_client_id
         LEFT JOIN users ON user_id = announcement_created_by
-        WHERE $filters AND {$views[$show]['where']}
+        WHERE $filters AND announcement_archived_at IS " . ($show_archived ? 'NOT NULL' : 'NULL') . "
         ORDER BY {$sortable_columns[$sort]}, announcement_id DESC
         LIMIT $record_from, $record_to");
     $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
     while ($row = mysqli_fetch_assoc($sql)) {
         $banners[] = $row;
     }
-    $counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COALESCE(SUM(announcement_archived_at IS NULL), 0), COALESCE(SUM(announcement_archived_at IS NOT NULL), 0)
-        FROM portal_announcements LEFT JOIN clients ON client_id = announcement_client_id WHERE $filters"));
-    $view_counts = ['' => intval($counts[0]), 'archived' => intval($counts[1])];
 }
 
 $state_badges = ['showing' => 'text-bg-success', 'scheduled' => 'text-bg-info', 'ended' => 'text-bg-secondary', 'archived' => 'text-bg-secondary'];
-$pill_url = function ($view) use ($client_filter, $shown_filter) {
-    return '?' . http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'shown' => $shown_filter, 'client' => $client_filter, 'show' => $view]));
-};
 $shown_badges = [
-    'agents' => '<span class="badge rounded-pill text-bg-light border fw-normal" title="Along the top of agents\' pages"><i class="fas fa-fw fa-user-tie me-1"></i>Agents</span>',
-    'portal' => '<span class="badge rounded-pill text-bg-light border fw-normal" title="At the top of the client portal\'s home page"><i class="fas fa-fw fa-user-shield me-1"></i>Client portal</span>',
+    'agents' => '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="Along the top of agents\' pages"><i class="fas fa-fw fa-user-tie me-1"></i>Agents</span>',
+    'portal' => '<span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" title="At the top of the client portal\'s home page"><i class="fas fa-fw fa-user-shield me-1"></i>Client portal</span>',
 ];
 $add_url = '/agent/modals/agent_banner/agent_banner_add.php';
 $csrf = $_SESSION['csrf_token'];
@@ -91,7 +78,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-bullhorn me-2"></i>Announcements</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-bullhorn me-2"></i>Announcements</h3>
         <div class="card-tools">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="<?= $add_url ?>"<?= $ready ? '' : ' disabled' ?>>
                 <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Announcement</span>
@@ -105,7 +92,7 @@ $csrf = $_SESSION['csrf_token'];
         <p class="text-secondary small mb-3">Shown between their start and end - along the top of agents' pages, at the top of the client portal's home page, or both. For every client, or for one: on that client's
             pages, tickets, invoices, quotes and projects, and in its portal. Agents who can edit a client add banners for its team from its <strong>⋮</strong> menu.</p>
         <form autocomplete="off">
-            <?php if ($show !== '') { ?><input type="hidden" name="show" value="<?= escapeHtml($show) ?>"><?php } ?>
+            <?php if ($show_archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
@@ -131,13 +118,15 @@ $csrf = $_SESSION['csrf_token'];
                         <?php } ?>
                     </select>
                 </div>
+                <div class="col-lg-auto col-md-6 ms-auto">
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'shown' => $shown_filter, 'client' => $client_filter, 'archived' => $show_archived ? '' : 1]))) ?>" class="btn <?= $show_archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $show_archived ? 'Back to active announcements' : 'Show archived announcements' ?>">
+                            <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                        </a>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <?php foreach ($views as $view_key => $view) { ?>
-                <a class="nav-link text-nowrap <?= $show === $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key)) ?>" title="<?= escapeHtml($view['title']) ?>"><i class="fas fa-fw <?= $view['icon'] ?> me-1"></i><?= escapeHtml($view['label']) ?> <span class="badge rounded-pill ms-1"><?= intval($view_counts[$view_key]) ?></span></a>
-            <?php } ?>
-        </nav>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

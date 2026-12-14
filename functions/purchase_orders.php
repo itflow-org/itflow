@@ -30,7 +30,7 @@
 const PO_STATUSES = [
     'draft' => ['label' => 'Draft', 'tone' => 'secondary', 'icon' => 'fa-pencil-alt'],
     'pending' => ['label' => 'Awaiting approval', 'tone' => 'warning', 'icon' => 'fa-hourglass-half'],
-    'approved' => ['label' => 'Approved', 'tone' => 'info', 'icon' => 'fa-thumbs-up'],
+    'approved' => ['label' => 'Approved', 'tone' => 'info', 'icon' => 'fa-check'],
     'ordered' => ['label' => 'Ordered', 'tone' => 'primary', 'icon' => 'fa-paper-plane'],
     'partial' => ['label' => 'Partly received', 'tone' => 'warning', 'icon' => 'fa-truck-loading'],
     'received' => ['label' => 'Received', 'tone' => 'success', 'icon' => 'fa-check-double'],
@@ -228,7 +228,7 @@ function poForRequest($po_id, $level = 1) {
     poRequireLevel($level);
     $po = poRow($po_id);
     if (!$po || !poAccessible($po['po_id'])) {
-        flashAlert("That purchase order doesn't exist, or it is for a client you can't see.", 'error');
+        flashAlert("That purchase order doesn't exist, or it is for a client you can't see", 'error');
         redirect('purchase_orders.php');
     }
     return $po;

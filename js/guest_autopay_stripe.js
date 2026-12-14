@@ -44,7 +44,7 @@
         if (!form.checkValidity()) {
             form.classList.add('was-validated');
             if (!form.querySelector('[name="agree"]').checked) {
-                fail('Tick the box to agree to autopay first.');
+                fail('Tick the box to agree to autopay first');
             }
             return;
         }

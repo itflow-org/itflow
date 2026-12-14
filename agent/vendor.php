@@ -29,7 +29,8 @@ $vendor_client_id = $vendor ? intval($vendor['vendor_client_id']) : 0;
 
 if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($client_id)) || !vendorCan($vendor_client_id, 1)) {
 
-    echo "<center><h1 class='text-secondary mt-5'>Nothing to see here</h1><a class='btn btn-lg btn-secondary mt-3' href='javascript:history.back()'><i class='fas fa-fw fa-arrow-left'></i> Go Back</a></center>";
+    echo emptyStateHtml(['thing' => 'vendors', 'title' => 'That vendor is gone', 'text' => "It may have been deleted, or it isn't one you can open.", 'icon' => 'fa-building', 'filtered' => false,
+        'actions' => [['label' => 'Back to Vendors', 'href' => 'vendors.php' . (isset($_GET['client_id']) ? '?client_id=' . intval($_GET['client_id']) : ''), 'icon' => 'fa-arrow-left']]]);
 
 } else {
 
@@ -175,7 +176,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
 
     if ($is_ours) {
         $vendor_tabs = [
-            'expenses' => ['label' => 'Expenses', 'icon' => 'fa-receipt', 'count' => $spend ? $spend['count'] : 0],
+            'expenses' => ['label' => 'Expenses', 'icon' => 'fa-shopping-cart', 'count' => $spend ? $spend['count'] : 0],
             'recurring' => ['label' => 'Recurring', 'icon' => 'fa-redo-alt', 'count' => count($recurring)],
             'products' => ['label' => 'Products', 'icon' => 'fa-box-open', 'count' => count($vendor_products)],
             'cases' => ['label' => 'Cases', 'icon' => 'fa-life-ring', 'count' => $case_count, 'badge' => $case_open_count],
@@ -201,9 +202,9 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
             'assets' => ['label' => 'Assets', 'icon' => 'fa-desktop', 'count' => count($assets)],
             'domains' => ['label' => 'Domains', 'icon' => 'fa-globe', 'count' => count($domains)],
             'services' => ['label' => 'Services', 'icon' => 'fa-stream', 'count' => count($services)],
-            'logins' => ['label' => 'Logins', 'icon' => 'fa-key', 'count' => count($logins)],
+            'logins' => ['label' => 'Credentials', 'icon' => 'fa-key', 'count' => count($logins)],
             'documents' => ['label' => 'Documents', 'icon' => 'fa-file-alt', 'count' => count($documents)],
-            'files' => ['label' => 'Files', 'icon' => 'fa-paperclip', 'count' => count($files)],
+            'files' => ['label' => 'Files', 'icon' => 'fa-folder', 'count' => count($files)],
             'history' => ['label' => 'History', 'icon' => 'fa-history', 'count' => $history['count']],
         ];
         if (!$can_support) {
@@ -246,7 +247,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
 
     <!-- Who they are and how to reach them -->
     <div class="card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+        <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
             <?= vendorTile($vendor['vendor_name'], 'lg') ?>
 
             <div class="flex-grow-1 min-w-0">
@@ -259,8 +260,8 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                     <?php } elseif ($vendor_favorite) { ?>
                         <i class="fas fa-star text-warning fs-6" title="Favorite"></i>
                     <?php } ?>
-                    <?php if ($is_ours) { ?><span class="badge rounded-pill text-bg-dark fw-normal fs-6">Our vendor</span><?php } ?>
-                    <?php if ($vendor_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6">Archived</span><?php } ?>
+                    <?php if ($is_ours) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-dark fw-normal">Our vendor</span></span><?php } ?>
+                    <?php if ($vendor_archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
                 </h1>
                 <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
                     <?php if ($vendor_description) { ?><span><?= $vendor_description ?></span><?php } ?>
@@ -278,7 +279,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                 <?php } ?>
             </div>
 
-            <div class="d-flex flex-wrap gap-2 d-print-none">
+            <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
                 <?php if ($vendor_dial) { ?>
                     <a class="btn btn-outline-primary" href="tel:<?= escapeHtml($vendor_dial) ?><?= $vendor['vendor_extension'] ? ',' . escapeHtml($vendor['vendor_extension']) : '' ?>" title="<?= escapeHtml($vendor_phone_text) ?>"><i class="fas fa-phone me-2"></i>Call Support</a>
                 <?php } ?>
@@ -318,7 +319,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                                 <?php } ?>
                                 <?php if ($can_credentials_edit && $vendor_itdoc) { ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/credential/credential_add.php?client_id=<?= $client_id ?>&vendor_id=<?= $vendor_id ?>">
-                                        <i class="fas fa-fw fa-key text-secondary me-2"></i>Portal Login
+                                        <i class="fas fa-fw fa-key text-secondary me-2"></i>Portal Credential
                                     </a>
                                 <?php } ?>
                                 <?php if ($can_support_edit && $vendor_itdoc) { ?>
@@ -362,7 +363,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                                     <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                 </a>
                                 <?php if ($can_delete) { ?>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_vendor=<?= $vendor_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this vendor?" href="post.php?delete_vendor=<?= $vendor_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                         data-confirm-text="<?= $vendor_name ?> goes for good. Its cases, licenses, assets and domains stay, with no vendor.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>
@@ -461,8 +462,8 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
 
             <!-- The people there - the main contact first -->
             <div class="card mb-3">
-                <div class="card-header d-flex align-items-center gap-2">
-                    <h3 class="card-title mb-0 flex-grow-1"><i class="fas fa-fw fa-address-book text-secondary me-2"></i>Contacts<?php if ($vendor_contacts) { ?> <span class="badge rounded-pill text-bg-secondary ms-1"><?= count($vendor_contacts) ?></span><?php } ?></h3>
+                <div class="card-header py-2 d-flex align-items-center gap-2">
+                    <h3 class="card-title my-2 flex-grow-1"><i class="fas fa-fw fa-address-book text-secondary me-2"></i>Contacts<?php if ($vendor_contacts) { ?> <span class="badge rounded-pill text-bg-secondary ms-1"><?= count($vendor_contacts) ?></span><?php } ?></h3>
                     <?php if ($can_edit && !$vendor_archived_at) { ?>
                         <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/vendor/vendor_contact_add.php?vendor_id=<?= $vendor_id ?>" title="Add a contact - the account manager, a support engineer, billing"><i class="fas fa-plus me-1"></i>Add</button>
                     <?php } ?>
@@ -482,7 +483,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                                                 <a class="dropdown-item" href="post.php?main_vendor_contact=<?= $vendor_contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-fw fa-star text-secondary me-2"></i>Make Main Contact</a>
                                             <?php } ?>
                                             <div class="dropdown-divider"></div>
-                                            <a class="dropdown-item text-danger confirm-link" href="post.php?delete_vendor_contact=<?= $vendor_contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this contact?" href="post.php?delete_vendor_contact=<?= $vendor_contact_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                 data-confirm-text="<?= escapeHtml($vendor_contact['vendor_contact_name']) ?> comes off <?= $vendor_name ?>." data-confirm-button="Delete"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                         </div>
                                     </div>
@@ -623,7 +624,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                                             <td class="text-nowrap">
                                                 <?php if ($warranty) {
                                                     $tone = $warranty['tone']; ?>
-                                                    <span class="badge rounded-pill bg-<?= $tone ?>-subtle text-<?= $tone ?>-emphasis border border-<?= $tone ?>-subtle fw-normal" title="<?= escapeHtml($warranty['date']) ?>">
+                                                    <span class="badge rounded-pill bg-<?= $tone ?>-subtle text-<?= $tone ?>-emphasis border border-<?= $tone ?>-subtle fw-normal" title="<?= formatDate($warranty['date']) ?>">
                                                         <?= $warranty['state'] === 'expired' ? 'Expired' : ($warranty['state'] === 'soon' ? 'Ends in ' . intval($warranty['days']) . ' days' : 'To ' . escapeHtml($warranty['date'])) ?>
                                                     </span>
                                                 <?php } else { ?>
@@ -711,7 +712,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                     <?php } ?>
 
                     <!-- Portal logins, documents and files -->
-                    <?php foreach (['logins' => ['credential', $logins, 'Their portal and support logins - linked from the client\'s credentials.', 'No logins linked.', $can_credentials_edit],
+                    <?php foreach (['logins' => ['credential', $logins, 'Their portal and support credentials - linked from the client\'s.', 'No credentials linked.', $can_credentials_edit],
                                     'documents' => ['document', $documents, 'The contract, the escalation sheet, how to raise a case with them.', 'No documents linked.', $can_support_edit],
                                     'files' => ['file', $files, 'Quotes, invoices, the signed agreement.', 'No files linked.', $can_support_edit]] as $pane => [$to, $linked, $hint, $empty, $can_link]) {
                         if (!isset($vendor_tabs[$pane])) {

@@ -81,7 +81,7 @@ function projectPhaseRow($phase_id) {
 function projectPhaseForRequest($phase_id, $level) {
     $phase = projectPhaseRow($phase_id);
     if (!$phase) {
-        flashAlert('That phase no longer exists.', 'error');
+        flashAlert('That phase no longer exists', 'error');
         redirect();
     }
     return [$phase, projectForRequest($phase['project_phase_project_id'], $level)];
@@ -251,17 +251,17 @@ function projectPhaseFlags($phase, $stats) {
 function projectPhaseFromPost() {
     $name = trim((string) ($_POST['name'] ?? ''));
     if ($name === '') {
-        flashAlert('A phase needs a name.', 'error');
+        flashAlert('A phase needs a name', 'error');
         redirect();
     }
     if (mb_strlen($name) > 200) {
-        flashAlert('That name is too long - keep it under 200 characters.', 'error');
+        flashAlert('That name is too long - keep it under 200 characters', 'error');
         redirect();
     }
     $start = projectDateSql($_POST['start'] ?? '');
     $due = projectDateSql($_POST['due_date'] ?? '');
     if ($start !== 'NULL' && $due !== 'NULL' && $due < $start) {
-        flashAlert('The phase is due before it starts - check the dates.', 'error');
+        flashAlert('The phase is due before it starts - check the dates', 'error');
         redirect();
     }
     $budget = projectBudgetHours($_POST['budget_hours'] ?? '');

@@ -22,7 +22,7 @@ if (kbCan(1)) {
     $kb_picker_ticket_id = intval($kb_picker_ticket['ticket_id']);
     $kb_picker_rows = kbFind($kb_picker_ticket['ticket_subject'] . ' ' . mb_substr(strip_tags(str_replace('<', ' <', (string) $kb_picker_ticket['ticket_details'])), 0, 300), '', 5);
     ?>
-    <div class="dropdown itflow-kb-picker mb-2" data-kb-picker data-editor="<?= escapeHtml($kb_picker_editor) ?>" data-ticket-id="<?= $kb_picker_ticket_id ?>">
+    <div class="dropdown itflow-kb-picker" data-kb-picker data-editor="<?= escapeHtml($kb_picker_editor) ?>" data-ticket-id="<?= $kb_picker_ticket_id ?>">
         <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-kb-pick-toggle
             title="<?= $kb_picker_rows ? count($kb_picker_rows) . ' article' . (count($kb_picker_rows) === 1 ? '' : 's') . ' might help with this ticket' : 'Find an article to link to or put in the reply' ?>">
             <i class="fas fa-fw fa-book me-1"></i>Knowledge Base<?php if ($kb_picker_rows) { ?><span class="badge rounded-pill text-bg-primary ms-1"><?= count($kb_picker_rows) ?></span><?php } ?>

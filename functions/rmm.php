@@ -59,7 +59,10 @@
  *                      it left out, when it stopped at rmmDeadline() before listing every one (none of
  *                      the ones not listed is marked gone)
  *   devices          - fn(provider, client's id there): ['ok', 'devices' => [device], 'error'],
- *                      each device as rmmDeviceSave() takes it
+ *                      each device as rmmDeviceSave() takes it. Not ok with 'offline' => [remote_id,
+ *                      hostname, since] when the client couldn't be asked because that device of its is
+ *                      offline - a site's console its cloud can't reach: the sync marks it offline and
+ *                      leaves the rest as they were
  *   dashboard        - fn(provider): its web address, '' when it has none
  *   device_urls      - fn(provider, device's id there): key of links => address
  *   alerts, alert    - optional, for alerts opening tickets: fn(provider): ['ok', 'alerts' =>
@@ -1075,6 +1078,8 @@ function rmmSync(array $provider, int $only = 0, int $max_seconds = 120): array
 
     $clock = microtime(true);
     $errors = [];
+    $offline = [];    // the clients that couldn't be asked as their device is offline (a kind's devices function)
+    $reached = 0;     // the clients whose devices came
     $held = [];       // the clients whose devices went at once, kept as they were: "client: n of m"
     $complete = [];   // rmm_clients id => its name, for each client the RMM no longer has - all its devices are gone
     $stopped = false;
@@ -1192,10 +1197,19 @@ function rmmSync(array $provider, int $only = 0, int $max_seconds = 120): array
             }
             $synced++;
             $devices = rmmRemoteDevices($provider, (string) $rmm_client['rmm_client_remote_id']);
+            if (!$devices['ok'] && !empty($devices['offline'])) {
+                // Its console is offline: so is that device, and the rest are as they were. Not a failed sync - an
+                // alert says so, where its alerts open tickets - unless no client it asked could be
+                mysqli_query($mysqli, "UPDATE rmm_devices SET rmm_device_status = 'offline', rmm_device_synced_at = NOW() WHERE rmm_device_provider_id = $provider_id
+                    AND rmm_device_rmm_client_id = " . intval($rmm_client['rmm_client_id']) . " AND rmm_device_remote_id = '" . escapeSql($devices['offline']['remote_id']) . "'");
+                $offline[] = $rmm_client['rmm_client_name'];
+                continue;
+            }
             if (!$devices['ok']) {
                 $errors[] = $rmm_client['rmm_client_name'] . ': ' . $devices['error'];
                 continue;
             }
+            $reached++;
             // The ones it no longer lists are marked first, so an agent reinstalled there - a new device with the
             // same serial number - is matched to the asset its old one had
             $listed = [];
@@ -1270,10 +1284,14 @@ function rmmSync(array $provider, int $only = 0, int $max_seconds = 120): array
             $more = count($errors) > 5 ? ' - and ' . (count($errors) - 5) . ' more' : '';
             $note .= '. Not brought in: ' . implode('; ', array_slice($errors, 0, 5)) . $more;
         }
+        if ($offline) {
+            $more = count($offline) > 5 ? ' - and ' . (count($offline) - 5) . ' more' : '';
+            $note .= '. Offline - their other devices were left as they were: ' . implode(', ', array_slice($offline, 0, 5)) . $more;
+        }
         if ($held || $errors) {
             logApp('RMM', 'warning', "$name: sync - " . implode('; ', array_merge($held ? ['devices kept as they were: ' . implode('; ', $held)] : [], array_slice($errors, 0, 20))));
         }
-        $ok = !$errors && !$held;
+        $ok = !$errors && !$held && ($reached || !$offline);
     } catch (Throwable $e) {
         $ok = false;
         $note = $e->getMessage();

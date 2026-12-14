@@ -36,7 +36,7 @@ ob_start();
         <h5 class="modal-title fw-semibold text-break"><?= escapeHtml($project['project_name']) ?></h5>
         <div class="small text-body-secondary mt-1">
             <?= $project_client_id ? escapeHtml($project['client_name']) : 'Internal - no client' ?>
-            <span class="mx-1">&middot;</span>started <?= timeAgo($project['project_start'] ?: $project['project_created_at']) ?>
+            <span class="mx-1">&middot;</span>started <span title="<?= formatDate($project['project_start'] ?: $project['project_created_at']) ?>"><?= timeAgo($project['project_start'] ?: $project['project_created_at']) ?></span>
         </div>
     </div>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -121,10 +121,11 @@ ob_start();
     <?php if ($can_edit && $is_open) { ?>
         <button type="button" class="btn btn-outline-secondary me-auto ajax-modal" data-modal-size="lg" data-modal-url="modals/ticket/ticket_add.php?<?= $project_client_id ? "client_id=$project_client_id&" : '' ?>project_id=<?= $project_id ?>"><i class="fas fa-plus me-2"></i>New Ticket</button>
     <?php } ?>
+    <a class="btn btn-primary fw-bold" href="<?= $url ?>"><i class="fas fa-arrow-right me-2"></i>Open Project</a>
     <?php if ($can_edit && !$project['project_archived_at']) { ?>
-        <button type="button" class="btn btn-light ajax-modal" data-modal-size="lg" data-modal-url="modals/project/project_edit.php?id=<?= $project_id ?>"><i class="fas fa-edit me-2"></i>Edit</button>
+        <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/project/project_edit.php?id=<?= $project_id ?>"><i class="fas fa-edit me-2"></i>Edit</button>
     <?php } ?>
-    <a class="btn btn-primary fw-bold" href="<?= $url ?>"><i class="fas fa-project-diagram me-2"></i>Open Project</a>
+    <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button>
 </div>
 
 <?php

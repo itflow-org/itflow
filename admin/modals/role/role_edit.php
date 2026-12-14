@@ -11,9 +11,9 @@ $role = roleRow(intval($_GET['id'] ?? 0));
 
 ob_start();
 
-if (!$role) { ?>
-    <div class="modal-body text-center text-secondary py-5">That role is gone - it may have been deleted.</div>
-<?php } else {
+if (!$role) {
+    modalRefuse('That role is gone - it may have been deleted.');
+} else {
     $role_id = intval($role['role_id']);
     $role_admin_blocker = roleAdminBlocker($role);
     $agent_count = intval($role['agents']); ?>

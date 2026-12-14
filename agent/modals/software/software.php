@@ -134,7 +134,7 @@ ob_start();
             <div class="itflow-glance-item" title="Renewal">
                 <i class="fas fa-fw fa-calendar-alt"></i>
                 <?php if ($renewal) { ?>
-                    <span><?= escapeHtml($renewal['date']) ?> <span class="small text-<?= $renewal['tone'] === 'success' ? 'body-secondary' : $renewal['tone'] . '-emphasis' ?>">&middot; <?= escapeHtml($renewal['text']) ?></span></span>
+                    <span><?= formatDate($renewal['date']) ?> <span class="small text-<?= $renewal['tone'] === 'success' ? 'body-secondary' : $renewal['tone'] . '-emphasis' ?>">&middot; <?= escapeHtml($renewal['text']) ?></span></span>
                 <?php } else { ?>
                     <span class="text-body-secondary">No renewal date</span>
                 <?php } ?>

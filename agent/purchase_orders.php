@@ -23,7 +23,7 @@ $views = [
     'open' => ['label' => 'Open', 'icon' => '', 'where' => "po_status IN ('draft', 'pending', 'approved', 'ordered', 'partial')"],
     'draft' => ['label' => 'Drafts', 'icon' => 'fa-pencil-alt', 'where' => "po_status = 'draft'"],
     'pending' => ['label' => 'Awaiting approval', 'icon' => 'fa-hourglass-half', 'where' => "po_status = 'pending'"],
-    'approved' => ['label' => 'Approved', 'icon' => 'fa-thumbs-up', 'where' => "po_status = 'approved'"],
+    'approved' => ['label' => 'Approved', 'icon' => 'fa-check', 'where' => "po_status = 'approved'"],
     'ordered' => ['label' => 'Ordered', 'icon' => 'fa-paper-plane', 'where' => "po_status IN ('ordered', 'partial')", 'title' => 'Ordered, and partly received'],
     'received' => ['label' => 'Received', 'icon' => 'fa-check-double', 'where' => "po_status = 'received'"],
     'cancelled' => ['label' => 'Cancelled', 'icon' => 'fa-ban', 'where' => "po_status = 'cancelled'"],
@@ -135,7 +135,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-file-signature me-2"></i>Purchase Orders</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-file-signature me-2"></i>Purchase Orders</h3>
         <div class="card-tools">
             <?php if ($can_edit) { ?>
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/purchasing/po_new.php"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Purchase Order</span></button>
@@ -216,7 +216,7 @@ $csrf = $_SESSION['csrf_token'];
                         <?php if ($arriving && floatval($line['qty']) > 0) { ?>
                             <div class="small text-body-secondary mt-1"><?= escapeHtml(billingQuantity($line['received'])) ?> of <?= escapeHtml(billingQuantity($line['qty'])) ?> in</div>
                         <?php } elseif ($row['po_status'] === 'draft' || $row['po_status'] === 'pending') { ?>
-                            <div class="small text-body-secondary mt-1">Made <?= escapeHtml(timeAgo($row['po_created_at'])) ?><?= $row['created_by_name'] ? ' by ' . escapeHtml($row['created_by_name']) : '' ?></div>
+                            <div class="small text-body-secondary mt-1">Made <span title="<?= formatDateTime($row['po_created_at']) ?>"><?= escapeHtml(timeAgo($row['po_created_at'])) ?></span><?= $row['created_by_name'] ? ' by ' . escapeHtml($row['created_by_name']) : '' ?></div>
                         <?php } ?>
                     </td>
                     <td class="d-none d-lg-table-cell small"><?= $row['po_order_date'] ? escapeHtml(date('M j, Y', strtotime($row['po_order_date']))) : '<span class="text-body-tertiary">Not yet</span>' ?></td>

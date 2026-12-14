@@ -407,19 +407,25 @@ function expenseImportNoiseWords() {
         'inc', 'llc', 'ltd', 'co', 'corp', 'the', 'www', 'com', 'net', 'org', 'us', 'usa', 'intl', 'sq', 'tst', 'sp', 'pp', 'ext'];
 }
 
-/** A description's words for matching - lowercase letters only, the card, store and payment noise taken out. */
+/**
+ * A description's words for matching - lowercase, the card, store and payment noise taken out. Digits go - store,
+ * phone and order numbers - but a word that starts with them and ends in letters is kept whole: a name like 20i,
+ * 3M or 1Password.
+ */
 function expenseImportWords($description) {
     $text = mb_strtolower((string) $description);
     $text = preg_replace('/\b(sq|tst|sp|pp|paypal|dd|ckc|cke|fsp|py)\s?\*\s?/u', ' ', $text);
     $text = preg_replace('/\*\S*/u', ' ', $text);
     $text = preg_replace('/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/u', ' ', $text);
     $text = preg_replace('/\.(com|net|org|io|co|us)\b/u', ' ', $text);
-    $text = preg_replace('/[^\p{L}\s]+/u', ' ', $text);
+    $text = preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', $text);
     $noise = array_flip(expenseImportNoiseWords());
     $words = [];
-    foreach (preg_split('/\s+/u', trim($text)) as $word) {
-        if (mb_strlen($word) > 1 && !isset($noise[$word])) {
-            $words[] = $word;
+    foreach (preg_split('/\s+/u', trim($text)) as $token) {
+        foreach (preg_match('/^\p{N}+\p{L}+$/u', $token) ? [$token] : preg_split('/\p{N}+/u', $token) as $word) {
+            if (mb_strlen($word) > 1 && !isset($noise[$word])) {
+                $words[] = $word;
+            }
         }
     }
     return $words;
@@ -433,12 +439,21 @@ function expenseImportMatchKey($description) {
 /**
  * A tidy vendor name from a description - "SQ *JOES COFFEE #123 PITTSBURGH
  * PA" is "Joes Coffee": processor prefixes, numbers and card noise out, and
- * a town and state on the end too.
+ * a town and state on the end too. Otherwise a star comes after the merchant,
+ * with what was bought or an order number after it - "20I* .COM DOMAIN TRANS"
+ * is 20I. A word with a digit goes unless it starts with them and ends in
+ * letters, as 20I, 3M and 7-Eleven do.
  */
 function expenseImportVendorName($description) {
     $text = preg_replace('/\b(sq|tst|sp|pp|paypal|dd|py)\s?\*\s?/iu', ' ', (string) $description);
-    $text = preg_replace('/\*\S*|#\S*|\b\S*\d\S*\b/u', ' ', $text);
-    $text = preg_replace('/[^\p{L}&\'\s.-]+/u', ' ', $text);
+    if (preg_match('/^([^*]*\p{L}[^*]*)\*/u', $text, $merchant)) {
+        $text = $merchant[1];
+    }
+    $text = preg_replace('/\*\S*|#\S*/u', ' ', $text);
+    $text = preg_replace_callback('/\S*\d\S*/u', function ($word) {
+        return preg_match('/^\p{N}+[\p{L}-]*\p{L}$/u', $word[0]) ? $word[0] : ' ';
+    }, $text);
+    $text = preg_replace('/[^\p{L}\p{N}&\'\s.-]+/u', ' ', $text);
     $noise = array_flip(['pos', 'purchase', 'debit', 'card', 'checkcard', 'recurring', 'ach', 'pmt', 'payment', 'authorized', 'preauthorized', 'withdrawal', 'on']);
     // Statements in capitals get title case; mixed case is kept as it is written
     $shouting = mb_strtoupper($text) === $text;
@@ -489,9 +504,10 @@ function expenseImportMatch(array $lines) {
     $defaults = expenseVendorDefaults();
     $vendor_words = [];
     foreach (expenseVendors() as $vendor_id => $vendor) {
-        $words = expenseImportWords($vendor['vendor_name']);
-        if ($words && mb_strlen(implode(' ', $words)) >= 3) {
-            $vendor_words[$vendor_id] = ' ' . implode(' ', $words) . ' ';
+        $words = implode(' ', expenseImportWords($vendor['vendor_name']));
+        // Too short to look for - unless it has a digit, as 3M does
+        if (mb_strlen($words) >= 3 || preg_match('/\p{N}/u', $words)) {
+            $vendor_words[$vendor_id] = " $words ";
         }
     }
     uasort($vendor_words, function ($a, $b) { return mb_strlen($b) <=> mb_strlen($a); });

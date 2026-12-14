@@ -29,7 +29,7 @@ $document_editor_required = !empty($document_editor_required);
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
             <div class="btn-group btn-group-sm" role="group" aria-label="Write it in">
                 <input type="radio" class="btn-check" name="format" value="html" id="documentFormatRich<?= $document_format_uid ?>" autocomplete="off" <?= $document_is_markdown ? '' : 'checked' ?>>
-                <label class="btn btn-outline-secondary" for="documentFormatRich<?= $document_format_uid ?>"><i class="fas fa-fw fa-font me-1"></i>Rich text</label>
+                <label class="btn btn-outline-secondary" for="documentFormatRich<?= $document_format_uid ?>"><i class="fas fa-fw fa-font me-1"></i>Rich Text</label>
                 <input type="radio" class="btn-check" name="format" value="markdown" id="documentFormatMarkdown<?= $document_format_uid ?>" autocomplete="off" <?= $document_is_markdown ? 'checked' : '' ?>>
                 <label class="btn btn-outline-secondary" for="documentFormatMarkdown<?= $document_format_uid ?>"><i class="fab fa-fw fa-markdown me-1"></i>Markdown</label>
             </div>
@@ -56,7 +56,7 @@ $document_editor_required = !empty($document_editor_required);
                         <button type="button" class="dropdown-item" data-md="h1"><span class="fs-5 fw-semibold">Heading 1</span></button>
                         <button type="button" class="dropdown-item" data-md="h2"><span class="fs-6 fw-semibold">Heading 2</span></button>
                         <button type="button" class="dropdown-item" data-md="h3"><span class="small fw-semibold">Heading 3</span></button>
-                        <button type="button" class="dropdown-item" data-md="paragraph">Normal text</button>
+                        <button type="button" class="dropdown-item" data-md="paragraph">Normal Text</button>
                     </div>
                 </div>
                 <span class="itflow-markdown-toolbar-gap"></span>

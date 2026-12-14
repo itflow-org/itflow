@@ -67,7 +67,7 @@ $pill_url = function ($view) {
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-user-clock me-2"></i>Timesheet People</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-user-clock me-2"></i>Timesheet People</h3>
     </div>
     <div class="card-header py-3">
         <form autocomplete="off">
@@ -79,13 +79,21 @@ $pill_url = function ($view) {
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
+                <div class="col-lg-8 col-md-6">
+                    <div class="d-flex justify-content-end gap-2">
+                        <!-- Keep a timesheet, or left out - with how many of each -->
+                        <div class="btn-group text-nowrap" role="group" aria-label="Keep one or left out">
+                            <?php foreach ($views as $view_key => $view) { $on = $show === (string) $view_key; ?>
+                                <a href="<?= escapeHtml($pill_url($view_key)) ?>" class="btn <?= $on ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= escapeHtml($view['title']) ?>">
+                                    <i class="fas fa-fw <?= $view['icon'] ?>"></i><span class="d-none d-sm-inline ms-1"><?= escapeHtml($view['label']) ?></span>
+                                    <span class="badge rounded-pill <?= $on ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format(intval($view_counts[$view_key])) ?></span>
+                                </a>
+                            <?php } ?>
+                        </div>
+                    </div>
+                </div>
             </div>
         </form>
-        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-            <?php foreach ($views as $view_key => $view) { ?>
-                <a class="nav-link text-nowrap <?= $show === (string) $view_key ? 'active' : '' ?>" href="<?= escapeHtml($pill_url($view_key)) ?>" title="<?= escapeHtml($view['title']) ?>"><i class="fas fa-fw <?= $view['icon'] ?> me-1"></i><?= escapeHtml($view['label']) ?> <span class="badge rounded-pill ms-1"><?= intval($view_counts[$view_key]) ?></span></a>
-            <?php } ?>
-        </nav>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
@@ -93,7 +101,7 @@ $pill_url = function ($view) {
             <tr>
                 <th class="ps-3"><?= sortLink('user_name', 'Person') ?></th>
                 <th class="d-none d-lg-table-cell"><?= sortLink('role', 'Role') ?></th>
-                <th class="d-none d-md-table-cell">Normal Week</th>
+                <th class="d-none d-md-table-cell">Normal week</th>
                 <th class="d-none d-lg-table-cell">Approver</th>
                 <th class="d-none d-md-table-cell"><?= sortLink('employee_id', 'Employee ID') ?></th>
                 <th><?= sortLink('pay_type', 'Pay') ?></th>
@@ -118,7 +126,7 @@ $pill_url = function ($view) {
                     <td class="d-none d-md-table-cell small font-monospace"><?= escapeHtml($row['employee_id'] ?: '-') ?></td>
                     <td class="small text-nowrap">
                         <?= escapeHtml(TIMESHEET_PAY_TYPE_SHORT[$row['pay_type']]) ?>
-                        <?php if (timesheetCaOn($user_id)) { ?><span class="badge text-bg-warning ms-1" title="California non-exempt rules from <?= date('M j, Y', strtotime($row['california_from'])) ?>">California</span><?php } ?>
+                        <?php if (timesheetCaOn($user_id)) { ?><span class="badge rounded-pill text-bg-warning ms-1" title="California non-exempt rules from <?= date('M j, Y', strtotime($row['california_from'])) ?>">California</span><?php } ?>
                     </td>
                     <td class="d-none d-sm-table-cell small">
                         <?php foreach (leaveBanksFor($user_id) as $bank) {

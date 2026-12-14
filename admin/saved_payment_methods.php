@@ -94,13 +94,14 @@ $page_title = 'Saved Cards';
 ?>
 
 <ol class="breadcrumb d-print-none">
+    <li class="breadcrumb-item"><a href="/admin">Admin</a></li>
     <li class="breadcrumb-item"><a href="payment_providers.php">Payment Providers</a></li>
     <li class="breadcrumb-item active">Saved Cards</li>
 </ol>
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-wallet me-2"></i>Saved Cards</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-wallet me-2"></i>Saved Cards</h3>
     </div>
     <div class="card-header py-3">
         <form autocomplete="off">
@@ -208,7 +209,7 @@ $page_title = 'Saved Cards';
                     </td>
                     <td class="d-none d-lg-table-cell small" data-card-autopay="<?= count($uses) ?>">
                         <?php if (!$uses) { ?>
-                            <span class="text-body-secondary">None</span>
+                            <span class="text-body-secondary">-</span>
                         <?php } ?>
                         <?php foreach ($uses as $use) { ?>
                             <div class="text-nowrap">
@@ -233,7 +234,7 @@ $page_title = 'Saved Cards';
                                     <i class="fas fa-fw fa-filter text-secondary me-2"></i>This Client's Cards
                                 </a>
                                 <div class="dropdown-divider"></div>
-                                <a class="dropdown-item text-danger confirm-link" href="post.php?delete_saved_payment=<?= $saved_id ?>&csrf_token=<?= $csrf ?>"
+                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_saved_payment=<?= $saved_id ?>&csrf_token=<?= $csrf ?>"
                                     data-confirm-title="<?= escapeHtml('Remove ' . $label . ($row['client_name'] !== null ? ' from ' . $row['client_name'] : '') . '?') ?>"
                                     data-confirm-text="<?= escapeHtml($confirm) ?>" data-confirm-button="Remove">
                                     <i class="fas fa-fw fa-trash me-2"></i>Remove

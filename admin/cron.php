@@ -11,9 +11,8 @@
  * Maintenance > Update and Backup do - and while cron hasn't been heard from, so the page
  * says so by itself once the crontab line is in. The handlers are admin/post/cron.php.
  *
- * The jobs are the registry's (includes/cron_jobs.php), each with its row from cron_jobs. A
- * job the dispatcher has not met yet has no row: it shows the schedule it ships with, and
- * there is nothing to change about it until cron has run once.
+ * The jobs are the registry's (includes/cron_jobs.php), each with its row from cron_jobs - a job
+ * the dispatcher hasn't met yet is given its row here, with the schedule it ships with.
  */
 
 // The list: by schedule until a heading is clicked - the every-minute jobs, then the day's in the order they run.
@@ -65,6 +64,14 @@ $tidy_reason = function ($reason) {
     return rtrim($reason, ". \n\r\t");
 };
 
+// A job cron hasn't come to yet gets its row now, as cron would give it, so Run Now, its schedule and Turn Off work before cron has ever run
+$registered = array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT cron_job_name FROM cron_jobs")), 0);
+foreach (cronJobRegistry() as $entry) {
+    if (!in_array($entry['name'], $registered, true)) {
+        cronJobRegister($mysqli, $entry);
+    }
+}
+
 $job_rows = [];
 $sql = mysqli_query($mysqli, "SELECT cron_job_daily_at, cron_job_enabled, cron_job_id, cron_job_interval_minutes,
     cron_job_last_duration, cron_job_last_error, cron_job_last_error_at, cron_job_last_run_at, cron_job_last_status,
@@ -83,7 +90,7 @@ while ($job_row = mysqli_fetch_assoc($sql)) {
 $jobs = [];
 foreach (cronJobRegistry() as $position => $entry) {
 
-    $job_row = $job_rows[$entry['name']] ?? null;
+    $job_row = $job_rows[$entry['name']];
 
     $job = [
         'name' => $entry['name'],
@@ -92,15 +99,15 @@ foreach (cronJobRegistry() as $position => $entry) {
         'script' => $entry['script'],
         'icon' => $entry['icon'] ?? 'fa-cog',
         'position' => $position,
-        'id' => intval($job_row['cron_job_id'] ?? 0),
-        'enabled' => $job_row ? intval($job_row['cron_job_enabled']) === 1 : intval($entry['enabled'] ?? 1) === 1,
-        'schedule' => $job_row ? (string) $job_row['cron_job_schedule'] : (string) $entry['schedule'],
-        'interval_minutes' => max(1, intval($job_row ? $job_row['cron_job_interval_minutes'] : ($entry['interval_minutes'] ?? 1))),
-        'daily_at' => substr((string) ($job_row ? $job_row['cron_job_daily_at'] : ($entry['daily_at'] ?? '')), 0, 5),
-        'last_run_at' => $job_row['cron_job_last_run_at'] ?? null,
-        'last_duration' => $job_row['cron_job_last_duration'] ?? null,
-        'last_error' => trim((string) ($job_row['cron_job_last_error'] ?? '')),
-        'last_error_at' => $job_row['cron_job_last_error_at'] ?? null,
+        'id' => intval($job_row['cron_job_id']),
+        'enabled' => intval($job_row['cron_job_enabled']) === 1,
+        'schedule' => (string) $job_row['cron_job_schedule'],
+        'interval_minutes' => max(1, intval($job_row['cron_job_interval_minutes'])),
+        'daily_at' => substr((string) $job_row['cron_job_daily_at'], 0, 5),
+        'last_run_at' => $job_row['cron_job_last_run_at'],
+        'last_duration' => $job_row['cron_job_last_duration'],
+        'last_error' => trim((string) $job_row['cron_job_last_error']),
+        'last_error_at' => $job_row['cron_job_last_error_at'],
         'reason' => '',
         'not_in_use' => cronJobNotInUse($entry),
         // Run by something other than cron.php lately - an old crontab line (functions/cron_health.php)
@@ -109,7 +116,7 @@ foreach (cronJobRegistry() as $position => $entry) {
     $job['schedule_text'] = cronJobScheduleDescription($job['schedule'], $job['interval_minutes'], $job['daily_at']);
     $job['every_minute'] = $job['schedule'] !== 'Daily' && $job['interval_minutes'] === 1;
 
-    $status = (string) ($job_row['cron_job_last_status'] ?? '');
+    $status = (string) $job_row['cron_job_last_status'];
     if (!empty($job_row['cron_job_run_now'])) {
         $job['state'] = 'queued';
     } elseif ($status === 'Running') {
@@ -137,7 +144,7 @@ foreach (cronJobRegistry() as $position => $entry) {
 
     // When it runs next - nothing to say while cron isn't running, is switched off, or holds this job back
     $dispatched = $cron_heard && $cron_on && $job['state'] !== 'unused' && ($managed_mode === 'active' || in_array($job['name'], $managed_kept, true));
-    $job['next_run'] = $job_row && $job['enabled'] && $dispatched ? cronJobNextRun($job_row) : null;
+    $job['next_run'] = $job['enabled'] && $dispatched ? cronJobNextRun($job_row) : null;
 
     $jobs[$job['name']] = $job;
 }
@@ -199,13 +206,13 @@ $reload_seconds = !$cron_heard ? 15 : ($jobs_busy ? 10 : 0);
 
 // A time as "3 hours ago", with the date and time behind it
 $ago = function ($datetime) {
-    return '<span title="' . escapeHtml($datetime) . '">' . escapeHtml(timeAgo($datetime)) . '</span>';
+    return '<span title="' . formatDateTime($datetime) . '">' . escapeHtml(timeAgo($datetime)) . '</span>';
 };
 // How long a run took
 $took = function ($seconds) {
     $seconds = floatval($seconds);
     if ($seconds < 0.1) {
-        return 'under 0.1 s';
+        return 'under 0.1s';
     }
     if ($seconds < 10) {
         return rtrim(rtrim(number_format($seconds, 1), '0'), '.') . 's';
@@ -231,7 +238,7 @@ $job_names = function ($list) {
 $command_block = function () use ($cron_command) {
     return '<div class="position-relative" data-cron-command>'
         . '<pre class="itflow-command bg-body-tertiary border rounded p-2 pe-5 mb-2 small"><code>' . escapeHtml($cron_command) . '</code></pre>'
-        . '<button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 clipboardjs" title="Copy" data-clipboard-text="' . escapeHtml($cron_command) . '"><i class="far fa-copy"></i></button>'
+        . '<button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 clipboardjs" title="Copy command" data-clipboard-text="' . escapeHtml($cron_command) . '"><i class="far fa-copy"></i></button>'
         . '</div>';
 };
 $owner_note = $file_owner !== '' ? ' (<code>' . escapeHtml($file_owner) . '</code> here)' : '';
@@ -386,7 +393,7 @@ $status_looks = [
         <!-- Every job: what it does, its schedule, and how its last run went -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-tasks me-2"></i>Jobs</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-tasks text-secondary me-2"></i>Jobs</h3>
             </div>
             <div class="table-responsive">
                 <table class="table align-middle mb-0" data-cron-jobs>
@@ -414,13 +421,13 @@ $status_looks = [
                             <td class="border-bottom-0 pt-3 pb-1 text-nowrap">
                                 <span class="fw-semibold<?= $job['enabled'] ? '' : ' text-body-secondary' ?>"><?= escapeHtml($job['label']) ?></span>
                                 <?php if (!$job['enabled']) { ?>
-                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis ms-1" title="It doesn't run on its schedule. Run now still works.">Off</span>
+                                    <span class="badge rounded-pill text-bg-secondary ms-1" title="It doesn't run on its schedule. Run now still works.">Off</span>
                                 <?php } ?>
                             </td>
                             <td class="border-bottom-0 pt-3 pb-1 text-nowrap d-none d-md-table-cell<?= $job['enabled'] ? '' : ' text-body-secondary' ?>">
                                 <?= escapeHtml($job['schedule_text']) ?>
                                 <?php if ($job['next_run'] !== null && !$job['every_minute']) { ?>
-                                    <div class="small text-body-secondary" title="<?= escapeHtml($job['next_run']) ?>">Next <?= $job['next_run'] <= date('Y-m-d H:i:s') ? 'within a minute' : escapeHtml(timeAgo($job['next_run'])) ?></div>
+                                    <div class="small text-body-secondary" title="<?= formatDateTime($job['next_run']) ?>">Next <?= $job['next_run'] <= date('Y-m-d H:i:s') ? 'within a minute' : escapeHtml(timeAgo($job['next_run'])) ?></div>
                                 <?php } ?>
                             </td>
                             <td class="border-bottom-0 pt-3 pb-1 text-nowrap d-none d-md-table-cell">
@@ -434,46 +441,44 @@ $status_looks = [
                                 <?php } ?>
                             </td>
                             <td class="border-bottom-0 pt-3 pb-1">
-                                <span class="badge rounded-pill bg-<?= $look['tone'] ?>-subtle text-<?= $look['tone'] ?>-emphasis"<?= isset($look['title']) ? ' title="' . escapeHtml($look['title']) . '"' : '' ?>><?php if ($job['state'] === 'running') { ?><i class="fas fa-circle-notch fa-spin me-1"></i><?php } ?><?= escapeHtml($look['label']) ?></span>
+                                <span class="badge rounded-pill text-bg-<?= $look['tone'] ?>"<?= isset($look['title']) ? ' title="' . escapeHtml($look['title']) . '"' : '' ?>><?php if ($job['state'] === 'running') { ?><i class="fas fa-circle-notch fa-spin me-1"></i><?php } ?><?= escapeHtml($look['label']) ?></span>
                             </td>
                             <td class="border-bottom-0 pt-3 pb-1 text-end pe-3">
-                                <?php if ($job['id']) { ?>
-                                    <div class="dropdown dropstart d-inline-block">
-                                        <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
-                                        <div class="dropdown-menu">
-                                            <?php if (in_array($job['state'], ['queued', 'running'], true)) { ?>
-                                                <span class="dropdown-item disabled"><i class="fas fa-fw fa-play me-2"></i><?= $job['state'] === 'queued' ? 'Queued to run' : 'Running now' ?></span>
+                                <div class="dropdown dropstart d-inline-block">
+                                    <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
+                                    <div class="dropdown-menu">
+                                        <?php if (in_array($job['state'], ['queued', 'running'], true)) { ?>
+                                            <span class="dropdown-item disabled"><i class="fas fa-fw fa-play me-2"></i><?= $job['state'] === 'queued' ? 'Queued to run' : 'Running now' ?></span>
+                                        <?php } else { ?>
+                                            <a class="dropdown-item" href="post.php?run_cron_job=<?= $job['id'] ?>&amp;csrf_token=<?= $csrf ?>" data-cron-run>
+                                                <i class="fas fa-fw fa-play text-secondary me-2"></i>Run Now
+                                            </a>
+                                        <?php } ?>
+                                        <?php if ($job['name'] === 'backup' && $backups_managed) { ?>
+                                            <span class="dropdown-item disabled"><i class="fas fa-fw fa-lock me-2"></i>Set by <?= escapeHtml(managedManagerName()) ?></span>
+                                        <?php } else { ?>
+                                            <button class="dropdown-item ajax-modal" type="button" data-modal-url="modals/cron/cron_edit.php?id=<?= $job['id'] ?>" data-cron-edit>
+                                                <i class="fas fa-fw fa-clock text-secondary me-2"></i>Change the Schedule
+                                            </button>
+                                        <?php } ?>
+                                        <button type="button" class="dropdown-item clipboardjs" data-clipboard-text="<?= escapeHtml($by_hand($job['script'])) ?>" title="For running it yourself on the server, where it shows what it does as it goes">
+                                            <i class="fas fa-fw fa-terminal text-secondary me-2"></i>Copy the Command to Run It
+                                        </button>
+                                        <?php if ($job['name'] !== 'backup' || !$backups_managed) { ?>
+                                            <div class="dropdown-divider"></div>
+                                            <?php if ($job['enabled']) { ?>
+                                                <a class="dropdown-item text-danger confirm-link" href="post.php?disable_cron_job=<?= $job['id'] ?>&amp;csrf_token=<?= $csrf ?>" data-cron-off
+                                                    data-confirm-title="Turn <?= escapeHtml($job['label']) ?> off?" data-confirm-text="It stops running on its schedule until it's turned back on. Run now still works." data-confirm-button="Turn It Off">
+                                                    <i class="fas fa-fw fa-power-off me-2"></i>Turn Off
+                                                </a>
                                             <?php } else { ?>
-                                                <a class="dropdown-item" href="post.php?run_cron_job=<?= $job['id'] ?>&amp;csrf_token=<?= $csrf ?>" data-cron-run>
-                                                    <i class="fas fa-fw fa-play text-secondary me-2"></i>Run Now
+                                                <a class="dropdown-item" href="post.php?enable_cron_job=<?= $job['id'] ?>&amp;csrf_token=<?= $csrf ?>" data-cron-on>
+                                                    <i class="fas fa-fw fa-power-off text-secondary me-2"></i>Turn On
                                                 </a>
                                             <?php } ?>
-                                            <?php if ($job['name'] === 'backup' && $backups_managed) { ?>
-                                                <span class="dropdown-item disabled"><i class="fas fa-fw fa-lock me-2"></i>Set by <?= escapeHtml(managedManagerName()) ?></span>
-                                            <?php } else { ?>
-                                                <button class="dropdown-item ajax-modal" type="button" data-modal-url="modals/cron/cron_edit.php?id=<?= $job['id'] ?>" data-cron-edit>
-                                                    <i class="fas fa-fw fa-clock text-secondary me-2"></i>Change the Schedule
-                                                </button>
-                                            <?php } ?>
-                                            <button type="button" class="dropdown-item clipboardjs" data-clipboard-text="<?= escapeHtml($by_hand($job['script'])) ?>" title="For running it yourself on the server, where it shows what it does as it goes">
-                                                <i class="fas fa-fw fa-terminal text-secondary me-2"></i>Copy the Command to Run It
-                                            </button>
-                                            <?php if ($job['name'] !== 'backup' || !$backups_managed) { ?>
-                                                <div class="dropdown-divider"></div>
-                                                <?php if ($job['enabled']) { ?>
-                                                    <a class="dropdown-item text-danger confirm-link" href="post.php?disable_cron_job=<?= $job['id'] ?>&amp;csrf_token=<?= $csrf ?>" data-cron-off
-                                                        data-confirm-title="Turn <?= escapeHtml($job['label']) ?> off?" data-confirm-text="It stops running on its schedule until it's turned back on. Run now still works." data-confirm-button="Turn it off">
-                                                        <i class="fas fa-fw fa-power-off me-2"></i>Turn Off
-                                                    </a>
-                                                <?php } else { ?>
-                                                    <a class="dropdown-item" href="post.php?enable_cron_job=<?= $job['id'] ?>&amp;csrf_token=<?= $csrf ?>" data-cron-on>
-                                                        <i class="fas fa-fw fa-power-off text-secondary me-2"></i>Turn On
-                                                    </a>
-                                                <?php } ?>
-                                            <?php } ?>
-                                        </div>
+                                        <?php } ?>
                                     </div>
-                                <?php } ?>
+                                </div>
                             </td>
                         </tr>
                         <tr>
@@ -481,7 +486,7 @@ $status_looks = [
                                 <div class="small text-body-secondary"><?= escapeHtml($job['description']) ?></div>
                                 <?php // On a phone the Schedule and Last run columns go, and sit here ?>
                                 <div class="small text-body-secondary mt-1 d-md-none">
-                                    <i class="fas fa-fw fa-clock me-1"></i><?= escapeHtml($job['schedule_text']) ?><?= $job['last_run_at'] ? ' &middot; last run ' . escapeHtml(timeAgo($job['last_run_at'])) : '' ?>
+                                    <i class="fas fa-fw fa-clock me-1"></i><?= escapeHtml($job['schedule_text']) ?><?= $job['last_run_at'] ? ' &middot; last run <span title="' . formatDateTime($job['last_run_at']) . '">' . escapeHtml(timeAgo($job['last_run_at'])) . '</span>' : '' ?>
                                 </div>
 
                                 <?php if ($job['state'] === 'queued') { ?>
@@ -529,7 +534,7 @@ $status_looks = [
         <!-- Cron, at a glance -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-heartbeat me-2"></i>At a glance</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-heartbeat text-secondary me-2"></i>At a glance</h3>
             </div>
             <ul class="list-group list-group-flush small" data-cron-glance>
                 <li class="list-group-item d-flex justify-content-between gap-3">
@@ -578,11 +583,11 @@ $status_looks = [
         <!-- Alerts: the Cron Watch job's emails and the health address (functions/cron_health.php) -->
         <div class="card mb-3" data-cron-alerts>
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-bell me-2"></i>Alerts</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-bell text-secondary me-2"></i>Alerts</h3>
             </div>
             <div class="card-body small">
                 <p class="text-body-secondary">
-                    When a job fails, gets stuck or falls behind, the Cron Watch job emails about it - when it starts, once a day while it lasts, and when it's fixed.
+                    When a job keeps failing, gets stuck or falls behind, the Cron Watch job emails about it - when it starts, once a day while it lasts, and when it's fixed. A job on an interval is emailed about once every run has failed for 15 minutes, so one that fails once and works the next time isn't; a daily one, the first time it fails.
                 </p>
                 <?php if (!$watch_on) { ?>
                     <p class="text-warning-emphasis" data-cron-watch-off><i class="fas fa-fw fa-exclamation-triangle me-1"></i>Cron Watch is off, so no alerts are emailed - turn it on in Jobs.</p>
@@ -603,7 +608,7 @@ $status_looks = [
                     </div>
                     <div class="d-flex flex-wrap gap-2 mt-3">
                         <button type="submit" name="edit_cron_alerts" class="btn btn-sm btn-primary"><i class="fas fa-fw fa-check me-1"></i>Save</button>
-                        <button type="submit" name="test_cron_alert" class="btn btn-sm btn-light border"><i class="fas fa-fw fa-paper-plane me-1"></i>Send a Test</button>
+                        <button type="submit" name="test_cron_alert" class="btn btn-sm btn-outline-secondary"><i class="fas fa-fw fa-paper-plane me-1"></i>Send a Test</button>
                     </div>
                 </form>
                 <hr>
@@ -615,9 +620,9 @@ $status_looks = [
                 <div class="input-group input-group-sm">
                     <span class="input-group-text"><i class="fas fa-fw fa-link"></i></span>
                     <input type="text" class="form-control font-monospace" value="<?= escapeHtml($health_url) ?>" readonly aria-label="Health address" data-cron-health-url>
-                    <button type="button" class="btn btn-light border clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($health_url) ?>"><i class="far fa-fw fa-copy"></i></button>
+                    <button type="button" class="btn btn-light border clipboardjs" title="Copy URL" data-clipboard-text="<?= escapeHtml($health_url) ?>"><i class="far fa-fw fa-copy"></i></button>
                     <a class="btn btn-light border text-danger confirm-link" href="post.php?renew_cron_health_key=1&amp;csrf_token=<?= $csrf ?>" title="Make a new address"
-                        data-confirm-title="Make a new health address?" data-confirm-text="The old address stops working - give your uptime monitor the new one." data-confirm-button="Make a new one">
+                        data-confirm-title="Make a new health address?" data-confirm-text="The old address stops working - give your uptime monitor the new one." data-confirm-button="Make a New One">
                         <i class="fas fa-fw fa-sync-alt"></i>
                     </a>
                 </div>
@@ -630,7 +635,7 @@ $status_looks = [
         <!-- The one crontab line everything on this page runs from -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-terminal me-2"></i>The cron job</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-terminal text-secondary me-2"></i>The cron job</h3>
             </div>
             <div class="card-body small">
                 <p class="text-body-secondary">Everything on this page runs from one line in the server's crontab - that of the user that owns ITFlow's files<?= $owner_note ?>:</p>
@@ -644,12 +649,12 @@ $status_looks = [
         <!-- The switch that stops every job at once -->
         <div class="card mb-3" data-setting="config_enable_cron">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-power-off me-2"></i>Turning cron off</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-power-off text-secondary me-2"></i>Turning cron off</h3>
             </div>
             <div class="card-body small">
                 <p class="text-body-secondary">Stops every job at once, without touching their schedules. It's for a restored backup or a test copy, which would otherwise email your clients and charge their cards. Turning it back on picks up exactly where this leaves off.</p>
                 <a class="btn btn-sm btn-light border text-danger confirm-link" href="post.php?disable_cron=1&amp;csrf_token=<?= $csrf ?>" data-cron-switch="off"
-                    data-confirm-title="Turn cron off?" data-confirm-text="No email is sent, no email becomes a ticket, and nothing is invoiced or backed up until it's turned back on." data-confirm-button="Turn it off">
+                    data-confirm-title="Turn cron off?" data-confirm-text="No email is sent, no email becomes a ticket, and nothing is invoiced or backed up until it's turned back on." data-confirm-button="Turn It Off">
                     <i class="fas fa-fw fa-power-off me-2"></i>Turn Cron Off
                 </a>
             </div>

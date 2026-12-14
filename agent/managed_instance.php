@@ -179,7 +179,13 @@ if ($error_count > 0) {
 
 ?>
 
-<nav class="mb-2 small"><a href="managed_instances.php<?= escapeHtml(($client_url || $removed) ? '?' . http_build_query(array_filter(['client_id' => $client_url ? $client_id : '', 'show' => $removed ? 'removed' : ''])) : '') ?>" class="text-body-secondary"><i class="fas fa-fw fa-arrow-left me-1"></i>Managed Instances</a></nav>
+<ol class="breadcrumb d-print-none">
+    <?php if ($client_url) { ?>
+        <li class="breadcrumb-item"><a data-client-card="<?= $client_id ?>" href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></li>
+    <?php } ?>
+    <li class="breadcrumb-item"><a href="managed_instances.php<?= escapeHtml(($client_url || $removed) ? '?' . http_build_query(array_filter(['client_id' => $client_url ? $client_id : '', 'show' => $removed ? 'removed' : ''])) : '') ?>">Managed Instances</a></li>
+    <li class="breadcrumb-item active"><?= $name ?></li>
+</ol>
 
 <div class="row g-3">
 
@@ -212,24 +218,24 @@ if ($error_count > 0) {
 
                         <p class="mb-0 text-body-secondary">
                             <?php if ($removed) { ?>
-                                Removed <?= escapeHtml(timeAgo($row['managed_instance_archived_at'])) ?>. It lets go at its next check-in - what this manager set comes off it, and its support user is archived.
+                                Removed <span title="<?= formatDateTime($row['managed_instance_archived_at']) ?>"><?= escapeHtml(timeAgo($row['managed_instance_archived_at'])) ?></span>. It lets go at its next check-in - what this manager set comes off it, and its support user is archived.
                             <?php } elseif ($state === 'pending') { ?>
                                 <?= $row['managed_instance_enrolled_at'] ? 'It disconnected itself. To manage it again, it needs a new connection code.' : 'Waiting to connect - give its admin the connection code below.' ?>
                             <?php } elseif ($state === 'waiting') {
                                 $cron_command = (string) ($report['cron']['command'] ?? ''); ?>
-                                <span class="text-warning-emphasis"><i class="fas fa-fw fa-hourglass-half me-1"></i>Connected <?= escapeHtml(timeAgo($row['managed_instance_enrolled_at'] ?? $row['managed_instance_last_checkin_at'])) ?> - waiting for its cron job.</span>
+                                <span class="text-warning-emphasis"><i class="fas fa-fw fa-hourglass-half me-1"></i>Connected <span title="<?= formatDateTime($row['managed_instance_enrolled_at'] ?? $row['managed_instance_last_checkin_at']) ?>"><?= escapeHtml(timeAgo($row['managed_instance_enrolled_at'] ?? $row['managed_instance_last_checkin_at'])) ?></span> - waiting for its cron job.</span>
                                 It checks in from cron every minute, so add the cron job in its hosting control panel: every minute (<code>* * * * *</code>)<?= $cron_command !== '' ? ', running' : '' ?>
                                 <?php if ($cron_command !== '') { ?>
                                     <span class="d-flex align-items-center gap-2 mt-2" data-managed-cron-command>
                                         <code class="text-break"><?= escapeHtml($cron_command) ?></code>
-                                        <button type="button" class="btn btn-sm btn-link p-0 clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($cron_command) ?>"><i class="far fa-copy"></i></button>
+                                        <button type="button" class="btn btn-sm btn-link p-0 clipboardjs" title="Copy command" data-clipboard-text="<?= escapeHtml($cron_command) ?>"><i class="far fa-copy"></i></button>
                                     </span>
                                 <?php } ?>
                             <?php } elseif ($state === 'offline') { ?>
-                                <span class="text-danger-emphasis"><i class="fas fa-fw fa-exclamation-circle me-1"></i><?= $row['managed_instance_last_checkin_at'] ? 'Not checked in since ' . escapeHtml(timeAgo($row['managed_instance_last_checkin_at'])) : 'Connected, but it hasn\'t checked in' ?>.</span>
+                                <span class="text-danger-emphasis"><i class="fas fa-fw fa-exclamation-circle me-1"></i><?= $row['managed_instance_last_checkin_at'] ? 'Not checked in since <span title="' . formatDateTime($row['managed_instance_last_checkin_at']) . '">' . escapeHtml(timeAgo($row['managed_instance_last_checkin_at'])) . '</span>' : 'Connected, but it hasn\'t checked in' ?>.</span>
                                 It checks in every minute from its own cron - either cron has stopped there, the server is down, or it can't reach this ITFlow.
                             <?php } else { ?>
-                                Checked in <?= escapeHtml(timeAgo($row['managed_instance_last_checkin_at'])) ?><?= !empty($app['version']) ? ', on ' . escapeHtml($app['version']) : '' ?>.
+                                Checked in <span title="<?= formatDateTime($row['managed_instance_last_checkin_at']) ?>"><?= escapeHtml(timeAgo($row['managed_instance_last_checkin_at'])) ?></span><?= !empty($app['version']) ? ', on ' . escapeHtml($app['version']) : '' ?>.
                                 <?= $health['issues'] ? count($health['issues']) . ' thing' . (count($health['issues']) === 1 ? '' : 's') . ' to look at below.' : 'Everything looks right.' ?>
                             <?php } ?>
                         </p>
@@ -251,13 +257,13 @@ if ($error_count > 0) {
                                     <?php if (!empty($update['available']) && !$updating) { ?>
                                         <a class="btn btn-outline-primary confirm-link" href="post.php?managed_command=update_now&id=<?= $instance_id ?>&csrf_token=<?= $csrf ?>"
                                             data-confirm-title="Update <?= $name ?>?" data-confirm-text="It updates its files and then its database, starting at its next check-in. Make sure it has a backup." data-confirm-button="Update" data-confirm-icon="question">
-                                            <i class="fas fa-fw fa-download me-2"></i>Update<?= !empty($update['release']) ? ' to ' . escapeHtml($update['release']) : ' now' ?>
+                                            <i class="fas fa-fw fa-download me-2"></i>Update<?= !empty($update['release']) ? ' to ' . escapeHtml($update['release']) : ' Now' ?>
                                         </a>
                                     <?php } ?>
                                 <?php } ?>
-                                <button type="button" class="btn btn-light ajax-modal" data-modal-url="modals/managed_instance/managed_instance_form.php?id=<?= $instance_id ?>"><i class="fas fa-fw fa-edit me-2"></i>Edit</button>
+                                <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/managed_instance/managed_instance_form.php?id=<?= $instance_id ?>"><i class="fas fa-fw fa-edit me-2"></i>Edit</button>
                                 <div class="dropdown">
-                                    <button class="btn btn-light" type="button" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-fw fa-ellipsis-v"></i></button>
+                                    <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                     <div class="dropdown-menu dropdown-menu-end">
                                         <?php if ($can_act) { ?>
                                             <a class="dropdown-item" href="post.php?managed_command=check_updates&id=<?= $instance_id ?>&csrf_token=<?= $csrf ?>" title="It checks at its next check-in, and the answer comes with the one after"><i class="fas fa-fw fa-sync-alt text-secondary me-2"></i>Check for Updates</a>
@@ -268,18 +274,18 @@ if ($error_count > 0) {
                                                 continue;
                                             }
                                             $mode_text = [
-                                                'active' => ['Make it active', 'fa-check-circle', 'Everything works again for its users.'],
-                                                'read_only' => ['Make it read-only', 'fa-lock', 'Its users can sign in and look, export and download - but nothing can be changed. The portal and guest links work the same way.'],
-                                                'suspended' => ['Suspend it', 'fa-ban', 'Nobody can use it - agents, the portal, guest links and the API get a notice instead. Its data stays as it is, and backups and updates still run.'],
+                                                'active' => ['Make It Active', 'fa-check-circle', 'Everything works again for its users.', 'Make Active'],
+                                                'read_only' => ['Make It Read-Only', 'fa-lock', 'Its users can sign in and look, export and download - but nothing can be changed. The portal and guest links work the same way.', 'Make Read-Only'],
+                                                'suspended' => ['Suspend It', 'fa-ban', 'Nobody can use it - agents, the portal, guest links and the API get a notice instead. Its data stays as it is, and backups and updates still run.', 'Suspend'],
                                             ][$mode_key]; ?>
                                             <a class="dropdown-item confirm-link<?= $mode_key === 'suspended' ? ' text-danger' : '' ?>" href="post.php?managed_instance_mode=<?= $mode_key ?>&id=<?= $instance_id ?>&csrf_token=<?= $csrf ?>"
-                                                data-confirm-title="<?= escapeHtml($mode_text[0]) ?>?" data-confirm-text="<?= escapeHtml($mode_text[2] . ($connected ? ' It takes effect at its next check-in, within a minute.' : '')) ?>" data-confirm-button="<?= escapeHtml(MANAGED_MODES[$mode_key]) ?>">
+                                                data-confirm-title="<?= escapeHtml(ucfirst(strtolower($mode_text[0]))) ?>?" data-confirm-text="<?= escapeHtml($mode_text[2] . ($connected ? ' It takes effect at its next check-in, within a minute.' : '')) ?>" data-confirm-button="<?= $mode_text[3] ?>">
                                                 <i class="fas fa-fw <?= $mode_text[1] ?> me-2 <?= $mode_key === 'suspended' ? '' : 'text-secondary' ?>"></i><?= escapeHtml($mode_text[0]) ?>
                                             </a>
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>
                                         <a class="dropdown-item confirm-link" href="post.php?managed_instance_new_code=<?= $instance_id ?>&csrf_token=<?= $csrf ?>"
-                                            data-confirm-title="Make a new connection code?" data-confirm-text="<?= $connected ? 'For moving it to a new server, or connecting a restored copy. Whatever connects with the new code takes the place of what\'s connected now.' : 'The code made before stops working.' ?>" data-confirm-button="Make a code">
+                                            data-confirm-title="Make a new connection code?" data-confirm-text="<?= $connected ? 'For moving it to a new server, or connecting a restored copy. Whatever connects with the new code takes the place of what\'s connected now.' : 'The code made before stops working.' ?>" data-confirm-button="Make a Code">
                                             <i class="fas fa-fw fa-key text-secondary me-2"></i>New Connection Code
                                         </a>
                                         <?php if (managedCan(3)) { ?>
@@ -309,7 +315,7 @@ if ($error_count > 0) {
             <!-- Connecting it - the code, the once it's shown, and where it goes -->
             <div class="card mb-3 border-primary-subtle" data-managed-connect>
                 <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-plug me-2"></i>Connect it</h3>
+                    <h3 class="card-title"><i class="fas fa-fw fa-plug text-secondary me-2"></i>Connect it</h3>
                 </div>
                 <div class="card-body">
                     <ol class="mb-3 ps-3">
@@ -319,7 +325,7 @@ if ($error_count > 0) {
                     <?php if ($new_code !== '') { ?>
                         <div class="position-relative">
                             <pre class="itflow-command bg-body-tertiary border rounded p-3 pe-5 mb-2" data-managed-code><code><?= escapeHtml($new_code) ?></code></pre>
-                            <button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 m-1 clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($new_code) ?>"><i class="far fa-copy"></i></button>
+                            <button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 m-1 clipboardjs" title="Copy code" data-clipboard-text="<?= escapeHtml($new_code) ?>"><i class="far fa-copy"></i></button>
                         </div>
                         <p class="small text-warning-emphasis mb-0"><i class="fas fa-fw fa-eye-slash me-1"></i>Copy it now - it isn't shown again. If it's lost, make a new one.</p>
 
@@ -329,7 +335,7 @@ if ($error_count > 0) {
                             <p class="small text-body-secondary mb-2">Run this in the new install's folder, as the user that owns its files - it sets ITFlow up, connects it with this code and keeps it connected. It asks for the database<?= trim((string) ($row['managed_instance_url'] ?? '')) === '' ? ', the address' : '' ?> and anything else it needs<?= $client_id ? ", and fills in the rest from " . escapeHtml((string) $row['client_name']) . " - the language, currency and timezone are guessed from where they are, so check those" : '' ?>.</p>
                             <div class="position-relative">
                                 <pre class="itflow-command bg-body-tertiary border rounded p-3 pe-5 mb-2"><code><?= escapeHtml($setup_command) ?></code></pre>
-                                <button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 m-1 clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($setup_command) ?>"><i class="far fa-copy"></i></button>
+                                <button type="button" class="btn btn-sm btn-link position-absolute top-0 end-0 m-1 clipboardjs" title="Copy command" data-clipboard-text="<?= escapeHtml($setup_command) ?>"><i class="far fa-copy"></i></button>
                             </div>
                             <p class="small text-body-secondary mb-0">When it's done, it shows the password made for the first admin<?= $client_id ? '' : ' (or asks for one)' ?> and the cron job to add in the hosting panel. This page says it's waiting for that cron job until it runs. Leave off <code>--manager-required</code> if its admins should be able to disconnect it.</p>
                         </div>
@@ -356,7 +362,7 @@ if ($error_count > 0) {
             <!-- What needs a look, from its last report -->
             <div class="card mb-3">
                 <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-heartbeat me-2"></i>Health</h3>
+                    <h3 class="card-title"><i class="fas fa-fw fa-heartbeat text-secondary me-2"></i>Health</h3>
                     <div class="card-tools small text-body-secondary pt-1">Reported <?= $when($report['reported_at'] ?? null) ?></div>
                 </div>
                 <?php if (!$health['issues']) { ?>
@@ -386,15 +392,15 @@ if ($error_count > 0) {
             <?php if (managedErrorsReady()) { ?>
                 <!-- Its errors in full, the newest - each onto a new ticket or one of its client's -->
                 <div class="card mb-3" data-managed-errors-card>
-                    <div class="card-header py-3">
-                        <h3 class="card-title"><i class="fas fa-fw fa-exclamation-circle me-2"></i>Errors</h3>
+                    <div class="card-header py-2">
+                        <h3 class="card-title my-2"><i class="fas fa-fw fa-exclamation-circle text-secondary me-2"></i>Errors</h3>
                         <?php if ($recent_errors || $can_clear) { ?>
                             <div class="card-tools d-flex gap-1">
                                 <?php if ($can_clear) { ?>
-                                    <button type="button" class="btn btn-sm btn-light ajax-modal" data-modal-url="modals/managed_instance/managed_errors_clear.php?id=<?= $instance_id ?>" title="Clear its errors"><i class="fas fa-fw fa-broom"></i><span class="d-none d-sm-inline ms-1">Clear</span></button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/managed_instance/managed_errors_clear.php?id=<?= $instance_id ?>" title="Clear its errors"><i class="fas fa-fw fa-broom"></i><span class="d-none d-sm-inline ms-1">Clear</span></button>
                                 <?php } ?>
                                 <?php if ($recent_errors) { ?>
-                                    <a class="btn btn-sm btn-light" href="<?= escapeHtml($errors_url) ?>">View all <?= number_format($errors_kept) ?></a>
+                                    <a class="btn btn-sm btn-outline-secondary" href="<?= escapeHtml($errors_url) ?>">View All <?= number_format($errors_kept) ?></a>
                                 <?php } ?>
                             </div>
                         <?php } ?>
@@ -428,7 +434,7 @@ if ($error_count > 0) {
                                         <div class="dropdown dropstart">
                                             <button class="btn btn-sm btn-light py-0" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                             <div class="dropdown-menu">
-                                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= escapeHtml(managedErrorNewTicketUrl($error)) ?>"><i class="fas fa-fw fa-plus text-secondary me-2"></i>New Ticket</a>
+                                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= escapeHtml(managedErrorNewTicketUrl($error)) ?>"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>New Ticket</a>
                                                 <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/managed_instance/managed_error_ticket.php?id=<?= $error_id ?>"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Add to Ticket</a>
                                             </div>
                                         </div>
@@ -442,8 +448,8 @@ if ($error_count > 0) {
 
             <!-- Its backups - what it has, how they're made, and deleting them -->
             <div class="card mb-3" data-managed-backups>
-                <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-cloud-upload-alt me-2"></i>Backups</h3>
+                <div class="card-header py-2">
+                    <h3 class="card-title my-2"><i class="fas fa-fw fa-cloud-upload-alt text-secondary me-2"></i>Backups</h3>
                     <div class="card-tools d-flex gap-2 align-items-center">
                         <?php if ($backup_list) {
                             $backup_bytes = array_sum(array_map(function ($made) {
@@ -452,7 +458,7 @@ if ($error_count > 0) {
                             <span class="small text-body-secondary"><?= count($backup_list) ?> backup<?= count($backup_list) === 1 ? '' : 's' ?> &middot; <?= escapeHtml(backupFormatBytes($backup_bytes)) ?></span>
                         <?php } ?>
                         <?php if ($can_delete_backups && $backup_list) { ?>
-                            <button type="button" class="btn btn-sm btn-light ajax-modal" data-modal-url="modals/managed_instance/managed_backups_delete.php?id=<?= $instance_id ?>" title="Delete its backups by type and age"><i class="fas fa-fw fa-trash-alt"></i><span class="d-none d-sm-inline ms-1">Delete</span></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/managed_instance/managed_backups_delete.php?id=<?= $instance_id ?>" title="Delete its backups by type and age"><i class="fas fa-fw fa-trash"></i><span class="d-none d-sm-inline ms-1">Delete</span></button>
                         <?php } ?>
                     </div>
                 </div>
@@ -497,7 +503,7 @@ if ($error_count > 0) {
                                         <?php } elseif ($can_delete_backups && $made_status !== 'Running') { ?>
                                             <a class="btn btn-sm btn-light py-0 confirm-link" href="post.php?managed_delete_backup=<?= $instance_id ?>&backup=<?= $made_id ?>&csrf_token=<?= $csrf ?>" title="Delete"
                                                 data-confirm-title="Delete this backup?" data-confirm-text="<?= escapeHtml(backupTypeLabel((string) ($made['type'] ?? '')) . ($made_at !== '' ? ' from ' . date('M j, Y g:i A', strtotime($made_at)) : '') . ' - ' . $name . ' deletes it at its next check-in, for good.') ?>" data-confirm-button="Delete">
-                                                <i class="fas fa-fw fa-trash-alt text-danger"></i>
+                                                <i class="fas fa-fw fa-trash text-danger"></i>
                                             </a>
                                         <?php } ?>
                                     </td>
@@ -537,7 +543,7 @@ if ($error_count > 0) {
             <!-- Who holds its seats - its active agents, then the invites waiting -->
             <div class="card mb-3" data-managed-agents>
                 <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-users me-2"></i>Agents</h3>
+                    <h3 class="card-title"><i class="fas fa-fw fa-users text-secondary me-2"></i>Agents</h3>
                     <?php if ($agents) { ?>
                         <div class="card-tools small text-body-secondary pt-1"><?= intval($agents['active'] ?? 0) + intval($agents['invites'] ?? 0) ?><?= intval($agents['limit'] ?? 0) > 0 ? ' of ' . intval($agents['limit']) : '' ?> seats taken</div>
                     <?php } ?>
@@ -662,7 +668,7 @@ if ($error_count > 0) {
         <!-- How it has done, day by day -->
         <div class="card mb-3" id="history" data-managed-history>
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-chart-line me-2"></i>History</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-chart-line text-secondary me-2"></i>History</h3>
                 <?php if ($history['since']) { ?>
                     <div class="card-tools">
                         <div class="btn-group btn-group-sm" role="group" aria-label="Period">
@@ -849,7 +855,7 @@ if ($error_count > 0) {
         <!-- What it has been asked, and how that went -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-history me-2"></i>Requests</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-history text-secondary me-2"></i>Requests</h3>
             </div>
             <?php if (!$commands) { ?>
                 <div class="card-body text-body-secondary small">Nothing asked of it yet. Updates you start here, and automatic ones, show here with how they went.</div>
@@ -894,10 +900,10 @@ if ($error_count > 0) {
 
         <!-- What this manager sets for it -->
         <div class="card mb-3">
-            <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-sliders-h me-2"></i>Set from here</h3>
+            <div class="card-header py-2">
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-sliders-h text-secondary me-2"></i>Set from here</h3>
                 <?php if (!$removed && managedCan(2)) { ?>
-                    <div class="card-tools"><button type="button" class="btn btn-sm btn-light ajax-modal" data-modal-url="modals/managed_instance/managed_instance_form.php?id=<?= $instance_id ?>"><i class="fas fa-fw fa-edit"></i><span class="visually-hidden">Edit</span></button></div>
+                    <div class="card-tools"><button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/managed_instance/managed_instance_form.php?id=<?= $instance_id ?>"><i class="fas fa-fw fa-edit"></i><span class="visually-hidden">Edit</span></button></div>
                 <?php } ?>
             </div>
             <ul class="list-group list-group-flush small" data-managed-policy>
@@ -923,7 +929,7 @@ if ($error_count > 0) {
                     : '<span class="fw-semibold">By hand</span><div class="text-body-secondary">From here - its admins can\'t</div>') ?>
                 <?php if (managerBackupsReady()) { ?>
                     <?= $fact('Backups', $backup_policy === null ? '<span class="text-body-secondary">Not set from here</span>'
-                        : '<span class="fw-semibold">' . ($backup_policy['schedule'] === 'nightly' ? 'Every night at ' . escapeHtml($backup_policy['time']) : 'None on a schedule') . '</span><div class="text-body-secondary">'
+                        : '<span class="fw-semibold">' . ($backup_policy['schedule'] === 'nightly' ? 'Every night at ' . formatTime($backup_policy['time']) : 'None on a schedule') . '</span><div class="text-body-secondary">'
                         . ($backup_policy['schedule'] === 'nightly' ? escapeHtml(backupTypeLabel($backup_policy['type'])) . ', ' : '') . 'keeping ' . intval($backup_policy['keep']) . ' of each type</div>') ?>
                 <?php } ?>
             </ul>
@@ -932,7 +938,7 @@ if ($error_count > 0) {
         <!-- What it says about itself -->
         <div class="card mb-3">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-server me-2"></i>The instance</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-server text-secondary me-2"></i>The instance</h3>
             </div>
             <?php if (!$report) { ?>
                 <div class="card-body small text-body-secondary">Its details show once it has checked in.</div>
@@ -967,7 +973,7 @@ if ($error_count > 0) {
         <?php if (trim((string) $row['managed_instance_notes']) !== '') { ?>
             <div class="card mb-3">
                 <div class="card-header py-3">
-                    <h3 class="card-title"><i class="fas fa-fw fa-sticky-note me-2"></i>Notes</h3>
+                    <h3 class="card-title"><i class="fas fa-fw fa-sticky-note text-secondary me-2"></i>Notes</h3>
                 </div>
                 <div class="card-body small" style="white-space: pre-wrap"><?= escapeHtml($row['managed_instance_notes']) ?></div>
             </div>

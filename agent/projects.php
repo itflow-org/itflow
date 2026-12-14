@@ -46,10 +46,6 @@ if (!$archived) {
     unset($_GET['archived']);
 }
 
-// filter_header.php fills in canned_date=custom when no range was asked for - not a filter, so not carried into links
-if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
-    unset($_GET['canned_date']);
-}
 $get_copy = $_GET;
 unset($get_copy['sort'], $get_copy['order']);
 $url_query_strings_sort = http_build_query($get_copy);
@@ -69,8 +65,8 @@ if (isset($_GET['manager']) && $_GET['manager'] !== '') {
 $manager_query = $manager_filter === '' ? '' : 'AND project_manager = ' . ($manager_filter === 'none' ? 0 : $manager_filter);
 
 // Created - filter_header.php resolves the canned ranges into $dtf / $dtt
-$date_filter_active = (isset($_GET['canned_date']) && !in_array($_GET['canned_date'], ['custom', 'alltime'], true))
-    || (!empty($_GET['dtf']) && $_GET['dtf'] !== '1970-01-01');
+// A range is on when the dates it gives (includes/filter_header.php) aren't All Time's - an empty or All Time canned_date isn't one
+$date_filter_active = $dtf !== '1970-01-01' || $dtt !== '2099-12-31';
 $date_query = $date_filter_active ? "AND DATE(project_created_at) BETWEEN '$dtf' AND '$dtt'" : '';
 
 $filters = "(CONCAT(project_prefix, project_number) LIKE '%$q%' OR project_name LIKE '%$q%' OR project_description LIKE '%$q%'
@@ -154,7 +150,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-project-diagram me-2"></i>Projects</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-project-diagram me-2"></i>Projects</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
@@ -165,11 +161,11 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="<?= buildExportModalUrl('modals/project/project_export.php', ['client_id', 'client', 'manager', 'show', 'q'], $archived ? ['show' => 'archived'] : []) ?>">
-                        <i class="fas fa-fw fa-download me-2"></i>Export
+                        <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                     </a>
                     <?php if ($session_is_admin) { ?>
                         <a class="dropdown-item" href="/admin/project_templates.php">
-                            <i class="fas fa-fw fa-cubes me-2"></i>Project Templates
+                            <i class="fas fa-fw fa-cubes text-secondary me-2"></i>Project Templates
                         </a>
                     <?php } ?>
                 </div>
@@ -239,28 +235,31 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/project/project_bulk_edit.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                        <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                     </a>
                                     <div class="dropdown-divider"></div>
-                                    <button class="dropdown-item confirm-link" type="submit" form="bulkActions" name="bulk_complete_projects"
+                                    <button class="dropdown-item confirm-link" data-confirm-title="Mark the ticked projects complete?" type="submit" form="bulkActions" name="bulk_complete_projects"
                                         data-confirm-text="Each one with no open tickets is marked complete. Any with open tickets stay as they are.">
-                                        <i class="fas fa-fw fa-check me-2"></i>Mark Complete
+                                        <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Complete
                                     </button>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_reopen_projects">
-                                        <i class="fas fa-fw fa-redo me-2"></i>Reopen
+                                        <i class="fas fa-fw fa-redo text-secondary me-2"></i>Reopen
                                     </button>
                                     <?php if ($archived) { ?>
                                         <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_restore_projects">
-                                            <i class="fas fa-fw fa-redo me-2"></i>Restore
+                                            <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                         </button>
-                                    <?php } else { ?>
-                                        <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_archive_projects">
+                                    <?php } ?>
+                                    <?php if (!$archived || $can_delete) { ?>
+                                        <div class="dropdown-divider"></div>
+                                    <?php } ?>
+                                    <?php if (!$archived) { ?>
+                                        <button class="dropdown-item text-danger" type="submit" form="bulkActions" name="bulk_archive_projects">
                                             <i class="fas fa-fw fa-archive me-2"></i>Archive
                                         </button>
                                     <?php } ?>
                                     <?php if ($can_delete) { ?>
-                                        <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_projects"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked projects?" type="submit" form="bulkActions" name="bulk_delete_projects"
                                             data-confirm-text="The projects go for good. Their tickets stay, no longer part of a project.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -275,7 +274,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
             <div class="collapse <?= $hidden_filter_count ? 'show' : '' ?>" id="advancedFilter">
                 <div class="row g-2 mt-1">
                     <div class="col-lg-3 col-md-6">
-                        <label class="form-label small text-body-secondary mb-1">Created</label>
+                        <label class="form-label small text-body-secondary mb-1">Added</label>
                         <input type="text" id="dateFilter" value="<?= escapeHtml(dateFilterLabel($date_filter_active ? $dtf : '', $date_filter_active ? $dtt : '')) ?>" class="form-control" autocomplete="off" placeholder="Any time">
                         <input type="hidden" name="canned_date" id="canned_date" value="<?= escapeHtml($_GET['canned_date'] ?? '') ?>">
                         <input type="hidden" name="dtf" id="dtf" value="<?= escapeHtml($date_filter_active ? $dtf : '') ?>">
@@ -439,12 +438,11 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                                                 <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                             </a>
                                         <?php } ?>
-                                        <div class="dropdown-divider"></div>
                                         <?php if ($is_open) { ?>
                                             <?php if ($s['open']) { ?>
                                                 <span class="dropdown-item disabled" title="Resolve or close its tickets first"><i class="fas fa-fw fa-check me-2"></i>Mark Complete <small>(<?= $s['open'] ?> open)</small></span>
                                             <?php } else { ?>
-                                                <a class="dropdown-item confirm-link" href="post.php?complete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $reference ?> is marked complete.">
+                                                <a class="dropdown-item confirm-link" data-confirm-title="Mark this project complete?" href="post.php?complete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="<?= $reference ?> is marked complete.">
                                                     <i class="fas fa-fw fa-check text-success me-2"></i>Mark Complete
                                                 </a>
                                             <?php } ?>
@@ -453,6 +451,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Reopen
                                             </a>
                                         <?php } ?>
+                                        <div class="dropdown-divider"></div>
                                         <?php if ($row['project_archived_at']) { ?>
                                             <a class="dropdown-item" href="post.php?restore_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
@@ -463,7 +462,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                                             </a>
                                         <?php } ?>
                                         <?php if ($can_delete) { ?>
-                                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this project?" href="post.php?delete_project=<?= $project_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                 data-confirm-text="<?= $reference ?> goes for good. Its tickets stay, no longer part of a project.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </a>

@@ -511,7 +511,7 @@
         titleEl.textContent = state.view === 'workload' ? 'Workload - open tickets and the hours booked this week'
             : (state.view === 'week'
                 ? r[0].toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) + ' - ' + r[1].toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})
-                : state.date.toLocaleDateString('en-US', {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'}));
+                : state.date.toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric', year: 'numeric'}));
         if (!shownAgents().length) {
             board.innerHTML = '<div class="p-4 text-body-secondary">Pick the agents to show under Agents.</div>';
             return;
@@ -816,7 +816,7 @@
                             + ' data-minutes="' + minutes + '" data-onsite="' + (props.icon === 'fa-car' ? 1 : 0) + '" data-modal="' + esc(props.modal || '') + '"'
                             + ' title="' + esc(item.title + (props.detail ? '\n' + props.detail : '')) + '">'
                             + (props.icon ? '<i class="fas fa-fw ' + esc(props.icon) + ' me-1" aria-hidden="true"></i>' : '')
-                            + esc((item.allDay ? '' : String(item.start).substring(11, 16) + ' ') + item.title) + '</div>';
+                            + esc((item.allDay ? '' : clockText(minutesOfDay(item.start)) + ' ') + item.title) + '</div>';
                     }).join('') + '</div></td>';
                 }).join('');
                 html += '<tr><th class="small itflow-dispatch-week-agent">' + dot(a.color) + esc(a.name)
@@ -893,9 +893,10 @@
     let magTo = 1020;
     let magPpm = 1;
 
+    // 2:00 PM, as the rest of ITFlow writes a time
     function clockText(minutes) {
         const h = Math.floor(minutes / 60) % 24;
-        return (h % 12 || 12) + ':' + pad(minutes % 60) + (h < 12 ? 'am' : 'pm');
+        return (h % 12 || 12) + ':' + pad(minutes % 60) + (h < 12 ? ' AM' : ' PM');
     }
     function minutesOfDay(text) {
         const d = parseDateTime(text);

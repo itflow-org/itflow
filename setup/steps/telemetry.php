@@ -37,7 +37,7 @@ if ($localization_done) {
 
         <?php if (!$localization_done) { ?>
             <div class="alert alert-info mb-3"><i class="fas fa-info-circle me-2"></i>There are steps still to do before setup can finish.</div>
-            <a href="?<?= $resume_step ?>" class="btn btn-primary">Carry on where setup is<i class="fas fa-arrow-right ms-2"></i></a>
+            <a href="?<?= $resume_step ?>" class="btn btn-primary">Carry On Where Setup Is<i class="fas fa-arrow-right ms-2"></i></a>
         <?php } else { ?>
             <form method="post" action="?telemetry" autocomplete="off">
 
@@ -111,7 +111,7 @@ if ($localization_done) {
                 </div>
 
                 <div class="d-flex justify-content-end">
-                    <button type="submit" name="add_telemetry" class="btn btn-primary btn-lg" data-setup-next>Finish and sign in<i class="fas fa-check ms-2"></i></button>
+                    <button type="submit" name="add_telemetry" class="btn btn-primary btn-lg" data-setup-next>Finish and Sign In<i class="fas fa-check ms-2"></i></button>
                 </div>
             </form>
         <?php } ?>

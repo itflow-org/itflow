@@ -138,7 +138,7 @@ ob_start();
                     <div class="mb-3">
                         <label class="form-label">Expire <strong class="text-danger">*</strong></label>
                         <div class="input-group">
-                                <span class="input-group-text"><i class="fas fa-fw fa-calendar"></i></span>
+                                <span class="input-group-text"><i class="fas fa-fw fa-calendar-times"></i></span>
                             <input type="date" class="form-control" name="expire" min="<?= date("Y-m-d") ?>" max="2999-12-31" value="<?= date("Y-m-d", strtotime("+30 days")) ?>" required>
                         </div>
                     </div>
@@ -149,7 +149,7 @@ ob_start();
             <div class="mb-3">
                 <label class="form-label">Item <strong class="text-danger">*</strong></label>
                 <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-box"></i></span>
+                        <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
                     <input type="text" class="form-control" name="item_name" placeholder="Item" maxlength="200" required>
                 </div>
             </div>
@@ -191,7 +191,7 @@ ob_start();
             <div class="mb-3">
                 <label class="form-label">Tax <strong class="text-danger">*</strong></label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-piggy-bank"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-percent"></i></span>
                     <select class="form-select select2" name="tax_id" required>
                         <?= taxSelectOptions(taxDefaultFor($client_id, 'time')) ?>
                     </select>

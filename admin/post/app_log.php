@@ -43,7 +43,7 @@ if (isExportRequest('export_app_logs')) {
         exit;
     }
 
-    flashAlert('No app log entries match - nothing to export.', 'error');
+    flashAlert('No app log entries match - nothing to export', 'error');
 
     redirect();
 
@@ -71,7 +71,7 @@ if (isset($_POST['clear_app_logs'])) {
         logAudit("App Log", "Delete", "$session_name cleared $cleared app log " . ($cleared === 1 ? 'entry' : 'entries') . ($all ? ' - all of them' : ' - ' . escapeSql($what)));
         flashAlert("Cleared $cleared app log " . ($cleared === 1 ? 'entry' : 'entries'), 'error');
     } else {
-        flashAlert('There was nothing to clear.', 'error');
+        flashAlert('There was nothing to clear', 'error');
     }
 
     redirect('app_logs.php');

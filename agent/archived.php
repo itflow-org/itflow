@@ -15,7 +15,7 @@ $order = "DESC";
 require_once "includes/inc_all.php";
 
 if (!archivedCan()) {
-    flashAlert('Nothing archived is yours to see.', 'error');
+    flashAlert('Nothing archived is yours to see', 'error');
     redirect('dashboard.php');
 }
 
@@ -72,7 +72,7 @@ while ($row = mysqli_fetch_assoc($sql_clients)) {
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-archive me-2"></i>Archived</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-archive me-2"></i>Archived</h3>
     </div>
     <div class="card-header py-3">
         <form autocomplete="off">

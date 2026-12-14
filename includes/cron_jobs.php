@@ -337,7 +337,7 @@ function cronJobRegistry(): array
             'label' => 'Cron Watch',
             'icon' => 'fa-heartbeat',
             'script' => 'cron_watch.php',
-            'description' => 'Emails the admins when a job here fails, gets stuck or falls behind, once a day while it lasts, and when it\'s fixed - set on the Alerts card.',
+            'description' => 'Emails the admins when a job here keeps failing, gets stuck or falls behind, once a day while it lasts, and when it\'s fixed - set on the Alerts card.',
             'schedule' => 'Interval',
             'interval_minutes' => 5,
         ],
@@ -385,12 +385,34 @@ function cronJobRegistryByName(): array
 }
 
 /*
- * How a schedule reads in the admin UI: "Every minute", "Every 5 minutes", "Daily at 03:00".
+ * Register the job the first time it is seen, seeded with the schedule it ships with. From here on
+ * the row is what runs - Maintenance > Cron writes to it. Cron gives each job its row the first time it runs,
+ * and Maintenance > Cron gives the rest theirs, so a job's menu works before cron ever has.
+ */
+function cronJobRegister($mysqli, array $job): void
+{
+    $name = escapeSql($job['name']);
+    $default_schedule = escapeSql($job['schedule']);
+    $default_interval = intval($job['interval_minutes'] ?? 1);
+    $default_daily_at = isset($job['daily_at']) ? "'" . escapeSql($job['daily_at']) . ":00'" : 'NULL';
+
+    $default_enabled = isset($job['enabled']) ? intval($job['enabled']) : 1;
+
+    mysqli_query($mysqli, "INSERT IGNORE INTO cron_jobs SET
+        cron_job_name = '$name',
+        cron_job_enabled = $default_enabled,
+        cron_job_schedule = '$default_schedule',
+        cron_job_interval_minutes = $default_interval,
+        cron_job_daily_at = $default_daily_at");
+}
+
+/*
+ * How a schedule reads in the admin UI: "Every minute", "Every 5 minutes", "Daily at 3:00 AM".
  */
 function cronJobScheduleDescription(string $schedule, int $interval_minutes, ?string $daily_at): string
 {
     if ($schedule === 'Daily') {
-        return 'Daily at ' . substr((string)$daily_at, 0, 5);
+        return 'Daily at ' . date('g:i A', strtotime(substr((string)$daily_at, 0, 5)));
     }
 
     if ($interval_minutes === 1) {

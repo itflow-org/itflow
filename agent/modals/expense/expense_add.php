@@ -25,7 +25,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-cart-plus me-2"></i>New Expense</h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-shopping-cart me-2"></i>New Expense</h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" enctype="multipart/form-data" autocomplete="off">

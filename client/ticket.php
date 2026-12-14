@@ -139,7 +139,7 @@ $reply_by = portalTicketReplyBy($ticket_id);
             <a href="#reply" class="btn btn-primary"><i class="fas fa-reply me-2"></i>Reply</a>
         <?php } ?>
         <?php if (!$resolved && !$closed && $task_count === $task_done) { ?>
-            <a href="post.php?resolve_ticket=<?= $ticket_id ?>&csrf_token=<?= $csrf ?>" class="btn btn-outline-success confirm-link" data-confirm-title="Is it fixed?" data-confirm-text="We will mark it resolved - you can reopen it if it comes back." data-confirm-button="Yes, it is fixed" data-confirm-icon="question"><i class="fas fa-check me-2"></i>It's Fixed</a>
+            <a href="post.php?resolve_ticket=<?= $ticket_id ?>&csrf_token=<?= $csrf ?>" class="btn btn-outline-success confirm-link" data-confirm-title="Is it fixed?" data-confirm-text="We will mark it resolved - you can reopen it if it comes back." data-confirm-button="Yes, It Is Fixed" data-confirm-icon="question"><i class="fas fa-check me-2"></i>It's Fixed</a>
         <?php } ?>
     </div>
 </div>
@@ -175,7 +175,7 @@ $reply_by = portalTicketReplyBy($ticket_id);
                                 <div><?= $approval['can_approve'] ? 'We need your go-ahead before we do this' : 'Your ' . escapeHtml($approval['approval_type']) . ' contact needs to approve this' ?></div>
                             </span>
                             <?php if ($approval['can_approve']) { ?>
-                                <a class="btn btn-sm btn-success confirm-link" href="post.php?approve_ticket_task=<?= intval($approval['task_id']) ?>&approval_id=<?= intval($approval['approval_id']) ?>&approval_url_key=<?= escapeHtml(urlencode($approval['approval_url_key'])) ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-check me-1"></i>Approve</a>
+                                <a class="btn btn-sm btn-success confirm-link" data-confirm-title="Approve this task?" href="post.php?approve_ticket_task=<?= intval($approval['task_id']) ?>&approval_id=<?= intval($approval['approval_id']) ?>&approval_url_key=<?= escapeHtml(urlencode($approval['approval_url_key'])) ?>&csrf_token=<?= $csrf ?>"><i class="fas fa-check me-1"></i>Approve</a>
                             <?php } ?>
                         </li>
                     <?php } ?>
@@ -235,7 +235,7 @@ $reply_by = portalTicketReplyBy($ticket_id);
             <section class="itflow-portal-panel">
                 <?= emptyStateHtml(['title' => 'We think this is fixed', 'text' => 'Close it if everything is working - or reopen it if it is not, and tell us what is still wrong.', 'icon' => 'fa-check', 'filtered' => false]) ?>
                 <div class="d-flex flex-wrap justify-content-center gap-2 pb-4 px-3">
-                    <a href="post.php?close_ticket=<?= $ticket_id ?>&csrf_token=<?= $csrf ?>" class="btn btn-success confirm-link" data-confirm-title="Close this ticket?" data-confirm-text="Glad it is sorted. You can raise a new ticket any time." data-confirm-button="Close it" data-confirm-icon="question"><i class="fas fa-check-circle me-2"></i>Yes, Close It</a>
+                    <a href="post.php?close_ticket=<?= $ticket_id ?>&csrf_token=<?= $csrf ?>" class="btn btn-success confirm-link" data-confirm-title="Close this ticket?" data-confirm-text="Glad it is sorted. You can raise a new ticket any time." data-confirm-button="Close It" data-confirm-icon="question"><i class="fas fa-check-circle me-2"></i>Yes, Close It</a>
                     <a href="post.php?reopen_ticket=<?= $ticket_id ?>&csrf_token=<?= $csrf ?>" class="btn btn-outline-secondary"><i class="fas fa-redo me-2"></i>No, Reopen It</a>
                 </div>
             </section>

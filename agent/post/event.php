@@ -53,7 +53,7 @@ if (isset($_POST['add_calendar'])) {
 
     $name = trim(strip_tags((string) ($_POST['name'] ?? '')));
     if ($name === '') {
-        flashAlert('A calendar needs a name.', 'error');
+        flashAlert('A calendar needs a name', 'error');
         redirect();
     }
     $color = calendarPostedColor($_POST['color'] ?? '');
@@ -77,7 +77,7 @@ if (isset($_POST['edit_calendar'])) {
     $calendar_id = intval($_POST['calendar_id'] ?? 0);
     $name = trim(strip_tags((string) ($_POST['name'] ?? '')));
     if ($name === '') {
-        flashAlert('A calendar needs a name.', 'error');
+        flashAlert('A calendar needs a name', 'error');
         redirect();
     }
     $color = calendarPostedColor($_POST['color'] ?? '');
@@ -348,7 +348,7 @@ if (isset($_POST['send_event_invites'])) {
     $event_id = intval($event['event_id']);
 
     if (!calendarCanEmail()) {
-        flashAlert('Email is not set up, so there is nothing to send the invitation with.', 'error');
+        flashAlert('Email is not set up, so there is nothing to send the invitation with', 'error');
         redirect();
     }
 
@@ -360,7 +360,7 @@ if (isset($_POST['send_event_invites'])) {
     $sent = calendarSendInvites($event, 'invite', $not_invited) + calendarSendInvites($event, 'update', $invited);
 
     if (!$sent) {
-        flashAlert('Nobody on this event has an email address to send it to.', 'warning');
+        flashAlert('Nobody on this event has an email address to send it to', 'warning');
         redirect();
     }
 
@@ -379,7 +379,7 @@ if (isset($_GET['skip_event_occurrence'])) {
     $date = (string) ($_GET['date'] ?? '');
 
     if (!calendarEventRepeats($event) || !calendarIsDate($date)) {
-        flashAlert('That is not one of its occurrences.', 'error');
+        flashAlert('That is not one of its occurrences', 'error');
         redirect();
     }
 
@@ -461,7 +461,7 @@ if (isset($_POST['calendar_feed_save'])) {
         $feed_key = escapeSql(randomString(40));
         mysqli_query($mysqli, "INSERT INTO user_calendar_feeds SET feed_user_id = $session_user_id, feed_key = '$feed_key', $fields");
         logAudit("Calendar", "Share", "$session_name created a subscription link to their schedule");
-        flashAlert('Your calendar link is ready - copy it from My calendar link');
+        flashAlert('Your calendar link is ready - copy it from My Calendar Link');
     }
 
     redirect();

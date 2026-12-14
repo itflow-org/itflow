@@ -16,7 +16,7 @@ if (isset($_POST['add_payment_method']) || isset($_POST['edit_payment_method']))
 
     $row = isset($_POST['edit_payment_method']) ? paymentMethodRow($_POST['payment_method_id'] ?? 0) : null;
     if (isset($_POST['edit_payment_method']) && !$row) {
-        flashAlert("That payment method is gone - it may have been deleted.", 'error');
+        flashAlert("That payment method is gone - it may have been deleted", 'error');
         redirect();
     }
 
@@ -63,7 +63,7 @@ if (isset($_GET['default_payment_method'])) {
     }
 
     if (!$row || !empty($row['payment_method_archived_at']) || ($way === 'in' && $use === 2) || ($way === 'out' && $use === 1)) {
-        flashAlert("That method can't be the default for " . ($way === 'in' ? 'payments' : 'expenses') . ".", 'error');
+        flashAlert("That method can't be the default for " . ($way === 'in' ? 'payments' : 'expenses'), 'error');
         redirect();
     }
 
@@ -103,7 +103,7 @@ if (isset($_POST['delete_payment_method'])) {
 
     $row = paymentMethodRow($_POST['payment_method_id'] ?? 0);
     if (!$row) {
-        flashAlert("That payment method is gone - it may have been deleted.", 'error');
+        flashAlert("That payment method is gone - it may have been deleted", 'error');
         redirect();
     }
 

@@ -52,7 +52,7 @@ $add_url = 'modals/identity_provider/identity_provider_edit.php?kind=';
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-id-badge me-2"></i>Identity Providers</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-id-badge me-2"></i>Identity Providers</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Identity Provider</span></button>
@@ -155,10 +155,10 @@ $add_url = 'modals/identity_provider/identity_provider_edit.php?kind=';
                             <span class="text-body-secondary">No one</span>
                         <?php } ?>
                         <?php if ($agents) { ?>
-                            <span class="badge rounded-pill text-bg-light border fw-normal"><i class="fas fa-user-tie me-1"></i>Agents</span>
+                            <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal"><i class="fas fa-user-tie me-1"></i>Agents</span>
                         <?php } ?>
                         <?php if ($contacts) { ?>
-                            <span class="badge rounded-pill text-bg-light border fw-normal" <?= $config_client_portal_enable ? '' : 'title="Not while the client portal is off"' ?>><i class="fas fa-user-friends me-1"></i>Client contacts<?= $config_client_portal_enable ? '' : ' - portal off' ?></span>
+                            <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" <?= $config_client_portal_enable ? '' : 'title="Not while the client portal is off"' ?>><i class="fas fa-user-friends me-1"></i>Client contacts<?= $config_client_portal_enable ? '' : ' - portal off' ?></span>
                         <?php } ?>
                     </td>
                     <td class="d-none d-md-table-cell small"><?= $domains ? escapeHtml(implode(', ', $domains)) : '<span class="text-body-secondary">Any email domain</span>' ?></td>
@@ -177,7 +177,7 @@ $add_url = 'modals/identity_provider/identity_provider_edit.php?kind=';
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $edit_url ?>"><i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit</a>
                                     <?php if ($on) { ?>
                                         <a class="dropdown-item confirm-link" href="post.php?turn_identity_provider_off=<?= $identity_provider_id ?>&amp;csrf_token=<?= $csrf ?>"
-                                            data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn off"
+                                            data-confirm-title="Turn <?= escapeHtml($name) ?> off?" data-confirm-button="Turn Off"
                                             data-confirm-text="<?= escapeHtml($off_text) ?>">
                                             <i class="fas fa-fw fa-toggle-off text-secondary me-2"></i>Turn Off
                                         </a>
@@ -186,7 +186,7 @@ $add_url = 'modals/identity_provider/identity_provider_edit.php?kind=';
                                     <?php } ?>
                                     <div class="dropdown-divider"></div>
                                 <?php } ?>
-                                <a class="dropdown-item text-danger confirm-link" href="post.php?delete_identity_provider=<?= $identity_provider_id ?>&amp;csrf_token=<?= $csrf ?>"
+                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_identity_provider=<?= $identity_provider_id ?>&amp;csrf_token=<?= $csrf ?>"
                                     data-confirm-title="Delete <?= escapeHtml($name) ?>?" data-confirm-button="Delete"
                                     data-confirm-text="No one signs in with it any more. Their accounts stay - a contact set to sign in only through an identity provider needs another one, or a password.">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete

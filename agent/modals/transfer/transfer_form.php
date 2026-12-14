@@ -148,7 +148,7 @@ $form_account_options = function ($selected) use ($form_accounts, $form_types) {
     <div class="col-12">
         <label class="form-label">Notes</label>
         <div class="input-group">
-            <span class="input-group-text align-items-start pt-2"><i class="fas fa-fw fa-align-left"></i></span>
+            <span class="input-group-text align-items-start pt-2"><i class="fas fa-fw fa-sticky-note"></i></span>
             <textarea class="form-control" rows="3" name="notes" placeholder="What it was for - the card's October statement, the quarter's tax reserve, a Stripe payout"><?= escapeHtml($form_row['transfer_notes'] ?? '') ?></textarea>
         </div>
     </div>

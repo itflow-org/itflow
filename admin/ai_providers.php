@@ -68,7 +68,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-robot me-2"></i>AI Providers</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-robot me-2"></i>AI Providers</h3>
         <div class="card-tools">
             <a class="btn btn-outline-light me-1" href="ai_models.php" title="The models on them, and what each is for"><i class="fas fa-fw fa-brain"></i><span class="d-none d-lg-inline ms-2">Models</span></a>
             <a class="btn btn-outline-light me-1" href="ai_usage.php" title="Each request - who, for what, and the tokens it took"><i class="fas fa-fw fa-chart-bar"></i><span class="d-none d-lg-inline ms-2">Usage</span></a>
@@ -143,7 +143,7 @@ $csrf = $_SESSION['csrf_token'];
                         <?php } elseif ($kind['key']) { ?>
                             <span class="text-danger-emphasis"><i class="fas fa-fw fa-exclamation-triangle me-1"></i>Needs one - add it in Edit</span>
                         <?php } else { ?>
-                            <span class="text-body-secondary">None</span>
+                            <span class="text-body-secondary">-</span>
                         <?php } ?>
                     </td>
                     <td class="d-none d-md-table-cell small">
@@ -154,7 +154,7 @@ $csrf = $_SESSION['csrf_token'];
                                 <a class="text-reset ajax-modal" href="#" data-modal-url="modals/ai/ai_model_edit.php?id=<?= $model_id ?>"><?= escapeHtml($model['ai_model_name']) ?></a>
                                 <span class="text-body-secondary">· <?= escapeHtml($model['ai_model_use_case']) ?></span>
                                 <?php if (array_key_exists($model_id, $unused)) { ?>
-                                    <span class="badge rounded-pill text-bg-light border fw-normal ms-1" title="<?= escapeHtml($unused[$model_id] ? $unused[$model_id]['ai_model_name'] . ' is for ' . $model['ai_model_use_case'] . ' already, and is the one used' : 'Not one of the use cases') ?>">Not used</span>
+                                    <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal ms-1" title="<?= escapeHtml($unused[$model_id] ? $unused[$model_id]['ai_model_name'] . ' is for ' . $model['ai_model_use_case'] . ' already, and is the one used' : 'Not one of the use cases') ?>">Not used</span>
                                 <?php } ?>
                             </div>
                         <?php } ?>
@@ -193,7 +193,7 @@ $csrf = $_SESSION['csrf_token'];
                                     <i class="fas fa-fw fa-chart-bar text-secondary me-2"></i>Usage
                                 </a>
                                 <div class="dropdown-divider"></div>
-                                <a class="dropdown-item text-danger confirm-link" href="post.php?delete_ai_provider=<?= $provider_id ?>&csrf_token=<?= $csrf ?>"
+                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_ai_provider=<?= $provider_id ?>&csrf_token=<?= $csrf ?>"
                                     data-confirm-title="Delete <?= escapeHtml($name) ?>?" data-confirm-button="Delete" data-confirm-text="<?= escapeHtml($delete_text) ?>">
                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                 </a>

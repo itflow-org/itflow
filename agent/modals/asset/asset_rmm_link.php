@@ -44,7 +44,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-link me-2"></i>Link <strong><?= escapeHtml($host) ?></strong> to another asset</h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-link me-2"></i>Link to Another Asset <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($host) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 

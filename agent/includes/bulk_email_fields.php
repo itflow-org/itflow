@@ -31,10 +31,10 @@ $bulk_reads = (string) ($config_imap_username ?? '');
 
 <div class="row g-3">
     <div class="col-sm-6">
-        <label class="form-label">From</label>
+        <label class="form-label">From <strong class="text-danger">*</strong></label>
         <div class="input-group">
             <span class="input-group-text"><i class="fas fa-fw fa-inbox"></i></span>
-            <select class="form-select" name="mailbox" required>
+            <select class="form-select select2" name="mailbox" required>
                 <?php foreach ($bulk_mailboxes as $key => $box) { ?>
                     <option value="<?= $key ?>" data-name="<?= escapeHtml($box['name']) ?>" data-bounces="<?= escapeHtml($bulk_bounces[$key]['address']) ?>" data-bounces-read="<?= $bulk_bounces[$key]['read'] ? 1 : 0 ?>"><?= escapeHtml($box['label'] . ' - ' . $box['email']) ?></option>
                 <?php } ?>

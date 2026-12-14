@@ -32,7 +32,8 @@
     const agentSelect = document.getElementById('calendarAgent');
     const unscheduledList = document.getElementById('calendarUnscheduled');
     const leftBehindList = document.getElementById('calendarLeftBehind');
-    // Away from the company's time zone: "now" on the agent's own clock - the server sends their times moved into it
+    // "Now" - the red line, Today - on the clock the times are in: the company's, or the agent's own when they've set one
+    // (the server sends their times moved into it), never the browser's, which may be in neither
     const zone = root.dataset.zone || '';
     function zoneNow() {
         const parts = {};
@@ -203,7 +204,7 @@
                 fail(json && json.error ? json.error : 'That could not be saved.');
             }
         }).catch(function () {
-            fail('That could not be saved - check the connection.');
+            fail('That could not be saved - check the connection');
         });
     }
 
@@ -239,6 +240,10 @@
         // Bookings at the same time sit side by side, never on top of each other
         slotEventOverlap: false,
         now: zone ? zoneNow : undefined,
+        // What the arrows and Today say - 7 days is no unit of FullCalendar's, so there they move a day
+        prevHint: function (text) { return 'Previous ' + (text || 'Day'); },
+        nextHint: function (text) { return 'Next ' + (text || 'Day'); },
+        todayHint: function (text, unit) { return !unit || unit === 'day' ? 'Today' : 'This ' + text; },
         views: {
             // Side by side past three, the rest go behind "+N more"
             timeGrid: {eventMaxStack: 3},

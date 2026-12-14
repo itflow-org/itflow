@@ -22,7 +22,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-edit me-2"></i>Edit <strong><?= $count ?></strong> expense<?= $count === 1 ? '' : 's' ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-edit me-2"></i>Edit <span class="fw-normal text-white-50 ms-1"><?= $count ?> expense<?= $count === 1 ? '' : 's' ?> ticked</span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
@@ -36,7 +36,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Category</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                 <select class="form-select select2" name="category">
                     <?= bulkEditNoChangeOption() ?>
                     <?= categoryOptionsHtml('Expense') ?>
@@ -61,7 +61,7 @@ ob_start();
         <?php } ?>
 
         <div class="mb-3">
-            <label class="form-label">Payment Method</label>
+            <label class="form-label">Payment method</label>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-credit-card"></i></span>
                 <select class="form-select select2" name="method">

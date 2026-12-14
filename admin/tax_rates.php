@@ -17,7 +17,7 @@ $order = "ASC";
 
 require_once "includes/inc_all_admin.php";
 
-// ?archived=1 is how older links asked for the archived ones
+// Archived by the Archived button (?archived=1; ?show=archived, from before, is the same)
 $show_archived = ($_GET['show'] ?? '') === 'archived' || !empty($_GET['archived']);
 
 // Only these sort - an unknown column would take the page down. Used on sorts by the invoices with a line at it
@@ -45,7 +45,6 @@ $rates = [];
 while ($row = mysqli_fetch_row($sql)) {
     $rates[] = taxRow($row[0]);
 }
-$counts = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COALESCE(SUM(tax_archived_at IS NULL), 0), COALESCE(SUM(tax_archived_at IS NOT NULL), 0) FROM taxes WHERE $search"));
 $usage = taxUsageAll();
 $tax_settings = taxSettings();
 $active_taxes = billingTaxes();
@@ -72,14 +71,14 @@ $used_text = function (array $u) {
     <div class="col-xl-8">
         <div class="card">
             <div class="card-header bg-dark py-2">
-                <h3 class="card-title mt-2"><i class="fas fa-fw fa-balance-scale me-2"></i>Taxes</h3>
+                <h3 class="card-title my-2"><i class="fas fa-fw fa-balance-scale me-2"></i>Taxes</h3>
                 <div class="card-tools">
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/tax/tax_add.php" data-modal-size="lg"><i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Tax</span></button>
                 </div>
             </div>
             <div class="card-header py-3">
                 <form autocomplete="off">
-                    <?php if ($show_archived) { ?><input type="hidden" name="show" value="archived"><?php } ?>
+                    <?php if ($show_archived) { ?><input type="hidden" name="archived" value="1"><?php } ?>
                     <div class="row g-2 align-items-center">
                         <div class="col-xl-6 col-lg-4 col-md-6">
                             <div class="input-group">
@@ -87,12 +86,15 @@ $used_text = function (array $u) {
                                 <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                             </div>
                         </div>
+                        <div class="col-xl-6 col-lg-8 col-md-6">
+                            <div class="d-flex justify-content-end gap-2">
+                                <a href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'archived' => $show_archived ? '' : 1]))) ?>" class="btn <?= $show_archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $show_archived ? 'Back to active taxes' : 'Show archived taxes' ?>">
+                                    <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 </form>
-                <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-                    <a class="nav-link text-nowrap <?= $show_archived ? '' : 'active' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '']))) ?>"><i class="fas fa-fw fa-balance-scale me-1"></i>Active <span class="badge rounded-pill ms-1"><?= intval($counts[0]) ?></span></a>
-                    <a class="nav-link text-nowrap <?= $show_archived ? 'active' : '' ?>" href="?<?= escapeHtml(http_build_query(array_filter(['q' => $_GET['q'] ?? '', 'show' => 'archived']))) ?>" title="Kept on what was billed with them, not offered for new lines"><i class="fas fa-fw fa-archive me-1"></i>Archived <span class="badge rounded-pill ms-1"><?= intval($counts[1]) ?></span></a>
-                </nav>
             </div>
 
             <div class="table-responsive">
@@ -166,7 +168,7 @@ $used_text = function (array $u) {
                                         <?php } ?>
                                         <?php if ($unused) { ?>
                                             <?php if ($rate['tax_archived_at']) { ?><div class="dropdown-divider"></div><?php } ?>
-                                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_tax=<?= $tax_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this tax?" href="post.php?delete_tax=<?= $tax_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"><i class="fas fa-fw fa-trash me-2"></i>Delete</a>
                                         <?php } ?>
                                     </div>
                                 </div>
@@ -192,9 +194,9 @@ $used_text = function (array $u) {
     </div>
 
     <div class="col-xl-4">
-        <div class="card card-dark">
+        <div class="card">
             <div class="card-header py-3">
-                <h3 class="card-title"><i class="fas fa-fw fa-sliders-h me-2"></i>How lines are taxed</h3>
+                <h3 class="card-title"><i class="fas fa-fw fa-sliders-h text-secondary me-2"></i>How lines are taxed</h3>
             </div>
             <form action="post.php" method="post" autocomplete="off">
                 <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
@@ -204,7 +206,7 @@ $used_text = function (array $u) {
                         <label class="form-label">Default rate</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-star"></i></span>
-                            <select class="form-select" name="default_tax_id">
+                            <select class="form-select select2" name="default_tax_id">
                                 <option value="0">- No default -</option>
                                 <?php foreach ($active_taxes as $id => $tax) { ?>
                                     <option value="<?= intval($id) ?>"<?= intval($id) === $tax_settings['default_id'] ? ' selected' : '' ?>><?= escapeHtml(taxLabel($tax)) ?></option>

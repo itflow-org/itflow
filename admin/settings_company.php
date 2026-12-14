@@ -121,7 +121,7 @@ echo settingsPageStart('company');
                         'Click it to ' . ($logo_url !== '' ? 'change it' : 'add one') . ' - a PNG or JPG. A wide one prints best, and a PNG keeps a see-through background.');
                     ?>
                     <?php if ($logo_url !== '') { ?>
-                        <a href="post.php?remove_company_logo&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-outline-danger mt-2 confirm-link" data-settings-remove-logo><i class="fas fa-trash me-2"></i>Take the Logo Off</a>
+                        <a href="post.php?remove_company_logo&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-outline-danger mt-2 confirm-link" data-confirm-title="Take the logo off?" data-settings-remove-logo><i class="fas fa-trash me-2"></i>Take the Logo Off</a>
                     <?php } ?>
                 </div>
                 <?php ob_start(); ?>
@@ -170,7 +170,7 @@ echo settingsPageStart('company');
                         <?= settingsInput('favicon', '', ['icon' => 'fa-image', 'type' => 'file', 'label' => $own_favicon ? 'Browser tab icon - replace it' : 'Browser tab icon - use your own', 'accept' => '.ico,image/x-icon,image/vnd.microsoft.icon',
                             'data' => ['settings-preview' => 'settingsFaviconPreview'], 'help' => 'An .ico file, up to 1 MB.']) ?>
                         <?php if ($own_favicon) { ?>
-                            <a href="post.php?reset_favicon&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-outline-secondary mt-2 confirm-link" data-settings-reset-favicon><i class="fas fa-redo-alt me-2"></i>Back to ITFlow's Icon</a>
+                            <a href="post.php?reset_favicon&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-outline-secondary mt-2 confirm-link" data-confirm-title="Go back to ITFlow's icon?" data-settings-reset-favicon><i class="fas fa-redo-alt me-2"></i>Back to ITFlow's Icon</a>
                         <?php } ?>
                     </div>
                 </div>

@@ -10,16 +10,12 @@ $template = documentTemplateRow($_GET['id'] ?? 0);
 
 ob_start();
 
-if (!$template) { ?>
-    <div class="modal-header bg-dark">
-        <h5 class="modal-title"><i class="fas fa-fw fa-file-alt me-2"></i>Document Template</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-    </div>
-    <div class="modal-body text-center text-secondary py-5">That document template is gone - it may have been deleted.</div>
-<?php } else { ?>
+if (!$template) {
+    modalRefuse('That document template is gone - it may have been deleted.');
+} else { ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-file-alt me-2"></i>Edit Document Template <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($template['document_template_name']) ?></span></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-file-alt me-2"></i>Edit Document Template <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($template['document_template_name']) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">

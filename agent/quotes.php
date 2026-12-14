@@ -157,7 +157,7 @@ $stat_monthly = function ($amount) use ($stat_money) {
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-comment-dollar me-2"></i>Quotes</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-comment-dollar me-2"></i>Quotes</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
@@ -252,7 +252,7 @@ $stat_monthly = function ($amount) use ($stat_money) {
                 ?>
                 <tr>
                     <td class="ps-3 itflow-billing-number">
-                        <a class="fw-semibold" href="<?= $row_url ?>"><?= escapeHtml($row_number) ?></a>
+                        <a class="fw-semibold text-body" href="<?= $row_url ?>"><?= escapeHtml($row_number) ?></a>
                         <div class="small text-body-secondary text-truncate" style="max-width: 24rem;"><?= escapeHtml(implode(' · ', array_filter([$row['quote_scope'], $row['category_name']]))) ?: '&nbsp;' ?></div>
                     </td>
                     <?php if (!$client_url) { ?>
@@ -279,17 +279,17 @@ $stat_monthly = function ($amount) use ($stat_money) {
                                     <div class="dropdown-divider"></div>
                                     <?php if ($mail_ready && in_array($row_status, ['Draft', 'Sent', 'Viewed'], true)) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/quote/quote_email.php?quote_id=<?= $quote_id ?>">
-                                            <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Email<span class="text-body-secondary">...</span>
+                                            <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Email
                                         </a>
                                     <?php } ?>
                                     <?php if ($row_status === 'Draft') { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/quote/quote_mark_sent.php?quote_id=<?= $quote_id ?>">
-                                            <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent<span class="text-body-secondary">...</span>
+                                            <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent
                                         </a>
                                     <?php } ?>
                                     <?php if ($row_status === 'Accepted') { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/quote/quote_to_invoice.php?quote_id=<?= $quote_id ?>">
-                                            <i class="fas fa-fw fa-file-invoice-dollar text-secondary me-2"></i>Make Invoice<span class="text-body-secondary">...</span>
+                                            <i class="fas fa-fw fa-file-invoice-dollar text-secondary me-2"></i>Make Invoice
                                         </a>
                                     <?php } ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/quote/quote_edit.php?id=<?= $quote_id ?>">
@@ -301,7 +301,7 @@ $stat_monthly = function ($amount) use ($stat_money) {
                                 <?php } ?>
                                 <?php if ($can_delete) { ?>
                                     <div class="dropdown-divider"></div>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_quote=<?= $quote_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this quote?" href="post.php?delete_quote=<?= $quote_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                         data-confirm-text="<?= escapeHtml($row_number) ?> goes for good, with its lines and history.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>

@@ -49,7 +49,7 @@ ob_start();
 ?>
 
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-clone me-2"></i><?= $one ? 'Merge into Another Ticket <small class="ms-1 opacity-75">' . escapeHtml(ticketReference($one)) . '</small>' : "Merge <strong>$count</strong> Tickets" ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-clone me-2"></i><?= $one ? 'Merge into Another Ticket <span class="fw-normal text-white-50 ms-1">' . escapeHtml(ticketReference($one)) . '</span>' : 'Merge into a Ticket <span class="fw-normal text-white-50 ms-1">' . $count . ' tickets ticked</span>' ?></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">

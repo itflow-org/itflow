@@ -26,10 +26,10 @@ $tab = 'templateTab' . bin2hex(random_bytes(3));
 
 ?>
 
-<ul class="nav nav-pills nav-justified mb-3" role="tablist">
-    <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#<?= $tab ?>General" role="tab"><i class="fas fa-fw fa-file-contract me-1"></i>Template</a></li>
-    <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#<?= $tab ?>Cover" role="tab"><i class="fas fa-fw fa-shield-alt me-1"></i>Cover</a></li>
-    <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#<?= $tab ?>Terms" role="tab"><i class="fas fa-fw fa-file-alt me-1"></i>Terms</a></li>
+<ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
+    <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#<?= $tab ?>General" role="tab"><i class="fas fa-fw fa-file-contract me-2 d-none d-lg-inline"></i>Template</a></li>
+    <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#<?= $tab ?>Cover" role="tab"><i class="fas fa-fw fa-shield-alt me-2 d-none d-lg-inline"></i>Cover</a></li>
+    <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#<?= $tab ?>Terms" role="tab"><i class="fas fa-fw fa-file-alt me-2 d-none d-lg-inline"></i>Terms</a></li>
 </ul>
 
 <div class="tab-content">
@@ -96,7 +96,7 @@ $tab = 'templateTab' . bin2hex(random_bytes(3));
         <div class="mb-3">
             <label class="form-label">Support hours</label>
             <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-business-time"></i></span>
+                <span class="input-group-text"><i class="fas fa-fw fa-clock"></i></span>
                 <input type="text" class="form-control" name="support_hours" maxlength="100" placeholder="Mon-Fri 8am-6pm, emergencies 24/7" value="<?= escapeHtml($t_value('support_hours')) ?>">
             </div>
         </div>

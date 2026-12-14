@@ -94,12 +94,17 @@ $form_tabs = 'serviceForm' . ($is_new ? 'New' : intval($form['service_id']));
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-concierge-bell"></i></span>
                     <input type="text" class="form-control" name="name" placeholder="Email, Backup, Practice management, Phones..." maxlength="200" value="<?= escapeHtml($form['service_name'] ?? '') ?>" required autofocus>
+                    <div class="input-group-text">
+                        <label class="star-toggle mb-0" title="Favorite - favorite services come first">
+                            <input class="form-check-input" type="checkbox" name="favorite" value="1" <?= intval($form['service_favorite'] ?? 0) ? 'checked' : '' ?>><i class="far fa-star"></i>
+                        </label>
+                    </div>
                 </div>
             </div>
             <div class="col-md-5">
                 <label class="form-label">Category</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-folder"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                     <input type="text" class="form-control" name="category" list="serviceCategorySuggestions" placeholder="Email, Backup, Network..." maxlength="50" value="<?= escapeHtml($form['service_category'] ?? '') ?>">
                 </div>
                 <datalist id="serviceCategorySuggestions">
@@ -183,7 +188,7 @@ $form_tabs = 'serviceForm' . ($is_new ? 'New' : intval($form['service_id']));
                 <?php foreach ($pickers as $type => $candidates) {
                     $entity = LINK_ENTITIES[$type]; ?>
                     <div class="col-md-6">
-                        <label class="form-label"><?= $type === 'credential' ? 'Logins' : ($type === 'contact' ? 'People' : $entity['plural']) ?></label>
+                        <label class="form-label"><?= $type === 'contact' ? 'People' : $entity['plural'] ?></label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw <?= $entity['icon'] ?>"></i></span>
                             <select class="form-select select2" name="<?= $entity['table'] ?>[]" multiple data-placeholder="<?= escapeHtml($picker_hints[$type]) ?>">

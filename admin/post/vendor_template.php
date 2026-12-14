@@ -18,7 +18,7 @@ defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 function vendorTemplateForRequest($vendor_template_id) {
     $row = vendorTemplateInfo($vendor_template_id);
     if (!$row) {
-        flashAlert('That vendor template no longer exists.', 'error');
+        flashAlert('That vendor template no longer exists', 'error');
         redirect('vendor_templates.php');
     }
     return $row;
@@ -141,7 +141,7 @@ if (isset($_POST['save_vendor_template_required'])) {
     $required = intval($_POST['required'] ?? 0);
     $tag_ids = array_map('intval', array_filter((array) ($_POST['tags'] ?? []), 'is_scalar'));
     if ($required === VENDOR_TEMPLATE_REQUIRED_TAGGED && !array_filter($tag_ids)) {
-        flashAlert('Pick the client tags - or Every client.', 'error');
+        flashAlert('Pick the client tags - or Every client', 'error');
         redirect();
     }
     vendorTemplateSetRequired($vendor_template_id, $required, $tag_ids);
@@ -170,7 +170,7 @@ if (isset($_POST['export_vendor_templates']) || isset($_GET['export_vendor_templ
         $export = vendorTemplatesExport((array) ($_POST['vendor_template_ids'] ?? []), !empty($_POST['archived']), !empty($_POST['manager']));
     }
     if (!$export['templates']) {
-        flashAlert('There are no vendor templates to export.', 'error');
+        flashAlert('There are no vendor templates to export', 'error');
         redirect();
     }
 
@@ -193,15 +193,15 @@ if (isset($_POST['import_vendor_templates'])) {
 
     $file = $_FILES['file'] ?? null;
     if ($file && in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
-        flashAlert('That file is bigger than this server takes in an upload - export a few at a time.', 'error');
+        flashAlert('That file is bigger than this server takes in an upload - export a few at a time', 'error');
         redirect('vendor_templates.php');
     }
     if (!$file || $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
-        flashAlert('Pick the file to import.', 'error');
+        flashAlert('Pick the file to import', 'error');
         redirect('vendor_templates.php');
     }
     if ($file['size'] > 10 * 1024 * 1024) {
-        flashAlert('That file is too big to be vendor templates.', 'error');
+        flashAlert('That file is too big to be vendor templates', 'error');
         redirect('vendor_templates.php');
     }
     $templates = vendorTemplatesImportRead(file_get_contents($file['tmp_name']), $import_error);

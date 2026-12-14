@@ -35,7 +35,7 @@ $command_field = function ($id) use ($restore_command) {
             <div class="alert alert-info" data-restore-state="no-database">
                 <i class="fas fa-info-circle me-2"></i>Set up the database first - an empty one - and the backup is restored into it.
             </div>
-            <a href="?<?= file_exists('../config.php') ? 'database' : 'checks' ?>" class="btn btn-primary">Set up the database<i class="fas fa-arrow-right ms-2"></i></a>
+            <a href="?<?= file_exists('../config.php') ? 'database' : 'checks' ?>" class="btn btn-primary">Set Up the Database<i class="fas fa-arrow-right ms-2"></i></a>
         <?php } else {
             $setup_max_upload = backupMaxUploadBytes(); ?>
             <form method="post" action="?restore" enctype="multipart/form-data" autocomplete="off" data-restore-form data-setup-form novalidate>
@@ -87,7 +87,7 @@ $command_field = function ($id) use ($restore_command) {
 
                 <div class="d-flex justify-content-between align-items-center gap-2 mt-4">
                     <a href="index.php" class="btn btn-link px-0 text-nowrap text-decoration-none"><i class="fas fa-arrow-left me-2"></i>Back</a>
-                    <button type="submit" name="restore" class="btn btn-primary" data-setup-next>Restore the backup<i class="fas fa-upload ms-2"></i></button>
+                    <button type="submit" name="restore" class="btn btn-primary" data-setup-next>Restore the Backup<i class="fas fa-upload ms-2"></i></button>
                 </div>
             </form>
         <?php } ?>

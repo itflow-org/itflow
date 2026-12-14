@@ -127,7 +127,7 @@ ob_start();
     <?php if ($can_delete && $cleared) { ?>
         <?= reconcileLockedButtonHtml($cleared) ?>
     <?php } elseif ($can_delete) { ?>
-        <a class="btn btn-outline-danger confirm-link" href="post.php?delete_revenue=<?= $revenue_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
+        <a class="btn btn-outline-danger confirm-link" data-confirm-title="Delete this revenue?" href="post.php?delete_revenue=<?= $revenue_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
             data-confirm-text="<?= escapeHtml(incomeRevenueLabel($row)) ?> goes for good."><i class="fas fa-trash"></i><span class="d-none d-sm-inline ms-2">Delete</span></a>
     <?php } ?>
     <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button>

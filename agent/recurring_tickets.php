@@ -139,7 +139,7 @@ $filter_url = function ($changes) {
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-redo-alt me-2"></i>Recurring Tickets</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-redo-alt me-2"></i>Recurring Tickets</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
@@ -150,7 +150,7 @@ $filter_url = function ($changes) {
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <a class="dropdown-item" href="tickets.php<?= $client_url ? '?' . rtrim($client_url, '&') : '' ?>">
-                        <i class="fas fa-fw fa-life-ring me-2"></i>Tickets
+                        <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Tickets
                     </a>
                 </div>
             </div>
@@ -166,7 +166,7 @@ $filter_url = function ($changes) {
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
-                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search recurring tickets...">
+                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search recurring tickets..." title="Subject, category, client, contact, asset">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
@@ -212,23 +212,23 @@ $filter_url = function ($changes) {
                                     <i class="fas fa-fw fa-layer-group me-2"></i>Bulk Action (<span id="selectedCount">0</span>)
                                 </button>
                                 <div class="dropdown-menu dropdown-menu-end">
-                                    <button class="dropdown-item confirm-link" type="submit" form="bulkActions" name="bulk_force_recurring_tickets"
+                                    <button class="dropdown-item confirm-link" data-confirm-title="Raise the ticked recurring tickets now?" type="submit" form="bulkActions" name="bulk_force_recurring_tickets"
                                         data-confirm-text="A ticket is raised now from each one, and its next run moves on.">
-                                        <i class="fas fa-fw fa-paper-plane me-2"></i>Raise Now
+                                        <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Raise Now
                                     </button>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_pause_recurring_tickets">
-                                        <i class="fas fa-fw fa-pause me-2"></i>Pause
+                                        <i class="fas fa-fw fa-pause text-secondary me-2"></i>Pause
                                     </button>
                                     <button class="dropdown-item" type="submit" form="bulkActions" name="bulk_resume_recurring_tickets">
-                                        <i class="fas fa-fw fa-play me-2"></i>Resume
+                                        <i class="fas fa-fw fa-play text-secondary me-2"></i>Resume
                                     </button>
                                     <div class="dropdown-divider"></div>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/recurring_ticket/recurring_ticket_bulk_edit.php" data-bulk="true">
-                                        <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                        <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                     </a>
                                     <?php if ($can_delete) { ?>
                                         <div class="dropdown-divider"></div>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_recurring_tickets"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked recurring tickets?" type="submit" form="bulkActions" name="bulk_delete_recurring_tickets"
                                             data-confirm-text="The schedules go for good. Tickets they already raised stay.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -362,7 +362,7 @@ $filter_url = function ($changes) {
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= $edit_url ?>">
                                             <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                         </a>
-                                        <a class="dropdown-item confirm-link" href="post.php?force_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                        <a class="dropdown-item confirm-link" data-confirm-title="Raise it now?" href="post.php?force_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                             data-confirm-text="A ticket is raised now, and the next run moves on a step - this takes its place.">
                                             <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Raise Now
                                         </a>
@@ -377,7 +377,7 @@ $filter_url = function ($changes) {
                                         <?php } ?>
                                         <?php if ($can_delete) { ?>
                                             <div class="dropdown-divider"></div>
-                                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this recurring ticket?" href="post.php?delete_recurring_ticket=<?= $recurring_ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                 data-confirm-text="The schedule goes for good. Tickets it already raised stay.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </a>

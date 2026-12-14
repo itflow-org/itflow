@@ -189,13 +189,13 @@ ob_start();
                 <?php if ($contact_phone_link) { ?>
                     <div class="itflow-glance-item" title="Phone">
                         <i class="fas fa-fw fa-phone"></i>
-                        <span><?= $contact_phone_link ?><button type="button" class="itflow-copy clipboardjs" title="Copy phone" data-clipboard-text="<?= $contact_phone_copy ?>"><i class="far fa-copy"></i></button></span>
+                        <span><?= $contact_phone_link ?><button type="button" class="itflow-copy clipboardjs" title="Copy phone number" data-clipboard-text="<?= $contact_phone_copy ?>"><i class="far fa-copy"></i></button></span>
                     </div>
                 <?php } ?>
                 <?php if ($contact_mobile_link) { ?>
                     <div class="itflow-glance-item" title="Mobile">
                         <i class="fas fa-fw fa-mobile-alt"></i>
-                        <span><?= $contact_mobile_link ?><button type="button" class="itflow-copy clipboardjs" title="Copy mobile" data-clipboard-text="<?= $contact_mobile_copy ?>"><i class="far fa-copy"></i></button></span>
+                        <span><?= $contact_mobile_link ?><button type="button" class="itflow-copy clipboardjs" title="Copy mobile number" data-clipboard-text="<?= $contact_mobile_copy ?>"><i class="far fa-copy"></i></button></span>
                     </div>
                 <?php } ?>
                 <?php if ($contact_email) { ?>
@@ -361,7 +361,7 @@ ob_start();
 <div class="modal-footer">
     <a href="contact.php?client_id=<?= $client_id ?>&contact_id=<?= $contact_id ?>" class="btn btn-primary fw-bold"><i class="fas fa-arrow-right me-2"></i>Open Contact</a>
     <?php if ($can_edit) { ?>
-        <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/contact/contact_edit.php?id=<?= $contact_id ?>"><i class="fas fa-user-edit me-2"></i>Edit</button>
+        <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/contact/contact_edit.php?id=<?= $contact_id ?>"><i class="fas fa-edit me-2"></i>Edit</button>
     <?php } ?>
     <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button>
 </div>

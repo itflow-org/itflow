@@ -193,7 +193,7 @@ $title = $state === 'pending' ? "Join $where" : $notes[$state][0];
                 <h1 class="h5 mb-1" data-join-state="<?= escapeHtml($state) ?>"><?= escapeHtml($title) ?></h1>
                 <p class="text-body-secondary small mb-3"><?= escapeHtml($notes[$state][1]) ?></p>
                 <?php if ($state === 'accepted') { ?>
-                    <a class="btn btn-primary w-100 mb-3" href="<?= escapeHtml($sign_in) ?>"><i class="fas fa-sign-in-alt me-2"></i>Sign in</a>
+                    <a class="btn btn-primary w-100 mb-3" href="<?= escapeHtml($sign_in) ?>"><i class="fas fa-sign-in-alt me-2"></i>Sign In</a>
                 <?php } ?>
 
             <?php } ?>

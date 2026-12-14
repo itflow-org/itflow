@@ -72,7 +72,7 @@ ob_start();
             </div>
             <div class="itflow-glance-item" title="Made">
                 <i class="fas fa-fw fa-plus-circle"></i>
-                <span>Made <?= timeAgo($row['item_created_at']) ?><?= $row['creator_name'] !== null ? ' by ' . escapeHtml($row['creator_name']) : '' ?></span>
+                <span>Made <span title="<?= formatDateTime($row['item_created_at']) ?>"><?= timeAgo($row['item_created_at']) ?></span><?= $row['creator_name'] !== null ? ' by ' . escapeHtml($row['creator_name']) : '' ?></span>
             </div>
             <div class="itflow-glance-item" title="<?= $row['item_received_at'] ? 'Sent back' : 'Works until' ?>">
                 <i class="fas fa-fw fa-<?= $row['item_received_at'] ? 'inbox' : 'clock' ?>"></i>
@@ -86,7 +86,7 @@ ob_start();
         <div class="col-sm-6">
             <div class="itflow-glance-item" title="Opened">
                 <i class="fas fa-fw fa-eye"></i>
-                <span><?= escapeHtml(shareViewsText($row)) ?><?= $row['item_last_viewed_at'] ? ' <span class="text-body-secondary">&middot; last ' . timeAgo($row['item_last_viewed_at']) . '</span>' : '' ?></span>
+                <span><?= escapeHtml(shareViewsText($row)) ?><?= $row['item_last_viewed_at'] ? ' <span class="text-body-secondary">&middot; last <span title="' . formatDateTime($row['item_last_viewed_at']) . '">' . timeAgo($row['item_last_viewed_at']) . '</span></span>' : '' ?></span>
             </div>
             <div class="itflow-glance-item" title="Before it opens">
                 <i class="fas fa-fw fa-shield-alt"></i>
@@ -106,7 +106,7 @@ ob_start();
 
     <?php if ($row['item_ended_at']) { ?>
         <div class="small text-body-secondary mb-3">
-            <i class="fas fa-fw fa-info-circle me-1"></i><?= escapeHtml(shareStates()[$state][0]) ?> <?= timeAgo($row['item_ended_at']) ?><?= $row['ender_name'] !== null ? ' by ' . escapeHtml($row['ender_name']) : '' ?>.
+            <i class="fas fa-fw fa-info-circle me-1"></i><?= escapeHtml(shareStates()[$state][0]) ?> <span title="<?= formatDateTime($row['item_ended_at']) ?>"><?= timeAgo($row['item_ended_at']) ?></span><?= $row['ender_name'] !== null ? ' by ' . escapeHtml($row['ender_name']) : '' ?>.
             <?= in_array($state, ['locked', 'destroyed'], true) ? ($state === 'locked' ? 'Too many wrong passphrases or codes.' : 'The person it was for destroyed it once they had what they needed.') : '' ?>
         </div>
     <?php } ?>
@@ -119,7 +119,7 @@ ob_start();
     <?php if ($state === 'received') { ?>
         <div class="card border-warning-subtle mb-3">
             <div class="card-header bg-warning-subtle py-2 small fw-semibold">
-                <i class="fas fa-inbox me-2"></i>Sent back <?= timeAgo($row['item_received_at']) ?> - save it to the client's credentials
+                <i class="fas fa-inbox me-2"></i>Sent back <span title="<?= formatDateTime($row['item_received_at']) ?>"><?= timeAgo($row['item_received_at']) ?></span> - save it to the client's credentials
             </div>
             <div class="card-body py-2">
                 <?php if ($received === false) { ?>
@@ -133,7 +133,7 @@ ob_start();
                         <dt class="col-sm-3 fw-normal text-body-secondary">Username</dt>
                         <dd class="col-sm-9 d-flex align-items-center min-w-0">
                             <span class="font-monospace text-break"><?= trim((string) ($received['username'] ?? '')) !== '' ? escapeHtml($received['username']) : '-' ?></span>
-                            <?php if (trim((string) ($received['username'] ?? '')) !== '') { ?><button type="button" class="itflow-copy clipboardjs" title="Copy" data-clipboard-text="<?= escapeHtml($received['username']) ?>"><i class="far fa-copy"></i></button><?php } ?>
+                            <?php if (trim((string) ($received['username'] ?? '')) !== '') { ?><button type="button" class="itflow-copy clipboardjs" title="Copy username" data-clipboard-text="<?= escapeHtml($received['username']) ?>"><i class="far fa-copy"></i></button><?php } ?>
                         </dd>
                         <dt class="col-sm-3 fw-normal text-body-secondary">Password</dt>
                         <dd class="col-sm-9">
@@ -169,7 +169,7 @@ ob_start();
                         <input type="hidden" name="item_id" value="<?= $item_id ?>">
                         <button type="submit" name="share_request_save" value="1" class="btn btn-sm btn-primary fw-bold"><i class="fas fa-save me-2"></i>Save to Credentials</button>
                     </form>
-                    <a class="btn btn-sm btn-outline-danger confirm-link" href="post.php?share_request_discard=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="What they sent is deleted without being saved."><i class="fas fa-trash me-2"></i>Discard</a>
+                    <a class="btn btn-sm btn-outline-danger confirm-link" data-confirm-title="Discard this request?" href="post.php?share_request_discard=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="What they sent is deleted without being saved."><i class="fas fa-trash me-2"></i>Discard</a>
                 </div>
             <?php } ?>
         </div>
@@ -215,8 +215,8 @@ ob_start();
         <div class="me-auto"><?= str_replace('dropdown-item', 'btn btn-outline-secondary', $item_link) ?></div>
     <?php } ?>
     <?php if ($can_end && $is_open) { ?>
-        <a class="btn btn-outline-danger confirm-link" href="post.php?share_revoke=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="The link stops working straight away.">
-            <i class="fas fa-unlink me-2"></i><?= $type === 'Request' ? 'Cancel the request' : 'Turn off' ?>
+        <a class="btn btn-outline-danger confirm-link" data-confirm-title="Turn off this link?" href="post.php?share_revoke=<?= $item_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-text="The link stops working straight away.">
+            <i class="fas fa-unlink me-2"></i><?= $type === 'Request' ? 'Cancel the Request' : 'Turn Off' ?>
         </a>
     <?php } ?>
     <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button>

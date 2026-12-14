@@ -415,9 +415,20 @@ function ticketPicturesSweep($seconds = 25) {
 /* A blank 1x1 GIF where a held-back picture goes. */
 const TICKET_REMOTE_IMAGE_BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
-/* HTML someone wrote, made safe ($purifier) and with pictures from other sites held back - for the agent's pages. */
+/*
+ * HTML someone wrote, made safe ($purifier) and with pictures from other sites held back - for the agent's pages. The
+ * empty lines it ends with are left off (ticketHtmlTrimEnd()) - a reply's from before it was saved without them, and an email's.
+ */
 function ticketHtmlForAgents($purifier, $html) {
-    return ticketRemoteImagesHold($purifier->purify((string) $html));
+    return ticketRemoteImagesHold(ticketHtmlTrimEnd($purifier->purify((string) $html)));
+}
+
+/*
+ * A reply without the empty lines it ends with - blank paragraphs, line breaks and spaces an editor or mail program leaves -
+ * as it's saved, so the email and the portal don't show them either. HTML in, HTML out.
+ */
+function ticketHtmlTrimEnd($html) {
+    return preg_replace('#(?:\s|&nbsp;|\x{A0}|<br\s*/?>|<(p|div)(?:\s[^>]*)?>(?:\s|&nbsp;|\x{A0}|<br\s*/?>)*</\1>)+$#iu', '', (string) $html) ?? (string) $html;
 }
 
 /* Whether a picture's address is another site's - http(s) or // to a host that isn't this install's. */
@@ -458,5 +469,5 @@ function ticketRemoteImagesHold($html) {
 function ticketRemoteImagesNote() {
     return '<div class="alert alert-secondary d-flex flex-wrap align-items-center gap-2 py-2 small d-none d-print-none" data-remote-images-note>'
         . '<i class="fas fa-fw fa-image"></i><span class="me-auto">Pictures from other sites are hidden, so their senders can\'t see when this is read, or from where.</span>'
-        . '<button type="button" class="btn btn-sm btn-outline-secondary" data-show-remote-images><i class="fas fa-fw fa-eye me-1"></i>Show pictures</button></div>';
+        . '<button type="button" class="btn btn-sm btn-outline-secondary" data-show-remote-images><i class="fas fa-fw fa-eye me-1"></i>Show Pictures</button></div>';
 }

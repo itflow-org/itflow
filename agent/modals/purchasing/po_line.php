@@ -105,7 +105,7 @@ ob_start();
             <div class="col-sm-4">
                 <label class="form-label">For</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-user-friends"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-users"></i></span>
                     <select class="form-select select2" name="client">
                         <option value="0">Our own stock</option>
                         <?php foreach ($clients as $row) { ?>

@@ -18,7 +18,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title text-truncate"><i class="fas fa-fw fa-redo me-2"></i>Restore <?= escapeHtml($name) ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-redo me-2"></i>Restore User <span class="fw-normal text-white-50 ms-1"><?= escapeHtml($name) ?></span></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" autocomplete="off">
@@ -30,7 +30,7 @@ ob_start();
             <?= userAvatar($user_id, $name, $user['user_avatar'], 'lg') ?>
             <div class="min-w-0">
                 <div class="fw-semibold"><?= escapeHtml($name) ?></div>
-                <div class="small text-body-secondary"><?= escapeHtml($user['user_email']) ?> · archived <?= escapeHtml(timeAgo($user['user_archived_at'])) ?></div>
+                <div class="small text-body-secondary"><?= escapeHtml($user['user_email']) ?> · archived <span title="<?= formatDateTime($user['user_archived_at']) ?>"><?= escapeHtml(timeAgo($user['user_archived_at'])) ?></span></div>
             </div>
         </div>
 
@@ -70,7 +70,7 @@ ob_start();
         </div>
     </div>
     <div class="modal-footer">
-        <button type="submit" name="restore_user" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Restore</button>
+        <button type="submit" name="restore_user" class="btn btn-primary fw-bold"><i class="fas fa-redo me-2"></i>Restore</button>
         <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
     </div>
 </form>

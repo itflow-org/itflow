@@ -85,7 +85,7 @@ $paper = [
                         <label class="form-label fw-semibold" for="autopayCard">Autopay</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-credit-card"></i></span>
-                            <select class="form-select" id="autopayCard" name="saved_payment_id"<?= $with_past_due ? '' : ' data-autosubmit' ?><?= !$usable && !$autopay ? ' disabled' : '' ?>>
+                            <select class="form-select select2" id="autopayCard" name="saved_payment_id"<?= $with_past_due ? '' : ' data-autosubmit' ?><?= !$usable && !$autopay ? ' disabled' : '' ?>>
                                 <?php if (!$with_past_due) { ?>
                                     <option value="0">Off - I'll pay each invoice</option>
                                 <?php } ?>
@@ -106,7 +106,7 @@ $paper = [
                         </div>
                         <?php if ($with_past_due) { ?>
                             <?= autopayPastDueCheckHtml($past_due, 'autopayPastDue') ?>
-                            <button type="submit" class="btn btn-primary w-100 mt-3"><i class="fas fa-sync-alt me-2"></i>Turn on autopay</button>
+                            <button type="submit" class="btn btn-primary w-100 mt-3"><i class="fas fa-sync-alt me-2"></i>Turn On Autopay</button>
                         <?php } elseif ($past_due && $autopay) { ?>
                             <div class="itflow-portal-note mt-3">
                                 <i class="fas fa-exclamation-triangle fa-fw text-warning"></i>

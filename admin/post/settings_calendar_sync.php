@@ -59,7 +59,7 @@ if (isset($_GET['sync_agent_calendar'])) {
     $name = (string) getFieldById('users', $user_id, 'user_name');
     try {
         $said = calendarSyncRun($user_id, true);
-        flashAlert(escapeHtml("$name's calendar: $said."));
+        flashAlert(escapeHtml("$name's calendar: $said"));
     } catch (Throwable $e) {
         flashAlert(escapeHtml("$name's calendar didn't sync: " . $e->getMessage()), 'error');
     }
@@ -80,7 +80,7 @@ if (isset($_GET['disconnect_agent_calendar'])) {
         redirect();
     }
     logAudit("Calendar Sync", "Disconnect", "$session_name disconnected " . escapeSql($name) . "'s calendar");
-    flashAlert(escapeHtml("$name's calendar is disconnected" . ($left ? " - $left of ITFlow's events couldn't be taken out of it; they are in the ITFlow category." : '.')));
+    flashAlert(escapeHtml("$name's calendar is disconnected" . ($left ? " - $left of ITFlow's events couldn't be taken out of it; they are in the ITFlow category" : '')));
 
     redirect();
 }

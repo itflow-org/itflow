@@ -199,7 +199,7 @@ if ($noindex) {
                 <span class="itflow-theme-dark-only"><i class="fas fa-fw fa-sun" aria-hidden="true"></i><span class="visually-hidden">Light mode</span></span>
             </button>
             <?php if (intval($config_client_portal_enable) === 1) { ?>
-                <a class="btn btn-sm btn-outline-secondary text-nowrap" href="/login.php" aria-label="Sign in"><i class="fas fa-sign-in-alt"></i><span class="d-none d-sm-inline ms-2">Sign in</span></a>
+                <a class="btn btn-sm btn-outline-secondary text-nowrap" href="/login.php" aria-label="Sign In"><i class="fas fa-sign-in-alt"></i><span class="d-none d-sm-inline ms-2">Sign In</span></a>
             <?php } ?>
         </div>
     </div>
@@ -270,7 +270,7 @@ if ($noindex) {
             <h1>Help Center</h1>
             <p>How-tos and answers from <?= escapeHtml($company_name) ?></p>
         </div>
-        <form method="get" class="d-flex" role="search">
+        <form method="get" class="d-flex flex-grow-1 flex-sm-grow-0" role="search">
             <?php if ($category !== null) { ?><input type="hidden" name="category" value="<?= $category ?>"><?php } ?>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-search"></i></span>

@@ -93,6 +93,11 @@
                         }
                     }
                     old.replaceWith(fresh);
+                    // A spot shown only while there are tags (a ticket's header) comes and goes with them
+                    var only = fresh.closest('[data-tags-hide-empty]');
+                    if (only) {
+                        only.hidden = !fresh.querySelector('.itflow-tag:not(.itflow-tag-add)');
+                    }
                 }
             });
         });
@@ -219,7 +224,7 @@
                 return;
             }
             if (!data || !data.tags) {
-                self.fail('Could not load the tags.');
+                self.fail('Could not load the tags');
                 self.close(false);
                 return;
             }
@@ -230,7 +235,7 @@
                 self.input.focus({ preventScroll: true });
             }
         }, function () {
-            self.fail('Could not load the tags.');
+            self.fail('Could not load the tags');
             self.close(false);
         });
     };
@@ -504,7 +509,7 @@
                     self.draw(true);
                 }
             }
-            self.fail('The tag change was not saved - try again.');
+            self.fail('The tag change was not saved - try again');
         }
     };
 

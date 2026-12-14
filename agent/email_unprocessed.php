@@ -70,7 +70,7 @@ $csrf = $_SESSION['csrf_token'];
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-envelope-open-text me-2"></i>Unprocessed Email</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-envelope-open-text me-2"></i>Unprocessed Email</h3>
         <div class="card-tools">
             <a class="btn btn-outline-light" href="tickets.php"><i class="fas fa-life-ring"></i><span class="d-none d-lg-inline ms-2">Tickets</span></a>
         </div>
@@ -180,7 +180,7 @@ $csrf = $_SESSION['csrf_token'];
                         </td>
                         <td class="d-none d-lg-table-cell text-nowrap small" title="<?= escapeHtml(date('M j, Y g:i:s A', strtotime((string) $row['email_unprocessed_received_at']))) ?>">
                             <?= escapeHtml(date('M j, g:i A', strtotime((string) $row['email_unprocessed_received_at']))) ?>
-                            <div class="text-body-secondary"><?= escapeHtml(timeAgo($row['email_unprocessed_received_at'])) ?></div>
+                            <div class="text-body-secondary"><span title="<?= formatDateTime($row['email_unprocessed_received_at']) ?>"><?= escapeHtml(timeAgo($row['email_unprocessed_received_at'])) ?></span></div>
                         </td>
                         <td class="text-end">
                             <div class="dropdown dropstart">

@@ -151,7 +151,7 @@ if (!isset($start_pages[$my_moved['start_page']])) {
                         <label class="form-label">Remind me before work booked for me</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-bell"></i></span>
-                            <select class="form-select" name="booking_reminder">
+                            <select class="form-select select2" name="booking_reminder">
                                 <?= calendarReminderOptions($booking_reminder) ?>
                             </select>
                         </div>

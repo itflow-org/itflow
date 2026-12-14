@@ -28,14 +28,9 @@ enforceUserPermission('module_support');
 
 $page_title = 'Calls';
 
-if (!phoneSystemsExist()) { ?>
-    <div class="card">
-        <div class="card-body text-center text-body-secondary py-5">
-            <i class="fas fa-phone-volume fa-2x mb-2 d-block opacity-50"></i>
-            No phone system is set up - an admin adds one in Admin &gt; Integrations &gt; Phone Systems.
-        </div>
-    </div>
-    <?php
+if (!phoneSystemsExist()) {
+    echo emptyStateHtml(['thing' => 'calls', 'title' => 'No phone system is set up', 'text' => 'An admin adds one in Admin &gt; Integrations &gt; Phone Systems.', 'icon' => 'fa-phone-volume', 'filtered' => false,
+        'actions' => $session_is_admin ? [['label' => 'Phone Systems', 'href' => '/admin/phone_systems.php', 'icon' => 'fa-cog']] : []]);
     require_once "../includes/footer.php";
     exit;
 }
@@ -116,11 +111,11 @@ $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
 <?= agentNavGroupTabsHtml('phone') ?>
 
 <div class="card">
-    <div class="card-header py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-phone-volume me-2"></i>Calls
+    <div class="card-header bg-dark py-2">
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-phone-volume me-2"></i>Calls
             <?php if ($contact_filter_name !== '') { ?>
-                <span class="small text-body-secondary fw-normal ms-1">with <?= escapeHtml($contact_filter_name) ?></span>
-                <a class="small ms-2" href="<?= escapeHtml($filter_url(['contact_id' => null])) ?>" title="Every call"><i class="fas fa-times"></i></a>
+                <span class="small text-white-50 fw-normal ms-1">with <?= escapeHtml($contact_filter_name) ?></span>
+                <a class="small ms-2 text-white-50" href="<?= escapeHtml($filter_url(['contact_id' => null])) ?>" title="Every call"><i class="fas fa-times"></i></a>
             <?php } ?>
         </h3>
     </div>
@@ -210,7 +205,7 @@ $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
                     </td>
                     <td class="small text-nowrap">
                         <span title="<?= formatDateTime($row['phone_call_started_at']) ?>"><?= escapeHtml(timeAgo($row['phone_call_started_at'])) ?></span>
-                        <div class="text-body-secondary"><?= escapeHtml(date('M j, g:i a', strtotime($row['phone_call_started_at']))) ?></div>
+                        <div class="text-body-secondary"><?= escapeHtml(date('M j, g:i A', strtotime($row['phone_call_started_at']))) ?></div>
                     </td>
                     <td class="d-none d-sm-table-cell small text-end text-nowrap"><?= $answered ? escapeHtml(phoneSecondsText($row['phone_call_talk_seconds'])) : '<span class="text-body-secondary">-</span>' ?></td>
                     <?php if (moduleOn('ticketing')) { ?>
@@ -231,7 +226,7 @@ $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/phone/phone_call_ticket.php?id=<?= $phone_call_id ?>"><i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Add to Ticket</a>
                                     <?php } ?>
                                     <?php if ($call_web !== '') { ?>
-                                        <a class="dropdown-item" href="<?= escapeHtml($call_web) ?>" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-external-link-alt text-secondary me-2"></i>Open in <?= escapeHtml(phoneKind($row)['short'] ?? 'the phone system') ?></a>
+                                        <a class="dropdown-item" href="<?= escapeHtml($call_web) ?>" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-external-link-alt text-secondary me-2"></i>Open in <?= escapeHtml(phoneKind($row)['short'] ?? 'the Phone System') ?></a>
                                     <?php } ?>
                                 </div>
                             </div>

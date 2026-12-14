@@ -9,8 +9,9 @@
  * site runbook), and a vendor's portal logins, documents and files (the
  * contract, the escalation sheet), the devices and people a login is for,
  * the people a device is assigned to, the sites a person works at, the
- * domains a certificate covers, and what a service depends on - its assets,
- * logins, domains, certificates, people, vendors and documents.
+ * domains a certificate covers, what a service depends on - its assets,
+ * logins, domains, certificates, people, vendors and documents - and the
+ * documents, files and credentials that help with a ticket.
  *
  * Every link is a row in a two-column table (asset_documents, document_files,
  * contact_files...) and they all work the same way, so they are described once
@@ -31,9 +32,9 @@
 /** The record types a link can join. */
 const LINK_ENTITIES = [
     'asset' => ['table' => 'assets', 'id' => 'asset_id', 'name' => 'asset_name', 'client' => 'asset_client_id', 'archived' => 'asset_archived_at', 'label' => 'asset', 'plural' => 'Assets', 'icon' => 'fa-desktop', 'view' => 'module_support'],
-    'contact' => ['table' => 'contacts', 'id' => 'contact_id', 'name' => 'contact_name', 'client' => 'contact_client_id', 'archived' => 'contact_archived_at', 'label' => 'contact', 'plural' => 'Contacts', 'icon' => 'fa-user', 'view' => 'module_client'],
+    'contact' => ['table' => 'contacts', 'id' => 'contact_id', 'name' => 'contact_name', 'client' => 'contact_client_id', 'archived' => 'contact_archived_at', 'label' => 'contact', 'plural' => 'Contacts', 'icon' => 'fa-address-book', 'view' => 'module_client'],
     'document' => ['table' => 'documents', 'id' => 'document_id', 'name' => 'document_name', 'client' => 'document_client_id', 'archived' => 'document_archived_at', 'label' => 'document', 'plural' => 'Documents', 'icon' => 'fa-file-alt'],
-    'file' => ['table' => 'files', 'id' => 'file_id', 'name' => 'file_name', 'client' => 'file_client_id', 'archived' => 'file_archived_at', 'label' => 'file', 'plural' => 'Files', 'icon' => 'fa-paperclip'],
+    'file' => ['table' => 'files', 'id' => 'file_id', 'name' => 'file_name', 'client' => 'file_client_id', 'archived' => 'file_archived_at', 'label' => 'file', 'plural' => 'Files', 'icon' => 'fa-folder'],
     'software' => ['table' => 'software', 'id' => 'software_id', 'name' => 'software_name', 'client' => 'software_client_id', 'archived' => 'software_archived_at', 'label' => 'license', 'plural' => 'Licenses', 'icon' => 'fa-cube', 'view' => 'module_support'],
     'location' => ['table' => 'locations', 'id' => 'location_id', 'name' => 'location_name', 'client' => 'location_client_id', 'archived' => 'location_archived_at', 'label' => 'location', 'plural' => 'Locations', 'icon' => 'fa-map-marker-alt', 'view' => 'module_client'],
     'credential' => ['table' => 'credentials', 'id' => 'credential_id', 'name' => 'credential_name', 'client' => 'credential_client_id', 'archived' => 'credential_archived_at', 'label' => 'credential', 'plural' => 'Credentials', 'icon' => 'fa-key', 'view' => 'module_credential'],
@@ -41,6 +42,9 @@ const LINK_ENTITIES = [
     'service' => ['table' => 'services', 'id' => 'service_id', 'name' => 'service_name', 'client' => 'service_client_id', 'archived' => 'service_archived_at', 'label' => 'service', 'plural' => 'Services', 'icon' => 'fa-stream', 'view' => 'module_support'],
     'domain' => ['table' => 'domains', 'id' => 'domain_id', 'name' => 'domain_name', 'client' => 'domain_client_id', 'archived' => 'domain_archived_at', 'label' => 'domain', 'plural' => 'Domains', 'icon' => 'fa-globe', 'view' => 'module_support'],
     'certificate' => ['table' => 'certificates', 'id' => 'certificate_id', 'name' => 'certificate_name', 'client' => 'certificate_client_id', 'archived' => 'certificate_archived_at', 'label' => 'certificate', 'plural' => 'Certificates', 'icon' => 'fa-lock', 'view' => 'module_support'],
+    // Only ever the record the links are made from - the documentation on its Linked card (agent/ticket.php) -
+    // so its name, its reference, can be worked out rather than a column (no t.name is ever read for it)
+    'ticket' => ['table' => 'tickets', 'id' => 'ticket_id', 'name' => 'CONCAT(ticket_prefix, ticket_number)', 'client' => 'ticket_client_id', 'archived' => 'ticket_archived_at', 'label' => 'ticket', 'plural' => 'Tickets', 'icon' => 'fa-life-ring', 'view' => 'module_support'],
 ];
 
 /**
@@ -83,6 +87,10 @@ const LINK_RELATIONS = [
     'document|service' => ['table' => 'service_documents', 'module' => 'module_support'],
     'domain|service' => ['table' => 'service_domains', 'module' => 'module_support'],
     'service|vendor' => ['table' => 'service_vendors', 'module' => 'module_support'],
+    // What helps with a ticket (database 4.7.3) - the runbook, the config file, the admin login
+    'document|ticket' => ['table' => 'ticket_documents', 'module' => 'module_support'],
+    'file|ticket' => ['table' => 'ticket_files', 'module' => 'module_support'],
+    'credential|ticket' => ['table' => 'ticket_credentials', 'module' => 'module_credential'],
 ];
 
 /** The relation between two types, or null when they cannot be linked. */
@@ -103,6 +111,7 @@ function linkTypesFor($from) {
         'vendor' => ['credential', 'document', 'file', 'service'],
         // What it runs on first, then what it needs to work, then who to call
         'service' => SERVICE_LINK_TYPES,
+        'ticket' => ticketLinkedReady() ? ['document', 'file', 'credential'] : [],
     ];
     $order = $orders[$from] ?? ['file', 'document', 'asset', 'contact', 'location', 'software', 'credential', 'vendor', 'service', 'domain', 'certificate'];
     return array_values(array_filter($order, function ($to) use ($from) {
@@ -314,6 +323,10 @@ function linkHistory($from, $source, $to, $other, $linked) {
     sort($pair);
     if ($pair === ['asset', 'contact']) {
         assetLinkHistory($side('asset')['id'], "$session_name " . ($linked ? 'assigned it to' : 'unassigned it from') . " {$side('contact')['name']}");
+    } elseif (in_array('ticket', $pair, true)) {
+        // On the ticket's History - which documentation was put with it, and taken off
+        $other_type = $from === 'ticket' ? $to : $from;
+        logTicketHistory($side('ticket')['id'], "$session_name " . ($linked ? 'linked ' : 'unlinked ') . LINK_ENTITIES[$other_type]['label'] . ' ' . escapeSql($side($other_type)['name']));
     } elseif ($pair === ['certificate', 'domain']) {
         $certificate_id = intval($side('certificate')['id']);
         $now = array_column(certificateDomains([$certificate_id])[$certificate_id], 'domain_name');
@@ -429,7 +442,7 @@ function linkRowHtml($to, $row, $client_id) {
             break;
         case 'document':
             $lead = documentTile('sm');
-            $link = "<a class=\"text-truncate\" href=\"document.php?client_id=" . intval($client_id) . "&amp;document_id=$id\">$name</a>";
+            $link = "<a class=\"ajax-modal text-truncate\" href=\"#\" data-modal-size=\"lg\" data-modal-url=\"modals/document/document_view.php?id=$id\">$name</a>";
             $detail = 'Updated ' . timeAgo($row['document_updated_at'] ?: $row['document_created_at']);
             break;
         case 'software':
@@ -529,7 +542,7 @@ function linkGroupsHtml($from, $id, $client_id, $archived = false, $compact = fa
         $items = '';
         foreach ($rows as $row) {
             $unlink = $can_edit
-                ? '<a class="itflow-link-remove confirm-link" href="post.php?unlink_item&amp;from=' . $from . '&amp;id=' . $id . '&amp;to=' . $to . '&amp;other=' . intval($row['id']) . '&amp;csrf_token=' . escapeHtml($_SESSION['csrf_token'] ?? '') . '" title="Unlink ' . $entity['label'] . '"><i class="fas fa-unlink"></i></a>'
+                ? '<a class="itflow-link-remove confirm-link" data-confirm-title="Unlink this ' . strtolower($entity['label']) . '?" href="post.php?unlink_item&amp;from=' . $from . '&amp;id=' . $id . '&amp;to=' . $to . '&amp;other=' . intval($row['id']) . '&amp;csrf_token=' . escapeHtml($_SESSION['csrf_token'] ?? '') . '" title="Unlink ' . $entity['label'] . '"><i class="fas fa-unlink"></i></a>'
                 : '';
             $items .= '<li class="itflow-link-row">' . linkRowHtml($to, $row, $client_id) . $unlink . '</li>';
         }

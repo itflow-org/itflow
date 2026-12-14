@@ -15,12 +15,9 @@ $template = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT project_template_na
         project_template_updated_at, project_template_archived_at FROM project_templates
     WHERE project_template_id = $project_template_id LIMIT 1"));
 
-if (!$template) { ?>
-    <div class="text-center mt-5">
-        <h1 class="h3 text-secondary">Nothing to see here</h1>
-        <a class="btn btn-secondary mt-3" href="project_templates.php"><i class="fas fa-fw fa-arrow-left me-2"></i>Project Templates</a>
-    </div>
-    <?php
+if (!$template) {
+    echo emptyStateHtml(['thing' => 'project templates', 'title' => 'That project template is gone', 'text' => 'It may have been deleted.', 'icon' => 'fa-project-diagram', 'filtered' => false,
+        'actions' => [['label' => 'Back to Project Templates', 'href' => 'project_templates.php', 'icon' => 'fa-arrow-left']]]);
     require_once "../includes/footer.php";
     exit;
 }
@@ -65,13 +62,13 @@ $archived = !empty($template['project_template_archived_at']);
 </ol>
 
 <div class="card mb-3">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
         <span class="itflow-asset-icon itflow-asset-icon-lg itflow-project-icon" aria-hidden="true"><i class="fas fa-fw fa-cubes"></i></span>
         <div class="flex-grow-1 min-w-0">
             <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
                 <span><?= escapeHtml($template['project_template_name']) ?></span>
-                <span class="badge rounded-pill text-bg-info fw-normal fs-6">Template</span>
-                <?php if ($archived) { ?><span class="badge rounded-pill text-bg-secondary fw-normal fs-6">Archived</span><?php } ?>
+                <span class="fs-6"><span class="badge rounded-pill text-bg-info fw-normal">Template</span></span>
+                <?php if ($archived) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
             </h1>
             <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
                 <span><i class="fas fa-fw fa-life-ring me-1"></i><?= count($ticket_templates) ?> ticket<?= count($ticket_templates) === 1 ? '' : 's' ?></span>
@@ -82,7 +79,7 @@ $archived = !empty($template['project_template_archived_at']);
                 <?php if ($template['project_template_description']) { ?><span><?= escapeHtml($template['project_template_description']) ?></span><?php } ?>
             </div>
         </div>
-        <div class="d-flex flex-wrap gap-2 d-print-none">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2 d-print-none">
             <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/project_template/project_template_ticket_template_add.php?project_template_id=<?= $project_template_id ?>">
                 <i class="fas fa-plus me-2"></i>Add Ticket Templates
             </button>
@@ -93,7 +90,7 @@ $archived = !empty($template['project_template_archived_at']);
                 <button class="btn btn-outline-secondary" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                 <div class="dropdown-menu">
                     <a class="dropdown-item" href="post.php?duplicate_project_template=<?= $project_template_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                        <i class="far fa-fw fa-copy text-secondary me-2"></i>Duplicate
+                        <i class="far fa-fw fa-copy text-secondary me-2"></i>Copy
                     </a>
                     <div class="dropdown-divider"></div>
                     <?php if ($archived) { ?>
@@ -105,7 +102,7 @@ $archived = !empty($template['project_template_archived_at']);
                             <i class="fas fa-fw fa-archive me-2"></i>Archive
                         </a>
                     <?php } ?>
-                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_project_template=<?= $project_template_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this project template?" href="post.php?delete_project_template=<?= $project_template_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                         data-confirm-text="The template goes for good. Its ticket templates stay, and so do projects started from it.">
                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                     </a>
@@ -118,8 +115,8 @@ $archived = !empty($template['project_template_archived_at']);
 <div class="row g-3">
     <div class="col-xl-8">
         <div class="card mb-3">
-            <div class="card-header d-flex align-items-center gap-2">
-                <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-list-ol text-secondary me-2"></i>Tickets it raises</h3>
+            <div class="card-header py-2 d-flex align-items-center gap-2">
+                <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-list-ol text-secondary me-2"></i>Tickets it raises</h3>
                 <?php if (count($ticket_templates) > 1 || $template_phases) { ?><span class="small text-body-secondary">Drag to change the order<?= $template_phases ? ' or the phase' : '' ?></span><?php } ?>
                 <?php if (projectPhasesReady()) { ?>
                     <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-url="modals/project_template/project_template_phase_add.php?project_template_id=<?= $project_template_id ?>">
@@ -162,7 +159,7 @@ $archived = !empty($template['project_template_archived_at']);
                                                 </a>
                                             <?php } ?>
                                             <div class="dropdown-divider"></div>
-                                            <a class="dropdown-item text-danger confirm-link" href="post.php?delete_project_template_phase=<?= intval($group_phase_id) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this phase?" href="post.php?delete_project_template_phase=<?= intval($group_phase_id) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                 data-confirm-text="The phase goes - its ticket templates stay in the template, in no phase.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </a>
@@ -197,7 +194,7 @@ $archived = !empty($template['project_template_archived_at']);
                                         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                                         <input type="hidden" name="project_template_id" value="<?= $project_template_id ?>">
                                         <input type="hidden" name="ticket_template_id" value="<?= $ticket_template_id ?>">
-                                        <button type="submit" class="btn btn-sm btn-light confirm-link" title="Take it out of this template" name="remove_ticket_template_from_project_template"
+                                        <button type="submit" class="btn btn-sm btn-light confirm-link" data-confirm-title="Take it out of this template?" title="Take it out of this template" name="remove_ticket_template_from_project_template"
                                             data-confirm-text="The ticket template stays - it just won't be raised by this project template.">
                                             <i class="fas fa-fw fa-times"></i>
                                         </button>

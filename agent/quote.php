@@ -71,8 +71,8 @@ while ($row = mysqli_fetch_assoc($sql)) {
 }
 
 // Override Tab Title // No Sanitizing needed as this var will only be used in the tab title
-$tab_title = $quote['client_name'];
-$page_title = $number;
+$tab_title = $number;
+$page_title = $quote['client_name'];
 
 $paper = [
     'type' => 'quote',
@@ -100,7 +100,7 @@ echo agentBannersHtml($client_id);
 
 <!-- What it is, where it stands, and the next thing to do -->
 <div class="card mb-3 d-print-none" data-billing-live="head">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    <div class="card-body itflow-record-head d-flex flex-wrap align-items-start gap-3">
         <?= billingTile('quote', 'lg') ?>
 
         <div class="flex-grow-1 min-w-0">
@@ -110,7 +110,6 @@ echo agentBannersHtml($client_id);
                 <?php if (!$expired) { ?><span class="fs-6"><?= quoteExpiryPill($quote) ?></span><?php } ?>
             </h1>
             <div class="text-body-secondary small d-flex flex-wrap column-gap-3 row-gap-1">
-                <span><i class="fas fa-fw fa-building me-1"></i><a class="text-reset" href="quotes.php?client_id=<?= $client_id ?>"><?= escapeHtml($quote['client_name']) ?></a></span>
                 <?php if (trim((string) $quote['quote_scope']) !== '') { ?><span><i class="fas fa-fw fa-comment me-1"></i><?= escapeHtml($quote['quote_scope']) ?></span><?php } ?>
                 <?php if ($quote['category_name']) { ?><span><i class="fas fa-fw fa-tag me-1"></i><?= escapeHtml($quote['category_name']) ?></span><?php } ?>
                 <?php if ($ticket) { ?>
@@ -120,7 +119,7 @@ echo agentBannersHtml($client_id);
             </div>
         </div>
 
-        <div class="d-flex flex-wrap gap-2">
+        <div class="itflow-record-actions d-flex flex-wrap gap-2">
             <?php if ($can_edit && $status === 'Draft') { ?>
                 <div class="btn-group">
                     <?php if ($mail_ready) { ?>
@@ -130,7 +129,7 @@ echo agentBannersHtml($client_id);
                         <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More ways to send"></button>
                         <div class="dropdown-menu dropdown-menu-end">
                             <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/quote/quote_mark_sent.php?quote_id=<?= $quote_id ?>">
-                                <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent<span class="text-body-secondary">...</span>
+                                <i class="fas fa-fw fa-check text-secondary me-2"></i>Mark Sent
                             </a>
                         </div>
                     <?php } else { ?>
@@ -159,7 +158,7 @@ echo agentBannersHtml($client_id);
                     </button>
                     <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More actions"></button>
                     <div class="dropdown-menu dropdown-menu-end">
-                        <a class="dropdown-item confirm-link" href="post.php?mark_quote_invoiced=<?= $quote_id ?>&csrf_token=<?= $csrf ?>"
+                        <a class="dropdown-item confirm-link" data-confirm-title="Mark this quote invoiced?" href="post.php?mark_quote_invoiced=<?= $quote_id ?>&csrf_token=<?= $csrf ?>"
                             data-confirm-text="For a quote billed some other way - it is marked invoiced without making an invoice.">
                             <i class="fas fa-fw fa-check-double text-secondary me-2"></i>Mark Invoiced
                         </a>
@@ -183,7 +182,7 @@ echo agentBannersHtml($client_id);
                     </a>
                     <div class="dropdown-divider"></div>
                     <a class="dropdown-item clipboardjs" href="#" data-clipboard-text="<?= escapeHtml($guest_url) ?>"<?= $guest_expired ? ' title="It was answered or ran out more than ' . guestLinkDays() . ' days ago, so the link has expired - emailing it again makes it work" data-guest-link-expired' : '' ?>>
-                        <i class="fas fa-fw fa-link text-secondary me-2"></i>Copy Client Link<?php if ($guest_expired) { ?> <span class="badge text-bg-secondary ms-1">Expired</span><?php } ?>
+                        <i class="fas fa-fw fa-link text-secondary me-2"></i>Copy Client Link<?php if ($guest_expired) { ?> <span class="badge rounded-pill text-bg-secondary ms-1">Expired</span><?php } ?>
                     </a>
                     <a class="dropdown-item" href="<?= escapeHtml($guest_url) ?>" target="_blank" rel="noopener">
                         <i class="fas fa-fw fa-external-link-alt text-secondary me-2"></i>View as Client
@@ -191,7 +190,7 @@ echo agentBannersHtml($client_id);
                     <?php if ($can_edit) { ?>
                         <?php if ($status !== 'Draft' && $mail_ready) { ?>
                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/quote/quote_email.php?quote_id=<?= $quote_id ?>">
-                                <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Again<span class="text-body-secondary">...</span>
+                                <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Send Again
                             </a>
                         <?php } ?>
                         <div class="dropdown-divider"></div>
@@ -201,7 +200,7 @@ echo agentBannersHtml($client_id);
                     <?php } ?>
                     <?php if ($can_delete) { ?>
                         <div class="dropdown-divider"></div>
-                        <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_quote=<?= $quote_id ?>&csrf_token=<?= $csrf ?>"
+                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this quote?" href="post.php?delete_quote=<?= $quote_id ?>&csrf_token=<?= $csrf ?>"
                             data-confirm-text="<?= escapeHtml($number) ?> goes for good, with its lines and history.">
                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                         </a>

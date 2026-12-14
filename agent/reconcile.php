@@ -197,7 +197,7 @@ $gap_notice = function () use ($opening, $opening_totals, $opening_gap, $account
         <?php if ($can_edit) { ?>
             <a class="btn btn-sm btn-warning confirm-link" href="post.php?reconcile_correct_opening=<?= intval($opening['reconciliation_id']) ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
                 data-confirm-title="Correct the opening balance?" data-confirm-text="<?= escapeHtml($account['account_name']) ?>'s opening balance moves by <?= $money($opening_gap) ?>, to <?= $money(floatval($account['opening_balance']) + $opening_gap) ?>, and every balance after it with it. Undoing the brought forward reconciliation puts it back."
-                data-confirm-button="Correct it"><i class="fas fa-wrench me-1"></i>Correct the Opening Balance</a>
+                data-confirm-button="Correct It"><i class="fas fa-wrench me-1"></i>Correct the Opening Balance</a>
         <?php } ?>
     </div>
     <?php
@@ -283,7 +283,7 @@ $gap_notice = function () use ($opening, $opening_totals, $opening_gap, $account
                             <div class="dropdown-divider"></div>
                             <a class="dropdown-item" href="transactions.php?account=<?= $account_id ?>"><i class="fas fa-fw fa-list-alt text-secondary me-2"></i>Transactions</a>
                             <div class="dropdown-divider"></div>
-                            <a class="dropdown-item text-danger confirm-link" href="post.php?reconcile_discard=<?= intval($open['reconciliation_id']) ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?reconcile_discard=<?= intval($open['reconciliation_id']) ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                 data-confirm-title="Discard this reconciliation?" data-confirm-text="What is ticked comes off, and nothing is marked cleared." data-confirm-button="Discard"><i class="fas fa-fw fa-trash me-2"></i>Discard</a>
                         </div>
                     </div>

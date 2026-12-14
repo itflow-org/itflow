@@ -135,7 +135,7 @@ ob_start();
                             <?php } ?>
                         </select>
                     </div>
-                    <button type="submit" name="assign_event" class="btn btn-outline-primary"><i class="fas fa-user-check me-1"></i>Save</button>
+                    <button type="submit" name="assign_event" class="btn btn-outline-primary"><i class="fas fa-check me-2"></i>Save</button>
                 </form>
                 <?php
                 $agents_sent = array_filter($agents, function ($attendee) {
@@ -188,7 +188,7 @@ ob_start();
 
         <?php if (!empty($event['organizer_name'])) { ?>
             <dt>Added by</dt>
-            <dd><?= escapeHtml($event['organizer_name']) ?> <span class="small text-body-secondary"><?= escapeHtml(timeAgo($event['event_created_at'])) ?></span></dd>
+            <dd><?= escapeHtml($event['organizer_name']) ?> <span class="small text-body-secondary"><span title="<?= formatDateTime($event['event_created_at']) ?>"><?= escapeHtml(timeAgo($event['event_created_at'])) ?></span></span></dd>
         <?php } ?>
     </dl>
 
@@ -203,20 +203,20 @@ ob_start();
     <div class="dropdown dropup me-auto">
         <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-ellipsis-v"></i></button>
         <div class="dropdown-menu">
-            <a class="dropdown-item" href="post.php?export_event_ics=<?= $event_id ?>"><i class="fas fa-fw fa-download me-2"></i>Download .ics</a>
+            <a class="dropdown-item" href="post.php?export_event_ics=<?= $event_id ?>"><i class="fas fa-fw fa-download text-secondary me-2"></i>Download .ics</a>
             <?php if ($repeats && $can_edit) { ?>
                 <a class="dropdown-item confirm-link" href="post.php?skip_event_occurrence=<?= $event_id ?>&date=<?= escapeHtml($occurrence) ?>&csrf_token=<?= $csrf ?>"
-                    data-confirm-title="Skip <?= date('D, M j', strtotime($occurrence)) ?>?" data-confirm-button="Skip it"
+                    data-confirm-title="Skip <?= date('D, M j', strtotime($occurrence)) ?>?" data-confirm-button="Skip It"
                     data-confirm-text="Only this one is dropped - the rest of the series stays.<?= $invited ? ' Everyone who has the invitation is sent the update.' : '' ?>">
-                    <i class="fas fa-fw fa-forward me-2"></i>Skip This One
+                    <i class="fas fa-fw fa-forward text-secondary me-2"></i>Skip This One
                 </a>
             <?php } ?>
             <?php if ($can_delete) { ?>
                 <div class="dropdown-divider"></div>
-                <a class="dropdown-item text-danger confirm-link" href="post.php?delete_event=<?= $event_id ?>&csrf_token=<?= $csrf ?>"
+                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_event=<?= $event_id ?>&csrf_token=<?= $csrf ?>"
                     data-confirm-title="Delete <?= escapeHtml($event['event_title']) ?>?" data-confirm-button="Delete"
                     <?php if ($invited) { ?>data-confirm-text="Everyone who was sent the invitation is emailed the cancellation."<?php } ?>>
-                    <i class="fas fa-fw fa-trash me-2"></i><?= $repeats ? 'Delete series' : 'Delete' ?>
+                    <i class="fas fa-fw fa-trash me-2"></i><?= $repeats ? 'Delete Series' : 'Delete' ?>
                 </a>
             <?php } ?>
         </div>
@@ -228,7 +228,7 @@ ob_start();
             <button type="submit" name="send_event_invites" class="btn btn-outline-secondary confirm-link"
                 data-confirm-title="<?= $invited ? 'Send it again?' : 'Send the invitation?' ?>" data-confirm-button="Send"
                 data-confirm-text="<?= count($emailable) ?> <?= count($emailable) === 1 ? 'person is' : 'people are' ?> emailed the invitation, for their calendar.">
-                <i class="fas fa-paper-plane me-2"></i><?= $invited ? 'Resend' : 'Send invitation' ?>
+                <i class="fas fa-paper-plane me-2"></i><?= $invited ? 'Resend' : 'Send Invitation' ?>
             </button>
         </form>
     <?php } ?>

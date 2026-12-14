@@ -33,7 +33,7 @@ ob_start();
         <?php require 'network_ip_form.php'; ?>
     </div>
     <div class="modal-footer">
-        <a class="btn btn-outline-danger me-auto confirm-link" href="post.php?delete_network_ip=<?= $ip_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+        <a class="btn btn-outline-danger me-auto confirm-link" data-confirm-title="Delete this address?" href="post.php?delete_network_ip=<?= $ip_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
             data-confirm-text="<?= escapeHtml($form['ip_address']) ?> is no longer documented."><i class="fas fa-trash me-2"></i>Delete</a>
         <button type="submit" name="edit_network_ip" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i>Save</button>
         <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
