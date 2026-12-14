@@ -285,10 +285,10 @@ echo agentBannersHtml($project_client_id);
 <!-- How it stands -->
 <div class="row g-3 mb-3">
     <div class="col-sm-6 col-xl-3">
-        <div class="card h-100 mb-0 itflow-project-stat">
+        <div class="card h-100 mb-0 itflow-stat">
             <div class="card-body">
-                <div class="itflow-project-stat-label"><i class="fas fa-fw fa-life-ring me-1"></i>Tickets done</div>
-                <div class="itflow-project-stat-value"><?= $stats['done'] ?><span class="text-body-secondary fs-6 fw-normal"> / <?= $stats['tickets'] ?></span></div>
+                <div class="itflow-stat-label"><i class="fas fa-fw fa-life-ring me-1"></i>Tickets done</div>
+                <div class="itflow-stat-value"><?= $stats['done'] ?><span class="text-body-secondary fs-6 fw-normal"> / <?= $stats['tickets'] ?></span></div>
                 <div class="progress mt-2" role="progressbar" aria-label="Tickets done" aria-valuenow="<?= $stats['tickets'] ? round($stats['done'] / $stats['tickets'] * 100) : 0 ?>" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-bar <?= $stats['tickets'] && $stats['done'] === $stats['tickets'] ? 'bg-success' : 'bg-primary' ?>" style="width: <?= $stats['tickets'] ? round($stats['done'] / $stats['tickets'] * 100) : 0 ?>%"></div>
                 </div>
@@ -300,10 +300,10 @@ echo agentBannersHtml($project_client_id);
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="card h-100 mb-0 itflow-project-stat">
+        <div class="card h-100 mb-0 itflow-stat">
             <div class="card-body">
-                <div class="itflow-project-stat-label"><i class="fas fa-fw fa-tasks me-1"></i>Tasks done</div>
-                <div class="itflow-project-stat-value"><?= $stats['tasks_done'] ?><span class="text-body-secondary fs-6 fw-normal"> / <?= $stats['tasks'] ?></span></div>
+                <div class="itflow-stat-label"><i class="fas fa-fw fa-tasks me-1"></i>Tasks done</div>
+                <div class="itflow-stat-value"><?= $stats['tasks_done'] ?><span class="text-body-secondary fs-6 fw-normal"> / <?= $stats['tasks'] ?></span></div>
                 <div class="progress mt-2" role="progressbar" aria-label="Tasks done" aria-valuenow="<?= $stats['tasks'] ? round($stats['tasks_done'] / $stats['tasks'] * 100) : 0 ?>" aria-valuemin="0" aria-valuemax="100">
                     <div class="progress-bar bg-secondary" style="width: <?= $stats['tasks'] ? round($stats['tasks_done'] / $stats['tasks'] * 100) : 0 ?>%"></div>
                 </div>
@@ -312,14 +312,14 @@ echo agentBannersHtml($project_client_id);
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="card h-100 mb-0 itflow-project-stat">
+        <div class="card h-100 mb-0 itflow-stat">
             <div class="card-body">
-                <div class="itflow-project-stat-label"><i class="far fa-fw fa-clock me-1"></i>Time logged</div>
+                <div class="itflow-stat-label"><i class="far fa-fw fa-clock me-1"></i>Time logged</div>
                 <?php
                 $used = $budget_hours > 0 ? $stats['seconds'] / ($budget_hours * 3600) : 0;
                 $budget_tone = $used > 1 ? 'bg-danger' : ($used >= .8 ? 'bg-warning' : 'bg-info');
                 ?>
-                <div class="itflow-project-stat-value <?= $used > 1 ? 'text-danger-emphasis' : '' ?>"><?= projectHoursText($stats['seconds']) ?>
+                <div class="itflow-stat-value <?= $used > 1 ? 'text-danger-emphasis' : '' ?>"><?= projectHoursText($stats['seconds']) ?>
                     <?php if ($budget_hours > 0) { ?><span class="text-body-secondary fs-6 fw-normal"> / <?= projectHoursText($budget_hours * 3600) ?></span><?php } ?>
                 </div>
                 <?php if ($budget_hours > 0) { ?>
@@ -339,21 +339,21 @@ echo agentBannersHtml($project_client_id);
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="card h-100 mb-0 itflow-project-stat">
+        <div class="card h-100 mb-0 itflow-stat">
             <div class="card-body">
-                <div class="itflow-project-stat-label"><i class="far fa-fw fa-calendar me-1"></i><?= $due['key'] === 'done' ? 'Completed' : 'Due' ?></div>
+                <div class="itflow-stat-label"><i class="far fa-fw fa-calendar me-1"></i><?= $due['key'] === 'done' ? 'Completed' : 'Due' ?></div>
                 <?php if ($due['key'] === 'done') { ?>
-                    <div class="itflow-project-stat-value"><?= escapeHtml(date('M j, Y', strtotime($project['project_completed_at']))) ?></div>
+                    <div class="itflow-stat-value"><?= escapeHtml(date('M j, Y', strtotime($project['project_completed_at']))) ?></div>
                     <div class="small mt-2 <?= $due['late'] ? 'text-warning-emphasis' : 'text-body-secondary' ?>">
                         <?= $project['project_due'] ? ($due['late'] ? $due['days_late'] . ' day' . ($due['days_late'] === 1 ? '' : 's') . ' after its due date' : 'On time - due ' . escapeHtml(date('M j', strtotime($project['project_due'])))) : 'It had no due date' ?>
                     </div>
                 <?php } elseif ($project['project_due']) { ?>
-                    <div class="itflow-project-stat-value <?= $due['key'] === 'overdue' ? 'text-danger-emphasis' : '' ?>"><?= escapeHtml(date('M j, Y', strtotime($project['project_due']))) ?></div>
+                    <div class="itflow-stat-value <?= $due['key'] === 'overdue' ? 'text-danger-emphasis' : '' ?>"><?= escapeHtml(date('M j, Y', strtotime($project['project_due']))) ?></div>
                     <div class="small mt-2 <?= ['overdue' => 'text-danger-emphasis', 'soon' => 'text-warning-emphasis'][$due['key']] ?? 'text-body-secondary' ?>">
                         <?= $due['key'] === 'overdue' ? abs($due['days']) . ' day' . (abs($due['days']) === 1 ? '' : 's') . ' overdue' : 'Due ' . projectDaysText($due['days']) ?>
                     </div>
                 <?php } else { ?>
-                    <div class="itflow-project-stat-value text-body-secondary">No due date</div>
+                    <div class="itflow-stat-value text-body-secondary">No due date</div>
                 <?php } ?>
                 <?php if ($project['project_start']) { ?>
                     <div class="small text-body-secondary"><?= $state === 'upcoming' ? 'Starts' : 'Started' ?> <?= escapeHtml(date('M j, Y', strtotime($project['project_start']))) ?></div>

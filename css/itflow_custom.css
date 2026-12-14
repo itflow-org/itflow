@@ -6631,20 +6631,22 @@ img.itflow-remote-image {
 [data-bs-theme="dark"] .itflow-project-icon.is-done {
     --itflow-asset-tone: #6fcf97;
 }
-.itflow-project-stat-label {
+/* A record page's figures in a row of cards under its header - a project's tickets, tasks, time and due date, a
+   ticket's SLA, booking, time and tasks */
+.itflow-stat-label {
     font-size: .75rem;
     font-weight: 600;
     letter-spacing: .02em;
     text-transform: uppercase;
     color: var(--bs-secondary-color);
 }
-.itflow-project-stat-value {
+.itflow-stat-value {
     margin-top: .25rem;
     font-size: 1.5rem;
     font-weight: 600;
     line-height: 1.2;
 }
-.itflow-project-stat .progress {
+.itflow-stat .progress {
     height: .45rem;
 }
 .itflow-project-scope {
