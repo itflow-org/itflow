@@ -89,61 +89,51 @@ function itflowReplyTools(editor) {
 }
 
 /**
- * Typing / in a reply box offers the canned responses of the picker above it
- * (agent/includes/inc_canned_response_picker.php) - its textarea names the
- * picker in data-canned-picker. The list narrows as you type after the /;
- * picking one takes the / and what was typed out again and puts the response
- * in, as the picker does (agent/js/canned_response_picker.js). Called from the
- * reply editors' setup, so it is there before the editor is drawn.
+ * Typing / in a reply box opens the canned response list of the picker above it
+ * (agent/includes/inc_canned_response_picker.php) - the list Canned Response
+ * opens, at the cursor, ready to search. Its textarea names the picker in
+ * data-canned-picker. Only a / that starts a word - not the one in and/or or
+ * 1/2. agent/js/canned_response_picker.js puts the response in place of the /,
+ * or, closed without one, leaves the / and what was searched for in the reply.
+ * Called from the reply editors' setup.
  */
-function itflowCannedAutocompleter(editor) {
+function itflowCannedSlash(editor) {
     var element = editor.getElement ? editor.getElement() : null;
     var pickerId = element && element.dataset ? element.dataset.cannedPicker : '';
     if (!pickerId) {
         return;
     }
-    editor.ui.registry.addAutocompleter('itflowCanned', {
-        trigger: '/',
-        minChars: 0,
-        columns: 1,
-        highlightOn: ['canned_name'],
-        fetch: function (pattern) {
-            var picker = document.getElementById(pickerId);
-            var words = String(pattern || '').toLowerCase().split(/\s+/).filter(Boolean);
-            var items = picker ? Array.prototype.slice.call(picker.querySelectorAll('[data-canned-id]')) : [];
-            var seen = {};
-            return Promise.resolve(items.filter(function (item) {
-                if (seen[item.dataset.cannedId]) {
-                    return false;
-                }
-                seen[item.dataset.cannedId] = true;
-                return words.every(function (word) {
-                    return item.dataset.cannedSearchText.indexOf(word) !== -1;
-                });
-            }).slice(0, 8).map(function (item) {
-                return {
-                    type: 'cardmenuitem',
-                    value: item.dataset.cannedId,
-                    label: item.dataset.cannedName,
-                    items: [{
-                        type: 'cardcontainer',
-                        direction: 'vertical',
-                        items: [
-                            { type: 'cardtext', text: item.dataset.cannedName, name: 'canned_name', classes: ['itflow-canned-ac-name'] },
-                            { type: 'cardtext', text: (item.dataset.cannedPreview || '').slice(0, 90), classes: ['itflow-canned-ac-preview'] }
-                        ]
-                    }]
-                };
-            }));
-        },
-        onAction: function (api, range, value) {
-            api.hide();
-            editor.selection.setRng(range);
-            editor.insertContent('');
-            if (window.itflowCannedPick) {
-                window.itflowCannedPick(pickerId, value);
-            }
+    editor.on('input', function (e) {
+        if (e.data !== '/' || !window.bootstrap) {
+            return;
         }
+        var picker = document.getElementById(pickerId);
+        var toggle = picker ? picker.querySelector('[data-canned-toggle]') : null;
+        var rng = editor.selection.getRng();
+        var node = rng.startContainer;
+        var offset = rng.startOffset;
+        if (!toggle || !rng.collapsed || node.nodeType !== 3 || node.nodeValue.charAt(offset - 1) !== '/'
+            || (offset > 1 && !/\s/.test(node.nodeValue.charAt(offset - 2)))) {
+            return;
+        }
+        var slash = editor.dom.createRng();
+        slash.setStart(node, offset - 1);
+        slash.setEnd(node, offset);
+        picker.itflowSlash = { editor: editor, range: slash };
+        // Under the / - the editor's text is in an iframe, so its place on the page is the iframe's plus its own
+        var frame = editor.iframeElement;
+        var at = {
+            getBoundingClientRect: function () {
+                var r = slash.getBoundingClientRect();
+                var f = frame ? frame.getBoundingClientRect() : { left: 0, top: 0 };
+                return new DOMRect(f.left + r.left, f.top + r.top, r.width, r.height);
+            }
+        };
+        var current = bootstrap.Dropdown.getInstance(toggle);
+        if (current) {
+            current.dispose();
+        }
+        new bootstrap.Dropdown(toggle, { reference: at }).show();
     });
 }
 
@@ -669,7 +659,7 @@ function itflowInit() {
         plugins: 'link image lists table code codesample fullscreen autoresize',
         license_key: 'gpl',
         setup: function(editor) {
-            itflowCannedAutocompleter(editor);
+            itflowCannedSlash(editor);
             itflowMentionAutocompleter(editor);
             editor.on('init', function() {
                 // When the modal closes, mark editor clean
@@ -781,7 +771,7 @@ function itflowInit() {
         plugins: 'link image lists table code codesample fullscreen autoresize code',
         license_key: 'gpl',
         setup: function(editor) {
-            itflowCannedAutocompleter(editor);
+            itflowCannedSlash(editor);
             itflowMentionAutocompleter(editor);
             itflowReplyTools(editor);
             editor.on('init', function() {

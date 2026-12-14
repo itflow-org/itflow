@@ -4,8 +4,8 @@
  * the responses on offer to search, each with a line of what it says and
  * what it sets up. Picking one puts it into the reply, filled in for the
  * ticket, and sets up what it sets up (agent/js/canned_response_picker.js).
- * Typing / in the reply box offers the same ones (js/app.js reads them from
- * here - the editor's textarea names this picker in data-canned-picker). The
+ * Typing / in the reply box opens this list at the cursor (js/app.js - the
+ * editor's textarea names this picker in data-canned-picker). The
  * files that go with one show under it, each one that can be left off, and
  * go with the reply (canned_response_file_ids[]).
  *

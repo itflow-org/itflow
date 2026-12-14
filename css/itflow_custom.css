@@ -3682,14 +3682,6 @@ a:focus-visible .itflow-category-name {
     background-size: .5rem;
     margin-left: .125rem;
 }
-.tox .itflow-canned-ac-name {
-    font-weight: 600;
-}
-.tox .itflow-canned-ac-preview {
-    font-size: .8125rem;
-    opacity: .75;
-    white-space: normal;
-}
 /* @mentions in a ticket's internal notes (functions/ticket_mention.php, js/app.js
    itflowMentionAutocompleter). The name reads as a tag; one of you stands out.
    Only in an internal note - a client's reply can't dress text up as one. */

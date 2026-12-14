@@ -10,8 +10,11 @@
  *   what it sets up - who sees the reply, the status after it and time worked
  *   added - saying under the picker what it did. The files that go with it
  *   show under the picker, each with an x to leave it off; the ones left go
- *   with the reply (canned_response_file_ids[]). Typing / in the reply box
- *   picks through window.itflowCannedPick (js/app.js).
+ *   with the reply (canned_response_file_ids[]).
+ * - Typing / in the reply box opens the list at the cursor (js/app.js): the
+ *   response picked goes in place of the /. Closed without one, the / stays
+ *   and what was searched for goes in after it, as if typed there; Backspace
+ *   in the empty search closes it and takes the / away.
  * - Save your reply as a canned response, at the foot of the list, closes the list as its
  *   window opens (agent/js/canned_response_save.js).
  * - Cancel closes the list and puts you back in the reply. A click into the
@@ -214,6 +217,11 @@
     }
 
     function pick(picker, id) {
+        // Opened by typing / - the response goes in its place
+        const slash = picker.itflowSlash;
+        if (slash) {
+            slash.picked = true;
+        }
         const toggle = picker.querySelector('[data-canned-toggle]');
         if (toggle && window.bootstrap) {
             bootstrap.Dropdown.getOrCreateInstance(toggle).hide();
@@ -238,6 +246,9 @@
                     used.value = data.id;
                     form.appendChild(used);
                 }
+                if (slash && slash.range.toString() === '/') {
+                    slash.editor.selection.setRng(slash.range);
+                }
                 insert(picker.dataset.editor, data.body);
                 const done = apply(form, data);
                 const files = addFiles(picker, data.files);
@@ -250,14 +261,6 @@
                 say(picker, 'Could not load that canned response.', true);
             });
     }
-
-    // For the / menu in the reply box (js/app.js)
-    window.itflowCannedPick = function (pickerId, id) {
-        const picker = document.getElementById(pickerId);
-        if (picker) {
-            pick(picker, id);
-        }
-    };
 
     // Search as you type
     document.addEventListener('input', function (e) {
@@ -297,7 +300,48 @@
         } else if (e.key === 'ArrowDown' && first) {
             e.preventDefault();
             first.focus();
+        } else if (e.key === 'Backspace' && search.value === '' && picker.itflowSlash) {
+            e.preventDefault();
+            picker.itflowSlashDrop = true;
+            bootstrap.Dropdown.getOrCreateInstance(picker.querySelector('[data-canned-toggle]')).hide();
         }
+    });
+
+    // Opened by typing / and closed without a pick: the / stays with what was searched for after it, or goes with Backspace
+    document.addEventListener('hidden.bs.dropdown', function (e) {
+        const picker = e.target.closest ? e.target.closest('[data-canned-picker]') : null;
+        const slash = picker ? picker.itflowSlash : null;
+        if (!slash) {
+            return;
+        }
+        picker.itflowSlash = null;
+        const drop = !!picker.itflowSlashDrop;
+        picker.itflowSlashDrop = false;
+        const editor = slash.editor;
+        const typed = picker.querySelector('[data-canned-search]').value;
+        if (!slash.picked && (drop || typed !== '') && slash.range.toString() === '/') {
+            slash.range.collapse(false);
+            editor.selection.setRng(slash.range);
+            // As Backspace in the reply would - the space before it stays a space
+            if (drop) {
+                editor.execCommand('Delete');
+            } else {
+                editor.insertContent(editor.dom.encode(typed));
+            }
+        }
+        // Back in the reply - after Escape has put the focus on the list's button - unless a click took it elsewhere
+        const toggle = e.target;
+        setTimeout(function () {
+            const active = document.activeElement;
+            if (!slash.picked && (!active || active === document.body || picker.contains(active))) {
+                editor.focus();
+            }
+            // Its button, where it has one of its own (Update & Reply), opens it under itself again
+            const instance = bootstrap.Dropdown.getInstance(toggle);
+            if (instance && !toggle.classList.contains('show')) {
+                instance.dispose();
+            }
+        });
     });
 
     // A click on one picks it; a file's x leaves it off; Cancel closes the list; Save your reply as a canned response closes the list as its window opens
