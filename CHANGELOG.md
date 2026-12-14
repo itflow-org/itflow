@@ -8,6 +8,8 @@ This file documents all notable changes made to ITFlow.
 
 Update from Maintenance > Update as usual - it has five database changes: 4.7.3 adds where a ticket keeps the documents, files, credentials and Knowledge Base articles linked to it, 4.7.4 lets a reply be pinned to the top of its ticket, 4.7.5 turns the notes ITFlow wrote on tickets by itself - a task done, re-assigned, closed - into lines in their history, 4.7.6 keeps whether each of you reads a ticket's conversation oldest first, and 4.7.7 keeps the status a reply's draft was to set.
 
+- API: completing a task through `tasks/complete` puts a line in the ticket's history rather than a "Completed Task" reply, and the notes 4.7.5 moves are no longer among a ticket's replies. An integration that looked for them through `ticket_replies` won't find them there.
+
 ### New Features & Updates
 
 - Clients: **Clients** and **Leads**, with how many of each, sit beside **Archived** at the top of the list, rather than on a row of their own under the search.
@@ -15,7 +17,7 @@ Update from Maintenance > Update as usual - it has five database changes: 4.7.3 
 - Managed Instances: **Managed** and **Removed**, with how many of each, sit at the right of the search in the same way, rather than on a row of their own under it.
 - The same for Notifications (**Unread** and **All**), API Keys (**Active** and **Expired**), Asset Types and Ticket Statuses (**In use** and **Switched off**), Sign-ins (**People** and **IP addresses**) and your own Canned Responses (**Yours** and **Shared**).
 - Archived is the **Archived** box button beside the search, as on the agent lists, on Roles, Taxes, Payment Methods, Announcements, the Contract, Project and Ticket Templates, the Document, License and Vendor Templates, Canned Responses, SLAs, Custom Links, Users and the Knowledge Base, rather than a pill of its own. Where Active and Archived were the only two, that row is gone. On the Document, License and Vendor Templates, **All**, **Required** and **Out of step** sit beside it, and on Canned Responses **Shared** (until now Active) and **Agents' own** - each counting the archived ones while Archived is on, as Clients and Leads do. Links to an archived list from before still open it.
-- Names in lists are in the same dark text everywhere: on Clients, Invoices, Quotes, Recurring Invoices, Contracts, Products, Expenses, Recurring Expenses, Payments, Trips and Transactions they were blue links. Clients and Products have the same grey menu button on each row as the other lists, opening to the left.
+- Names in lists are in the same dark text everywhere: on Clients, Invoices, Quotes, Recurring Invoices, Contracts, Products, Expenses, Recurring Expenses, Payments, Trips, Transactions and Accounts they were blue links. Clients and Products have the same grey menu button on each row as the other lists, opening to the left.
 - **New Contract Template**, **New Asset Type** and **New Payment Method** say what they add, as the other New buttons do (until now New Template, New Type and New Method). On a phone, **New Transfer** and **Mark All as Read** show just their icon, like the others.
 - Across Clients no longer has **Vendors**, in the top bar or its side menu - every client's vendors are **Vendors > Clients'** in the main menu, the same list, which now keeps the main menu rather than switching to Across Clients'. With IT documentation off, Across Clients has just Contacts and Locations.
 - Favorites: each page with them - an asset, license, service, network, document or vendor - has a star beside the name you click: an outline star to make it a favorite, a yellow one to take it back off. Until now only Vendors had one; the others showed a star once it was a favorite, set from the Edit window or the page's menu, whose **Favorite** item is gone. In the New and Edit windows for vendors, credentials, domains and certificates the star sits at the end of the Name box, as for assets and licenses, rather than a Favorite switch beside it.
@@ -26,7 +28,7 @@ Update from Maintenance > Update as usual - it has five database changes: 4.7.3 
 - Recurring Expenses shows **Next** and **Last** in your date format, as every other list does, rather than as 2026-12-01.
 - Tags, Categories, Charge Codes and Leave Banks have the **Archived** box button beside the search, as the other admin lists do, rather than Active (or In use) and Archived on a row of their own; Timesheet People's **Keep one** and **Left out** are a switch at the right of the search. Links to an archived list from before still open it.
 - Licenses shows all its views - **All**, **Renewing soon**, **Expired**, **Over seats** and **No seats assigned** - with how many of each, as the other lists do, rather than only the ones with something in them; a count that needs a look is coloured as on Domains. On Networks the first view is **All**, as on Assets, Credentials and Domains, rather than Active.
-- Products and Services: **New** says what it adds - **New Product** on the product views, **New Service** on Services, **New Product or Service** on the rest.
+- Products and Services: **New** says what it adds - **New Product** on the product views, **New Service** on Services, **New Product or Service** on the rest - and the window it opens is titled the same, with the type's own icon, following the type when it's switched.
 - The New and Edit windows for networks and services have the star at the end of the Name box too, as the other kinds have it.
 - Record pages have their buttons in one place: beside the name and details where the page has room, under them where it hasn't, the same on every one. Until now Assets, Locations, Licenses, Services, Networks and Recurring Invoices put them under and the rest beside, depending on how long the name and details were.
 - A product's page starts its breadcrumb with **Products and Services** rather than repeating Products. A rack's page has the same tinted tile and title as the other record pages, and the ticket and managed instance pages the same grey outline on their **⋮**, **Edit**, **Reopen** and **Invoice** buttons.
@@ -60,14 +62,14 @@ Update from Maintenance > Update as usual - it has five database changes: 4.7.3 
 - The menus in the top bar - **Across Clients**, ticket timers and notifications - show the page you're on and their links in your theme colour; they were always blue. Tabs and pills get their keyboard focus ring in it too.
 - Records per page under a list, and every other plain dropdown - the dashboard's period, report filters, Unbilled Time, the default tax rate, the backup schedule, announcements, your preferences, a bank statement import, and the card choices in the client portal - open the same picker as the rest of ITFlow, in your theme colour, rather than the browser's own list. A small one stays small.
 - Dark mode: the light grey badges - **Not set up** on Integrations, a text's Waiting or Received, the kind of a stock move and others - are dark like the rest of the page instead of bright white.
-- A record that's gone or isn't yours to open - a ticket, asset, contact, project and the rest - shows one page: "That ticket is gone" with a button back to its list. There were three different "Nothing to see here" pages, most with a **Go Back** that went back in the browser rather than to the list. Calls and Texts with nothing set up show the same kind of page, with a button for admins to set it up.
+- A record that's gone or isn't yours to open - a ticket, asset, contact, project, invoice, quote, product, client and the rest - shows one page: "That ticket is gone" with a button back to its list. There were three different "Nothing to see here" pages, most with a **Go Back** that went back in the browser rather than to the list. Calls and Texts with nothing set up show the same kind of page, with a button for admins to set it up.
 - A product's stock history, the stock window's purchase list and the Inventory report show a purchase as Nov 7, 2026 rather than 2026-11-07, and a recurring invoice's **Invoice Now** question says when the run is due the same way.
 - Calendar: the event window's **Starts**, **At**, **Ends** and **At** are full-size labels with the red star, as every other window's required fields have, and **Until** no longer says (optional).
 - Contacts on **Across Clients** have a **Primary** tab: every client's primary contact, with how many there are.
 - A ticket's page no longer repeats its number, the client and the contact around its subject - the number and the client are in the line above the page and the contact has their own card on the right, so the header is a row shorter. Projects, invoices, quotes and recurring invoices drop the client from under their name in the same way. A ticket or project opened from the main Tickets or Projects list has its client in that line above too.
 - A ticket's page has the same header as the other record pages: the grey tile beside the subject, and an **Edit** button beside Resolve rather than a pencil after the subject. Its buttons sit under the subject, as on the other record pages when they are this narrow.
 - Browser tabs name an invoice, quote, recurring invoice or purchase order by its number first - INV-12 - Ravenwood Dental Group - as tickets and projects already were, so they are easy to tell apart with many open.
-- Knowledge Base: archiving an article, or several ticked on the list, has **Undo** on the message, as archiving has everywhere else.
+- Knowledge Base: archiving an article, or several ticked on the list, has **Undo** on the message, as archiving has everywhere else, and undoing it puts **Restored** in the article's History.
 - Messages after an action end the same way: one sentence has no full stop - "That quote no longer exists" - and two or more keep theirs. About 600 ended with one.
 - Times read 2:00 PM everywhere: the business hours on Admin > Settings and in a contract's cover (Mon-Fri, 9:00 AM - 5:00 PM), the bookings on the dispatch board's week and its larger view of a day, and a timesheet's entries said 09:00-17:00, 08:00 or 8:00am.
 - Required fields have the red star where they were missing it: the CSV import windows for interfaces and IP addresses (which now say **CSV file**), Bulk Resolve, a ticket's **Schedule** and **Add an Agent**, editing a reply's time, the dispatch board's schedule, bulk email's **From**, a client credit's **Client**, a contract's **Recurring invoice**, Unbilled Time's **Line**, Log Settings' **Port**, the SLAs' **Business hours** and uploading a backup.
@@ -90,7 +92,7 @@ Update from Maintenance > Update as usual - it has five database changes: 4.7.3 
 - An empty cell in AI Models, AI Providers, API Keys and Saved Cards shows a grey -, as every other list does, instead of None.
 - A project's time reads the way a ticket's does - 18h 10m logged of 16h, 2h 10m over budget - instead of 18.2 h.
 - Each kind of thing has one icon wherever it appears: Files the folder (an asset's, contact's, license's, location's and vendor's Files tab, the Link menu, shares, the archive and the client export had a paperclip), Clients the group of people (the client list, its windows and the client pickers on purchasing and transactions had another), Contacts the address book (a ticket's Contact card, a location's People tab and **New** > Contact, and the Link menu used a person), Credentials the key (a license's Link menu had a lock), Payments the hand with money on an invoice and its windows (they had a card and coins), Notes the sticky note (a license, network and service had a pen), Expenses the cart on a vendor, Assets the screen on a product, and Licenses the cube on the admin Templates tabs.
-- A New window and its Edit window have the same icon: Expense, Recurring Expense, Product or Service, Rack Item and Recurring Ticket changed between the two, and so did a client's Name field.
+- A New window and its Edit window have the same icon: Expense, Recurring Expense, Product or Service, Rack Item, Recurring Ticket, Client, Contact and User changed between the two, and so did a client's Name field.
 - The same field has the same icon in every window: Extension (#), Category, Billing and Billable, Support hours, Template and Until.
 - Credentials are called credentials everywhere: a service's and a vendor's tab, the service window, the Link menu, the client export and a few help lines said Logins.
 - A project's details say **Added** with how long ago, as other record pages do, and so do the date filters and exports on Clients, Projects and Recurring Invoices; a ticket's history and the tickets filter say **Opened**, as its header does.
@@ -146,29 +148,18 @@ Update from Maintenance > Update as usual - it has five database changes: 4.7.3 
 
 ### Bug Fixes
 
+- API: a read that finds nothing - a ticket with no replies yet, a page past the last - is no longer logged as an error in App Logs, so an integration that checks every minute doesn't fill them, or a log server they are forwarded to.
 - API: a contact's phone or mobile sent with its dial code in front - +353 87 679 9972, say, as the itflow.org sign-up sends them - keeps that country code, so it shows as an Irish number rather than a string of digits in your own country's format. A country code can also be sent on its own.
 - Email: in classic Outlook for Windows, the company logo and the pictures in a message are drawn at the size they should be. That Outlook ignores the size limits every other mail program goes by, so the logo came out as big as its file, and a pasted screenshot or a ticket's picture came out full size and made the email scroll sideways. A picture made smaller in the editor keeps that size, none is drawn wider than the email, and phones still shrink them to fit.
 - Email: a picture with no description of its own no longer gets one made up from the end of its address - a file name, the ticket picture's link, or the tail of a pasted picture's data - which Outlook shows in the picture's place when it holds pictures back. A description someone wrote is kept.
 - Managed Instances: restoring a backup on a managed ITFlow keeps it connected to the ITFlow that manages it. A backup holds the connection as it was where and when it was made, so restoring one from another ITFlow - moving a customer's own ITFlow onto one you host, say - took the instance off its manager: it stopped checking in, and lost its seat limit, read-only or suspended mode and white label until it was connected again with a new code. Now the instance keeps its own connection and what its manager sets, whichever backup is restored - from **Admin > Backup**, the command line or the setup wizard - and the Backup page says so. An ITFlow that wasn't managed before the restore isn't connected by a backup from one that was: that connection is left out, and its support user and white label come off. To move a managed ITFlow to a new server, connect the new one with **New Connection Code**, as before.
 
-- Lists: sorting, paging or filtering most lists - the Knowledge Base, Invoices, Expenses, Contracts and others - no longer puts an empty custom date range (`canned_date=custom`) in the page's address and every link on it, so a link you copy or bookmark is just the view you are on.
-- Lists: a date range left at **All Time** no longer shows as a filter in use once you pick another one. Its box lit up as if a range had been picked, in **More filters** on Tickets, Clients and Projects, and Tickets and Projects counted it on the **More filters** button. All Time stays out of the page's address too. A range you pick lights up its box on every list, including Invoices and the others that have it beside the search.
 - Update & Reply: the status can be left as it is - where it starts now - so a bulk note no longer sets every ticket it goes to back to Open, On Hold and Resolved ones included. A New ticket still becomes Open, as a reply on the ticket makes it. The statuses are in your order, as everywhere else.
 - Update & Reply: **Time worked** starts empty rather than at a minute, so a bulk update no longer books a minute of time on every ticket it goes to. Fill it in for time to be booked on each.
-- Reply box: <kbd>Esc</kbd> on the **Canned Response** or **Knowledge Base** list opened from the reply's toolbar puts you back in the reply. It left you on a hidden button, so what you typed next went nowhere.
 - Ticket page:
   - A canned response with words in brackets still to fill in - `[Date of visit]`, say - asks before the reply goes, as it does in Update & Reply. On a ticket it went without asking.
-  - Attaching more files with the paperclip adds them to those already attached, as dropping them does. A second pick replaced them.
-  - The browser tab keeps the ticket's number and subject. As the page brought in a change, it went to your company's name, so several ticket tabs couldn't be told apart.
-  - <kbd>Ctrl</kbd> <kbd>Enter</kbd> sends the reply without an empty line at its end, which the portal and the email showed.
-  - A link to an older reply followed while you're already on the ticket - a mention's notification, say - brings the older replies and opens at it, as it does when the ticket is opened from it.
   - 90 typed in **Mins** is taken as 1:30:00 and shown that way. It counted, but sending stopped with "Please match the requested format".
   - The Knowledge Base list's **Link** goes where the cursor is, in the line being written, rather than on a line of its own.
-  - The Knowledge Base list stays open behind an article's quick look when that is closed with <kbd>Esc</kbd>, and you're back on the article in it. <kbd>Esc</kbd> closed both and left you nowhere.
-  - The line saying what a canned response set up no longer runs over **Time worked** under it, and the labels under the reply stay level on a narrower screen.
-  - On a phone, the canned response and Knowledge Base lists keep clear of the screen's edges, and the line under the subject has no dot left at its end.
-  - The toolbar button's tooltip no longer covers the search of the list it opened.
-  - A closed ticket's status and priority are as far apart as an open one's, and **Time logged** keeps each agent's name and time together.
   - Unassigning a ticket says it's unassigned, not "assigned to No One".
 - Tickets:
   - **Move to Another Client** no longer lets the new client read the old one's replies. Only the public replies became internal notes, so what the old client's own people wrote still showed in the portal, on the ticket's link and under "Earlier on this ticket" in the new contact's emails. Their replies become internal notes as well now, still under their names, as the window always said.
@@ -179,35 +170,28 @@ Update from Maintenance > Update as usual - it has five database changes: 4.7.3 
   - The **Resolve - No Response** window says its usual wording is set in **Admin > Mail > Previews**, where it is, not in **Admin > Settings > Tickets**.
   - A CC who is one of the client's contacts, or was given a name, is greeted by name in the emails they get - a client's reply passed on to them, and the resolved and closed emails - rather than "Hello,".
   - A ticket's link from an older email that no longer works - as after the ticket moves to another client - says so, rather than suggesting it was cut short and opening it from the same email again.
-- Editors in dark mode: the hint in an empty editor - "Type a reply…" - is readable. It was nearly as dark as the background.
-- Record pages: on a narrower screen - a laptop at 1280 pixels wide or less - the **⋮** menu on an invoice, quote or project opened to the left, under the side menu, where most of it couldn't be seen or clicked. Where a record page's buttons sit under its name, their menus open to the right.
-- Dashboard: the **Hardware not on assets** tile opens the invoices it counted, those of the last 90 days, rather than every invoice with hardware on it.
-- Lists:
-  - The date box says what's picked the way pages write dates - **This Month**, or **Dec 1 — Dec 14, 2026** for dates of your own - rather than 2026-12-01 — 2026-12-14.
-  - Sorting a list with nothing else picked no longer starts its address with `?&`.
-  - **Accounts** sorts by its headings, as the other lists do, and its names are in the same dark text.
-  - On Networks, **Import** comes before **Export** in the menu beside New, as on the other lists.
-- Record pages: an invoice, quote, recurring invoice, product or client that's gone - or that you can't open - shows the same page a contact or ticket does: "That invoice is gone", with a button back to its list.
-- Quick looks:
-  - Dates read the way pages write them - **Expires Feb 11, 2027** - on domains, certificates, licenses, vendors and transfers, in a domain's or certificate's History, and over an asset's warranty, a recurring ticket's next run and a ticket's last change.
-  - Network, Service and Project end with **Open Network**, **Open Service** or **Open Project**, **Edit** and **Close**, like the others.
-  - **Open the Website**, **Open the Site**, **New Certificate**, **Link an Asset** and **Open the Service** are in title case.
-- Windows:
-  - **New Service** opens **New Service** and **New Product** opens **New Product**, each with its own icon, and the title follows when the type is switched. Both said New Product or Service, with a different icon from Edit.
-  - Clients, contacts and users have one icon for New and Edit: the group of people for clients and users, the address book for contacts and a vendor's contacts.
-  - A trip's delete question and quick look write its date as Dec 10, 2026.
-- Invoices: on a paid invoice, **Delete** has its line above it, as **Cancel Invoice** has on an unpaid one, and on a laptop screen the **Hardware** card's title and **Add to Assets** stay on one line.
-- Quotes: **Expired** is red, as it is everywhere else. It was a dark grey that could hardly be seen in dark mode.
-- Tickets:
   - Merging a ticket and moving its replies takes the files attached to its request across too, with the note that carries the request. They stayed on the closed ticket.
   - Booking the work on a ticket, or cancelling it, is a line in its history and no longer an internal note as well, which said the same thing and moved to the other ticket in a merge.
   - A ticket raised in the portal no longer gives the contact's portal account an agent's notification each time an agent updates it.
   - A client's **Not Good** rating, from the portal or the guest link, tells agents "rated Ticket TCK-123 - subject Not Good", the words the portal's button uses, and the ticket's Closed details say **Not Good** rather than Bad. A rating from the portal goes in the ticket's history, as one from the guest link does.
   - A ticket status's window says the **Ticket assigned** email's wording is in **Mail > Previews**, where it is, not in Settings > Tickets.
+- Editors in dark mode: the hint in an empty editor - "Type a reply…" - is readable. It was nearly as dark as the background.
+- Record pages: on a narrower screen - a laptop at 1280 pixels wide or less - the **⋮** menu on an invoice, quote or project opened to the left, under the side menu, where most of it couldn't be seen or clicked. Where a record page's buttons sit under its name, their menus open to the right.
+- Lists:
+  - Sorting, paging or filtering most lists - the Knowledge Base, Invoices, Expenses, Contracts and others - no longer puts an empty custom date range (`canned_date=custom`) in the page's address and every link on it, so a link you copy or bookmark is just the view you are on.
+  - A date range left at **All Time** no longer shows as a filter in use once you pick another one. Its box lit up as if a range had been picked, in **More filters** on Tickets, Clients and Projects, and Tickets and Projects counted it on the **More filters** button. All Time stays out of the page's address too. A range you pick lights up its box on every list, including Invoices and the others that have it beside the search.
+  - The date box says what's picked the way pages write dates - **This Month**, or **Dec 1 — Dec 14, 2026** for dates of your own - rather than 2026-12-01 — 2026-12-14.
+  - **Accounts** sorts by its headings, as the other lists do.
+  - On Networks, **Import** comes before **Export** in the menu beside New, as on the other lists.
+- Quick looks:
+  - Dates read the way pages write them - **Expires Feb 11, 2027** - on domains, certificates, licenses, vendors and transfers, in a domain's or certificate's History, and over an asset's warranty, a recurring ticket's next run and a ticket's last change.
+  - Network, Service and Project end with **Open Network**, **Open Service** or **Open Project**, **Edit** and **Close**, like the others.
+- Trips: a trip's delete question and quick look write its date as Dec 10, 2026.
+- Invoices: on a laptop screen, the **Hardware** card's title and **Add to Assets** stay on one line.
+- Quotes: **Expired** is red, as it is everywhere else. It was a dark grey that could hardly be seen in dark mode.
 - Calendar:
   - The red line for now, and Today, go by your company's time - or your own, set in Preferences - not your computer's clock. On a computer in another time zone the line sat hours away from the bookings around it.
   - In **7 days**, the arrows say **Previous Day** and **Next Day** and Today says **Today**, on hover and to screen readers.
-- Knowledge Base: undoing an article's archive puts **Restored** in its History.
 - Client portal and help center: on a phone, the **Help** search box is as wide as the screen.
 - Email: a long label in an email's summary - **Signed for** and a client's name, on the signed copy of a contract - wraps on a phone rather than making the email wider than the screen.
 - Admin:
@@ -215,7 +199,7 @@ Update from Maintenance > Update as usual - it has five database changes: 4.7.3 
   - Before cron has run, its notices say ITFlow "hasn't heard from it yet" and a job "hasn't run yet", rather than "last heard from it never".
   - The hover over a cron job's last run, and the audit log's line for a new or changed API key, read as dates (Dec 14, 2027).
   - **API Keys** says **No active API keys** when expired ones are kept, rather than "No API keys yet", and **Managed Instances** says **No managed instances** when there are only removed ones.
-  - **Managed Instances**: an instance's menu says **Make It Read-Only**, **Suspend It** and **Make It Active**, and their confirm buttons **Make Read-Only**, **Suspend** and **Make Active**. A removed instance's **Delete** has its line above it, and connecting to an ITFlow that isn't managing other installs says "The manager isn't managing other installs".
+  - **Managed Instances**: the buttons that confirm making an instance read-only, suspended or active again say **Make Read-Only**, **Suspend** and **Make Active**, not the state, and connecting to an ITFlow that isn't managing other installs says "The manager isn't managing other installs" rather than as if it were about this one.
 
 ### Developer Updates
 
@@ -348,6 +332,7 @@ Update from Maintenance > Update as usual - it has five database changes: 4.7.3 
 - `itflowReplyTools()` (js/app.js) adds a `hidden.bs.dropdown` listener to the canned response and Knowledge Base toggles: when Bootstrap's Escape handler has left the focus on the toggle, which is visually hidden in the reply box, the editor is focused.
 - `kbPickerRowsHtml()`'s title is an `ajax-modal` for `modals/kb/kb_article_view.php`. `kb_picker.js` cancels `hide.bs.dropdown` on the picker when its `clickEvent` is inside a `.modal`, so the list outlives its quick look.
 - Reply foot: `.ticket-time-worked > .form-control` is 3.25rem with 0.5rem inline padding, and `sayWhen()` (ticket_work_times.js) leaves out Today once there is a start and end. From md up, `#workTimes:has(> [data-work-when-edit]:not([hidden]))` takes `order: 1` and a full row, its group capped at 32rem, and the line under the foot is `order-last`.
+- `api/v1/read_output.php` logs a read only when its query failed (`mysqli_error()` set), with the database's error, and no longer escapes what `logApp()` escapes itself.
 - Release review fixes:
   - `billingNotFound()`, agent/product.php and agent/includes/inc_all_client.php draw their gone page with `emptyStateHtml()`, as the other record pages do.
   - `sortLink()` leaves the `&` off when `$url_query_strings_sort` is empty.
