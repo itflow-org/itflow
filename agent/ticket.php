@@ -622,7 +622,7 @@ if (isset($_GET['ticket_id'])) {
                             $offer_assign_me = $can_change_fields && $ticket_is_open && intval($ticket['ticket_assigned_to']) !== intval($session_user_id);
                             ?>
                             <span class="ticket-meta-assignee" title="Assigned to">
-                                <i class="fas fa-fw fa-user-check me-1"></i><?= $can_change_fields ? quickPick('assignee', $ticket_id, (string) intval($ticket['ticket_assigned_to']), $ticket_assigned_to_display, 'detail', $ticket['ticket_status']) : $ticket_assigned_to_display ?>
+                                <?= $can_change_fields ? quickPick('assignee', $ticket_id, (string) intval($ticket['ticket_assigned_to']), $ticket_assigned_to_display, 'detail', $ticket['ticket_status']) : $ticket_assigned_to_display ?>
                                 <?php if ($offer_assign_me) { ?>
                                     <button type="button" class="btn btn-link btn-sm p-0 ms-1 d-print-none" data-assign-me="<?= intval($session_user_id) ?>" data-csrf="<?= $_SESSION['csrf_token'] ?>">Assign to Me</button>
                                 <?php } ?>
@@ -1030,7 +1030,7 @@ if (isset($_GET['ticket_id'])) {
                         <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
 
                         <div class="card mb-3 d-print-none ticket-composer" id="ticketComposer">
-                            <div class="card-body p-3">
+                            <div class="card-body">
 
                                 <!--
                                  * Picking who it is for is what opens the composer below. Nothing is
@@ -1372,6 +1372,11 @@ if (isset($_GET['ticket_id'])) {
                                     . '</div>';
                             };
 
+                            // What a reply other than an internal note is - an icon, the words on hover
+                            $reply_kind = function ($icon, $words, $more) {
+                                return "<span class='ticket-type-icon' role='img' aria-label='$words' title='$words - $more'><i class='fas fa-fw $icon'></i></span>";
+                            };
+
                             foreach ($ticket_reply_rows as $reply_row) {
                                 echo $thread_changes(strtotime($reply_row['ticket_reply_created_at']));
                                 $ticket_reply_id = intval($reply_row['ticket_reply_id']);
@@ -1401,7 +1406,8 @@ if (isset($_GET['ticket_id'])) {
                                  * Each kind has its own colour, the same as the reply type that writes it
                                  * above: an internal note amber - the one thing that must never be taken
                                  * for something the client saw, so it also says so in words - an email
-                                 * blue, a public note teal, a text green, and the client's own grey.
+                                 * blue, a public note teal, a text green, and the client's own grey. The
+                                 * others say what they are with an icon, the words on hover ($reply_kind).
                                  */
                                 if ($ticket_reply_type == 'Internal') {
                                     $reply_tone = 'internal';
@@ -1409,20 +1415,20 @@ if (isset($_GET['ticket_id'])) {
                                     $reply_group = 'internal';
                                 } elseif ($ticket_reply_type == 'Client') {
                                     $reply_tone = 'client';
-                                    $reply_badge = "<span class='ticket-type-pill'><i class='fas fa-fw fa-reply me-1'></i>From client</span>";
+                                    $reply_badge = $reply_kind('fa-reply', 'From the client', 'their reply');
                                     $reply_group = 'public';
                                 } elseif ($reply_row['ticket_reply_emailed'] === null) {
                                     // From before ITFlow kept whether a reply was emailed
                                     $reply_tone = 'note';
-                                    $reply_badge = "<span class='ticket-type-pill' title='The client can see this'><i class='fas fa-fw fa-eye me-1'></i>Public</span>";
+                                    $reply_badge = $reply_kind('fa-eye', 'Public', 'the client can see this');
                                     $reply_group = 'public';
                                 } elseif (intval($reply_row['ticket_reply_emailed']) === 1) {
                                     $reply_tone = 'email';
-                                    $reply_badge = "<span class='ticket-type-pill' title='The client can see this, and it was emailed'><i class='fas fa-fw fa-paper-plane me-1'></i>Email reply</span>";
+                                    $reply_badge = $reply_kind('fa-paper-plane', 'Email reply', 'the client can see this, and it was emailed');
                                     $reply_group = 'public';
                                 } else {
                                     $reply_tone = 'note';
-                                    $reply_badge = "<span class='ticket-type-pill' title='The client can see this in the portal - it was not emailed'><i class='fas fa-fw fa-eye me-1'></i>Public note</span>";
+                                    $reply_badge = $reply_kind('fa-eye', 'Public note', 'the client can see this in the portal, it was not emailed');
                                     $reply_group = 'public';
                                 }
 
@@ -1437,7 +1443,7 @@ if (isset($_GET['ticket_id'])) {
                                     $reply_sms_line = "<span class='$sms_tone' data-reply-sms='" . escapeHtml($reply_sms['status']) . "'><i class='fas fa-fw $sms_icon me-1'></i>" . escapeHtml($sms_words) . '</span>';
                                     if ($ticket_reply_type == 'Public') {
                                         $reply_tone = 'text';
-                                        $reply_badge = "<span class='ticket-type-pill' title='The client can see this, and it was texted'><i class='fas fa-fw fa-sms me-1'></i>Text reply</span>";
+                                        $reply_badge = $reply_kind('fa-sms', 'Text reply', 'the client can see this, and it was texted');
                                     }
                                 } elseif ($reply_sms && $ticket_reply_type == 'Client') {
                                     $reply_badge .= " <span class='badge rounded-pill bg-body-tertiary text-body border fw-normal' title='Texted from " . escapeHtml(smsNumberText($reply_sms['number'])) . "' data-reply-sms='in'><i class='fas fa-fw fa-sms me-1'></i>By text</span>";

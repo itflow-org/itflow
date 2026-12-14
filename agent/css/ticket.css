@@ -278,23 +278,23 @@
     --tone-on: #fff;
 }
 
-/* Reply composer - the type picker, a tile each, then the reply box in that type's colour */
+/* Reply composer - the type picker, slim buttons sized to their words, then the reply box in that type's colour */
 .ticket-reply-types {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
 }
 
 .ticket-reply-type {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
-    min-width: 0;
+    gap: 0.45rem;
     margin: 0;
-    padding: 0.35rem 0.6rem;
+    padding: 0.2rem 0.8rem 0.2rem 0.25rem;
     border: 1px solid var(--bs-border-color);
-    border-radius: 0.6rem;
+    border-radius: 50rem;
     background-color: var(--bs-body-bg);
+    font-size: 0.875rem;
     cursor: pointer;
     user-select: none;
     transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
@@ -305,19 +305,16 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.8rem;
-    height: 1.8rem;
+    width: 1.5rem;
+    height: 1.5rem;
     border-radius: 50%;
     background-color: var(--tone-bg);
     color: var(--tone-text);
-    font-size: 0.8rem;
+    font-size: 0.7rem;
     transition: background-color 0.15s, color 0.15s;
 }
 
 .ticket-reply-type-name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
     font-weight: 600;
 }
@@ -348,26 +345,44 @@
     cursor: not-allowed;
 }
 
-/* A phone - two to a row */
+/* A size smaller on a phone, so the three fit on one line */
 @media (max-width: 575.98px) {
     .ticket-reply-types {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.35rem;
     }
 
     .ticket-reply-type {
-        padding: 0.45rem 0.6rem;
+        gap: 0.3rem;
+        padding-right: 0.55rem;
+        font-size: 0.75rem;
     }
 
     .ticket-reply-type > i {
-        width: 1.75rem;
-        height: 1.75rem;
-        font-size: 0.8rem;
+        width: 1.3rem;
+        height: 1.3rem;
+        font-size: 0.6rem;
     }
 }
 
-/* Picked, the composer takes the type's colour along its top edge */
+/* Picked, the composer is a card in the type's colour along its top edge - until then the buttons stand on their own */
 .ticket-composer {
     transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.ticket-composer > .card-body {
+    padding: 1rem;
+}
+
+.ticket-composer:not([data-reply-type]),
+.ticket-composer[data-reply-type=""] {
+    border-color: transparent;
+    background-color: transparent;
+    box-shadow: none;
+}
+
+.ticket-composer:not([data-reply-type]) > .card-body,
+.ticket-composer[data-reply-type=""] > .card-body {
+    padding: 0;
 }
 
 .ticket-composer[data-reply-type="0"],
@@ -648,9 +663,15 @@
     white-space: nowrap;
 }
 
-.ticket-msg-internal .ticket-type-pill,
-.ticket-msg-client .ticket-type-pill {
+.ticket-msg-internal .ticket-type-pill {
     background-color: var(--bs-body-bg);
+}
+
+/* The other kinds - an icon in their colour, the words on hover */
+.ticket-type-icon {
+    color: var(--tone);
+    font-size: 0.8rem;
+    line-height: 1;
 }
 
 /* A mention of you in an amber note needs more than the amber it already is */
