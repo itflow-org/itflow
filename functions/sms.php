@@ -1041,12 +1041,7 @@ function smsTicketReply(int $message_id, array $conversation, string $from, stri
     logTicketHistory($ticket_id, escapeSql("$who replied by text" . ($new_status !== $status ? ', reopening the ticket' : '')));
     logAudit('Ticket', 'Edit', escapeSql("Text: $who replied by text on ticket " . ticketReference($row)), $client_id, $ticket_id);
 
-    // The agent it is assigned to - in ITFlow and by email, with what they wrote
-    $assigned = intval($row['ticket_assigned_to']);
-    if ($assigned) {
-        mysqli_query($mysqli, "INSERT INTO notifications SET notification_type = 'Ticket', notification = '" . escapeSql("$who replied by text on Ticket " . ticketReference($row) . " - " . $row['ticket_subject']) . "',
-            notification_action = '" . escapeSql('/agent/' . ticketUrl($ticket_id, $client_id)) . "', notification_client_id = $client_id, notification_user_id = $assigned");
-    }
+    // The agent it is assigned to - in the bell, and by email unless they've switched that off - with what they wrote
     ticketMailAssigneeReplied($ticket_id, 'text', $html, $who);
     // On to the people following the ticket by email - from one of the client's contacts (functions/ticket_mail_thread.php)
     if ($contact_id) {

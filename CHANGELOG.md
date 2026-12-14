@@ -170,6 +170,15 @@ Update from Maintenance > Update as usual - it has five database changes: 4.7.3 
   - The toolbar button's tooltip no longer covers the search of the list it opened.
   - A closed ticket's status and priority are as far apart as an open one's, and **Time logged** keeps each agent's name and time together.
   - Unassigning a ticket says it's unassigned, not "assigned to No One".
+- Tickets:
+  - **Move to Another Client** no longer lets the new client read the old one's replies. Only the public replies became internal notes, so what the old client's own people wrote still showed in the portal, on the ticket's link and under "Earlier on this ticket" in the new contact's emails. Their replies become internal notes as well now, still under their names, as the window always said.
+  - Changing the subject, category, billing, site or due date in **Edit Ticket** goes in the ticket's history, as it does when changed from the header or Details.
+  - A client replying in the portal or by email tells the agent the ticket is assigned to in the bell, as a reply by text did. Until now only the email came, and none for an agent who had those emails switched off.
+  - The empty lines a reply ends with are left off as it is saved, so the email and the portal don't show a gap under it either. Only the agent's page left them off before.
+  - The **Resolve - No Response** email has the earlier messages and the request under the message, as the resolved email does, for a client who may not remember what it was about.
+  - The **Resolve - No Response** window says its usual wording is set in **Admin > Mail > Previews**, where it is, not in **Admin > Settings > Tickets**.
+  - A CC who is one of the client's contacts, or was given a name, is greeted by name in the emails they get - a client's reply passed on to them, and the resolved and closed emails - rather than "Hello,".
+  - A ticket's link from an older email that no longer works - as after the ticket moves to another client - says so, rather than suggesting it was cut short and opening it from the same email again.
 - Editors in dark mode: the hint in an empty editor - "Type a reply…" - is readable. It was nearly as dark as the background.
 - Record pages: on a narrower screen - a laptop at 1280 pixels wide or less - the **⋮** menu on an invoice, quote or project opened to the left, under the side menu, where most of it couldn't be seen or clicked. Where a record page's buttons sit under its name, their menus open to the right.
 
@@ -287,6 +296,15 @@ Update from Maintenance > Update as usual - it has five database changes: 4.7.3 
   - Static header badges get `margin-inline: 0.2rem`; `.ticket-meta-rest` is a block below sm, its dot hidden.
   - `ticketChangeAssignee()`'s message says unassigned.
   - `itflowTinyMceSkin()` sets the `[data-mce-placeholder]::before` colour to `--bs-secondary-color`, as the vendored oxide-dark skin's is `rgba(34,47,62,.7)`.
+- Ticket review fixes:
+  - `change_client_ticket` turns `Client` replies into `Internal` ones too, setting `ticket_reply_from_name` and `ticket_reply_from_email` from the contact and `ticket_reply_by` to 0, so `ticketReplyAuthorSql()` names them and a contact's id never reads as an agent's. agent/ticket.php shows an internal note with no agent and a name as the contact's, with their avatar, and the pinned strip names it the same way.
+  - `edit_ticket` writes history lines for the subject, category, billable, site (`$location_now`) and due date, worded as the header and Details do.
+  - `ticketMailAssigneeReplied()` rings the assignee's bell through `ticketNotifyOwner()` - "replied in the portal / by email / by text" - for every way a client replies. The notification functions/sms.php inserted itself is gone.
+  - `ticketHtmlTrimEnd()` (functions/ticket_pictures.php) takes the trailing empty paragraphs, breaks and spaces off. `ticketHtmlForAgents()` uses it, and so do `add_ticket_reply` (before the signature), `edit_ticket_reply`, `bulk_ticket_reply` and client/post.php's `add_ticket_comment` as they save.
+  - `ticketEmailContent()` keeps `history` for `no_response`.
+  - `ticketReplyRecipientsPick()` greets by `name` for every group, an empty name being "Hello,". `ticketMailSend()`'s CC copies take their names from `ticketReplyRecipients()`.
+  - guest/guest_view_ticket.php's dead-link text.
+  - admin/database_updates/4.7.5.php walks the replies in order (`SELECT STRAIGHT_JOIN`) and writes each batch of 500 in one transaction. Left to itself the server started from `tickets` and read every reply again for each batch, which grew with notes times replies. 130,000 notes among 539,000 replies went from 2 minutes 50 seconds to about a minute, with the same result.
 - Date ranges on lists:
   - `js/date_filter.js` sends only what is set (`sendWhatIsSet()`): nothing for All Time, picked or by default, and just `canned_date` for a preset. The `canned_date`, `dtf` and `dtt` fields are disabled otherwise. Until now a page with no range sent `canned_date=&dtf=1970-01-01&dtt=2099-12-31` with every other filter.
   - `js/list_filters.js` counts `canned_date` as a filter wherever it sits, unless it is empty or `alltime`, and `custom` only with a `dtf`. `dtf` and `dtt` never count on their own, and Clear takes them off.

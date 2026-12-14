@@ -58,7 +58,7 @@ ob_start();
 
         <label class="form-label" for="noResponseMessage">Message <strong class="text-danger">*</strong></label>
         <textarea class="form-control" name="message" id="noResponseMessage" rows="9" maxlength="5000" required><?= escapeHtml(ticketNoResponseText($ticket_id, stripslashes((string) $session_name))) ?></textarea>
-        <div class="form-text">Change it here for this ticket. The usual wording is set in Admin &gt; Settings &gt; Tickets.</div>
+        <div class="form-text">Change it here for this ticket. The usual wording is set in Admin &gt; Mail &gt; Previews, with Edit Wording on Resolved - no response.</div>
     </div>
 
     <div class="modal-footer">

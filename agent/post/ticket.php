@@ -442,8 +442,10 @@ if (isset($_POST['edit_ticket'])) {
     }
     // Its assets - saved, with what changed noted, once the rest is
     $assets = ticketAssetsPosted($client_id);
+    $location_now = intval($row['ticket_location_id']);
     if (isset($_POST['location_id'])) {
-        $set .= ", ticket_location_id = " . ticketClientOwnedId('location', $_POST['location_id'], $client_id);
+        $location_now = ticketClientOwnedId('location', $_POST['location_id'], $client_id);
+        $set .= ", ticket_location_id = $location_now";
     }
     if (isset($_POST['vendor_id'])) {
         $set .= ", ticket_vendor_id = " . ticketClientOwnedId('vendor', $_POST['vendor_id'], $client_id);
@@ -488,6 +490,25 @@ if (isset($_POST['edit_ticket'])) {
     }
 
     // The trail for what changed - the same entries the dedicated pickers write
+    // What else changed, worded as changing it from the header and Details words it
+    if (mb_substr($subject_input, 0, 500) !== (string) $row['ticket_subject']) {
+        logTicketHistory($ticket_id, "$session_name changed the subject to $subject");
+    }
+    if ($category_id !== intval($row['ticket_category'])) {
+        $category_before = intval($row['ticket_category']) ? (string) getFieldById('categories', $row['ticket_category'], 'category_name') : 'Not categorized';
+        $category_after = $category_id ? (string) getFieldById('categories', $category_id, 'category_name') : 'Not categorized';
+        logTicketHistory($ticket_id, "$session_name changed the category from " . escapeSql($category_before) . " to " . escapeSql($category_after));
+    }
+    if ($billable !== intval($row['ticket_billable'])) {
+        logTicketHistory($ticket_id, "$session_name made the ticket " . ($billable ? 'billable' : 'not billable'));
+    }
+    if ($location_now !== intval($row['ticket_location_id'])) {
+        logTicketHistory($ticket_id, $location_now ? "$session_name set the site to " . escapeSql((string) getFieldById('locations', $location_now, 'location_name')) : "$session_name took the site off");
+    }
+    $due_now = $due === 'NULL' ? null : trim($due, "'");
+    if ($due_now !== ($row['ticket_due_at'] ?: null)) {
+        logTicketHistory($ticket_id, $due_now ? "$session_name set the due date to " . date('M j, Y g:i A', strtotime($due_now)) : "$session_name cleared the due date");
+    }
     if ($row['ticket_priority'] !== $priority) {
         logTicketHistory($ticket_id, "$session_name changed priority from " . escapeSql($row['ticket_priority']) . " to $priority_sql");
     }
@@ -965,7 +986,7 @@ if (isset($_POST['bulk_ticket_reply'])) {
     validateCSRFToken();
 
     // The placeholders are filled in for each ticket, below
-    $reply_raw = (string) ($_POST['bulk_reply_details'] ?? '');
+    $reply_raw = ticketHtmlTrimEnd((string) ($_POST['bulk_reply_details'] ?? ''));
     $canned_response_ids = (array) ($_POST['canned_response_ids'] ?? []);
     $canned_response_file_ids = (array) ($_POST['canned_response_file_ids'] ?? []);
     $status_input = intval($_POST['bulk_status'] ?? 0);
@@ -1161,7 +1182,7 @@ if (isset($_POST['add_ticket_reply'])) {
         redirect();
     }
 
-    $ticket_reply = (string) ($_POST['ticket_reply'] ?? ''); // SQL escaped below
+    $ticket_reply = ticketHtmlTrimEnd((string) ($_POST['ticket_reply'] ?? '')); // SQL escaped below
     $original_ticket_status = intval($row['ticket_status']);
     $ticket_status = intval($_POST['status'] ?? $original_ticket_status);
 
@@ -1492,7 +1513,7 @@ if (isset($_POST['edit_ticket_reply'])) {
     }
 
     // Its @mentions put right - made public, it mentions nobody
-    [$ticket_reply_html, $mentioned] = ticketMentionsFromHtml((string) ($_POST['ticket_reply'] ?? ''), $row['ticket_client_id'], $ticket_reply_type === 'Internal');
+    [$ticket_reply_html, $mentioned] = ticketMentionsFromHtml(ticketHtmlTrimEnd((string) ($_POST['ticket_reply'] ?? '')), $row['ticket_client_id'], $ticket_reply_type === 'Internal');
     // Emailed, it ends with its writer's signature, as one sent from the reply box does
     if ($send_email && trim($ticket_reply_html) !== '') {
         $ticket_reply_html .= (string) getFieldById('user_settings', $writer_id ?: intval($session_user_id), 'user_config_signature');
@@ -1875,7 +1896,13 @@ if (isset($_POST['change_client_ticket'])) {
     $vendor_id = ticketClientOwnedId('vendor', $row['ticket_vendor_id'], 0) ?: ticketClientOwnedId('vendor', $row['ticket_vendor_id'], $client_id);
     $project_id = ticketProjectId($row['ticket_project_id'], $client_id);
 
-    // The old client's contact saw the public replies - nobody at the new one should
+    // Nobody at the new client sees the old conversation - the public replies, and the old client's own, become internal
+    // notes. A client's keeps who wrote it by name, as a reply from someone who isn't a contact does (ticketReplyAuthorSql()),
+    // as its writer is a contact - an agent's id would name an agent
+    mysqli_query($mysqli, "UPDATE ticket_replies LEFT JOIN contacts ON contact_id = ticket_reply_by
+        SET ticket_reply_from_name = COALESCE(NULLIF(ticket_reply_from_name, ''), contact_name), ticket_reply_from_email = COALESCE(NULLIF(ticket_reply_from_email, ''), contact_email),
+            ticket_reply_by = 0, ticket_reply_type = 'Internal'
+        WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_type = 'Client'");
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_type = 'Internal' WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_type = 'Public'");
 
     mysqli_query($mysqli, "UPDATE tickets SET ticket_client_id = $client_id" . ticketInternalSql($client_id, $internal) . ($internal ? ', ticket_billable = 0' : '') . ", ticket_contact_id = $contact_id, ticket_asset_id = 0, ticket_location_id = 0,

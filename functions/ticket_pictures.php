@@ -417,11 +417,18 @@ const TICKET_REMOTE_IMAGE_BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP/
 
 /*
  * HTML someone wrote, made safe ($purifier) and with pictures from other sites held back - for the agent's pages. The
- * empty lines it ends with - blank paragraphs, line breaks and spaces an editor or mail program leaves - are left off.
+ * empty lines it ends with are left off (ticketHtmlTrimEnd()) - a reply's from before it was saved without them, and an email's.
  */
 function ticketHtmlForAgents($purifier, $html) {
-    $html = preg_replace('#(?:\s|&nbsp;|\x{A0}|<br\s*/?>|<(p|div)(?:\s[^>]*)?>(?:\s|&nbsp;|\x{A0}|<br\s*/?>)*</\1>)+$#iu', '', $purifier->purify((string) $html)) ?? '';
-    return ticketRemoteImagesHold($html);
+    return ticketRemoteImagesHold(ticketHtmlTrimEnd($purifier->purify((string) $html)));
+}
+
+/*
+ * A reply without the empty lines it ends with - blank paragraphs, line breaks and spaces an editor or mail program leaves -
+ * as it's saved, so the email and the portal don't show them either. HTML in, HTML out.
+ */
+function ticketHtmlTrimEnd($html) {
+    return preg_replace('#(?:\s|&nbsp;|\x{A0}|<br\s*/?>|<(p|div)(?:\s[^>]*)?>(?:\s|&nbsp;|\x{A0}|<br\s*/?>)*</\1>)+$#iu', '', (string) $html) ?? (string) $html;
 }
 
 /* Whether a picture's address is another site's - http(s) or // to a host that isn't this install's. */

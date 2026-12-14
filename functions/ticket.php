@@ -853,12 +853,12 @@ function ticketEmailContent(array $row, $kind, array $opts = []) {
         // Resolved from the button or the board there is no note - the conversation says what was done
         $email['history'] = ticketEmailHistory($row, ['skip' => (string) ($opts['message'] ?? ''),
             'label' => emailPlainText($opts['message'] ?? '') !== '' ? 'Earlier on this ticket' : 'The conversation']);
-        // Resolve - no response: the agent's message is the email, in place of its usual words
+        // Resolve - no response: the agent's message is the email, in place of its usual words - with what came before it
+        // under it, for a client who may not remember what the ticket was about
         if (!empty($opts['no_response'])) {
             $email['intro'] = [];
             $email['content'] = (string) ($opts['message'] ?? '');
             unset($email['message']);
-            $email['history'] = [];
         }
     } elseif ($kind === 'closed') {
         $email['marker'] = false;
@@ -988,9 +988,11 @@ function ticketMailSend($ticket_id, array $email, array $opts = []) {
         $recipients[] = ['email' => (string) $row['contact_email'], 'name' => (string) $row['contact_name'], 'group' => 'contact', 'footnote' => "You get this as the contact on ticket $reference with $company_name."];
     }
     if ($to_ccs) {
+        // Greeted by name where it's known - a CC who is one of the client's contacts, or was given one (ticketReplyRecipients())
+        $known = ticketReplyRecipients($ticket_id);
         $sql = mysqli_query($mysqli, "SELECT ticket_cc_email FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id");
         while ($cc = mysqli_fetch_assoc($sql)) {
-            $recipients[] = ['email' => trim((string) $cc['ticket_cc_email']), 'greet' => '', 'group' => 'cc', 'footnote' => "You get this because you are copied in on ticket $reference - ask $company_name if you would like to stop."];
+            $recipients[] = ['email' => trim((string) $cc['ticket_cc_email']), 'greet' => (string) ($known[strtolower(trim((string) $cc['ticket_cc_email']))]['name'] ?? ''), 'group' => 'cc', 'footnote' => "You get this because you are copied in on ticket $reference - ask $company_name if you would like to stop."];
         }
         // A new ticket reaches them by ticketMailColleaguesNew(), in an email of its own
         if ($kind !== 'created') {
@@ -1474,9 +1476,10 @@ function ticketMailNewTicketAddress($ticket_id, $how) {
 }
 
 /*
- * Tell the agent a ticket is assigned to that the client replied - and the agents helping on it - $how portal, email or
- * text, $reply its HTML, $by who. On a ticket nobody has, the new-ticket address (Admin > Ticket) is emailed, or the admins
- * get a notice in the bell when there is none: the reply reopened the ticket, and nobody was told.
+ * Tell the agent a ticket is assigned to that the client replied - in the bell, always, and by email - and the agents
+ * helping on it - $how portal, email or text, $reply its HTML, $by who. On a ticket nobody has, the new-ticket address
+ * (Admin > Ticket) is emailed, or the admins get a notice in the bell when there is none: the reply reopened the ticket,
+ * and nobody was told.
  */
 function ticketMailAssigneeReplied($ticket_id, $how, $reply, $by) {
     global $config_app_name;
@@ -1485,6 +1488,9 @@ function ticketMailAssigneeReplied($ticket_id, $how, $reply, $by) {
     if (!$agent) {
         return $row ? ticketMailUnassignedReplied($row, $how, $reply, $by) : 0;
     }
+    $who = trim((string) $by) !== '' ? trim((string) $by) : 'The client';
+    $way = ['portal' => ' in the portal', 'email' => ' by email', 'text' => ' by text'][$how] ?? '';
+    ticketNotifyOwner($row, escapeSql("$who replied$way on " . ticketReference($row) . " - " . $row['ticket_subject']));
     return ticketMailAgents([$agent + ['footnote' => 'You get this as the agent ' . ticketReference($row) . ' is assigned to.']],
         ($config_app_name ?: 'ITFlow') . " - Ticket updated - [" . ticketReference($row) . "] " . $row['ticket_subject'],
         ticketAgentEmailContent($row, 'replied', ['how' => $how, 'message' => (string) $reply, 'by' => (string) $by]))

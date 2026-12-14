@@ -79,7 +79,7 @@ if (!$ticket) {
     <div class="d-flex align-items-center py-3"><span class="itflow-portal-brand"><?= $brand_html ?></span></div>
     <section class="itflow-portal-panel my-4">
         <?= emptyStateHtml(['title' => "This ticket link isn't working", 'filtered' => false, 'icon' => 'fa-life-ring',
-            'text' => 'It may have been cut short when it was copied. Open it again from the email'
+            'text' => "It may have been cut short when it was copied, or it's from an email whose links have stopped working - as they do when a ticket moves. Reply to the email to reach us"
                 . ($company_phone !== '' ? ', or call us on ' . escapeHtml($company_phone) : '') . '.']) ?>
     </section>
     <?php

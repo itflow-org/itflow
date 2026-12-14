@@ -220,7 +220,7 @@ if (isset($_POST['add_ticket_comment'])) {
     validateCSRFToken();
 
     $ticket_id = intval($_POST['ticket_id']);
-    $raw_comment = (string) ($_POST['comment'] ?? '');
+    $raw_comment = ticketHtmlTrimEnd((string) ($_POST['comment'] ?? ''));
     $comment = mysqli_real_escape_string($mysqli, $raw_comment);
 
     // Nothing but empty paragraphs from the editor is no reply - a picture on

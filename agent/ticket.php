@@ -1009,7 +1009,7 @@ if (isset($_GET['ticket_id'])) {
                                 $pinned_type = $pinned_row['ticket_reply_type'];
                                 $pinned_tone = $pinned_type === 'Internal' ? 'internal' : ($pinned_type === 'Client' ? 'client' : (intval($pinned_row['ticket_reply_emailed']) === 1 ? 'email' : 'note'));
                                 $pinned_kind = ['internal' => 'an internal note', 'client' => "the client's reply", 'email' => 'an email reply', 'note' => 'a public note'][$pinned_tone];
-                                $pinned_by = $pinned_type === 'Client' ? $pinned_row['contact_name'] : $pinned_row['user_name'];
+                                $pinned_by = $pinned_type === 'Client' || !intval($pinned_row['ticket_reply_by']) ? $pinned_row['contact_name'] : $pinned_row['user_name'];
                                 $pinned_text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace('<', ' <', (string) $pinned_row['ticket_reply'])), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
                                 ?>
                                 <div class="list-group-item ticket-pinned-item d-flex align-items-start gap-2 ticket-msg-<?= $pinned_tone ?>">
@@ -1430,8 +1430,9 @@ if (isset($_GET['ticket_id'])) {
                                 $ticket_reply_updated_at = escapeHtml($reply_row['ticket_reply_updated_at']);
                                 $ticket_reply_time_worked = '';
 
-                                // A client's reply wears their contact avatar, an agent's theirs - each their own colour, the same as everywhere else they appear
-                                if ($ticket_reply_type == "Client") {
+                                // A client's reply wears their contact avatar, an agent's theirs - each their own colour, the same as everywhere else they appear.
+                                // One the client wrote before the ticket moved to another is an internal note with no agent, and keeps their name
+                                if ($ticket_reply_type == "Client" || (!intval($reply_row['ticket_reply_by']) && trim((string) $reply_row['contact_name']) !== '')) {
                                     $ticket_reply_by_display = escapeHtml($reply_row['contact_name']);
                                     $reply_avatar = contactAvatar($client_id, $reply_row['ticket_reply_by'], $reply_row['contact_name'], $reply_row['contact_photo'], 'md');
                                 } else {
