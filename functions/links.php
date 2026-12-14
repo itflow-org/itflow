@@ -442,7 +442,7 @@ function linkRowHtml($to, $row, $client_id) {
             break;
         case 'document':
             $lead = documentTile('sm');
-            $link = "<a class=\"text-truncate\" href=\"document.php?client_id=" . intval($client_id) . "&amp;document_id=$id\">$name</a>";
+            $link = "<a class=\"ajax-modal text-truncate\" href=\"#\" data-modal-size=\"lg\" data-modal-url=\"modals/document/document_view.php?id=$id\">$name</a>";
             $detail = 'Updated ' . timeAgo($row['document_updated_at'] ?: $row['document_created_at']);
             break;
         case 'software':

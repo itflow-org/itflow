@@ -184,18 +184,6 @@
             }
         }
 
-        // On Hold, Resolved or Closed chosen for after the reply - the work is done, so it stops counting.
-        // The select's values are status ids; data-timer-pause lists those that pause it.
-        function checkStatusAndPauseTimer() {
-            var statusEl = document.querySelector('select[name="status"]');
-            if (statusEl && timerInterval) {
-                var pausing = (statusEl.getAttribute("data-timer-pause") || "").split(",");
-                if (pausing.indexOf(String(statusEl.value)) !== -1) {
-                    pauseTimer();
-                }
-            }
-        }
-
         // Update on tab visibility change to handle background sleep
         document.addEventListener('visibilitychange', function() {
             if (!document.hidden) {
@@ -221,11 +209,6 @@
         if (secondsEl) {
             secondsEl.addEventListener('change', updateTimeFromInput);
             secondsEl.addEventListener('focus', handleInputFocus);
-        }
-
-        const statusEl = document.querySelector('select[name="status"]');
-        if (statusEl) {
-            statusEl.addEventListener('change', checkStatusAndPauseTimer);
         }
 
         const startStopBtn = document.getElementById("startStopTimer");

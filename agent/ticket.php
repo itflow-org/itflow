@@ -1168,31 +1168,30 @@ if (isset($_GET['ticket_id'])) {
                                         </div>
                                         <div class="ticket-attach-list mb-3" data-attach-list></div>
 
-                                        <!-- How it is logged - the time, when it was worked, the status after it - and sending it -->
+                                        <!-- How it is logged - the time and when it was worked - and sending it, the status after it on Send's arrow -->
                                         <div class="ticket-composer-foot">
 
                                         <!-- The time, and when it was worked - filled from the timer until typed (agent/js/ticket_work_times.js) -->
-                                        <div class="row g-2 align-items-start mb-3">
-                                            <div class="col-md-5 col-xl-4">
+                                        <div class="row g-2 align-items-end">
+                                            <div class="col-md-auto">
                                                 <label class="form-label small text-secondary mb-1 d-block" for="hours">Time worked</label>
-                                                <div class="input-group">
+                                                <div class="input-group ticket-time-worked">
                                                     <input type="text" class="form-control" inputmode="numeric" id="hours" name="hours" placeholder="Hrs" aria-label="Hours" min="0" max="23" pattern="0?[0-9]|1[0-9]|2[0-3]">
                                                     <input type="text" class="form-control" inputmode="numeric" id="minutes" name="minutes" placeholder="Mins" aria-label="Minutes" min="0" max="59" pattern="[0-5]?[0-9]">
                                                     <input type="text" class="form-control" inputmode="numeric" id="seconds" name="seconds" placeholder="Secs" aria-label="Seconds" min="0" max="59" pattern="[0-5]?[0-9]">
                                                     <button type="button" class="btn btn-light border" id="startStopTimer" title="Start / pause the timer"><i class="fas fa-play"></i></button>
                                                     <button type="button" class="btn btn-light border" id="resetTimer" title="Reset the timer"><i class="fas fa-redo-alt"></i></button>
-                                                </div>
-                                                <!-- Sending a reply stops the timer - said when the page comes back (agent/js/ticket_time_tracking.js) -->
-                                                <div class="form-text mt-1" data-timer-replied title="Press play to time more" hidden><i class="fas fa-fw fa-stopwatch me-1"></i>Stopped with your reply</div>
-                                                <!-- Add a block of time in one click - the timer stops at the new total (agent/js/ticket_reply_extras.js) -->
-                                                <div class="d-flex flex-wrap gap-1 mt-1" data-time-add>
-                                                    <?php foreach ([15 => '+15m', 30 => '+30m', 60 => '+1h'] as $minutes => $label) { ?>
-                                                        <button type="button" class="btn btn-sm btn-outline-secondary py-0" data-time-add-minutes="<?= $minutes ?>" title="Add <?= $minutes === 60 ? 'an hour' : "$minutes minutes" ?>"><?= $label ?></button>
-                                                    <?php } ?>
+                                                    <!-- A block of time in one click - the timer stops at the new total (agent/js/ticket_reply_extras.js) -->
+                                                    <button type="button" class="btn btn-light border" data-bs-toggle="dropdown" aria-expanded="false" title="Add time"><i class="fas fa-plus"></i></button>
+                                                    <div class="dropdown-menu dropdown-menu-end">
+                                                        <?php foreach ([15 => 'Add 15 Minutes', 30 => 'Add 30 Minutes', 60 => 'Add an Hour'] as $minutes => $label) { ?>
+                                                            <button type="button" class="dropdown-item" data-time-add-minutes="<?= $minutes ?>"><i class="fas fa-fw fa-plus text-secondary me-2"></i><?= $label ?></button>
+                                                        <?php } ?>
+                                                    </div>
                                                 </div>
                                             </div>
                                             <?php if (ticketWorkTimesReady()) { ?>
-                                                <div class="col-md-7 col-xl-8" id="workTimes" data-now="<?= date('Y-m-d\TH:i:s') ?>">
+                                                <div class="col-md" id="workTimes" data-now="<?= date('Y-m-d\TH:i:s') ?>">
                                                     <label class="form-label small text-secondary mb-1 d-block" for="workWhen" title="From the timer until you type a time">When it was worked</label>
                                                     <!-- Said in a line - from the timer, or what was typed - until it is clicked for the date, start and end -->
                                                     <button type="button" class="ticket-work-when" id="workWhen" data-work-when title="Change when it was worked"><span data-work-when-text></span><i class="fas fa-pen"></i></button>
@@ -1204,43 +1203,57 @@ if (isset($_GET['ticket_id'])) {
                                                         <input type="time" class="form-control" id="work_end" name="work_end" step="60" aria-label="End" style="min-width: 7.5rem">
                                                     </div>
                                                 </div>
-                                                <div class="col-12 small">
-                                                    <span class="text-body-secondary" data-work-times-mode></span>
-                                                    <span class="text-danger ms-2" data-work-times-problem hidden></span>
-                                                </div>
                                             <?php } ?>
-                                        </div>
 
-                                        <div class="row g-2 align-items-end">
-                                            <div class="col-md-5">
-                                                <label class="form-label small text-secondary mb-1" for="ticket_reply_status">Status after this <strong class="text-danger">*</strong></label>
-                                                <select class="form-select select2" name="status" id="ticket_reply_status" required data-timer-pause="<?= implode(',', [TICKET_STATUS_ON_HOLD, TICKET_STATUS_RESOLVED, TICKET_STATUS_CLOSED]) ?>">
-                                                    <!-- Resolved stays on offer here (reply and resolve in one go) unless open tasks block it -->
-                                                    <?php foreach ($ticket_status_options as $status_option) {
-                                                        $ticket_status_id_select = intval($status_option['ticket_status_id']);
-                                                        if ($ticket_status_id_select == 4 && $tasks_block_resolve) {
-                                                            continue;
-                                                        }
-                                                        ?>
-                                                        <option value="<?= $ticket_status_id_select ?>" <?php if ($ticket_status == $ticket_status_id_select) { echo 'selected'; } ?>><?= escapeHtml($status_option['ticket_status_name']) ?></option>
-                                                    <?php } ?>
-                                                </select>
-                                            </div>
-
-                                            <div class="col-md-4 ms-auto">
+                                            <?php
+                                            /*
+                                             * Send, and on its arrow every status a reply can set - the reply and the status in one click. On its own
+                                             * it leaves the status as it is (status left empty - agent/post/ticket.php keeps the ticket's), but a New
+                                             * ticket's reply makes it Open; a canned response can pick one, which the button then says. Resolved is
+                                             * on the arrow while no tasks are open.
+                                             */
+                                            $reply_status_default = intval($ticket_status) === TICKET_STATUS_NEW ? (string) TICKET_STATUS_OPEN : '';
+                                            ?>
+                                            <div class="col-md-auto ms-auto">
+                                                <input type="hidden" name="status" id="ticket_reply_status" value="<?= $reply_status_default ?>" data-default="<?= $reply_status_default ?>">
                                                 <div class="d-flex gap-2">
-                                                    <?php // The status it is left at is picked beside it, in Status after this ?>
-                                                    <button type="submit" id="ticket_add_reply" name="add_ticket_reply" class="btn ticket-send fw-bold flex-grow-1">
-                                                        <i class="fas fa-fw fa-paper-plane me-2"></i><span id="replySubmitLabel">Send</span>
-                                                    </button>
+                                                    <div class="btn-group flex-grow-1">
+                                                        <button type="submit" id="ticket_add_reply" name="add_ticket_reply" class="btn ticket-send fw-bold">
+                                                            <i class="fas fa-fw fa-paper-plane me-2"></i><span id="replySubmitLabel">Send</span><span class="ticket-send-status" data-send-status-label></span>
+                                                        </button>
+                                                        <button type="button" class="btn ticket-send dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" title="Send it and set the status">
+                                                            <span class="visually-hidden">Send It and Set the Status</span>
+                                                        </button>
+                                                        <div class="dropdown-menu dropdown-menu-end" data-send-status-menu>
+                                                            <h6 class="dropdown-header">Send, and set the status to</h6>
+                                                            <?php foreach ($ticket_status_options as $status_option) {
+                                                                $status_option_id = intval($status_option['ticket_status_id']);
+                                                                if ($status_option_id === TICKET_STATUS_RESOLVED && $tasks_block_resolve) {
+                                                                    continue;
+                                                                } ?>
+                                                                <button type="button" class="dropdown-item d-flex align-items-center gap-2" data-send-status="<?= $status_option_id ?>" data-send-status-name="<?= escapeHtml($status_option['ticket_status_name']) ?>">
+                                                                    <?= ticketStatusHtml($status_option['ticket_status_name'], $status_option['ticket_status_color'], 'detail') ?>
+                                                                    <?php if ($status_option_id === intval($ticket_status)) { ?><span class="small text-body-secondary ms-auto">now</span><?php } ?>
+                                                                </button>
+                                                            <?php } ?>
+                                                        </div>
+                                                    </div>
                                                     <button type="button" id="cancelReply" class="btn btn-light border" title="Close without replying">
                                                         <i class="fas fa-fw fa-times"></i>
                                                     </button>
                                                 </div>
-                                                <div class="small text-body-secondary text-end mt-1" data-reply-draft-status></div>
+                                            </div>
+
+                                            <div class="col-12 d-flex flex-wrap column-gap-3 small">
+                                                <!-- Sending a reply stops the timer - said when the page comes back (agent/js/ticket_time_tracking.js) -->
+                                                <span class="text-body-secondary" data-timer-replied title="Press play to time more" hidden><i class="fas fa-fw fa-stopwatch me-1"></i>Stopped with your reply</span>
+                                                <?php if (ticketWorkTimesReady()) { ?>
+                                                    <span class="text-body-secondary" data-work-times-mode></span>
+                                                    <span class="text-danger" data-work-times-problem hidden></span>
+                                                <?php } ?>
+                                                <span class="text-body-secondary ms-auto" data-reply-draft-status></span>
                                             </div>
                                         </div>
-
                                         </div>
 
                                     </div>
@@ -2349,7 +2362,7 @@ if (isset($_GET['ticket_id'])) {
                                                 <li class="itflow-link-row">
                                                     <?= kbArticleTile($linked_article, 'sm') ?>
                                                     <div class="min-w-0 flex-grow-1">
-                                                        <div class="d-flex"><a class="text-truncate" href="kb_article.php?kb_article_id=<?= $linked_article_id ?>"><?= escapeHtml($linked_article['kb_article_title']) ?></a></div>
+                                                        <div class="d-flex"><a class="ajax-modal text-truncate" href="#" data-modal-size="lg" data-modal-url="modals/kb/kb_article_view.php?id=<?= $linked_article_id ?>"><?= escapeHtml($linked_article['kb_article_title']) ?></a></div>
                                                         <div class="small text-body-secondary text-truncate"><i class="fas fa-fw <?= $linked_reach['icon'] ?> me-1"></i><?= empty($linked_article['kb_article_published_at']) ? 'Draft' : $linked_reach['text'] ?></div>
                                                     </div>
                                                     <?php if ($linked_can_edit) { ?>
@@ -3220,6 +3233,45 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
             }
         }
     });
+
+    /*
+     * Send and set the status - a status on Send's arrow sends it with that status. Send alone leaves the status as it
+     * is, unless one was picked (a canned response can) - then the button says which, after its words. Sent, it goes
+     * back to leaving it.
+     */
+    function sayReplyStatus() {
+        const status = document.getElementById('ticket_reply_status');
+        const said = document.querySelector('[data-send-status-label]');
+        if (!status || !said) {
+            return;
+        }
+        const item = status.value !== status.dataset.default ? document.querySelector('[data-send-status="' + status.value + '"]') : null;
+        said.textContent = item ? ' - ' + item.dataset.sendStatusName : '';
+    }
+    document.addEventListener('click', function (e) {
+        const item = e.target.closest('[data-send-status]');
+        const status = document.getElementById('ticket_reply_status');
+        if (!item || !status || !replyForm) {
+            return;
+        }
+        status.value = item.dataset.sendStatus;
+        sayReplyStatus();
+        replyForm.requestSubmit(document.getElementById('ticket_add_reply'));
+    });
+    document.addEventListener('change', function (e) {
+        if (e.target.id === 'ticket_reply_status') {
+            sayReplyStatus();
+        }
+    });
+    if (replyForm) {
+        replyForm.addEventListener('ticket:reply-sent', function () {
+            const status = document.getElementById('ticket_reply_status');
+            if (status) {
+                status.value = status.dataset.default || '';
+                sayReplyStatus();
+            }
+        });
+    }
 
     // Ctrl+Enter (Cmd+Enter on a Mac) in the reply box sends it
     function sendOnCtrlEnter(editor) {

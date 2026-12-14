@@ -413,7 +413,27 @@
     --bs-btn-disabled-border-color: var(--tone, var(--bs-success));
 }
 
-/* Under the reply box - the time, when, the status after it and Send, set apart from what is written */
+/* Hours, minutes and seconds as wide as they need, so the time, when it was worked and Send share a row -
+   on a phone the row is the boxes' own, and they share it with the buttons rather than push one down */
+.ticket-time-worked {
+    flex-wrap: nowrap;
+}
+.ticket-time-worked > .form-control {
+    flex: 0 0 4.25rem;
+}
+@media (max-width: 767.98px) {
+    .ticket-time-worked > .form-control {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+}
+
+/* The status Send will set, when one was picked - after its words, lighter */
+.ticket-send-status {
+    font-weight: 400;
+}
+
+/* Under the reply box - the time, when, and Send with the status on its arrow, set apart from what is written */
 .ticket-composer-foot {
     padding: 0.85rem 1rem 1rem;
     border-radius: 0.6rem;
@@ -1321,6 +1341,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
+    white-space: nowrap;
     min-height: calc(1.5em + 0.75rem + 2px);
     padding: 0.375rem 0.5rem;
     border: 1px solid transparent;

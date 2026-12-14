@@ -169,13 +169,18 @@
             }
         }
 
-        // The status after it
+        // The status after it - Update & Reply's select, or the ticket's Send (its arrow lists the ones on offer)
         if (data.ticket_status !== null) {
-            const select = form.querySelector('select[name="status"], select[name="bulk_status"]');
+            const select = form.querySelector('select[name="bulk_status"]');
+            const send = form.querySelector('input[type="hidden"][name="status"]');
             if (select && select.querySelector('option[value="' + data.ticket_status + '"]')) {
                 setSelect(select, String(data.ticket_status));
                 done.push('set the status to ' + data.status_name);
-            } else if (select) {
+            } else if (send && form.querySelector('[data-send-status="' + data.ticket_status + '"]')) {
+                send.value = String(data.ticket_status);
+                send.dispatchEvent(new Event('change', { bubbles: true }));
+                done.push('set the status to ' + data.status_name);
+            } else if (select || send) {
                 done.push('left the status - ' + data.status_name + ' isn\'t on offer here');
             }
         }

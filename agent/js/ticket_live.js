@@ -144,13 +144,25 @@
         }
         // Whether it is billed - the reply with no time asks, then
         form.dataset.billable = next.dataset.billable || '0';
+        // The statuses on Send's arrow - Resolve leaves when tasks are open - and what Send alone sets, kept if one was picked
+        copyInner(fresh, '[data-send-status-menu]');
+        var status = document.getElementById('ticket_reply_status');
+        var freshStatus = fresh.getElementById('ticket_reply_status');
+        if (status && freshStatus) {
+            var picked = status.value !== status.dataset.default;
+            status.dataset.default = freshStatus.dataset.default || '';
+            if (!picked) {
+                status.value = status.dataset.default;
+            }
+            status.dispatchEvent(new Event('change', { bubbles: true }));
+        }
         if (!composerIdle()) {
             return true;
         }
         if (!document.getElementById('replyTo') !== !fresh.getElementById('replyTo')) {
             return false;
         }
-        ['#replyTypePicker', '#replyToSelect', '#ticket_reply_status', '[data-canned-list]'].forEach(function (selector) {
+        ['#replyTypePicker', '#replyToSelect', '[data-canned-list]'].forEach(function (selector) {
             copyInner(fresh, selector);
         });
         return true;
