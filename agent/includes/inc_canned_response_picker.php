@@ -31,10 +31,9 @@ isset($mysqli) || die("Direct file access is not allowed");
 
 if (!empty($canned_picker_groups) || intval($canned_picker_ticket_id) > 0) { ?>
     <div class="dropdown itflow-canned-picker mb-2" id="<?= escapeHtml($canned_picker_id) ?>" data-canned-picker data-editor="<?= escapeHtml($canned_picker_editor) ?>" data-ticket-id="<?= intval($canned_picker_ticket_id) ?>" data-canned-filled="<?= escapeHtml(implode('|', array_keys(CANNED_RESPONSE_PLACEHOLDERS))) ?>">
-        <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-canned-toggle>
+        <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" data-canned-toggle title="Or type / in the reply">
             <i class="fas fa-fw fa-comment-dots me-1"></i>Canned Response
         </button>
-        <span class="small text-body-secondary ms-2 d-none d-md-inline">or type <kbd>/</kbd> in the reply</span>
         <div class="dropdown-menu p-0 itflow-canned-menu">
             <div class="p-2 border-bottom d-flex align-items-center gap-1">
                 <input type="search" class="form-control form-control-sm" placeholder="Search canned responses..." aria-label="Search canned responses" autocomplete="off" data-canned-search>

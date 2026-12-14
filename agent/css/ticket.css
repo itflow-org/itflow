@@ -434,15 +434,43 @@
 }
 
 /* The "who will see this" line under the reply types */
+/* The reply buttons, and at the end of their row who will see it - quiet, in the type's colour */
+.ticket-reply-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
 .ticket-reply-audience {
-    padding: 0.5rem 0.75rem;
-    border-radius: var(--bs-border-radius);
-    background-color: var(--tone-bg, var(--bs-tertiary-bg));
+    margin-left: auto;
+    font-size: 0.8rem;
     color: var(--tone-text, var(--bs-secondary-color));
+    text-align: right;
 }
 
 .ticket-reply-audience strong {
     color: inherit;
+}
+
+@media (max-width: 575.98px) {
+    .ticket-reply-audience {
+        flex-basis: 100%;
+        margin-left: 0;
+        text-align: left;
+    }
+}
+
+/* Under the reply box, in one row: Attach Files, Canned Response and Knowledge Base, then the files picked */
+.ticket-reply-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ticket-reply-tools .itflow-canned-picker {
+    margin-bottom: 0 !important;
 }
 
 /*
@@ -1221,44 +1249,46 @@
     }
 }
 
-/* The reply box's files - a drop zone, and what's picked as chips */
-.ticket-attach-zone {
-    display: flex;
+/* When it was worked, in one line until clicked - the height of the boxes beside it, a pen to say it changes */
+.ticket-work-when {
+    display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    margin: 0;
-    padding: 0.5rem 0.75rem;
-    border: 1px dashed var(--bs-border-color);
+    min-height: calc(1.5em + 0.75rem + 2px);
+    padding: 0.375rem 0.5rem;
+    border: 1px solid transparent;
     border-radius: var(--bs-border-radius);
-    font-size: 0.875rem;
+    background: transparent;
+    color: var(--bs-body-color);
+    font: inherit;
+    text-align: left;
+}
+
+.ticket-work-when i {
+    font-size: 0.7rem;
     color: var(--bs-secondary-color);
-    cursor: pointer;
 }
 
-.ticket-attach-zone:hover,
-.ticket-reply-attach:has(input:focus-visible) .ticket-attach-zone {
-    border-color: var(--tone, var(--bs-primary));
-    color: var(--bs-body-color);
+.ticket-work-when:hover,
+.ticket-work-when:focus-visible {
+    border-color: var(--bs-border-color);
+    background-color: var(--bs-body-bg);
 }
 
-.ticket-attach-zone strong {
-    color: var(--bs-body-color);
-    font-weight: 600;
-}
-
-.itflow-reply-drop .ticket-attach-zone {
-    border-color: var(--bs-primary);
-    background: var(--bs-body-bg);
-}
-
+/* The reply box's files, as chips under Attach Files */
 .ticket-attach-list {
     display: flex;
     flex-wrap: wrap;
     gap: 0.375rem;
 }
 
-.ticket-attach-list:not(:empty) {
-    margin-top: 0.5rem;
+.ticket-attach-list:empty {
+    display: none;
+}
+
+.ticket-reply-tools label.btn:has(+ input:focus-visible) {
+    outline: 2px solid var(--tone, var(--bs-primary));
+    outline-offset: 2px;
 }
 
 .ticket-attach-chip {

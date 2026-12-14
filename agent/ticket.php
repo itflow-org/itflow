@@ -1042,6 +1042,7 @@ if (isset($_GET['ticket_id'])) {
                                  * the difference is whether an email goes out, which each one says when
                                  * pointed at, and the line in the reply box once it is picked.
                                 -->
+                                <div class="ticket-reply-head">
                                 <div class="ticket-reply-types" role="group" id="replyTypePicker" aria-label="Reply type">
                                     <input class="btn-check" id="public_reply_type_opt0" type="radio" name="public_reply_type" value="0">
                                     <label class="ticket-reply-type" data-tone="internal" for="public_reply_type_opt0" title="Your team only">
@@ -1064,6 +1065,23 @@ if (isset($_GET['ticket_id'])) {
                                         </label>
                                     <?php } ?>
                                 </div>
+                                <!-- Who will see it, for the type that is picked - quiet, at the end of the row -->
+                                <div class="ticket-reply-audience" id="replyAudience">
+                                    <div data-audience="0" hidden><i class="fas fa-fw fa-lock me-1"></i>Only your team can see this</div>
+                                    <div data-audience="1" hidden><i class="fas fa-fw fa-eye me-1"></i>The client sees this in the portal - <strong>no email is sent</strong></div>
+                                    <?php if ($reply_to) { ?>
+                                        <div data-audience="2" hidden><i class="fas fa-fw fa-paper-plane me-1"></i>Emails the people in To, and shows in the portal</div>
+                                    <?php } elseif ($can_email_reply) { ?>
+                                        <div data-audience="2" hidden><i class="fas fa-fw fa-paper-plane me-1"></i>Emails <strong><?= $contact_name ?></strong><?php if ($cc_count) { ?> and <?= $cc_count ?> CC<?= $cc_count == 1 ? '' : 's' ?><?php } ?>, and shows in the portal</div>
+                                    <?php } ?>
+                                    <?php if ($sms_recipient && !$sms_recipient['opted_out']) { ?>
+                                        <div data-audience="3" hidden title="Formatting is dropped, and attached files stay on the ticket">
+                                            <i class="fas fa-fw fa-sms me-1"></i>Texts <?= $sms_recipient['name'] !== '' ? '<strong>' . escapeHtml($sms_recipient['name']) . '</strong> at ' : '' ?><strong><?= escapeHtml(smsNumberText($sms_recipient['number'])) ?></strong> as plain text, and shows in the portal
+                                            <span data-sms-count></span>
+                                        </div>
+                                    <?php } ?>
+                                </div>
+                                </div>
                                 <?php if ($sms_recipient && $sms_recipient['opted_out']) { ?>
                                     <div class="small text-body-secondary mt-2"><i class="fas fa-fw fa-ban me-1"></i><?= escapeHtml(smsNumberText($sms_recipient['number'])) ?> replied STOP to your texts - they can't be texted until they reply START.</div>
                                 <?php } ?>
@@ -1082,28 +1100,6 @@ if (isset($_GET['ticket_id'])) {
                                 <div class="collapse" id="replyComposer">
                                     <div class="pt-3">
 
-                                        <!-- Who will see this, spelled out for the type that is picked -->
-                                        <div class="ticket-reply-audience small mb-3" id="replyAudience">
-                                            <div data-audience="0" hidden><i class="fas fa-fw fa-lock me-1"></i>Only your team can see this.</div>
-                                            <div data-audience="1" hidden><i class="fas fa-fw fa-eye me-1"></i>The client can see this in the portal. <strong>No email is sent.</strong></div>
-                                            <?php if ($reply_to) { ?>
-                                                <div data-audience="2" hidden>
-                                                    <i class="fas fa-fw fa-paper-plane me-1"></i>Emails the people in To, and shows in the portal.
-                                                </div>
-                                            <?php } elseif ($can_email_reply) { ?>
-                                                <div data-audience="2" hidden>
-                                                    <i class="fas fa-fw fa-paper-plane me-1"></i>Emails <strong><?= $contact_name ?></strong> &lt;<?= $contact_email ?>&gt;<?php if ($cc_count) { ?> and <?= $cc_count ?> CC<?= $cc_count == 1 ? '' : 's' ?><?php } ?>, and shows in the portal.
-                                                </div>
-                                            <?php } ?>
-                                            <?php if ($sms_recipient && !$sms_recipient['opted_out']) { ?>
-                                                <div data-audience="3" hidden>
-                                                    <i class="fas fa-fw fa-sms me-1"></i>Texts <?= $sms_recipient['name'] !== '' ? '<strong>' . escapeHtml($sms_recipient['name']) . '</strong> at ' : '' ?><strong><?= escapeHtml(smsNumberText($sms_recipient['number'])) ?></strong>, and shows in the portal.
-                                                    It goes as plain text - formatting is dropped, and attached files stay on the ticket.
-                                                    <span class="text-body-secondary" data-sms-count></span>
-                                                </div>
-                                            <?php } ?>
-                                        </div>
-
                                         <?php if ($reply_to) { ?>
                                             <!--
                                              * Who an email reply goes to: the contact, CCs and colleagues to start
@@ -1113,7 +1109,7 @@ if (isset($_GET['ticket_id'])) {
                                             <div class="mb-3" id="replyTo" hidden>
                                                 <input type="hidden" name="email_to_shown" value="1" disabled>
                                                 <div class="input-group">
-                                                    <span class="input-group-text"><i class="fas fa-fw fa-envelope me-1"></i>To</span>
+                                                    <span class="input-group-text" title="<?= ticketMailSettings()['copy'] ? 'One email, to the contact with everyone else copied in. ' : '' ?>Who's in To is kept for this ticket - its next email reply starts with the same people."><i class="fas fa-fw fa-envelope me-1"></i>To</span>
                                                     <select class="form-select select2" name="email_to[]" id="replyToSelect" multiple data-tags="true" data-avatar="initials" data-placeholder="Type a name or an email address" aria-label="Email it to">
                                                         <?php foreach ($reply_to as $reply_to_email => $reply_to_person) { ?>
                                                             <option value="<?= escapeHtml($reply_to_email) ?>"<?= $reply_to_person['send'] ? ' selected' : '' ?><?= $reply_to_person['look'] ?><?= selectOptionData(['description' => TICKET_REPLY_TO_GROUPS[$reply_to_person['group']] . ($reply_to_person['name'] !== '' ? " - $reply_to_email" : ''), 'keywords' => $reply_to_email]) ?>><?= escapeHtml($reply_to_person['name'] !== '' ? $reply_to_person['name'] : $reply_to_email) ?></option>
@@ -1121,56 +1117,44 @@ if (isset($_GET['ticket_id'])) {
                                                     </select>
                                                 </div>
                                                 <div class="invalid-feedback d-block" id="replyToProblem" hidden></div>
-                                                <div class="form-text"><?= ticketMailSettings()['copy'] ? 'One email, to the contact with everyone else copied in. ' : '' ?>Who's in To is kept for this ticket - its next email reply starts with the same people.</div>
                                             </div>
                                         <?php } ?>
 
                                         <?php
+                                        // @ offers the agents who can open this ticket, in an internal note (functions/ticket_mention.php)
+                                        $mention_attr = ticketMentionAgentsAttr($client_id);
+                                        // The empty box says what / and @ do - the editor reads it once, so it covers every type
+                                        $reply_placeholder = 'Type a reply - / for a canned response' . ($mention_attr !== '' ? ', @ in a note to mention someone' : '');
+                                        ?>
+                                        <div class="mb-2">
+                                            <textarea class="form-control tinymceTicket" id="ticket_reply" name="ticket_reply" placeholder="<?= $reply_placeholder ?>" data-canned-picker="cannedPickerReply" data-ai-client-id="<?= intval($client_id) ?>" data-ai-ticket-id="<?= $ticket_id ?>"<?= $mention_attr ?>><?= $reply_draft ? escapeHtml($reply_draft['body']) : '' ?></textarea>
+                                            <?php if ($mention_attr !== '') { ?>
+                                                <div class="form-text text-warning-emphasis" data-mention-public hidden><i class="fas fa-fw fa-exclamation-triangle me-1"></i>Mentions only tell people in an internal note - in this reply they're plain text, and nobody is told.</div>
+                                            <?php } ?>
+                                        </div>
+
+                                        <?php
                                         /*
-                                         * Canned responses offered on this ticket: the agent's own, then
-                                         * the ones for its category, then the ones offered on every
-                                         * ticket. Names only - the body is fetched, filled in for this
-                                         * ticket, when one is picked, so a shelf of long responses does
-                                         * not ride along with every ticket. / in the reply box offers the
-                                         * same ones. The picker is there with none on offer too, to save
-                                         * the reply as one.
+                                         * Under it, in one row: files - picked here, or dropped on the reply box (agent/js/ticket_reply_extras.js), each
+                                         * picked one a chip under the row to take off again - then the canned responses offered on this ticket (the
+                                         * agent's own, then the ones for its category, then the ones offered on every ticket; names only - the body is
+                                         * fetched, filled in for this ticket, when one is picked; / in the reply box offers the same ones; the picker is
+                                         * there with none on offer too, to save the reply as one) and the Knowledge Base articles that might help
+                                         * (agent/includes/inc_kb_picker.php).
                                          */
                                         $canned_picker_groups = cannedResponsesForTicket(intval($ticket_category), $session_user_id);
                                         $canned_picker_id = 'cannedPickerReply';
                                         $canned_picker_editor = 'ticket_reply';
                                         $canned_picker_ticket_id = intval($ticket_id);
+                                        $kb_picker_editor = 'ticket_reply';
+                                        $kb_picker_ticket = $ticket;
                                         ?>
-                                        <!-- Canned responses, and beside them the Knowledge Base articles that might help (agent/includes/inc_kb_picker.php) -->
-                                        <div class="d-flex flex-wrap align-items-start column-gap-2">
-                                            <div class="flex-grow-1">
-                                                <?php require __DIR__ . "/includes/inc_canned_response_picker.php"; ?>
-                                            </div>
-                                            <?php
-                                            $kb_picker_editor = 'ticket_reply';
-                                            $kb_picker_ticket = $ticket;
-                                            require __DIR__ . "/includes/inc_kb_picker.php";
-                                            ?>
-                                        </div>
-
-                                        <?php
-                                        // @ offers the agents who can open this ticket, in an internal note (functions/ticket_mention.php)
-                                        $mention_attr = ticketMentionAgentsAttr($client_id);
-                                        ?>
-                                        <div class="mb-3">
-                                            <textarea class="form-control tinymceTicket" id="ticket_reply" name="ticket_reply" placeholder="Type a response" data-canned-picker="cannedPickerReply" data-ai-client-id="<?= intval($client_id) ?>" data-ai-ticket-id="<?= $ticket_id ?>"<?= $mention_attr ?>><?= $reply_draft ? escapeHtml($reply_draft['body']) : '' ?></textarea>
-                                            <?php if ($mention_attr !== '') { ?>
-                                                <div class="form-text" data-mention-hint hidden><i class="fas fa-fw fa-at me-1"></i>Type @ in an internal note to mention someone on your team - they're told in ITFlow and by email.</div>
-                                                <div class="form-text text-warning-emphasis" data-mention-public hidden><i class="fas fa-fw fa-exclamation-triangle me-1"></i>Mentions only tell people in an internal note - in this reply they're plain text, and nobody is told.</div>
-                                            <?php } ?>
-                                        </div>
-
-                                        <!-- Files - picked here, dropped on the reply box (agent/js/ticket_reply_extras.js); each picked one a chip to take off again -->
-                                        <div class="ticket-reply-attach mb-3">
-                                            <label class="ticket-attach-zone" for="ticket_reply_attachments">
-                                                <i class="fas fa-fw fa-paperclip"></i><span><strong>Attach files</strong> - choose them, or drop them on the reply</span>
-                                            </label>
+                                        <div class="ticket-reply-tools mb-3">
+                                            <label class="btn btn-sm btn-outline-secondary mb-0" for="ticket_reply_attachments" title="Or drop them on the reply"><i class="fas fa-fw fa-paperclip me-1"></i>Attach Files</label>
                                             <input type="file" class="visually-hidden" id="ticket_reply_attachments" name="attachments[]" multiple accept="<?= escapeHtml(ticketAttachmentAccept()) ?>">
-                                            <div class="ticket-attach-list" data-attach-list></div>
+                                            <?php require __DIR__ . "/includes/inc_canned_response_picker.php"; ?>
+                                            <?php require __DIR__ . "/includes/inc_kb_picker.php"; ?>
+                                            <div class="ticket-attach-list w-100" data-attach-list></div>
                                         </div>
 
                                         <!-- How it is logged - the time, when it was worked, the status after it - and sending it -->
@@ -1198,8 +1182,10 @@ if (isset($_GET['ticket_id'])) {
                                             </div>
                                             <?php if (ticketWorkTimesReady()) { ?>
                                                 <div class="col-md-7 col-xl-8" id="workTimes" data-now="<?= date('Y-m-d\TH:i:s') ?>">
-                                                    <label class="form-label small text-secondary mb-1" for="work_date">When it was worked</label>
-                                                    <div class="input-group">
+                                                    <label class="form-label small text-secondary mb-1 d-block" for="workWhen" title="From the timer until you type a time">When it was worked</label>
+                                                    <!-- Said in a line - from the timer, or what was typed - until it is clicked for the date, start and end -->
+                                                    <button type="button" class="ticket-work-when" id="workWhen" data-work-when title="Change when it was worked"><span data-work-when-text></span><i class="fas fa-pen"></i></button>
+                                                    <div class="input-group" data-work-when-edit hidden>
                                                         <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
                                                         <input type="date" class="form-control" id="work_date" name="work_date" max="2999-12-31" aria-label="Date worked" style="min-width: 9.5rem">
                                                         <input type="time" class="form-control" id="work_start" name="work_start" step="60" aria-label="Start" style="min-width: 7.5rem">
