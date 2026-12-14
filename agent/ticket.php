@@ -1207,15 +1207,25 @@ if (isset($_GET['ticket_id'])) {
 
                                             <?php
                                             /*
-                                             * Send, and on its arrow every status a reply can set - the reply and the status in one click. On its own
+                                             * Send, and on its arrow the statuses a reply can set - the reply and the status in one click. On its own
                                              * it leaves the status as it is (status left empty - agent/post/ticket.php keeps the ticket's), but a New
-                                             * ticket's reply makes it Open; a canned response can pick one, which the button then says. Resolved is
-                                             * on the arrow while no tasks are open.
+                                             * ticket's reply makes it Open; the arrow leaves out that one, as Send alone sets it ($reply_status_stays),
+                                             * and Resolved while tasks are open. A canned response can pick one, which the button then says, and
+                                             * which is kept with the draft (draft_status) - back here if it is still on offer.
                                              */
                                             $reply_status_default = intval($ticket_status) === TICKET_STATUS_NEW ? (string) TICKET_STATUS_OPEN : '';
+                                            $reply_status_stays = $reply_status_default !== '' ? intval($reply_status_default) : intval($ticket_status);
+                                            $send_status_options = array_values(array_filter($ticket_status_options, function ($status_option) use ($reply_status_stays, $tasks_block_resolve) {
+                                                $status_option_id = intval($status_option['ticket_status_id']);
+                                                return $status_option_id !== $reply_status_stays && !($status_option_id === TICKET_STATUS_RESOLVED && $tasks_block_resolve);
+                                            }));
+                                            $reply_status_value = $reply_status_default;
+                                            if ($reply_draft && $reply_draft['status'] !== null && in_array($reply_draft['status'], array_map('intval', array_column($send_status_options, 'ticket_status_id')), true)) {
+                                                $reply_status_value = (string) $reply_draft['status'];
+                                            }
                                             ?>
                                             <div class="col-md-auto ms-auto">
-                                                <input type="hidden" name="status" id="ticket_reply_status" value="<?= $reply_status_default ?>" data-default="<?= $reply_status_default ?>">
+                                                <input type="hidden" name="status" id="ticket_reply_status" value="<?= $reply_status_value ?>" data-default="<?= $reply_status_default ?>" data-stays="<?= $reply_status_stays ?>">
                                                 <div class="d-flex gap-2">
                                                     <div class="btn-group flex-grow-1">
                                                         <button type="submit" id="ticket_add_reply" name="add_ticket_reply" class="btn ticket-send fw-bold">
@@ -1226,14 +1236,9 @@ if (isset($_GET['ticket_id'])) {
                                                         </button>
                                                         <div class="dropdown-menu dropdown-menu-end" data-send-status-menu>
                                                             <h6 class="dropdown-header">Send, and set the status to</h6>
-                                                            <?php foreach ($ticket_status_options as $status_option) {
-                                                                $status_option_id = intval($status_option['ticket_status_id']);
-                                                                if ($status_option_id === TICKET_STATUS_RESOLVED && $tasks_block_resolve) {
-                                                                    continue;
-                                                                } ?>
-                                                                <button type="button" class="dropdown-item d-flex align-items-center gap-2" data-send-status="<?= $status_option_id ?>" data-send-status-name="<?= escapeHtml($status_option['ticket_status_name']) ?>">
+                                                            <?php foreach ($send_status_options as $status_option) { ?>
+                                                                <button type="button" class="dropdown-item" data-send-status="<?= intval($status_option['ticket_status_id']) ?>" data-send-status-name="<?= escapeHtml($status_option['ticket_status_name']) ?>">
                                                                     <?= ticketStatusHtml($status_option['ticket_status_name'], $status_option['ticket_status_color'], 'detail') ?>
-                                                                    <?php if ($status_option_id === intval($ticket_status)) { ?><span class="small text-body-secondary ms-auto">now</span><?php } ?>
                                                                 </button>
                                                             <?php } ?>
                                                         </div>
@@ -3263,6 +3268,8 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
             sayReplyStatus();
         }
     });
+    // A status kept with the draft
+    sayReplyStatus();
     if (replyForm) {
         replyForm.addEventListener('ticket:reply-sent', function () {
             const status = document.getElementById('ticket_reply_status');

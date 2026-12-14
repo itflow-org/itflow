@@ -5459,6 +5459,7 @@ CREATE TABLE `ticket_reply_drafts` (
   `user_id` int(11) NOT NULL,
   `draft_body` longtext NOT NULL,
   `draft_type` tinyint(1) DEFAULT NULL,
+  `draft_status` int(11) DEFAULT NULL,
   `draft_updated_at` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`ticket_id`,`user_id`),
   KEY `draft_updated_at` (`draft_updated_at`)

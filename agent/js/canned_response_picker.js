@@ -183,6 +183,11 @@
                 send.value = String(data.ticket_status);
                 send.dispatchEvent(new Event('change', { bubbles: true }));
                 done.push('set the status to ' + data.status_name);
+            } else if (send && String(data.ticket_status) === send.dataset.stays) {
+                // Send alone gives it - the ticket has it, or a New ticket's reply makes it Open
+                send.value = send.dataset.default || '';
+                send.dispatchEvent(new Event('change', { bubbles: true }));
+                done.push(send.dataset.default ? 'set the status to ' + data.status_name : 'the status stays ' + data.status_name);
             } else if (select || send) {
                 done.push('left the status - ' + data.status_name + ' isn\'t on offer here');
             }

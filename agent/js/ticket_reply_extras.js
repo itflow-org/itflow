@@ -3,8 +3,9 @@
  *
  * - Drafts. What is typed is kept as it is written (agent/ajax.php ticket_reply_draft ->
  *   functions/ticket_reply_draft.php) - a moment after typing stops, and as the page is left - with how
- *   it was to go (the reply type picked), and the page puts it back in the reply box next time, open
- *   on that type. Discard it drops it. Sending drops it too, on the server.
+ *   it was to go (the reply type picked) and the status Send was to set (a canned response's), and the
+ *   page puts it back in the reply box next time, open on that type, Send saying that status. Discard it
+ *   drops it. Sending drops it too, on the server.
  * - Files dropped on the reply box go in its Attach files field, and each one picked shows as a chip - its name
  *   and size, and an x to take it off again.
  * - +15m, +30m and +1h add to Time worked. The timer stops at the new total, as it does when the
@@ -61,12 +62,19 @@
     var saveTimer = null;
     var lastSaved = null;
     var lastType = null;
+    var lastStatus = null;
     var sending = false;
 
     // How it is to go - the reply type picked, '' while none is
     function replyType() {
         var picked = form.querySelector('input[name="public_reply_type"]:checked');
         return picked ? picked.value : '';
+    }
+
+    // The status Send is to set when one was picked - '' while Send leaves it (agent/ticket.php)
+    function replyStatus() {
+        var status = document.getElementById('ticket_reply_status');
+        return status && status.value !== (status.dataset.default || '') ? status.value : '';
     }
 
     function setStatus(text) {
@@ -79,12 +87,14 @@
         saveTimer = null;
         var html = content();
         var type = replyType();
-        if (sending || lastSaved === null || (html === lastSaved && type === lastType)) {
+        var status = replyStatus();
+        if (sending || lastSaved === null || (html === lastSaved && type === lastType && status === lastStatus)) {
             return;
         }
-        itflowPost('ajax.php', { ticket_reply_draft: 1, csrf_token: csrf, ticket_id: ticketId, html: html, type: type }, function (answer) {
+        itflowPost('ajax.php', { ticket_reply_draft: 1, csrf_token: csrf, ticket_id: ticketId, html: html, type: type, status: status }, function (answer) {
             lastSaved = html;
             lastType = type;
+            lastStatus = status;
             var ed = editor();
             if (ed && content() === html) {
                 ed.setDirty(false);
@@ -114,6 +124,7 @@
         if (ed) {
             lastSaved = ed.getContent();
             lastType = replyType();
+            lastStatus = replyStatus();
             // SetContent is a canned response or an AI rewrite going in
             ed.on('input change keyup SetContent Undo Redo', queueSave);
             return true;
@@ -138,6 +149,7 @@
                 if (textarea) {
                     lastSaved = textarea.value;
                     lastType = replyType();
+                    lastStatus = replyStatus();
                     textarea.addEventListener('input', queueSave);
                 }
                 return;
@@ -151,7 +163,7 @@
                 return;
             }
             var html = content();
-            if (html === lastSaved && replyType() === lastType) {
+            if (html === lastSaved && replyType() === lastType && replyStatus() === lastStatus) {
                 return;
             }
             var data = new FormData();
@@ -160,6 +172,7 @@
             data.append('ticket_id', ticketId);
             data.append('html', html);
             data.append('type', replyType());
+            data.append('status', replyStatus());
             // As a file, past a web application firewall (js/http.js)
             if (window.itflowFields) {
                 window.itflowFields.pack(data, ['html']);
@@ -167,13 +180,11 @@
             navigator.sendBeacon('ajax.php', data);
         });
 
-        // Another type picked, with something written - kept with the draft, so it opens on it next time
-        form.querySelectorAll('input[name="public_reply_type"]').forEach(function (radio) {
-            radio.addEventListener('change', function () {
-                if (hasWords()) {
-                    queueSave();
-                }
-            });
+        // Another type or status picked, with something written - kept with the draft, so it opens on it next time
+        form.addEventListener('change', function (e) {
+            if ((e.target.name === 'public_reply_type' || e.target.id === 'ticket_reply_status') && hasWords()) {
+                queueSave();
+            }
         });
 
         var discard = form.querySelector('[data-reply-draft-discard]');
@@ -191,6 +202,13 @@
                             document.getElementById('ticket_reply').value = '';
                         }
                         lastSaved = content();
+                        // And the status it was to set - Send leaves it again
+                        var status = document.getElementById('ticket_reply_status');
+                        if (status && status.value !== (status.dataset.default || '')) {
+                            status.value = status.dataset.default || '';
+                            status.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                        lastStatus = '';
                         var note = form.querySelector('[data-reply-draft-note]');
                         if (note) {
                             note.remove();
@@ -371,6 +389,7 @@
         setTimeout(function () {
             lastSaved = content();
             lastType = replyType();
+            lastStatus = replyStatus();
             sending = false;
         }, 0);
     });
