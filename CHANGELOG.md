@@ -2,6 +2,20 @@
 
 This file documents all notable changes made to ITFlow.
 
+## [26.12.12]
+
+### Upgrading to 26.12.12
+
+Update from Maintenance > Update as usual. This release has no database changes.
+
+### Bug Fixes
+
+- MFA: the six boxes for a code - signing in, turning MFA on, and a share's code - are there as the page opens. A plain field with 000000 in it showed first, for a moment, then turned into the boxes and pushed what was under it down.
+
+### Developer Updates
+
+- `otpCodeInput()` (functions/user.php) draws the six `.itflow-otp-slot` boxes and the separator with the field, and `is-invalid` on the wrapper for a wrong code; js/otp_input.js fills in the boxes it finds rather than adding them, and the wrapper's `is-ready` class is gone. Where scripts don't run, `@media (scripting: none)` in css/itflow_custom.css hides the boxes and shows the plain field.
+
 ## [26.12.11]
 
 ### Upgrading to 26.12.11

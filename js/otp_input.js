@@ -1,6 +1,7 @@
 /*
  * A 6-digit code in six boxes - signing in with MFA, setting it up, and share
- * codes (otpCodeInput() in functions/user.php draws the field).
+ * codes (otpCodeInput() in functions/user.php draws the field and its boxes,
+ * so they show from the start; this fills them in).
  *
  * The one real field stays, see-through, over the boxes: it is what the form
  * sends, what phones and password managers fill in, and what a screen reader
@@ -28,21 +29,7 @@
 
         const length = Number(input.getAttribute('maxlength')) || 6;
         const wrap = input.parentNode;
-        const boxes = [];
-        for (let i = 0; i < length; i++) {
-            if (length === 6 && i === 3) {
-                const sep = document.createElement('span');
-                sep.className = 'itflow-otp-sep';
-                sep.setAttribute('aria-hidden', 'true');
-                wrap.append(sep);
-            }
-            const box = document.createElement('span');
-            box.className = 'itflow-otp-slot';
-            box.setAttribute('aria-hidden', 'true');
-            wrap.append(box);
-            boxes.push(box);
-        }
-        wrap.classList.add('is-ready');
+        const boxes = Array.from(wrap.querySelectorAll('.itflow-otp-slot'));
 
         let sent = '';
 

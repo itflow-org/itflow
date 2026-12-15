@@ -7431,8 +7431,8 @@ img.itflow-remote-image {
 
 /* A 6-digit code in six boxes (otpCodeInput(), js/otp_input.js). The one real field lies
    over the boxes, see-through, so typing, pasting and autofill all go to it; the boxes only
-   show its digits. Before the script runs it is a plain field. */
-.itflow-otp.is-ready {
+   show its digits. They are drawn with the page, so it shows them from the start. */
+.itflow-otp {
     position: relative;
     display: flex;
     justify-content: center;
@@ -7441,7 +7441,7 @@ img.itflow-remote-image {
     max-width: 22rem;
     margin-inline: auto;
 }
-.itflow-otp.is-ready > .itflow-otp-input {
+.itflow-otp > .itflow-otp-input {
     position: absolute;
     inset: 0;
     z-index: 1;
@@ -7458,14 +7458,14 @@ img.itflow-remote-image {
     outline: 0;
     cursor: text;
 }
-.itflow-otp.is-ready > .itflow-otp-input::selection {
+.itflow-otp > .itflow-otp-input::selection {
     background: transparent;
 }
-.itflow-otp.is-ready > .itflow-otp-input::placeholder {
+.itflow-otp > .itflow-otp-input::placeholder {
     color: transparent;
 }
 /* Autofilled - keep the browser's colour off */
-.itflow-otp.is-ready > .itflow-otp-input:-webkit-autofill {
+.itflow-otp > .itflow-otp-input:-webkit-autofill {
     transition: background-color 600000s 0s, color 600000s 0s;
 }
 .itflow-otp-slot {
@@ -7520,6 +7520,27 @@ img.itflow-remote-image {
 @media (prefers-reduced-motion: reduce) {
     .itflow-otp-slot.is-caret::after {
         animation: none;
+    }
+}
+/* Where scripts don't run, nothing fills the boxes in - a plain field instead */
+@media (scripting: none) {
+    .itflow-otp > .itflow-otp-slot,
+    .itflow-otp > .itflow-otp-sep {
+        display: none;
+    }
+    .itflow-otp > .itflow-otp-input {
+        position: static;
+        height: auto;
+        padding: .5rem 1rem;
+        font-size: 1.25rem;
+        color: var(--bs-body-color);
+        -webkit-text-fill-color: currentColor;
+        caret-color: auto;
+        background: var(--bs-body-bg);
+        border: var(--bs-border-width) solid var(--bs-border-color);
+    }
+    .itflow-otp > .itflow-otp-input::placeholder {
+        color: var(--bs-secondary-color);
     }
 }
 .itflow-mfa-state {
