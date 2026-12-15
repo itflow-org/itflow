@@ -363,7 +363,7 @@ a:focus {
     background-color: transparent;
     box-shadow: none;
 }
-.itflow-brand-mark-logo img {
+.itflow-brand-mark-logo :is(img, svg) {
     display: block;
     width: auto;
     height: 100%;
