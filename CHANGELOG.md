@@ -8,12 +8,17 @@ This file documents all notable changes made to ITFlow.
 
 Update from Maintenance > Update as usual. This release has no database changes.
 
+### New Features & Updates
+
+- Clients: the primary contact's email shows on a line of its own under their phone, rather than as an envelope you had to point at. The tag picker sits beside the search, and **More filters** has the rest, with the small grey labels the other lists' filters have.
+
 ### Bug Fixes
 
 - MFA: the six boxes for a code - signing in, turning MFA on, and a share's code - are there as the page opens. A plain field with 000000 in it showed first, for a moment, then turned into the boxes and pushed what was under it down.
 
 ### Developer Updates
 
+- agent/clients.php: the tag filter is on the main filter row (`col-lg`, with the toolbar `col-lg-auto ms-auto`, as on Vendors) and out of `$hidden_filter_count`; the panel under **More filters** has the Tickets and Projects markup (`row g-2 mt-1`, `col-lg-3 col-md-6`, `form-label small text-body-secondary mb-1`); the words Clients and Leads show from `xl`, as Ours and Clients' do on Vendors. The email is capped at 12rem (`.itflow-clients-email`), with all of it on hover.
 - `otpCodeInput()` (functions/user.php) draws the six `.itflow-otp-slot` boxes and the separator with the field, and `is-invalid` on the wrapper for a wrong code; js/otp_input.js fills in the boxes it finds rather than adding them, and the wrapper's `is-ready` class is gone. Where scripts don't run, `@media (scripting: none)` in css/itflow_custom.css hides the boxes and shows the plain field.
 
 ## [26.12.11]

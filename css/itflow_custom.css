@@ -2454,7 +2454,7 @@ html {
     font-weight: 700;
 }
 .global-search-context {
-    max-width: 14rem;
+    max-width: 12rem;
 }
 .global-search-group {
     scroll-margin-top: 4rem;
@@ -3754,6 +3754,11 @@ a:focus-visible .itflow-category-name {
 .itflow-clients-street {
     max-width: 16rem;
 }
+/* The primary contact's email, under their phone - a long one is cut short rather than widening the column */
+.itflow-clients-email {
+    min-width: 0;
+    max-width: 12rem;
+}
 /* A row ticked for a bulk action takes a subtle theme tint - every list with
    bulk checkboxes (clients, assets, contacts, tickets...), not just clients */
 .table > tbody > tr:has(.bulk-select:checked) > * {
@@ -4448,7 +4453,7 @@ button.itflow-rack-cell-body:hover {
     display: none;
 }
 .itflow-rack-slots-input {
-    max-width: 14rem;
+    max-width: 12rem;
 }
 
 /* Calls (agent/calls.php) - each one's direction, or how it ended, in a round badge */
@@ -6059,7 +6064,7 @@ tr:hover .itflow-files-rename,
     background-color: var(--bs-secondary-bg);
 }
 .itflow-seats-glance .itflow-seats {
-    max-width: 14rem;
+    max-width: 12rem;
 }
 .itflow-seats-glance .itflow-seats-bar {
     margin-top: .3rem;
@@ -6239,7 +6244,7 @@ tr:hover .itflow-files-rename,
     color: var(--bs-danger);
 }
 .itflow-credential-user {
-    max-width: 14rem;
+    max-width: 12rem;
     display: inline-block;
     vertical-align: bottom;
 }
@@ -6291,7 +6296,7 @@ tr:hover .itflow-files-rename,
     max-width: 15rem;
 }
 .itflow-certificate-table .itflow-asset-desc {
-    max-width: 14rem;
+    max-width: 12rem;
 }
 .itflow-certificate-issuer {
     max-width: 10rem;
@@ -6624,7 +6629,7 @@ img.itflow-remote-image {
     }
 }
 .itflow-project-desc {
-    max-width: 14rem;
+    max-width: 12rem;
 }
 .itflow-project-icon {
     --itflow-asset-tone: #5a61c9;
@@ -7270,7 +7275,7 @@ img.itflow-remote-image {
     background: color-mix(in srgb, var(--bs-warning) 8%, transparent);
 }
 .itflow-net-unplaced .itflow-contact-ref {
-    max-width: 14rem;
+    max-width: 12rem;
 }
 /* The four kinds of documented address, as one choice */
 .itflow-net-ip-types .btn {
