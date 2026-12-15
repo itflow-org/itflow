@@ -298,7 +298,7 @@ function quickPick($field, $id, $current, $inner, $style = 'list', $status_id = 
         'service_importance' => 'Change importance', 'network_type' => 'Change type'
     ];
     // On the ticket page it looks like the other editable properties there (agent/css/ticket.css); 'tool' is a card's
-    // small icon button, $inner its icon
+    // small icon button, $inner its icon, and 'change' a small Change under the value, which is shown apart from it
     $class = 'itflow-quick-pick itflow-quick-pick-' . $style . ($style === 'detail' ? ' ticket-prop-edit' : '') . ($style === 'tool' ? ' btn btn-tool' : '');
     return '<button type="button" class="' . $class . '" data-quick-pick="' . $field . '" data-quick-id="' . intval($id) . '"'
         . ' data-quick-current="' . escapeHtml($current) . '" data-quick-style="' . $style . '"' . ($status_id ? ' data-status-id="' . intval($status_id) . '"' : '') . ($scope ? ' data-quick-scope="' . intval($scope) . '"' : '') . ' data-csrf="' . escapeHtml($_SESSION['csrf_token'] ?? '') . '"'

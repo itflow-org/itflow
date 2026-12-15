@@ -275,12 +275,11 @@ ob_start();
                         <div class="itflow-glance-item" title="Location">
                             <i class="fas fa-fw fa-map-marker-alt"></i>
                             <div class="flex-grow-1 min-w-0">
-                                <?php if ($can_edit) { ?>
-                                    <?= quickPick('asset_location', $asset_id, (string) intval($asset_row['asset_location_id']), assetQuickHtml('asset_location', $asset_row, 'detail'), 'detail', 0, $client_id) ?>
-                                <?php } else { ?>
-                                    <?= assetQuickHtml('asset_location', $asset_row, 'detail') ?>
-                                <?php } ?>
+                                <div class="min-w-0" data-quick-shows="asset_location" data-quick-id="<?= $asset_id ?>"><?= assetQuickHtml('asset_location', $asset_row, 'detail') ?></div>
                                 <?php if ($asset_physical_location) { ?><div class="small text-body-secondary"><?= $asset_physical_location ?></div><?php } ?>
+                                <?php if ($can_edit) { ?>
+                                    <?= quickPick('asset_location', $asset_id, (string) intval($asset_row['asset_location_id']), '<i class="fas fa-map-marker-alt me-1"></i>Change', 'change', 0, $client_id) ?>
+                                <?php } ?>
                             </div>
                         </div>
                     <?php } ?>

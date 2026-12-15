@@ -264,7 +264,8 @@ function assetQuickRow($asset_id) {
 /**
  * What a picker shows for the value it holds now. $style is 'list' (a pill,
  * on the assets list and in the asset page header) or 'detail' (a line in the
- * asset page's Where & who card). $row is raw, as assetQuickRow() returns it.
+ * asset page's Where & who card and its quick look - a location there is a link
+ * to it, its Change apart from it). $row is raw, as assetQuickRow() returns it.
  */
 function assetQuickHtml($field, $row, $style = 'list') {
     $client_id = intval($row['asset_client_id'] ?? 0);
@@ -284,7 +285,7 @@ function assetQuickHtml($field, $row, $style = 'list') {
         $archived = !empty($row['location_archived_at']);
         $name = '<span class="text-truncate' . ($archived ? ' text-decoration-line-through' : '') . '"' . ($archived ? ' title="Archived location"' : '') . '>' . escapeHtml($row['location_name']) . '</span>';
         return $style === 'detail'
-            ? '<span class="d-inline-flex align-items-center gap-2 min-w-0' . ($archived ? ' text-danger' : '') . "\">$name</span>"
+            ? '<a class="d-inline-flex mw-100' . ($archived ? ' text-danger' : '') . '" href="location.php?client_id=' . $client_id . '&amp;location_id=' . intval($row['asset_location_id']) . "\">$name</a>"
             : "<span class=\"$pill " . ($archived ? 'text-danger-emphasis bg-danger-subtle' : 'text-body-emphasis bg-body-secondary') . "\"><i class=\"fas fa-map-marker-alt text-body-secondary\"></i>$name</span>";
     }
 

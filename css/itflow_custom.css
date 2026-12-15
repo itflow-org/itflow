@@ -4928,69 +4928,16 @@ tr:hover .itflow-copy,
     color: var(--bs-secondary-color);
     background: transparent;
 }
-/* In the Where & who card, and the quick look's glance lines, the picker is
-   the whole line: it lights up on hover with a chevron, like the ticket
-   page's properties. The negative margin keeps its text in line with the
-   plain values above and below. */
-.itflow-asset-dl .itflow-quick-pick-detail,
-.itflow-asset-glance .itflow-quick-pick-detail {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .5rem;
-    width: calc(100% + 1rem);
-    min-width: 0;
-    margin: -.3rem -.5rem;
-    padding: .3rem .5rem;
-    text-align: left;
-}
-.itflow-asset-dl .itflow-quick-pick-detail:hover,
-.itflow-asset-glance .itflow-quick-pick-detail:hover,
-.itflow-asset-dl .itflow-quick-pick-detail:focus-visible,
-.itflow-asset-glance .itflow-quick-pick-detail:focus-visible,
-.itflow-asset-dl .itflow-quick-pick-detail[aria-expanded="true"],
-.itflow-asset-glance .itflow-quick-pick-detail[aria-expanded="true"] {
-    background-color: var(--bs-tertiary-bg);
-}
-.itflow-asset-dl .itflow-quick-pick-detail + :not(:empty),
-.itflow-asset-glance .itflow-quick-pick-detail + :not(:empty) {
-    margin-top: .35rem;
-}
-.itflow-asset-dl .ticket-prop-edit-icon,
-.itflow-asset-glance .ticket-prop-edit-icon {
-    flex: 0 0 auto;
-    font-size: .7rem;
+/* Change under a value shown apart from it - an asset's location, a link to it, on its page and quick
+   look - quiet, like Change under where a contact works */
+.itflow-quick-pick-change {
+    border-radius: var(--bs-border-radius-sm);
+    font-size: .875em;
     color: var(--bs-secondary-color);
-    opacity: 0;
-    transition: opacity .15s;
 }
-.itflow-asset-dl .itflow-quick-pick-detail:hover .ticket-prop-edit-icon,
-.itflow-asset-glance .itflow-quick-pick-detail:hover .ticket-prop-edit-icon,
-.itflow-asset-dl .itflow-quick-pick-detail:focus-visible .ticket-prop-edit-icon,
-.itflow-asset-glance .itflow-quick-pick-detail:focus-visible .ticket-prop-edit-icon,
-.itflow-asset-dl .itflow-quick-pick-detail[aria-expanded="true"] .ticket-prop-edit-icon,
-.itflow-asset-glance .itflow-quick-pick-detail[aria-expanded="true"] .ticket-prop-edit-icon {
-    opacity: 1;
-}
-@media (hover: none) {
-    .itflow-asset-dl .ticket-prop-edit-icon,
-    .itflow-asset-glance .ticket-prop-edit-icon {
-        opacity: .6;
-    }
-}
-.itflow-asset-dl .itflow-quick-pick-detail.is-saved,
-.itflow-asset-glance .itflow-quick-pick-detail.is-saved {
-    animation: itflowAssetQuickSaved .9s ease-out;
-}
-@keyframes itflowAssetQuickSaved {
-    from { background-color: var(--bs-success-bg-subtle); }
-    to { background-color: transparent; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .itflow-asset-dl .itflow-quick-pick-detail.is-saved,
-    .itflow-asset-glance .itflow-quick-pick-detail.is-saved {
-        animation: none;
-    }
+.itflow-quick-pick-change:hover,
+.itflow-quick-pick-change[aria-expanded="true"] {
+    color: var(--bs-body-color);
 }
 
 /* Asset add / edit tabs - one line, scrolling sideways on a phone */

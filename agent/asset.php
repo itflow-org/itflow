@@ -112,9 +112,6 @@ if (mysqli_num_rows($sql) == 0) {
     $network_name = escapeHtml($row['network_name']);
     $vendor_name = escapeHtml($row['vendor_name']);
 
-    $location_name = escapeHtml($row['location_name']);
-    $location_archived = !empty($row['location_archived_at']);
-
     $can_edit = lookupUserPermission('module_support') >= 2;
     $can_delete = lookupUserPermission('module_support') >= 3;
     // The assets it's linked to - a part on it, or what it sits on (functions/asset_link.php)
@@ -739,15 +736,13 @@ if (mysqli_num_rows($sql) == 0) {
                     <dl class="itflow-asset-dl mb-0">
                         <dt>Location</dt>
                         <dd>
-                            <?php if ($can_edit) { ?>
-                                <?= quickPick('asset_location', $asset_id, (string) intval($asset_row['asset_location_id']), assetQuickHtml('asset_location', $asset_row, 'detail'), 'detail', 0, $client_id) ?>
-                            <?php } elseif ($location_name) { ?>
-                                <span class="<?= $location_archived ? 'text-danger text-decoration-line-through' : '' ?>" <?= $location_archived ? 'title="Archived location"' : '' ?>><?= $location_name ?></span>
-                            <?php } else { ?>
-                                <span class="text-body-secondary">-</span>
-                            <?php } ?>
+                            <?php // A link to the location, with Change under it, as on a contact - the picker draws the link again (data-quick-shows) ?>
+                            <div class="min-w-0" data-quick-shows="asset_location" data-quick-id="<?= $asset_id ?>"><?= assetQuickHtml('asset_location', $asset_row, 'detail') ?></div>
                             <?php if ($asset_physical_location) { ?>
                                 <div class="small text-body-secondary"><?= $asset_physical_location ?></div>
+                            <?php } ?>
+                            <?php if ($can_edit) { ?>
+                                <?= quickPick('asset_location', $asset_id, (string) intval($asset_row['asset_location_id']), '<i class="fas fa-map-marker-alt me-1"></i>Change', 'change', 0, $client_id) ?>
                             <?php } ?>
                         </dd>
                         <?php if ($asset_rack) { ?>
