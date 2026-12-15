@@ -8,8 +8,8 @@
  * currency and timezone, each one ITFlow offers; the client record that
  * stands for it; and the white-label key - one that isn't a key is refused,
  * the one in use is kept once it has run out (not in force), and on a managed
- * instance whose manager sets it, it is left as they set it.
- * remove_company_logo takes the logo off, and reset_favicon puts ITFlow's own
+ * instance whose manager sets it, it is left as they set it. In the demo it
+ * saves the color alone. remove_company_logo takes the logo off, and reset_favicon puts ITFlow's own
  * tab icon back.
  */
 
@@ -18,6 +18,18 @@ defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 if (isset($_POST['edit_company'])) {
 
     validateCSRFToken();
+
+    // The demo keeps the color alone, so visitors can try each - the rest of the company is locked there
+    // (DEMO_MODE_LOCKS, functions/demo.php), and the nightly reset puts the color back
+    if (demoModeOn()) {
+        $theme = (string) ($_POST['config_theme'] ?? '');
+        if (!isset(settingsThemes()[$theme])) {
+            settingsRefuse('company', ['config_theme' => 'Pick one of the colors.']);
+        }
+        $before_theme = settingsCurrent(['config_theme']);
+        settingsSaid('company', settingsChangeLines($before_theme, settingsWrite('settings', $before_theme, ['config_theme' => $theme])));
+        redirect();
+    }
 
     $columns = ['company_name', 'company_tax_id', 'company_address', 'company_city', 'company_state', 'company_zip', 'company_country',
         'company_phone_country_code', 'company_phone', 'company_email', 'company_website', 'company_logo', 'company_locale', 'company_currency'];
