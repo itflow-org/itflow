@@ -1724,13 +1724,47 @@ if (isset($_GET['ticket_id'])) {
             <div class="ticket-layout-side" data-live="side">
 
                 <!--
-                    Details - the ticket's properties, its status, priority and who has it first, one per
-                    row, each one a click away from being changed. Rows keep the same order on every
-                    ticket so an agent's eye knows where to look. No heading - it is the first thing on
-                    the right, and the room goes to the rows.
+                    Details - where the ticket stands, one property per row, each a click away from being changed:
+                    its status, priority and who has it first - with the agents helping as faces beside the lead -
+                    then the rest, in the same order on every ticket so an agent's eye knows where to look. No
+                    heading - it is the first thing on the right, and the room goes to the rows.
                 -->
                 <div class="ticket-details card mb-3">
                     <div class="card-body px-2 py-2">
+
+                        <?php
+                        /*
+                         * When it's due - changed in place (Set a Due Date in the menu shows it while it has none). Under the SLA, as
+                         * both say when it has to be done; a row of its own where SLAs aren't used.
+                         */
+                        $due_block = function () use ($ticket_due_at, $ticket_due_overdue, $can_change_fields, $ticket_id, $sla_in_use) {
+                            if (!$ticket_due_at && !$can_change_fields) {
+                                return;
+                            }
+                            $due_value = $ticket_due_at ? "<span class='" . ($ticket_due_overdue ? 'text-danger fw-bold' : '') . "' title='$ticket_due_at'>" . ($sla_in_use ? 'Due ' : '') . date('M j, Y g:i A', strtotime($ticket_due_at)) . "</span>" : '';
+                            if ($can_change_fields) { ?>
+                                <button type="button" class="ticket-prop-edit" data-due-edit title="Change when it's due"<?= $ticket_due_at ? '' : ' hidden' ?>>
+                                    <span><?= $due_value ?></span>
+                                    <i class="fas fa-pen ticket-prop-edit-icon"></i>
+                                </button>
+                                <form action="post.php" method="post" class="ticket-prop-form" data-due-form hidden>
+                                    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                                    <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
+                                    <input type="datetime-local" class="form-control form-control-sm" name="due" value="<?= $ticket_due_at ? date('Y-m-d\TH:i', strtotime($ticket_due_at)) : '' ?>" aria-label="Due">
+                                    <div class="d-flex gap-1 mt-1">
+                                        <button type="submit" name="set_ticket_due" class="btn btn-sm btn-primary fw-bold"><i class="fas fa-check me-1"></i>Save</button>
+                                        <?php if ($ticket_due_at) { ?>
+                                            <button type="submit" name="set_ticket_due" value="clear" class="btn btn-sm btn-light border" title="No due date">Clear</button>
+                                        <?php } ?>
+                                        <button type="button" class="btn btn-sm btn-light border ms-auto" data-due-cancel title="Keep it as it was (Esc)"><i class="fas fa-times"></i></button>
+                                    </div>
+                                </form>
+                            <?php } else { ?>
+                                <span class="ticket-prop-static"><?= $due_value ?></span>
+                            <?php }
+                        };
+                        ?>
+
                         <dl class="ticket-props mb-0">
 
                             <div class="ticket-prop">
@@ -1760,48 +1794,40 @@ if (isset($_GET['ticket_id'])) {
 
                             <?php
                             // Who has it, with Assign to Me. Another agent to help is added from the menu, and once someone is
-                            // helping they have the row under it, with Add another
+                            // helping, from the + after their faces
                             $offer_assign_me = $can_change_fields && $ticket_is_open && intval($ticket['ticket_assigned_to']) !== intval($session_user_id);
                             ?>
                             <div class="ticket-prop">
                                 <dt>Assigned to</dt>
                                 <dd>
-                                    <?php if ($can_change_fields) { ?>
-                                        <?= quickPick('assignee', $ticket_id, (string) intval($ticket['ticket_assigned_to']), $ticket_assigned_to_display, 'detail', $ticket['ticket_status']) ?>
-                                    <?php } else { ?>
-                                        <span class="ticket-prop-static"><?= $ticket_assigned_to_display ?></span>
-                                    <?php } ?>
+                                    <div class="ticket-prop-people">
+                                        <?php if ($can_change_fields) { ?>
+                                            <?= quickPick('assignee', $ticket_id, (string) intval($ticket['ticket_assigned_to']), $ticket_assigned_to_display, 'detail', $ticket['ticket_status']) ?>
+                                        <?php } else { ?>
+                                            <span class="ticket-prop-static"><?= $ticket_assigned_to_display ?></span>
+                                        <?php } ?>
+                                        <?php
+                                        // The agents helping - a face each, its colour theirs on the calendar, with their booking on hover; a click changes it
+                                        foreach ($helpers as $helper_id => $helper) {
+                                            $helper_title = escapeHtml($helper['user_name'] . ' is helping - ' . ticketHelperWhenText($helper));
+                                            $helper_face = $helper['user_avatar']
+                                                ? '<img src="/uploads/users/' . intval($helper_id) . '/' . escapeHtml($helper['user_avatar']) . '" alt="">'
+                                                : escapeHtml(initials($helper['user_name']));
+                                            if ($can_change_helpers) { ?>
+                                                <a href="#" class="ticket-helper-face ajax-modal" style="--helper-color: <?= calendarAgentColor($helper_id) ?>" data-modal-url="modals/ticket/ticket_helper.php?ticket_id=<?= $ticket_id ?>&user_id=<?= $helper_id ?>" title="<?= $helper_title ?> - click to change"><?= $helper_face ?></a>
+                                            <?php } else { ?>
+                                                <span class="ticket-helper-face" style="--helper-color: <?= calendarAgentColor($helper_id) ?>" title="<?= $helper_title ?>"><?= $helper_face ?></span>
+                                            <?php }
+                                        }
+                                        if ($helpers && $can_change_helpers && ticketIsOpen($ticket)) { ?>
+                                            <a href="#" class="ticket-helper-face is-add ajax-modal" data-modal-url="modals/ticket/ticket_helper.php?ticket_id=<?= $ticket_id ?>" title="Add another agent to help"><i class="fas fa-plus" aria-hidden="true"></i><span class="visually-hidden">Add another agent to help</span></a>
+                                        <?php } ?>
+                                    </div>
                                     <?php if ($offer_assign_me) { ?>
                                         <button type="button" class="btn btn-link btn-sm ticket-prop-action d-print-none" data-assign-me="<?= intval($session_user_id) ?>" data-csrf="<?= $_SESSION['csrf_token'] ?>">Assign to Me</button>
                                     <?php } ?>
                                 </dd>
                             </div>
-
-                            <?php
-                            // The agents helping - a row once there are any
-                            if ($helpers) { ?>
-                                <div class="ticket-prop">
-                                    <dt>Additional agents</dt>
-                                    <dd>
-                                        <?php foreach ($helpers as $helper_id => $helper) {
-                                            $helper_value = '<span><span class="d-inline-flex align-items-center gap-2"><span class="rounded-circle flex-shrink-0" style="width: .7rem; height: .7rem; background: ' . calendarAgentColor($helper_id) . '"></span>'
-                                                . escapeHtml($helper['user_name']) . '</span><span class="ticket-prop-sub">' . escapeHtml(ticketHelperWhenText($helper)) . '</span></span>';
-                                            if ($can_change_helpers) { ?>
-                                                <a href="#" class="ticket-prop-edit ajax-modal" data-modal-url="modals/ticket/ticket_helper.php?ticket_id=<?= $ticket_id ?>&user_id=<?= $helper_id ?>" title="Change <?= escapeHtml($helper['user_name']) ?>'s booking">
-                                                    <?= $helper_value ?><i class="fas fa-pen ticket-prop-edit-icon"></i>
-                                                </a>
-                                            <?php } else { ?>
-                                                <span class="ticket-prop-static"><?= $helper_value ?></span>
-                                            <?php }
-                                        } ?>
-                                        <?php if ($can_change_helpers && ticketIsOpen($ticket)) { ?>
-                                            <a href="#" class="ticket-prop-edit ajax-modal small" data-modal-url="modals/ticket/ticket_helper.php?ticket_id=<?= $ticket_id ?>" title="Add an agent to help">
-                                                <span class="text-body-secondary"><i class="fas fa-user-plus me-1"></i>Add another</span><i class="fas fa-plus ticket-prop-edit-icon"></i>
-                                            </a>
-                                        <?php } ?>
-                                    </dd>
-                                </div>
-                            <?php } ?>
 
                             <?php if ($sla_in_use) {
                                 // The clock as a badge with the plan under it - or the plan alone, or None. A project can go by its own dates instead
@@ -1822,7 +1848,15 @@ if (isset($_GET['ticket_id'])) {
                                         <?php } else { ?>
                                             <span class="ticket-prop-static"><span><?= $sla_value ?></span></span>
                                         <?php } ?>
+                                        <?php if ($ticket_due_at || $can_change_fields) { ?>
+                                            <div class="ticket-prop-due" data-due-row<?= $ticket_due_at ? '' : ' hidden' ?>><?php $due_block(); ?></div>
+                                        <?php } ?>
                                     </dd>
+                                </div>
+                            <?php } elseif ($ticket_due_at || $can_change_fields) { ?>
+                                <div class="ticket-prop" data-due-row<?= $ticket_due_at ? '' : ' hidden' ?>>
+                                    <dt>Due</dt>
+                                    <dd><?php $due_block(); ?></dd>
                                 </div>
                             <?php } ?>
 
@@ -1861,38 +1895,6 @@ if (isset($_GET['ticket_id'])) {
                                 </dd>
                             </div>
 
-                            <?php
-                            // When it's due - changed in place (Set a Due Date in the menu shows the row while it has none)
-                            if ($ticket_due_at || $can_change_fields) {
-                                $due_value = $ticket_due_at ? "<span class='" . ($ticket_due_overdue ? 'text-danger fw-bold' : '') . "' title='$ticket_due_at'>" . date('M j, Y g:i A', strtotime($ticket_due_at)) . "</span>" : '';
-                                ?>
-                                <div class="ticket-prop" data-due-row<?= $ticket_due_at ? '' : ' hidden' ?>>
-                                    <dt>Due</dt>
-                                    <dd>
-                                        <?php if ($can_change_fields) { ?>
-                                            <button type="button" class="ticket-prop-edit" data-due-edit title="Change when it's due"<?= $ticket_due_at ? '' : ' hidden' ?>>
-                                                <span><?= $due_value ?></span>
-                                                <i class="fas fa-pen ticket-prop-edit-icon"></i>
-                                            </button>
-                                            <form action="post.php" method="post" class="ticket-prop-form" data-due-form hidden>
-                                                <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-                                                <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
-                                                <input type="datetime-local" class="form-control form-control-sm" name="due" value="<?= $ticket_due_at ? date('Y-m-d\TH:i', strtotime($ticket_due_at)) : '' ?>" aria-label="Due">
-                                                <div class="d-flex gap-1 mt-1">
-                                                    <button type="submit" name="set_ticket_due" class="btn btn-sm btn-primary fw-bold"><i class="fas fa-check me-1"></i>Save</button>
-                                                    <?php if ($ticket_due_at) { ?>
-                                                        <button type="submit" name="set_ticket_due" value="clear" class="btn btn-sm btn-light border" title="No due date">Clear</button>
-                                                    <?php } ?>
-                                                    <button type="button" class="btn btn-sm btn-light border ms-auto" data-due-cancel title="Keep it as it was (Esc)"><i class="fas fa-times"></i></button>
-                                                </div>
-                                            </form>
-                                        <?php } else { ?>
-                                            <span class="ticket-prop-static"><?= $due_value ?></span>
-                                        <?php } ?>
-                                    </dd>
-                                </div>
-                            <?php } ?>
-
                             <?php if ($project_id) { ?>
                                 <div class="ticket-prop" data-ticket-project>
                                     <dt>Project</dt>
@@ -1911,69 +1913,53 @@ if (isset($_GET['ticket_id'])) {
                                 </div>
                             <?php } ?>
 
-                            <?php if ($config_module_enable_accounting && lookupUserPermission("module_sales") >= 1) { ?>
-                                <div class="ticket-prop">
-                                    <dt>Billing</dt>
-                                    <dd>
-                                        <?php if ($invoice_id) { ?>
-                                            <a href="invoice.php?invoice_id=<?= $invoice_id ?>" class="ticket-prop-edit" title="Open the invoice">
-                                                <span><i class="fas fa-fw fa-file-invoice-dollar text-secondary me-1"></i>Invoiced on <?= $invoice_reference ?></span>
-                                            </a>
-                                        <?php } elseif ($quote_id) { ?>
-                                            <a href="quote.php?quote_id=<?= $quote_id ?>" class="ticket-prop-edit" title="Open the quote">
-                                                <span><i class="fas fa-fw fa-comment-dollar text-secondary me-1"></i>Quoted on <?= $quote_reference ?></span>
-                                            </a>
-                                        <?php } elseif ($ticket_internal) { ?>
-                                            <span class="ticket-prop-static text-body-secondary" data-ticket-internal-billing title="Our own work - there's no client to invoice">Internal - not billed</span>
-                                        <?php } elseif ($can_edit_ticket && lookupUserPermission("module_sales") >= 2) { ?>
-                                            <?= quickPick('billable', $ticket_id, $ticket_billable ? '1' : '0', ticketBillableHtml($ticket_billable, 'detail'), 'detail') ?>
-                                        <?php } else { ?>
-                                            <span class="ticket-prop-static"><?= $ticket_billable ? 'Billable' : "<span class='text-body-secondary'>Not billable</span>" ?></span>
-                                        <?php } ?>
-                                    </dd>
-                                </div>
-                                <?php if ($ticket_prepaid_uses || $ticket_prepaid_kept_out) {
-                                    $prepaid_contract = $ticket_prepaid_uses[0] ?? null; ?>
-                                    <div class="ticket-prop" data-ticket-prepaid>
-                                        <dt>Prepaid</dt>
-                                        <dd>
-                                            <?php if ($prepaid_contract) { ?>
-                                                <a href="contract.php?client_id=<?= intval($prepaid_contract['contract_client_id']) ?>&contract_id=<?= intval($prepaid_contract['contract_id']) ?>" class="ticket-prop-edit" title="Open the contract">
-                                                    <span><i class="fas fa-fw fa-hourglass-half text-secondary me-1"></i><?php if ($ticket_prepaid_hours > 0) { ?><?= escapeHtml(contractHoursText($ticket_prepaid_hours)) ?> from <?= escapeHtml($prepaid_contract['contract_name']) ?><?= $ticket_prepaid_full ? '' : ' - the rest is billed' ?><?php } else { ?>Covered by <?= escapeHtml($prepaid_contract['contract_name']) ?> - no time to bill<?php } ?></span>
-                                                </a>
-                                            <?php } else { ?>
-                                                <span class="ticket-prop-static">
-                                                    <span class="text-body-secondary" title="Its prepaid hours were put back - it is billed as usual">Put back</span>
-                                                    <?php if (empty($invoice_id) && lookupUserPermission("module_sales") >= 2) { ?>
-                                                        <form action="post.php" method="post" class="d-inline">
-                                                            <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-                                                            <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
-                                                            <button type="submit" name="draw_contract_hours" value="1" class="btn btn-link btn-sm p-0 ms-1 align-baseline" title="Draw its time from the prepaid hours after all">Draw it</button>
-                                                        </form>
-                                                    <?php } ?>
-                                                </span>
-                                            <?php } ?>
-                                        </dd>
-                                    </div>
-                                <?php } ?>
-                            <?php } ?>
-
+                            <?php
+                            /*
+                             * Time - what it has logged and who logged it, and how it bills, on one line: billable or not (a picker), or
+                             * the invoice or quote it's on; under it, prepaid hours it draws on. Billing only for those who see invoices.
+                             */
+                            $show_billing = $config_module_enable_accounting && lookupUserPermission("module_sales") >= 1;
+                            ?>
                             <div class="ticket-prop" data-ticket-time>
-                                <dt>Time logged</dt>
+                                <dt>Time</dt>
                                 <dd>
-                                    <span class="ticket-prop-static">
-                                        <span>
-                                            <?php if ($ticket_total_reply_time) { ?>
-                                                <?= formatDuration($ticket_total_reply_time) ?>
-                                                <?php // Who logged it - each one's share when there is more than one ?>
-                                                <span class="ticket-prop-sub" data-ticket-time-by><?= count($ticket_time_by_agent) === 1 ? 'By ' . escapeHtml($ticket_time_by_agent[0]['user_name']) : implode(' &middot; ', array_map(function ($agent) {
-                                                    return '<span class="text-nowrap">' . escapeHtml($agent['user_name']) . ' ' . formatDuration(gmdate('H:i:s', intval($agent['seconds']))) . '</span>';
-                                                }, $ticket_time_by_agent)) ?></span>
+                                    <div class="ticket-prop-inline">
+                                        <span><?= $ticket_total_reply_time ? formatDuration($ticket_total_reply_time) : "<span class='text-body-secondary'>None yet</span>" ?></span>
+                                        <?php if ($show_billing) { ?>
+                                            <span class="text-body-secondary" aria-hidden="true">&middot;</span>
+                                            <?php if ($invoice_id) { ?>
+                                                <a href="invoice.php?invoice_id=<?= $invoice_id ?>" title="Open the invoice">Invoiced on <?= $invoice_reference ?></a>
+                                            <?php } elseif ($quote_id) { ?>
+                                                <a href="quote.php?quote_id=<?= $quote_id ?>" title="Open the quote">Quoted on <?= $quote_reference ?></a>
+                                            <?php } elseif ($ticket_internal) { ?>
+                                                <span class="text-body-secondary" data-ticket-internal-billing title="Our own work - there's no client to invoice">Internal - not billed</span>
+                                            <?php } elseif ($can_edit_ticket && lookupUserPermission("module_sales") >= 2) { ?>
+                                                <?= quickPick('billable', $ticket_id, $ticket_billable ? '1' : '0', ticketBillableHtml($ticket_billable, 'detail'), 'detail') ?>
                                             <?php } else { ?>
-                                                <span class="text-body-secondary">None yet</span>
+                                                <?= ticketBillableHtml($ticket_billable, 'detail') ?>
+                                            <?php } ?>
+                                        <?php } ?>
+                                    </div>
+                                    <?php if ($ticket_total_reply_time) { ?>
+                                        <?php // Who logged it - each one's share when there is more than one ?>
+                                        <span class="ticket-prop-sub ticket-prop-pad" data-ticket-time-by><?= count($ticket_time_by_agent) === 1 ? 'By ' . escapeHtml($ticket_time_by_agent[0]['user_name']) : implode(' &middot; ', array_map(function ($agent) {
+                                            return '<span class="text-nowrap">' . escapeHtml($agent['user_name']) . ' ' . formatDuration(gmdate('H:i:s', intval($agent['seconds']))) . '</span>';
+                                        }, $ticket_time_by_agent)) ?></span>
+                                    <?php } ?>
+                                    <?php if ($show_billing && ($ticket_prepaid_uses || $ticket_prepaid_kept_out)) {
+                                        $prepaid_contract = $ticket_prepaid_uses[0] ?? null; ?>
+                                        <span class="ticket-prop-sub ticket-prop-pad" data-ticket-prepaid>
+                                            <i class="fas fa-fw fa-hourglass-half me-1"></i><?php if ($prepaid_contract) { ?><a class="text-reset" href="contract.php?client_id=<?= intval($prepaid_contract['contract_client_id']) ?>&contract_id=<?= intval($prepaid_contract['contract_id']) ?>" title="Open the contract"><?php if ($ticket_prepaid_hours > 0) { ?><?= escapeHtml(contractHoursText($ticket_prepaid_hours)) ?> prepaid, from <?= escapeHtml($prepaid_contract['contract_name']) ?><?= $ticket_prepaid_full ? '' : ' - the rest is billed' ?><?php } else { ?>Covered by <?= escapeHtml($prepaid_contract['contract_name']) ?> - no time to bill<?php } ?></a><?php } else { ?><span title="Its prepaid hours were put back - it is billed as usual">Prepaid hours put back</span>
+                                                <?php if (empty($invoice_id) && lookupUserPermission("module_sales") >= 2) { ?>
+                                                    <form action="post.php" method="post" class="d-inline">
+                                                        <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                                                        <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
+                                                        <button type="submit" name="draw_contract_hours" value="1" class="btn btn-link btn-sm p-0 ms-1 align-baseline" title="Draw its time from the prepaid hours after all">Draw it</button>
+                                                    </form>
+                                                <?php } ?>
                                             <?php } ?>
                                         </span>
-                                    </span>
+                                    <?php } ?>
                                 </dd>
                             </div>
 
@@ -2127,11 +2113,12 @@ if (isset($_GET['ticket_id'])) {
                     </div>
                 <?php } ?>
 
-                <!-- Contact - who this is for and how to reach them -->
+                <!-- Contact - who this is for and how to reach them, who else is copied in, and the site - where the work is -->
                 <?php
                 // Rendered even with no contact set, so there is somewhere to set one - and to copy people in
                 $can_set_contact = $can_edit_ticket && !$ticket_is_resolved && $client_id;
-                if ($contact_id || $can_set_contact || $cc_count || $can_link) { ?>
+                $ticket_has_site = $location_id && $location_name;
+                if ($contact_id || $can_set_contact || $cc_count || $can_link || $ticket_has_site) { ?>
                     <!-- No heading - who it is says what the card is; another contact is picked from the button at the end of that line -->
                     <?php $contact_tools = $can_set_contact ? '<div class="ticket-side-tools">' . quickPick('contact', $ticket_id, (string) intval($contact_id), '<i class="fas fa-fw fa-exchange-alt"></i>', 'tool', 0, $client_id) . '</div>' : ''; ?>
                     <div class="card mb-3" data-ticket-contact>
@@ -2218,6 +2205,47 @@ if (isset($_GET['ticket_id'])) {
                                 </div>
                             <?php } ?>
 
+                            <!-- Site - where the work is: getting there and getting in -->
+                            <?php if ($ticket_has_site) {
+                                // Its country only when it isn't yours
+                                $ticket_location_address = locationAddressText($ticket, ($ticket['location_country'] ?? '') !== ($session_company_country ?? ''));
+                                $ticket_location_directions = locationDirectionsUrl($ticket);
+                                $ticket_location_phone = contactPhoneLink($ticket['location_phone'], $ticket['location_phone_country_code'], $ticket['location_phone_extension']);
+                                $ticket_location_notes = trim((string) $ticket['location_notes']); ?>
+                                <div class="<?= $contact_id || $can_set_contact || $cc_count || $can_link ? 'mt-3 pt-3 border-top' : '' ?>" data-ticket-site>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <a class="fw-semibold ajax-modal flex-grow-1 min-w-0" href="#" data-modal-size="lg" data-modal-url="modals/location/location.php?id=<?= $location_id ?>"><i class="fas fa-fw fa-map-marker-alt text-secondary me-1"></i><?= $location_name ?></a>
+                                        <div class="ticket-side-tools">
+                                            <?php if ($ticket_location_directions) { ?>
+                                                <a class="btn btn-tool" href="<?= escapeHtml($ticket_location_directions) ?>" target="_blank" rel="noopener" title="Directions"><i class="fas fa-fw fa-directions"></i></a>
+                                            <?php } ?>
+                                            <?php if ($can_edit_ticket && !$ticket_is_closed) { ?>
+                                                <?= quickPick('location', $ticket_id, (string) intval($location_id), '<i class="fas fa-fw fa-exchange-alt"></i>', 'tool', 0, $client_id) ?>
+                                            <?php } ?>
+                                        </div>
+                                    </div>
+                                    <?php if ($ticket_location_address !== '') { ?>
+                                        <div class="small mt-1">
+                                            <a class="text-reset" href="<?= escapeHtml(locationMapUrl($ticket)) ?>" target="_blank" rel="noopener" title="Open in maps"><?= escapeHtml($ticket_location_address) ?></a><button type="button" class="itflow-copy clipboardjs" title="Copy address" data-clipboard-text="<?= escapeHtml($ticket_location_address) ?>"><i class="far fa-copy"></i></button>
+                                        </div>
+                                    <?php } ?>
+                                    <?php if ($ticket_location_phone) { ?>
+                                        <div class="small mt-1"><i class="fas fa-fw fa-phone text-secondary me-1"></i><?= $ticket_location_phone ?></div>
+                                    <?php } ?>
+                                    <?php if ($ticket['location_hours']) { ?>
+                                        <div class="small mt-1 text-body-secondary"><i class="fas fa-fw fa-clock me-1"></i><?= escapeHtml($ticket['location_hours']) ?></div>
+                                    <?php } ?>
+                                    <?php // The time there, when it isn't yours - and isn't the client header's already (functions/user_timezone.php)
+                                    $ticket_location_zone = timezoneOfPlace($ticket['location_country'], $ticket['location_state']);
+                                    if ($ticket_location_zone !== ($client_head_zone ?? '')) { ?>
+                                        <?= timezoneClockHtml($ticket_location_zone) ?>
+                                    <?php } ?>
+                                    <?php if ($ticket_location_notes !== '') { ?>
+                                        <div class="small mt-2 pt-2 border-top text-body-secondary itflow-ticket-site-notes" title="Access notes"><i class="fas fa-fw fa-door-open me-1"></i><?= nl2br(escapeHtml($ticket_location_notes)) ?></div>
+                                    <?php } ?>
+                                </div>
+                            <?php } ?>
+
                         </div>
                     </div>
                 <?php } ?>
@@ -2226,8 +2254,10 @@ if (isset($_GET['ticket_id'])) {
                     Linked - everything that helps with the ticket, a tab each: the assets it's
                     about and the services they run, then its client's documents, files and
                     credentials (LINK_RELATIONS, functions/links.php) and Knowledge Base articles
-                    (ticket_kb_articles, functions/ticket_link.php). The first tab with something in
-                    it opens, or the one last open on this ticket.
+                    (ticket_kb_articles, functions/ticket_link.php), and last other tickets - those
+                    related to it, any client's, and others still open for the same contact or
+                    asset. The first tab with something in it opens, or the one last open on this
+                    ticket.
                 -->
                 <?php
                 // Its assets and services are IT documentation - not shown while that is switched off (Admin > Settings > Modules)
@@ -2264,6 +2294,10 @@ if (isset($_GET['ticket_id'])) {
                     $credential_tab = $linked_tabs['credential'];
                     unset($linked_tabs['credential']);
                     $linked_tabs['credential'] = $credential_tab;
+                }
+                // Tickets once there are some - more are linked from the + (and the ticket's menu)
+                if ($related || $related_hidden || $also_open) {
+                    $linked_tabs['ticket'] = ['label' => 'Tickets', 'icon' => 'fa-life-ring', 'count' => count($related) + $related_hidden + count($also_open), 'title' => 'Related tickets, and others open for the same contact or asset'];
                 }
                 // Once it is closed nothing more can be linked - only the tabs with something in them
                 if (!$can_link) {
@@ -2315,6 +2349,9 @@ if (isset($_GET['ticket_id'])) {
                                         <?php if (isset($linked_tabs['kb'])) { ?>
                                             <?= linkPickerButton('ticket', $ticket_id, 'kb', 'Link Articles', 'dropdown-item', 'fas fa-fw fa-book text-secondary me-2') ?>
                                         <?php } ?>
+                                        <?php if (ticketLinksReady()) { ?>
+                                            <?= linkPickerButton('ticket', $ticket_id, 'ticket', 'Link Tickets', 'dropdown-item', 'fas fa-fw fa-life-ring text-secondary me-2') ?>
+                                        <?php } ?>
                                         <?php if ($client_id) { ?>
                                             <div class="dropdown-divider"></div>
                                             <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_edit.php?id=<?= $ticket_id ?>&tab=related">
@@ -2331,6 +2368,72 @@ if (isset($_GET['ticket_id'])) {
 
                         <div class="card-body ticket-linked-body">
                             <?php foreach ($linked_tabs as $linked_type => $linked_tab) {
+                                if ($linked_type === 'ticket') { ?>
+                                    <div class="ticket-linked-pane" data-linked-pane="ticket" role="tabpanel"<?= $linked_open === 'ticket' ? '' : ' hidden' ?>>
+                                        <?php if ($related || $related_hidden) { ?>
+                                            <div class="d-flex align-items-center gap-2 mb-1">
+                                                <span class="ticket-link-heading me-auto">Related <span class="fw-normal">&middot; <?= count($related) + $related_hidden ?></span></span>
+                                                <?php if ($can_edit_ticket && count($related_open_ids) > 1) { ?>
+                                                    <div class="dropdown">
+                                                        <button class="btn btn-tool" type="button" data-bs-toggle="dropdown" title="To them all"><i class="fas fa-ellipsis-v"></i></button>
+                                                        <div class="dropdown-menu dropdown-menu-end">
+                                                            <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_bulk_reply.php?<?= $related_open_query ?>">
+                                                                <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Reply to All <?= count($related_open_ids) ?> Open
+                                                            </a>
+                                                            <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_bulk_resolve.php?<?= $related_open_query ?>">
+                                                                <i class="fas fa-fw fa-check text-secondary me-2"></i>Resolve All <?= count($related_open_ids) ?> Open
+                                                            </a>
+                                                        </div>
+                                                    </div>
+                                                <?php } ?>
+                                            </div>
+                                            <ul class="list-unstyled mb-0 ticket-linked-tickets" data-related-tickets>
+                                                <?php foreach ($related as $other) {
+                                                    $other_id = intval($other['ticket_id']); ?>
+                                                    <li>
+                                                        <div class="d-flex align-items-start gap-2">
+                                                            <div class="text-truncate flex-grow-1"><?= ticketLink($other) ?></div>
+                                                            <?php if ($can_edit_ticket && (!intval($other['ticket_client_id']) || hasClientAccess($other['ticket_client_id']))) { ?>
+                                                                <a class="itflow-link-remove confirm-link" data-confirm-title="Unlink this ticket?" href="post.php?unlink_ticket=<?= $other_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>" title="No longer related"><i class="fas fa-unlink"></i></a>
+                                                            <?php } ?>
+                                                        </div>
+                                                        <div class="d-flex align-items-center gap-2 mt-1 small text-body-secondary">
+                                                            <?= ticketStatusHtml($other['ticket_status_name'], $other['ticket_status_color'], 'detail') ?>
+                                                            <span class="text-truncate"><?= escapeHtml(ticketClientLabel($other)) ?></span>
+                                                            <span class="ms-auto text-nowrap"><?= $other['user_name'] !== null ? escapeHtml($other['user_name']) : 'Unassigned' ?></span>
+                                                        </div>
+                                                    </li>
+                                                <?php } ?>
+                                                <?php if ($related_hidden) { ?>
+                                                    <li class="small text-body-secondary">
+                                                        <i class="fas fa-fw fa-lock me-1"></i><?= $related_hidden ?> more for <?= $related_hidden === 1 ? 'a client' : 'clients' ?> you can't open
+                                                    </li>
+                                                <?php } ?>
+                                            </ul>
+                                        <?php } ?>
+                                        <?php if ($also_open) { ?>
+                                            <div class="ticket-link-heading mb-1<?= $related || $related_hidden ? ' mt-3' : '' ?>">Also open <span class="fw-normal">&middot; same contact or asset</span></div>
+                                            <ul class="list-unstyled mb-0 ticket-linked-tickets" data-also-open>
+                                                <?php foreach ($also_open as $other) { ?>
+                                                    <li>
+                                                        <div class="text-truncate"><?= ticketLink($other) ?></div>
+                                                        <div class="d-flex align-items-center gap-2 mt-1 small text-body-secondary">
+                                                            <?= ticketStatusHtml($other['ticket_status_name'], $other['ticket_status_color'], 'detail') ?>
+                                                            <span>Same <?= implode(' and ', $other['shares']) ?></span>
+                                                            <span class="ms-auto text-nowrap" title="<?= formatDateTime($other['ticket_created_at']) ?>"><?= timeAgo($other['ticket_created_at']) ?></span>
+                                                        </div>
+                                                    </li>
+                                                <?php } ?>
+                                            </ul>
+                                        <?php } ?>
+                                        <?php if ($can_link && ticketLinksReady()) { ?>
+                                            <div class="ticket-linked-add">
+                                                <?= linkPickerButton('ticket', $ticket_id, 'ticket', 'Link Tickets', 'btn btn-link p-0', 'fas fa-fw fa-plus me-1') ?>
+                                            </div>
+                                        <?php } ?>
+                                    </div>
+                                    <?php continue;
+                                }
                                 $linked_can_edit = $can_link && ($linked_type === 'asset' || $linked_type === 'kb' || linkCanEdit('ticket', $linked_type));
                                 ?>
                                 <div class="ticket-linked-pane" data-linked-pane="<?= $linked_type ?>" role="tabpanel"<?= $linked_type === $linked_open ? '' : ' hidden' ?>>
@@ -2473,120 +2576,6 @@ if (isset($_GET['ticket_id'])) {
                             <?php if ($vendor_status_url) { ?>
                                 <!-- Whether it is them - their outages -->
                                 <div class="mt-1 text-truncate"><i class="fas fa-fw fa-heartbeat text-secondary me-2"></i><a href="<?= escapeHtml($vendor_status_url) ?>" target="_blank" rel="noopener noreferrer" title="Their status page - <?= escapeHtml(vendorWebsiteLabel($ticket['vendor_status_page'])) ?>">Status page</a></div>
-                            <?php } ?>
-                        </div>
-                    </div>
-                <?php } ?>
-
-                <!-- Site - where the work is: getting there and getting in -->
-                <?php if ($location_id && $location_name) {
-                    // Its country only when it isn't yours
-                    $ticket_location_address = locationAddressText($ticket, ($ticket['location_country'] ?? '') !== ($session_company_country ?? ''));
-                    $ticket_location_directions = locationDirectionsUrl($ticket);
-                    $ticket_location_phone = contactPhoneLink($ticket['location_phone'], $ticket['location_phone_country_code'], $ticket['location_phone_extension']);
-                    $ticket_location_notes = trim((string) $ticket['location_notes']); ?>
-                    <div class="card mb-3" data-ticket-site>
-                        <div class="card-body p-3">
-                            <div class="d-flex align-items-center gap-2">
-                                <a class="fw-semibold ajax-modal flex-grow-1 min-w-0" href="#" data-modal-size="lg" data-modal-url="modals/location/location.php?id=<?= $location_id ?>"><i class="fas fa-fw fa-map-marker-alt text-secondary me-1"></i><?= $location_name ?></a>
-                                <div class="ticket-side-tools">
-                                    <?php if ($ticket_location_directions) { ?>
-                                        <a class="btn btn-tool" href="<?= escapeHtml($ticket_location_directions) ?>" target="_blank" rel="noopener" title="Directions"><i class="fas fa-fw fa-directions"></i></a>
-                                    <?php } ?>
-                                    <?php if ($can_edit_ticket && !$ticket_is_closed) { ?>
-                                        <?= quickPick('location', $ticket_id, (string) intval($location_id), '<i class="fas fa-fw fa-exchange-alt"></i>', 'tool', 0, $client_id) ?>
-                                    <?php } ?>
-                                </div>
-                            </div>
-                            <?php if ($ticket_location_address !== '') { ?>
-                                <div class="small mt-1">
-                                    <a class="text-reset" href="<?= escapeHtml(locationMapUrl($ticket)) ?>" target="_blank" rel="noopener" title="Open in maps"><?= escapeHtml($ticket_location_address) ?></a><button type="button" class="itflow-copy clipboardjs" title="Copy address" data-clipboard-text="<?= escapeHtml($ticket_location_address) ?>"><i class="far fa-copy"></i></button>
-                                </div>
-                            <?php } ?>
-                            <?php if ($ticket_location_phone) { ?>
-                                <div class="small mt-1"><i class="fas fa-fw fa-phone text-secondary me-1"></i><?= $ticket_location_phone ?></div>
-                            <?php } ?>
-                            <?php if ($ticket['location_hours']) { ?>
-                                <div class="small mt-1 text-body-secondary"><i class="fas fa-fw fa-clock me-1"></i><?= escapeHtml($ticket['location_hours']) ?></div>
-                            <?php } ?>
-                            <?php // The time there, when it isn't yours - and isn't the client header's already (functions/user_timezone.php)
-                            $ticket_location_zone = timezoneOfPlace($ticket['location_country'], $ticket['location_state']);
-                            if ($ticket_location_zone !== ($client_head_zone ?? '')) { ?>
-                                <?= timezoneClockHtml($ticket_location_zone) ?>
-                            <?php } ?>
-                            <?php if ($ticket_location_notes !== '') { ?>
-                                <div class="small mt-2 pt-2 border-top text-body-secondary itflow-ticket-site-notes" title="Access notes"><i class="fas fa-fw fa-door-open me-1"></i><?= nl2br(escapeHtml($ticket_location_notes)) ?></div>
-                            <?php } ?>
-                        </div>
-                    </div>
-                <?php } ?>
-
-                <!-- Related tickets - linked with this one, any client's (functions/ticket_link.php) -->
-                <?php if ($related || $related_hidden) { ?>
-                    <div class="card mb-3" data-related-tickets>
-                        <div class="ticket-side-label">
-                            <span class="ticket-link-heading me-auto">Related tickets <span class="fw-normal">&middot; <?= count($related) + $related_hidden ?></span></span>
-                            <?php if ($can_edit_ticket) { ?>
-                                <div class="d-flex">
-                                    <?= linkPickerButton('ticket', $ticket_id, 'ticket', '', 'btn btn-tool', 'fas fa-plus', 'Link more tickets') ?>
-                                    <?php if (count($related_open_ids) > 1) { ?>
-                                        <div class="dropdown d-inline-block">
-                                            <button class="btn btn-tool" type="button" data-bs-toggle="dropdown" title="To them all"><i class="fas fa-ellipsis-v"></i></button>
-                                            <div class="dropdown-menu dropdown-menu-end">
-                                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_bulk_reply.php?<?= $related_open_query ?>">
-                                                    <i class="fas fa-fw fa-paper-plane text-secondary me-2"></i>Reply to All <?= count($related_open_ids) ?> Open
-                                                </a>
-                                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket_bulk_resolve.php?<?= $related_open_query ?>">
-                                                    <i class="fas fa-fw fa-check text-secondary me-2"></i>Resolve All <?= count($related_open_ids) ?> Open
-                                                </a>
-                                            </div>
-                                        </div>
-                                    <?php } ?>
-                                </div>
-                            <?php } ?>
-                        </div>
-                        <div class="list-group list-group-flush small">
-                            <?php foreach ($related as $other) {
-                                $other_id = intval($other['ticket_id']); ?>
-                                <div class="list-group-item px-3 py-2">
-                                    <div class="d-flex align-items-start gap-2">
-                                        <div class="text-truncate flex-grow-1"><?= ticketLink($other) ?></div>
-                                        <?php if ($can_edit_ticket && (!intval($other['ticket_client_id']) || hasClientAccess($other['ticket_client_id']))) { ?>
-                                            <a class="text-body-secondary confirm-link" data-confirm-title="Unlink this ticket?" href="post.php?unlink_ticket=<?= $other_id ?>&amp;csrf_token=<?= $_SESSION['csrf_token'] ?>" title="No longer related"><i class="fas fa-times"></i></a>
-                                        <?php } ?>
-                                    </div>
-                                    <div class="d-flex align-items-center gap-2 mt-1 text-body-secondary">
-                                        <?= ticketStatusHtml($other['ticket_status_name'], $other['ticket_status_color'], 'detail') ?>
-                                        <span class="text-truncate"><?= escapeHtml(ticketClientLabel($other)) ?></span>
-                                        <span class="ms-auto text-nowrap"><?= $other['user_name'] !== null ? escapeHtml($other['user_name']) : 'Unassigned' ?></span>
-                                    </div>
-                                </div>
-                            <?php } ?>
-                            <?php if ($related_hidden) { ?>
-                                <div class="list-group-item px-3 py-2 text-body-secondary">
-                                    <i class="fas fa-fw fa-lock me-1"></i><?= $related_hidden ?> more for <?= $related_hidden === 1 ? 'a client' : 'clients' ?> you can't open
-                                </div>
-                            <?php } ?>
-                        </div>
-                    </div>
-                <?php } ?>
-
-                <!-- Also open for the same contact or asset -->
-                <?php if ($also_open) { ?>
-                    <div class="card mb-3" data-also-open>
-                        <div class="ticket-side-label">
-                            <span class="ticket-link-heading">Also open <span class="fw-normal">&middot; same contact or asset</span></span>
-                        </div>
-                        <div class="list-group list-group-flush small">
-                            <?php foreach ($also_open as $other) { ?>
-                                <div class="list-group-item px-3 py-2">
-                                    <div class="text-truncate"><?= ticketLink($other) ?></div>
-                                    <div class="d-flex align-items-center gap-2 mt-1 text-body-secondary">
-                                        <?= ticketStatusHtml($other['ticket_status_name'], $other['ticket_status_color'], 'detail') ?>
-                                        <span>Same <?= implode(' and ', $other['shares']) ?></span>
-                                        <span class="ms-auto text-nowrap" title="<?= formatDateTime($other['ticket_created_at']) ?>"><?= timeAgo($other['ticket_created_at']) ?></span>
-                                    </div>
-                                </div>
                             <?php } ?>
                         </div>
                     </div>
