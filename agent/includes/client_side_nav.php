@@ -1,10 +1,20 @@
 <!-- Main Sidebar Container -->
 <aside class="app-sidebar shadow d-print-none" data-bs-theme="dark">
 
+    <?php
+    /* A record opened from a list of every client's goes back to that list, as its
+     * first breadcrumb does (navFrom(), functions/agent_nav.php). Anywhere else in
+     * the client - the client menu's links don't carry the way back - it leaves for
+     * the clients list. */
+    [$nav_from_list] = navFrom();
+    [$nav_back_label, $nav_back_page] = $nav_from_list !== ''
+        ? navFromLists()[$nav_from_list]
+        : ($client_is_lead ? ['All Leads', 'clients.php?leads=1'] : ['All Clients', 'clients.php']);
+    ?>
     <div class="sidebar-brand">
-        <a class="brand-link" href="/agent/clients.php<?= $client_is_lead ? '?leads=1' : '' ?>">
+        <a class="brand-link" href="/agent/<?= $nav_back_page ?>"<?= $nav_from_list !== '' ? ' data-nav-back' : '' ?>>
             <i class="fas fa-arrow-left me-2"></i>
-            <span class="brand-text fs-6 text-body-secondary"><?= $client_is_lead ? 'All Leads' : 'All Clients' ?></span>
+            <span class="brand-text fs-6 text-body-secondary"><?= escapeHtml($nav_back_label) ?></span>
         </a>
     </div>
 

@@ -601,8 +601,8 @@ function itflowInit() {
     /*
      * The way back to a list across every client (navFromCrumb(), functions/agent_nav.php). Such a list - a page
      * with no client_id - keeps where it is for the browser tab: its view, filters and page, less a window it
-     * opened on arrival (open, new_from_template). A record's crumb back to it then goes back there, not to the
-     * list's first view.
+     * opened on arrival (open, new_from_template). A record's crumb back to it, and the client sidebar's arrow,
+     * then go back there, not to the list's first view.
      */
     itflowStep('nav-back', function () {
         try {
@@ -620,7 +620,7 @@ function itflowInit() {
                 }
             });
         } catch (e) {
-            // No storage for the page (a private window, say) - the crumb goes to the list's first view
+            // No storage for the page (a private window, say) - the link goes to the list's first view
         }
     });
 
