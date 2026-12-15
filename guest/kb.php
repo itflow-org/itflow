@@ -34,9 +34,8 @@ header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 
-$company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name, company_logo FROM companies WHERE company_id = 1")) ?: ['company_name' => '', 'company_logo' => ''];
+$company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name FROM companies WHERE company_id = 1")) ?: ['company_name' => ''];
 $company_name = (string) $company['company_name'];
-$company_logo = (string) $company['company_logo'];
 $theme = portalThemePicked();
 
 $open = kbPublicOn();
@@ -185,8 +184,8 @@ if ($noindex) {
 <header class="itflow-portal-header">
     <div class="container d-flex align-items-center gap-3">
         <a class="itflow-portal-brand" href="kb.php">
-            <?php if ($company_logo !== '') { ?>
-                <img src="/uploads/settings/<?= escapeHtml($company_logo) ?>" alt="<?= escapeHtml($company_name) ?>">
+            <?php if (companyLogos()['wide'] !== '') { ?>
+                <?= companyLogoImg('', $company_name) ?>
             <?php } else { ?>
                 <span class="itflow-brand-mark itflow-brand-mark-initials" aria-hidden="true"><?= escapeHtml(clientInitials('', $company_name)) ?></span>
                 <span class="itflow-portal-brand-name"><?= escapeHtml($company_name) ?></span>

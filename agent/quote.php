@@ -83,7 +83,6 @@ $paper = [
     'ai' => $can_edit_lines && aiReady('Billing'),
     'notes_edit' => $can_edit,
     'taxes' => $can_edit_lines ? billingTaxes($quote['quote_created_at']) : [],
-    'logo_url' => billingCompany()['logo_url'],
     'csrf' => $csrf,
 ];
 

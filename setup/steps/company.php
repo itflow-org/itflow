@@ -74,9 +74,8 @@ $field = function ($name, $label, $icon, $type = 'text', $placeholder = '', $aut
                     </div>
                     <div class="col-md-6">
                         <label class="form-label d-block" for="setupCompanyLogo">Logo</label>
-                        <?= pictureField('file', '', picturePhotoEmpty('Add your logo', 'fa-image'), picturePhotoEmpty('Add your logo', 'fa-image'),
-                            ['title' => 'Logo', 'shapes' => 'free', 'box' => 'logo', 'max' => 1200, 'trim' => true, 'accept' => 'image/png,image/jpeg', 'class' => 'itflow-picture-logo', 'id' => 'setupCompanyLogo']) ?>
-                        <?= setupFieldError($company_errors, 'file') ?: '<div class="form-text">Optional - click it to add a PNG or JPG.</div>' ?>
+                        <?= companyLogoField('file', '', 'wide', false, 'setupCompanyLogo') ?>
+                        <?= setupFieldError($company_errors, 'file') ?: '<div class="form-text">Optional - click it to add a PNG or JPG. A square one for the sidebar, and versions for dark backgrounds, are on Admin &gt; Settings &gt; Company details.</div>' ?>
                     </div>
                     <div class="col-12">
                         <?= $field('address', 'Address', 'fas fa-fw fa-map-marker-alt', 'text', 'Street address', 'street-address') ?>

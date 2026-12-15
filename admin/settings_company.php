@@ -3,13 +3,14 @@
 /*
  * Admin > Settings > Company details - your company as it shows on invoices,
  * quotes and emails: its name and tax ID, address, phone (with its country
- * code, following the country picked), email, website and logo; its color and
- * browser tab icon (settingsThemes(), each a .theme-<name> block in
+ * code, following the country picked), email, website and logos - wide and
+ * square, each with a version for a dark background (companyLogoField(),
+ * functions/picture.php); its color and browser tab icon (settingsThemes(), each a .theme-<name> block in
  * css/itflow_custom.css, shown across the page as it is picked - js/settings.js);
  * the language dates and numbers are written in, the currency you bill in and
  * the timezone ITFlow keeps time in, with money and the time now as they will
- * look; and the client record that stands for it. Saved by edit_company; the
- * logo is taken off by remove_company_logo, and reset_favicon puts ITFlow's own
+ * look; and the client record that stands for it. Saved by edit_company - a
+ * logo taken off with it, from its Picture window - and reset_favicon puts ITFlow's own
  * tab icon back (admin/post/settings_company.php). Its Offices section lists the
  * other places you work from (functions/offices.php), each changed in its own
  * window. Theme and Localization were pages of their own until 26.12. Branding
@@ -19,7 +20,7 @@
 require_once "includes/inc_all_admin.php";
 
 $company = settingsCurrent(['company_name', 'company_tax_id', 'company_address', 'company_city', 'company_state', 'company_zip', 'company_country',
-    'company_phone_country_code', 'company_phone', 'company_email', 'company_website', 'company_logo', 'company_locale', 'company_currency'], 'companies');
+    'company_phone_country_code', 'company_phone', 'company_email', 'company_website', 'company_locale', 'company_currency'], 'companies');
 $localization = settingsLocalizationArrays();
 
 // Language, currency and timezone - each one ITFlow offers
@@ -58,8 +59,7 @@ $whitelabel_expires = $whitelabel ? strtotime((string) $whitelabel['expires']) :
 $whitelabel_managed = managedLocks()['white_label'];
 $whitelabel_passed = managedState()['white_label_passed'];
 
-$logo = (string) ($company['company_logo'] ?? '');
-$logo_url = $logo !== '' && basename($logo) === $logo && is_file(dirname(__DIR__) . "/uploads/settings/$logo") ? "/uploads/settings/" . rawurlencode($logo) : '';
+$logos = companyLogos();
 
 // The phone, as it is shown - its number formatted for its country, its code apart
 $phone_code = (string) settingsValue('company_phone_country_code', $company['company_phone_country_code']);
@@ -111,19 +111,29 @@ echo settingsPageStart('company');
 
             <?= officesSection() ?>
 
-            <?= settingsSectionStart('branding', 'Logo and branding', 'Your logo, on invoices, quotes and statements, the sign-in page, the sidebar and the client portal; the color of the top bar, links, buttons and highlights, for everyone - pick one to see it here, Save keeps it; the little icon on ITFlow\'s browser tabs and bookmarks; and white-labelling: "Powered by ITFlow" taken off with a key.') ?>
-                <div class="mb-4" data-settings-logo>
-                    <?php
-                    // Picked and cropped - trimmed of empty edges - in the Picture window (js/picture_field.js)
-                    $logo_shows = $logo_url !== '' ? '<img class="itflow-picture-logo" src="' . escapeHtml($logo_url) . '" alt="Your logo">' : picturePhotoEmpty('Add your logo', 'fa-image');
-                    echo settingsField('company_logo', 'Logo', '<div>' . pictureField('company_logo', '', $logo_shows, picturePhotoEmpty('Add your logo', 'fa-image'),
-                        ['title' => 'Logo', 'shapes' => 'free', 'box' => 'logo', 'max' => 1200, 'trim' => true, 'accept' => 'image/png,image/jpeg', 'class' => 'itflow-picture-logo', 'id' => 'settings_company_logo']) . '</div>',
-                        'Click it to ' . ($logo_url !== '' ? 'change it' : 'add one') . ' - a PNG or JPG. A wide one prints best, and a PNG keeps a see-through background.');
-                    ?>
-                    <?php if ($logo_url !== '') { ?>
-                        <a href="post.php?remove_company_logo&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-outline-danger mt-2 confirm-link" data-confirm-title="Take the logo off?" data-settings-remove-logo><i class="fas fa-trash me-2"></i>Take the Logo Off</a>
-                    <?php } ?>
+            <?= settingsSectionStart('branding', 'Logo and branding', 'Your logos - the wide one on invoices, quotes and statements, emails, the sign-in page and the client portal, the square one in the sidebar, and a version of each for a dark background; the color of the top bar, links, buttons and highlights, for everyone - pick one to see it here, Save keeps it; the little icon on ITFlow\'s browser tabs and bookmarks; and white-labelling: "Powered by ITFlow" taken off with a key.') ?>
+                <?php // Each picked and cropped to its shape in the Picture window (js/picture_field.js) - Remove there takes it off when the page is saved ?>
+                <div class="row g-3 mb-2">
+                    <div class="col-md-6">
+                        <?= settingsField('company_logo', 'Wide logo', '<div>' . companyLogoField('company_logo', $logos['wide'], 'wide') . '</div>',
+                            'Invoices, quotes and statements, emails, the sign-in page and the client portal.') ?>
+                    </div>
+                    <div class="col-md-6">
+                        <?= settingsField('company_logo_dark', 'Wide logo for dark backgrounds', '<div>' . companyLogoField('company_logo_dark', $logos['wide_dark'], 'wide', true) . '</div>',
+                            'The portal, help center and invoices in dark mode. Without one, the wide logo shows there on a white tile.') ?>
+                    </div>
                 </div>
+                <div class="row g-3 mb-2">
+                    <div class="col-md-6">
+                        <?= settingsField('company_logo_square', 'Square logo', '<div>' . companyLogoField('company_logo_square', $logos['square'], 'square') . '</div>',
+                            'The sidebar, beside your company name - on a white tile. Without one, the wide logo shows there.') ?>
+                    </div>
+                    <div class="col-md-6">
+                        <?= settingsField('company_logo_square_dark', 'Square logo for dark backgrounds', '<div>' . companyLogoField('company_logo_square_dark', $logos['square_dark'], 'square', true) . '</div>',
+                            'The sidebar is dark, so this one shows there in place of the one on the left.') ?>
+                    </div>
+                </div>
+                <div class="form-text mb-4">Click one to add or change it - a PNG or JPG, cropped to its shape. A PNG keeps a see-through background.</div>
                 <?php ob_start(); ?>
                 <div class="row row-cols-2 row-cols-sm-3 row-cols-xl-4 g-2" role="radiogroup" aria-label="Theme color">
                     <?php foreach ($themes as $theme => $theme_name) { ?>

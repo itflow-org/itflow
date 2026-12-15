@@ -613,7 +613,12 @@ function settingsFields() {
         'company_email' => ['page' => 'company', 'section' => 'Contact', 'label' => 'Email', 'words' => 'email address contact'],
         'company_website' => ['page' => 'company', 'section' => 'Contact', 'label' => 'Website', 'words' => 'web site url domain'],
         'offices' => ['page' => 'company', 'section' => 'Offices', 'label' => 'Offices', 'words' => 'office branch location site other offices second office where agents work'],
-        'company_logo' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Logo', 'kind' => 'file', 'words' => 'logo image picture branding invoice'],
+        'company_logo' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Wide logo', 'kind' => 'file', 'words' => 'logo image picture branding invoice email portal sign in'],
+        'company_logo_dark' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Wide logo for dark backgrounds', 'kind' => 'file',
+            'words' => 'logo dark mode dark theme white logo inverted branding portal'],
+        'company_logo_square' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Square logo', 'kind' => 'file', 'words' => 'logo icon mark sidebar branding'],
+        'company_logo_square_dark' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Square logo for dark backgrounds', 'kind' => 'file',
+            'words' => 'logo icon mark sidebar dark mode dark theme white logo'],
 
         // Company details - branding, and language, currency and timezone (Theme and Localization until 26.12)
         'config_theme' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Theme color', 'kind' => 'select', 'options' => 'themes',

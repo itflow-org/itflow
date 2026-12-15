@@ -46,8 +46,8 @@ $currency = $receipt['currency'];
 <section class="itflow-portal-panel itflow-portal-receipt">
     <div class="itflow-portal-receipt-head">
         <div>
-            <?php if ($company['logo_url']) { ?>
-                <img class="itflow-paper-logo" src="<?= escapeHtml($company['logo_url']) ?>" alt="<?= escapeHtml($company['company_name'] ?? '') ?>">
+            <?php if (companyLogos()['wide'] !== '') { ?>
+                <?= companyLogoImg('itflow-paper-logo', $company['company_name'] ?? '') ?>
             <?php } else { ?>
                 <div class="fw-semibold fs-5"><?= escapeHtml($company['company_name'] ?? '') ?></div>
             <?php } ?>

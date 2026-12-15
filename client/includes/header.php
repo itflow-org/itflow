@@ -122,8 +122,8 @@ $portal_contact_name = (string) ($contact['contact_name'] ?? '');
     <div class="container d-flex align-items-center gap-3">
 
         <a class="itflow-portal-brand" href="/client/index.php">
-            <?php if ($session_company_logo) { ?>
-                <img src="/uploads/settings/<?= escapeHtml($session_company_logo) ?>" alt="<?= escapeHtml($session_company_name) ?>">
+            <?php if (companyLogos()['wide'] !== '') { ?>
+                <?= companyLogoImg('', $session_company_name) ?>
             <?php } else { ?>
                 <span class="itflow-brand-mark itflow-brand-mark-initials" aria-hidden="true"><?= escapeHtml(clientInitials('', $session_company_name)) ?></span>
                 <span class="itflow-portal-brand-name"><?= escapeHtml($session_company_name) ?></span>

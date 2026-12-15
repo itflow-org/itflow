@@ -64,7 +64,7 @@ if (!empty($_SESSION['alert_message'])) {
     unset($_SESSION['alert_message'], $_SESSION['alert_type']);
 }
 
-$gs_company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name, company_logo FROM companies WHERE company_id = 1")) ?: [];
+$gs_company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name FROM companies WHERE company_id = 1")) ?: [];
 $gs_title = $gs_step === 'done' ? 'Where it stands' : $gs_info['title'];
 define('FROM_GETTING_STARTED', true);
 
@@ -95,8 +95,8 @@ define('FROM_GETTING_STARTED', true);
 
     <header class="itflow-gs-top">
         <a href="<?= gettingStartedUrl() ?>" class="itflow-gs-brand text-reset text-decoration-none">
-            <?php if (!empty($gs_company['company_logo']) && file_exists($_SERVER['DOCUMENT_ROOT'] . '/uploads/settings/' . $gs_company['company_logo'])) { ?>
-                <img src="/uploads/settings/<?= escapeHtml($gs_company['company_logo']) ?>" alt="" class="itflow-gs-logo">
+            <?php if (companyLogos()['wide'] !== '') { ?>
+                <?= companyLogoImg('itflow-gs-logo') ?>
             <?php } else { ?>
                 <span><span class="text-primary fw-bold"><i class="fas fa-paper-plane me-2"></i>IT</span>Flow</span>
             <?php } ?>

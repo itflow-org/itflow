@@ -351,13 +351,24 @@ a:focus {
     overflow: hidden;
 }
 /* Logos are drawn for a light page, so they get a light tile. A wide logo
-   widens the tile (up to a point) instead of shrinking to fit a square. */
+   widens the tile (up to a point) instead of shrinking to fit a square; a
+   square one fills it. One made for a dark background (.is-dark) has no tile -
+   the sidebar is dark. */
 .itflow-brand-mark-logo {
     min-width: 2rem;
     max-width: 5.5rem;
     padding: .2rem .3rem;
     background-color: #fff;
     box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+}
+.itflow-brand-mark-logo.is-square {
+    width: 2rem;
+    padding: .15rem;
+}
+.itflow-brand-mark-logo.is-dark {
+    padding: 0;
+    background-color: transparent;
+    box-shadow: none;
 }
 .itflow-brand-mark-logo img {
     display: block;
@@ -369,17 +380,31 @@ a:focus {
 /* The same on the pages that go dark: a logo with a see-through background and
    dark lettering - most of them - can't be seen on a dark page, so there it sits
    on a white tile too. The portal and help center header, an invoice, quote,
-   contract or receipt, Getting Started, and the logo on Settings > Company (its
-   whole box, as it fills it). In light mode each is as it was. */
-[data-bs-theme=dark] .itflow-portal-brand img,
-[data-bs-theme=dark] .itflow-paper-logo,
-[data-bs-theme=dark] .itflow-gs-logo {
+   contract or receipt, Getting Started, and the logos on Settings > Company (their
+   whole box, as they fill it). In light mode each is as it was. The logo's version
+   for a dark background, where there is one, shows there instead, as it is. */
+[data-bs-theme=dark] .itflow-portal-brand img:not(.itflow-logo-dark),
+[data-bs-theme=dark] .itflow-paper-logo:not(.itflow-logo-dark),
+[data-bs-theme=dark] .itflow-gs-logo:not(.itflow-logo-dark) {
     padding: .25rem .4rem;
     background-color: #fff;
     border-radius: var(--bs-border-radius);
 }
-[data-bs-theme=dark] .itflow-picture-field.is-logo .itflow-picture-logo {
+[data-bs-theme=dark] .itflow-picture-field:is(.is-logo, .is-mark):not(.is-dark) .itflow-picture-logo {
     background-color: #fff;
+}
+/* The wide logo and its version for a dark background (companyLogoImg()) - the
+   page's colour shows one; printed, the light one */
+@media screen {
+    :root[data-bs-theme=dark] .itflow-logo-light,
+    :root:not([data-bs-theme=dark]) .itflow-logo-dark {
+        display: none !important;
+    }
+}
+@media print {
+    .itflow-logo-dark {
+        display: none !important;
+    }
 }
 /* No logo: the company's initials on the theme colour. The inner ring keeps
    the tile visible when the theme colour is close to the sidebar's (black,
@@ -11459,15 +11484,23 @@ a.itflow-portal-request:focus-visible {
     width: 7.5rem;
     height: 10rem;
 }
+/* A wide logo - 4:1 inside the logo's room round it */
 .itflow-picture-field.is-logo .itflow-picture-preview {
     width: 16rem;
     max-width: 100%;
-    height: 6rem;
+    height: 4.75rem;
     border: 1px solid var(--bs-border-color);
     background-color: var(--bs-tertiary-bg);
 }
 .itflow-picture-field.is-logo {
     max-width: 100%;
+}
+/* A square logo - the sidebar's mark - fitted whole in its box */
+.itflow-picture-field.is-mark .itflow-picture-preview {
+    width: 6rem;
+    height: 6rem;
+    border: 1px solid var(--bs-border-color);
+    background-color: var(--bs-tertiary-bg);
 }
 /* A product's picture - on a quote line or a product - fitted whole in a
    square, on white as the quote shows it */
@@ -11612,6 +11645,15 @@ a.itflow-portal-request:focus-visible {
     cursor: grab;
     touch-action: none;
     user-select: none;
+}
+/* A logo is cropped on the background it is for (js/picture_field.js) */
+.itflow-crop-stage.is-on-light,
+.itflow-picture-pick-now.is-on-light {
+    background-color: #fff;
+}
+.itflow-crop-stage.is-on-dark,
+.itflow-picture-pick-now.is-on-dark {
+    background-color: #212529;
 }
 .itflow-crop-stage.is-moving {
     cursor: grabbing;

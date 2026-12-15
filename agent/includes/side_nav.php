@@ -14,23 +14,25 @@
     }
 
     /*
-     * The company's mark: the logo from Admin > Settings > Company Details on a light
-     * tile, or the company's initials on the theme colour when there is none (or the
-     * file has gone missing). The tile grows sideways for a wide logo rather than
-     * shrinking it to a postage stamp. The name wraps to two lines, then ellipses -
-     * the full name is in the tooltip.
+     * The company's mark: the square logo from Admin > Settings > Company Details - its
+     * version for a dark background as it is, or the light one on a light tile - else
+     * the wide logo the same way, the tile growing sideways for it rather than shrinking
+     * it to a postage stamp, else the company's initials on the theme colour. The name
+     * wraps to two lines, then ellipses - the full name is in the tooltip.
      */
-    $brand_logo = basename((string) ($session_company_logo ?? ''));
-    if ($brand_logo === '' || !is_file(__DIR__ . "/../../uploads/settings/$brand_logo")) {
-        $brand_logo = '';
+    foreach (['square_dark', 'square', 'wide_dark', 'wide'] as $brand_logo_kind) {
+        $brand_logo = companyLogos()[$brand_logo_kind];
+        if ($brand_logo !== '') {
+            break;
+        }
     }
     $brand_name = escapeHtml($session_company_name);
     ?>
 
     <div class="sidebar-brand itflow-brand">
         <a class="brand-link itflow-brand-link" href="<?= $brand_link ?>" title="<?= $brand_name ?>">
-            <?php if ($brand_logo) { ?>
-                <span class="itflow-brand-mark itflow-brand-mark-logo">
+            <?php if ($brand_logo !== '') { ?>
+                <span class="itflow-brand-mark itflow-brand-mark-logo<?= strpos($brand_logo_kind, 'square') === 0 ? ' is-square' : '' ?><?= substr($brand_logo_kind, -5) === '_dark' ? ' is-dark' : '' ?>">
                     <img src="/uploads/settings/<?= escapeHtml(rawurlencode($brand_logo)) ?>" alt="" decoding="async">
                 </span>
             <?php } else { ?>

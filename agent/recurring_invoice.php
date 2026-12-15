@@ -106,7 +106,6 @@ $paper = [
     'edit' => $can_edit,
     'notes_edit' => $can_edit,
     'taxes' => $can_edit ? billingTaxes($recurring['recurring_invoice_created_at']) : [],
-    'logo_url' => billingCompany()['logo_url'],
     'csrf' => $csrf,
 ];
 

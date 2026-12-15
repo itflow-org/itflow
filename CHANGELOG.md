@@ -6,21 +6,25 @@ This file documents all notable changes made to ITFlow.
 
 ### Upgrading to 26.12.12
 
-Update from Maintenance > Update as usual. This release has no database changes.
+Update from Maintenance > Update as usual - it has one database change: 4.7.9 keeps the company's square logo, and a version of each logo for a dark background.
 
 ### New Features & Updates
 
+- Logos: **Admin > Settings > Company details** has four - the **Wide logo** you had, on invoices, quotes and statements, emails, the sign-in page and the client portal; a **Square logo** for the sidebar, beside your company name; and a version of each for a dark background. Where a page is dark - the client portal and help center in dark mode, an invoice or quote in dark mode, and the sidebar, which always is - the dark one shows, rather than the light one on a white tile. Without a square logo the sidebar has the wide one, as before.
+- A logo that isn't its shape - 4:1 for the wide one, square for the square one - opens fitted whole in it, with room round it left see-through: zoom in, drag it, or **Trim the Edges** to fill the shape with what's on the picture. Each logo's window has **Remove** to take it off when you save, in place of the **Take the Logo Off** button. The setup wizard's logo is cropped to 4:1 too.
 - Clients: the primary contact's email shows on a line of its own under their phone, rather than as an envelope you had to point at. The tag picker sits beside the search, and **More filters** has the rest, with the small grey labels the other lists' filters have.
 
 ### Bug Fixes
 
-- Demo: the theme color on **Admin > Settings > Company details** can be changed again, so visitors can try each one. Save keeps the color alone - the company's details and logo stay locked - and the nightly reset puts it back.
+- Demo: the theme color on **Admin > Settings > Company details** can be changed again, so visitors can try each one. Save keeps the color alone - the company's details and logos stay locked - and the nightly reset puts it back.
 - MFA: the six boxes for a code - signing in, turning MFA on, and a share's code - are there as the page opens. A plain field with 000000 in it showed first, for a moment, then turned into the boxes and pushed what was under it down.
 
 ### Developer Updates
 
-- Demo mode: `edit_company` is out of `DEMO_MODE_LOCKS` (functions/demo.php) - in the demo its handler (admin/post/settings_company.php) saves `config_theme` alone - and `DEMO_MODE_LOCKED_PAGES` has settings_company.php as some of its changes turned off. Taking the logo off, the tab icon and modules stay locked.
+- Demo mode: `edit_company` is out of `DEMO_MODE_LOCKS` (functions/demo.php) - in the demo its handler (admin/post/settings_company.php) saves `config_theme` alone - and `DEMO_MODE_LOCKED_PAGES` has settings_company.php as some of its changes turned off. The logos, the tab icon and modules stay locked.
 - agent/clients.php: the tag filter is on the main filter row (`col-lg-3`, as on Contacts, with the toolbar `col-lg-auto ms-auto` as on Vendors) and out of `$hidden_filter_count`; the panel under **More filters** has the Tickets and Projects markup (`row g-2 mt-1`, `col-lg-3 col-md-6`, `form-label small text-body-secondary mb-1`); the words Clients and Leads show from `xl`, as Ours and Clients' do on Vendors. The email is capped at 12rem (`.itflow-clients-email`), with all of it on hover.
+- Logos: database 4.7.9 adds `companies.company_logo_dark`, `company_logo_square` and `company_logo_square_dark` beside `company_logo`. `companyLogos()` (functions/picture.php) has the four files, each checked to be there - the wide one alone until the database is at 4.7.9 - and `companyLogoImg($class, $alt)` draws the wide one with its dark version beside it as `.itflow-logo-light` and `.itflow-logo-dark`, one shown by `:root[data-bs-theme]` in css/itflow_custom.css and the light one in print. The billing and contract papers, the receipt, the portal and help center headers and Getting Started draw it, so the papers' `logo_url` option is gone, as is `$session_company_logo` (includes/load_company_settings.php, client/includes/check_login.php). The sidebar takes `square_dark`, `square`, `wide_dark`, then `wide` - `.itflow-brand-mark-logo.is-square`, and `.is-dark` without the tile. The `remove_company_logo` action is gone: `edit_company` takes a logo off when its `<column>_remove` is 1, and `DEMO_MODE_LOCKS` no longer lists it. Emails, PDFs and the sign-in pages keep the wide light logo.
+- Picture fields: `companyLogoField()` draws a logo's field. `pictureField()` takes `fit` (`data-crop-fit` - the shape's crop, `contain`, zooms out to the whole picture, see-through round it), `dark` (`is-dark` and `data-bs-theme="dark"` on the field, the crop on #212529), the `4:1` shape and the `mark` box. **Trim the Edges** works on a shape's crop too, through `contentBox()` shared with the free crop, and `encodeCanvas()` draws only the part of a crop that is on the picture.
 - `otpCodeInput()` (functions/user.php) draws the six `.itflow-otp-slot` boxes and the separator with the field, and `is-invalid` on the wrapper for a wrong code; js/otp_input.js fills in the boxes it finds rather than adding them, and the wrapper's `is-ready` class is gone. Where scripts don't run, `@media (scripting: none)` in css/itflow_custom.css hides the boxes and shows the plain field.
 
 ## [26.12.11]

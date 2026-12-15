@@ -10,7 +10,6 @@
  *              for the document as it is today
  *   document   the document's HTML - the round's copy, or
  *              contractDocumentHtml() - made safe already
- *   logo_url   the company logo, relative to the page
  *   image_url  a function giving a signature picture its address, when the
  *              page can't show data: pictures (the client portal)
  *
@@ -51,9 +50,7 @@ if (!$contract_paper_dates) {
 
     <div class="itflow-paper-head">
         <div class="itflow-paper-from">
-            <?php if (!empty($contract_paper['logo_url']) && !empty($contract_paper_company['logo_url'])) { ?>
-                <img class="itflow-paper-logo" src="<?= escapeHtml($contract_paper['logo_url']) ?>" alt="<?= escapeHtml($contract_paper_company['company_name'] ?? '') ?>">
-            <?php } ?>
+            <?= companyLogoImg('itflow-paper-logo', $contract_paper_company['company_name'] ?? '') ?>
             <div class="fw-semibold fs-5"><?= escapeHtml($contract_paper_company['company_name'] ?? '') ?></div>
             <div class="small text-body-secondary"><?= nl2br(escapeHtml(implode("\n", $contract_paper_lines))) ?></div>
         </div>

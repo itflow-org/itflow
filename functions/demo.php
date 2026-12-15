@@ -117,8 +117,8 @@ const DEMO_MODE_LOCKS = [
     ],
     [
         // Save on Company details keeps its color alone (admin/post/settings_company.php)
-        'message' => "The company's details, logo and modules can't be changed in the demo.",
-        'keys' => ['remove_company_logo', 'reset_favicon', 'edit_module_settings'],
+        'message' => "The company's details, logos and modules can't be changed in the demo.",
+        'keys' => ['reset_favicon', 'edit_module_settings'],
     ],
     [
         'message' => "Custom links can't be changed in the demo.",
@@ -384,7 +384,7 @@ function demoModePublicAddress(string $host, int $port): ?string
  * then filled the way a new install is, plus all of Starter Content, the demo data, the demo
  * accounts and a portal sign-in. Kept: the company's details (the demo can't change them),
  * the timezone, and each cron job's schedule and when it last ran. The uploads folder is
- * emptied, apart from the company's logo. Everyone signed in is signed out - their accounts
+ * emptied, apart from the company's logos. Everyone signed in is signed out - their accounts
  * are new.
  *
  * What it made - ['clients', 'users', 'portal']. Throws when db.sql won't load; the next
@@ -535,7 +535,7 @@ function demoModeInsertRow($mysqli, string $table, array $row): void
 
 /*
  * Empty the uploads folder - everything in each of its folders but their index.php and
- * .htaccess - apart from settings/, which holds the company's logo, and the favicon.
+ * .htaccess - apart from settings/, which holds the company's logos, and the favicon.
  */
 function demoModeEmptyUploads(string $uploads): void
 {
