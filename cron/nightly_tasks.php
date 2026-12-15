@@ -242,7 +242,7 @@ while ($row = mysqli_fetch_assoc($sql)) {
 // Whitelabel - Disable if expired/invalid, unless it's the white label of the manager of this ITFlow (functions/managed.php)
 if ($config_whitelabel_enabled && !validateWhitelabelKey($config_whitelabel_key) && !managedState()['white_label_passed']) {
     mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_enabled = 0, config_whitelabel_key = '' WHERE company_id = 1");
-    appNotify("Settings", "White-labelling was disabled due to expired/invalid key", "/admin/settings_company.php#whitelabel");
+    appNotify("Settings", "White-labelling was disabled due to expired/invalid key", "/admin/settings_company.php?tab=branding#whitelabel");
 }
 
 

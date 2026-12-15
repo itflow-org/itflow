@@ -15,6 +15,11 @@
  * other places you work from (functions/offices.php), each changed in its own
  * window. Theme and Localization were pages of their own until 26.12. Branding
  * has the white-label key (validateWhitelabelKey()), on Modules until 26.12.7.
+ *
+ * Its sections are on tabs - Company (name, address, contact), Offices, Branding
+ * and Localization - all one form with one Save. The tab open is ?tab=, kept in
+ * the address as they're clicked so a save comes back to it (js/settings.js),
+ * and a field missing on a tab that isn't open opens it (js/app.js).
  */
 
 require_once "includes/inc_all_admin.php";
@@ -61,6 +66,18 @@ $whitelabel_passed = managedState()['white_label_passed'];
 
 $logos = companyLogos();
 
+// Its tabs - the one asked for, else the first
+$company_tabs = [
+    'company' => ['Company', 'fa-building'],
+    'offices' => ['Offices', 'fa-map-marked-alt'],
+    'branding' => ['Branding', 'fa-palette'],
+    'localization' => ['Localization', 'fa-language'],
+];
+$company_tab = isset($company_tabs[$_GET['tab'] ?? '']) ? $_GET['tab'] : 'company';
+$company_pane = function ($key) use ($company_tab) {
+    return '<div class="tab-pane fade' . ($company_tab === $key ? ' show active' : '') . '" id="company-tab-' . $key . '" role="tabpanel" aria-labelledby="company-tab-' . $key . '-link">';
+};
+
 // The phone, as it is shown - its number formatted for its country, its code apart
 $phone_code = (string) settingsValue('company_phone_country_code', $company['company_phone_country_code']);
 $phone = (string) settingsValue('company_phone', formatPhoneNumber((string) $company['company_phone'], $phone_code, false));
@@ -75,165 +92,185 @@ echo settingsPageStart('company');
     <div class="card itflow-settings-card">
         <div class="card-body">
 
-            <?= settingsSectionStart('company', 'Your company', 'As it is named on invoices, quotes and the emails ITFlow sends - and the client record that stands for it, if you keep one.') ?>
-                <?= settingsInput('company_name', $company['company_name'], ['icon' => 'fa-building', 'required' => true, 'maxlength' => 200, 'placeholder' => 'Company name', 'autocomplete' => 'organization']) ?>
-                <?= settingsInput('company_tax_id', $company['company_tax_id'], ['icon' => 'fa-balance-scale', 'maxlength' => 200, 'placeholder' => 'Tax ID',
-                    'help' => 'Under your address on invoices, quotes and statements. Empty, there is none.']) ?>
-                <?= settingsSelect('config_internal_client_id', intval($config_internal_client_id), $internal_clients, ['icon' => 'fa-house-user', 'search' => true, 'label' => 'Your own client record',
-                    'help' => 'If you keep a client record for your own company - for internal tickets, documentation, assets and credentials - pick it. Your company name in the sidebar then links straight to it.']) ?>
-            <?= settingsSectionEnd() ?>
+            <ul class="nav nav-tabs itflow-tabs-foldable" role="tablist">
+                <?php foreach ($company_tabs as $tab_key => [$tab_label, $tab_icon]) { ?>
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link<?= $tab_key === $company_tab ? ' active' : '' ?>" id="company-tab-<?= $tab_key ?>-link" data-bs-toggle="tab" data-bs-target="#company-tab-<?= $tab_key ?>" data-settings-tab="<?= $tab_key ?>" role="tab" aria-controls="company-tab-<?= $tab_key ?>" aria-selected="<?= $tab_key === $company_tab ? 'true' : 'false' ?>"><i class="fas fa-fw <?= $tab_icon ?> me-1"></i><?= $tab_label ?></button>
+                    </li>
+                <?php } ?>
+            </ul>
 
-            <?= settingsSectionStart('address', 'Address', 'Where your company is - on invoices, and the country phone numbers start from.') ?>
-                <?= settingsInput('company_address', $company['company_address'], ['icon' => 'fa-map-marker-alt', 'maxlength' => 200, 'placeholder' => 'Street address', 'autocomplete' => 'street-address']) ?>
-                <div class="row g-3 mt-0">
-                    <div class="col-md-5"><?= settingsInput('company_city', $company['company_city'], ['icon' => 'fa-city', 'maxlength' => 200, 'placeholder' => 'City', 'autocomplete' => 'address-level2']) ?></div>
-                    <div class="col-md-4"><?= settingsInput('company_state', $company['company_state'], ['icon' => 'fa-flag', 'maxlength' => 200, 'placeholder' => 'State or province', 'autocomplete' => 'address-level1']) ?></div>
-                    <div class="col-md-3"><?= settingsInput('company_zip', $company['company_zip'], ['icon' => 'fa-mail-bulk', 'maxlength' => 200, 'placeholder' => 'Postal code', 'autocomplete' => 'postal-code']) ?></div>
-                </div>
-                <div class="mt-3">
-                    <?= settingsSelect('company_country', (string) $company['company_country'], $countries, ['icon' => 'fa-globe-americas', 'search' => true]) ?>
-                </div>
-            <?= settingsSectionEnd() ?>
+            <div class="tab-content">
 
-            <?= settingsSectionStart('contact', 'Contact', 'How clients reach you - on invoices and quotes, and in the client portal.') ?>
-                <?php
-                $phone_control = '<div class="input-group">'
-                    . '<span class="input-group-text"><i class="fas fa-fw fa-phone"></i></span>'
-                    . '<input type="hidden" name="company_phone_country_code" value="' . escapeHtml($phone_code) . '">'
-                    . '<input type="tel" class="form-control" id="settings_company_phone" name="company_phone" value="' . escapeHtml($phone) . '" placeholder="Phone number" maxlength="200" autocomplete="tel-national" data-itflow-phone="company_phone_country_code" data-itflow-phone-country-select="company_country">'
-                    . '</div>';
-                echo settingsField('company_phone', 'Phone', $phone_control, 'Its country code follows the country above until you pick another.');
-                ?>
-                <?= settingsInput('company_email', $company['company_email'], ['icon' => 'fa-envelope', 'type' => 'email', 'maxlength' => 200, 'placeholder' => 'info@company.com', 'autocomplete' => 'email']) ?>
-                <?= settingsInput('company_website', $company['company_website'], ['icon' => 'fa-globe', 'maxlength' => 200, 'placeholder' => 'company.com', 'autocomplete' => 'url',
-                    'help' => 'Kept without its https://.']) ?>
-            <?= settingsSectionEnd() ?>
+                <?= $company_pane('company') ?>
+                    <?= settingsSectionStart('company', 'Your company', 'As it is named on invoices, quotes and the emails ITFlow sends - and the client record that stands for it, if you keep one.') ?>
+                        <?= settingsInput('company_name', $company['company_name'], ['icon' => 'fa-building', 'required' => true, 'maxlength' => 200, 'placeholder' => 'Company name', 'autocomplete' => 'organization']) ?>
+                        <?= settingsInput('company_tax_id', $company['company_tax_id'], ['icon' => 'fa-balance-scale', 'maxlength' => 200, 'placeholder' => 'Tax ID',
+                            'help' => 'Under your address on invoices, quotes and statements. Empty, there is none.']) ?>
+                        <?= settingsSelect('config_internal_client_id', intval($config_internal_client_id), $internal_clients, ['icon' => 'fa-house-user', 'search' => true, 'label' => 'Your own client record',
+                            'help' => 'If you keep a client record for your own company - for internal tickets, documentation, assets and credentials - pick it. Your company name in the sidebar then links straight to it.']) ?>
+                    <?= settingsSectionEnd() ?>
 
-            <?= officesSection() ?>
-
-            <?= settingsSectionStart('branding', 'Logo and branding', 'Your logos - the wide one on invoices, quotes and statements, emails, the sign-in page and the client portal, the square one in the sidebar, and a version of each for a dark background; the color of the top bar, links, buttons and highlights, for everyone - pick one to see it here, Save keeps it; the little icon on ITFlow\'s browser tabs and bookmarks; and white-labelling: "Powered by ITFlow" taken off with a key.') ?>
-                <?php // Each picked and cropped to its shape in the Picture window (js/picture_field.js) - Remove there takes it off when the page is saved ?>
-                <div class="row g-3 mb-2">
-                    <div class="col-md-6">
-                        <?= settingsField('company_logo', 'Wide logo', '<div>' . companyLogoField('company_logo', $logos['wide'], 'wide') . '</div>',
-                            'Invoices, quotes and statements, emails, the sign-in page and the client portal.') ?>
-                    </div>
-                    <div class="col-md-6">
-                        <?= settingsField('company_logo_dark', 'Wide logo for dark backgrounds', '<div>' . companyLogoField('company_logo_dark', $logos['wide_dark'], 'wide', true) . '</div>',
-                            'The portal, help center and invoices in dark mode. Without one, the wide logo shows there on a white tile.') ?>
-                    </div>
-                </div>
-                <div class="row g-3 mb-2">
-                    <div class="col-md-6">
-                        <?= settingsField('company_logo_square', 'Square logo', '<div>' . companyLogoField('company_logo_square', $logos['square'], 'square') . '</div>',
-                            'The sidebar, beside your company name - on a white tile. Without one, the wide logo shows there.') ?>
-                    </div>
-                    <div class="col-md-6">
-                        <?= settingsField('company_logo_square_dark', 'Square logo for dark backgrounds', '<div>' . companyLogoField('company_logo_square_dark', $logos['square_dark'], 'square', true) . '</div>',
-                            'The sidebar is dark, so this one shows there in place of the one on the left.') ?>
-                    </div>
-                </div>
-                <div class="form-text mb-4">Click one to add or change it - a PNG or JPG, cropped to its shape. A PNG keeps a see-through background.</div>
-                <?php ob_start(); ?>
-                <div class="row row-cols-2 row-cols-sm-3 row-cols-xl-4 g-2" role="radiogroup" aria-label="Theme color">
-                    <?php foreach ($themes as $theme => $theme_name) { ?>
-                        <div class="col">
-                            <input type="radio" class="btn-check" id="theme-<?= $theme ?>" name="config_theme" value="<?= $theme ?>" data-settings-theme <?= $picked_theme === $theme ? 'checked' : '' ?>>
-                            <label class="itflow-theme-swatch" for="theme-<?= $theme ?>">
-                                <?php /* A miniature of the app, after AdminLTE 4's theme generator. The wrapper carries
-                                         .theme-<name>, so everything inside paints from that theme's --itflow-accent and
-                                         the preview can never drift out of step with the stylesheet. Decorative - the
-                                         name below is what the label actually announces. */ ?>
-                                <span class="itflow-theme-preview theme-<?= $theme ?>" aria-hidden="true">
-                                    <span class="itflow-theme-preview-sidebar">
-                                        <span class="itflow-theme-preview-brand"></span>
-                                        <span class="itflow-theme-preview-item itflow-theme-preview-active"></span>
-                                        <span class="itflow-theme-preview-item"></span>
-                                        <span class="itflow-theme-preview-item"></span>
-                                    </span>
-                                    <span class="itflow-theme-preview-main">
-                                        <span class="itflow-theme-preview-header">
-                                            <span class="itflow-theme-preview-item"></span>
-                                            <span class="itflow-theme-preview-avatar"></span>
-                                        </span>
-                                        <span class="itflow-theme-preview-body">
-                                            <span class="itflow-theme-preview-box"></span>
-                                            <span class="itflow-theme-preview-box itflow-theme-preview-box-muted"></span>
-                                            <span class="itflow-theme-preview-card"></span>
-                                        </span>
-                                    </span>
-                                </span>
-                                <span class="itflow-theme-name"><?= escapeHtml($theme_name) ?></span>
-                            </label>
+                    <?= settingsSectionStart('address', 'Address', 'Where your company is - on invoices, and the country phone numbers start from.') ?>
+                        <?= settingsInput('company_address', $company['company_address'], ['icon' => 'fa-map-marker-alt', 'maxlength' => 200, 'placeholder' => 'Street address', 'autocomplete' => 'street-address']) ?>
+                        <div class="row g-3 mt-0">
+                            <div class="col-md-5"><?= settingsInput('company_city', $company['company_city'], ['icon' => 'fa-city', 'maxlength' => 200, 'placeholder' => 'City', 'autocomplete' => 'address-level2']) ?></div>
+                            <div class="col-md-4"><?= settingsInput('company_state', $company['company_state'], ['icon' => 'fa-flag', 'maxlength' => 200, 'placeholder' => 'State or province', 'autocomplete' => 'address-level1']) ?></div>
+                            <div class="col-md-3"><?= settingsInput('company_zip', $company['company_zip'], ['icon' => 'fa-mail-bulk', 'maxlength' => 200, 'placeholder' => 'Postal code', 'autocomplete' => 'postal-code']) ?></div>
                         </div>
-                    <?php } ?>
-                </div>
-                <?= settingsField('config_theme', 'Color', ob_get_clean()) ?>
-
-                <div class="row g-3 align-items-center mt-0">
-                    <div class="col-auto">
-                        <div class="itflow-settings-picture is-icon">
-                            <img id="settingsFaviconPreview" src="<?= $own_favicon ? '/uploads/favicon.ico?v=' . filemtime(dirname(__DIR__) . '/uploads/favicon.ico') : '/favicon.ico' ?>" alt="The tab icon">
+                        <div class="mt-3">
+                            <?= settingsSelect('company_country', (string) $company['company_country'], $countries, ['icon' => 'fa-globe-americas', 'search' => true]) ?>
                         </div>
-                    </div>
-                    <div class="col">
-                        <?= settingsInput('favicon', '', ['icon' => 'fa-image', 'type' => 'file', 'label' => $own_favicon ? 'Browser tab icon - replace it' : 'Browser tab icon - use your own', 'accept' => '.ico,image/x-icon,image/vnd.microsoft.icon',
-                            'data' => ['settings-preview' => 'settingsFaviconPreview'], 'help' => 'An .ico file, up to 1 MB.']) ?>
-                        <?php if ($own_favicon) { ?>
-                            <a href="post.php?reset_favicon&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-outline-secondary mt-2 confirm-link" data-confirm-title="Go back to ITFlow's icon?" data-settings-reset-favicon><i class="fas fa-redo-alt me-2"></i>Back to ITFlow's Icon</a>
-                        <?php } ?>
-                    </div>
+                    <?= settingsSectionEnd() ?>
+
+                    <?= settingsSectionStart('contact', 'Contact', 'How clients reach you - on invoices and quotes, and in the client portal.') ?>
+                        <?php
+                        $phone_control = '<div class="input-group">'
+                            . '<span class="input-group-text"><i class="fas fa-fw fa-phone"></i></span>'
+                            . '<input type="hidden" name="company_phone_country_code" value="' . escapeHtml($phone_code) . '">'
+                            . '<input type="tel" class="form-control" id="settings_company_phone" name="company_phone" value="' . escapeHtml($phone) . '" placeholder="Phone number" maxlength="200" autocomplete="tel-national" data-itflow-phone="company_phone_country_code" data-itflow-phone-country-select="company_country">'
+                            . '</div>';
+                        echo settingsField('company_phone', 'Phone', $phone_control, 'Its country code follows the country above until you pick another.');
+                        ?>
+                        <?= settingsInput('company_email', $company['company_email'], ['icon' => 'fa-envelope', 'type' => 'email', 'maxlength' => 200, 'placeholder' => 'info@company.com', 'autocomplete' => 'email']) ?>
+                        <?= settingsInput('company_website', $company['company_website'], ['icon' => 'fa-globe', 'maxlength' => 200, 'placeholder' => 'company.com', 'autocomplete' => 'url',
+                            'help' => 'Kept without its https://.']) ?>
+                    <?= settingsSectionEnd() ?>
                 </div>
 
-                <div class="mt-4" id="whitelabel">
-                    <?php if ($whitelabel_passed) { ?>
-                        <div class="alert alert-success d-flex gap-2 py-2" data-whitelabel-state="passed">
-                            <i class="fas fa-check-circle mt-1"></i>
-                            <div><strong>White-labeled by <?= escapeHtml(managedManagerName()) ?></strong>, who manages this ITFlow - there's no key to put in here.</div>
-                        </div>
-                    <?php } elseif ($whitelabel && $whitelabel_expires >= time()) { ?>
-                        <div class="alert alert-success d-flex gap-2 py-2" data-whitelabel-state="active">
-                            <i class="fas fa-check-circle mt-1"></i>
-                            <div>
-                                <strong>White-labeled - thank you for supporting ITFlow.</strong>
-                                <div class="small"><?= escapeHtml((string) ($whitelabel['description'] ?? '')) ?> · <?= escapeHtml((string) ($whitelabel['organisation'] ?? '')) ?> · until <?= escapeHtml(date('M j, Y', $whitelabel_expires)) ?></div>
+                <?= $company_pane('offices') ?>
+                    <?= officesSection() ?>
+                </div>
+
+                <?= $company_pane('branding') ?>
+                    <?= settingsSectionStart('branding', 'Logo and branding', 'Your logos - the wide one on invoices, quotes and statements, emails, the sign-in page and the client portal, the square one in the sidebar, and a version of each for a dark background; the color of the top bar, links, buttons and highlights, for everyone - pick one to see it here, Save keeps it; the little icon on ITFlow\'s browser tabs and bookmarks; and white-labelling: "Powered by ITFlow" taken off with a key.') ?>
+                        <?php // Each picked and cropped to its shape in the Picture window (js/picture_field.js) - Remove there takes it off when the page is saved ?>
+                        <div class="row g-3 mb-2">
+                            <div class="col-md-6">
+                                <?= settingsField('company_logo', 'Wide logo', '<div>' . companyLogoField('company_logo', $logos['wide'], 'wide') . '</div>',
+                                    'Invoices, quotes and statements, emails, the sign-in page and the client portal.') ?>
+                            </div>
+                            <div class="col-md-6">
+                                <?= settingsField('company_logo_dark', 'Wide logo for dark backgrounds', '<div>' . companyLogoField('company_logo_dark', $logos['wide_dark'], 'wide', true) . '</div>',
+                                    'The portal, help center and invoices in dark mode. Without one, the wide logo shows there on a white tile.') ?>
                             </div>
                         </div>
-                    <?php } elseif ($whitelabel) { ?>
-                        <div class="alert alert-warning d-flex gap-2 py-2" data-whitelabel-state="grace">
-                            <i class="fas fa-exclamation-triangle mt-1"></i>
-                            <div><strong>The key ran out on <?= escapeHtml(date('M j, Y', $whitelabel_expires)) ?>.</strong> White-labelling stops a week after - put a new key in to keep it.</div>
+                        <div class="row g-3 mb-2">
+                            <div class="col-md-6">
+                                <?= settingsField('company_logo_square', 'Square logo', '<div>' . companyLogoField('company_logo_square', $logos['square'], 'square') . '</div>',
+                                    'The sidebar, beside your company name - on a white tile. Without one, the wide logo shows there.') ?>
+                            </div>
+                            <div class="col-md-6">
+                                <?= settingsField('company_logo_square_dark', 'Square logo for dark backgrounds', '<div>' . companyLogoField('company_logo_square_dark', $logos['square_dark'], 'square', true) . '</div>',
+                                    'The sidebar is dark, so this one shows there in place of the one on the left.') ?>
+                            </div>
                         </div>
-                    <?php } elseif ($whitelabel_key !== '') { ?>
-                        <div class="alert alert-secondary d-flex gap-2 py-2" data-whitelabel-state="expired">
-                            <i class="fas fa-info-circle mt-1"></i>
-                            <div>The key below has run out, so "Powered by ITFlow" is back.</div>
+                        <div class="form-text mb-4">Click one to add or change it - a PNG or JPG, cropped to its shape. A PNG keeps a see-through background.</div>
+                        <?php ob_start(); ?>
+                        <div class="row row-cols-2 row-cols-sm-3 row-cols-xl-4 g-2" role="radiogroup" aria-label="Theme color">
+                            <?php foreach ($themes as $theme => $theme_name) { ?>
+                                <div class="col">
+                                    <input type="radio" class="btn-check" id="theme-<?= $theme ?>" name="config_theme" value="<?= $theme ?>" data-settings-theme <?= $picked_theme === $theme ? 'checked' : '' ?>>
+                                    <label class="itflow-theme-swatch" for="theme-<?= $theme ?>">
+                                        <?php /* A miniature of the app, after AdminLTE 4's theme generator. The wrapper carries
+                                                 .theme-<name>, so everything inside paints from that theme's --itflow-accent and
+                                                 the preview can never drift out of step with the stylesheet. Decorative - the
+                                                 name below is what the label actually announces. */ ?>
+                                        <span class="itflow-theme-preview theme-<?= $theme ?>" aria-hidden="true">
+                                            <span class="itflow-theme-preview-sidebar">
+                                                <span class="itflow-theme-preview-brand"></span>
+                                                <span class="itflow-theme-preview-item itflow-theme-preview-active"></span>
+                                                <span class="itflow-theme-preview-item"></span>
+                                                <span class="itflow-theme-preview-item"></span>
+                                            </span>
+                                            <span class="itflow-theme-preview-main">
+                                                <span class="itflow-theme-preview-header">
+                                                    <span class="itflow-theme-preview-item"></span>
+                                                    <span class="itflow-theme-preview-avatar"></span>
+                                                </span>
+                                                <span class="itflow-theme-preview-body">
+                                                    <span class="itflow-theme-preview-box"></span>
+                                                    <span class="itflow-theme-preview-box itflow-theme-preview-box-muted"></span>
+                                                    <span class="itflow-theme-preview-card"></span>
+                                                </span>
+                                            </span>
+                                        </span>
+                                        <span class="itflow-theme-name"><?= escapeHtml($theme_name) ?></span>
+                                    </label>
+                                </div>
+                            <?php } ?>
                         </div>
-                    <?php } ?>
-                    <?php if ($whitelabel_managed && !$whitelabel_passed) { ?>
-                        <p class="small text-body-secondary mb-0" data-whitelabel-state="managed"><i class="fas fa-fw fa-lock me-1"></i>The white-label key is set by <strong><?= escapeHtml(managedManagerName()) ?></strong>, who manages this ITFlow - it can't be changed here.</p>
-                    <?php } elseif (!$whitelabel_managed) { ?>
-                        <?= settingsTextarea('config_whitelabel_key', $whitelabel_key, ['rows' => 3, 'placeholder' => 'Paste the key here', 'label' => 'White-label key', 'help' => 'A key from the ITFlow project takes "Powered by ITFlow" off the sign-in page, the client portal, shared links and client exports. Left empty, it shows.']) ?>
-                    <?php } ?>
-                </div>
-            <?= settingsSectionEnd() ?>
+                        <?= settingsField('config_theme', 'Color', ob_get_clean()) ?>
 
-            <?= settingsSectionStart('language', 'Language, currency and timezone', 'How numbers, money and dates are written - on screen, on invoices and in emails - the currency new clients, invoices and quotes start in, and the clock ITFlow keeps: when tickets are due, when cron runs the nightly jobs, and the times on everything.') ?>
-                <div class="row g-3">
-                    <div class="col-md-6"><?= settingsSelect('company_locale', (string) $company['company_locale'], $locales, ['icon' => 'fa-language', 'required' => true, 'search' => true,
-                        'help' => 'Weeks start on ' . ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][calendarFirstDay()] . ' in this language - on the calendar, Dispatch and project timelines.']) ?></div>
-                    <div class="col-md-6"><?= settingsSelect('company_currency', (string) $company['company_currency'], $currencies, ['icon' => 'fa-money-bill', 'required' => true, 'search' => true,
-                        'help' => 'What is already entered keeps the currency it was entered in - nothing is converted.']) ?></div>
+                        <div class="row g-3 align-items-center mt-0">
+                            <div class="col-auto">
+                                <div class="itflow-settings-picture is-icon">
+                                    <img id="settingsFaviconPreview" src="<?= $own_favicon ? '/uploads/favicon.ico?v=' . filemtime(dirname(__DIR__) . '/uploads/favicon.ico') : '/favicon.ico' ?>" alt="The tab icon">
+                                </div>
+                            </div>
+                            <div class="col">
+                                <?= settingsInput('favicon', '', ['icon' => 'fa-image', 'type' => 'file', 'label' => $own_favicon ? 'Browser tab icon - replace it' : 'Browser tab icon - use your own', 'accept' => '.ico,image/x-icon,image/vnd.microsoft.icon',
+                                    'data' => ['settings-preview' => 'settingsFaviconPreview'], 'help' => 'An .ico file, up to 1 MB.']) ?>
+                                <?php if ($own_favicon) { ?>
+                                    <a href="post.php?reset_favicon&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-outline-secondary mt-2 confirm-link" data-confirm-title="Go back to ITFlow's icon?" data-settings-reset-favicon><i class="fas fa-redo-alt me-2"></i>Back to ITFlow's Icon</a>
+                                <?php } ?>
+                            </div>
+                        </div>
+
+                        <div class="mt-4" id="whitelabel">
+                            <?php if ($whitelabel_passed) { ?>
+                                <div class="alert alert-success d-flex gap-2 py-2" data-whitelabel-state="passed">
+                                    <i class="fas fa-check-circle mt-1"></i>
+                                    <div><strong>White-labeled by <?= escapeHtml(managedManagerName()) ?></strong>, who manages this ITFlow - there's no key to put in here.</div>
+                                </div>
+                            <?php } elseif ($whitelabel && $whitelabel_expires >= time()) { ?>
+                                <div class="alert alert-success d-flex gap-2 py-2" data-whitelabel-state="active">
+                                    <i class="fas fa-check-circle mt-1"></i>
+                                    <div>
+                                        <strong>White-labeled - thank you for supporting ITFlow.</strong>
+                                        <div class="small"><?= escapeHtml((string) ($whitelabel['description'] ?? '')) ?> · <?= escapeHtml((string) ($whitelabel['organisation'] ?? '')) ?> · until <?= escapeHtml(date('M j, Y', $whitelabel_expires)) ?></div>
+                                    </div>
+                                </div>
+                            <?php } elseif ($whitelabel) { ?>
+                                <div class="alert alert-warning d-flex gap-2 py-2" data-whitelabel-state="grace">
+                                    <i class="fas fa-exclamation-triangle mt-1"></i>
+                                    <div><strong>The key ran out on <?= escapeHtml(date('M j, Y', $whitelabel_expires)) ?>.</strong> White-labelling stops a week after - put a new key in to keep it.</div>
+                                </div>
+                            <?php } elseif ($whitelabel_key !== '') { ?>
+                                <div class="alert alert-secondary d-flex gap-2 py-2" data-whitelabel-state="expired">
+                                    <i class="fas fa-info-circle mt-1"></i>
+                                    <div>The key below has run out, so "Powered by ITFlow" is back.</div>
+                                </div>
+                            <?php } ?>
+                            <?php if ($whitelabel_managed && !$whitelabel_passed) { ?>
+                                <p class="small text-body-secondary mb-0" data-whitelabel-state="managed"><i class="fas fa-fw fa-lock me-1"></i>The white-label key is set by <strong><?= escapeHtml(managedManagerName()) ?></strong>, who manages this ITFlow - it can't be changed here.</p>
+                            <?php } elseif (!$whitelabel_managed) { ?>
+                                <?= settingsTextarea('config_whitelabel_key', $whitelabel_key, ['rows' => 3, 'placeholder' => 'Paste the key here', 'label' => 'White-label key', 'help' => 'A key from the ITFlow project takes "Powered by ITFlow" off the sign-in page, the client portal, shared links and client exports. Left empty, it shows.']) ?>
+                            <?php } ?>
+                        </div>
+                    <?= settingsSectionEnd() ?>
                 </div>
-                <div class="mt-3">
-                    <?= settingsSelect('config_timezone', (string) $config_timezone, $timezones, ['icon' => 'fa-business-time', 'required' => true, 'search' => true]) ?>
+
+                <?= $company_pane('localization') ?>
+                    <?= settingsSectionStart('language', 'Language, currency and timezone', 'How numbers, money and dates are written - on screen, on invoices and in emails - the currency new clients, invoices and quotes start in, and the clock ITFlow keeps: when tickets are due, when cron runs the nightly jobs, and the times on everything.') ?>
+                        <div class="row g-3">
+                            <div class="col-md-6"><?= settingsSelect('company_locale', (string) $company['company_locale'], $locales, ['icon' => 'fa-language', 'required' => true, 'search' => true,
+                                'help' => 'Weeks start on ' . ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][calendarFirstDay()] . ' in this language - on the calendar, Dispatch and project timelines.']) ?></div>
+                            <div class="col-md-6"><?= settingsSelect('company_currency', (string) $company['company_currency'], $currencies, ['icon' => 'fa-money-bill', 'required' => true, 'search' => true,
+                                'help' => 'What is already entered keeps the currency it was entered in - nothing is converted.']) ?></div>
+                        </div>
+                        <div class="mt-3">
+                            <?= settingsSelect('config_timezone', (string) $config_timezone, $timezones, ['icon' => 'fa-business-time', 'required' => true, 'search' => true]) ?>
+                        </div>
+                        <div class="itflow-settings-sample mt-3" data-settings-sample>
+                            <span class="text-body-secondary">Looks like</span>
+                            <span data-settings-sample-money><?= escapeHtml(numfmt_format_currency(numfmt_create((string) $company['company_locale'] ?: 'en_US', NumberFormatter::CURRENCY), 1234.56, (string) $company['company_currency'] ?: 'USD')) ?></span>
+                            <span data-settings-sample-date><?= escapeHtml(date('l, F j, Y g:i A')) ?></span>
+                        </div>
+                    <?= settingsSectionEnd() ?>
                 </div>
-                <div class="itflow-settings-sample mt-3" data-settings-sample>
-                    <span class="text-body-secondary">Looks like</span>
-                    <span data-settings-sample-money><?= escapeHtml(numfmt_format_currency(numfmt_create((string) $company['company_locale'] ?: 'en_US', NumberFormatter::CURRENCY), 1234.56, (string) $company['company_currency'] ?: 'USD')) ?></span>
-                    <span data-settings-sample-date><?= escapeHtml(date('l, F j, Y g:i A')) ?></span>
-                </div>
-            <?= settingsSectionEnd() ?>
+
+            </div>
 
             <?= settingsSaveBar('edit_company') ?>
         </div>

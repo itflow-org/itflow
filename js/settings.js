@@ -8,6 +8,9 @@
  *                                 something wrong counts as changed.
  *   #setting=<name>               that setting is scrolled to, focused and lit - or its window opened, for one in a window (.ajax-modal)
  *                                 up - on its tab, when the page has tabs
+ *   #<id>                         a part of the page on a tab that isn't open - #whitelabel, say - opens that tab
+ *   [data-settings-tab=<key>]     a page's tab: the one open is kept in the address as ?tab=<key>, so a save -
+ *                                 which comes back to the address it was sent from - opens it again
  *   [data-settings-find]          Find a setting, on the overview
  *   [data-settings-preview=<id>]  a picked picture shown in the <img> with
  *                                 that id before it is sent
@@ -118,10 +121,30 @@
         });
     }
 
-    // #setting=<name> - the setting, scrolled to and lit up
+    // The tab a part of the page is on, opened if it isn't
+    function openTabOf(target) {
+        var pane = target.closest('.tab-pane');
+        if (pane && !pane.classList.contains('active') && window.bootstrap) {
+            var tab = document.querySelector('[data-bs-target="#' + pane.id + '"]');
+            if (tab) {
+                window.bootstrap.Tab.getOrCreateInstance(tab).show();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // #setting=<name> - the setting, scrolled to and lit up; #<id> - a part of the page, its tab opened
     function goToSetting() {
         var match = /^#setting=([A-Za-z0-9_-]+)$/.exec(window.location.hash);
         if (!match) {
+            var part = /^#([A-Za-z][\w-]*)$/.exec(window.location.hash);
+            var element = part ? document.getElementById(part[1]) : null;
+            if (element && openTabOf(element)) {
+                setTimeout(function () {
+                    element.scrollIntoView({ block: 'start' });
+                }, 150);
+            }
             return;
         }
         var name = match[1];
@@ -138,13 +161,7 @@
             target.click();
             return;
         }
-        var pane = target.closest('.tab-pane');
-        if (pane && !pane.classList.contains('active') && window.bootstrap) {
-            var tab = document.querySelector('[data-bs-target="#' + pane.id + '"]');
-            if (tab) {
-                window.bootstrap.Tab.getOrCreateInstance(tab).show();
-            }
-        }
+        openTabOf(target);
         setTimeout(function () {
             target.scrollIntoView({ block: 'center' });
             target.classList.add('itflow-settings-lit');
@@ -430,6 +447,18 @@
     }
 
     window.addEventListener('hashchange', goToSetting);
+
+    // A page's tab, opened - kept in the address, without a part of the page it was opened for
+    document.addEventListener('shown.bs.tab', function (e) {
+        var key = e.target.getAttribute && e.target.getAttribute('data-settings-tab');
+        if (!key) {
+            return;
+        }
+        var url = new URL(window.location.href);
+        url.searchParams.set('tab', key);
+        url.hash = '';
+        history.replaceState(history.state, '', url);
+    });
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init);
