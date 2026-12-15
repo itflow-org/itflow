@@ -156,12 +156,16 @@ function companyLogosInside($own = null) {
  * With its version for a dark background both are drawn and the page's colour shows one
  * (.itflow-logo-light / .itflow-logo-dark, css/itflow_custom.css), so the portal's light
  * and dark switch changes it too; printed, it is the light one. $inside for a page of
- * ITFlow's own - a sign-in page - where ITFlow's logo stands in (companyLogosInside()).
+ * ITFlow's own - a sign-in page - where ITFlow's logo stands in (companyLogosInside()),
+ * marked .is-itflow so the page can size it apart from a company's.
  */
 function companyLogoImg($class, $alt = '', $inside = false, $attributes = '') {
     if ($inside) {
         $logos = companyLogosInside();
-        $alt = companyLogos()['wide'] !== '' ? $alt : 'ITFlow';
+        if (companyLogos()['wide'] === '') {
+            $alt = 'ITFlow';
+            $class .= ' is-itflow';
+        }
     } else {
         $own = companyLogos();
         $logos = [

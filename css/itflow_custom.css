@@ -386,6 +386,13 @@ a:focus {
 [data-bs-theme=dark] .itflow-picture-field:is(.is-logo, .is-mark):not(.is-dark) .itflow-picture-logo {
     background-color: #fff;
 }
+/* ITFlow's own logo on a sign-in page, until the company adds one - its lettering about
+   half as big again as the page's 2.1rem heading (img/itflow-logo.svg is 1em of it, plus
+   2%), where a company's logo can be up to 380 x 110 */
+.login-logo .is-itflow {
+    width: auto;
+    height: 3.25rem;
+}
 /* The wide logo and its version for a dark background (companyLogoImg()) - the
    page's colour shows one; printed, the light one */
 @media screen {
