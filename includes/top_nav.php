@@ -103,7 +103,7 @@
         <?php if (!empty($config_module_enable_ticketing)) { ?>
             <!-- Ticket timers - the ones running or paused in this browser, so one isn't lost on a ticket
                  you left, and one without a ticket yet for a call (js/ticket_timers.js). -->
-            <li class="nav-item dropdown" id="itflowTimers"<?= quickTicketCan() ? ' data-quick-ticket="/agent/modals/ticket/ticket_quick.php' . (intval($_GET['client_id'] ?? 0) ? '?client_id=' . intval($_GET['client_id']) : '') . '"' : '' ?>>
+            <li class="nav-item dropdown" id="itflowTimers" data-now="<?= date('Y-m-d\TH:i:s') ?>"<?= quickTicketCan() ? ' data-quick-ticket="/agent/modals/ticket/ticket_quick.php' . (intval($_GET['client_id'] ?? 0) ? '?client_id=' . intval($_GET['client_id']) : '') . '"' : '' ?>>
                 <a class="nav-link" href="#" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Ticket timers" aria-label="Ticket timers">
                     <i class="fas fa-stopwatch" aria-hidden="true"></i>
                     <span class="badge rounded-pill navbar-badge" data-timers-badge hidden></span>

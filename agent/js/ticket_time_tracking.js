@@ -6,6 +6,12 @@
  * stopped, and stays so - reloading, or anything else done on the ticket - until you press play or
  * come to the ticket again from elsewhere, which starts a new one. Choosing On Hold, Resolved or
  * Closed for after the reply pauses it.
+ *
+ * One timer counts at a time (js/ticket_timers.js, started()): play here pauses any other, and
+ * opening the ticket doesn't start this one while another counts - it says which, for play to
+ * switch. While it counts the tab's title starts with its time, and once it has counted long
+ * enough to have been left on, it says since when. Paused or started from another tab or the top
+ * bar, this page follows. The time boxes take 1:15 or 1.5 hours, and 90 minutes, as well.
  */
 (function() {
     document.addEventListener("DOMContentLoaded", function() {
@@ -21,6 +27,9 @@
         function getLocalStorageKey(suffix) {
             return ticketID + "-" + suffix;
         }
+
+        // The top bar's timers (js/ticket_timers.js) - absent where there is no top bar
+        var timers = window.itflowTicketTimers || null;
 
         function getElapsedSeconds() {
             let storedStartTime = parseInt(localStorage.getItem(getLocalStorageKey("startTime")) || "0");
@@ -66,6 +75,43 @@
         function countTime() {
             elapsedSecs = getElapsedSeconds();
             displayTime();
+            showRunning();
+        }
+
+        /* While it counts: its time first in the tab's title, and since when once that's long - both gone once it stops */
+        function showRunning() {
+            var counting = timerInterval !== null;
+            var base = document.title.replace(/^▶ \d+:\d{2} · /, "");
+            var title = counting ? "▶ " + Math.floor(elapsedSecs / 3600) + ":" + pad(Math.floor((elapsedSecs % 3600) / 60)) + " · " + base : base;
+            if (document.title !== title) {
+                document.title = title;
+            }
+            var since = counting && timers ? timers.longSince(ticketID) : "";
+            var hint = document.querySelector("[data-timer-long]");
+            if (hint) {
+                hint.hidden = !since;
+                hint.querySelector("[data-timer-long-text]").textContent = since ? "Counting since " + since + " - was it left running?" : "";
+            }
+            var group = document.querySelector(".ticket-time-worked");
+            if (group) {
+                group.classList.toggle("is-long", !!since);
+            }
+        }
+
+        // Another timer counts, so opening this ticket didn't start this one - play switches to it
+        function showElsewhere(show) {
+            var hint = document.querySelector("[data-timer-elsewhere]");
+            if (!hint) {
+                return;
+            }
+            if (!show) {
+                hint.hidden = true;
+                return;
+            }
+            timers.name(timers.running(ticketID)[0], function (name) {
+                hint.querySelector("[data-timer-elsewhere-text]").textContent = name + " is counting - press play to switch to this ticket";
+                hint.hidden = false;
+            });
         }
 
         // Sent a reply or note here - the timer stays stopped while the page comes back from this ticket
@@ -107,8 +153,10 @@
             return fromHere;
         }
 
-        function startTimer() {
+        // Started by play or on opening the ticket (fresh), or carrying on with one already counting
+        function startTimer(fresh) {
             forgetReplied();
+            showElsewhere(false);
             if (!localStorage.getItem(getLocalStorageKey("startTime"))) {
                 localStorage.setItem(getLocalStorageKey("startTime"), Date.now().toString());
             }
@@ -116,6 +164,10 @@
             let btn = document.getElementById("startStopTimer");
             if (btn) btn.innerHTML = "<i class='fas fa-pause'></i>";
             localStorage.setItem("ticket-timer-running-" + ticketID, "true");
+            if (fresh && timers) {
+                timers.started(ticketID);
+            }
+            showRunning();
         }
 
         function pauseTimer() {
@@ -129,6 +181,7 @@
             let btn = document.getElementById("startStopTimer");
             if (btn) btn.innerHTML = "<i class='fas fa-play'></i>";
             localStorage.setItem("ticket-timer-running-" + ticketID, "false");
+            showRunning();
         }
 
         function clearTimeStorage() {
@@ -150,6 +203,7 @@
                 let btn = document.getElementById("startStopTimer");
                 if (btn) btn.innerHTML = "<i class='fas fa-play'></i>";
                 localStorage.setItem("ticket-timer-running-" + ticketID, "false");
+                showRunning();
             });
         }
 
@@ -161,6 +215,7 @@
             displayTime();
             let btn = document.getElementById("startStopTimer");
             if (btn) btn.innerHTML = "<i class='fas fa-play'></i>";
+            showRunning();
         }
 
         function handleInputFocus() {
@@ -169,12 +224,33 @@
             if (hint) hint.hidden = true;
         }
 
+        /*
+         * A box's typing in seconds: 1:15 or 1:15:30 in any box is the whole time; otherwise a number
+         * of the box's own unit, a part of one too - 1.5 (or 1,5) hours, 90 minutes
+         */
+        function typedSeconds(id, unit) {
+            let text = (document.getElementById(id)?.value || "").trim().replace(",", ".");
+            let clock = /^(\d+):(\d{1,2})(?::(\d{1,2}))?$/.exec(text);
+            if (clock) {
+                return { whole: parseInt(clock[1], 10) * 3600 + parseInt(clock[2], 10) * 60 + parseInt(clock[3] || "0", 10) };
+            }
+            let number = parseFloat(text);
+            return { part: isNaN(number) || number < 0 ? 0 : Math.round(number * unit) };
+        }
+
         function updateTimeFromInput() {
-            const hours = parseInt(document.getElementById("hours")?.value, 10) || 0;
-            const minutes = parseInt(document.getElementById("minutes")?.value, 10) || 0;
-            const seconds = parseInt(document.getElementById("seconds")?.value, 10) || 0;
-            elapsedSecs = (hours * 3600) + (minutes * 60) + seconds;
-            // 90 minutes typed is shown as 01:30:00 - the boxes take 0 to 59
+            let whole = null;
+            let parts = 0;
+            [["hours", 3600], ["minutes", 60], ["seconds", 1]].forEach(function (box) {
+                let typed = typedSeconds(box[0], box[1]);
+                if (typed.whole !== undefined && whole === null) {
+                    whole = typed.whole;
+                }
+                parts += typed.part || 0;
+            });
+            elapsedSecs = whole !== null ? whole : parts;
+            // Shown back as hours, minutes and seconds - 01:30:00 for 90 minutes - and said to what follows
+            // the boxes (agent/js/ticket_work_times.js), which read them as they were typed
             displayTime();
 
             if (!timerInterval) {
@@ -184,6 +260,7 @@
                 localStorage.setItem(getLocalStorageKey("startTime"), newStartTime.toString());
                 localStorage.removeItem(getLocalStorageKey("pausedTime"));
             }
+            document.getElementById("hours")?.dispatchEvent(new Event("input", { bubbles: true }));
         }
 
         // Update on tab visibility change to handle background sleep
@@ -192,6 +269,25 @@
                 elapsedSecs = getElapsedSeconds();
                 displayTime();
             }
+        });
+
+        // Started, paused, changed or thrown away in another tab or from the top bar - this page follows
+        window.addEventListener("storage", function (e) {
+            if (e.key && e.key !== getLocalStorageKey("startTime") && e.key !== getLocalStorageKey("pausedTime")) {
+                return;
+            }
+            let counting = !!localStorage.getItem(getLocalStorageKey("startTime"));
+            let btn = document.getElementById("startStopTimer");
+            if (counting && timerInterval === null) {
+                showElsewhere(false);
+                timerInterval = setInterval(countTime, 1000);
+                if (btn) btn.innerHTML = "<i class='fas fa-pause'></i>";
+            } else if (!counting && timerInterval !== null) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                if (btn) btn.innerHTML = "<i class='fas fa-play'></i>";
+            }
+            countTime();
         });
 
         // Attach input listeners with null checks
@@ -217,7 +313,7 @@
         if (startStopBtn) {
             startStopBtn.addEventListener('click', function() {
                 if (timerInterval === null) {
-                    startTimer();
+                    startTimer(true);
                 } else {
                     pauseTimer();
                 }
@@ -235,6 +331,12 @@
         // composer shut, or a canned response's [word] still to fill in), which lost the time
         const addReplyBtn = document.getElementById("ticket_add_reply");
         if (addReplyBtn && addReplyBtn.form) {
+            // Sent with Enter from a time box, it hasn't been read yet - first, before anything takes the form's time
+            addReplyBtn.form.addEventListener('submit', function() {
+                if (["hours", "minutes", "seconds"].indexOf(document.activeElement?.id) !== -1) {
+                    updateTimeFromInput();
+                }
+            }, true);
             addReplyBtn.form.addEventListener('submit', function(e) {
                 setTimeout(function() {
                     // Held back, unless that was to send it in the background (agent/js/ticket_live.js)
@@ -272,8 +374,11 @@
                     // Stopped with the reply just sent - press play to time more
                     let hint = document.querySelector("[data-timer-replied]");
                     if (hint) hint.hidden = false;
+                } else if (autoStart && timers && timers.running(ticketID).length) {
+                    // Another timer counts - this one waits for play
+                    showElsewhere(true);
                 } else if (autoStart) {
-                    startTimer();
+                    startTimer(true);
                 }
                 localStorage.removeItem(getLocalStorageKey("pausedTime"));
             } else if (localStorage.getItem(getLocalStorageKey("startTime"))) {

@@ -13,7 +13,9 @@
  * computer is in another time zone still gets the company's.
  *
  * A note with time worked needs a date, start and end that make sense to go -
- * checked as the form is sent, before the timer resets.
+ * checked as the form is sent, before the timer resets. Its start and end are
+ * under a day apart (functions/ticket.php keeps the length between them), so a
+ * day or more on the timer - one left running - has to be typed first.
  *
  * Until they're clicked, or something is wrong with them, they're said in one
  * line - "Today, 2:05 - 2:30 PM" - in place of the three boxes.
@@ -223,6 +225,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
         el.addEventListener('input', function () {
+            [h, m, s].forEach((box) => box && box.classList.remove('is-invalid'));
             if (typed && date.value && end.value) {
                 const to = new Date(date.value + 'T' + end.value);
                 const from = new Date(to.getTime() - Math.round(worked() / 60) * 60000);
@@ -238,6 +241,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // First, as the form goes - before the timer resets, which it does only for a reply that went
     form.addEventListener('submit', function (e) {
+        if (worked() >= 86400) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            problemLine.textContent = 'Over a day is on the timer - type the time you worked, as one note holds less than a day.';
+            problemLine.hidden = false;
+            [h, m, s].forEach((box) => box && box.classList.add('is-invalid'));
+            h.focus();
+            return;
+        }
         follow();
         const why = problem();
         if (why) {

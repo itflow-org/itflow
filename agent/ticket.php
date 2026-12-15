@@ -1197,10 +1197,11 @@ if (isset($_GET['ticket_id'])) {
                                         <div class="row g-2 align-items-end">
                                             <div class="col-md-auto">
                                                 <label class="form-label small text-secondary mb-1 d-block" for="hours">Time worked</label>
+                                                <!-- Typed as 1:15 or 1.5 in any box too, or 90 minutes - read and shown back as hours, minutes and seconds (agent/js/ticket_time_tracking.js) -->
                                                 <div class="input-group ticket-time-worked">
-                                                    <input type="text" class="form-control" inputmode="numeric" id="hours" name="hours" placeholder="Hrs" aria-label="Hours" min="0" max="23" pattern="0?[0-9]|1[0-9]|2[0-3]">
-                                                    <input type="text" class="form-control" inputmode="numeric" id="minutes" name="minutes" placeholder="Mins" aria-label="Minutes" min="0" max="59" pattern="[0-5]?[0-9]">
-                                                    <input type="text" class="form-control" inputmode="numeric" id="seconds" name="seconds" placeholder="Secs" aria-label="Seconds" min="0" max="59" pattern="[0-5]?[0-9]">
+                                                    <input type="text" class="form-control" inputmode="decimal" id="hours" name="hours" placeholder="Hrs" aria-label="Hours" pattern="\d{0,3}([.,]\d+)?|\d{1,3}:\d{1,2}(:\d{1,2})?">
+                                                    <input type="text" class="form-control" inputmode="decimal" id="minutes" name="minutes" placeholder="Mins" aria-label="Minutes" pattern="\d{0,3}([.,]\d+)?|\d{1,3}:\d{1,2}(:\d{1,2})?">
+                                                    <input type="text" class="form-control" inputmode="decimal" id="seconds" name="seconds" placeholder="Secs" aria-label="Seconds" pattern="\d{0,3}([.,]\d+)?|\d{1,3}:\d{1,2}(:\d{1,2})?">
                                                     <button type="button" class="btn btn-light border" id="startStopTimer" title="Start / pause the timer"><i class="fas fa-play"></i></button>
                                                     <button type="button" class="btn btn-light border" id="resetTimer" title="Reset the timer"><i class="fas fa-redo-alt"></i></button>
                                                     <!-- A block of time in one click - the timer stops at the new total (agent/js/ticket_reply_extras.js) -->
@@ -1274,6 +1275,9 @@ if (isset($_GET['ticket_id'])) {
                                             <div class="col-12 order-last d-flex flex-wrap column-gap-3 small">
                                                 <!-- Sending a reply stops the timer - said when the page comes back (agent/js/ticket_time_tracking.js) -->
                                                 <span class="text-body-secondary" data-timer-replied title="Press play to time more" hidden><i class="fas fa-fw fa-stopwatch me-1"></i>Stopped with your reply</span>
+                                                <!-- One timer counts at a time, so opening this ticket didn't start its timer; and one counting long enough to have been left on -->
+                                                <span class="text-body-secondary" data-timer-elsewhere hidden><i class="fas fa-fw fa-stopwatch me-1"></i><span data-timer-elsewhere-text></span></span>
+                                                <span class="text-danger-emphasis" data-timer-long hidden><i class="fas fa-fw fa-stopwatch me-1"></i><span data-timer-long-text></span></span>
                                                 <?php if (ticketWorkTimesReady()) { ?>
                                                     <span class="text-body-secondary" data-work-times-mode></span>
                                                     <span class="text-danger" data-work-times-problem hidden></span>

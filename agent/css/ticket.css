@@ -418,6 +418,10 @@
         min-width: 0;
     }
 }
+/* A timer counting long enough to have been left on - said under it too (agent/js/ticket_time_tracking.js) */
+.ticket-time-worked.is-long > .form-control {
+    color: var(--bs-danger-text-emphasis);
+}
 
 /* Opened for its date, start and end, when it was worked takes a line of its own, under the time and Send */
 @media (min-width: 768px) {

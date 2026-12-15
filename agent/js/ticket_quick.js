@@ -53,12 +53,15 @@
         return timerMode === 'open' ? openedAt : Date.now();
     }
 
-    // The ticket's timer as the ticket page keeps it - only one that isn't there already
+    // The ticket's timer as the ticket page keeps it - only one that isn't there already - and any other counting pauses (js/ticket_timers.js)
     function startTimer(ticketId, from) {
         try {
             if (!localStorage.getItem(ticketId + '-startTime') && !localStorage.getItem(ticketId + '-pausedTime')) {
                 localStorage.setItem(ticketId + '-startTime', String(from));
                 localStorage.setItem('ticket-timer-running-' + ticketId, 'true');
+                if (window.itflowTicketTimers) {
+                    window.itflowTicketTimers.started(ticketId, true);
+                }
             }
         } catch (e) {
             // No storage - the ticket opens without a running timer
