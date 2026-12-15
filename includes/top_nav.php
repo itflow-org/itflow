@@ -142,13 +142,15 @@
                 <span class="d-none d-md-inline dropdown-toggle"><?= stripslashes(escapeHtml($session_name)) ?></span>
             </a>
             <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-end">
-                <!-- User image -->
+                <!-- Your picture and name - a click on them opens your account, as Account below does -->
                 <li class="user-header bg-dark itflow-user-header">
-                    <span class="d-inline-block" data-bs-theme="light"><?= userAvatar($session_user_id, stripslashes($session_name), $session_avatar, 'xl') ?></span>
-                    <p>
-                        <?= stripslashes(escapeHtml($session_name)) ?>
-                        <small><?= escapeHtml($session_email) ?> · <?= escapeHtml(stripslashes($session_user_role_display)) ?></small>
-                    </p>
+                    <a href="/agent/user/user_details.php" class="itflow-user-header-link" title="Your account">
+                        <span class="d-inline-block" data-bs-theme="light"><?= userAvatar($session_user_id, stripslashes($session_name), $session_avatar, 'xl') ?></span>
+                        <p>
+                            <?= stripslashes(escapeHtml($session_name)) ?>
+                            <small><?= escapeHtml($session_email) ?> · <?= escapeHtml(stripslashes($session_user_role_display)) ?></small>
+                        </p>
+                    </a>
                 </li>
                 <!-- Menu Footer-->
                 <li class="user-footer bg-light">

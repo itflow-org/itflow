@@ -7388,6 +7388,31 @@ img.itflow-remote-image {
     margin: 0 auto;
     border: 3px solid rgba(255, 255, 255, .2);
     font-size: 1.8rem;
+    transition: border-color .15s ease-in-out;
+}
+/* The picture and name open your account - the ring round the picture brightens to say so */
+.itflow-user-header-link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+.itflow-user-header-link:hover,
+.itflow-user-header-link:focus-visible {
+    color: inherit;
+}
+/* AdminLTE sets the name and email on the header's own p - inside the link here, so they're set again */
+.itflow-user-header-link > p {
+    margin: 10px 0 0;
+    font-size: 17px;
+    overflow-wrap: break-word;
+}
+.itflow-user-header-link > p > small {
+    display: block;
+    font-size: 12px;
+}
+.itflow-user-header-link:hover .itflow-contact-avatar,
+.itflow-user-header-link:focus-visible .itflow-contact-avatar {
+    border-color: rgba(255, 255, 255, .75);
 }
 /* Client access: one row per client, scrolling inside the modal */
 .itflow-user-access {
