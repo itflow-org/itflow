@@ -3895,13 +3895,19 @@ button.itflow-client-nav-identity:focus-visible {
     max-height: min(22rem, 60vh);
     overflow-y: auto;
 }
-.itflow-client-switcher-item {
+.itflow-client-switcher-item,
+.itflow-client-switcher-all {
     display: flex;
     align-items: center;
     gap: .5rem;
     padding-top: .3rem;
     padding-bottom: .3rem;
     font-size: .875rem;
+}
+/* The way out to the clients list, its icon as wide as a client's tile above it */
+.itflow-client-switcher-all > .fa-fw {
+    width: 1.5rem;
+    color: var(--bs-secondary-color);
 }
 .itflow-client-avatar-xs {
     width: 1.5rem;

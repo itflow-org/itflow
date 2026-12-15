@@ -5,11 +5,10 @@
     /* A record opened from a list of every client's goes back to that list, as its
      * first breadcrumb does (navFrom(), functions/agent_nav.php). Anywhere else in
      * the client - the client menu's links don't carry the way back - it leaves for
-     * the clients list. */
+     * the clients list, which the client switcher below always has at its foot. */
+    [$clients_label, $clients_page] = $client_is_lead ? ['All Leads', 'clients.php?leads=1'] : ['All Clients', 'clients.php'];
     [$nav_from_list] = navFrom();
-    [$nav_back_label, $nav_back_page] = $nav_from_list !== ''
-        ? navFromLists()[$nav_from_list]
-        : ($client_is_lead ? ['All Leads', 'clients.php?leads=1'] : ['All Clients', 'clients.php']);
+    [$nav_back_label, $nav_back_page] = $nav_from_list !== '' ? navFromLists()[$nav_from_list] : [$clients_label, $clients_page];
     ?>
     <div class="sidebar-brand">
         <a class="brand-link" href="/agent/<?= $nav_back_page ?>"<?= $nav_from_list !== '' ? ' data-nav-back' : '' ?>>
@@ -66,6 +65,10 @@
                     <input type="search" class="form-control form-control-sm" placeholder="Switch to client" aria-label="Find a client" autocomplete="off" data-client-switcher-search>
                 </div>
                 <div class="itflow-client-switcher-list" data-client-switcher-list></div>
+                <div class="dropdown-divider"></div>
+                <a class="dropdown-item itflow-client-switcher-all" href="/agent/<?= $clients_page ?>">
+                    <i class="fas fa-fw fa-users" aria-hidden="true"></i><?= $clients_label ?>
+                </a>
             </div>
         </div>
         <script src="<?= staticFileUrl('/js/client_switcher.js') ?>" defer></script>
