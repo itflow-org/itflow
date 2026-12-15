@@ -386,7 +386,7 @@ $total_leads = intval($row['leads']);
                     </div>
                 </div>
 
-                <div class="col-lg col-md-6">
+                <div class="col-lg-3 col-md-6">
                     <select onchange="this.form.submit()" class="form-select select2" name="tags[]" data-placeholder="- Any tag -" multiple>
                         <?php
                         $sql_tags_filter = mysqli_query($mysqli, "
