@@ -363,14 +363,16 @@ if (isset($_GET['ticket_id'])) {
             ORDER BY asset_name ASC"
         );
 
-        // Get Tasks
-        $sql_tasks = mysqli_query($mysqli, "SELECT task_completed_at, task_completion_estimate, task_id, task_name FROM tasks WHERE task_ticket_id = $ticket_id ORDER BY task_order ASC, task_id ASC");
-        $task_count = mysqli_num_rows($sql_tasks);
-
-        $completed_task_count = intval(mysqli_fetch_row(mysqli_query(
-            $mysqli,
-            "SELECT COUNT(task_id) FROM tasks WHERE task_ticket_id = $ticket_id AND task_completed_at IS NOT NULL"
-        ))[0]);
+        // Its tasks, in their order - the ones still to do, and the done ones (the Tasks card in the side)
+        $task_rows = mysqli_fetch_all(mysqli_query($mysqli, "SELECT task_completed_at, task_id, task_name FROM tasks WHERE task_ticket_id = $ticket_id ORDER BY task_order ASC, task_id ASC"), MYSQLI_ASSOC);
+        $tasks_to_do = array_values(array_filter($task_rows, function ($task_row) {
+            return empty($task_row['task_completed_at']);
+        }));
+        $tasks_done = array_values(array_filter($task_rows, function ($task_row) {
+            return !empty($task_row['task_completed_at']);
+        }));
+        $task_count = count($task_rows);
+        $completed_task_count = count($tasks_done);
 
         // Tasks Completed Percent
         $tasks_completed_percent = 0;
@@ -381,8 +383,9 @@ if (isset($_GET['ticket_id'])) {
         // Tasks still open block resolving the ticket - the page says so rather than just hiding the button
         $tasks_block_resolve = $task_count !== $completed_task_count;
         $open_task_count = $task_count - $completed_task_count;
-        // A resolved ticket with no tasks has no Tasks tab - nothing to add to it now
-        $show_tasks_tab = !$ticket_is_resolved || $task_count;
+        // Tasks are added and changed while it's open; a resolved ticket with none has no Tasks card - nothing to add to it now
+        $can_change_tasks = !$ticket_is_resolved && $can_edit_ticket;
+        $show_tasks = $task_count || $can_change_tasks;
 
         /*
          * All approvals for this ticket's tasks in one query. The task loop used
@@ -1283,9 +1286,9 @@ if (isset($_GET['ticket_id'])) {
 
                 <!--
                     The work on the ticket, in tabs: its conversation - all of it, what the client can
-                    see, or the notes only your team can read - then its tasks, the driving done for it
-                    and its history. The tab last open on this ticket comes back when the page does
-                    (sessionStorage, the script at the end), so adding a task lands back on Tasks.
+                    see, or the notes only your team can read - then the driving done for it and its
+                    history. Its tasks are in the side, under Details. The tab last open on this ticket
+                    comes back when the page does (sessionStorage, the script at the end).
                 -->
                 <!-- A reply, or a change, from someone else since the page was opened, floating at the foot of the screen wherever
                      it is scrolled to (agent/js/ticket_collision_detection.js) - Show It draws the page again with it -->
@@ -1313,13 +1316,6 @@ if (isset($_GET['ticket_id'])) {
                                     <i class="fas fa-fw fa-lock me-1"></i>Internal<span class="badge rounded-pill ms-1"><?= number_format($reply_counts['internal']) ?></span>
                                 </button>
                             </li>
-                            <?php if ($show_tasks_tab) { ?>
-                                <li class="nav-item" role="presentation">
-                                    <button type="button" class="nav-link" role="tab" aria-selected="false" data-ticket-tab="tasks" title="<?= $task_count ? "$completed_task_count of $task_count done" : 'Its checklist' ?>">
-                                        <i class="fas fa-fw fa-tasks me-1"></i>Tasks<span class="ticket-task-count badge rounded-pill ms-1<?= $task_count && !$tasks_block_resolve ? ' is-done' : '' ?>"><?= $task_count ? "$completed_task_count/$task_count" : '0' ?></span>
-                                    </button>
-                                </li>
-                            <?php } ?>
                             <?php // Once a trip is logged - from Log a Trip in the menu ?>
                             <?php if ($ticket_trips) { ?>
                                 <li class="nav-item" role="presentation">
@@ -1617,163 +1613,6 @@ if (isset($_GET['ticket_id'])) {
                                 <div class="fw-semibold" data-thread-empty-text></div>
                             </div>
                         </div>
-
-                        <?php if ($show_tasks_tab) { ?>
-                            <!-- Tasks - the checklist; every one done before it can be resolved -->
-                            <div class="ticket-pane" data-ticket-pane="tasks" role="tabpanel" hidden>
-
-                                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                                    <?php if (!$ticket_is_resolved && $can_edit_ticket) { ?>
-                                        <form action="post.php" method="post" autocomplete="off" class="flex-grow-1">
-                                            <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-                                            <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
-                                            <div class="input-group">
-                                                <span class="input-group-text"><i class="fas fa-fw fa-plus"></i></span>
-                                                <input type="text" class="form-control" name="name" placeholder="Add a task - press Enter" aria-label="New task" required maxlength="255">
-                                                <button type="submit" name="add_task" class="btn btn-primary fw-bold">Add</button>
-                                            </div>
-                                        </form>
-                                    <?php } ?>
-                                    <?php if ($task_count) { ?>
-                                        <div class="ticket-task-summary small text-body-secondary d-flex align-items-center gap-2 ms-auto">
-                                            <span class="progress ticket-task-progress" role="progressbar" aria-label="Tasks done" aria-valuenow="<?= $tasks_completed_percent ?>" aria-valuemin="0" aria-valuemax="100">
-                                                <span class="progress-bar <?= $tasks_block_resolve ? 'bg-secondary' : 'bg-success' ?>" style="width: <?= $tasks_completed_percent ?>%;"></span>
-                                            </span>
-                                            <span class="text-nowrap"><?= "$completed_task_count of $task_count done" ?></span>
-                                            <?php if (!$ticket_is_resolved && $can_edit_ticket) { ?>
-                                                <div class="dropdown">
-                                                    <button class="btn btn-sm btn-tool" title="To every task" type="button" data-bs-toggle="dropdown">
-                                                        <i class="fas fa-fw fa-ellipsis-v"></i>
-                                                    </button>
-                                                    <div class="dropdown-menu dropdown-menu-end">
-                                                        <a class="dropdown-item" href="post.php?complete_all_tasks=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                                            <i class="fas fa-fw fa-check-double text-secondary me-2"></i>Mark All Complete
-                                                        </a>
-                                                        <a class="dropdown-item" href="post.php?undo_complete_all_tasks=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                                            <i class="far fa-fw fa-square text-secondary me-2"></i>Mark All Incomplete
-                                                        </a>
-                                                    </div>
-                                                </div>
-                                            <?php } ?>
-                                        </div>
-                                    <?php } ?>
-                                </div>
-
-                                <?php if (!$task_count) { ?>
-                                    <div class="ticket-empty">
-                                        <i class="fas fa-tasks"></i>
-                                        <div class="fw-semibold">No tasks on this ticket</div>
-                                        <div class="small">Break the job into steps - it can't be resolved until each is done.</div>
-                                    </div>
-                                <?php } ?>
-
-                                <table class="table mb-0 ticket-task-table" id="tasks">
-                                    <tbody>
-                                    <?php
-                                    while ($task_row = mysqli_fetch_assoc($sql_tasks)) {
-                                        $task_id = intval($task_row['task_id']);
-                                        $task_name = escapeHtml($task_row['task_name']);
-                                        $task_completion_estimate = intval($task_row['task_completion_estimate']);
-                                        $task_completed_at = escapeHtml($task_row['task_completed_at']);
-
-                                        // Approvals came from the single batched query above
-                                        $task_needs_approval = isset($task_approvals[$task_id]);
-                                        $approval_id = 0;
-                                        $user_can_approve = false;
-
-                                        if ($task_needs_approval) {
-                                            foreach ($task_approvals[$task_id] as $approval) {
-                                                if ($approval['approval_status'] !== 'pending') {
-                                                    continue;
-                                                }
-
-                                                $scope = escapeHtml($approval['approval_scope']);
-                                                $type = escapeHtml($approval['approval_type']);
-                                                $required_user = intval($approval['approval_required_user_id']);
-                                                $created_by = intval($approval['approval_created_by']);
-
-                                                // Named, specific user?
-                                                if ($scope == 'internal' && $type == 'specific' && $required_user == $session_user_id) {
-                                                    $user_can_approve = true;
-                                                    $approval_id = intval($approval['approval_id']);
-                                                    continue;
-                                                }
-
-                                                // Any internal user, but the one who created the task
-                                                if ($scope == 'internal' && $type == 'any' && $created_by !== $session_user_id) {
-                                                    $user_can_approve = true;
-                                                    $approval_id = intval($approval['approval_id']);
-                                                    continue;
-                                                }
-                                            }
-                                        }
-
-                                        ?>
-                                        <tr data-task-id="<?= $task_id ?>"<?= $task_completed_at ? ' class="is-done"' : '' ?>>
-                                            <td class="ps-2 pe-0 ticket-task-check">
-                                                <?php if ($task_completed_at) { ?>
-                                                    <i class="fas fa-fw fa-check-circle text-success" title="Completed <?= formatDateTime($task_completed_at) ?>"></i>
-                                                <?php } elseif ($can_edit_ticket && !$task_needs_approval) { ?>
-                                                    <a href="post.php?complete_task=<?= $task_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Mark complete" data-task-toggle>
-                                                        <i class="far fa-fw fa-circle text-body-secondary"></i>
-                                                    </a>
-                                                <?php } elseif ($task_needs_approval) { ?>
-                                                    <i class="fas fa-fw fa-shield-alt text-warning" title="Waiting for approval"></i>
-                                                <?php } else { ?>
-                                                    <i class="far fa-fw fa-circle text-body-secondary"></i>
-                                                <?php } ?>
-                                            </td>
-                                            <td class="ps-2">
-                                                <span class="<?= $task_completed_at ? 'text-body-secondary text-decoration-line-through' : '' ?>"><?= $task_name ?></span>
-                                                <?php if ($task_completed_at) { ?>
-                                                    <span class="small text-body-secondary ms-1" title="<?= formatDateTime($task_completed_at) ?>">done <?= timeAgo($task_row['task_completed_at']) ?></span>
-                                                <?php } ?>
-                                                <?php if (!$task_completed_at && $task_needs_approval) { ?>
-                                                    <!-- Say it in words - a bare shield icon did not tell anyone what was holding the task -->
-                                                    <div class="small text-warning-emphasis">
-                                                        Waiting for approval
-                                                        <?php if ($user_can_approve && $can_edit_ticket) { ?>
-                                                            &middot; <a class="confirm-link" href="post.php?approve_ticket_task=<?= $task_id ?>&approval_id=<?= $approval_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-title="Approve this task?" data-confirm-button="Approve">Approve</a>
-                                                        <?php } ?>
-                                                    </div>
-                                                <?php } ?>
-                                            </td>
-                                            <td class="pe-2 text-end text-nowrap">
-                                                <button type="button" class="btn btn-sm btn-link drag-handle px-1" title="Drag to reorder"><i class="fas fa-grip-vertical text-body-secondary"></i></button>
-                                                <?php if (!$ticket_is_resolved && $can_edit_ticket) { ?>
-                                                    <div class="dropdown d-inline-block">
-                                                        <button class="btn btn-sm btn-link text-secondary px-1" title="More actions" type="button" data-bs-toggle="dropdown">
-                                                            <i class="fas fa-fw fa-ellipsis-v"></i>
-                                                        </button>
-                                                        <div class="dropdown-menu dropdown-menu-end">
-                                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_task_edit.php?id=<?= $task_id ?>">
-                                                                <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
-                                                            </a>
-                                                            <?php if (!$task_completed_at) { ?>
-                                                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_task_approver_add.php?id=<?= $task_id ?>">
-                                                                    <i class="fas fa-fw fa-shield-alt text-secondary me-2"></i>Require Approval
-                                                                </a>
-                                                            <?php } else { ?>
-                                                                <a class="dropdown-item" href="post.php?undo_complete_task=<?= $task_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-task-toggle>
-                                                                    <i class="fas fa-fw fa-undo text-secondary me-2"></i>Mark Incomplete
-                                                                </a>
-                                                            <?php } ?>
-                                                            <div class="dropdown-divider"></div>
-                                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this task?" href="post.php?delete_task=<?= $task_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
-                                                                <i class="fas fa-fw fa-trash me-2"></i>Delete
-                                                            </a>
-                                                        </div>
-                                                    </div>
-                                                <?php } ?>
-                                            </td>
-                                        </tr>
-                                        <?php
-                                    }
-                                    ?>
-                                    </tbody>
-                                </table>
-                            </div>
-                        <?php } ?>
 
                         <?php if ($ticket_trips) { ?>
                             <!-- Trips - the driving done for it -->
@@ -2099,35 +1938,155 @@ if (isset($_GET['ticket_id'])) {
                                 </dd>
                             </div>
 
-                            <?php if ($show_tasks_tab) { ?>
-                                <div class="ticket-prop" data-ticket-tasks-done>
-                                    <dt>Tasks done</dt>
-                                    <dd>
-                                        <?php // A click opens the Tasks tab - with none yet, straight into Add a Task
-                                        if ($task_count) { ?>
-                                            <a href="#" class="ticket-prop-edit" data-ticket-tab-open="tasks" title="Show the tasks">
-                                                <span class="d-flex align-items-center gap-2">
-                                                    <span><?= $completed_task_count ?> of <?= $task_count ?></span>
-                                                    <span class="progress ticket-task-progress" role="progressbar" aria-label="Tasks done" aria-valuenow="<?= $tasks_completed_percent ?>" aria-valuemin="0" aria-valuemax="100">
-                                                        <span class="progress-bar <?= $tasks_block_resolve ? 'bg-secondary' : 'bg-success' ?>" style="width: <?= $tasks_completed_percent ?>%"></span>
-                                                    </span>
-                                                </span>
-                                            </a>
-                                        <?php } elseif ($can_edit_ticket) { ?>
-                                            <a href="#" class="ticket-prop-edit" data-ticket-tab-open="tasks" title="Add a task">
-                                                <span class="text-body-secondary">None</span>
-                                                <i class="fas fa-plus ticket-prop-edit-icon"></i>
-                                            </a>
-                                        <?php } else { ?>
-                                            <span class="ticket-prop-static"><span class="text-body-secondary">None</span></span>
-                                        <?php } ?>
-                                    </dd>
-                                </div>
-                            <?php } ?>
-
                         </dl>
                     </div>
                 </div>
+
+                <?php if ($show_tasks) {
+                    /*
+                     * Tasks - the job's steps, every one done before it can be resolved. Under Details, and kept small: the
+                     * ones still to do (six, then Show more), a line to add one, and the done ones folded under their count.
+                     * A task is ticked off from its circle and back from its check; its handle and menu show on hover. After
+                     * adding one, the line is ready for the next (the script at the end, which also keeps Show more and the
+                     * done ones open when the page is drawn again after a change).
+                     */
+                    $task_more_after = 6;
+                    $task_line = function (array $task_row, bool $more) use ($task_approvals, $session_user_id, $can_edit_ticket, $can_change_tasks) {
+                        $task_id = intval($task_row['task_id']);
+                        $task_done_at = $task_row['task_completed_at'];
+                        $task_done_when = $task_done_at ? escapeHtml(formatDateTime($task_done_at)) : '';
+
+                        // Waiting for approval - and whether this agent can give it (the approvals came from the one query above)
+                        $task_needs_approval = !$task_done_at && isset($task_approvals[$task_id]);
+                        $approval_id = 0;
+                        foreach ($task_needs_approval ? $task_approvals[$task_id] : [] as $approval) {
+                            $for_me = $approval['approval_type'] === 'specific' && intval($approval['approval_required_user_id']) === intval($session_user_id);
+                            $for_anyone_else = $approval['approval_type'] === 'any' && intval($approval['approval_created_by']) !== intval($session_user_id);
+                            if ($approval['approval_status'] === 'pending' && $approval['approval_scope'] === 'internal' && ($for_me || $for_anyone_else)) {
+                                $approval_id = intval($approval['approval_id']);
+                            }
+                        }
+                        ?>
+                        <li class="ticket-task<?= $task_done_at ? ' is-done' : '' ?><?= $more ? ' is-more' : '' ?>" data-task-id="<?= $task_id ?>">
+                            <span class="ticket-task-check">
+                                <?php if ($task_done_at && $can_change_tasks) { ?>
+                                    <a href="post.php?undo_complete_task=<?= $task_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Done <?= $task_done_when ?> - click if it isn't" data-task-toggle>
+                                        <i class="fas fa-fw fa-check-circle"></i>
+                                    </a>
+                                <?php } elseif ($task_done_at) { ?>
+                                    <i class="fas fa-fw fa-check-circle" title="Done <?= $task_done_when ?>"></i>
+                                <?php } elseif ($task_needs_approval) { ?>
+                                    <i class="fas fa-fw fa-shield-alt text-warning" title="Waiting for approval"></i>
+                                <?php } elseif ($can_edit_ticket) { ?>
+                                    <a href="post.php?complete_task=<?= $task_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Mark it done" data-task-toggle>
+                                        <i class="far fa-fw fa-circle"></i>
+                                    </a>
+                                <?php } else { ?>
+                                    <i class="far fa-fw fa-circle"></i>
+                                <?php } ?>
+                            </span>
+                            <span class="ticket-task-name">
+                                <span class="ticket-task-text" title="<?= escapeHtml($task_row['task_name']) ?>"><?= escapeHtml($task_row['task_name']) ?></span>
+                                <?php if ($task_needs_approval) { ?>
+                                    <!-- Said in words - a bare shield did not tell anyone what was holding the task -->
+                                    <span class="d-block small text-warning-emphasis">
+                                        Waiting for approval
+                                        <?php if ($approval_id && $can_edit_ticket) { ?>
+                                            &middot; <a class="confirm-link" href="post.php?approve_ticket_task=<?= $task_id ?>&approval_id=<?= $approval_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-confirm-title="Approve this task?" data-confirm-button="Approve">Approve</a>
+                                        <?php } ?>
+                                    </span>
+                                <?php } ?>
+                            </span>
+                            <?php if ($can_change_tasks) { ?>
+                                <span class="ticket-task-tools">
+                                    <?php if (!$task_done_at) { ?>
+                                        <button type="button" class="btn btn-link ticket-task-grip" title="Drag to reorder" aria-label="Drag to reorder"><i class="fas fa-fw fa-grip-vertical"></i></button>
+                                    <?php } ?>
+                                    <span class="dropdown">
+                                        <button class="btn btn-link" title="More" aria-label="More" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
+                                        <span class="dropdown-menu dropdown-menu-end">
+                                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_task_edit.php?id=<?= $task_id ?>">
+                                                <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
+                                            </a>
+                                            <?php if (!$task_done_at) { ?>
+                                                <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_task_approver_add.php?id=<?= $task_id ?>">
+                                                    <i class="fas fa-fw fa-shield-alt text-secondary me-2"></i>Require Approval
+                                                </a>
+                                            <?php } ?>
+                                            <span class="dropdown-divider d-block"></span>
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this task?" href="post.php?delete_task=<?= $task_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                <i class="fas fa-fw fa-trash me-2"></i>Delete
+                                            </a>
+                                        </span>
+                                    </span>
+                                </span>
+                            <?php } ?>
+                        </li>
+                        <?php
+                    };
+                    ?>
+                    <div class="card mb-3 ticket-tasks" id="ticketTasks">
+                        <?php if ($task_count) { ?>
+                            <!-- No heading - how many are done says what the card is -->
+                            <div class="ticket-tasks-head">
+                                <span><strong><?= $completed_task_count ?></strong> of <?= $task_count ?> task<?= $task_count === 1 ? '' : 's' ?> done</span>
+                                <?php if ($can_change_tasks) { ?>
+                                    <span class="dropdown">
+                                        <button class="btn btn-link" title="Every task" aria-label="Every task" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
+                                        <span class="dropdown-menu dropdown-menu-end">
+                                            <?php if ($tasks_to_do) { ?>
+                                                <a class="dropdown-item" href="post.php?complete_all_tasks=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                    <i class="fas fa-fw fa-check-double text-secondary me-2"></i>Mark All Done
+                                                </a>
+                                            <?php } ?>
+                                            <?php if ($tasks_done) { ?>
+                                                <a class="dropdown-item" href="post.php?undo_complete_all_tasks=<?= $ticket_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                    <i class="far fa-fw fa-circle text-secondary me-2"></i>Mark All Not Done
+                                                </a>
+                                            <?php } ?>
+                                        </span>
+                                    </span>
+                                <?php } ?>
+                            </div>
+                            <div class="progress ticket-tasks-progress" role="progressbar" aria-label="Tasks done" aria-valuenow="<?= $tasks_completed_percent ?>" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar <?= $tasks_block_resolve ? 'bg-primary' : 'bg-success' ?>" style="width: <?= $tasks_completed_percent ?>%"></div>
+                            </div>
+                        <?php } ?>
+
+                        <?php if ($tasks_to_do) { ?>
+                            <ul class="ticket-task-list" data-task-list>
+                                <?php foreach ($tasks_to_do as $task_index => $task_row) {
+                                    $task_line($task_row, $task_index >= $task_more_after);
+                                } ?>
+                            </ul>
+                            <?php if (count($tasks_to_do) > $task_more_after) { ?>
+                                <button type="button" class="btn btn-link ticket-tasks-more" data-tasks-more data-more-text="Show <?= count($tasks_to_do) - $task_more_after ?> more" data-less-text="Show fewer">Show <?= count($tasks_to_do) - $task_more_after ?> more</button>
+                            <?php } ?>
+                        <?php } ?>
+
+                        <?php if ($can_change_tasks) { ?>
+                            <form action="post.php" method="post" autocomplete="off" class="ticket-task-add" data-task-add>
+                                <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                                <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
+                                <input type="hidden" name="add_task" value="1">
+                                <i class="fas fa-fw fa-plus" aria-hidden="true"></i>
+                                <input type="text" class="form-control form-control-sm" name="name" placeholder="Add a task" aria-label="Add a task - press Enter" required maxlength="255">
+                                <button type="submit" class="btn btn-sm btn-primary" title="Add it" aria-label="Add it"><i class="fas fa-fw fa-arrow-up"></i></button>
+                            </form>
+                        <?php } ?>
+
+                        <?php if ($tasks_done) { ?>
+                            <details class="ticket-tasks-done" data-tasks-done>
+                                <summary><i class="fas fa-fw fa-chevron-right" aria-hidden="true"></i><?= $completed_task_count ?> done</summary>
+                                <ul class="ticket-task-list">
+                                    <?php foreach ($tasks_done as $task_row) {
+                                        $task_line($task_row, false);
+                                    } ?>
+                                </ul>
+                            </details>
+                        <?php } ?>
+                    </div>
+                <?php } ?>
 
                 <!-- Contact - who this is for and how to reach them -->
                 <?php
@@ -2603,7 +2562,7 @@ if (isset($_GET['ticket_id'])) {
             <nav class="ticket-phone-bar d-lg-none d-print-none" aria-label="Reply">
                 <button type="button" class="ticket-phone-bar-btn" data-phone-reply="0" data-tone="internal"><i class="fas fa-lock"></i><span>Note</span></button>
                 <button type="button" class="ticket-phone-bar-btn" data-phone-reply="<?= $can_email_reply ? '2' : '1' ?>" data-tone="<?= $can_email_reply ? 'email' : 'note' ?>"><i class="fas fa-<?= $can_email_reply ? 'paper-plane' : 'eye' ?>"></i><span><?= $can_email_reply ? 'Email' : 'Public note' ?></span></button>
-                <button type="button" class="ticket-phone-bar-btn" data-phone-tasks<?= $show_tasks_tab ? '' : ' hidden' ?>><i class="fas fa-tasks"></i><span>Tasks</span></button>
+                <button type="button" class="ticket-phone-bar-btn" data-phone-tasks<?= $show_tasks ? '' : ' hidden' ?>><i class="fas fa-tasks"></i><span>Tasks</span></button>
                 <button type="button" class="ticket-phone-bar-btn" data-phone-top><i class="fas fa-arrow-up"></i><span>Top</span></button>
             </nav>
         <?php } ?>
@@ -2639,8 +2598,8 @@ if (isset($_GET['ticket_id'])) {
                             <?php } ?>
                             <dt><kbd>J</kbd> / <kbd>K</kbd></dt><dd>Next / previous reply</dd>
                             <dt><kbd>A</kbd></dt><dd>The whole conversation</dd>
-                            <?php if ($show_tasks_tab) { ?>
-                                <dt><kbd>T</kbd></dt><dd>Tasks</dd>
+                            <?php if ($show_tasks) { ?>
+                                <dt><kbd>T</kbd></dt><dd>Tasks<?= $can_change_tasks ? ' - and add one' : '' ?></dd>
                             <?php } ?>
                             <dt><kbd>H</kbd></dt><dd>History</dd>
                             <dt><kbd>?</kbd></dt><dd>This list</dd>
@@ -2701,18 +2660,18 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
 <script src="<?= staticFileUrl('/libs/SortableJS/Sortable.min.js') ?>"></script>
 <script>
 (function () {
-    // Task reordering - again on the rows drawn in place after a change
+    // Task reordering, the ones still to do by their handles - again on the list drawn in place after a change. The done ones keep their order after them
     function initTaskSort() {
-        const taskTable = document.querySelector('table#tasks tbody');
-        if (!taskTable || taskTable.dataset.sortable) {
+        const taskList = document.querySelector('#ticketTasks [data-task-list]');
+        if (!taskList || taskList.dataset.sortable || !taskList.querySelector('.ticket-task-grip')) {
             return;
         }
-        taskTable.dataset.sortable = '1';
-        new Sortable(taskTable, {
-            handle: '.drag-handle',
+        taskList.dataset.sortable = '1';
+        new Sortable(taskList, {
+            handle: '.ticket-task-grip',
             animation: 150,
             onEnd: function () {
-                const rows = document.querySelectorAll('table#tasks tbody tr');
+                const rows = document.querySelectorAll('#ticketTasks [data-task-id]');
                 const positions = Array.from(rows).map((row, index) => ({
                     id: row.dataset.taskId,
                     order: index
@@ -3055,24 +3014,60 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
         }
     } catch (e) {}
 
-    // Tasks done in Details - that tab, scrolled to
+    /*
+     * The Tasks card - Show more for the rest of the ones still to do. Drawn again after a change, it keeps those and the
+     * done ones open as they were, and after a task is added the line to add one is ready for the next.
+     */
     document.addEventListener('click', function (e) {
-        const open = e.target.closest('[data-ticket-tab-open]');
-        if (!open) {
-            return;
-        }
-        e.preventDefault();
-        showWorkTab(open.dataset.ticketTabOpen, true);
-        const work = document.querySelector('.ticket-work');
-        if (work) {
-            work.scrollIntoView({ block: 'start', behavior: 'smooth' });
-        }
-        // With none yet, straight into Add a Task
-        const add = document.querySelector('[data-ticket-pane="tasks"] input[name="name"]');
-        if (add && !document.querySelector('#tasks tbody tr')) {
-            setTimeout(() => add.focus(), 300);
+        const more = e.target.closest('[data-tasks-more]');
+        if (more) {
+            const showing = document.getElementById('ticketTasks').classList.toggle('is-showing-more');
+            more.textContent = showing ? more.dataset.lessText : more.dataset.moreText;
         }
     });
+    let taskAddAgain = false;
+    document.addEventListener('submit', function (e) {
+        if (e.target.matches('[data-task-add]')) {
+            taskAddAgain = true;
+        }
+    }, true);
+    let tasksBefore = null;
+    document.addEventListener('ticket:before-refresh', function () {
+        const card = document.getElementById('ticketTasks');
+        const doneList = card ? card.querySelector('[data-tasks-done]') : null;
+        tasksBefore = card ? { more: card.classList.contains('is-showing-more'), done: !!(doneList && doneList.open) } : null;
+    });
+    document.addEventListener('ticket:refreshed', function () {
+        const card = document.getElementById('ticketTasks');
+        if (card && tasksBefore) {
+            const more = card.querySelector('[data-tasks-more]');
+            if (tasksBefore.more && more) {
+                more.click();
+            }
+            const doneList = card.querySelector('[data-tasks-done]');
+            if (doneList) {
+                doneList.open = tasksBefore.done;
+            }
+        }
+        const add = card ? card.querySelector('[data-task-add] input[name="name"]') : null;
+        if (taskAddAgain && add) {
+            add.focus({ preventScroll: true });
+        }
+        taskAddAgain = false;
+    });
+    // The Tasks card scrolled to - from Tasks on a phone's bar, and from T, which has the line to add one ready when there is one
+    function showTasks(addOne) {
+        const card = document.getElementById('ticketTasks');
+        if (!card) {
+            return false;
+        }
+        card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        const add = card.querySelector('[data-task-add] input[name="name"]');
+        if (addOne && add) {
+            add.focus({ preventScroll: true });
+        }
+        return true;
+    }
 
     // Drawn again in place - back on the tabs it was on
     let tabsBefore = null;
@@ -3643,11 +3638,7 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
         if (button.dataset.phoneReply !== undefined) {
             openReply(button.dataset.phoneReply);
         } else if (button.hasAttribute('data-phone-tasks')) {
-            const tasks = document.querySelector('[data-ticket-tab="tasks"]');
-            if (tasks) {
-                tasks.click();
-                document.querySelector('.ticket-work').scrollIntoView({ block: 'start', behavior: 'smooth' });
-            }
+            showTasks(false);
         } else if (button.hasAttribute('data-phone-top')) {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -3655,7 +3646,7 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
 
     /*
      * Keyboard shortcuts - R, N and P open the reply box on a type, E edits the ticket, M assigns it to you, S and C open
-     * the status and CC pickers, J and K step through the replies, A, T and H open those tabs, ? lists them (#ticketShortcuts). Never while typing in a
+     * the status and CC pickers, J and K step through the replies, A and H open those tabs, T goes to the tasks, ? lists them (#ticketShortcuts). Never while typing in a
      * box, or with Ctrl, Alt or Cmd held - those are the browser's.
      */
     let shortcutAt = -1;
@@ -3704,7 +3695,7 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
         } else if (key === 'a' || key === 'A') {
             done = tab('all');
         } else if (key === 't' || key === 'T') {
-            done = tab('tasks');
+            done = showTasks(true);
         } else if (key === 'h' || key === 'H') {
             done = tab('history');
         } else if (key === 'j' || key === 'J' || key === 'k' || key === 'K') {

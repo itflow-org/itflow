@@ -190,21 +190,6 @@
     color: var(--bs-secondary-color);
 }
 
-/* Tasks progress - beside the add box on the Tasks tab */
-.ticket-task-progress {
-    width: 48px;
-    height: 5px;
-}
-
-.ticket-task-table .drag-handle {
-    cursor: grab;
-    opacity: 0.4;
-}
-
-.ticket-task-table tr:hover .drag-handle {
-    opacity: 1;
-}
-
 /* History - label/value pairs in two columns */
 .ticket-history-facts {
     display: grid;
@@ -824,42 +809,233 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
     box-shadow: 0 0 0 0.2rem var(--bs-warning-border-subtle);
 }
 
-/* Tasks - round checks, done ones faded, the handle on hover */
-.ticket-task-summary .ticket-task-progress {
-    width: 64px;
-    height: 6px;
+/*
+ * Tasks - the side card under Details. How many are done over a thin bar, then the ones still to do as one tight
+ * line each (two at most - the whole name is its tooltip) with round checks, a line to add one, and the done ones
+ * folded under their count. A line's handle and menu show on hover, or always on a touch screen.
+ */
+.ticket-tasks {
+    padding: 0.35rem 0;
 }
 
-.ticket-task-table {
-    --bs-table-bg: transparent;
+.ticket-tasks-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 1.75rem;
+    padding: 0 0.35rem 0 0.85rem;
+    font-size: 0.8125rem;
+    color: var(--bs-secondary-color);
 }
 
-.ticket-task-table tr + tr td {
-    border-top: 1px solid var(--bs-border-color-translucent);
+.ticket-tasks-head strong {
+    color: var(--bs-body-color);
 }
 
-.ticket-task-table td {
-    border-bottom: 0;
-    vertical-align: top;
-    padding-top: 0.55rem;
-    padding-bottom: 0.55rem;
+.ticket-tasks-progress {
+    height: 3px;
+    margin: 0.15rem 0.85rem 0.35rem;
 }
 
-.ticket-task-table tr:hover td {
+.ticket-task-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ticket-task {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin: 0 0.35rem;
+    padding: 0.3rem 0.15rem 0.3rem 0.5rem;
+    border-radius: var(--bs-border-radius);
+    line-height: 1.4;
+}
+
+.ticket-task:hover,
+.ticket-task:focus-within {
     background-color: var(--bs-tertiary-bg);
 }
 
-.ticket-task-table tr.is-done td {
-    opacity: 0.75;
+.ticket-task.sortable-ghost {
+    opacity: 0.4;
 }
 
 .ticket-task-check {
-    width: 2rem;
+    flex: none;
+    width: 1.25rem;
     font-size: 1.05rem;
+    line-height: 1.3;
+    text-align: center;
+    color: var(--bs-secondary-color);
 }
 
-.ticket-task-check a:hover .fa-circle {
-    color: var(--bs-success) !important;
+.ticket-task-check a {
+    color: inherit;
+}
+
+.ticket-task-check a:hover .fa-circle,
+.ticket-task-check .fa-check-circle {
+    color: var(--bs-success);
+}
+
+.ticket-task-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ticket-task-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+.ticket-task.is-done .ticket-task-text {
+    color: var(--bs-secondary-color);
+    text-decoration: line-through;
+}
+
+.ticket-task-tools {
+    flex: none;
+    display: flex;
+    align-items: center;
+}
+
+/* With a mouse they sit over the end of the line while it's pointed at, so names don't wrap early for room kept for them */
+@media (hover: hover) {
+    .ticket-task {
+        position: relative;
+    }
+
+    .ticket-task-tools {
+        position: absolute;
+        top: 0.3rem;
+        right: 0.15rem;
+        padding-left: 1rem;
+        background: linear-gradient(to right, transparent, var(--bs-tertiary-bg) 0.9rem);
+        opacity: 0;
+    }
+
+    .ticket-task:hover .ticket-task-tools,
+    .ticket-task:focus-within .ticket-task-tools,
+    .ticket-task-tools:has(.show) {
+        opacity: 1;
+    }
+}
+
+.ticket-task-tools .btn,
+.ticket-tasks-head .btn {
+    --bs-btn-padding-x: 0.2rem;
+    --bs-btn-padding-y: 0;
+    color: var(--bs-secondary-color);
+    line-height: 1.4;
+}
+
+.ticket-task-grip {
+    cursor: grab;
+}
+
+.ticket-tasks:not(.is-showing-more) .ticket-task.is-more {
+    display: none;
+}
+
+.ticket-tasks-more {
+    --bs-btn-padding-y: 0.1rem;
+    align-self: flex-start;
+    margin-left: 2.6rem;
+    font-size: 0.8125rem;
+    text-decoration: none;
+}
+
+/* The line to add one - a quiet row until it's clicked into, with a button to add once there is something in it */
+.ticket-task-add {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0.35rem;
+    padding: 0.15rem 0.15rem 0.15rem 0.5rem;
+}
+
+.ticket-task-add > .fa-plus {
+    flex: none;
+    width: 1.25rem;
+    color: var(--bs-secondary-color);
+    text-align: center;
+}
+
+.ticket-task-add .form-control {
+    padding-left: 0.35rem;
+    border-color: transparent;
+    background-color: transparent;
+}
+
+.ticket-task-add .form-control:not(:focus) {
+    box-shadow: none;
+}
+
+.ticket-task-add .form-control:hover,
+.ticket-task-add .form-control:focus {
+    border-color: var(--bs-border-color);
+    background-color: var(--bs-body-bg);
+}
+
+.ticket-task-add .btn {
+    --bs-btn-padding-x: 0.4rem;
+    --bs-btn-padding-y: 0.1rem;
+}
+
+.ticket-task-add .form-control:placeholder-shown + .btn {
+    display: none;
+}
+
+/* The done ones - folded under their count */
+.ticket-tasks-done {
+    margin-top: 0.25rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+/* Every one done, on a ticket that can't be changed - nothing between the bar and them */
+.ticket-tasks-progress + .ticket-tasks-done {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.ticket-tasks-done > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0.35rem;
+    padding: 0.3rem 0.5rem;
+    border-radius: var(--bs-border-radius);
+    font-size: 0.8125rem;
+    color: var(--bs-secondary-color);
+    list-style: none;
+    cursor: pointer;
+}
+
+.ticket-tasks-done > summary::-webkit-details-marker {
+    display: none;
+}
+
+.ticket-tasks-done > summary:hover {
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+
+.ticket-tasks-done > summary .fa-chevron-right {
+    width: 1.25rem;
+    font-size: 0.7rem;
+    transition: transform 0.15s;
+}
+
+.ticket-tasks-done[open] > summary .fa-chevron-right {
+    transform: rotate(90deg);
 }
 
 /* History - its changes as a timeline */
