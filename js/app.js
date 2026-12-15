@@ -1815,19 +1815,6 @@ if (!window.itflowRecordMenus) {
     });
 }
 
-// The client side nav's More - shows the pages this client has nothing on yet (agent/includes/client_side_nav.php)
-document.addEventListener('click', function (event) {
-    var more = event.target.closest('[data-nav-more]');
-    if (!more) {
-        return;
-    }
-    event.preventDefault();
-    document.querySelectorAll('[data-nav-quiet]').forEach(function (item) {
-        item.hidden = false;
-    });
-    more.closest('li').hidden = true;
-});
-
 // Print - a page with a printed sheet prints just that (functions/print_sheet.php)
 document.addEventListener('click', function (event) {
     if (!event.target.closest('[data-print-page]')) {
