@@ -1216,8 +1216,8 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
 }
 
 /*
- * Header - the subject, changed with a click on it, then its status and priority (pickers, as in Details) and the faces
- * of anyone else on it. Its buttons sit beside the subject from 50rem (other record pages put theirs under below 64rem -
+ * Header - the subject, changed with a click on it, then when it was opened and the faces of anyone else on it (its
+ * status, priority and who has it lead Details). Its buttons sit beside the subject from 50rem (other record pages put theirs under below 64rem -
  * a ticket has two or three), so the header is two rows, not three.
  */
 @container (min-width: 50rem) {
@@ -1263,42 +1263,6 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
     max-width: 48rem;
 }
 
-.ticket-meta-pills {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.15rem;
-    margin-right: 0.35rem;
-    vertical-align: middle;
-}
-
-/* Up here the pickers are pills that open on a click, not full-width rows */
-.ticket-meta-pills .ticket-prop-edit {
-    display: inline-flex;
-    width: auto;
-    gap: 0.2rem;
-    padding: 0.1rem 0.2rem;
-}
-
-.ticket-meta-pills .ticket-prop-edit-icon {
-    font-size: 0.6rem;
-}
-
-.ticket-meta-pills .badge {
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-/* Where they can't be changed - a closed ticket - as far apart as the pickers' pills */
-.ticket-meta-pills > .badge,
-.ticket-meta-pills > span > .badge {
-    margin-inline: 0.2rem;
-}
-
-@media (max-width: 575.98px) {
-    .ticket-meta-rest {
-        display: block;
-    }
-}
 
 /* Who else is on it - overlapping faces, a pen on whoever is writing a reply */
 .ticket-viewers {
@@ -1485,7 +1449,6 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
 }
 
 /* Dark mode: an Urgent priority's dark pill would vanish into the card - lifted to a mid grey, as the Internal badge was */
-[data-bs-theme="dark"] .ticket-meta-pills .text-bg-dark,
 [data-bs-theme="dark"] .ticket-prop .text-bg-dark {
     background-color: #495057 !important;
     color: #fff !important;
@@ -1731,26 +1694,9 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
     padding: 0.25rem 0.5rem;
 }
 
-/* Who has it, in the line under the subject - a pill that opens on a click, as the status and priority are */
-.ticket-meta-assignee {
-    display: inline-flex;
-    align-items: center;
-    vertical-align: middle;
-}
-
-.ticket-meta-assignee .ticket-prop-edit {
-    display: inline-flex;
-    width: auto;
-    gap: 0.2rem;
-    padding: 0.1rem 0.25rem;
-}
-
-.ticket-meta-assignee .ticket-prop-edit-icon {
-    font-size: 0.6rem;
-}
-
-.ticket-meta-assignee .btn-link,
-.ticket-meta-assignee a {
-    font-size: inherit;
+/* Assign to Me, under who has it in Details - in line with the value above it */
+.ticket-prop-action {
+    padding: 0 0.5rem 0.3rem;
+    font-size: 0.8rem;
     text-decoration: none;
 }

@@ -634,32 +634,8 @@ if (isset($_GET['ticket_id'])) {
                             </form>
                         <?php } ?>
 
+                        <?php // Its status, priority and who has it are the first rows of Details, on the right ?>
                         <div class="ticket-meta mt-1">
-                            <?php // Its status and priority - pickers, as the rows in Details are (js/quick_pick.js). Resolved is not offered - the Resolve button does that, and it also emails the client ?>
-                            <span class="ticket-meta-pills">
-                                <?php if ($ticket_status_options) { ?>
-                                    <span data-ticket-status-for="<?= $ticket_id ?>" data-quick-style="detail" data-status-id="<?= intval($ticket_status) ?>">
-                                        <?= quickPick('status', $ticket_id, (string) intval($ticket_status), ticketStatusHtml($ticket['ticket_status_name'], $ticket['ticket_status_color'], 'detail'), 'detail') ?>
-                                    </span>
-                                <?php } else { ?>
-                                    <span data-ticket-status-for="<?= $ticket_id ?>" data-quick-style="detail" data-status-id="<?= intval($ticket_status) ?>"><?= ticketStatusHtml($ticket['ticket_status_name'], $ticket['ticket_status_color'], 'detail') ?></span>
-                                <?php } ?>
-                                <?= $can_change_fields ? quickPick('priority', $ticket_id, $ticket_priority, ticketPriorityHtml($ticket_priority, 'detail'), 'detail') : ticketPriorityHtml($ticket_priority, 'detail') ?>
-                            </span>
-                            <?php
-                            // Who has it - a picker, as a project's manager is on its page - with Assign to Me. Another agent to help is
-                            // added from the menu, and once someone is helping Details lists them, with Add Another
-                            $offer_assign_me = $can_change_fields && $ticket_is_open && intval($ticket['ticket_assigned_to']) !== intval($session_user_id);
-                            ?>
-                            <span class="ticket-meta-assignee" title="Assigned to">
-                                <?= $can_change_fields ? quickPick('assignee', $ticket_id, (string) intval($ticket['ticket_assigned_to']), $ticket_assigned_to_display, 'detail', $ticket['ticket_status']) : $ticket_assigned_to_display ?>
-                                <?php if ($offer_assign_me) { ?>
-                                    <button type="button" class="btn btn-link btn-sm p-0 ms-1 d-print-none" data-assign-me="<?= intval($session_user_id) ?>" data-csrf="<?= $_SESSION['csrf_token'] ?>">Assign to Me</button>
-                                <?php } ?>
-                            </span>
-                            <?php // The rest on a line of its own on a phone, so no dot is left at the end of the first ?>
-                            <span class="mx-1 d-none d-sm-inline">&middot;</span>
-                            <span class="ticket-meta-rest">
                             <?php if (!$client_id) {
                                 if ($ticket_internal) { ?>
                                     <span data-ticket-internal title="Our own work - no client"><i class="fas fa-building me-1"></i>Internal</span>
@@ -682,7 +658,6 @@ if (isset($_GET['ticket_id'])) {
                             <?php } ?>
                             <!-- Who else is on it - their faces, with a pen on those writing a reply (agent/js/ticket_collision_detection.js) -->
                             <span class="ticket-viewers d-print-none" id="ticket_collision_viewing" hidden></span>
-                            </span>
                         </div>
                         <?php // Its tags, when it has some - added from Tags in the menu, so an untagged ticket has no row for them ?>
                         <?php if ($ticket_tags_display) { ?>
@@ -1749,14 +1724,58 @@ if (isset($_GET['ticket_id'])) {
             <div class="ticket-layout-side" data-live="side">
 
                 <!--
-                    Details - the rest of the ticket's properties (its status, priority and who has
-                    it are under its subject), one per row, each one a click away from being changed.
-                    Rows keep the same order on every ticket so an agent's eye knows where to look. No
-                    heading - it is the first thing on the right, and the room goes to the rows.
+                    Details - the ticket's properties, its status, priority and who has it first, one per
+                    row, each one a click away from being changed. Rows keep the same order on every
+                    ticket so an agent's eye knows where to look. No heading - it is the first thing on
+                    the right, and the room goes to the rows.
                 -->
                 <div class="ticket-details card mb-3">
                     <div class="card-body px-2 py-2">
                         <dl class="ticket-props mb-0">
+
+                            <div class="ticket-prop">
+                                <dt>Status</dt>
+                                <dd>
+                                    <?php // A picker (js/quick_pick.js) - Resolved is not offered: the Resolve button does that, and it also emails the client ?>
+                                    <?php if ($ticket_status_options) { ?>
+                                        <span class="d-block" data-ticket-status-for="<?= $ticket_id ?>" data-quick-style="detail" data-status-id="<?= intval($ticket_status) ?>">
+                                            <?= quickPick('status', $ticket_id, (string) intval($ticket_status), ticketStatusHtml($ticket['ticket_status_name'], $ticket['ticket_status_color'], 'detail'), 'detail') ?>
+                                        </span>
+                                    <?php } else { ?>
+                                        <span class="ticket-prop-static" data-ticket-status-for="<?= $ticket_id ?>" data-quick-style="detail" data-status-id="<?= intval($ticket_status) ?>"><?= ticketStatusHtml($ticket['ticket_status_name'], $ticket['ticket_status_color'], 'detail') ?></span>
+                                    <?php } ?>
+                                </dd>
+                            </div>
+
+                            <div class="ticket-prop">
+                                <dt>Priority</dt>
+                                <dd>
+                                    <?php if ($can_change_fields) { ?>
+                                        <?= quickPick('priority', $ticket_id, $ticket_priority, ticketPriorityHtml($ticket_priority, 'detail'), 'detail') ?>
+                                    <?php } else { ?>
+                                        <span class="ticket-prop-static"><?= ticketPriorityHtml($ticket_priority, 'detail') ?></span>
+                                    <?php } ?>
+                                </dd>
+                            </div>
+
+                            <?php
+                            // Who has it, with Assign to Me. Another agent to help is added from the menu, and once someone is
+                            // helping they have the row under it, with Add another
+                            $offer_assign_me = $can_change_fields && $ticket_is_open && intval($ticket['ticket_assigned_to']) !== intval($session_user_id);
+                            ?>
+                            <div class="ticket-prop">
+                                <dt>Assigned to</dt>
+                                <dd>
+                                    <?php if ($can_change_fields) { ?>
+                                        <?= quickPick('assignee', $ticket_id, (string) intval($ticket['ticket_assigned_to']), $ticket_assigned_to_display, 'detail', $ticket['ticket_status']) ?>
+                                    <?php } else { ?>
+                                        <span class="ticket-prop-static"><?= $ticket_assigned_to_display ?></span>
+                                    <?php } ?>
+                                    <?php if ($offer_assign_me) { ?>
+                                        <button type="button" class="btn btn-link btn-sm ticket-prop-action d-print-none" data-assign-me="<?= intval($session_user_id) ?>" data-csrf="<?= $_SESSION['csrf_token'] ?>">Assign to Me</button>
+                                    <?php } ?>
+                                </dd>
+                            </div>
 
                             <?php
                             // The agents helping - a row once there are any
@@ -3707,7 +3726,7 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
             done = assignToMe();
         } else if (key === 's' || key === 'S' || key === 'c' || key === 'C') {
             // The status picker, or the CC one
-            const opener = document.querySelector(key.toLowerCase() === 's' ? '.ticket-meta-pills [data-quick-pick="status"]' : '[data-link-picker][data-link-to="cc"]');
+            const opener = document.querySelector(key.toLowerCase() === 's' ? '.ticket-details [data-quick-pick="status"]' : '[data-link-picker][data-link-to="cc"]');
             if (opener) {
                 opener.click();
                 done = true;
