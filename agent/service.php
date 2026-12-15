@@ -155,6 +155,7 @@ if (!$service || ($client_url && intval($service['service_client_id']) !== intva
     ?>
 
     <ol class="breadcrumb d-print-none">
+        <?= navFromCrumb() ?>
         <li class="breadcrumb-item">
             <a href="client_overview.php?client_id=<?= $client_id ?>"><?= escapeHtml($service['client_name']) ?></a>
         </li>

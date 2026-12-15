@@ -231,7 +231,7 @@ $csrf = $_SESSION['csrf_token'];
             <?php foreach ($contracts as $row) {
                 $contract_id = intval($row['contract_id']);
                 $row_client_id = intval($row['contract_client_id']);
-                $row_url = "contract.php?client_id=$row_client_id&contract_id=$contract_id";
+                $row_url = "contract.php?client_id=$row_client_id&contract_id=$contract_id" . navFromQuery('contracts');
                 $state = contractState($row);
                 $type = CONTRACT_TYPES[$row['contract_type']] ?? CONTRACT_TYPES['other'];
                 $notice = contractNoticeDate($row);

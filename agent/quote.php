@@ -92,6 +92,7 @@ echo agentBannersHtml($client_id);
 ?>
 
 <ol class="breadcrumb d-print-none">
+    <?= navFromCrumb() ?>
     <li class="breadcrumb-item"><a href="client_overview.php?client_id=<?= $client_id ?>"><?= escapeHtml($quote['client_name']) ?></a></li>
     <li class="breadcrumb-item"><a href="quotes.php?client_id=<?= $client_id ?>">Quotes</a></li>
     <li class="breadcrumb-item active"><?= escapeHtml($number) ?></li>

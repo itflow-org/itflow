@@ -598,6 +598,32 @@ function itflowInit() {
         itflowSelectAll(document);
     });
 
+    /*
+     * The way back to a list across every client (navFromCrumb(), functions/agent_nav.php). Such a list - a page
+     * with no client_id - keeps where it is for the browser tab: its view, filters and page, less a window it
+     * opened on arrival (open, new_from_template). A record's crumb back to it then goes back there, not to the
+     * list's first view.
+     */
+    itflowStep('nav-back', function () {
+        try {
+            var here = new URLSearchParams(location.search);
+            if (!here.has('client_id')) {
+                here.delete('open');
+                here.delete('new_from_template');
+                sessionStorage.setItem('itflow-list:' + location.pathname, here.toString());
+            }
+            document.querySelectorAll('a[data-nav-back]').forEach(function (link) {
+                var path = new URL(link.getAttribute('href'), location.href).pathname;
+                var search = sessionStorage.getItem('itflow-list:' + path);
+                if (search) {
+                    link.setAttribute('href', path + '?' + search);
+                }
+            });
+        } catch (e) {
+            // No storage for the page (a private window, say) - the crumb goes to the list's first view
+        }
+    });
+
     // The editor isn't loaded everywhere this file is - setup/index.php has none -
     // and a bare tinymce there threw before the password eyes and copy buttons below
     // were wired up. Where it is absent the four inits have nothing to do.

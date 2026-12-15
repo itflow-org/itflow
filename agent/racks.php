@@ -223,7 +223,7 @@ foreach ($racks as $rack_id => $row) {
                     $usage_tone = $used_percent >= 90 ? 'danger' : ($used_percent >= 75 ? 'warning' : 'primary');
                     $rack_items = array_map('rackUnitView', $racks_units[$rack_id]);
                     $power_used = array_sum(array_column($rack_items, 'power'));
-                    $rack_url = "rack.php?client_id=$rack_client_id&rack_id=$rack_id";
+                    $rack_url = "rack.php?client_id=$rack_client_id&rack_id=$rack_id" . navFromQuery('racks');
                     ?>
                     <div class="col-md-6 col-xl-4 col-xxl-3">
                         <div class="card h-100 mb-0 itflow-rack-card">

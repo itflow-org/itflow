@@ -443,7 +443,7 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
                     $key_count = intval($row['key_count']);
                     $seats = softwareSeats($row['seats_used'], $row['software_seats']);
                     $renewal = softwareRenewal($row['software_expire']);
-                    $license_url = "license.php?client_id=$client_id&software_id=$software_id";
+                    $license_url = "license.php?client_id=$client_id&software_id=$software_id" . navFromQuery('software');
                     $license_tags = $licenses_tags[$software_id] ?? [];
 
                     ?>

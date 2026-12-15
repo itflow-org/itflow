@@ -84,7 +84,7 @@ $quick_tabs = array_filter([
 });
 $first_tab = array_key_first($quick_tabs);
 $quick_id = "vendor-quick-$vendor_id";
-$page_url = 'vendor.php?' . ($client_id ? "client_id=$client_id&" : '') . "vendor_id=$vendor_id";
+$page_url = 'vendor.php?' . ($client_id ? "client_id=$client_id&" : '') . "vendor_id=$vendor_id" . navFromOnward();
 
 ob_start();
 

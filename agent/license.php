@@ -109,6 +109,7 @@ if (!$license || ($client_url && intval($license['software_client_id']) !== intv
     ?>
 
     <ol class="breadcrumb d-print-none">
+        <?= navFromCrumb() ?>
         <li class="breadcrumb-item">
             <a data-client-card="<?= $client_id ?>" href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a>
         </li>

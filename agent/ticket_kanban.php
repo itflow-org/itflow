@@ -82,7 +82,7 @@ $tickets_tags = tagsForRecords('ticket', $board_ids);
                 <?php foreach ($column['tickets'] as $ticket_id => $row) {
                     $row_client_id = intval($row['ticket_client_id']);
                     $reference = escapeHtml(ticketReference($row));
-                    $url = escapeHtml(ticketUrl($ticket_id, $row_client_id));
+                    $url = escapeHtml(ticketUrl($ticket_id, $row_client_id) . navFromQuery('tickets'));
                     $is_open = ticketIsOpen($row);
                     $move = ticketWhoseMove($row);
                     $sla = ticketSlaState($row);
@@ -102,7 +102,7 @@ $tickets_tags = tagsForRecords('ticket', $board_ids);
                             <div class="dropdown">
                                 <button class="btn btn-sm btn-link text-body-secondary p-0 px-1" type="button" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu dropdown-menu-end">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket.php?id=<?= $ticket_id ?>">
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket.php?id=<?= $ticket_id . navFromQuery('tickets') ?>">
                                         <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
                                     </a>
                                     <?php if ($can_edit) { ?>

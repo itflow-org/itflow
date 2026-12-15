@@ -236,6 +236,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
     ?>
 
     <ol class="breadcrumb d-print-none">
+        <?= navFromCrumb() ?>
         <?php if ($is_ours) { ?>
             <li class="breadcrumb-item"><a href="vendors.php">Vendors</a></li>
         <?php } else { ?>

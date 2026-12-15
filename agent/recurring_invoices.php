@@ -272,7 +272,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                 $row_number = billingNumber('recurring', $row);
                 $row_active = intval($row['recurring_invoice_status']) === 1;
                 $row_currency = (string) $row['recurring_invoice_currency_code'];
-                $row_url = "recurring_invoice.php?{$client_url}recurring_invoice_id=$recurring_invoice_id";
+                $row_url = "recurring_invoice.php?{$client_url}recurring_invoice_id=$recurring_invoice_id" . navFromQuery('recurring_invoices');
                 $row_frequency = recurringInvoiceFrequencies()[$row['recurring_invoice_frequency']] ?? ucfirst((string) $row['recurring_invoice_frequency']);
                 ?>
                 <tr class="<?= $row_active ? '' : 'text-body-secondary' ?>">

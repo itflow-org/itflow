@@ -125,7 +125,7 @@ ob_start();
     <?php if ($can_edit) { ?>
         <button type="button" class="btn btn-outline-secondary ajax-modal me-auto" data-modal-url="modals/network/network_ip_add.php?network_id=<?= $network_id ?>&next=1"><i class="fas fa-plus me-2"></i>Document an Address</button>
     <?php } ?>
-    <a class="btn btn-primary fw-bold" href="<?= escapeHtml(networkUrl($network_id, $client_id)) ?>"><i class="fas fa-arrow-right me-2"></i>Open Network</a>
+    <a class="btn btn-primary fw-bold" href="<?= escapeHtml(networkUrl($network_id, $client_id) . navFromOnward()) ?>"><i class="fas fa-arrow-right me-2"></i>Open Network</a>
     <?php if ($can_edit) { ?>
         <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/network/network_edit.php?id=<?= $network_id ?>"><i class="fas fa-edit me-2"></i>Edit</button>
     <?php } ?>

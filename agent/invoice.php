@@ -130,6 +130,7 @@ echo agentBannersHtml($client_id);
 ?>
 
 <ol class="breadcrumb d-print-none">
+    <?= navFromCrumb() ?>
     <li class="breadcrumb-item"><a href="client_overview.php?client_id=<?= $client_id ?>"><?= escapeHtml($invoice['client_name']) ?></a></li>
     <li class="breadcrumb-item"><a href="invoices.php?client_id=<?= $client_id ?>">Invoices</a></li>
     <li class="breadcrumb-item active"><?= escapeHtml($number) ?></li>

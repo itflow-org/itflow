@@ -344,7 +344,7 @@ $filter_url = function ($changes) {
                         </td>
                         <td class="small">
                             <?php if ($last) { ?>
-                                <div class="text-nowrap"><a class="font-monospace" href="<?= escapeHtml(ticketUrl($last['ticket_id'], $last['ticket_client_id'])) ?>"><?= escapeHtml(ticketReference($last)) ?></a>
+                                <div class="text-nowrap"><a class="font-monospace" href="<?= escapeHtml(ticketUrl($last['ticket_id'], $last['ticket_client_id']) . navFromQuery('recurring_tickets')) ?>"><?= escapeHtml(ticketReference($last)) ?></a>
                                     <?= ticketStatusHtml($last['ticket_status_name'], $last['ticket_status_color'], 'detail') ?></div>
                                 <div class="text-body-secondary" title="<?= formatDateTime($last['ticket_created_at']) ?>"><?= timeAgo($last['ticket_created_at']) ?></div>
                             <?php } else { ?>

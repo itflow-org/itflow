@@ -305,8 +305,8 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                     $is_favorite = intval($row['service_favorite']) === 1;
                     $has_danger = in_array('danger', array_column($row_issues, 'tone'), true);
                     $edge = $is_archived ? '' : ($has_danger ? 'danger' : ($row_issues || $review['state'] === 'overdue' ? 'warning' : ''));
-                    $url = escapeHtml(serviceUrl($service_id, $row_client_id));
-                    $quick_url = "modals/service/service.php?id=$service_id";
+                    $url = escapeHtml(serviceUrl($service_id, $row_client_id) . navFromQuery('services'));
+                    $quick_url = "modals/service/service.php?id=$service_id" . navFromQuery('services');
                     $name = escapeHtml($row['service_name']);
                     $detail = implode(' · ', array_filter([$row['service_category'], $row['service_description']]));
                     $service_tags = $services_tags[$service_id] ?? [];

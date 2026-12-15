@@ -124,7 +124,7 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                 $row_client_id = intval($row['ticket_client_id']);
                 $reference = escapeHtml(ticketReference($row));
                 $subject = escapeHtml($row['ticket_subject']);
-                $url = escapeHtml(ticketUrl($ticket_id, $row_client_id));
+                $url = escapeHtml(ticketUrl($ticket_id, $row_client_id) . navFromQuery('tickets'));
                 $is_open = ticketIsOpen($row);
                 $is_closed = !empty($row['ticket_closed_at']);
                 $mine = intval($row['ticket_assigned_to']) === intval($session_user_id);
@@ -282,7 +282,7 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                         <div class="dropdown dropstart">
                             <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                             <div class="dropdown-menu">
-                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket.php?id=<?= $ticket_id ?>">
+                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket.php?id=<?= $ticket_id . navFromQuery('tickets') ?>">
                                     <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
                                 </a>
                                 <?php if ($can_edit && !$is_closed) { ?>

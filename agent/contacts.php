@@ -578,7 +578,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                     $contact_archived_at = $row['contact_archived_at'];
                     $contact_role_line = implode(' &middot; ', array_filter([$contact_title, $contact_department]));
                     $contact_tags = $contacts_tags[$contact_id] ?? [];
-                    $contact_url = "contact.php?client_id=$client_id&contact_id=$contact_id";
+                    $contact_url = "contact.php?client_id=$client_id&contact_id=$contact_id" . navFromQuery('contacts');
 
                     $assets_n = $linked['assets'][$contact_id] ?? 0;
                     $credentials_n = $linked['credentials'][$contact_id] ?? 0;
@@ -663,7 +663,7 @@ $search_title = $invites_view ? 'Email, name or client' : 'Name, title, email, p
                                 <div class="dropdown dropstart">
                                     <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                     <div class="dropdown-menu">
-                                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/contact/contact.php?id=<?= $contact_id ?>">
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/contact/contact.php?id=<?= $contact_id . navFromQuery('contacts') ?>">
                                             <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
                                         </a>
                                         <?php if ($row_new_ticket) { ?>

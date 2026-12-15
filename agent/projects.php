@@ -330,7 +330,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                     $flags = projectFlags($row, $s);
                     $flag_keys = array_column($flags, 'key');
                     $edge = array_intersect($flag_keys, ['overdue', 'over_budget']) ? 'danger' : (array_intersect($flag_keys, ['stalled', 'soon']) ? 'warning' : '');
-                    $url = escapeHtml(projectUrl($project_id, $client_url ? $client_id : $row_client_id));
+                    $url = escapeHtml(projectUrl($project_id, $client_url ? $client_id : $row_client_id) . navFromQuery('projects'));
                     $reference = escapeHtml(projectReference($row));
                     $manager = formatAssignee($row['project_manager'], $row['user_name'], $row['user_avatar'], false, 'No manager');
                     $description = trim(strtok((string) $row['project_description'], "\n"));
@@ -424,7 +424,7 @@ $hidden_filter_count = $date_filter_active ? 1 : 0;
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/project/project.php?id=<?= $project_id ?>">
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/project/project.php?id=<?= $project_id . navFromQuery('projects') ?>">
                                         <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
                                     </a>
                                     <?php if ($can_edit) { ?>

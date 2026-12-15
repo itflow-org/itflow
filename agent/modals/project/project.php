@@ -16,7 +16,8 @@ $is_open = projectIsOpen($project);
 $stats = projectStats([$project_id])[$project_id];
 $flags = projectFlags($project, $stats);
 $reference = escapeHtml(projectReference($project));
-$url = escapeHtml(projectUrl($project_id, $project_client_id));
+// Opened from a list across every client, the project's breadcrumbs start with it (navFromOnward())
+$url = escapeHtml(projectUrl($project_id, $project_client_id) . navFromOnward());
 $can_edit = projectCan(2);
 
 $open_tickets = ticketRows("tickets.ticket_project_id = $project_id AND " . TICKET_OPEN_SQL . ' ' . clientScopeSql('tickets.ticket_client_id'), 8);

@@ -176,7 +176,7 @@ $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
                             </span>
                             <div class="min-w-0">
                                 <?php if ($contact_id && $row['contact_name'] !== null) { ?>
-                                    <a class="fw-semibold" href="contact.php?client_id=<?= $call_client_id ?>&amp;contact_id=<?= $contact_id ?>"><?= escapeHtml($who) ?></a>
+                                    <a class="fw-semibold" href="contact.php?client_id=<?= $call_client_id ?>&amp;contact_id=<?= $contact_id . escapeHtml(navFromQuery('calls')) ?>"><?= escapeHtml($who) ?></a>
                                 <?php } else { ?>
                                     <span class="fw-semibold"><?= escapeHtml($who) ?></span>
                                 <?php } ?>
@@ -211,7 +211,7 @@ $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
                     <?php if (moduleOn('ticketing')) { ?>
                     <td class="d-none d-lg-table-cell small text-nowrap">
                         <?php if ($ticket_id && $row['ticket_number'] !== null) { ?>
-                            <a href="ticket.php?client_id=<?= $call_client_id ?>&amp;ticket_id=<?= $ticket_id ?>" title="<?= escapeHtml((string) $row['ticket_subject']) ?>"><?= escapeHtml($row['ticket_prefix'] . $row['ticket_number']) ?></a>
+                            <a href="ticket.php?client_id=<?= $call_client_id ?>&amp;ticket_id=<?= $ticket_id . escapeHtml(navFromQuery('calls')) ?>" title="<?= escapeHtml((string) $row['ticket_subject']) ?>"><?= escapeHtml($row['ticket_prefix'] . $row['ticket_number']) ?></a>
                         <?php } else { ?>
                             <span class="text-body-secondary">-</span>
                         <?php } ?>

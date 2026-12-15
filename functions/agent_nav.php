@@ -148,3 +148,61 @@ function agentNavGroupTabsHtml($key, $client_id = null) {
             'count' => $count instanceof Closure ? $count() : $count, 'title' => $page['title'] ?? '', 'tone' => $page['tone'] ?? ''];
     }, $pages));
 }
+
+/*
+ * The way back to a list across every client. A record opened from one - a ticket from All Tickets, a project
+ * from All Projects - opens in its client, with the client's menu, and its breadcrumbs start with the list it
+ * came from: from=<list> in its address, which the list's links add (navFromQuery()). That crumb goes back to
+ * the list as it was left - its view, filters and page, kept for the browser tab by js/app.js. A ticket opened
+ * from its project also has the project in its breadcrumbs: from=project, or from=projects.project when the
+ * project came from All Projects (navFromOnward()). The lists, by key: each one's crumb and page.
+ */
+function navFromLists() {
+    return [
+        'tickets' => ['All Tickets', 'tickets.php'],
+        'recurring_tickets' => ['All Recurring Tickets', 'recurring_tickets.php'],
+        'projects' => ['All Projects', 'projects.php'],
+        'calls' => ['All Calls', 'calls.php'],
+        'invoices' => ['All Invoices', 'invoices.php'],
+        'recurring_invoices' => ['All Recurring Invoices', 'recurring_invoices.php'],
+        'quotes' => ['All Quotes', 'quotes.php'],
+        'contracts' => ['All Contracts', 'contracts.php'],
+        'contacts' => ['All Contacts', 'contacts.php'],
+        'locations' => ['All Locations', 'locations.php'],
+        'assets' => ['All Assets', 'assets.php'],
+        'racks' => ['All Racks', 'racks.php'],
+        'networks' => ['All Networks', 'networks.php'],
+        'services' => ['All Services', 'services.php'],
+        'software' => ['All Licenses', 'software.php'],
+        'vendors' => ['All Vendors', 'vendors.php?view=clients'],
+    ];
+}
+
+/* '&from=<list>' for a record's link on that list while it shows every client, '' in one client's. */
+function navFromQuery($list) {
+    return empty($_GET['client_id']) && isset(navFromLists()[$list]) ? "&from=$list" : '';
+}
+
+/* Where the page open was opened from: the list's key ('' for none), and whether from its project. */
+function navFrom() {
+    $parts = explode('.', (string) ($_GET['from'] ?? ''));
+    $list = isset(navFromLists()[$parts[0]]) ? $parts[0] : '';
+    return [$list, end($parts) === 'project'];
+}
+
+/* '&from=...' passed on - by a quick look to the record it opens, or by a project to its tickets ($via 'project'). */
+function navFromOnward($via = '') {
+    [$list, $from_project] = navFrom();
+    $from = implode('.', array_filter([$list, $via !== '' ? $via : ($from_project ? 'project' : '')]));
+    return $from !== '' ? "&from=$from" : '';
+}
+
+/* The crumb back to the list the page open came from - first in its breadcrumbs - or '' when it didn't. HTML. */
+function navFromCrumb() {
+    [$list] = navFrom();
+    if ($list === '') {
+        return '';
+    }
+    [$label, $page] = navFromLists()[$list];
+    return '<li class="breadcrumb-item"><a href="' . $page . '" data-nav-back>' . escapeHtml($label) . '</a></li>';
+}

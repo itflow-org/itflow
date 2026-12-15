@@ -573,13 +573,29 @@ if (isset($_GET['ticket_id'])) {
 
         <link rel="stylesheet" href="<?= staticFileUrl('/agent/css/ticket.css') ?>">
 
+        <?php
+        /*
+         * The way here: the list across every client it was opened from, if it was, then its client - and, opened
+         * from its project, the project in place of Tickets, back to it as it was opened (navFrom(), functions/agent_nav.php)
+         */
+        [$from_list, $from_project] = navFrom();
+        $from_project = $from_project && $project_id;
+        ?>
         <ol class="breadcrumb d-print-none">
+            <?= navFromCrumb() ?>
             <?php if ($client_url) { ?>
                 <li class="breadcrumb-item"><a href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></li>
             <?php } ?>
-            <li class="breadcrumb-item"><a href="tickets.php<?= $client_url ? "?client_id=$client_id" : '' ?>">Tickets</a></li>
-            <?php if (!$client_url && $client_id) { ?>
-                <li class="breadcrumb-item"><a data-client-card="<?= $client_id ?>" href="tickets.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></li>
+            <?php if ($from_project) { ?>
+                <?php if ($from_list === '') { ?>
+                    <li class="breadcrumb-item"><a href="projects.php<?= $client_url ? "?client_id=$client_id" : '' ?>">Projects</a></li>
+                <?php } ?>
+                <li class="breadcrumb-item"><a href="<?= $project_url . ($from_list !== '' ? "&amp;from=$from_list" : '') ?>" title="<?= $project_name ?>"><?= escapeHtml(projectReference($ticket)) ?></a></li>
+            <?php } else { ?>
+                <li class="breadcrumb-item"><a href="tickets.php<?= $client_url ? "?client_id=$client_id" : '' ?>">Tickets</a></li>
+                <?php if (!$client_url && $client_id) { ?>
+                    <li class="breadcrumb-item"><a data-client-card="<?= $client_id ?>" href="tickets.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></li>
+                <?php } ?>
             <?php } ?>
             <li class="breadcrumb-item active"><?= $ticket_reference ?></li>
         </ol>
