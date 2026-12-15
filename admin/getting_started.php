@@ -78,9 +78,7 @@ define('FROM_GETTING_STARTED', true);
     <meta name="color-scheme" content="<?= $user_config_theme_dark ? 'dark' : 'light' ?>">
     <meta name="robots" content="noindex">
     <title><?= escapeHtml($gs_title) ?> - Get started - <?= escapeHtml($gs_company['company_name'] ?? 'ITFlow') ?></title>
-    <?php if (file_exists($_SERVER['DOCUMENT_ROOT'] . '/uploads/favicon.ico')) { ?>
-        <link rel="icon" type="image/x-icon" href="/uploads/favicon.ico">
-    <?php } ?>
+    <?= faviconHtml() ?>
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/fontawesome-free/css/all.min.css') ?>">
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/adminlte/css/adminlte.min.css') ?>">
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/sweetalert2/css/sweetalert2.min.css') ?>">
@@ -95,11 +93,7 @@ define('FROM_GETTING_STARTED', true);
 
     <header class="itflow-gs-top">
         <a href="<?= gettingStartedUrl() ?>" class="itflow-gs-brand text-reset text-decoration-none">
-            <?php if (companyLogos()['wide'] !== '') { ?>
-                <?= companyLogoImg('itflow-gs-logo') ?>
-            <?php } else { ?>
-                <span><span class="text-primary fw-bold"><i class="fas fa-paper-plane me-2"></i>IT</span>Flow</span>
-            <?php } ?>
+            <?= companyLogoImg('itflow-gs-logo', '', true) ?>
             <span class="itflow-setup-brand-sub">Get started</span>
         </a>
         <?php if ($gs_progress['finished']) { ?>

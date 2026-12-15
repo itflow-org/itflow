@@ -48,7 +48,7 @@ $session_ip = escapeSql(getIP());
 $session_user_agent = escapeSql($_SERVER['HTTP_USER_AGENT'] ?? '');
 $session_user_id = 0;
 
-$company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name, company_logo FROM companies WHERE company_id = 1"));
+$company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name FROM companies WHERE company_id = 1"));
 $company_name = (string) ($company['company_name'] ?? '');
 $app = userMailAppName();
 $where = $company_name !== '' ? "$company_name on $app" : $app;
@@ -113,9 +113,7 @@ $title = $state === 'pending' ? "Join $where" : $notes[$state][0];
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/fontawesome-free/css/all.min.css') ?>">
-    <?php if (file_exists(__DIR__ . '/uploads/favicon.ico')) { ?>
-        <link rel="icon" type="image/x-icon" href="/uploads/favicon.ico">
-    <?php } ?>
+    <?= faviconHtml() ?>
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/adminlte/css/adminlte.min.css') ?>">
     <link rel="stylesheet" href="<?= staticFileUrl('/css/itflow_custom.css') ?>">
 </head>
@@ -123,11 +121,8 @@ $title = $state === 'pending' ? "Join $where" : $notes[$state][0];
 
 <div class="login-box itflow-join-box">
     <div class="login-logo">
-        <?php if (!empty($company['company_logo'])) { ?>
-            <img alt="<?= escapeHtml($company_name) ?> logo" height="110" width="380" class="img-fluid" src="/uploads/settings/<?= escapeHtml($company['company_logo']) ?>">
-        <?php } else { ?>
-            <span class="fw-semibold"><?= escapeHtml($company_name !== '' ? $company_name : $app) ?></span>
-        <?php } ?>
+        <?php // The company's logo, else ITFlow's (companyLogosInside()) ?>
+        <?= companyLogoImg('img-fluid', $company_name, true, 'height="110" width="380"') ?>
     </div>
 
     <div class="card">

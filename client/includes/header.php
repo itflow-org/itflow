@@ -66,10 +66,8 @@ $portal_contact_name = (string) ($contact['contact_name'] ?? '');
     <meta name="color-scheme" content="<?= $portal_theme ?? 'light dark' ?>">
     <script src="<?= staticFileUrl('/js/portal_theme.js') ?>"></script>
 
-    <!-- Favicon: If Fav Icon exists, else use the default one -->
-    <?php if(file_exists($_SERVER['DOCUMENT_ROOT'] . '/uploads/favicon.ico')) { ?>
-        <link rel="icon" href="/uploads/favicon.ico">
-    <?php } ?>
+    <!-- Favicon - the square logo, else ITFlow's (faviconHtml()) -->
+    <?= faviconHtml() ?>
 
     <!-- Font Awesome -->
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/fontawesome-free/css/all.min.css') ?>">

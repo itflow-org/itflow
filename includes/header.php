@@ -35,10 +35,8 @@ header("X-Frame-Options: DENY");
 
     <title><?= $session_company_name; ?></title>
 
-    <!-- Favicon -->
-    <?php if(file_exists($_SERVER['DOCUMENT_ROOT'] . '/uploads/favicon.ico')) { ?>
-        <link rel="icon" type="image/x-icon" href="/uploads/favicon.ico">
-    <?php } ?>
+    <!-- Favicon - the square logo, else ITFlow's (faviconHtml()) -->
+    <?= faviconHtml() ?>
 
     <?php /* The select picker is the first thing includes/footer.php runs,
              because until it does the browser is showing raw <select>

@@ -118,7 +118,7 @@ const DEMO_MODE_LOCKS = [
     [
         // Save on Company details keeps its color alone (admin/post/settings_company.php)
         'message' => "The company's details, logos and modules can't be changed in the demo.",
-        'keys' => ['reset_favicon', 'edit_module_settings'],
+        'keys' => ['edit_module_settings'],
     ],
     [
         'message' => "Custom links can't be changed in the demo.",
@@ -535,7 +535,7 @@ function demoModeInsertRow($mysqli, string $table, array $row): void
 
 /*
  * Empty the uploads folder - everything in each of its folders but their index.php and
- * .htaccess - apart from settings/, which holds the company's logos, and the favicon.
+ * .htaccess - apart from settings/, which holds the company's logos.
  */
 function demoModeEmptyUploads(string $uploads): void
 {

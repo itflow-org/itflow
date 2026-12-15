@@ -9,11 +9,6 @@ if (trim((string) $session_token) !== '') {
     redirect("../$config_start_page");
 }
 
-// Get Company Logo
-$sql = mysqli_query($mysqli, "SELECT company_logo FROM companies");
-$row = mysqli_fetch_assoc($sql);
-$company_logo = escapeHtml($row['company_logo']);
-
 
 // Only generate the token once and store it in session:
 if (empty($_SESSION['mfa_token'])) {
@@ -37,9 +32,7 @@ $mfa_secret = $_SESSION['mfa_token'];
     Favicon
     If Fav Icon exists else use the default one
     -->
-    <?php if(file_exists('../../uploads/favicon.ico')) { ?>
-        <link rel="icon" type="image/x-icon" href="../../uploads/favicon.ico">
-    <?php } ?>
+    <?= faviconHtml() ?>
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/fontawesome-free/css/all.min.css') ?>">
@@ -55,11 +48,8 @@ $mfa_secret = $_SESSION['mfa_token'];
     <?php require_once "../../includes/inc_alert_feedback.php"; ?>
     <div class="login-box">
         <div class="login-logo">
-            <?php if (!empty($company_logo)) { ?>
-                <img alt="<?= escapeHtml($company_name)?> logo" height="110" width="380" class="img-fluid" src="<?= "../../uploads/settings/$company_logo" ?>">
-            <?php } else { ?>
-                <span class="text-primary fw-bold"><i class="fas fa-paper-plane me-2"></i>IT</span>Flow
-            <?php } ?>
+            <?php // The company's logo, else ITFlow's (companyLogosInside()) ?>
+            <?= companyLogoImg('img-fluid', $company_name, true, 'height="110" width="380"') ?>
         </div>
 
         <!-- /.login-logo -->

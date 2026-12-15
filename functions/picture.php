@@ -40,6 +40,8 @@
  *   'trim'    a Trim the Edges button - a logo
  *   'submit'  send the form once a picture is used - a form that is only it
  *   'id'      the button's id, for a <label for>
+ *   'remove'  the window's Remove button, worded for what comes back - a logo's
+ *             Back to ITFlow's Logo
  */
 function pictureField($name, $remove_name, $current, $empty, array $opts = []) {
     $round = !empty($opts['round']);
@@ -56,6 +58,7 @@ function pictureField($name, $remove_name, $current, $empty, array $opts = []) {
         'data-picture-name' => (string) ($opts['name'] ?? ''),
         'data-picture-trim' => !empty($opts['trim']) ? '1' : '',
         'data-picture-submit' => !empty($opts['submit']) ? '1' : '',
+        'data-picture-remove-label' => (string) ($opts['remove'] ?? ''),
     ];
     $html = '';
     foreach ($attributes as $attribute => $value) {
@@ -98,14 +101,14 @@ function pictureFile($text) {
  * The company's logos, as uploaded on Settings > Company details - each a file in
  * uploads/settings, '' for one there isn't (or that has gone missing):
  *   'wide'         invoices, quotes and statements, emails and PDFs, the sign-in pages,
- *                  the client portal and the help center
- *   'wide_dark'    the wide one on a dark page - the portal, the help center, an invoice
- *                  or quote in dark mode (companyLogoImg()). Without it the wide one shows
- *                  there on a white tile; without the wide one it isn't used there.
- *   'square'       the sidebar's mark, beside the company's name - the sidebar is dark, so
- *                  it is on a white tile there
- *   'square_dark'  ... the one the sidebar shows, as it is
- * Without a square one the sidebar has the wide one (agent/includes/side_nav.php).
+ *                  the sidebar, the client portal and the help center
+ *   'wide_dark'    the wide one on a dark page - the sidebar, and the portal, the help
+ *                  center, an invoice or quote in dark mode (companyLogoImg()). Without it
+ *                  the wide one shows there on a white tile; without the wide one it isn't
+ *                  used there.
+ *   'square'       the browser tab's icon (faviconHtml())
+ *   'square_dark'  ... in a browser set to dark
+ * Inside ITFlow, ITFlow's own stand in until there are these (companyLogosInside()).
  */
 function companyLogos() {
     global $mysqli;
@@ -126,18 +129,51 @@ function companyLogos() {
 }
 
 /*
- * The wide logo as a page shows it, each <img> with $class - '' without one. With its
- * version for a dark background both are drawn and the page's colour shows one
- * (.itflow-logo-light / .itflow-logo-dark, css/itflow_custom.css), so the portal's light
- * and dark switch changes it too; printed, it is the light one.
+ * The logos as ITFlow itself shows them - in the sidebar, on the sign-in pages and in the
+ * boxes on Company details: the company's, else ITFlow's own (img/) while it has none that
+ * stands in - a version for a dark background goes to the company's light one (on a white
+ * tile). Each a URL, '' for one that goes to another. What clients get - invoices, emails,
+ * the portal - has the company's alone. $own in place of companyLogos(), for what would
+ * show with one of them taken off.
  */
-function companyLogoImg($class, $alt = '') {
-    $logos = companyLogos();
+function companyLogosInside($own = null) {
+    $own = $own ?? companyLogos();
+    $url = function ($file) {
+        return '/uploads/settings/' . rawurlencode($file);
+    };
+    $wide = $own['wide'] !== '';
+    $square = $own['square'] !== '';
+    return [
+        'wide' => $wide ? $url($own['wide']) : '/img/itflow-logo.svg',
+        'wide_dark' => $own['wide_dark'] !== '' ? $url($own['wide_dark']) : ($wide ? '' : '/img/itflow-logo-dark.svg'),
+        'square' => $square ? $url($own['square']) : '/img/itflow-mark.svg',
+        'square_dark' => $own['square_dark'] !== '' ? $url($own['square_dark']) : ($square ? '' : '/img/itflow-mark.svg'),
+    ];
+}
+
+/*
+ * The wide logo as a page shows it, each <img> with $class and $attributes - '' without one.
+ * With its version for a dark background both are drawn and the page's colour shows one
+ * (.itflow-logo-light / .itflow-logo-dark, css/itflow_custom.css), so the portal's light
+ * and dark switch changes it too; printed, it is the light one. $inside for a page of
+ * ITFlow's own - a sign-in page - where ITFlow's logo stands in (companyLogosInside()).
+ */
+function companyLogoImg($class, $alt = '', $inside = false, $attributes = '') {
+    if ($inside) {
+        $logos = companyLogosInside();
+        $alt = companyLogos()['wide'] !== '' ? $alt : 'ITFlow';
+    } else {
+        $own = companyLogos();
+        $logos = [
+            'wide' => $own['wide'] !== '' ? '/uploads/settings/' . rawurlencode($own['wide']) : '',
+            'wide_dark' => $own['wide'] !== '' && $own['wide_dark'] !== '' ? '/uploads/settings/' . rawurlencode($own['wide_dark']) : '',
+        ];
+    }
     if ($logos['wide'] === '') {
         return '';
     }
-    $img = function ($file, $more) use ($class, $alt) {
-        return '<img class="' . escapeHtml(trim("$class $more")) . '" src="/uploads/settings/' . escapeHtml(rawurlencode($file)) . '" alt="' . escapeHtml($alt) . '">';
+    $img = function ($src, $more) use ($class, $alt, $attributes) {
+        return '<img class="' . escapeHtml(trim("$class $more")) . '" src="' . escapeHtml($src) . '" alt="' . escapeHtml($alt) . '"' . ($attributes !== '' ? " $attributes" : '') . '>';
     };
     if ($logos['wide_dark'] === '') {
         return $img($logos['wide'], '');
@@ -146,18 +182,47 @@ function companyLogoImg($class, $alt = '') {
 }
 
 /*
+ * The browser tab's icon: the company's square logo - and its version for a dark background
+ * in a browser set dark - else nothing, for the browser's own ask for ITFlow's paper plane,
+ * /favicon.ico. <link>s for a page's <head>.
+ */
+function faviconHtml() {
+    $own = companyLogos();
+    if ($own['square'] === '') {
+        return '';
+    }
+    $html = '<link rel="icon" href="/uploads/settings/' . escapeHtml(rawurlencode($own['square'])) . '">';
+    if ($own['square_dark'] !== '') {
+        $html .= '<link rel="icon" href="/uploads/settings/' . escapeHtml(rawurlencode($own['square_dark'])) . '" media="(prefers-color-scheme: dark)">';
+    }
+    return $html;
+}
+
+/*
  * A logo's field - $kind 'wide' (cropped to 4:1) or 'square', $dark for its version for a
- * dark background. $file is the one there is in uploads/settings ('' for none); Remove in
- * the window then posts $name_remove as 1 to take it off. A picture that isn't the shape
- * starts fitted whole in the frame, to zoom in on or trim.
+ * dark background. $file is the company's own in uploads/settings ('' for none); without
+ * one the box shows what ITFlow uses in its place - ITFlow's own, or nothing where another
+ * of the company's stands in (companyLogosInside()). The window's Remove then posts
+ * $name_remove as 1 - Back to ITFlow's Logo, when that is what comes back. A picture that
+ * isn't the shape starts fitted whole in the frame, to zoom in on or trim.
  */
 function companyLogoField($name, $file, $kind, $dark = false, $id = '') {
     $square = $kind === 'square';
     $title = ($square ? 'Square logo' : 'Wide logo') . ($dark ? ' for dark backgrounds' : '');
-    $empty = picturePhotoEmpty($square ? 'Add one' : 'Add your logo', 'fa-image');
-    $shows = $file !== '' ? '<img class="itflow-picture-logo" src="/uploads/settings/' . escapeHtml(rawurlencode($file)) . '" alt="' . escapeHtml($title) . '">' : $empty;
+    $logo_img = function ($src) use ($title) {
+        return '<img class="itflow-picture-logo" src="' . escapeHtml($src) . '" alt="' . escapeHtml($title) . '">';
+    };
+    // What shows in its place - without one, or with the company's taken off
+    $slot = $kind . ($dark ? '_dark' : '');
+    $own = companyLogos();
+    $own[$slot] = '';
+    $instead = companyLogosInside($own)[$slot];
+    $itflow = strpos($instead, '/img/') === 0;
+    $empty = $itflow ? $logo_img($instead) : picturePhotoEmpty($square ? 'Add one' : 'Add your logo', 'fa-image');
+    $shows = $file !== '' ? $logo_img('/uploads/settings/' . rawurlencode($file)) : $empty;
     return pictureField($name, $file !== '' ? "{$name}_remove" : '', $shows, $empty, [
         'title' => $title, 'shapes' => $square ? 'square' : '4:1', 'fit' => true, 'trim' => true, 'box' => $square ? 'mark' : 'logo', 'dark' => $dark,
         'max' => $square ? 512 : 1200, 'accept' => 'image/png,image/jpeg', 'class' => 'itflow-picture-logo', 'id' => $id !== '' ? $id : "settings_$name",
+        'remove' => $itflow ? "Back to ITFlow's Logo" : '',
     ]);
 }

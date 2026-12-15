@@ -8,13 +8,8 @@
 
     <title><?= escapeHtml($session_company_name) ?></title>
 
-    <!-- 
-    Favicon
-    If Fav Icon exists else use the default one 
-    -->
-    <?php if(file_exists($_SERVER['DOCUMENT_ROOT'] . '/uploads/favicon.ico')) { ?>
-        <link rel="icon" href="/uploads/favicon.ico">
-    <?php } ?>
+    <!-- Favicon - the square logo, else ITFlow's (faviconHtml()) -->
+    <?= faviconHtml() ?>
 
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/fontawesome-free/css/all.min.css') ?>">

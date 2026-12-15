@@ -322,11 +322,10 @@ a:focus {
 /* Company brand - agent/includes/side_nav.php (main nav only; the client,
    admin and reports navs keep their "Back | ..." headers above).
 
-   The logo or initials tile with the company name beside it, the whole row one
-   rounded hover target like a workspace switcher. Sized to sit inside the 3rem
-   header that lines up with the top bar. */
+   The wide logo on its own, one rounded hover target. Sized to sit inside the
+   3rem header that lines up with the top bar. */
 .app-sidebar .itflow-brand-link {
-    gap: .6rem;
+    min-width: 0;
     height: 100%;
     padding: .2rem .4rem;
     border-radius: var(--bs-border-radius);
@@ -350,20 +349,14 @@ a:focus {
     border-radius: var(--bs-border-radius);
     overflow: hidden;
 }
-/* Logos are drawn for a light page, so they get a light tile. A wide logo
-   widens the tile (up to a point) instead of shrinking to fit a square; a
-   square one fills it. One made for a dark background (.is-dark) has no tile -
-   the sidebar is dark. */
+/* Logos are drawn for a light page, so they get a light tile, as wide as the
+   logo up to the sidebar's width. One made for a dark background (.is-dark) has
+   no tile - the sidebar is dark. */
 .itflow-brand-mark-logo {
-    min-width: 2rem;
-    max-width: 5.5rem;
-    padding: .2rem .3rem;
+    max-width: 100%;
+    padding: .2rem .4rem;
     background-color: #fff;
     box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
-}
-.itflow-brand-mark-logo.is-square {
-    width: 2rem;
-    padding: .15rem;
 }
 .itflow-brand-mark-logo.is-dark {
     padding: 0;
@@ -421,21 +414,6 @@ a:focus {
 }
 .theme-yellow .itflow-brand-mark-initials {
     color: #1f2d3d;
-}
-/* Two lines, then an ellipsis. v4's .sidebar-brand is nowrap, so wrapping
-   has to be switched back on here. */
-.itflow-brand-name {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    min-width: 0;
-    overflow: hidden;
-    font-size: .95rem;
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -.01em;
-    white-space: normal;
-    overflow-wrap: anywhere;
 }
 .app-sidebar .sidebar-menu .nav-link,
 .app-sidebar .nav-header {
@@ -10948,25 +10926,6 @@ a.itflow-portal-request:focus-visible {
     background: var(--bs-tertiary-bg);
     font-size: .875rem;
 }
-/* A picture - the logo, the tab icon - as it is, or as picked */
-.itflow-settings-picture {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 5rem;
-    padding: .75rem;
-    border: 1px dashed var(--bs-border-color);
-    border-radius: .5rem;
-    background: var(--bs-tertiary-bg);
-}
-.itflow-settings-picture img {
-    max-width: 100%;
-    max-height: 6rem;
-}
-.itflow-settings-picture.is-icon img {
-    width: 2rem;
-    height: 2rem;
-}
 /* The overview's what-needs-looking-at - the text takes the room, the button goes under it only when there is none */
 .itflow-settings-attention-text {
     flex: 1 1 18rem;
@@ -11473,7 +11432,7 @@ a.itflow-portal-request:focus-visible {
 .itflow-picture-field.is-logo {
     max-width: 100%;
 }
-/* A square logo - the sidebar's mark - fitted whole in its box */
+/* A square logo - the browser tab's icon - fitted whole in its box */
 .itflow-picture-field.is-mark .itflow-picture-preview {
     width: 6rem;
     height: 6rem;

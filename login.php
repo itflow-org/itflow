@@ -77,7 +77,7 @@ if ($failed_login_count >= SIGN_IN_LOCKOUT) {
 
 // Settings
 $sql_settings = mysqli_query($mysqli, "
-    SELECT settings.*, companies.company_name, companies.company_logo
+    SELECT settings.*, companies.company_name
     FROM settings
     LEFT JOIN companies ON settings.company_id = companies.company_id
     WHERE settings.company_id = 1
@@ -85,7 +85,6 @@ $sql_settings = mysqli_query($mysqli, "
 $row = mysqli_fetch_assoc($sql_settings);
 
 $company_name          = $row['company_name'];
-$company_logo          = $row['company_logo'];
 $config_login_message  = escapeHtml($row['config_login_message']);
 
 // Whether mail is set up, for Forgot password - the sign-in page doesn't need the mail server's details or password
@@ -958,9 +957,7 @@ $show_login_form = (!$show_role_choice && !$show_mfa_form);
 
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/fontawesome-free/css/all.min.css') ?>">
 
-    <?php if(file_exists('uploads/favicon.ico')) { ?>
-        <link rel="icon" type="image/x-icon" href="/uploads/favicon.ico">
-    <?php } ?>
+    <?= faviconHtml() ?>
 
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/adminlte/css/adminlte.min.css') ?>">
     <link rel="stylesheet" href="<?= staticFileUrl('/css/itflow_custom.css') ?>">
@@ -969,11 +966,8 @@ $show_login_form = (!$show_role_choice && !$show_mfa_form);
 
 <div class="login-box">
     <div class="login-logo">
-        <?php if (!empty($company_logo)) { ?>
-            <img alt="<?=escapeHtml($company_name)?> logo" height="110" width="380" class="img-fluid" src="<?= "uploads/settings/$company_logo" ?>">
-        <?php } else { ?>
-            <span class="text-primary fw-bold"><i class="fas fa-paper-plane me-2"></i>IT</span>Flow
-        <?php } ?>
+        <?php // The company's logo, else ITFlow's (companyLogosInside()) ?>
+        <?= companyLogoImg('img-fluid', $company_name, true, 'height="110" width="380"') ?>
     </div>
 
     <div class="card">

@@ -12,8 +12,6 @@
  *   [data-settings-tab=<key>]     a page's tab: the one open is kept in the address as ?tab=<key>, so a save -
  *                                 which comes back to the address it was sent from - opens it again
  *   [data-settings-find]          Find a setting, on the overview
- *   [data-settings-preview=<id>]  a picked picture shown in the <img> with
- *                                 that id before it is sent
  *   [data-settings-theme]         a theme colour shown across the page as it
  *                                 is picked
  *   [data-settings-sample]        money and the time now, as the picked
@@ -312,41 +310,6 @@
         });
     }
 
-    // A picked picture, shown before it is sent
-    function initPreview(input) {
-        var img = document.getElementById(input.dataset.settingsPreview);
-        if (!img) {
-            return;
-        }
-        var original = img.getAttribute('src');
-        var empty = img.parentNode.querySelector('[data-settings-preview-empty]');
-        var url = null;
-        function show() {
-            if (url) {
-                URL.revokeObjectURL(url);
-                url = null;
-            }
-            var file = input.files && input.files[0];
-            if (file && /^image\//.test(file.type)) {
-                url = URL.createObjectURL(file);
-                img.src = url;
-                img.hidden = false;
-            } else if (original) {
-                img.src = original;
-            } else {
-                img.removeAttribute('src');
-                img.hidden = true;
-            }
-            if (empty) {
-                empty.hidden = !img.hidden;
-            }
-        }
-        input.addEventListener('change', show);
-        if (input.form) {
-            input.form.addEventListener('settings:reset', show);
-        }
-    }
-
     // A theme colour shown across the page as it is picked
     function initTheme(form) {
         function apply() {
@@ -440,7 +403,6 @@
         document.querySelectorAll('[data-settings-depends-on]').forEach(initDepends);
         document.querySelectorAll('form[data-settings-form]').forEach(initForm);
         document.querySelectorAll('[data-settings-find]').forEach(initFind);
-        document.querySelectorAll('input[type="file"][data-settings-preview]').forEach(initPreview);
         document.querySelectorAll('form[data-settings-theme-form]').forEach(initTheme);
         document.querySelectorAll('form[data-settings-sample-form]').forEach(initSample);
         goToSetting();

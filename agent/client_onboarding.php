@@ -90,9 +90,7 @@ define('FROM_CLIENT_ONBOARDING', true);
     <meta name="color-scheme" content="<?= $user_config_theme_dark ? 'dark' : 'light' ?>">
     <meta name="robots" content="noindex">
     <title><?= escapeHtml($co_title) ?> - <?= escapeHtml($co_name !== '' ? "Onboarding $co_name" : 'Onboard a client') ?> - <?= escapeHtml($co_company['company_name'] ?? 'ITFlow') ?></title>
-    <?php if (file_exists($_SERVER['DOCUMENT_ROOT'] . '/uploads/favicon.ico')) { ?>
-        <link rel="icon" type="image/x-icon" href="/uploads/favicon.ico">
-    <?php } ?>
+    <?= faviconHtml() ?>
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/fontawesome-free/css/all.min.css') ?>">
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/adminlte/css/adminlte.min.css') ?>">
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/sweetalert2/css/sweetalert2.min.css') ?>">

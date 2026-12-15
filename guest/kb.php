@@ -171,9 +171,7 @@ if ($noindex) {
     <meta name="color-scheme" content="<?= $theme ?? 'light dark' ?>">
     <script src="<?= staticFileUrl('/js/portal_theme.js') ?>"></script>
     <title><?= escapeHtml($title . $company_name) ?> | Help Center</title>
-    <?php if (file_exists($_SERVER['DOCUMENT_ROOT'] . '/uploads/favicon.ico')) { ?>
-        <link rel="icon" href="/uploads/favicon.ico">
-    <?php } ?>
+    <?= faviconHtml() ?>
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/fontawesome-free/css/all.min.css') ?>">
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/adminlte/css/adminlte.min.css') ?>">
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/adminlte/css/adminlte-colors-v3.min.css') ?>">

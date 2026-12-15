@@ -5,12 +5,12 @@
  * saves the company - checked first, and sent back with what is wrong beside
  * each field when anything is - with its logos, each new one in uploads/settings
  * and each taken off (its Remove) gone from there; the color, one of
- * settingsThemes(), and a new browser tab icon, a real .ico; the language,
+ * settingsThemes(); the language,
  * currency and timezone, each one ITFlow offers; the client record that
  * stands for it; and the white-label key - one that isn't a key is refused,
  * the one in use is kept once it has run out (not in force), and on a managed
  * instance whose manager sets it, it is left as they set it. In the demo it
- * saves the color alone. reset_favicon puts ITFlow's own tab icon back.
+ * saves the color alone.
  */
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
@@ -74,10 +74,6 @@ if (isset($_POST['edit_company'])) {
     if (!isset(settingsThemes()[$theme])) {
         $errors['config_theme'] = 'Pick one of the colors.';
     }
-    $favicon_problem = settingsImageProblem($_FILES['favicon'] ?? null, ['ico'], ['ico'], '.ico', 1048576);
-    if ($favicon_problem !== '') {
-        $errors['favicon'] = $favicon_problem;
-    }
     if (!isset($localization['locales'][$after['company_locale']])) {
         $errors['company_locale'] = 'Pick the language from the list.';
     }
@@ -135,33 +131,9 @@ if (isset($_POST['edit_company'])) {
         }
     }
 
-    // A new tab icon - always uploads/favicon.ico, which every page header looks for
-    $also = [];
-    if (!empty($_FILES['favicon']['tmp_name']) && ($_FILES['favicon']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK && is_uploaded_file($_FILES['favicon']['tmp_name'])) {
-        if (move_uploaded_file($_FILES['favicon']['tmp_name'], dirname(__DIR__, 2) . '/uploads/favicon.ico')) {
-            $also[] = 'Browser tab icon changed';
-        }
-    }
-
     $changed = settingsWrite('companies', $before, $after)
         + settingsWrite('settings', $before_settings, ['config_internal_client_id' => $internal_client_id, 'config_theme' => $theme, 'config_timezone' => $timezone] + $whitelabel_after);
-    settingsSaid('company', array_merge(settingsChangeLines($before + $before_settings, $changed), $also));
-
-    redirect();
-
-}
-
-if (isset($_GET['reset_favicon'])) {
-
-    validateCSRFToken();
-
-    if (is_file(dirname(__DIR__, 2) . '/uploads/favicon.ico')) {
-        unlink(dirname(__DIR__, 2) . '/uploads/favicon.ico');
-    }
-
-    logAudit("Settings", "Edit", "$session_name put the ITFlow browser tab icon back");
-
-    flashAlert("The browser tab icon is ITFlow's own again");
+    settingsSaid('company', settingsChangeLines($before + $before_settings, $changed));
 
     redirect();
 

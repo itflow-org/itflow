@@ -3,7 +3,7 @@
 
     <?php
     /*
-     * The company name goes to your own company's client record once one is designated in
+     * The logo goes to your own company's client record once one is designated in
      * Admin > Settings > Company Details, and falls back to the dashboard otherwise. The
      * access check keeps a restricted agent from being sent to a client they would only be
      * bounced off, and costs no query - the permission arrays are already in the session.
@@ -14,31 +14,19 @@
     }
 
     /*
-     * The company's mark: the square logo from Admin > Settings > Company Details - its
-     * version for a dark background as it is, or the light one on a light tile - else
-     * the wide logo the same way, the tile growing sideways for it rather than shrinking
-     * it to a postage stamp, else the company's initials on the theme colour. The name
-     * wraps to two lines, then ellipses - the full name is in the tooltip.
+     * The wide logo from Admin > Settings > Company Details, on its own: its version for a
+     * dark background as it is, else the light one on a light tile - ITFlow's until the
+     * company has one (companyLogosInside()).
      */
-    foreach (['square_dark', 'square', 'wide_dark', 'wide'] as $brand_logo_kind) {
-        $brand_logo = companyLogos()[$brand_logo_kind];
-        if ($brand_logo !== '') {
-            break;
-        }
-    }
-    $brand_name = escapeHtml($session_company_name);
+    $brand_logos = companyLogosInside();
+    $brand_dark = $brand_logos['wide_dark'] !== '';
     ?>
 
     <div class="sidebar-brand itflow-brand">
-        <a class="brand-link itflow-brand-link" href="<?= $brand_link ?>" title="<?= $brand_name ?>">
-            <?php if ($brand_logo !== '') { ?>
-                <span class="itflow-brand-mark itflow-brand-mark-logo<?= strpos($brand_logo_kind, 'square') === 0 ? ' is-square' : '' ?><?= substr($brand_logo_kind, -5) === '_dark' ? ' is-dark' : '' ?>">
-                    <img src="/uploads/settings/<?= escapeHtml(rawurlencode($brand_logo)) ?>" alt="" decoding="async">
-                </span>
-            <?php } else { ?>
-                <span class="itflow-brand-mark itflow-brand-mark-initials" aria-hidden="true"><?= escapeHtml(clientInitials('', $session_company_name)) ?></span>
-            <?php } ?>
-            <span class="itflow-brand-name"><?= $brand_name ?></span>
+        <a class="brand-link itflow-brand-link" href="<?= $brand_link ?>">
+            <span class="itflow-brand-mark itflow-brand-mark-logo<?= $brand_dark ? ' is-dark' : '' ?>">
+                <img src="<?= escapeHtml($brand_dark ? $brand_logos['wide_dark'] : $brand_logos['wide']) ?>" alt="<?= escapeHtml($session_company_name) ?>" decoding="async">
+            </span>
         </a>
     </div>
 

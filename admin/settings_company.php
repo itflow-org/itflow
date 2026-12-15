@@ -5,13 +5,15 @@
  * quotes and emails: its name and tax ID, address, phone (with its country
  * code, following the country picked), email, website and logos - wide and
  * square, each with a version for a dark background (companyLogoField(),
- * functions/picture.php); its color and browser tab icon (settingsThemes(), each a .theme-<name> block in
- * css/itflow_custom.css, shown across the page as it is picked - js/settings.js);
+ * functions/picture.php) - ITFlow's own inside ITFlow until there are yours, the
+ * wide one in the sidebar and the square one the browser tab's icon (faviconHtml());
+ * its color (settingsThemes(), each a .theme-<name> block in css/itflow_custom.css,
+ * shown across the page as it is picked - js/settings.js);
  * the language dates and numbers are written in, the currency you bill in and
  * the timezone ITFlow keeps time in, with money and the time now as they will
  * look; and the client record that stands for it. Saved by edit_company - a
- * logo taken off with it, from its Picture window - and reset_favicon puts ITFlow's own
- * tab icon back (admin/post/settings_company.php). Its Offices section lists the
+ * logo taken off with it, from its Picture window (admin/post/settings_company.php).
+ * Its Offices section lists the
  * other places you work from (functions/offices.php), each changed in its own
  * window. Theme and Localization were pages of their own until 26.12. Branding
  * has the white-label key (validateWhitelabelKey()), on Modules until 26.12.7.
@@ -39,10 +41,9 @@ foreach (DateTimeZone::listIdentifiers() as $timezone) {
     $timezones[$timezone] = $timezone;
 }
 
-// The color, and the browser tab icon - yours, or ITFlow's paper plane
+// The color
 $themes = settingsThemes();
 $picked_theme = (string) settingsValue('config_theme', $config_theme);
-$own_favicon = is_file(dirname(__DIR__) . '/uploads/favicon.ico');
 
 $countries = ['' => '- Country -'];
 foreach ($localization['countries'] as $country_name) {
@@ -109,7 +110,7 @@ echo settingsPageStart('company');
                         <?= settingsInput('company_tax_id', $company['company_tax_id'], ['icon' => 'fa-balance-scale', 'maxlength' => 200, 'placeholder' => 'Tax ID',
                             'help' => 'Under your address on invoices, quotes and statements. Empty, there is none.']) ?>
                         <?= settingsSelect('config_internal_client_id', intval($config_internal_client_id), $internal_clients, ['icon' => 'fa-house-user', 'search' => true, 'label' => 'Your own client record',
-                            'help' => 'If you keep a client record for your own company - for internal tickets, documentation, assets and credentials - pick it. Your company name in the sidebar then links straight to it.']) ?>
+                            'help' => 'If you keep a client record for your own company - for internal tickets, documentation, assets and credentials - pick it. Your logo at the top of the sidebar then links straight to it.']) ?>
                     <?= settingsSectionEnd() ?>
 
                     <?= settingsSectionStart('address', 'Address', 'Where your company is - on invoices, and the country phone numbers start from.') ?>
@@ -144,29 +145,29 @@ echo settingsPageStart('company');
                 </div>
 
                 <?= $company_pane('branding') ?>
-                    <?= settingsSectionStart('branding', 'Logo and branding', 'Your logos - the wide one on invoices, quotes and statements, emails, the sign-in page and the client portal, the square one in the sidebar, and a version of each for a dark background; the color of the top bar, links, buttons and highlights, for everyone - pick one to see it here, Save keeps it; the little icon on ITFlow\'s browser tabs and bookmarks; and white-labelling: "Powered by ITFlow" taken off with a key.') ?>
+                    <?= settingsSectionStart('branding', 'Logo and branding', 'Your logos - the wide one on invoices, quotes and statements, emails, the sign-in page, the sidebar and the client portal, the square one on browser tabs, and a version of each for a dark background - ITFlow\'s inside ITFlow until you add yours; the color of the top bar, links, buttons and highlights, for everyone - pick one to see it here, Save keeps it; and white-labelling: "Powered by ITFlow" taken off with a key.') ?>
                         <?php // Each picked and cropped to its shape in the Picture window (js/picture_field.js) - Remove there takes it off when the page is saved ?>
                         <div class="row g-3 mb-2">
                             <div class="col-md-6">
                                 <?= settingsField('company_logo', 'Wide logo', '<div>' . companyLogoField('company_logo', $logos['wide'], 'wide') . '</div>',
-                                    'Invoices, quotes and statements, emails, the sign-in page and the client portal.') ?>
+                                    'Invoices, quotes and statements, emails, the sign-in page, the sidebar and the client portal. Until you add yours, ITFlow\'s is on the sign-in page and in the sidebar, and what clients get has none.') ?>
                             </div>
                             <div class="col-md-6">
                                 <?= settingsField('company_logo_dark', 'Wide logo for dark backgrounds', '<div>' . companyLogoField('company_logo_dark', $logos['wide_dark'], 'wide', true) . '</div>',
-                                    'The portal, help center and invoices in dark mode. Without one, the wide logo shows there on a white tile.') ?>
+                                    'The sidebar, and the portal, help center and invoices in dark mode. Without one, the wide logo shows there on a white tile.') ?>
                             </div>
                         </div>
                         <div class="row g-3 mb-2">
                             <div class="col-md-6">
                                 <?= settingsField('company_logo_square', 'Square logo', '<div>' . companyLogoField('company_logo_square', $logos['square'], 'square') . '</div>',
-                                    'The sidebar, beside your company name - on a white tile. Without one, the wide logo shows there.') ?>
+                                    'Browser tabs and bookmarks. Without one, ITFlow\'s paper plane is there.') ?>
                             </div>
                             <div class="col-md-6">
                                 <?= settingsField('company_logo_square_dark', 'Square logo for dark backgrounds', '<div>' . companyLogoField('company_logo_square_dark', $logos['square_dark'], 'square', true) . '</div>',
-                                    'The sidebar is dark, so this one shows there in place of the one on the left.') ?>
+                                    'Browser tabs when the browser is set to dark, in place of the one on the left.') ?>
                             </div>
                         </div>
-                        <div class="form-text mb-4">Click one to add or change it - a PNG or JPG, cropped to its shape. A PNG keeps a see-through background.</div>
+                        <div class="form-text mb-4">Click one to add or change it - a PNG or JPG, cropped to its shape. A PNG keeps a see-through background. <strong>Back to ITFlow's Logo</strong>, in its window, puts ITFlow's back.</div>
                         <?php ob_start(); ?>
                         <div class="row row-cols-2 row-cols-sm-3 row-cols-xl-4 g-2" role="radiogroup" aria-label="Theme color">
                             <?php foreach ($themes as $theme => $theme_name) { ?>
@@ -202,21 +203,6 @@ echo settingsPageStart('company');
                             <?php } ?>
                         </div>
                         <?= settingsField('config_theme', 'Color', ob_get_clean()) ?>
-
-                        <div class="row g-3 align-items-center mt-0">
-                            <div class="col-auto">
-                                <div class="itflow-settings-picture is-icon">
-                                    <img id="settingsFaviconPreview" src="<?= $own_favicon ? '/uploads/favicon.ico?v=' . filemtime(dirname(__DIR__) . '/uploads/favicon.ico') : '/favicon.ico' ?>" alt="The tab icon">
-                                </div>
-                            </div>
-                            <div class="col">
-                                <?= settingsInput('favicon', '', ['icon' => 'fa-image', 'type' => 'file', 'label' => $own_favicon ? 'Browser tab icon - replace it' : 'Browser tab icon - use your own', 'accept' => '.ico,image/x-icon,image/vnd.microsoft.icon',
-                                    'data' => ['settings-preview' => 'settingsFaviconPreview'], 'help' => 'An .ico file, up to 1 MB.']) ?>
-                                <?php if ($own_favicon) { ?>
-                                    <a href="post.php?reset_favicon&csrf_token=<?= $_SESSION['csrf_token'] ?>" class="btn btn-sm btn-outline-secondary mt-2 confirm-link" data-confirm-title="Go back to ITFlow's icon?" data-settings-reset-favicon><i class="fas fa-redo-alt me-2"></i>Back to ITFlow's Icon</a>
-                                <?php } ?>
-                            </div>
-                        </div>
 
                         <div class="mt-4" id="whitelabel">
                             <?php if ($whitelabel_passed) { ?>

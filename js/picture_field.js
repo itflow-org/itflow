@@ -9,7 +9,7 @@
  *   - crop it to fit the shape it's shown in - drag it, zoom it (the wheel, a
  *     pinch, the slider, or + and -), turn it a quarter at a time, or pick
  *     another shape where the field has more than one
- *   - Use this picture, or Remove the one there is
+ *   - Use this picture, or Remove the one there is - Back to ITFlow's Logo, for a logo with ITFlow's to come back
  *
  * A field with data-crop="free" - a receipt, a quote's picture - has the whole
  * picture with a frame over it, its corners and edges dragged in to any shape.
@@ -724,7 +724,7 @@
                         '<input type="file" hidden data-camera-file accept="image/*" capture="environment">' +
                     '</div>' +
                     '<div class="modal-footer">' +
-                        '<button type="button" class="btn btn-outline-danger me-auto" data-remove><i class="fas fa-trash me-2"></i>Remove</button>' +
+                        '<button type="button" class="btn btn-outline-danger me-auto" data-remove><i class="fas fa-trash me-2" data-remove-icon></i><span data-remove-label>Remove</span></button>' +
                         '<button type="button" class="btn btn-outline-secondary" data-another hidden><i class="fas fa-images me-2"></i>Choose Another</button>' +
                         '<button type="button" class="btn btn-primary fw-bold" data-use disabled><i class="fas fa-check me-2"></i><span data-use-label>Use This Picture</span></button>' +
                         '<button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>' +
@@ -986,6 +986,8 @@
                 title: node.getAttribute('data-picture-title') || 'Picture',
                 imgClass: node.getAttribute('data-picture-class') || 'itflow-picture-photo',
                 has: node.getAttribute('data-picture-has') === '1',
+                // Remove, worded for what comes back - a logo's Back to ITFlow's Logo
+                removeLabel: node.getAttribute('data-picture-remove-label') || '',
                 round: node.getAttribute('data-crop-shape') === 'circle',
                 shapes: shapes.length ? shapes : ['square'],
                 max: parseInt(node.getAttribute('data-crop-max'), 10) || 2048,
@@ -1042,6 +1044,10 @@
             show(w, 'pick');
         }
         w.remove.hidden = !(field.has || field.pending);
+        w.remove.querySelector('[data-remove-label]').textContent = field.removeLabel || 'Remove';
+        w.remove.querySelector('[data-remove-icon]').className = 'fas me-2 ' + (field.removeLabel ? 'fa-undo-alt' : 'fa-trash');
+        w.remove.classList.toggle('btn-outline-danger', !field.removeLabel);
+        w.remove.classList.toggle('btn-outline-secondary', !!field.removeLabel);
         bootstrap.Modal.getOrCreateInstance(w.modal).show();
     }
 

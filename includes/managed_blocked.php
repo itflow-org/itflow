@@ -16,9 +16,8 @@
 
 isset($mysqli) || die("Direct file access is not allowed");
 
-$managed_blocked_company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name, company_logo FROM companies WHERE company_id = 1")) ?: [];
+$managed_blocked_company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name FROM companies WHERE company_id = 1")) ?: [];
 $managed_blocked_name = (string) ($managed_blocked_company['company_name'] ?? 'ITFlow');
-$managed_blocked_logo = (string) ($managed_blocked_company['company_logo'] ?? '');
 
 header('Cache-Control: no-store');
 header('Content-Type: text/html; charset=UTF-8');
@@ -32,9 +31,7 @@ header('Content-Type: text/html; charset=UTF-8');
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/fontawesome-free/css/all.min.css') ?>">
-    <?php if (file_exists(__DIR__ . '/../uploads/favicon.ico')) { ?>
-        <link rel="icon" type="image/x-icon" href="/uploads/favicon.ico">
-    <?php } ?>
+    <?= faviconHtml() ?>
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/adminlte/css/adminlte.min.css') ?>">
     <link rel="stylesheet" href="<?= staticFileUrl('/css/itflow_custom.css') ?>">
 </head>
@@ -42,11 +39,8 @@ header('Content-Type: text/html; charset=UTF-8');
 
 <div class="login-box" style="width: min(30rem, 100% - 2rem)">
     <div class="login-logo">
-        <?php if ($managed_blocked_logo !== '') { ?>
-            <img alt="<?= escapeHtml($managed_blocked_name) ?> logo" height="110" width="380" class="img-fluid" src="/uploads/settings/<?= escapeHtml($managed_blocked_logo) ?>">
-        <?php } else { ?>
-            <?= escapeHtml($managed_blocked_name) ?>
-        <?php } ?>
+        <?php // The company's logo, else ITFlow's (companyLogosInside()) ?>
+        <?= companyLogoImg('img-fluid', $managed_blocked_name, true, 'height="110" width="380"') ?>
     </div>
 
     <div class="card" data-managed-blocked>
