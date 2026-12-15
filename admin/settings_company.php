@@ -92,7 +92,8 @@ echo settingsPageStart('company');
     <div class="card itflow-settings-card">
         <div class="card-body">
 
-            <ul class="nav nav-tabs itflow-tabs-foldable" role="tablist">
+            <?php // Room above them, as Mail's have - the card itself has none, its sections bring their own ?>
+            <ul class="nav nav-tabs pt-3 itflow-tabs-foldable" role="tablist">
                 <?php foreach ($company_tabs as $tab_key => [$tab_label, $tab_icon]) { ?>
                     <li class="nav-item" role="presentation">
                         <button type="button" class="nav-link<?= $tab_key === $company_tab ? ' active' : '' ?>" id="company-tab-<?= $tab_key ?>-link" data-bs-toggle="tab" data-bs-target="#company-tab-<?= $tab_key ?>" data-settings-tab="<?= $tab_key ?>" role="tab" aria-controls="company-tab-<?= $tab_key ?>" aria-selected="<?= $tab_key === $company_tab ? 'true' : 'false' ?>"><i class="fas fa-fw <?= $tab_icon ?> me-1"></i><?= $tab_label ?></button>
