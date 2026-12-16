@@ -402,11 +402,11 @@ function emailPreviewCatalog() {
             }],
         'quote_accepted' => ['group' => 'Billing', 'label' => 'Quote accepted', 'to' => 'The quote notification address (Admin > Settings > Billing > Quotes)', 'when' => 'A client accepts a quote online',
             'run' => function ($s) {
-                billingQuoteAnsweredNotify($s['quote'], true, $s['alex_name'], 'Looks good - please go ahead.');
+                billingQuoteAnsweredNotify($s['quote'], true, $s['alex_name'], 'Looks good - please go ahead.', 'in the client portal');
             }],
         'quote_declined' => ['group' => 'Billing', 'label' => 'Quote declined', 'to' => 'The quote notification address (Admin > Settings > Billing > Quotes)', 'when' => 'A client declines a quote online',
             'run' => function ($s) {
-                billingQuoteAnsweredNotify($s['quote'], false, $s['alex_name'], 'We are going to hold off until next year.');
+                billingQuoteAnsweredNotify($s['quote'], false, $s['alex_name'], 'We are going to hold off until next year.', 'in the client portal');
             }],
         'payment_notify' => ['group' => 'Billing', 'label' => 'Invoice paid online', 'to' => 'The paid notification address (Admin > Settings > Billing)', 'when' => 'A client pays online, or autopay charges a card',
             'run' => function ($s) {

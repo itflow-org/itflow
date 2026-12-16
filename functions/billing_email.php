@@ -589,8 +589,8 @@ function billingQuoteEmail(array $quote, array $opts = []) {
         'intro' => ['Thank you for the opportunity. Here is our quote' . ($scope !== '' ? " for \"$scope\"" : '') . ', valid until ' . billingEmailDate($quote['quote_expire']) . '.'],
         'note' => $opts['note'] ?? '',
         'summary' => $summary, 'strong' => $strong,
-        'button' => ['label' => 'View and accept quote', 'url' => billingGuestUrl('quote', $quote)],
-        'after' => ['You can accept or decline it online, and download it as a PDF. Questions? Reply to this email.'],
+        'button' => ['label' => 'View and sign quote', 'url' => billingGuestUrl('quote', $quote)],
+        'after' => ['You can sign it to accept it, or decline it, online, and download it as a PDF. Questions? Reply to this email.'],
         'footnote' => billingEmailFootnote($quote['client_name']),
     ]];
 }
@@ -725,10 +725,11 @@ function billingNotifyEmail($to, $subject, array $email, $from = 'invoice') {
 
 /**
  * Tell our team a client answered a quote online - to the billing notices
- * address (billingNoticeEmail()). $accepted or declined; $by, who answered
- * in the client portal, and the note they left with it.
+ * address (billingNoticeEmail()). $accepted or declined; $by, who signed it
+ * or answered in the client portal, the note they left with it, and $where
+ * they answered ('in the client portal', 'from its link').
  */
-function billingQuoteAnsweredNotify($quote_id, $accepted, $by = '', $note = '') {
+function billingQuoteAnsweredNotify($quote_id, $accepted, $by = '', $note = '', $where = 'online') {
     global $mysqli, $config_base_url;
     $quote = billingRow('quote', $quote_id, false);
     $to = billingNoticeEmail('quote');
@@ -744,7 +745,7 @@ function billingQuoteAnsweredNotify($quote_id, $accepted, $by = '', $note = '') 
     }
     return billingNotifyEmail($to, 'Quote ' . ucfirst($word) . " - {$quote['client_name']} - Quote $number", [
         'kind' => 'Quote ' . $word, 'tone' => $accepted ? 'success' : 'danger', 'title' => "{$quote['client_name']} $word $number",
-        'intro' => ["{$quote['client_name']} $word quote $number " . ($by !== '' ? 'in the client portal' : 'online') . (trim((string) $quote['quote_scope']) !== '' ? " - \"{$quote['quote_scope']}\"" : '') . '.'
+        'intro' => ["{$quote['client_name']} $word quote $number $where" . (trim((string) $quote['quote_scope']) !== '' ? " - \"{$quote['quote_scope']}\"" : '') . '.'
             . (trim((string) $note) !== '' ? ' They left a note:' : '')],
         'note' => trim((string) $note),
         'summary' => $summary,

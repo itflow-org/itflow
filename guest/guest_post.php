@@ -26,6 +26,8 @@ $session_user_agent = escapeSql($_SERVER['HTTP_USER_AGENT'] ?? '');
  * A quote accepted or declined from its guest page (guest_view_quote.php) -
  * posted, never a link: mail scanners and link previews open links, and must
  * not answer a quote. Its link key is the only proof, matched exactly.
+ * Accepting is signing it - the pad's fields, checked by
+ * contractSignatureFromInput(), and the quote's fingerprint as it was open.
  */
 if (isset($_POST['quote_id'], $_POST['url_key']) && (isset($_POST['accept_quote']) || isset($_POST['decline_quote']))) {
 
@@ -37,7 +39,16 @@ if (isset($_POST['quote_id'], $_POST['url_key']) && (isset($_POST['accept_quote'
 
     if ($quote_key !== '' && hash_equals($quote_key, $url_key)) {
 
-        $answer = billingQuoteAnswer($quote_id, $accept);
+        $by = ['via' => 'link', 'note' => mb_substr(trim((string) ($_POST['note'] ?? '')), 0, 2000)];
+        if ($accept) {
+            [$signed, $error] = contractSignatureFromInput($_POST);
+            if ($error !== '') {
+                flashAlert(escapeHtml($error) . ' The quote was not accepted yet.', 'error');
+                redirect();
+            }
+            $by += ['signed' => $signed, 'hash' => (string) ($_POST['quote_hash'] ?? '')];
+        }
+        $answer = billingQuoteAnswer($quote_id, $accept, $by);
 
         if (!$answer['ok']) {
             flashAlert($answer['error'], 'error');

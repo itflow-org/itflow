@@ -1091,11 +1091,10 @@ if (isset($_POST['portal_quote_answer'])) {
 
     portalBillingGate();
 
-    // Accept or decline a quote, signed with a name and with a note for us - billingQuoteAnswer() in functions/billing.php,
-    // which the quote's guest link uses too
+    // Accept a quote by signing it, or decline it with a name - with a note for us. billingQuoteAnswer() in
+    // functions/billing.php, which the quote's guest link uses too
     $quote_id = intval($_POST['quote_id'] ?? 0);
     $accept = ($_POST['answer'] ?? '') === 'accept';
-    $name = trim(mb_substr((string) ($_POST['name'] ?? ''), 0, 200));
     $note = trim(mb_substr((string) ($_POST['note'] ?? ''), 0, 2000));
 
     $quote = billingRow('quote', $quote_id, false);
@@ -1103,12 +1102,23 @@ if (isset($_POST['portal_quote_answer'])) {
         flashAlert("That quote isn't here", 'error');
         redirect('quotes.php');
     }
-    if ($name === '' || ($accept && empty($_POST['authorised']))) {
-        flashAlert($name === '' ? 'Put your name to your answer' : 'Tick to confirm you can accept the quote', 'error');
-        redirect("quote.php?id=$quote_id");
+    $by = ['via' => 'portal', 'note' => $note, 'contact_id' => $session_contact_id];
+    if ($accept) {
+        [$signed, $error] = contractSignatureFromInput($_POST);
+        if ($error !== '') {
+            flashAlert(escapeHtml($error) . ' The quote was not accepted yet.', 'error');
+            redirect("quote.php?id=$quote_id");
+        }
+        $by += ['signed' => $signed, 'hash' => (string) ($_POST['quote_hash'] ?? '')];
+    } else {
+        $by['name'] = trim(mb_substr((string) ($_POST['name'] ?? ''), 0, 200));
+        if ($by['name'] === '') {
+            flashAlert('Put your name to your answer', 'error');
+            redirect("quote.php?id=$quote_id");
+        }
     }
 
-    $answer = billingQuoteAnswer($quote_id, $accept, ['name' => $name, 'note' => $note]);
+    $answer = billingQuoteAnswer($quote_id, $accept, $by);
     if (!$answer['ok']) {
         flashAlert($answer['error'], 'error');
         redirect("quote.php?id=$quote_id");
@@ -1165,7 +1175,7 @@ if (isset($_POST['portal_quote_file'])) {
 
     portalBillingGate();
 
-    // A signed copy or purchase order for an accepted quote - billingQuoteAddFiles() in functions/billing.php
+    // A purchase order for an accepted quote - billingQuoteAddFiles() in functions/billing.php
     $quote_id = intval($_POST['quote_id'] ?? 0);
     $quote = billingRow('quote', $quote_id, false);
     if (!$quote || intval($quote['client_id']) !== $session_client_id || $quote['quote_status'] !== 'Accepted') {

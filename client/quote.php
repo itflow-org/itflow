@@ -3,9 +3,10 @@
  * Client Portal
  * A quote - as it prints, with what it comes to alongside (up front, and
  * each month, quarter or year for its recurring lines), how long it is good
- * for, and Accept or Decline while it waits - signed with the contact's name
- * and a note for us. Once accepted, a signed copy or purchase order can be
- * sent back. On a phone, the answer comes first.
+ * for, and Accept or Decline while it waits - accepting is signing it on the
+ * signing pad (includes/contract_signature_pad.php), declining puts the
+ * contact's name to it, each with a note for us. Once accepted, a purchase
+ * order can be sent back. On a phone, the answer comes first.
  *
  * SCOPING: the quote must be the session's client's, and not a draft.
  */
@@ -47,7 +48,16 @@ $contact_name = (string) ($contact['contact_name'] ?? '');
 $answered = in_array($state['key'], ['accepted', 'declined'], true) ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT history_description, history_created_at FROM history
     WHERE history_quote_id = $quote_id AND history_status IN ('Accepted', 'Declined') AND (history_description LIKE 'Accepted by%' OR history_description LIKE 'Declined by%')
     ORDER BY history_id DESC LIMIT 1")) : null;
-$answered_by = $answered && preg_match('/^(?:Accepted|Declined) by (.+?) in the client portal/', (string) $answered['history_description'], $m) ? $m[1] : '';
+$answered_by = !empty($quote['quote_signed_at']) ? (string) $quote['quote_signed_name']
+    : ($answered && preg_match('/^(?:Accepted|Declined) by (.+?) in the client portal/', (string) $answered['history_description'], $m) ? $m[1] : '');
+
+// Accepting is signing - the pad, and what the quote says as it is open
+$signature_pad = [
+    'id' => 'quoteSign',
+    'name' => $contact_name,
+    'title' => (string) ($contact['contact_title'] ?? ''),
+    'agree' => 'I have read this quote and accept it for ' . $session_client_name . ', and agree to signing it electronically',
+];
 
 // The invoices made from it, once invoiced
 $made = [];
@@ -110,7 +120,7 @@ $paper = [
                         Let us know whether to go ahead.
                     </p>
                     <div class="d-grid gap-2">
-                        <button type="button" class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#acceptQuoteModal"><i class="fas fa-thumbs-up me-2"></i>Accept</button>
+                        <button type="button" class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#acceptQuoteModal"><i class="fas fa-file-signature me-2"></i>Accept and Sign</button>
                         <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#declineQuoteModal"><i class="fas fa-thumbs-down me-2"></i>Decline</button>
                     </div>
                 <?php } elseif ($state['key'] === 'expired') { ?>
@@ -128,7 +138,7 @@ $paper = [
                         <div>
                             <div class="fw-semibold">Accepted - thank you</div>
                             <div class="small text-body-secondary">
-                                <?php if ($answered) { ?><?= escapeHtml(date('M j, Y', strtotime($answered['history_created_at']))) ?><?= $answered_by !== '' ? ' by ' . escapeHtml($answered_by) : '' ?>. <?php } ?>
+                                <?php if (!empty($quote['quote_signed_at'])) { ?>Signed by <?= escapeHtml($answered_by) ?> <?= escapeHtml(date('M j, Y', strtotime($quote['quote_signed_at']))) ?>. <?php } elseif ($answered) { ?><?= escapeHtml(date('M j, Y', strtotime($answered['history_created_at']))) ?><?= $answered_by !== '' ? ' by ' . escapeHtml($answered_by) : '' ?>. <?php } ?>
                                 <?= $status === 'Invoiced' ? 'We have invoiced it.' : "We'll be in touch to get started." ?>
                             </div>
                         </div>
@@ -155,7 +165,7 @@ $paper = [
         <?php if ($status === 'Accepted' || $files) { ?>
             <section class="itflow-portal-panel mb-4">
                 <div class="itflow-portal-panel-head">
-                    <h2><i class="fas fa-file-signature"></i>Signed copy or PO</h2>
+                    <h2><i class="fas fa-file-upload"></i>Purchase order</h2>
                 </div>
                 <div class="itflow-portal-panel-body">
                     <?php if ($files) { ?>
@@ -169,7 +179,7 @@ $paper = [
                         <form action="post.php" method="post" enctype="multipart/form-data" data-portal-once>
                             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                             <input type="hidden" name="quote_id" value="<?= $quote_id ?>">
-                            <p class="small text-body-secondary mb-2">Need us to have the quote signed, or a purchase order? Send the PDF here.</p>
+                            <p class="small text-body-secondary mb-2">Need us to have a purchase order? Send the PDF here.</p>
                             <div class="itflow-portal-drop mb-3" data-portal-drop>
                                 <input type="file" name="file[]" multiple id="quoteFiles" accept=".pdf" required>
                                 <i class="fas fa-file-pdf me-2"></i>Drop PDFs here, or <label for="quoteFiles">choose files</label>
@@ -196,13 +206,14 @@ $paper = [
 
 <?php if ($state['key'] === 'waiting') { ?>
     <div class="modal fade" id="acceptQuoteModal" tabindex="-1" aria-labelledby="acceptQuoteTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <form class="modal-content" action="post.php" method="post" autocomplete="off" data-portal-once>
                 <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                 <input type="hidden" name="quote_id" value="<?= $quote_id ?>">
                 <input type="hidden" name="answer" value="accept">
+                <input type="hidden" name="quote_hash" value="<?= escapeHtml(quoteSignHash($quote, $items)) ?>">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="acceptQuoteTitle"><i class="fas fa-fw fa-thumbs-up me-2 text-success"></i>Accept <?= escapeHtml($number) ?></h5>
+                    <h5 class="modal-title" id="acceptQuoteTitle"><i class="fas fa-fw fa-file-signature me-2 text-success"></i>Accept and Sign <?= escapeHtml($number) ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
@@ -212,30 +223,20 @@ $paper = [
                         <?php } else { ?>
                             That is <strong><?= escapeHtml(billingMoney($totals['total'], $currency)) ?></strong>.
                         <?php } ?>
-                        We'll be told straight away and be in touch to get started.
+                        Sign below to accept it - we'll be told straight away and be in touch to get started.
                     </p>
-                    <div class="mb-3">
-                        <label class="form-label" for="acceptName">Your name <strong class="text-danger">*</strong></label>
-                        <div class="input-group">
-                            <span class="input-group-text"><i class="fas fa-fw fa-signature"></i></span>
-                            <input type="text" class="form-control" id="acceptName" name="name" value="<?= escapeHtml($contact_name) ?>" maxlength="200" required>
-                        </div>
-                    </div>
                     <div class="mb-3">
                         <label class="form-label" for="acceptNote">A note for us</label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-fw fa-comment"></i></span>
-                            <textarea class="form-control" id="acceptNote" name="note" rows="3" maxlength="2000" placeholder="Optional - a PO number, when to start, who to talk to"></textarea>
+                            <textarea class="form-control" id="acceptNote" name="note" rows="2" maxlength="2000" placeholder="Optional - a PO number, when to start, who to talk to"></textarea>
                         </div>
                     </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="acceptAuthorised" name="authorised" value="1" required>
-                        <label class="form-check-label" for="acceptAuthorised">I can accept this quote for <?= escapeHtml($session_client_name) ?></label>
-                    </div>
+                    <?php require $_SERVER['DOCUMENT_ROOT'] . '/includes/contract_signature_pad.php'; ?>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-success" name="portal_quote_answer"><i class="fas fa-check me-2"></i>Accept Quote</button>
+                    <button type="submit" class="btn btn-success" name="portal_quote_answer"><i class="fas fa-file-signature me-2"></i>Accept and Sign</button>
                 </div>
             </form>
         </div>
@@ -275,6 +276,7 @@ $paper = [
             </form>
         </div>
     </div>
+    <script src="<?= staticFileUrl('/js/signature_pad.js') ?>"></script>
 <?php } ?>
 
 <?php

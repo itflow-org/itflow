@@ -369,6 +369,11 @@ $paper_bill_lines = array_filter([
         <?php } ?>
     </div>
 
+    <?php // A quote accepted online carries the client's signature (functions/quote_signature.php)
+    if ($paper_type === 'quote') { ?>
+        <?= quoteSignatureBlockHtml($paper_row) ?>
+    <?php } ?>
+
     <?php if (trim((string) $paper_footer) !== '') { ?>
         <div class="itflow-paper-footer"><?= nl2br(escapeHtml($paper_footer)) ?></div>
     <?php } ?>

@@ -1936,11 +1936,15 @@ function quoteMadeFrom($quote_id) {
 /**
  * A client's answer to a quote, from its guest link or the client portal:
  * accepted only while it waits for one (Sent or Viewed) and has not run
- * out, declined only while it waits - the first answer through wins. Then
- * it goes in the quote's history, the agents are told, the quote_accept or
- * quote_decline custom action runs and the quote notification address
- * hears. $by, for the portal: name (who answered), note (what they said).
- * ['ok' => bool, 'error' => why not, for the client].
+ * out, declined only while it waits - the first answer through wins. An
+ * acceptance is signed (functions/quote_signature.php): $by's signed, from
+ * contractSignatureFromInput(), kept on the quote with hash, the quote's
+ * fingerprint as the client had it open - a quote changed since isn't
+ * accepted. Then it goes in the quote's history, the agents are told, the
+ * quote_accept or quote_decline custom action runs and the quote
+ * notification address hears. $by: via (link | portal), name (who declined
+ * in the portal), note (what they said), contact_id (who signed in the
+ * portal). ['ok' => bool, 'error' => why not, for the client].
  */
 function billingQuoteAnswer($quote_id, $accept, array $by = []) {
     global $mysqli;
@@ -1949,7 +1953,24 @@ function billingQuoteAnswer($quote_id, $accept, array $by = []) {
     if (!$quote) {
         return ['ok' => false, 'error' => 'This quote is no longer awaiting a response'];
     }
-    if ($accept) {
+    $via = ($by['via'] ?? '') === 'portal' ? 'portal' : 'link';
+    $signed = $accept && quoteSignaturesReady() ? ($by['signed'] ?? null) : null;
+    if ($accept && quoteSignaturesReady()) {
+        if (!$signed) {
+            return ['ok' => false, 'error' => 'Sign the quote to accept it'];
+        }
+        $hash = quoteSignHash($quote, billingItems('quote', $quote_id));
+        if (!hash_equals($hash, (string) ($by['hash'] ?? ''))) {
+            return ['ok' => false, 'error' => 'This quote changed while you had it open - read it again before accepting'];
+        }
+        mysqli_query($mysqli, "UPDATE quotes SET quote_status = 'Accepted', quote_signed_name = '" . escapeSql($signed['name']) . "',
+            quote_signed_title = " . ($signed['title'] !== '' ? "'" . escapeSql($signed['title']) . "'" : 'NULL') . ",
+            quote_signed_image = " . ($signed['image'] ? "'" . mysqli_real_escape_string($mysqli, $signed['image']) . "'" : 'NULL') . ",
+            quote_signed_at = NOW(), quote_signed_via = '$via', quote_signed_contact_id = " . intval($by['contact_id'] ?? 0) . ",
+            quote_signed_ip = '" . escapeSql(getIP()) . "', quote_signed_user_agent = '" . mysqli_real_escape_string($mysqli, mb_substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255)) . "',
+            quote_signed_hash = '$hash'
+            WHERE quote_id = $quote_id AND quote_status IN ('Sent', 'Viewed') AND quote_expire >= CURDATE()");
+    } elseif ($accept) {
         mysqli_query($mysqli, "UPDATE quotes SET quote_status = 'Accepted' WHERE quote_id = $quote_id AND quote_status IN ('Sent', 'Viewed') AND quote_expire >= CURDATE()");
     } else {
         mysqli_query($mysqli, "UPDATE quotes SET quote_status = 'Declined' WHERE quote_id = $quote_id AND quote_status IN ('Sent', 'Viewed')");
@@ -1961,27 +1982,36 @@ function billingQuoteAnswer($quote_id, $accept, array $by = []) {
 
     $word = $accept ? 'Accepted' : 'Declined';
     $number = billingNumber('quote', $quote);
-    $name = trim((string) ($by['name'] ?? ''));
+    $name = $signed ? $signed['name'] : trim((string) ($by['name'] ?? ''));
     $note = trim((string) ($by['note'] ?? ''));
-    billingLog('quote', $quote_id, $word, $name !== '' ? "$word by $name in the client portal" . ($note !== '' ? "\nNote: $note" : '') : "$word by the client");
-    appNotify("Quote $word", escapeSql("Quote $number has been " . strtolower($word) . " by {$quote['client_name']}" . ($name !== '' ? " ($name, in the client portal)" : '')),
+    $where = $via === 'portal' ? 'in the client portal' : 'from its link';
+    $did = $signed ? "Accepted and signed" : $word;
+    if ($signed) {
+        // How it was signed - the address, browser and drawn or typed, from the quote as it is now
+        [, , $detail] = quoteSignatureTrail(billingRow('quote', $quote_id, false));
+        $detail = implode(' · ', array_slice(explode(' · ', $detail), 1));
+        billingLog('quote', $quote_id, $word, "$did by $name" . ($signed['title'] !== '' ? ", {$signed['title']}" : '') . " $where\n$detail" . ($note !== '' ? "\nNote: $note" : ''));
+    } else {
+        billingLog('quote', $quote_id, $word, $name !== '' ? "$word by $name $where" . ($note !== '' ? "\nNote: $note" : '') : "$word by the client");
+    }
+    appNotify("Quote $word", escapeSql("Quote $number has been " . strtolower($word) . " by {$quote['client_name']}" . ($name !== '' ? " ($name, $where)" : '')),
         "/agent/quote.php?quote_id=$quote_id", intval($quote['client_id']));
     triggerCustomAction($accept ? 'quote_accept' : 'quote_decline', $quote_id);
     if ($name !== '') {
-        logAudit("Quote", $accept ? "Accept" : "Decline", escapeSql("$name " . strtolower($word) . " quote $number in the client portal"), intval($quote['client_id']), $quote_id);
+        logAudit("Quote", $accept ? "Accept" : "Decline", escapeSql("$name " . strtolower($did) . " quote $number $where"), intval($quote['client_id']), $quote_id);
     }
 
     // Our team hears, at the quote notification address - functions/billing_email.php
     if (billingEmailReady()) {
-        billingQuoteAnsweredNotify($quote_id, $accept, $name, $note);
+        billingQuoteAnsweredNotify($quote_id, $accept, $name, $note, $where);
     }
 
     return ['ok' => true, 'error' => ''];
 }
 
 /**
- * PDFs a client sends back with an accepted quote - a signed copy, a purchase
- * order - from its guest link or the client portal. $files: the upload's
+ * PDFs a client sends back with an accepted quote - a purchase order, say -
+ * from its guest link or the client portal. $files: the upload's
  * $_FILES entry (file[]). Each goes in the client's Client Uploads folder and
  * on the quote, and the agents hear. $by: name, for the portal.
  * ['added' => file names, 'failed' => how many could not be taken].

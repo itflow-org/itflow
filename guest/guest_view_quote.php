@@ -4,8 +4,9 @@
  * A quote as the client opens it from its link - the quote on the left, as
  * it prints; on the right what it comes to (up front, and each month,
  * quarter or year for its recurring lines), how long it is good for, and
- * Accept and Decline while it waits for an answer. Once accepted, the
- * client can send back a signed copy or a purchase order. Opening it marks
+ * Accept and Decline while it waits for an answer - accepting is signing it,
+ * in a window with the signing pad (includes/contract_signature_pad.php).
+ * Once accepted, the client can send back a purchase order. Opening it marks
  * a sent quote viewed and tells the agents.
  */
 
@@ -49,6 +50,13 @@ $paper = [
     'totals' => $totals,
 ];
 
+// Accepting is signing - the pad, and what the quote says as it is open
+$signing = $awaiting && quoteSignaturesReady();
+$signature_pad = [
+    'id' => 'quoteSign',
+    'agree' => 'I have read this quote and accept it for ' . $quote['client_name'] . ', and agree to signing it electronically',
+];
+
 ?>
 
 <div class="row g-3 my-1">
@@ -87,10 +95,16 @@ $paper = [
                     <form class="d-grid gap-2 mb-3" action="guest_post.php" method="post">
                         <input type="hidden" name="quote_id" value="<?= $quote_id ?>">
                         <input type="hidden" name="url_key" value="<?= escapeHtml($url_key) ?>">
-                        <button type="submit" name="accept_quote" value="1" class="btn btn-success btn-lg confirm-link"
-                            data-confirm-title="Accept <?= escapeHtml($number) ?>?" data-confirm-text="<?= $totals['recurring'] ? 'That is ' . escapeHtml(quoteAmountText($totals['groups'], $currency)) . '. ' : '' ?>We'll be told straight away and be in touch to get started." data-confirm-button="Accept">
-                            <i class="fas fa-thumbs-up me-2"></i>Accept
-                        </button>
+                        <?php if ($signing) { ?>
+                            <button type="button" class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#acceptQuoteModal">
+                                <i class="fas fa-file-signature me-2"></i>Accept and Sign
+                            </button>
+                        <?php } else { ?>
+                            <button type="submit" name="accept_quote" value="1" class="btn btn-success btn-lg confirm-link"
+                                data-confirm-title="Accept <?= escapeHtml($number) ?>?" data-confirm-text="<?= $totals['recurring'] ? 'That is ' . escapeHtml(quoteAmountText($totals['groups'], $currency)) . '. ' : '' ?>We'll be told straight away and be in touch to get started." data-confirm-button="Accept">
+                                <i class="fas fa-thumbs-up me-2"></i>Accept
+                            </button>
+                        <?php } ?>
                         <button type="submit" name="decline_quote" value="1" class="btn btn-outline-danger confirm-link"
                             data-confirm-title="Decline <?= escapeHtml($number) ?>?" data-confirm-text="We'll be told. If something needs changing, a reply to our email gets you a new quote." data-confirm-button="Decline">
                             <i class="fas fa-thumbs-down me-2"></i>Decline
@@ -109,12 +123,15 @@ $paper = [
                         <span class="itflow-asset-icon bg-success-subtle text-success-emphasis" aria-hidden="true"><i class="fas fa-check"></i></span>
                         <div>
                             <div class="fw-semibold">Accepted - thank you</div>
-                            <div class="small text-body-secondary">We'll be in touch to get started.</div>
+                            <div class="small text-body-secondary">
+                                <?php if (!empty($quote['quote_signed_at'])) { ?>Signed by <?= escapeHtml($quote['quote_signed_name']) ?> <?= escapeHtml(date('M j, Y', strtotime($quote['quote_signed_at']))) ?>. <?php } ?>
+                                We'll be in touch to get started.
+                            </div>
                         </div>
                     </div>
                     <?php if ($status === 'Accepted') { ?>
                         <button type="button" class="btn btn-outline-success w-100 mb-3" data-bs-toggle="modal" data-bs-target="#uploadFileModal">
-                            <i class="fas fa-file-upload me-2"></i>Send a Signed Copy or PO
+                            <i class="fas fa-file-upload me-2"></i>Send a Purchase Order
                         </button>
                     <?php } ?>
                 <?php } elseif ($status === 'Declined') { ?>
@@ -147,13 +164,49 @@ $paper = [
     </div>
 </div>
 
+<?php if ($signing) { ?>
+    <!-- Accepting is signing it -->
+    <div class="modal fade" id="acceptQuoteModal" tabindex="-1" aria-labelledby="acceptQuoteTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <form class="modal-content" action="guest_post.php" method="post" autocomplete="off">
+                <input type="hidden" name="quote_id" value="<?= $quote_id ?>">
+                <input type="hidden" name="url_key" value="<?= escapeHtml($url_key) ?>">
+                <input type="hidden" name="quote_hash" value="<?= escapeHtml(quoteSignHash($quote, $items)) ?>">
+                <div class="modal-header bg-dark">
+                    <h5 class="modal-title" id="acceptQuoteTitle"><i class="fas fa-fw fa-file-signature me-2"></i>Accept and Sign <?= escapeHtml($number) ?></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-3">
+                        That is <strong><?= escapeHtml($totals['recurring'] ? quoteAmountText($totals['groups'], $currency) : billingMoney($totals['total'], $currency)) ?></strong>.
+                        Sign below to accept it - we'll be told straight away and be in touch to get started.
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label" for="acceptNote">A note for us</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-comment"></i></span>
+                            <textarea class="form-control" id="acceptNote" name="note" rows="2" maxlength="2000" placeholder="Optional - a PO number, when to start, who to talk to"></textarea>
+                        </div>
+                    </div>
+                    <?php require $_SERVER['DOCUMENT_ROOT'] . '/includes/contract_signature_pad.php'; ?>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" name="accept_quote" value="1" class="btn btn-success fw-bold"><i class="fas fa-file-signature me-2"></i>Accept and Sign</button>
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script src="<?= staticFileUrl('/js/signature_pad.js') ?>"></script>
+<?php } ?>
+
 <?php if ($status === 'Accepted') { ?>
-    <!-- A signed copy or purchase order, back to us -->
+    <!-- A purchase order, back to us -->
     <div class="modal fade" id="uploadFileModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header bg-dark">
-                    <h5 class="modal-title"><i class="fas fa-fw fa-file-upload me-2"></i>Send a Signed Copy or PO</h5>
+                    <h5 class="modal-title"><i class="fas fa-fw fa-file-upload me-2"></i>Send a Purchase Order</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <form action="guest_post.php" method="post" enctype="multipart/form-data" autocomplete="off">
@@ -165,7 +218,7 @@ $paper = [
                             <span class="input-group-text"><i class="fas fa-fw fa-file-pdf"></i></span>
                             <input type="file" class="form-control" name="file[]" id="quoteUploadFile" accept=".pdf" required>
                         </div>
-                        <div class="form-text">The signed quote, a purchase order - goes straight to us with <?= escapeHtml($number) ?>.</div>
+                        <div class="form-text">A purchase order, or anything else for us with <?= escapeHtml($number) ?> - it goes straight to us.</div>
                     </div>
                     <div class="modal-footer">
                         <button type="submit" name="guest_quote_upload_file" class="btn btn-primary fw-bold"><i class="fas fa-upload me-2"></i>Send</button>

@@ -327,12 +327,31 @@ function billingPdfRender($type, array $row, $variant = 'document') {
         </tr></table>';
         $pdf->writeHTML($html, true, false, true, false, '');
 
+        // A quote accepted online - the client's signature, and how it was signed (functions/quote_signature.php)
+        $trail = $type === 'quote' ? quoteSignatureTrail($row) : null;
+        if ($trail) {
+            $mark = '<span style="font-family:dejavuserif; font-style:italic; font-size:17pt;">' . $e($row['quote_signed_name']) . '</span>';
+            if (!empty($row['quote_signed_image']) && preg_match('#^data:image/png;base64,(.+)$#s', (string) $row['quote_signed_image'], $signature_png)) {
+                $mark = '<img src="@' . $signature_png[1] . '" height="34">';
+            }
+            $pdf->Ln(4);
+            $pdf->writeHTML('<table cellpadding="3" cellspacing="0" width="100%" nobr="true"><tr><td width="48%" style="border-bottom:0.4px solid #adb5bd;"><span style="font-size:6.5pt; color:' . $grey . '; font-weight:bold;">ACCEPTED FOR '
+                . $e(strtoupper((string) $row['client_name'])) . '</span><br>' . $mark . '</td><td width="52%"></td></tr><tr><td width="48%" style="font-size:8pt;"><b>' . $e($row['quote_signed_name']) . '</b><br><span style="color:' . $grey . ';">'
+                . $e(implode(' · ', array_filter([(string) $row['quote_signed_title'], date('M j, Y', strtotime((string) $row['quote_signed_at']))]))) . '</span></td><td width="52%"></td></tr></table>', true, false, true, false, '');
+            [$when, $what, $detail] = $trail;
+            $pdf->Ln(3);
+            $pdf->SetFont('dejavusans', '', 7.5);
+            $pdf->writeHTML('<table cellpadding="2.5" cellspacing="0" width="100%" nobr="true"><tr><td colspan="2"><span style="font-size:9pt; font-weight:bold;">How it was accepted</span></td></tr>'
+                . '<tr><td width="27%" style="color:' . $grey . ';">' . $e($when) . '</td><td width="73%">' . $e($what) . '<br><span style="color:' . $grey . ';">' . $e($detail) . '</span></td></tr>'
+                . '<tr><td width="27%" style="color:' . $grey . ';">Quote fingerprint</td><td width="73%"><span style="font-family:dejavusansmono; font-size:7pt;">SHA-256 ' . $e($row['quote_signed_hash']) . '</span></td></tr></table>', true, false, true, false, '');
+        }
+
         // Open it online - pay an invoice still owed, answer a quote still waiting
         $online = null;
         if ($type === 'invoice' && in_array($status, invoiceOpenStatuses(), true) && $state['balance'] > 0) {
             $online = [billingOnlinePayments() ? 'Pay online' : 'View online', billingOnlinePayments() ? 'Scan to open this invoice and pay it by card.' : 'Scan to open this invoice online.'];
         } elseif ($type === 'quote' && in_array($status, ['Sent', 'Viewed'], true) && !quoteExpired($row)) {
-            $online = ['Answer online', 'Scan to open this quote and accept or decline it.'];
+            $online = ['Answer online', 'Scan to open this quote to sign it and accept it, or to decline it.'];
         }
         if ($online) {
             $url = billingGuestUrl($type, $row);

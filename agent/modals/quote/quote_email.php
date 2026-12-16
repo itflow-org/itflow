@@ -78,7 +78,7 @@ ob_start();
                 <?= billingTile('quote') ?>
                 <div class="flex-grow-1 min-w-0">
                     <div class="fw-semibold"><?= escapeHtml(billingNumber('quote', $doc)) ?><?= trim((string) $doc['quote_scope']) !== '' ? ' - ' . escapeHtml($doc['quote_scope']) : '' ?></div>
-                    <div class="small text-body-secondary">An email with a link to view it, accept or decline it, and download it as a PDF.</div>
+                    <div class="small text-body-secondary">An email with a link to view it, sign to accept it or decline it, and download it as a PDF.</div>
                 </div>
                 <div class="text-end">
                     <div class="fw-semibold itflow-money"><?= escapeHtml(quoteAmountText(quoteGroups($doc), $doc['quote_currency_code'])) ?></div>
