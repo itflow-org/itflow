@@ -716,6 +716,8 @@ function ticketEmailSla($ticket_id) {
  *   replies  false for the request alone
  *   request  false leaves the request out, when the email shows it already
  *   limit    how many replies at most (4) - the rest are counted, before the request
+ *   internal true for an email to agents only - internal notes too, the ones to and from the vendor among them,
+ *            each saying which it is
  * [] when there is nothing earlier to show.
  */
 function ticketEmailHistory(array $row, array $opts = []) {
@@ -726,10 +728,11 @@ function ticketEmailHistory(array $row, array $opts = []) {
     $items = [];
     $left_out = 0;
     if ($opts['replies'] ?? true) {
-        $sql = mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_created_at, " . ticketReplyAuthorSql() . ", user_name FROM ticket_replies
+        $internal = !empty($opts['internal']);
+        $sql = mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_created_at, " . ticketReplyAuthorSql() . ", user_name, " . ticketReplyVendorColumn() . " FROM ticket_replies
             LEFT JOIN users ON ticket_reply_type != 'Client' AND user_id = ticket_reply_by
             LEFT JOIN contacts ON ticket_reply_type = 'Client' AND contact_id = ticket_reply_by
-            WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_archived_at IS NULL AND ticket_reply_type IN ('Public', 'Client')
+            WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_archived_at IS NULL AND ticket_reply_type IN ('Public', 'Client'" . ($internal ? ", 'Internal'" : '') . ")
             ORDER BY ticket_reply_id DESC");
         $replies = mysqli_fetch_all($sql, MYSQLI_ASSOC);
         // Only what came before the reply the email shows - that one is the newest, but for a preview's sample
@@ -752,12 +755,15 @@ function ticketEmailHistory(array $row, array $opts = []) {
                 $left_out++;
                 continue;
             }
+            // An internal note that came by email - someone at the vendor, or a stranger - is theirs, not ours
+            $theirs = $client || ($reply['ticket_reply_type'] === 'Internal' && (string) $reply['user_name'] === '' && (string) $reply['contact_name'] !== '');
             $items[] = [
-                'by' => $client ? ((string) $reply['contact_name'] ?: 'Client') : ((string) $reply['user_name'] ?: $company_name),
-                'org' => $client ? '' : $company_name,
+                'by' => $theirs ? ((string) $reply['contact_name'] ?: 'Client') : ((string) $reply['user_name'] ?: $company_name),
+                'org' => $theirs ? '' : $company_name,
+                'action' => $reply['ticket_reply_type'] === 'Internal' ? (!empty($reply['ticket_reply_vendor']) ? ($theirs ? 'from the vendor' : 'to the vendor') : 'internal note') : '',
                 'when' => date('D, M j, g:i A', strtotime($reply['ticket_reply_created_at'])),
                 'text' => $text,
-                'client' => $client,
+                'client' => $theirs,
             ];
         }
     }
@@ -1066,12 +1072,17 @@ function ticketMailSend($ticket_id, array $email, array $opts = []) {
         'thread' => $ticket_id, 'answering' => (string) ($opts['answering'] ?? ''), 'auto' => (string) ($opts['auto'] ?? '')])) : 0;
     // The vendor CCs in its To line - an email of their own, together, in the same conversation so their answer finds the ticket.
     // The ticket's plain subject: your own wording for it is the client's
+    // It waits on them now, until they answer (ticketVendorWaitStart(), functions/ticket_vendor.php)
     if ($vendors && !empty($opts['vendor_email'])) {
-        $sent += count(emailQueue($vendors, ticketEmailSubject($row), (array) $opts['vendor_email'], ['from' => ticketEmailFrom($agent_name), 'attachments' => $opts['attachments'] ?? [],
+        $to_vendors = count(emailQueue($vendors, ticketEmailSubject($row), (array) $opts['vendor_email'], ['from' => ticketEmailFrom($agent_name), 'attachments' => $opts['attachments'] ?? [],
             'ticket_reply_id' => intval($opts['ticket_reply_id'] ?? 0), 'ticket_id' => $ticket_id,
             'together' => ticketMailSettings()['copy'],
             'together_footnote' => "You get this because $company_name copied you in on ticket $reference - ask $company_name if you would like to stop.",
             'thread' => $ticket_id, 'thread_ours' => true, 'answering' => (string) ($opts['answering'] ?? '')]));
+        if ($to_vendors) {
+            ticketVendorWaitStart($ticket_id);
+        }
+        $sent += $to_vendors;
     }
     return $sent;
 }
@@ -1417,6 +1428,8 @@ function ticketMailAgent($user_id) {
  *   helper    helping on it (functions/ticket_helpers.php) - when and where they are booked, lead (the lead's
  *             name), or cancelled: true, or added: true (on it, not booked - by, who added them)
  *   paid      the invoice it waits on was paid - invoice (its number), amount, reopened (On Hold to Open)
+ *   vendor_waiting  its vendor hasn't answered in time (functions/ticket_vendor.php) - vendor (their name), since (when
+ *             the wait began), for (how long, said), takes (how long they were given, said)
  */
 function ticketAgentEmailContent(array $row, $kind, array $opts = []) {
     $reference = ticketReference($row);
@@ -1503,6 +1516,18 @@ function ticketAgentEmailContent(array $row, $kind, array $opts = []) {
             : "$reference is close to its $track SLA - it is due by $due."];
         $email['summary'] += ['Assigned' => !empty($row['user_name']) ? (string) $row['user_name'] : 'Nobody', ucfirst($track) . ' due' => $due];
         $email['history'] = ticketEmailHistory($row, ['limit' => 3, 'label' => 'The conversation']);
+    } elseif ($kind === 'vendor_waiting') {
+        $named = trim((string) ($opts['vendor'] ?? '')) !== '' && strtolower(trim((string) $opts['vendor'])) !== 'the vendor';
+        $vendor = $named ? trim((string) $opts['vendor']) : 'The vendor';
+        $since = !empty($opts['since']) ? date('D, M j, g:i A', strtotime($opts['since'])) : '';
+        $email['kind'] = 'Waiting on the vendor';
+        $email['tone'] = 'warning';
+        $email['intro'] = ["$vendor hasn't answered on $reference in " . (string) ($opts['for'] ?? 'a while') . '.',
+            'Chase them, or stop the ticket waiting on them if they answered another way.'];
+        $case = trim((string) ($row['ticket_vendor_ticket_number'] ?? ''));
+        $email['summary'] += ($named ? ['Vendor' => $vendor] : []) + ($case !== '' ? ['Their ticket' => $case] : []) + ['Waiting since' => $since]
+            + (trim((string) ($opts['takes'] ?? '')) !== '' ? ['They take' => (string) $opts['takes']] : []);
+        $email['history'] = ticketEmailHistory($row, ['limit' => 2, 'label' => 'The conversation', 'internal' => true]);
     }
     return ticketEmailPreview($email);
 }

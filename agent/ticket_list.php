@@ -129,6 +129,8 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                 $is_closed = !empty($row['ticket_closed_at']);
                 $mine = intval($row['ticket_assigned_to']) === intval($session_user_id);
                 $move = ticketWhoseMove($row);
+                // Waiting on its vendor, said in the status cell instead of With client (functions/ticket_vendor.php)
+                $vendor_wait = ticketVendorWaitHtml($row);
                 $sla = ticketSlaState($row);
                 $due = ticketDueState($row);
                 $attention = $is_open ? ticketAttention($sla, $due) : '';
@@ -146,7 +148,7 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                     $row['ticket_subject'], $row['ticket_status'], $row['ticket_priority'], $row['ticket_assigned_to'], $row['ticket_contact_id'],
                     $row['ticket_billable'], $row['ticket_invoice_id'], $row['ticket_quote_id'], $row['ticket_updated_at'], $row['ticket_resolved_at'],
                     $row['ticket_closed_at'], $row['ticket_schedule'], $row['ticket_due_at'], $row['category_name'], $row['asset_name'],
-                    $row['ticket_response_sla_alert_stage'], $row['ticket_resolution_sla_alert_stage'], $unread,
+                    $row['ticket_response_sla_alert_stage'], $row['ticket_resolution_sla_alert_stage'], $unread, $vendor_wait,
                     $last_reply['ticket_reply_type'] ?? '', $last_reply['ticket_reply_created_at'] ?? '',
                     $task_counts[$ticket_id] ?? null, array_column($tickets_tags[$ticket_id] ?? [], 'tag_id'),
                 ])), 0, 12);
@@ -226,7 +228,9 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                                 <?= ticketStatusHtml($row['ticket_status_name'], $row['ticket_status_color'], 'detail') ?>
                             <?php } ?>
                         </span>
-                        <?php if ($move === 'client') { ?>
+                        <?php if ($vendor_wait !== '') { ?>
+                            <?= $vendor_wait ?>
+                        <?php } elseif ($move === 'client') { ?>
                             <div class="small text-body-secondary mt-1"><i class="fas fa-hourglass-half me-1"></i>With client</div>
                         <?php } ?>
                     </td>

@@ -566,6 +566,29 @@ if (isset($_GET['ticket_id'])) {
         // Assets, documentation and people copied in can be linked until it is closed
         $can_link = $can_edit_ticket && !$ticket_is_closed;
 
+        // Waiting on the vendor - since when, how long they take, and who is told when they haven't answered. On the vendor card,
+        // or under the CCs when the ticket has no vendor (functions/ticket_vendor.php)
+        // From the ticket as it is, not as redacted for an agent the Vendors permission keeps out: their SLA sets the wait
+        $vendor_wait = !empty($ticket['ticket_vendor_waiting_at']) ? ticketVendorWaitState(ticketVendorWaitRow($ticket_id)) : null;
+        $vendor_wait_html = '';
+        if ($vendor_wait) {
+            $vendor_wait_when = function ($datetime) {
+                return escapeHtml(date(date('Y', strtotime($datetime)) === date('Y') ? 'D, M j, g:i A' : 'M j, Y, g:i A', strtotime($datetime)));
+            };
+            $vendor_wait_who = intval($ticket['ticket_assigned_to']) ? escapeHtml($ticket['user_name']) : 'the admins';
+            $vendor_wait_line = $vendor_wait['late']
+                ? 'Past the ' . escapeHtml($vendor_wait['takes']) . ' they take' . ($vendor_wait['chased'] !== '' ? " - $vendor_wait_who " . ($vendor_wait_who === 'the admins' ? 'were' : 'was') . ' told ' . $vendor_wait_when($vendor_wait['chased']) : '')
+                : 'If they haven\'t answered by ' . $vendor_wait_when($vendor_wait['due']) . ", $vendor_wait_who " . ($vendor_wait_who === 'the admins' ? 'are' : 'is') . ' told';
+            $vendor_wait_html = '<div class="d-flex align-items-start gap-2 mt-2 small" data-vendor-wait>'
+                . '<i class="fas fa-fw fa-hourglass-half mt-1 ' . ($vendor_wait['late'] ? 'text-warning' : 'text-secondary') . '"></i>'
+                . '<div class="flex-grow-1 min-w-0">'
+                . '<div class="' . ($vendor_wait['late'] ? 'text-warning-emphasis fw-semibold' : '') . '" title="Since ' . $vendor_wait_when($vendor_wait['since']) . '">Waiting on ' . ($vendor_id ? 'them' : 'the vendor') . ' &middot; ' . ticketVendorWaitFor($vendor_wait['since']) . '</div>'
+                . '<div class="text-body-secondary">' . $vendor_wait_line . '</div>'
+                . '</div>'
+                . ($can_edit_ticket ? '<a class="ticket-cc-remove" href="post.php?vendor_wait=' . $ticket_id . '&wait=0&csrf_token=' . $_SESSION['csrf_token'] . '" title="Stop waiting on them - they answered another way, by phone or in their portal"><i class="fas fa-fw fa-times"></i></a>' : '')
+                . '</div>';
+        }
+
         $ticket_tags = tagsForRecord('ticket', $ticket_id);
         $ticket_tags_display = tagPills('ticket', $ticket_id, $ticket_tags, $client_id ? "tickets.php?client_id=$client_id&" : 'tickets.php?', $can_change_fields);
 
@@ -2243,6 +2266,9 @@ if (isset($_GET['ticket_id'])) {
                                             <?php } ?>
                                         </div>
                                     <?php } ?>
+                                    <?php if (!$vendor_id) { ?>
+                                        <?= $vendor_wait_html ?>
+                                    <?php } ?>
                                 </div>
                             <?php } ?>
 
@@ -2595,6 +2621,12 @@ if (isset($_GET['ticket_id'])) {
                                         </form>
                                     <?php } ?>
                                 </div>
+                            <?php } ?>
+                            <?php if ($vendor_wait_html) { ?>
+                                <?= $vendor_wait_html ?>
+                            <?php } elseif ($can_edit_ticket && $ticket_is_open && ticketVendorWaitReady()) { ?>
+                                <!-- A case opened with them by phone or in their portal - waited on all the same -->
+                                <div class="mt-1"><i class="fas fa-fw fa-hourglass-start text-secondary me-2"></i><a class="small" href="post.php?vendor_wait=<?= $ticket_id ?>&wait=1&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="You called them or opened a case in their portal - whoever has the ticket is told if they haven't answered in <?= escapeHtml(formatSlaMinutes(ticketVendorWaitMinutes(getFieldById('vendors', $vendor_id, 'vendor_sla')))) ?>">Start Waiting on Them</a></div>
                             <?php } ?>
                             <?php if ($vendor_phone_link) { ?>
                                 <div class="mt-1"><i class="fas fa-fw fa-phone text-secondary me-2"></i><?= $vendor_phone_link ?></div>

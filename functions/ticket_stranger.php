@@ -110,8 +110,8 @@ function ticketStrangerFiles($raw) {
  * Say who a stranger's email on a ticket was from (functions/ticket_vendor.php for the vendor): reply $reply_id, its
  * sender made one of the client's CCs ($as 'cc') - the note their reply - or a CC at the vendor ($as 'vendor') - a note
  * from the vendor - with the kept email's files added. Nothing is passed on, and the ticket isn't reopened.
- * ['email', 'files' => how many added, 'left_out' => names not added, 'kept' => whether the email was still kept] -
- * or ['error' => why not].
+ * ['email', 'files' => how many added, 'left_out' => names not added, 'kept' => whether the email was still kept,
+ * 'answered' => whether it stopped the ticket waiting on the vendor] - or ['error' => why not].
  */
 function ticketStrangerTake($reply_id, $as) {
     global $mysqli;
@@ -120,7 +120,7 @@ function ticketStrangerTake($reply_id, $as) {
     if (!ticketStrangerReady() || ($vendor && !ticketVendorCcsReady())) {
         return ['error' => 'Run the database update first (Admin > Update)'];
     }
-    $reply = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply, ticket_reply_ticket_id, ticket_reply_from_email, ticket_reply_stranger, ticket_reply_held
+    $reply = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply, ticket_reply_ticket_id, ticket_reply_from_email, ticket_reply_stranger, ticket_reply_held, ticket_reply_created_at
         FROM ticket_replies WHERE ticket_reply_id = $reply_id AND ticket_reply_archived_at IS NULL"));
     if (!$reply || intval($reply['ticket_reply_stranger']) !== 1) {
         return ['error' => 'That note isn\'t an email from someone who isn\'t on the ticket'];
@@ -177,7 +177,9 @@ function ticketStrangerTake($reply_id, $as) {
     $html = (string) preg_replace('#^\s*<b>From someone who is not a contact, CC or agent[^<]*</b><br>#', '', (string) $reply['ticket_reply'], 1);
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply = '" . mysqli_real_escape_string($mysqli, $html) . "', ticket_reply_type = '" . ($vendor ? 'Internal' : 'Client') . "',
         ticket_reply_by = 0" . ($vendor ? ticketReplyVendorSet() : '') . ", ticket_reply_stranger = 0, ticket_reply_held = NULL WHERE ticket_reply_id = $reply_id");
-    return ['email' => $email, 'files' => $added, 'left_out' => $left_out, 'kept' => $kept];
+    // Someone at the vendor answered - the ticket no longer waits on them, when they wrote after the last email to them
+    $answered = $vendor && ticketVendorWaitStop($ticket_id, $reply['ticket_reply_created_at']);
+    return ['email' => $email, 'files' => $added, 'left_out' => $left_out, 'kept' => $kept, 'answered' => $answered];
 }
 
 /* The kept emails of ticket $ticket_id's notes - gone with it (ticketDeleteForGood()). */

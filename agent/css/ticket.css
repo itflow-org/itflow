@@ -1191,6 +1191,7 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
 }
 
 .ticket-cc-row:hover .ticket-cc-remove,
+[data-vendor-wait]:hover .ticket-cc-remove,
 .ticket-cc-remove:focus-visible {
     opacity: 1;
 }

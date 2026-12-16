@@ -92,7 +92,7 @@ $tickets_tags = tagsForRecords('ticket', $board_ids);
                     $scheduled_today = $schedule && substr($schedule, 0, 10) === date('Y-m-d');
                     $reply = $last_replies[$ticket_id] ?? null;
                     $mine = intval($row['ticket_assigned_to']) === intval($session_user_id);
-                    $flags = trim(ticketDuePill($due) . ' ' . (in_array($sla['key'], ['breached', 'at_risk', 'running'], true) ? ticketSlaPill($sla) : ''));
+                    $flags = trim(ticketDuePill($due) . ' ' . (in_array($sla['key'], ['breached', 'at_risk', 'running'], true) ? ticketSlaPill($sla) : '') . ' ' . ticketVendorWaitHtml($row, true));
                     ?>
                     <article class="kanban-card itflow-ticket-card <?= $attention ? "is-$attention" : '' ?>" data-ticket-id="<?= $ticket_id ?>" data-ticket-status-id="<?= intval($row['ticket_status']) ?>">
                         <div class="d-flex align-items-center gap-2 small">

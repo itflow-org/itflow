@@ -511,8 +511,10 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
     // address copied in. The client has it: it is the agent's reply, not a note only your team sees
     $to_client = $who === 'agent' && !$closed && $automatic === ''
         ? ticketMailClientAddresses($ticket_id, array_diff((array) ($email['had'] ?? []), [strtolower(stripslashes($from_email))])) : [];
-    // An agent's email that went to the vendor CCs and not the client - their note, marked as to the vendor
-    $to_vendor = $who === 'agent' && !$to_client && array_intersect((array) ($email['had'] ?? []), ticketVendorCcEmails($ticket_id));
+    // An agent's email that went to the vendor CCs and not the client - their note, marked as to the vendor. Either way, an
+    // agent's email to the vendor leaves the ticket waiting on them (ticketVendorWaitStart())
+    $had_vendor = $who === 'agent' && array_intersect((array) ($email['had'] ?? []), ticketVendorCcEmails($ticket_id));
+    $to_vendor = $had_vendor && !$to_client;
 
     // What it is on the ticket: a client reply from the client or a CC; an agent's reply when it went to the client; a note
     // from an agent, a stranger, an automatic reply, or anything on a closed ticket - and from someone at the vendor, a note
@@ -628,6 +630,9 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
         return true;
     }
 
+    if ($had_vendor && $automatic === '') {
+        ticketVendorWaitStart($ticket_id);
+    }
     if ($who === 'agent' && $to_client) {
         addReplyAgentToClient($ticket_id, $reply_id, $reply_by, $to_client, $ticket_status, $row);
         logAudit("Ticket", "Edit", "Email parser: Agent $from_email_esc replied to the client on ticket $ticket_reference_esc ($subject) by email", $client_id, $ticket_id);
@@ -683,8 +688,12 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
             mysqli_query($mysqli, "UPDATE tickets SET ticket_status = $new_ticket_status WHERE ticket_id = $ticket_id LIMIT 1");
             syncTicketSlaClock($ticket_id);
         }
+        // They answered - it no longer waits on them. Not from a no-reply address: that is their system saying it has the
+        // email, not someone answering it
+        $answered = !preg_match('/do[\W_]*not[\W_]*reply|no[\W_]*reply/i', $from_email) && ticketVendorWaitStop($ticket_id);
         logTicketHistory($ticket_id, "$from_email_esc (at the vendor) emailed - kept as a note from the vendor"
-            . ($new_ticket_status !== $ticket_status ? ', moving the ticket to ' . escapeSql(getTicketStatusName($new_ticket_status)) : ''));
+            . ($new_ticket_status !== $ticket_status ? ', moving the ticket to ' . escapeSql(getTicketStatusName($new_ticket_status)) : '')
+            . ($answered ? ($new_ticket_status !== $ticket_status ? ', and ' : ', ') . 'no longer waiting on them' : ''));
         logAudit("Ticket", "Edit", "Email parser: Vendor CC $from_email_esc emailed ticket $ticket_reference_esc ($subject) - kept as a note from the vendor", $client_id, $ticket_id);
         triggerCustomAction('ticket_update', $ticket_id);
         return true;

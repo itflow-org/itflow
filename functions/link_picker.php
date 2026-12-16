@@ -327,8 +327,8 @@ function linkPickerOptions($from, $id, $to) {
             return ['title' => 'Assets ' . ticketReference($ticket) . ' is about', 'options' => $options, 'count' => $count, 'linked' => $linked];
 
         case 'ticket|cc':
-            // Who is copied in, then the client's other contacts with an email - not the one it is for. Any address can be
-            // typed (tags), so it opens with none of them too
+            // Who is copied in, then the people at the vendor copied in before (ticketVendorPeople()), then the client's other
+            // contacts with an email - not the one it is for. Any address can be typed (tags), so it opens with none of them too
             $ticket = $source['ticket'];
             $have = [];
             // Named as they were copied in, or as the client's contact with that address - one copied in before names were kept
@@ -342,6 +342,13 @@ function linkPickerOptions($from, $id, $to) {
                 $named = (string) $row['cc_name'] !== '';
                 $description = implode(' - ', array_filter([intval($row['ticket_cc_vendor']) === 1 ? 'At the vendor' : '', $named ? $email : '']));
                 $add($email, $named ? $row['cc_name'] : $email, true, selectOptionData(['description' => $description, 'keywords' => $email]));
+            }
+            foreach (ticketVendorPeople($source['id']) as $email => $person) {
+                if (!isset($have[$email])) {
+                    $have[$email] = true;
+                    $add($email, $person['name'] !== '' ? $person['name'] : $email, false, selectOptionData(['icon' => 'fas fa-building',
+                        'description' => $person['description'] . ($person['name'] !== '' ? " - $email" : ''), 'keywords' => $email]));
+                }
             }
             if ($client_id) {
                 $sql = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id, contact_photo, contact_email FROM contacts
@@ -566,9 +573,21 @@ function linkPickerSave($from, $id, $to, array $add, array $remove) {
 
         case 'ticket|cc':
             // As Add CC did - addresses only, not ITFlow's own - and taken off as the x beside one does. Someone at the vendor's
-            // domain - one of its CCs', or the ticket's vendor's - is a CC at the vendor (ticketCcVendorGuess())
+            // domain - one of its CCs', or the ticket's vendor's - is a CC at the vendor (ticketCcVendorGuess()), and so is
+            // someone it offered as the vendor's from earlier tickets (ticketVendorPeople()), named as they were then
             $reference = escapeSql(ticketReference($source['ticket']));
-            $added = ticketAddCcs($source_id, ticketCcEmails($add));
+            $vendor_people = ticketVendorPeople($source_id);
+            $emails = ticketCcEmails($add);
+            $theirs = array_values(array_filter($emails, function ($email) use ($vendor_people) {
+                return isset($vendor_people[$email]);
+            }));
+            $added = array_merge(ticketAddCcs($source_id, array_values(array_diff($emails, $theirs))), $theirs ? ticketAddCcs($source_id, $theirs, true) : []);
+            foreach ($added as $email) {
+                if (($vendor_people[$email]['name'] ?? '') !== '') {
+                    mysqli_query($mysqli, "UPDATE ticket_ccs SET ticket_cc_name = '" . escapeSql(mb_substr($vendor_people[$email]['name'], 0, 255)) . "'
+                        WHERE ticket_cc_ticket_id = $source_id AND ticket_cc_email = '" . escapeSql($email) . "' AND (ticket_cc_name IS NULL OR ticket_cc_name = '')");
+                }
+            }
             $vendor_ccs = ticketVendorCcEmails($source_id);
             foreach ($added as $email) {
                 $as = in_array(strtolower($email), $vendor_ccs, true) ? 'a CC at the vendor' : 'a CC';

@@ -323,6 +323,19 @@ function emailPreviewCatalog() {
             'pick' => 'agent', 'run' => function ($s) {
                 ticketSlaAlert($s['ticket'], 'resolution', true, date('Y-m-d H:i:s', time() - 3600), $s['sla_email']);
             }],
+        // After the 4.8.3 update (functions/ticket_vendor.php)
+        ...(ticketVendorWaitReady() ? [
+            'agent_vendor_waiting' => ['group' => 'Tickets - to your team', 'label' => 'Waiting on the vendor', 'to' => 'The agent it is assigned to',
+                'when' => "The vendor hasn't answered the last email sent them in the time they take - their SLA, or 2 business days",
+                'pick' => 'agent', 'run' => function ($s) {
+                    global $mysqli;
+                    // What went to the vendor, on the sample ticket as the note it makes - the newest, as the sample's replies are now
+                    $since = date('Y-m-d H:i:s', time() - 2 * 86400 - 3600);
+                    mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '" . mysqli_real_escape_string($mysqli, $s['vendor_reply']) . "', ticket_reply_type = 'Internal',
+                        ticket_reply_time_worked = '00:00:00', ticket_reply_by = " . intval($s['agent']) . ticketReplyVendorSet() . ", ticket_reply_ticket_id = " . intval($s['ticket']));
+                    ticketMailVendorWaiting(ticketRow($s['ticket']), ['vendor' => 'the vendor', 'since' => $since, 'takes' => formatSlaMinutes(ticketVendorWaitMinutes(''))]);
+                }],
+        ] : []),
         'agent_scheduled' => ['group' => 'Tickets - to your team', 'label' => 'Work booked', 'to' => 'The agent it is assigned to, with a calendar file', 'when' => 'Someone schedules the work',
             'pick' => 'agent', 'run' => $ticket_schedule],
         'agent_approval' => ['group' => 'Tickets - to your team', 'label' => 'Approval needed', 'to' => 'The agent asked', 'when' => 'Someone asks an agent to approve a task',

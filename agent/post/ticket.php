@@ -632,6 +632,46 @@ if (isset($_GET['vendor_ticket_cc'])) {
 
 }
 
+/*
+ * Waiting on the vendor, by hand (functions/ticket_vendor.php): wait=0 stops it - they answered by phone or in their portal -
+ * and wait=1 starts it, for a case opened with them another way. Either way it is a fresh wait, from now
+ */
+if (isset($_GET['vendor_wait'])) {
+
+    validateCSRFToken();
+
+    $row = ticketForRequest($_GET['vendor_wait'], 2);
+    $ticket_id = intval($row['ticket_id']);
+    $wait = intval($_GET['wait'] ?? 0) === 1;
+
+    if (!ticketVendorWaitReady()) {
+        flashAlert('Run the database update first (Admin > Update)', 'error');
+        redirect();
+    }
+    if (!ticketIsOpen($row)) {
+        flashAlert('The ticket is ' . (empty($row['ticket_closed_at']) ? 'resolved' : 'closed') . ' - it waits on nobody', 'error');
+        redirect();
+    }
+
+    $vendor = trim((string) getFieldById('vendors', intval($row['ticket_vendor_id']), 'vendor_name'));
+    $vendor = $vendor !== '' ? $vendor : 'the vendor';
+    if ($wait) {
+        mysqli_query($mysqli, "UPDATE tickets SET ticket_vendor_waiting_at = NOW(), ticket_vendor_chased_at = NULL WHERE ticket_id = $ticket_id");
+        $state = ticketVendorWaitState(ticketVendorWaitRow($ticket_id));
+        logTicketHistory($ticket_id, "$session_name set it waiting on " . escapeSql($vendor));
+        flashAlert('Waiting on ' . escapeHtml($vendor) . ($state ? ' - if they haven\'t answered by ' . escapeHtml(date('D, M j, g:i A', strtotime($state['due']))) . ', '
+            . (intval($row['ticket_assigned_to']) ? escapeHtml((string) $row['user_name']) . ' is told' : 'the admins are told, as nobody has it') : ''));
+    } else {
+        if (ticketVendorWaitStop($ticket_id)) {
+            logTicketHistory($ticket_id, "$session_name stopped it waiting on " . escapeSql($vendor));
+        }
+        flashAlert('No longer waiting on ' . escapeHtml($vendor));
+    }
+
+    redirect();
+
+}
+
 if (isset($_GET['delete_ticket_cc'])) {
 
     validateCSRFToken();
@@ -1737,7 +1777,8 @@ if (isset($_GET['promote_ticket_reply'])) {
 
     $email_sql = escapeSql($taken['email']);
     $files = $taken['files'] ? ", with its " . $taken['files'] . " file" . ($taken['files'] === 1 ? '' : 's') : '';
-    logTicketHistory($ticket_id, "$session_name added $email_sql as " . ($as === 'vendor' ? 'a CC at the vendor - their email is a note from the vendor' : 'a CC - their email is their reply') . $files);
+    logTicketHistory($ticket_id, "$session_name added $email_sql as " . ($as === 'vendor' ? 'a CC at the vendor - their email is a note from the vendor' : 'a CC - their email is their reply') . $files
+        . (!empty($taken['answered']) ? ' - no longer waiting on the vendor' : ''));
     logAudit("Ticket", "Edit", "$session_name added $email_sql as " . ($as === 'vendor' ? 'a vendor CC' : 'a CC') . " from their email on ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
 
     $said = $as === 'vendor' ? 'a note from the vendor' : 'their reply - the client can see it';
@@ -1745,7 +1786,7 @@ if (isset($_GET['promote_ticket_reply'])) {
         . ($taken['files'] ? ", with its " . $taken['files'] . " file" . ($taken['files'] === 1 ? '' : 's') : '')
         . ($taken['left_out'] ? '. Not added: ' . escapeHtml(implode(', ', $taken['left_out'])) : '')
         . (!$taken['kept'] ? '. Their email is no longer kept, so its files couldn\'t be added' : '')
-        . '. It wasn\'t passed on to anyone');
+        . '. It wasn\'t passed on to anyone' . (!empty($taken['answered']) ? ', and the ticket no longer waits on the vendor' : ''));
 
     redirect();
 

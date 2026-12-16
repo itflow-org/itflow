@@ -193,10 +193,16 @@ function ticketMailTryReply($from_email, $ticket_id) {
         return ['fa-sticky-note', 'info', "An internal note on $on", 'From ' . $agent['user_name'] . ', one of your agents - as their own note. Nothing is reopened. When the email went to the client too - a reply to all on their email - it is their reply to the client instead, and the ticket\'s first response.'];
     }
     if ($vendor) {
-        return ['fa-building', 'info', "A note from the vendor on $on", ($vendor_domain ? 'From the domain of the ticket\'s vendor, or of one of its CCs at the vendor - the sender is copied in as a CC at the vendor, and it is'
+        $no_reply = (bool) preg_match('/do[\W_]*not[\W_]*reply|no[\W_]*reply/i', $from_email);
+        return ['fa-building', 'info', "A note from the vendor on $on", ($vendor_domain ? 'From the domain of the ticket\'s vendor, or of one of its CCs at the vendor - '
+                . ($no_reply ? 'a no-reply address, so the sender isn\'t copied in, and it is' : 'the sender is copied in as a CC at the vendor, and it is')
             : 'From one of its CCs at the vendor -') . ' kept as an internal note from the vendor, with its attachments, and never passed on to the client. '
             . (($after = intval(ticketStatusAfterVendorReply($ticket['ticket_status']))) === intval($ticket['ticket_status']) ? 'It stays ' . ticketMailTryStatusName($after) : 'It goes from ' . ticketMailTryStatusName($ticket['ticket_status']) . ' to ' . ticketMailTryStatusName($after))
-            . '. The agent it is assigned to is told.'];
+            . '. The agent it is assigned to is told.'
+            // Waiting on them, it no longer is - from a no-reply address, that is their system, not an answer (functions/ticket_vendor.php)
+            . (($wait = ticketVendorWaitRow($ticket['ticket_id'])) && !empty($wait['ticket_vendor_waiting_at']) && ticketIsOpen($wait)
+                ? ($no_reply ? ' It waits on the vendor still - from a no-reply address, it is their system, not an answer.' : ' It no longer waits on the vendor.')
+                : '')];
     }
     $cc = mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = " . intval($ticket['ticket_id']) . " AND ticket_cc_email = '$from_sql' LIMIT 1"));
     if ($cc) {

@@ -252,6 +252,7 @@ $ticket_select_columns =
     ticket_status_id, ticket_status_name, ticket_status_color, ticket_status_pauses_sla,
     client_name, contact_id, contact_name, contact_email, contact_photo,
     user_name, user_avatar, asset_name, category_name, category_color, category_icon, project_prefix, project_number, project_name,
+    vendor_name, vendor_sla, " . ticketVendorWaitColumns() . ",
     " . ticketLastSpokeSql() . " AS ticket_last_spoke";
 
 // The client has written since this agent last opened it - bold on the list (functions/ticket_read.php)

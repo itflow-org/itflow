@@ -177,7 +177,7 @@ function cronJobRegistry(): array
             'label' => 'Ticket SLA Monitor',
             'icon' => 'fa-stopwatch',
             'script' => 'ticket_sla.php',
-            'description' => 'Moves tickets through their SLA warning and breach stages and sends the alerts.',
+            'description' => 'Moves tickets through their SLA warning and breach stages and sends the alerts, and tells the agent on a ticket when its vendor hasn\'t answered in time.',
             'schedule' => 'Interval',
             'interval_minutes' => 1,
             'not_in_use' => function () {

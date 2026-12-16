@@ -5660,6 +5660,8 @@ CREATE TABLE `tickets` (
   `ticket_schedule_end` datetime DEFAULT NULL,
   `ticket_onsite` tinyint(1) NOT NULL DEFAULT 0,
   `ticket_vendor_ticket_number` varchar(255) DEFAULT NULL,
+  `ticket_vendor_waiting_at` datetime DEFAULT NULL,
+  `ticket_vendor_chased_at` datetime DEFAULT NULL,
   `ticket_feedback` varchar(200) DEFAULT NULL,
   `ticket_url_key` varchar(200) DEFAULT NULL,
   `ticket_created_at` datetime NOT NULL DEFAULT current_timestamp(),
@@ -5703,7 +5705,8 @@ CREATE TABLE `tickets` (
   KEY `ticket_closed_at` (`ticket_closed_at`),
   KEY `ticket_created_at` (`ticket_created_at`),
   KEY `ticket_billable` (`ticket_billable`,`ticket_invoice_id`,`ticket_status`,`ticket_client_id`,`ticket_archived_at`),
-  KEY `ticket_invoice_id` (`ticket_invoice_id`)
+  KEY `ticket_invoice_id` (`ticket_invoice_id`),
+  KEY `ticket_vendor_waiting_at` (`ticket_vendor_waiting_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
