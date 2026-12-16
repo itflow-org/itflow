@@ -986,7 +986,7 @@ if (isset($_GET['ticket_query_views'])) {
     if (lookupUserPermission('module_support') >= 1 && $view_ticket && (!intval($view_ticket['ticket_client_id']) || hasClientAccess($view_ticket['ticket_client_id']))) {
         // Its newest reply - for the page to say when one came in after it was opened, by anyone but this agent - and its newest
         // change (ticket_history), for one made somewhere else since
-        $last_reply = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply_type, ticket_reply_by, user_name, contact_name FROM ticket_replies
+        $last_reply = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply_type, ticket_reply_by, " . ticketReplyVendorColumn() . ", user_name, contact_name FROM ticket_replies
             LEFT JOIN users ON ticket_reply_type != 'Client' AND user_id = ticket_reply_by
             LEFT JOIN contacts ON ticket_reply_type = 'Client' AND contact_id = ticket_reply_by
             WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_archived_at IS NULL
@@ -1013,7 +1013,8 @@ if (isset($_GET['ticket_query_views'])) {
     if ($last_reply) {
         $response['last_reply_id'] = intval($last_reply['ticket_reply_id']);
         $response['last_reply_mine'] = $last_reply['ticket_reply_type'] !== 'Client' && intval($last_reply['ticket_reply_by']) === intval($session_user_id);
-        $response['last_reply_by'] = (string) ($last_reply['ticket_reply_type'] === 'Client' ? ($last_reply['contact_name'] ?: 'The client') : ($last_reply['user_name'] ?: 'Someone'));
+        $response['last_reply_by'] = (string) ($last_reply['ticket_reply_type'] === 'Client' ? ($last_reply['contact_name'] ?: 'The client')
+            : ($last_reply['user_name'] ?: (intval($last_reply['ticket_reply_vendor']) === 1 ? 'The vendor' : 'Someone')));
         $response['last_reply_internal'] = $last_reply['ticket_reply_type'] === 'Internal';
     }
     if ($last_change) {

@@ -19,6 +19,7 @@ const EMAIL_PREVIEW_PEOPLE = [
     'colleague' => ['Jamie Chen', 'jamie.chen@example.com', 'IT Lead'],
     'agent' => ['Sam Taylor', 'sam.taylor@example.com'],
     'newcomer' => ['Riley Park', 'riley.park@example.com'],
+    'vendor' => ['Casey Brooks', 'casey.brooks@example.net'],
 ];
 
 /**
@@ -87,6 +88,13 @@ function emailPreviewSample() {
     $client_reply = '<p>The test page came out fine - thank you!</p>';
     $insert("INSERT INTO ticket_replies SET ticket_reply = '" . $e($client_reply) . "', ticket_reply_type = 'Client', ticket_reply_time_worked = '00:00:00', ticket_reply_by = $alex, ticket_reply_ticket_id = $ticket");
     $insert("INSERT INTO ticket_ccs SET ticket_cc_email = '" . $e($jamie_email) . "', ticket_cc_ticket_id = $ticket");
+    // Someone at the printer's vendor, copied in as a CC at the vendor (functions/ticket_vendor.php)
+    [$vendor_name, $vendor_email] = $people['vendor'];
+    if (ticketVendorCcsReady()) {
+        $insert("INSERT INTO ticket_ccs SET ticket_cc_email = '" . $e($vendor_email) . "', ticket_cc_name = '" . $e($vendor_name) . "', ticket_cc_vendor = 1, ticket_cc_ticket_id = $ticket");
+    }
+    $vendor_reply = '<p>Hi ' . escapeHtml(explode(' ', $vendor_name)[0]) . ',</p><p>The printer at our client\'s front desk drops off the network every morning and shows offline until it is restarted. It is on the latest firmware. Is this a known problem, and is there a fix?</p><p>Thanks,<br>'
+        . escapeHtml(stripslashes((string) ($GLOBALS['session_name'] ?? ''))) . '</p>';
     $recurring = $insert("INSERT INTO recurring_tickets SET recurring_ticket_subject = 'Monthly backup check', recurring_ticket_details = '<p>Check last month''s backups ran, and test a restore.</p>',
         recurring_ticket_priority = 'Low', recurring_ticket_frequency = 'Monthly', recurring_ticket_billable = 0, recurring_ticket_start_date = CURDATE(), recurring_ticket_next_run = CURDATE(),
         recurring_ticket_created_by = $me, recurring_ticket_assigned_to = $agent, recurring_ticket_client_id = $client_id, recurring_ticket_contact_id = $alex");
@@ -140,6 +148,7 @@ function emailPreviewSample() {
         'jamie' => $jamie, 'jamie_user' => $jamie_user, 'jamie_name' => $jamie_name, 'jamie_email' => $jamie_email,
         'agent' => $agent, 'agent_name' => $agent_name, 'agent_email' => $agent_email,
         'ticket' => $ticket, 'ticket2' => $ticket2, 'reply' => $reply, 'client_reply' => $client_reply, 'recurring' => $recurring, 'approval' => $approval,
+        'vendor_name' => $vendor_name, 'vendor_email' => $vendor_email, 'vendor_reply' => $vendor_reply,
         'invoice' => $invoice, 'paid' => $paid, 'quote' => $quote, 'share' => $share, 'request' => $request, 'event' => $event,
         'sla_email' => (string) ($settings['config_sla_notification_email'] ?? ''),
         'by' => stripslashes((string) ($GLOBALS['session_name'] ?? '')),
@@ -270,6 +279,15 @@ function emailPreviewCatalog() {
             'run' => function ($s) {
                 ticketMailClosedReply($s['ticket'], $s['alex_email']);
             }],
+
+        // ---- Tickets, to someone at the vendor (functions/ticket_vendor.php) - after the 4.8.1 update
+        ...(ticketVendorCcsReady() ? [
+            'ticket_vendor' => ['group' => 'Tickets - to vendors', 'label' => 'Reply to the vendor', 'to' => 'The CCs at the vendor in its To line, in an email of their own',
+                'when' => 'An agent sends an email reply with someone at the vendor in its To line',
+                'run' => function ($s) {
+                    ticketMailReply($s['ticket'], $s['vendor_reply'], $s['by'], false, [], 0, ticketReplyRecipientsPick($s['ticket'], [$s['vendor_email']], false));
+                }],
+        ] : []),
 
         // ---- Tickets, to the team
         'agent_assigned' => ['group' => 'Tickets - to your team', 'label' => 'Assigned to you', 'to' => 'The agent, unless they turned it off in Account > Preferences', 'when' => 'Someone else assigns them a ticket',

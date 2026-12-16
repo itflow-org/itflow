@@ -418,7 +418,7 @@ if (!$config_module_enable_ticketing) {
             // Every email ITFlow sends, made on sample records that are thrown away again (functions/email_preview.php)
             // Only the emails of the parts of ITFlow switched on (Admin > Settings > Modules)
             $preview_catalog = array_filter(emailPreviewCatalog(), function ($entry) {
-                $module = ['Tickets - to clients' => 'ticketing', 'Tickets - to your team' => 'ticketing', 'Billing' => 'accounting', 'Contracts' => 'accounting',
+                $module = ['Tickets - to clients' => 'ticketing', 'Tickets - to vendors' => 'ticketing', 'Tickets - to your team' => 'ticketing', 'Billing' => 'accounting', 'Contracts' => 'accounting',
                     'Calendar' => 'calendar', 'Client portal' => 'portal', 'Shared links' => 'itdoc'][$entry['group']] ?? null;
                 return $module === null || moduleOn($module);
             });

@@ -5211,6 +5211,7 @@ CREATE TABLE `ticket_ccs` (
   `ticket_cc_id` int(11) NOT NULL AUTO_INCREMENT,
   `ticket_cc_name` varchar(255) DEFAULT NULL,
   `ticket_cc_email` varchar(255) NOT NULL,
+  `ticket_cc_vendor` tinyint(1) NOT NULL DEFAULT 0,
   `ticket_cc_ticket_id` int(11) NOT NULL,
   PRIMARY KEY (`ticket_cc_id`),
   KEY `ticket_cc_ticket_id` (`ticket_cc_ticket_id`)
@@ -5443,6 +5444,7 @@ CREATE TABLE `ticket_replies` (
   `ticket_reply_by` int(11) NOT NULL,
   `ticket_reply_from_name` varchar(200) DEFAULT NULL,
   `ticket_reply_from_email` varchar(255) DEFAULT NULL,
+  `ticket_reply_vendor` tinyint(1) NOT NULL DEFAULT 0,
   `ticket_reply_ticket_id` int(11) NOT NULL,
   PRIMARY KEY (`ticket_reply_id`),
   KEY `ticket_reply_ticket_id` (`ticket_reply_ticket_id`,`ticket_reply_archived_at`),

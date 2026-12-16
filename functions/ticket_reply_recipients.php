@@ -27,6 +27,7 @@ const TICKET_REPLY_TO_MOST = 50;
 const TICKET_REPLY_TO_GROUPS = [
     'contact' => 'Contact on the ticket',
     'cc' => 'CC',
+    'vendor' => 'CC at the vendor - gets your words alone',
     'colleague' => 'Asked for every update',
     'agent' => 'Assigned agent',
     'client' => 'Contact at the client',
@@ -52,8 +53,8 @@ function ticketReplyRecipientsReady() {
 /**
  * Everyone the To line offers on a ticket, in order: [email (lower case) => [
  *   'name'     their name, or ''
- *   'group'    contact, CC, colleague, agent, client or added (TICKET_REPLY_TO_GROUPS)
- *   'default'  in To unless someone changed it - the contact, CCs and colleagues
+ *   'group'    contact, cc, vendor, colleague, agent, client or added (TICKET_REPLY_TO_GROUPS)
+ *   'default'  in To unless someone changed it - the contact, CCs and colleagues, not the vendor CCs
  *   'send'     in To now - the default, or what was kept for the ticket
  *   'look'     their picture or initials, as picker option attributes (selectOptionData())
  * ]]. Each address once, under the first thing it is.
@@ -95,9 +96,12 @@ function ticketReplyRecipients($ticket_id) {
             $add($email, $contact['contact_name'], 'contact', true, $contact['look']);
         }
     }
-    $sql = mysqli_query($mysqli, "SELECT ticket_cc_name, ticket_cc_email FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id ORDER BY ticket_cc_id");
+    // The client's CCs, then the vendor's - offered, never in To to start with: they get an email of their own, with the
+    // agent's words alone (functions/ticket_vendor.php)
+    $sql = mysqli_query($mysqli, "SELECT ticket_cc_name, ticket_cc_email, " . ticketCcVendorColumn() . " FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id ORDER BY ticket_cc_vendor, ticket_cc_id");
     while ($row = mysqli_fetch_assoc($sql)) {
-        $contact_named($row['ticket_cc_email'], (string) $row['ticket_cc_name'], 'cc', true);
+        $vendor = intval($row['ticket_cc_vendor']) === 1;
+        $contact_named($row['ticket_cc_email'], (string) $row['ticket_cc_name'], $vendor ? 'vendor' : 'cc', !$vendor);
     }
     foreach (ticketColleagueRecipients($ticket_id, 'update') as $email => $colleague) {
         $contact_named($email, $colleague['name'], 'colleague', true);
@@ -180,6 +184,7 @@ function ticketReplyRecipientsPick($ticket_id, array $posted, $remember = true) 
     $why = [
         'contact' => "You get this as the contact on ticket $reference with $company_name.",
         'cc' => "You get this because you are copied in on ticket $reference - ask $company_name if you would like to stop.",
+        'vendor' => "You get this because $company_name copied you in on ticket $reference - ask $company_name if you would like to stop.",
         'colleague' => "You get this because you asked for every update on $client_name's tickets - change that under Your account in the client portal.",
         'agent' => "You get this because ticket $reference is assigned to you.",
     ];

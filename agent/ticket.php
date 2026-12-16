@@ -283,7 +283,7 @@ if (isset($_GET['ticket_id'])) {
         $replies_all = ($_GET['replies'] ?? '') === 'all' || $reply_counts['total'] <= 40;
         $replies_oldest_first = userTicketPreferences($session_user_id)['oldest_first'];
         $reply_select_sql = "SELECT " . ticketReplyAuthorSql() . ", contact_photo, ticket_reply, ticket_reply_by, ticket_reply_created_at, ticket_reply_id,
-            ticket_reply_time_worked, ticket_reply_type, ticket_reply_updated_at, user_avatar, user_id, user_name,
+            ticket_reply_time_worked, ticket_reply_type, ticket_reply_updated_at, user_avatar, user_id, user_name, " . ticketReplyVendorColumn() . ",
             " . (ticketWorkTimesReady() ? 'ticket_reply_work_start, ticket_reply_work_end,' : 'NULL AS ticket_reply_work_start, NULL AS ticket_reply_work_end,') . "
             " . (ticketReplyEmailReady() ? 'ticket_reply_emailed, ticket_reply_emailed_to' : 'NULL AS ticket_reply_emailed, NULL AS ticket_reply_emailed_to') . "
             FROM ticket_replies
@@ -352,7 +352,9 @@ if (isset($_GET['ticket_id'])) {
         ];
 
         // Get CCs
-        $sql_ticket_ccs = mysqli_query($mysqli, "SELECT ticket_cc_email, ticket_cc_name, ticket_cc_id FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id ORDER BY ticket_cc_name = '', ticket_cc_name, ticket_cc_email");
+        // The client's first, then the vendor's (functions/ticket_vendor.php)
+        $sql_ticket_ccs = mysqli_query($mysqli, "SELECT ticket_cc_email, ticket_cc_name, ticket_cc_id, " . ticketCcVendorColumn() . " FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id
+            ORDER BY ticket_cc_vendor, ticket_cc_name = '', ticket_cc_name, ticket_cc_email");
         $cc_count = mysqli_num_rows($sql_ticket_ccs);
 
         // Its assets besides its main one, by name
@@ -1125,6 +1127,10 @@ if (isset($_GET['ticket_id'])) {
                                                     </select>
                                                 </div>
                                                 <div class="invalid-feedback d-block" id="replyToProblem" hidden></div>
+                                                <?php if (array_filter($reply_to, function ($person) { return $person['group'] === 'vendor'; })) { ?>
+                                                    <!-- The vendor CCs, offered here and never in To to start with (functions/ticket_vendor.php) -->
+                                                    <div class="form-text"><i class="fas fa-fw fa-building me-1"></i>People at the vendor get your words alone, in an email of their own - not the link to the ticket or its conversation. Sent to them alone, it stays an internal note.</div>
+                                                <?php } ?>
                                             </div>
                                         <?php } ?>
 
@@ -1439,7 +1445,16 @@ if (isset($_GET['ticket_id'])) {
                                  * blue, a public note teal, a text green, and the client's own grey. The
                                  * others say what they are with an icon, the words on hover ($reply_kind).
                                  */
-                                if ($ticket_reply_type == 'Internal') {
+                                // To or from the vendor (functions/ticket_vendor.php) - an internal note, as the client never sees it
+                                $reply_vendor = intval($reply_row['ticket_reply_vendor']) === 1;
+                                $reply_from_vendor = $reply_vendor && !intval($reply_row['ticket_reply_by']);
+                                if ($ticket_reply_type == 'Internal' && $reply_vendor) {
+                                    $reply_tone = 'internal';
+                                    $reply_badge = $reply_from_vendor
+                                        ? "<span class='ticket-type-pill' title='Only your team can see this - the vendor emailed it, and it was not passed on to the client'><i class='fas fa-fw fa-building me-1'></i>From the vendor</span>"
+                                        : "<span class='ticket-type-pill' title='Only your team can see this - it was emailed to the vendor alone'><i class='fas fa-fw fa-building me-1'></i>To the vendor</span>";
+                                    $reply_group = 'internal';
+                                } elseif ($ticket_reply_type == 'Internal') {
                                     $reply_tone = 'internal';
                                     $reply_badge = "<span class='ticket-type-pill' title='Only your team can see this'><i class='fas fa-fw fa-lock me-1'></i>Internal note</span>";
                                     $reply_group = 'internal';
@@ -1531,7 +1546,7 @@ if (isset($_GET['ticket_id'])) {
                                                                 <i class="fas fa-fw fa-thumbtack text-secondary me-2"></i><?= isset($ticket_pinned[$ticket_reply_id]) ? 'Unpin' : 'Pin to the Top' ?>
                                                             </a>
                                                         <?php } ?>
-                                                        <?php if ($ticket_reply_type !== "Client" && !$ticket_is_closed) { ?>
+                                                        <?php if ($ticket_reply_type !== "Client" && !$reply_from_vendor && !$ticket_is_closed) { ?>
                                                             <a href="#" class="dropdown-item ajax-modal" data-modal-size="lg"
                                                                 data-modal-url="modals/ticket/ticket_reply_edit.php?id=<?= $ticket_reply_id ?>">
                                                                 <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit or Change Type
@@ -1543,8 +1558,8 @@ if (isset($_GET['ticket_id'])) {
                                                                 <i class="fas fa-fw fa-code-branch text-secondary me-2"></i>Split into a New Ticket
                                                             </a>
                                                         <?php } ?>
-                                                        <?php if ($ticket_reply_type === "Client" || $ticket_is_closed) {
-                                                            // Your team's own, on an open ticket, Edit changes ?>
+                                                        <?php if ($ticket_reply_type === "Client" || $reply_from_vendor || $ticket_is_closed) {
+                                                            // Your team's own, on an open ticket, Edit changes - the client's and the vendor's are redacted ?>
                                                             <a href="#" class="dropdown-item ajax-modal" data-modal-size="lg"
                                                                 data-modal-url="modals/ticket/ticket_reply_redact.php?id=<?= $ticket_reply_id ?>">
                                                                 <i class="fas fa-fw fa-user-secret text-secondary me-2"></i>Redact
@@ -2186,12 +2201,20 @@ if (isset($_GET['ticket_id'])) {
                                         $cc_id = intval($cc_row['ticket_cc_id']);
                                         $cc_email_html = escapeHtml($cc_row['ticket_cc_email']);
                                         $cc_name_html = escapeHtml((string) ($cc_row['ticket_cc_name'] ?? ''));
+                                        // Someone at the vendor - sent none of the client's emails, only the replies sent to them (functions/ticket_vendor.php)
+                                        $cc_vendor = intval($cc_row['ticket_cc_vendor']) === 1;
                                         ?>
-                                        <div class="ticket-cc-row d-flex align-items-center gap-2 mt-1">
-                                            <i class="fas fa-fw fa-envelope text-secondary"></i>
-                                            <span class="text-truncate flex-grow-1" title="<?= $cc_email_html ?>"><?= $cc_name_html !== '' ? "$cc_name_html <span class=\"small text-body-secondary\">$cc_email_html</span>" : $cc_email_html ?></span>
+                                        <div class="ticket-cc-row d-flex align-items-center gap-2 mt-1"<?= $cc_vendor ? ' data-cc-vendor' : '' ?>>
+                                            <i class="fas fa-fw <?= $cc_vendor ? 'fa-building' : 'fa-envelope' ?> text-secondary"<?= $cc_vendor ? ' title="At the vendor - gets only the replies you send them, and what they write back stays an internal note"' : '' ?>></i>
+                                            <span class="text-truncate flex-grow-1" title="<?= $cc_email_html ?>"><?= $cc_name_html !== '' ? "$cc_name_html <span class=\"small text-body-secondary\">$cc_email_html</span>" : $cc_email_html ?><?= $cc_vendor ? ' <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal">Vendor</span>' : '' ?></span>
                                             <?php if ($can_link) { ?>
-                                                <?php if (!empty($config_smtp_provider)) { ?>
+                                                <?php if (ticketVendorCcsReady()) { ?>
+                                                    <a class="ticket-cc-remove" href="post.php?vendor_ticket_cc=<?= $cc_id ?>&vendor=<?= $cc_vendor ? 0 : 1 ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                        title="<?= $cc_vendor ? "Make $cc_email_html one of the client's CCs - they get the client's emails, and their replies count as the client's" : "Make $cc_email_html a CC at the vendor - they get only the replies you send them, and what they write back stays an internal note" ?>">
+                                                        <i class="fas fa-fw <?= $cc_vendor ? 'fa-user' : 'fa-building' ?>"></i>
+                                                    </a>
+                                                <?php } ?>
+                                                <?php if (!empty($config_smtp_provider) && !$cc_vendor) { ?>
                                                     <a class="ticket-cc-remove" href="post.php?email_ticket_cc=<?= $cc_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" title="Email <?= $cc_email_html ?> a link to this ticket">
                                                         <i class="fas fa-fw fa-paper-plane"></i>
                                                     </a>

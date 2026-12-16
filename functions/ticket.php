@@ -394,16 +394,20 @@ function ticketCcEmailsValid($input, &$bad = '') {
     return ticketCcEmails($list);
 }
 
-/** Each ticket's CCs on its row, as ticket_ccs - their ticket_cc_id, ticket_cc_name and ticket_cc_email, as they were added. For the API's ticket read (api/v1/read_output.php). */
+/*
+ * Each ticket's CCs on its row, as ticket_ccs - their ticket_cc_id, ticket_cc_name, ticket_cc_email and ticket_cc_vendor
+ * (1 for someone at the vendor, functions/ticket_vendor.php), as they were added. For the API's ticket read (api/v1/read_output.php).
+ */
 function ticketCcsApiAttach(array $rows) {
     global $mysqli;
     $ids = array_unique(array_filter(array_map('intval', array_column($rows, 'ticket_id'))));
     $ccs = [];
     if ($ids) {
-        $sql = mysqli_query($mysqli, "SELECT ticket_cc_id, ticket_cc_name, ticket_cc_email, ticket_cc_ticket_id FROM ticket_ccs
+        $sql = mysqli_query($mysqli, "SELECT ticket_cc_id, ticket_cc_name, ticket_cc_email, " . ticketCcVendorColumn() . ", ticket_cc_ticket_id FROM ticket_ccs
             WHERE ticket_cc_ticket_id IN (" . implode(',', $ids) . ") ORDER BY ticket_cc_id");
         while ($sql && ($cc = mysqli_fetch_assoc($sql))) {
-            $ccs[intval($cc['ticket_cc_ticket_id'])][] = ['ticket_cc_id' => intval($cc['ticket_cc_id']), 'ticket_cc_name' => $cc['ticket_cc_name'], 'ticket_cc_email' => $cc['ticket_cc_email']];
+            $ccs[intval($cc['ticket_cc_ticket_id'])][] = ['ticket_cc_id' => intval($cc['ticket_cc_id']), 'ticket_cc_name' => $cc['ticket_cc_name'], 'ticket_cc_email' => $cc['ticket_cc_email'],
+                'ticket_cc_vendor' => intval($cc['ticket_cc_vendor'])];
         }
     }
     foreach ($rows as &$row) {
@@ -413,8 +417,12 @@ function ticketCcsApiAttach(array $rows) {
     return $rows;
 }
 
-/** Add CCs a ticket doesn't have already - the ones added. Never one of ITFlow's own addresses (emailOwnAddresses()). */
-function ticketAddCcs($ticket_id, array $emails) {
+/*
+ * Add CCs a ticket doesn't have already - the ones added. Never one of ITFlow's own addresses (emailOwnAddresses()).
+ * $vendor true adds them as vendor CCs, false as the client's; null - the usual - decides each by ticketCcVendorGuess(),
+ * with $by_vendor when a vendor CC copied them in (functions/ticket_vendor.php).
+ */
+function ticketAddCcs($ticket_id, array $emails, $vendor = null, $by_vendor = false) {
     global $mysqli;
     $ticket_id = intval($ticket_id);
     $added = [];
@@ -429,7 +437,9 @@ function ticketAddCcs($ticket_id, array $emails) {
         // Named as the client's contact with that address, when there is one
         $contact = mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_name FROM contacts JOIN tickets ON ticket_client_id = contact_client_id AND ticket_client_id > 0
             WHERE ticket_id = $ticket_id AND contact_email = '$email_sql' AND contact_archived_at IS NULL LIMIT 1"));
-        mysqli_query($mysqli, "INSERT INTO ticket_ccs SET ticket_cc_email = '$email_sql', ticket_cc_name = '" . escapeSql($contact[0] ?? '') . "', ticket_cc_ticket_id = $ticket_id");
+        $is_vendor = $vendor === null ? ticketCcVendorGuess($ticket_id, $email, $by_vendor) : (bool) $vendor;
+        mysqli_query($mysqli, "INSERT INTO ticket_ccs SET ticket_cc_email = '$email_sql', ticket_cc_name = '" . escapeSql($contact[0] ?? '') . "'"
+            . ($is_vendor && ticketVendorCcsReady() ? ', ticket_cc_vendor = 1' : '') . ", ticket_cc_ticket_id = $ticket_id");
         $added[] = $email;
     }
     return $added;
@@ -841,6 +851,16 @@ function ticketEmailContent(array $row, $kind, array $opts = []) {
         $email['summary'] = $summary;
         $email['after'] = ['To answer, just reply to this email.'];
         $email['history'] = ticketEmailHistory($row, ['skip' => (string) ($opts['message'] ?? '')]);
+    } elseif ($kind === 'vendor') {
+        // To someone at the vendor (functions/ticket_vendor.php) - the agent's words and the ticket's number and subject,
+        // nothing of the client's: no link that opens the ticket, no conversation, and not its status
+        unset($email['button'], $email['office']);
+        $email['kind'] = 'Ticket update';
+        $email['title'] = $subject;
+        $email['intro'] = ["$by wrote about ticket $reference."];
+        $email['message'] = ['html' => (string) ($opts['message'] ?? ''), 'label' => "$by wrote"];
+        $email['summary'] = ['Ticket' => $reference, 'Subject' => $subject];
+        $email['after'] = ['To answer, just reply to this email - keep the ticket number in the subject.'];
     } elseif ($kind === 'client_reply') {
         $email['kind'] = 'Ticket update';
         $email['title'] = $subject;
@@ -955,7 +975,10 @@ function ticketEmailPreview(array $email) {
  *   to_ccs       false is the contact alone - no CCs, no colleagues
  *   to           [['email', 'name'], ...] in place of the contact - the sender of an emailed ticket
  *   recipients   emailQueue()'s list in place of everyone - the To line's people
- *                (ticketReplyRecipientsPick()), each with its group
+ *                (ticketReplyRecipientsPick()), each with its group. Vendor CCs among
+ *                them (group vendor, functions/ticket_vendor.php) get vendor_email in
+ *                an email of their own - or nothing, without it
+ *   vendor_email ticketEmailContent()'s 'vendor' - what the vendor CCs in recipients get
  *   kind         created, closed or update (the default): a contact who asked
  *                for replies only gets no created or closed email
  *                (ticketContactWantsEmail()), and the client's primary and
@@ -997,9 +1020,10 @@ function ticketMailSend($ticket_id, array $email, array $opts = []) {
         $recipients[] = ['email' => (string) $row['contact_email'], 'name' => (string) $row['contact_name'], 'group' => 'contact', 'footnote' => "You get this as the contact on ticket $reference with $company_name."];
     }
     if ($to_ccs) {
-        // Greeted by name where it's known - a CC who is one of the client's contacts, or was given one (ticketReplyRecipients())
+        // Greeted by name where it's known - a CC who is one of the client's contacts, or was given one (ticketReplyRecipients()).
+        // Never the vendor CCs: the client's emails aren't for them (functions/ticket_vendor.php)
         $known = ticketReplyRecipients($ticket_id);
-        $sql = mysqli_query($mysqli, "SELECT ticket_cc_email FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id");
+        $sql = mysqli_query($mysqli, "SELECT ticket_cc_email FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id" . ticketCcClientSql());
         while ($cc = mysqli_fetch_assoc($sql)) {
             $recipients[] = ['email' => trim((string) $cc['ticket_cc_email']), 'greet' => (string) ($known[strtolower(trim((string) $cc['ticket_cc_email']))]['name'] ?? ''), 'group' => 'cc', 'footnote' => "You get this because you are copied in on ticket $reference - ask $company_name if you would like to stop."];
         }
@@ -1015,6 +1039,13 @@ function ticketMailSend($ticket_id, array $email, array $opts = []) {
     $recipients = array_values(array_filter($recipients, function ($recipient) {
         return filter_var(trim((string) ($recipient['email'] ?? '')), FILTER_VALIDATE_EMAIL) && !emailOwnAddress($recipient['email']);
     }));
+    // The vendor CCs in the To line apart - in an email of their own, without the client's link or conversation, below
+    $vendors = array_values(array_filter($recipients, function ($recipient) {
+        return ($recipient['group'] ?? '') === 'vendor';
+    }));
+    $recipients = array_values(array_filter($recipients, function ($recipient) {
+        return ($recipient['group'] ?? '') !== 'vendor';
+    }));
     // One email: to the contact when they are on it - else whoever is first - with the rest copied in
     usort($recipients, function ($a, $b) {
         return (($b['group'] ?? '') === 'contact') <=> (($a['group'] ?? '') === 'contact');
@@ -1024,13 +1055,23 @@ function ticketMailSend($ticket_id, array $email, array $opts = []) {
     $templated = emailTemplateSubject($row, $email, ticketEmailSubject($row));
     // An agent's own words come from them by name, at the mailbox's address
     $agent_name = (string) ($opts['agent_name'] ?? ticketReplyAgentName($opts['ticket_reply_id'] ?? 0));
-    return count(emailQueue($recipients, (string) ($opts['subject'] ?? $templated), $email, ['from' => ticketEmailFrom($agent_name), 'attachments' => $opts['attachments'] ?? [], 'cal_str' => $opts['cal_str'] ?? '',
+    $sent = $recipients ? count(emailQueue($recipients, (string) ($opts['subject'] ?? $templated), $email, ['from' => ticketEmailFrom($agent_name), 'attachments' => $opts['attachments'] ?? [], 'cal_str' => $opts['cal_str'] ?? '',
         'ticket_reply_id' => intval($opts['ticket_reply_id'] ?? 0), 'ticket_id' => $ticket_id,
         'together' => ticketMailSettings()['copy'],
         'together_footnote' => $to_contact
             ? "You get this as the contact on ticket $reference with $company_name, or copied in as someone following it - ask $company_name if you would like to stop."
             : "You get this because you are following ticket $reference with $company_name - ask $company_name if you would like to stop.",
-        'thread' => $ticket_id, 'answering' => (string) ($opts['answering'] ?? ''), 'auto' => (string) ($opts['auto'] ?? '')]));
+        'thread' => $ticket_id, 'answering' => (string) ($opts['answering'] ?? ''), 'auto' => (string) ($opts['auto'] ?? '')])) : 0;
+    // The vendor CCs in its To line - an email of their own, together, in the same conversation so their answer finds the ticket.
+    // The ticket's plain subject: your own wording for it is the client's
+    if ($vendors && !empty($opts['vendor_email'])) {
+        $sent += count(emailQueue($vendors, ticketEmailSubject($row), (array) $opts['vendor_email'], ['from' => ticketEmailFrom($agent_name), 'attachments' => $opts['attachments'] ?? [],
+            'ticket_reply_id' => intval($opts['ticket_reply_id'] ?? 0), 'ticket_id' => $ticket_id,
+            'together' => ticketMailSettings()['copy'],
+            'together_footnote' => "You get this because $company_name copied you in on ticket $reference - ask $company_name if you would like to stop.",
+            'thread' => $ticket_id, 'thread_ours' => true, 'answering' => (string) ($opts['answering'] ?? '')]));
+    }
+    return $sent;
 }
 
 /** Whether a ticket's contact gets an email of this $kind - no 'created' or 'closed' email for one who asked for replies only. */
@@ -1148,9 +1189,11 @@ function ticketMailReply($ticket_id, $reply_html, $by, $resolved = false, $attac
         ticketReplyEmailed($reply_id, false);
         return 0;
     }
-    // From them by name - read from the reply, or for a preview, which has none, $by
+    // From them by name - read from the reply, or for a preview, which has none, $by. The vendor CCs in its To line get
+    // the reply alone (functions/ticket_vendor.php)
     $sent = ticketMailSend($row['ticket_id'], ticketEmailContent($row, $resolved ? 'resolved' : 'reply', ['message' => (string) $reply_html, 'by' => (string) $by]),
-        ['attachments' => $attachments, 'ticket_reply_id' => intval($reply_id)] + ($to !== null ? ['recipients' => $to] : []) + (intval($reply_id) ? [] : ['agent_name' => (string) $by]));
+        ['attachments' => $attachments, 'ticket_reply_id' => intval($reply_id), 'vendor_email' => ticketEmailContent($row, 'vendor', ['message' => (string) $reply_html, 'by' => (string) $by])]
+        + ($to !== null ? ['recipients' => $to] : []) + (intval($reply_id) ? [] : ['agent_name' => (string) $by]));
     ticketReplyEmailed($reply_id, $sent > 0);
     return $sent;
 }
@@ -1312,6 +1355,8 @@ function ticketReplyEmailStates(array $rows) {
 /** Tell people just added as a ticket's CCs - $emails, by $by (raw), each an email of their own in its conversation. How many it went to. */
 function ticketMailCcsAdded($ticket_id, array $emails, $by) {
     $row = ticketRow($ticket_id);
+    // Never to someone at the vendor - it carries the link that opens the ticket, and its conversation (functions/ticket_vendor.php)
+    $emails = array_values(array_diff(array_map('strtolower', array_map('trim', $emails)), ticketVendorCcEmails($ticket_id)));
     if (!$row || !$emails) {
         return 0;
     }

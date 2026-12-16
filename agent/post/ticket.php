@@ -567,13 +567,19 @@ if (isset($_GET['email_ticket_cc'])) {
     validateCSRFToken();
 
     $cc_id = intval($_GET['email_ticket_cc']);
-    $cc = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_cc_email, ticket_cc_ticket_id FROM ticket_ccs WHERE ticket_cc_id = $cc_id"));
+    $cc = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_cc_email, ticket_cc_ticket_id, " . ticketCcVendorColumn() . " FROM ticket_ccs WHERE ticket_cc_id = $cc_id"));
     if (!$cc) {
         flashAlert('They are no longer copied in', 'error');
         redirect();
     }
     $row = ticketForRequest($cc['ticket_cc_ticket_id'], 2);
     $ticket_id = intval($row['ticket_id']);
+
+    // Never someone at the vendor - the link opens the client's ticket and its conversation (functions/ticket_vendor.php)
+    if (intval($cc['ticket_cc_vendor']) === 1) {
+        flashAlert("<strong>" . escapeHtml($cc['ticket_cc_email']) . "</strong> is at the vendor, so isn't sent the link to the ticket - email them a reply instead", 'error');
+        redirect();
+    }
 
     if (empty($config_smtp_provider) || !ticketMailCcsAdded($ticket_id, [$cc['ticket_cc_email']], stripslashes($session_name))) {
         flashAlert('That email could not be queued - check the mail settings', 'error');
@@ -584,6 +590,43 @@ if (isset($_GET['email_ticket_cc'])) {
     logAudit("Ticket", "Edit", "$session_name emailed CC " . escapeSql($cc['ticket_cc_email']) . " a link to ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
 
     flashAlert("Emailed <strong>" . escapeHtml($cc['ticket_cc_email']) . "</strong> a link to the ticket");
+
+    redirect();
+
+}
+
+/*
+ * A CC moved between the client's people and the vendor's (functions/ticket_vendor.php) - vendor=1 for the vendor's, 0
+ * for the client's. A vendor CC gets none of the client's emails, only the replies sent to them, and what they write
+ * back stays an internal note.
+ */
+if (isset($_GET['vendor_ticket_cc'])) {
+
+    validateCSRFToken();
+
+    $cc_id = intval($_GET['vendor_ticket_cc']);
+    $vendor = intval($_GET['vendor'] ?? 0) === 1;
+    $cc = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_cc_email, ticket_cc_ticket_id FROM ticket_ccs WHERE ticket_cc_id = $cc_id"));
+    if (!$cc) {
+        flashAlert('They are no longer copied in', 'error');
+        redirect();
+    }
+    $row = ticketForRequest($cc['ticket_cc_ticket_id'], 2);
+    $ticket_id = intval($row['ticket_id']);
+    $cc_email = escapeSql($cc['ticket_cc_email']);
+
+    if (!ticketVendorCcsReady()) {
+        flashAlert('Run the database update first (Admin > Update)', 'error');
+        redirect();
+    }
+    if (ticketCcSetVendor($ticket_id, $cc['ticket_cc_email'], $vendor)) {
+        logTicketHistory($ticket_id, "$session_name made $cc_email " . ($vendor ? "a CC at the vendor" : "one of the client's CCs"));
+        logAudit("Ticket", "Edit", "$session_name made $cc_email " . ($vendor ? 'a vendor CC' : "a client CC") . " on ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
+    }
+
+    flashAlert("<strong>" . escapeHtml($cc['ticket_cc_email']) . "</strong> " . ($vendor
+        ? "is a CC at the vendor now - they only get the replies you send them, and what they write back stays an internal note"
+        : "is one of the client's CCs now - they get the client's emails about the ticket, and their replies count as the client's"));
 
     redirect();
 
@@ -1217,8 +1260,23 @@ if (isset($_POST['add_ticket_reply'])) {
     } elseif ($public_reply_type === 3) {
         $send_text = 1;
     }
-    // Its @mentions put right - each one an agent who can open the ticket, in an internal note only (functions/ticket_mention.php)
-    [$ticket_reply, $mentioned] = ticketMentionsFromHtml($ticket_reply, $row['ticket_client_id'], $ticket_reply_type === 'Internal');
+    // Who an email reply goes to - only the people in its To line, when the reply box had one, kept for the ticket
+    // (functions/ticket_reply_recipients.php). With the vendor CCs alone in it, it is for the vendor: an internal note marked
+    // as theirs, which the client never sees and which doesn't count as answering them (functions/ticket_vendor.php)
+    $email_to = null;
+    $to_vendor_only = false;
+    if ($send_email && $ticket_reply !== '' && !empty($_POST['email_to_shown']) && ticketReplyRecipientsReady()) {
+        $email_to = ticketReplyRecipientsPick($ticket_id, (array) ($_POST['email_to'] ?? []));
+        $to_vendor_only = $email_to && ticketVendorCcsReady() && !array_filter($email_to, function ($recipient) {
+            return ($recipient['group'] ?? '') !== 'vendor';
+        });
+        if ($to_vendor_only) {
+            $ticket_reply_type = 'Internal';
+        }
+    }
+    // Its @mentions put right - each one an agent who can open the ticket, in an internal note only (functions/ticket_mention.php) -
+    // never one going to the vendor
+    [$ticket_reply, $mentioned] = ticketMentionsFromHtml($ticket_reply, $row['ticket_client_id'], $ticket_reply_type === 'Internal' && !$to_vendor_only);
     $ticket_reply_html = $ticket_reply;
     // Add Signature to the end of the ticket reply if not Internal and if there is reply
     if ($ticket_reply !== '' && $send_email) {
@@ -1250,7 +1308,8 @@ if (isset($_POST['add_ticket_reply'])) {
     // Process reply actions, if we have a reply to work with (e.g. we're not just editing the status)
     if ($ticket_reply !== '') {
 
-        mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$ticket_reply', ticket_reply_time_worked = '$ticket_reply_time_worked' $work_sql, ticket_reply_type = '$ticket_reply_type', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $ticket_id");
+        mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$ticket_reply', ticket_reply_time_worked = '$ticket_reply_time_worked' $work_sql, ticket_reply_type = '$ticket_reply_type', ticket_reply_by = $session_user_id"
+            . ($to_vendor_only ? ticketReplyVendorSet() : '') . ", ticket_reply_ticket_id = $ticket_id");
         $ticket_reply_id = mysqli_insert_id($mysqli);
 
         // Pictures pasted into it kept as the ticket's files, not inside the reply - and the reply as it
@@ -1277,19 +1336,15 @@ if (isset($_POST['add_ticket_reply'])) {
             }
         }
 
-        // Email the client and the CCs - the reply keeps who it went to, for the conversation
+        // Email the client and the CCs - the people in its To line (above) - the reply keeps who it went to, for the conversation
         $emailed_to = 0;
-        $email_to = null;
         if ($send_email) {
-            // Only the people in its To line, when the reply box had one - kept for the ticket (functions/ticket_reply_recipients.php)
-            if (!empty($_POST['email_to_shown']) && ticketReplyRecipientsReady()) {
-                $email_to = ticketReplyRecipientsPick($ticket_id, (array) ($_POST['email_to'] ?? []));
-            }
             // The reply as saved - with the signature - read back
             $emailed_to = ticketMailReply($ticket_id, (string) getFieldById('ticket_replies', $ticket_reply_id, 'ticket_reply'), stripslashes($session_name),
                 $ticket_status === TICKET_STATUS_RESOLVED, $emailable_attachments['send'], $ticket_reply_id, $email_to);
-            // And a text saying so, to a contact who agreed to texts - when Texts to clients says each reply (functions/sms.php)
-            if ($emailed_to) {
+            // And a text saying so, to a contact who agreed to texts - when Texts to clients says each reply (functions/sms.php) -
+            // not for one to the vendor
+            if ($emailed_to && !$to_vendor_only) {
                 smsTicketReplyNotify($row);
             }
         } else {
@@ -1323,7 +1378,10 @@ if (isset($_POST['add_ticket_reply'])) {
         triggerCustomAction($ticket_reply_type === 'Internal' ? 'ticket_reply_agent_internal' : 'reply_reply_agent_public', $ticket_id);
 
         $reference_html = "<strong>" . escapeHtml(ticketReference($row)) . "</strong>" . ($taken ? ' (now assigned to you)' : '');
-        if ($ticket_reply_type === 'Internal') {
+        if ($to_vendor_only) {
+            flashAlert($emailed_to ? "Emailed to the vendor - kept on ticket $reference_html as an internal note"
+                : "Kept on ticket $reference_html as an internal note but not emailed to the vendor - " . (!emailReady() ? 'mail isn\'t set up' : 'it couldn\'t be queued'), $emailed_to ? 'success' : 'warning');
+        } elseif ($ticket_reply_type === 'Internal') {
             flashAlert("Internal note added to ticket $reference_html" . ($told ? " - <strong>" . escapeHtml(ticketMentionNames($told)) . "</strong> " . (count($told) === 1 ? 'was' : 'were') . " told" : ''));
         } elseif ($texted) {
             if ($texted['ok']) {
@@ -1462,7 +1520,7 @@ if (isset($_POST['save_ticket_attachment_file'])) {
 function ticketReplyForRequest($ticket_reply_id, $level) {
     global $mysqli;
     $ticket_reply_id = intval($ticket_reply_id);
-    $reply = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply_type, ticket_reply_ticket_id FROM ticket_replies WHERE ticket_reply_id = $ticket_reply_id LIMIT 1"));
+    $reply = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply_type, ticket_reply_by, " . ticketReplyVendorColumn() . ", ticket_reply_ticket_id FROM ticket_replies WHERE ticket_reply_id = $ticket_reply_id LIMIT 1"));
     if (!$reply) {
         flashAlert('That reply no longer exists', 'error');
         redirect();
@@ -1480,6 +1538,11 @@ if (isset($_POST['edit_ticket_reply'])) {
     // What the client wrote stays as they wrote it
     if ($reply['ticket_reply_type'] === 'Client') {
         flashAlert("A client's reply can't be edited - redact it instead", 'error');
+        redirect();
+    }
+    // So does what the vendor wrote - and it is never made public or emailed on to the client from here (functions/ticket_vendor.php)
+    if (intval($reply['ticket_reply_vendor']) === 1 && !intval($reply['ticket_reply_by'])) {
+        flashAlert("The vendor's email can't be edited or made public - redact it, or quote it in a reply", 'error');
         redirect();
     }
 
@@ -1914,8 +1977,9 @@ if (isset($_POST['change_client_ticket'])) {
         ticketNewGuestKeys($ticket_id);
     }
     // Nobody at the old client hears about it any more: its CCs come off - all but our own
-    // agents and the new client's contacts - and its email replies' To line starts again
-    mysqli_query($mysqli, "DELETE FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id
+    // agents and the new client's contacts - and its email replies' To line starts again. The CCs at the vendor stay: they
+    // are about the problem, not the client, and are sent nothing of the client's (functions/ticket_vendor.php)
+    mysqli_query($mysqli, "DELETE FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id" . ticketCcClientSql() . "
         AND ticket_cc_email NOT IN (SELECT user_email FROM users WHERE user_type = 1 AND user_archived_at IS NULL AND user_email IS NOT NULL)
         AND ticket_cc_email NOT IN (SELECT contact_email FROM contacts WHERE contact_client_id = $client_id AND contact_archived_at IS NULL AND contact_email IS NOT NULL)");
     $ccs_off = max(0, mysqli_affected_rows($mysqli));

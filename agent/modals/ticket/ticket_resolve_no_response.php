@@ -16,8 +16,8 @@ enforceUserPermission('module_support', 2);
 $row = ticketForModal($_GET['ticket_id'] ?? 0, 2, true);
 $ticket_id = intval($row['ticket_id']);
 
-// Who it goes to - as the Resolve button's own email
-$cc_count = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id"))[0] ?? 0);
+// Who it goes to - as the Resolve button's own email: the client's CCs, not the vendor's (functions/ticket_vendor.php)
+$cc_count = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id" . ticketCcClientSql()))[0] ?? 0);
 $contact_email = trim((string) ($row['contact_email'] ?? ''));
 $emailed_to = [];
 if ($contact_email !== '') {

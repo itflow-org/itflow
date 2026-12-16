@@ -166,10 +166,14 @@ function ticketMailTryReply($from_email, $ticket_id) {
     $known = $is_contact
         || ($client_id && mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM contacts WHERE " . contactEmailSql($from_email) . " AND contact_client_id = $client_id AND contact_archived_at IS NULL LIMIT 1")))
         || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = " . intval($ticket['ticket_id']) . " AND ticket_cc_email = '$from_sql' LIMIT 1"));
+    // One of its CCs at the vendor (functions/ticket_vendor.php) - after its contact and the client's other contacts, as the email parser asks
+    $vendor = !$is_contact && ticketCcIsVendor($ticket['ticket_id'], $from_email)
+        && !($client_id && mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM contacts WHERE " . contactEmailSql($from_email) . " AND contact_client_id = $client_id AND contact_archived_at IS NULL LIMIT 1")));
     if (intval($ticket['ticket_status']) === TICKET_STATUS_CLOSED) {
         return ['fa-ban', 'warning', "A note on $reference - it is closed",
             'Closed tickets aren\'t reopened by email: it is kept on the ticket as an internal note, and the agent it was assigned to gets a notice - the admins, when nobody had it'
-            . ($known ? '. The sender is told it is closed, and how to raise a new ticket.' : '. The sender isn\'t a contact or CC, so nobody is told - a guessed number would tell them its subject.')];
+            . ($vendor ? '. It is from someone at the vendor, who isn\'t told anything.'
+                : ($known ? '. The sender is told it is closed, and how to raise a new ticket.' : '. The sender isn\'t a contact or CC, so nobody is told - a guessed number would tell them its subject.'))];
     }
     $reopens = ticketMailTryReopens($ticket['ticket_status']);
     if ($is_contact) {
@@ -182,6 +186,11 @@ function ticketMailTryReply($from_email, $ticket_id) {
     $agent = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT user_name FROM users WHERE user_email = '$from_sql' AND user_type = 1 AND user_status = 1 AND user_archived_at IS NULL LIMIT 1"));
     if ($agent) {
         return ['fa-sticky-note', 'info', "An internal note on $on", 'From ' . $agent['user_name'] . ', one of your agents - as their own note. Nothing is reopened. When the email went to the client too - a reply to all on their email - it is their reply to the client instead, and the ticket\'s first response.'];
+    }
+    if ($vendor) {
+        return ['fa-building', 'info', "A note from the vendor on $on", 'From one of its CCs at the vendor - kept as an internal note from the vendor, with its attachments, and never passed on to the client. '
+            . (($after = intval(ticketStatusAfterVendorReply($ticket['ticket_status']))) === intval($ticket['ticket_status']) ? 'It stays ' . ticketMailTryStatusName($after) : 'It goes from ' . ticketMailTryStatusName($ticket['ticket_status']) . ' to ' . ticketMailTryStatusName($after))
+            . '. The agent it is assigned to is told.'];
     }
     $cc = mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = " . intval($ticket['ticket_id']) . " AND ticket_cc_email = '$from_sql' LIMIT 1"));
     if ($cc) {

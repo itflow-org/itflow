@@ -4,7 +4,8 @@
  * GET /api/v1/ticket_ccs/read.php
  *
  * A ticket's CCs - the people copied in on every email about it, whose replies
- * count as the client's - as they were added, or one CC.
+ * count as the client's - as they were added, or one CC. ticket_cc_vendor is 1 for
+ * someone at the vendor, who gets only the replies sent to them.
  *
  *   ticket_id      This ticket's CCs - this or ticket_cc_id is needed
  *   ticket_cc_id   Just this CC
