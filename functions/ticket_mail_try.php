@@ -169,6 +169,11 @@ function ticketMailTryReply($from_email, $ticket_id) {
     // One of its CCs at the vendor (functions/ticket_vendor.php) - after its contact and the client's other contacts, as the email parser asks
     $vendor = !$is_contact && ticketCcIsVendor($ticket['ticket_id'], $from_email)
         && !($client_id && mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM contacts WHERE " . contactEmailSql($from_email) . " AND contact_client_id = $client_id AND contact_archived_at IS NULL LIMIT 1")));
+    // Someone at the vendor's domain who isn't on it yet - copied in as a CC at the vendor as it comes (addReply())
+    $vendor_domain = !$is_contact && !$vendor && !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = " . intval($ticket['ticket_id']) . " AND ticket_cc_email = '$from_sql' LIMIT 1"))
+        && !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM users WHERE user_email = '$from_sql' AND user_type = 1 AND user_status = 1 AND user_archived_at IS NULL LIMIT 1"))
+        && ticketCcVendorGuess($ticket['ticket_id'], $from_email);
+    $vendor = $vendor || $vendor_domain;
     if (intval($ticket['ticket_status']) === TICKET_STATUS_CLOSED) {
         return ['fa-ban', 'warning', "A note on $reference - it is closed",
             'Closed tickets aren\'t reopened by email: it is kept on the ticket as an internal note, and the agent it was assigned to gets a notice - the admins, when nobody had it'
@@ -188,7 +193,8 @@ function ticketMailTryReply($from_email, $ticket_id) {
         return ['fa-sticky-note', 'info', "An internal note on $on", 'From ' . $agent['user_name'] . ', one of your agents - as their own note. Nothing is reopened. When the email went to the client too - a reply to all on their email - it is their reply to the client instead, and the ticket\'s first response.'];
     }
     if ($vendor) {
-        return ['fa-building', 'info', "A note from the vendor on $on", 'From one of its CCs at the vendor - kept as an internal note from the vendor, with its attachments, and never passed on to the client. '
+        return ['fa-building', 'info', "A note from the vendor on $on", ($vendor_domain ? 'From the domain of the ticket\'s vendor, or of one of its CCs at the vendor - the sender is copied in as a CC at the vendor, and it is'
+            : 'From one of its CCs at the vendor -') . ' kept as an internal note from the vendor, with its attachments, and never passed on to the client. '
             . (($after = intval(ticketStatusAfterVendorReply($ticket['ticket_status']))) === intval($ticket['ticket_status']) ? 'It stays ' . ticketMailTryStatusName($after) : 'It goes from ' . ticketMailTryStatusName($ticket['ticket_status']) . ' to ' . ticketMailTryStatusName($after))
             . '. The agent it is assigned to is told.'];
     }
@@ -197,7 +203,8 @@ function ticketMailTryReply($from_email, $ticket_id) {
         return ['fa-reply', 'success', "A reply on $on", 'From one of its CCs, as the client\'s reply. ' . $reopens];
     }
     return ['fa-user-secret', 'warning', "An internal note on $on, with a warning",
-        'From someone who isn\'t a contact, a CC or an agent - anyone can put a ticket number in a subject - so it is kept as a note marked as from a stranger, the ticket isn\'t reopened, and its attachments aren\'t added.'];
+        'From someone who isn\'t a contact, a CC or an agent - anyone can put a ticket number in a subject - so it is kept as a note marked as from a stranger, the ticket isn\'t reopened, and its attachments aren\'t added.'
+        . (ticketStrangerReady() ? ' Its email is kept for ' . TICKET_STRANGER_KEEP_DAYS . ' days: say on the note that it is from one of the client\'s CCs, or a CC at the vendor, and it is their reply, or the vendor\'s note, with its attachments.' : '')];
 }
 
 /** What a client's reply by email does to the ticket's status, as a sentence. */

@@ -5445,6 +5445,8 @@ CREATE TABLE `ticket_replies` (
   `ticket_reply_from_name` varchar(200) DEFAULT NULL,
   `ticket_reply_from_email` varchar(255) DEFAULT NULL,
   `ticket_reply_vendor` tinyint(1) NOT NULL DEFAULT 0,
+  `ticket_reply_stranger` tinyint(1) NOT NULL DEFAULT 0,
+  `ticket_reply_held` varchar(255) DEFAULT NULL,
   `ticket_reply_ticket_id` int(11) NOT NULL,
   PRIMARY KEY (`ticket_reply_id`),
   KEY `ticket_reply_ticket_id` (`ticket_reply_ticket_id`,`ticket_reply_archived_at`),

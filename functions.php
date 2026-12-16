@@ -107,6 +107,7 @@ require_once __DIR__ . '/functions/offices.php';
 require_once __DIR__ . '/functions/ticket_status.php';
 require_once __DIR__ . '/functions/ticket_mail_try.php';
 require_once __DIR__ . '/functions/ticket_vendor.php';
+require_once __DIR__ . '/functions/ticket_stranger.php';
 require_once __DIR__ . '/functions/ticket_template.php';
 require_once __DIR__ . '/functions/ticket_template_transfer.php';
 require_once __DIR__ . '/functions/canned_response.php';

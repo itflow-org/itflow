@@ -283,7 +283,8 @@ if (isset($_GET['ticket_id'])) {
         $replies_all = ($_GET['replies'] ?? '') === 'all' || $reply_counts['total'] <= 40;
         $replies_oldest_first = userTicketPreferences($session_user_id)['oldest_first'];
         $reply_select_sql = "SELECT " . ticketReplyAuthorSql() . ", contact_photo, ticket_reply, ticket_reply_by, ticket_reply_created_at, ticket_reply_id,
-            ticket_reply_time_worked, ticket_reply_type, ticket_reply_updated_at, user_avatar, user_id, user_name, " . ticketReplyVendorColumn() . ",
+            ticket_reply_time_worked, ticket_reply_type, ticket_reply_updated_at, user_avatar, user_id, user_name, " . ticketReplyVendorColumn() . ", " . ticketStrangerColumns() . ",
+            " . (ticketReplyFromReady() ? 'ticket_reply_from_email' : 'NULL AS ticket_reply_from_email') . ",
             " . (ticketWorkTimesReady() ? 'ticket_reply_work_start, ticket_reply_work_end,' : 'NULL AS ticket_reply_work_start, NULL AS ticket_reply_work_end,') . "
             " . (ticketReplyEmailReady() ? 'ticket_reply_emailed, ticket_reply_emailed_to' : 'NULL AS ticket_reply_emailed, NULL AS ticket_reply_emailed_to') . "
             FROM ticket_replies
@@ -1448,6 +1449,8 @@ if (isset($_GET['ticket_id'])) {
                                 // To or from the vendor (functions/ticket_vendor.php) - an internal note, as the client never sees it
                                 $reply_vendor = intval($reply_row['ticket_reply_vendor']) === 1;
                                 $reply_from_vendor = $reply_vendor && !intval($reply_row['ticket_reply_by']);
+                                // From someone who isn't on the ticket - an agent can say who it is from (functions/ticket_stranger.php)
+                                $reply_stranger = intval($reply_row['ticket_reply_stranger']) === 1 && trim((string) $reply_row['ticket_reply_from_email']) !== '';
                                 if ($ticket_reply_type == 'Internal' && $reply_vendor) {
                                     $reply_tone = 'internal';
                                     $reply_badge = $reply_from_vendor
@@ -1584,6 +1587,21 @@ if (isset($_GET['ticket_id'])) {
                                         <div class="ticket-msg-body prettyContent">
                                             <?= $ticket_reply ?>
                                         </div>
+
+                                        <?php if ($reply_stranger && $can_edit_ticket && !$ticket_is_closed) {
+                                            // Someone who isn't on the ticket - copied in, this is their reply or the vendor's note, with its files
+                                            $stranger_email_html = escapeHtml($reply_row['ticket_reply_from_email']); ?>
+                                            <div class="d-flex flex-wrap align-items-center gap-2 mt-2 pt-2 border-top small" data-reply-stranger>
+                                                <span class="text-body-secondary me-auto"><i class="fas fa-fw fa-user-secret me-1"></i><?= $stranger_email_html ?> isn't on this ticket<?= trim((string) $reply_row['ticket_reply_held']) === '' ? ' - their email is no longer kept, so its files can\'t be added' : '' ?>. Know them?</span>
+                                                <a class="btn btn-sm btn-outline-secondary confirm-link" href="post.php?promote_ticket_reply=<?= $ticket_reply_id ?>&as=cc&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                    data-confirm-title="Copy them in?" data-confirm-text="<?= $stranger_email_html ?> becomes one of the client's CCs, and this note their reply, which the client can see - with its files. It isn't passed on to anyone." data-confirm-button="Add as CC"
+                                                    title="Copy them in as one of the client's CCs - this becomes their reply, with its files"><i class="fas fa-fw fa-user-plus me-1"></i>Add as CC</a>
+                                                <?php if (ticketVendorCcsReady()) { ?>
+                                                    <a class="btn btn-sm btn-outline-secondary" href="post.php?promote_ticket_reply=<?= $ticket_reply_id ?>&as=vendor&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                        title="Copy them in as a CC at the vendor - this becomes a note from the vendor, with its files"><i class="fas fa-fw fa-building me-1"></i>Add as CC at the Vendor</a>
+                                                <?php } ?>
+                                            </div>
+                                        <?php } ?>
 
                                         <?php if (isset($reply_attachments[$ticket_reply_id])) { ?>
                                             <div class="ticket-msg-files">

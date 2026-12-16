@@ -1716,6 +1716,41 @@ if (isset($_POST['redact_ticket_reply'])) {
 
 }
 
+/*
+ * An email from someone who wasn't on the ticket, said to be from one of the client's CCs (as=cc) - copied in, the note
+ * their reply - or a CC at the vendor (as=vendor) - the note the vendor's - with the email's files (functions/ticket_stranger.php).
+ * Nothing is passed on, and the ticket isn't reopened.
+ */
+if (isset($_GET['promote_ticket_reply'])) {
+
+    validateCSRFToken();
+
+    [$reply, $row] = ticketReplyForRequest($_GET['promote_ticket_reply'] ?? 0, 2);
+    $ticket_id = intval($row['ticket_id']);
+    $as = ($_GET['as'] ?? '') === 'vendor' ? 'vendor' : 'cc';
+
+    $taken = ticketStrangerTake($reply['ticket_reply_id'], $as);
+    if (isset($taken['error'])) {
+        flashAlert(escapeHtml($taken['error']), 'error');
+        redirect();
+    }
+
+    $email_sql = escapeSql($taken['email']);
+    $files = $taken['files'] ? ", with its " . $taken['files'] . " file" . ($taken['files'] === 1 ? '' : 's') : '';
+    logTicketHistory($ticket_id, "$session_name added $email_sql as " . ($as === 'vendor' ? 'a CC at the vendor - their email is a note from the vendor' : 'a CC - their email is their reply') . $files);
+    logAudit("Ticket", "Edit", "$session_name added $email_sql as " . ($as === 'vendor' ? 'a vendor CC' : 'a CC') . " from their email on ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
+
+    $said = $as === 'vendor' ? 'a note from the vendor' : 'their reply - the client can see it';
+    flashAlert("Copied in <strong>" . escapeHtml($taken['email']) . "</strong>" . ($as === 'vendor' ? ' at the vendor' : '') . " - their email is $said"
+        . ($taken['files'] ? ", with its " . $taken['files'] . " file" . ($taken['files'] === 1 ? '' : 's') : '')
+        . ($taken['left_out'] ? '. Not added: ' . escapeHtml(implode(', ', $taken['left_out'])) : '')
+        . (!$taken['kept'] ? '. Their email is no longer kept, so its files couldn\'t be added' : '')
+        . '. It wasn\'t passed on to anyone');
+
+    redirect();
+
+}
+
 if (isset($_GET['archive_ticket_reply'])) {
 
     validateCSRFToken();

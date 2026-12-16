@@ -458,6 +458,8 @@ function ticketDeleteForGood($ticket_id) {
     }
     mysqli_query($mysqli, "DELETE FROM task_approvals WHERE approval_task_id IN (SELECT task_id FROM tasks WHERE task_ticket_id = $ticket_id)");
     mysqli_query($mysqli, "DELETE FROM tasks WHERE task_ticket_id = $ticket_id");
+    // The strangers' emails kept with its notes (functions/ticket_stranger.php)
+    ticketStrangerForget($ticket_id);
     mysqli_query($mysqli, "DELETE FROM ticket_replies WHERE ticket_reply_ticket_id = $ticket_id");
     mysqli_query($mysqli, "DELETE FROM ticket_views WHERE view_ticket_id = $ticket_id");
     mysqli_query($mysqli, "DELETE FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id");

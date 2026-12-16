@@ -491,7 +491,19 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
         $who = 'stranger';
         $reply_by = 0;
     }
+    // Someone at the vendor's domain who isn't on the ticket - their support desk's own system, another of their engineers -
+    // is the vendor too: copied in as a CC at the vendor, unless it is a no-reply address or the ticket is closed, and their
+    // email a note from the vendor (functions/ticket_vendor.php). Not a forged one, nor one with no sender
+    if ($who === 'stranger' && !$no_sender && $forged === '' && ticketCcVendorGuess($ticket_id, stripslashes($from_email))) {
+        $who = 'vendor';
+        if ($ticket_status !== TICKET_STATUS_CLOSED && !preg_match('/do[\W_]*not[\W_]*reply|no[\W_]*reply/i', $from_email) && ticketAddCcs($ticket_id, [stripslashes($from_email)], true)) {
+            logTicketHistory($ticket_id, "$from_email_esc added as a CC at the vendor - they emailed the ticket from the vendor's domain");
+        }
+    }
     $stranger = $who === 'stranger';
+    // A stranger's email - from a real address, not forged or automatic - is kept aside with its note, so an agent who knows
+    // who it is from can say so on it, and take its files (functions/ticket_stranger.php)
+    $stranger_kept = $stranger && !$no_sender && $forged === '' && $automatic !== 'auto-reply' && ticketStrangerReady();
     $closed = $ticket_status === TICKET_STATUS_CLOSED;
     $by_name = $who === 'contact' ? (string) getFieldById('contacts', $reply_by, 'contact_name') : ($from_name !== '' ? $from_name : ($no_sender ? 'Someone with no address' : stripslashes($from_email)));
 
@@ -530,12 +542,15 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
     // Who a client reply from someone who isn't a contact came from - there is no contact to name (4.2.7) - and who at the
     // vendor wrote theirs. To or from the vendor, it says so (4.8.1)
     $from_sql = '';
-    if ((($type === 'Client' && $who === 'cc') || $who === 'vendor') && ticketReplyFromReady()) {
+    if ((($type === 'Client' && $who === 'cc') || $who === 'vendor' || $stranger_kept) && ticketReplyFromReady()) {
         $from_sql = ", ticket_reply_from_name = " . ($from_name !== '' ? "'" . mysqli_real_escape_string($mysqli, mb_substr($from_name, 0, 200)) . "'" : 'NULL')
             . ", ticket_reply_from_email = '" . mysqli_real_escape_string($mysqli, mb_substr(stripslashes($from_email), 0, 255)) . "'";
     }
     if ($who === 'vendor' || $to_vendor) {
         $from_sql .= ticketReplyVendorSet();
+    }
+    if ($stranger_kept) {
+        $from_sql .= ', ticket_reply_stranger = 1';
     }
     mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$message_esc', ticket_reply_type = '$type', ticket_reply_time_worked = '00:00:00', ticket_reply_by = $reply_by$from_sql, ticket_reply_ticket_id = $ticket_id");
     $reply_id = mysqli_insert_id($mysqli);
@@ -545,6 +560,16 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
 
     // The email's pictures kept as the ticket's files, not inside the reply (functions/ticket_pictures.php)
     ticketPicturesSaveReply($reply_id);
+
+    // A stranger's email kept aside, for its files once an agent says who it is from (functions/ticket_stranger.php)
+    if ($stranger_kept && $original_message_file && is_file("../uploads/tmp/$original_message_file")) {
+        ticketStrangerHold($reply_id, "../uploads/tmp/$original_message_file");
+    }
+    // The vendor's own ticket number, from the subject of their email, when the ticket has none yet - their support desk's
+    // first answer, often automatic, usually says it (functions/ticket_vendor.php)
+    if ($who === 'vendor') {
+        ticketVendorCaseFill($ticket_id, stripslashes($subject));
+    }
 
     // Its attachments, and the email as it came - not a stranger's, nor an automatic reply's
     $ticket_dir = "../uploads/tickets/" . $ticket_id . "/";

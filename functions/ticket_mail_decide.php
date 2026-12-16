@@ -9,6 +9,8 @@
  *      Try an Email has no headers to read, so it says so and goes on;
  *   2. a ticket number in [brackets] in the subject, with the prefix that ticket was given (ticketMailSubjectTicket()) -
  *      a reply on it;
+ *   -  the vendor's own ticket number (a ticket's Their ticket) in the subject of an email from that vendor's domain
+ *      (ticketVendorCaseTicket(), functions/ticket_vendor.php) - a reply on that ticket, the vendor's note. Not a forged one;
  *   -  from one of your agents, and not forged, automatic or a website form's - the parser reads a forward in it
  *      (functions/ticket_mail_forward.php) and asks again as from whoever it forwards;
  *   -  an email routing rule (mailRouteFor(), functions/mail_route.php) - how the ticket is set up, and its client over
@@ -42,7 +44,7 @@
  *   forward           the agent who forwarded it, ['user_id', 'user_name'] - the sender is whoever it forwards
  *
  * What it found - ['steps' => [[question, answer], ...], 'action' => ...] and for each action:
- *   reply      'ticket_id', 'by' - thread, number or similar
+ *   reply      'ticket_id', 'by' - thread, number, vendor_case or similar
  *   ticket     'client_id', 'client_name', 'contact' (the ticket's contact - contact_id, contact_name, contact_email,
  *              contact_client_id - or null), 'new_contact' (the sender made a contact at the client first), 'picked'
  *              (ticketMailSenderContact(), at more than one client - for the note saying so), 'sender' (['name',
@@ -97,6 +99,17 @@ function ticketMailDecide(array $in) {
         $step('A ticket number in the subject?', preg_match('/\[[^\[\]\s]{0,40}\d\]/', $subject)
             ? 'No - there is no ticket with the number in brackets, so it carries on'
             : 'No - it would be [' . $config_ticket_prefix . '123] somewhere in it');
+
+        // The vendor's own ticket number, from the vendor's domain - their support desk answering from its own system, without
+        // our number or the headers (functions/ticket_vendor.php)
+        if ($forged === '' && $from !== '') {
+            $vendor_case = ticketVendorCaseTicket($from, $subject);
+            if ($vendor_case) {
+                $step('The vendor\'s ticket number in the subject?', 'Yes - ' . $vendor_case['number'] . ', the vendor\'s ticket number on ' . $vendor_case['reference'] . ', from that vendor\'s domain');
+                return ['action' => 'reply', 'ticket_id' => $vendor_case['ticket_id'], 'by' => 'vendor_case'] + $out;
+            }
+            $step('The vendor\'s ticket number in the subject?', 'No - it would be a ticket\'s Their ticket number, in an email from that ticket\'s vendor\'s domain');
+        }
 
         // An agent's - a forward of a client's email is read as from the client (the parser asks again, as from them)
         if ($forged === '' && $automatic === '' && !$visitor && ($agent = ticketMailForwardAgent($from))) {

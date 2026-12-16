@@ -185,6 +185,9 @@ mailSecretsSealAll();
 // Unprocessed email (Tickets > Unprocessed Email) sorted or dismissed a month ago, and ones nobody sorted in three - their copies too (functions/mail_unprocessed.php)
 mailUnprocessedCleanup();
 
+// A stranger's email kept with its note on a ticket, after 30 days - the note stays (functions/ticket_stranger.php)
+ticketStrangerCleanup();
+
 // Clean-up the PDFs made to go with billing emails - sent or given up on by now
 billingEmailPdfCleanup(7);
 
