@@ -102,7 +102,7 @@ function ticketMailDecide(array $in) {
         if ($forged === '' && $automatic === '' && !$visitor && ($agent = ticketMailForwardAgent($from))) {
             $out['agent'] = $agent;
             $step('From one of your agents?', 'Yes - ' . $agent['user_name'] . '. A client\'s email they forward to the mailbox is read as from the client: its sender, subject and text go the steps below,'
-                . ' and what ' . $agent['user_name'] . ' wrote above it is their internal note on the ticket. One from someone who isn\'t a client\'s is a ticket with no client even when tickets from unknown senders are off, and they aren\'t answered or copied in. Anything else from them goes on as from them');
+                . ' the people it was sent or copied to are the ticket\'s CCs, and what ' . $agent['user_name'] . ' wrote above it is their internal note on the ticket. One from someone who isn\'t a client\'s is a ticket with no client even when tickets from unknown senders are off, and they aren\'t answered or copied in, nor is anyone on it. Anything else from them goes on as from them');
         }
     }
 

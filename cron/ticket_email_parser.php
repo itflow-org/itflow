@@ -97,8 +97,10 @@ $read_mail_minutes = 60;           // Mail someone opened before this got to it 
  *   via         the address it was sent from, when it is taken as from its Reply-To (ticketMailReplyTo()) -
  *               shown beside who it is from
  *   picked      the sender is a contact at more than one client (ticketMailSenderContact()) - said in a note
- *   forward     an agent forwarded it - ['agent' => ['user_id', 'user_name'], 'note' => what they wrote above it, HTML]
- *               (functions/ticket_mail_forward.php): named beside who it is from, their note on the ticket by them
+ *   forward     an agent forwarded it - ['agent' => ['user_id', 'user_name'], 'note' => what they wrote above it, HTML,
+ *               'copied' => the addresses the forwarded email went to or copied in, 'copied_names' => the names its To and
+ *               Cc lines hold alone] (functions/ticket_mail_forward.php): named beside who it is from, their note on the
+ *               ticket by them, and the people on the forwarded email its CCs - with a contact, as one sent to the mailbox
  *   route       an email routing rule took it (mailRouteFor(), functions/mail_route.php) - its priority, category, agent
  *               and template set the ticket up, its history says which rule, and with 'quiet' (the sender isn't the
  *               ticket's contact) nobody at the client is emailed and the sender isn't copied in
@@ -259,8 +261,18 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
     }
 
     // The people it was also to or copied to are its CCs - not your own addresses or agents (ticketMailCopiedCcs()), and none
-    // from a forged email, whose sender could copy themselves in on every reply
+    // from a forged email, whose sender could copy themselves in on every reply. An email an agent forwarded brings the people
+    // the client's email went to or copied in, as it would have had it come to the mailbox itself - a name written alone
+    // (Outlook's, for someone in its address book) as the client's contact by that name - then anyone the agent copied in on
+    // the forward. Not when it is from someone who isn't a contact: nobody on it is answered until it is given its contact
     if ($forged === '') {
+        if ($forward && !$forward_stranger) {
+            $forwarded_to = array_merge((array) ($forward['copied'] ?? []), ticketMailForwardNamedContacts($client_id, (array) ($forward['copied_names'] ?? [])));
+            if ($forwarded_to && ($added_ccs = ticketMailCopiedCcs($id, $forwarded_to, $from_email_raw))) {
+                logTicketHistory($id, escapeSql(implode(', ', $added_ccs) . ' added as ' . (count($added_ccs) === 1 ? 'a CC' : 'CCs')
+                    . " - copied in on the email from $from_email_raw that " . $forward['agent']['user_name'] . ' forwarded'));
+            }
+        }
         ticketMailCopiedCcs($id, $copied, $from_email_raw);
     }
 
@@ -1440,7 +1452,7 @@ foreach ($messages as $message) {
                     $via = '';
                     $email['via'] = '';
                     $email['from_name'] = $from_name;
-                    $email['forward'] = ['agent' => $forward_agent, 'note' => $forward['note']];
+                    $email['forward'] = ['agent' => $forward_agent, 'note' => $forward['note'], 'copied' => $forward['copied'], 'copied_names' => $forward['copied_names']];
                     $decision = ticketMailDecide(['from' => $from_raw, 'from_name' => stripslashes($from_name), 'subject' => stripslashes($subject), 'forward' => $forward_agent] + $facts);
                 } else {
                     $forward = null;
