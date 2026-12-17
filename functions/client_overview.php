@@ -102,6 +102,9 @@ function clientOverviewAttention($client_id, $access, $renewals) {
             $to_bill_parts['expense'] = intval(expenseUnbilledCount($client_id)['count']);
             $to_bill_parts['trip'] = intval(tripUnbilledCount($client_id)['count']);
         }
+        if ($access['tickets']) {
+            $to_bill_parts['part'] = ticketPartsUnbilledCount($client_id)['count'];
+        }
         $items[] = [
             'count' => array_sum($to_bill_parts),
             'label' => 'To bill', 'icon' => 'receipt', 'tone' => 'info',

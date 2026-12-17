@@ -53,9 +53,12 @@ if (!empty($invoice_id)) {
             mysqli_query($mysqli, "UPDATE tickets SET ticket_invoice_id = 0 WHERE ticket_invoice_id = $invoice_id");
             mysqli_query($mysqli, "UPDATE assets SET asset_invoice_id = 0, asset_invoice_item_id = 0 WHERE asset_invoice_id = $invoice_id");
 
-            // Expenses and trips billed on it are to bill again
+            // Expenses, trips and parts from tickets billed on it are to bill again
             mysqli_query($mysqli, "UPDATE expenses SET expense_invoice_id = NULL, expense_invoice_item_id = NULL WHERE expense_invoice_id = $invoice_id");
             mysqli_query($mysqli, "UPDATE trips SET trip_invoice_id = 0, trip_invoice_item_id = 0 WHERE trip_invoice_id = $invoice_id");
+            if (ticketPartsReady()) {
+                mysqli_query($mysqli, "UPDATE ticket_parts SET ticket_part_invoice_id = 0, ticket_part_invoice_item_id = 0 WHERE ticket_part_invoice_id = $invoice_id");
+            }
 
             $reference = escapeSql($reference);
             logAudit("Invoice", "Delete", "Deleted invoice $reference via API ($api_key_name)", $client_id);

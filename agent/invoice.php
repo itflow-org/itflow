@@ -74,6 +74,9 @@ $unbilled_expenses = $can_bill_expenses ? count(expenseUnbilled($client_id)) : 0
 $billed_trips = $can_see_expenses ? tripsOnInvoice($invoice_id) : [];
 $unbilled_trips = $can_bill_expenses ? count(tripUnbilled($client_id)) : 0;
 $can_unbill_trips = $can_edit && tripCanUnbill($status);
+// Parts used on tickets, billed on it (functions/ticket_parts.php) - taking a line off puts its part back to bill
+$billed_parts = $config_module_enable_ticketing ? ticketPartsSelect("ticket_part_invoice_id = $invoice_id") : [];
+$unbilled_parts = $can_edit && $can_edit_lines && $config_module_enable_ticketing ? ticketPartsUnbilledCount($client_id)['count'] : 0;
 $guest_url = billingGuestUrl('invoice', $invoice);
 // Done long enough ago, its link no longer opens it - emailing it again does (functions/guest_link.php)
 $guest_expired = guestLinkExpired('invoice', $invoice['invoice_id']);
@@ -536,6 +539,35 @@ echo agentBannersHtml($client_id);
                     </div>
                 <?php } else { ?>
                     <div class="card-body small text-body-secondary"><?= $unbilled_expenses ?> expense<?= $unbilled_expenses === 1 ? '' : 's' ?> to bill to <?= escapeHtml($invoice['client_name']) ?> could go on this invoice.</div>
+                <?php } ?>
+            </div>
+        <?php } ?>
+
+        <?php if ($billed_parts || $unbilled_parts) { ?>
+            <div class="card mb-3">
+                <div class="card-header py-2 d-flex align-items-center">
+                    <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-box-open text-secondary me-2"></i>Parts <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($billed_parts) ?></span></h3>
+                    <?php if ($unbilled_parts) { ?>
+                        <button type="button" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/invoice/invoice_add_unbilled.php?invoice_id=<?= $invoice_id ?>&amp;tab=parts">
+                            <i class="fas fa-plus me-1"></i>Add <span class="badge rounded-pill text-bg-primary ms-1" title="To bill"><?= number_format(intval($unbilled_parts)) ?></span>
+                        </button>
+                    <?php } ?>
+                </div>
+                <?php if ($billed_parts) { ?>
+                    <div class="list-group list-group-flush">
+                        <?php foreach ($billed_parts as $part) { ?>
+                            <div class="list-group-item">
+                                <div class="text-truncate"><?= escapeHtml(ticketPartLabel($part)) ?></div>
+                                <div class="small text-body-secondary d-flex justify-content-between gap-2">
+                                    <a class="text-truncate" href="ticket.php?ticket_id=<?= intval($part['ticket_part_ticket_id']) ?>#parts"><span class="font-monospace"><?= escapeHtml(ticketReference($part)) ?></span><?= $part['asset_name'] ? ' &middot; ' . escapeHtml($part['asset_name']) : '' ?></a>
+                                    <span class="itflow-money text-nowrap"><?= $part['value'] !== null ? $money($part['value']) : '' ?></span>
+                                </div>
+                            </div>
+                        <?php } ?>
+                    </div>
+                    <div class="card-footer small text-body-secondary">Taking a part's line off the invoice puts it back to bill.</div>
+                <?php } else { ?>
+                    <div class="card-body small text-body-secondary"><?= $unbilled_parts ?> part<?= $unbilled_parts === 1 ? '' : 's' ?> used on <?= escapeHtml($invoice['client_name']) ?>'s tickets could go on this invoice.</div>
                 <?php } ?>
             </div>
         <?php } ?>

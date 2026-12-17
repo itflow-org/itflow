@@ -36,6 +36,8 @@ $num_unbilled_tickets = $config_module_enable_accounting == 1 && $config_module_
 $num_unbilled_expenses = $config_module_enable_accounting == 1 && lookupUserPermission('module_sales') >= 1 && lookupUserPermission('module_financial') >= 1 ? expenseUnbilledCount()['count'] : 0;
 // ...and trips to bill
 $num_unbilled_trips = $config_module_enable_accounting == 1 && lookupUserPermission('module_sales') >= 1 && lookupUserPermission('module_financial') >= 1 ? tripUnbilledCount()['count'] : 0;
+// ...and parts used on tickets
+$num_unbilled_parts = $config_module_enable_accounting == 1 && $config_module_enable_ticketing == 1 && lookupUserPermission('module_sales') >= 1 ? ticketPartsUnbilledCount()['count'] : 0;
 
 // Purchasing - items waiting to be ordered, purchase orders waiting for this agent's approval, lines still to come in
 $num_purchasing = poNavCounts();

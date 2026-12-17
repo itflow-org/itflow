@@ -5415,6 +5415,37 @@ CREATE TABLE `ticket_mail_threads` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
+-- Table structure for table `ticket_parts`
+--
+
+DROP TABLE IF EXISTS `ticket_parts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ticket_parts` (
+  `ticket_part_id` int(11) NOT NULL AUTO_INCREMENT,
+  `ticket_part_ticket_id` int(11) NOT NULL,
+  `ticket_part_product_id` int(11) NOT NULL DEFAULT 0,
+  `ticket_part_name` varchar(200) NOT NULL,
+  `ticket_part_description` text DEFAULT NULL,
+  `ticket_part_quantity` decimal(15,2) NOT NULL DEFAULT 1.00,
+  `ticket_part_price` decimal(15,2) DEFAULT NULL,
+  `ticket_part_asset_id` int(11) NOT NULL DEFAULT 0,
+  `ticket_part_billable` tinyint(1) NOT NULL DEFAULT 1,
+  `ticket_part_stock_taken` decimal(15,2) NOT NULL DEFAULT 0.00,
+  `ticket_part_invoice_id` int(11) NOT NULL DEFAULT 0,
+  `ticket_part_invoice_item_id` int(11) NOT NULL DEFAULT 0,
+  `ticket_part_created_by` int(11) NOT NULL DEFAULT 0,
+  `ticket_part_created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `ticket_part_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
+  PRIMARY KEY (`ticket_part_id`),
+  KEY `ticket_part_ticket_id` (`ticket_part_ticket_id`),
+  KEY `ticket_part_invoice_id` (`ticket_part_invoice_id`),
+  KEY `ticket_part_product_id` (`ticket_part_product_id`),
+  CONSTRAINT `ticket_parts_ibfk_1` FOREIGN KEY (`ticket_part_ticket_id`) REFERENCES `tickets` (`ticket_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
 -- Table structure for table `ticket_reads`
 --
 

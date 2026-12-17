@@ -2062,6 +2062,10 @@ if (isset($_POST['change_client_ticket'])) {
     ticketReplyRecipientsForget($ticket_id);
     // The driving for it goes with it - not to the old client's site
     mysqli_query($mysqli, "UPDATE trips SET trip_client_id = $client_id, trip_location_id = 0 WHERE trip_ticket_id = $ticket_id");
+    // Its parts still to bill go too, billed to the new client - not into the old client's assets
+    if (ticketPartsReady()) {
+        mysqli_query($mysqli, "UPDATE ticket_parts SET ticket_part_asset_id = 0 WHERE ticket_part_ticket_id = $ticket_id AND ticket_part_invoice_id = 0");
+    }
     applyTicketSla($ticket_id);
 
     $old_client_name = $old_client_id ? (string) getFieldById('clients', $old_client_id, 'client_name') : (ticketIsInternal($row) ? 'Internal' : 'no client');
@@ -2250,9 +2254,10 @@ if (isset($_GET['reopen_ticket'])) {
 }
 
 /*
- * Invoice a ticket - its time, at the hours and rate in the window, on a new
- * draft or one of the client's drafts. billingTimeInvoice() does it, the same
- * as Unbilled Time; a ticket that isn't done yet can be billed from here.
+ * Invoice a ticket - its time, at the hours and rate in the window, and the
+ * parts ticked, at their prices, on a new draft or one of the client's drafts.
+ * billingTimeInvoice() and ticketPartsBillInvoice() do it, the same as
+ * Unbilled Time; a ticket that isn't done yet can be billed from here.
  */
 if (isset($_POST['add_invoice_from_ticket'])) {
 
@@ -2268,27 +2273,120 @@ if (isset($_POST['add_invoice_from_ticket'])) {
         redirect();
     }
 
-    $result = billingTimeInvoice($client_id, [$ticket_id => (string) ($_POST['qty'] ?? '')], [
+    // The parts ticked - this ticket's, still to bill
+    $part_prices = [];
+    $ticket_parts = ticketPartsFor($ticket_id);
+    foreach (array_unique(array_filter(array_map('intval', (array) ($_POST['part_ids'] ?? [])))) as $part_id) {
+        if (isset($ticket_parts[$part_id]) && ticketPartState($ticket_parts[$part_id]) === 'to_bill') {
+            $part_prices[$part_id] = $_POST['part_price'][$part_id] ?? null;
+        }
+    }
+    $bill_time = !empty($_POST['bill_time']);
+    if (!$bill_time && !$part_prices) {
+        flashAlert('Nothing to bill - tick the parts to bill', 'error');
+        redirect();
+    }
+
+    $opts = [
         'invoice_id' => intval($_POST['invoice_id'] ?? 0),
         'date' => (string) ($_POST['date'] ?? ''),
         'category_id' => intval($_POST['category'] ?? 0),
         'scope' => (string) ($_POST['scope'] ?? ''),
-        'item_name' => (string) ($_POST['item_name'] ?? ''),
-        'description' => isset($_POST['item_description']) ? (string) $_POST['item_description'] : null,
-        'price' => (string) ($_POST['price'] ?? ''),
-        'tax_id' => intval($_POST['tax_id'] ?? 0),
         'include_open' => true,
         'by' => stripslashes($session_name),
-    ], $error);
-    if (!$result) {
+    ];
+    $result = null;
+    if ($bill_time) {
+        $result = billingTimeInvoice($client_id, [$ticket_id => (string) ($_POST['qty'] ?? '')], $opts + [
+            'item_name' => (string) ($_POST['item_name'] ?? ''),
+            'description' => isset($_POST['item_description']) ? (string) $_POST['item_description'] : null,
+            'price' => (string) ($_POST['price'] ?? ''),
+            'tax_id' => intval($_POST['tax_id'] ?? 0),
+        ], $error);
+        if (!$result) {
+            flashAlert(escapeHtml($error), 'error');
+            redirect();
+        }
+        $opts['invoice_id'] = $result['invoice_id'];
+    }
+    $parts = null;
+    $part_error = '';
+    if ($part_prices) {
+        $parts = ticketPartsBillInvoice($client_id, $part_prices, $opts, $part_error);
+        if (!$parts && !$result) {
+            flashAlert(escapeHtml($part_error), 'error');
+            redirect();
+        }
+    }
+    $first = $result ?: $parts;
+
+    $billed = [];
+    if ($result) {
+        $billed[] = billingQuantity($result['hours']) . ' h' . ($result['lines'] ? '' : ' with no charge');
+    }
+    if ($parts) {
+        $billed[] = $parts['parts'] . ' part' . ($parts['parts'] === 1 ? '' : 's');
+    }
+    // A part that didn't go on - not enough on the shelf, say - waits to be billed
+    $not_billed = $part_prices ? ($parts ? $parts['error'] : $part_error) : '';
+    flashAlert(($result ? '<strong>' . escapeHtml(ticketReference($row)) . '</strong> billed' : escapeHtml(implode('', $billed)) . ' from <strong>' . escapeHtml(ticketReference($row)) . '</strong> billed')
+        . ' on <strong>' . escapeHtml($first['number']) . '</strong>' . ($result ? ' - ' . escapeHtml(implode(' and ', $billed)) : '')
+        . ($not_billed !== '' ? '. Not billed: ' . escapeHtml($not_billed) : ''), $not_billed !== '' ? 'warning' : 'success');
+
+    redirect("invoice.php?invoice_id={$first['invoice_id']}");
+
+}
+
+/*
+ * A part used on a ticket - added, or changed while it is still to bill (ticketPartSave()). Anyone who
+ * can work the ticket; only someone with Sales access sets its price.
+ */
+if (isset($_POST['ticket_part_save'])) {
+
+    validateCSRFToken();
+
+    $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
+    $ticket_id = intval($row['ticket_id']);
+
+    $part_id = ticketPartSave($ticket_id, [
+        'product_id' => intval($_POST['product_id'] ?? 0),
+        'name' => (string) ($_POST['name'] ?? ''),
+        'description' => (string) ($_POST['description'] ?? ''),
+        'quantity' => (string) ($_POST['quantity'] ?? ''),
+        'price' => (string) ($_POST['price'] ?? ''),
+        'asset_id' => intval($_POST['asset_id'] ?? 0),
+    ], intval($_POST['ticket_part_id'] ?? 0), $error);
+    if (!$part_id) {
         flashAlert(escapeHtml($error), 'error');
         redirect();
     }
 
-    flashAlert('<strong>' . escapeHtml(ticketReference($row)) . '</strong> billed on <strong>' . escapeHtml($result['number']) . '</strong> - ' . billingQuantity($result['hours']) . ' h'
-        . ($result['lines'] ? '' : ', with no charge'));
+    flashAlert(intval($_POST['ticket_part_id'] ?? 0) ? 'Part saved' : 'Part added to <strong>' . escapeHtml(ticketReference($row)) . '</strong>');
 
-    redirect("invoice.php?invoice_id={$result['invoice_id']}");
+    redirect("ticket.php?ticket_id=$ticket_id#parts");
+
+}
+
+/* Take a part off a ticket - one still to bill, or left off the bill (ticketPartDelete()). */
+if (isset($_GET['ticket_part_delete'])) {
+
+    validateCSRFToken();
+
+    $part = ticketPartRow(intval($_GET['ticket_part_delete']));
+    if (!$part) {
+        flashAlert('That part is no longer on the ticket', 'error');
+        redirect();
+    }
+    $row = ticketForRequest($part['ticket_part_ticket_id'], 2);
+
+    if (!ticketPartDelete($part['ticket_part_id'], $error)) {
+        flashAlert(escapeHtml($error), 'error');
+        redirect();
+    }
+
+    flashAlert('Part removed from <strong>' . escapeHtml(ticketReference($row)) . '</strong>');
+
+    redirect('ticket.php?ticket_id=' . intval($row['ticket_id']) . '#parts');
 
 }
 

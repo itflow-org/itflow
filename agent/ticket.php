@@ -558,6 +558,15 @@ if (isset($_GET['ticket_id'])) {
         $ticket_trips = $show_trips ? tripsFor('trip_ticket_id', $ticket_id, 5) : [];
         [$ticket_trip_count, $ticket_trip_miles] = $show_trips ? tripTotalsFor('trip_ticket_id', $ticket_id) : [0, 0.0];
 
+        // Parts and materials used on it - added by anyone working it, billed with it (functions/ticket_parts.php)
+        $show_parts = $config_module_enable_accounting && $client_id > 0 && ticketPartsReady();
+        $ticket_parts = $show_parts ? ticketPartsFor($ticket_id) : [];
+        $ticket_part_totals = $show_parts ? ticketPartsTotals($ticket_id) : ['count' => 0, 'to_bill' => 0, 'value' => 0.0, 'unpriced' => 0];
+        $can_add_parts = $show_parts && $can_edit_ticket;
+        $can_see_part_prices = ticketPartCanPrice(1);
+        // Invoice opens for parts still to bill too, when its time is billed already or isn't billable
+        $show_invoice_button = $show_invoice_button || ($can_edit_ticket && $ticket_part_totals['to_bill'] > 0 && ticketPartCanPrice(2));
+
         // Values in the Details panel are links only when they can actually be changed
         $can_change_fields = $can_edit_ticket && !$ticket_is_closed;
         // Additional agents helping the one it is assigned to (functions/ticket_helpers.php)
@@ -810,6 +819,14 @@ if (isset($_GET['ticket_id'])) {
                                     <?php } ?>
                                     <?php if (($ai_summary_available || $ai_document_available || $kb_write_up_available) && ($show_trips || $can_edit_ticket)) { ?>
                                         <div class="dropdown-divider"></div>
+                                    <?php } ?>
+                                    <?php if ($can_add_parts) { ?>
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/ticket/ticket_part.php?ticket_id=<?= $ticket_id ?>">
+                                            <i class="fas fa-fw fa-box-open text-secondary me-2"></i>Add a Part
+                                        </a>
+                                        <?php if (!$show_trips) { ?>
+                                            <div class="dropdown-divider"></div>
+                                        <?php } ?>
                                     <?php } ?>
                                     <?php if ($show_trips) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/trip/trip_add.php?ticket_id=<?= $ticket_id ?>" data-modal-size="lg">
@@ -1342,6 +1359,14 @@ if (isset($_GET['ticket_id'])) {
                                 </button>
                             </li>
                             <?php // Once a trip is logged - from Log a Trip in the menu ?>
+                            <?php // Once a part is added - from Add a Part in the menu ?>
+                            <?php if ($ticket_parts) { ?>
+                                <li class="nav-item" role="presentation">
+                                    <button type="button" class="nav-link" role="tab" aria-selected="false" data-ticket-tab="parts" title="The parts and materials used on it, billed with it">
+                                        <i class="fas fa-fw fa-box-open me-1"></i>Parts<span class="badge rounded-pill ms-1"><?= number_format(count($ticket_parts)) ?></span>
+                                    </button>
+                                </li>
+                            <?php } ?>
                             <?php if ($ticket_trips) { ?>
                                 <li class="nav-item" role="presentation">
                                     <button type="button" class="nav-link" role="tab" aria-selected="false" data-ticket-tab="trips" title="The driving done for it">
@@ -1664,6 +1689,62 @@ if (isset($_GET['ticket_id'])) {
                                 <div class="fw-semibold" data-thread-empty-text></div>
                             </div>
                         </div>
+
+                        <?php if ($ticket_parts) { ?>
+                            <!-- Parts - what was used on it, billed with it -->
+                            <div class="ticket-pane" data-ticket-pane="parts" role="tabpanel" hidden>
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                                    <span class="small text-body-secondary me-auto">
+                                        <?= number_format($ticket_part_totals['count']) ?> part<?= $ticket_part_totals['count'] === 1 ? '' : 's' ?><?php if ($ticket_part_totals['to_bill']) { ?>,
+                                            <?= number_format($ticket_part_totals['to_bill']) ?> to bill<?php if ($can_see_part_prices && $ticket_part_totals['value'] > 0) { ?> - <?= escapeHtml(billingMoney($ticket_part_totals['value'], $session_company_currency)) ?><?php } ?><?php if ($can_see_part_prices && $ticket_part_totals['unpriced']) { ?>,
+                                                <span class="text-warning-emphasis"><?= number_format($ticket_part_totals['unpriced']) ?> with no price yet</span><?php } ?>
+                                        <?php } ?>
+                                    </span>
+                                    <?php if ($show_invoice_button && $ticket_part_totals['to_bill']) { ?>
+                                        <a href="#" class="btn btn-sm btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/ticket/ticket_invoice_add.php?ticket_id=<?= $ticket_id ?>"><i class="fas fa-fw fa-file-invoice-dollar me-1"></i>Invoice</a>
+                                    <?php } ?>
+                                    <?php if ($can_add_parts) { ?>
+                                        <a href="#" class="btn btn-sm btn-primary fw-bold ajax-modal" data-modal-url="modals/ticket/ticket_part.php?ticket_id=<?= $ticket_id ?>"><i class="fas fa-fw fa-plus me-1"></i>Add a Part</a>
+                                    <?php } ?>
+                                </div>
+                                <div class="list-group">
+                                    <?php foreach ($ticket_parts as $part) {
+                                        $part_state = ticketPartState($part);
+                                        $part_editable = $can_add_parts && $part_state === 'to_bill';
+                                        $part_tag = $part_editable ? 'a' : 'div'; ?>
+                                        <<?= $part_tag ?> <?= $part_editable ? 'href="#" data-modal-url="modals/ticket/ticket_part.php?id=' . intval($part['ticket_part_id']) . '"' : '' ?>
+                                            class="list-group-item <?= $part_editable ? 'list-group-item-action ajax-modal' : '' ?> d-flex align-items-center gap-3">
+                                            <span class="itflow-asset-icon itflow-asset-icon-sm itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-box-open"></i></span>
+                                            <span class="min-w-0 flex-grow-1">
+                                                <span class="d-block text-truncate"><?= escapeHtml($part['ticket_part_name']) ?><?php if (trim((string) $part['product_code']) !== '') { ?> <span class="small text-body-secondary"><?= escapeHtml($part['product_code']) ?></span><?php } ?></span>
+                                                <span class="d-block small text-body-secondary text-truncate">
+                                                    <?= escapeHtml(implode(' · ', array_filter([
+                                                        $part['asset_name'] ? 'For ' . $part['asset_name'] : '',
+                                                        trim((string) $part['ticket_part_description']),
+                                                    ]))) ?>
+                                                </span>
+                                            </span>
+                                            <?php if ($part_state === 'billed') { ?>
+                                                <span class="badge rounded-pill text-bg-success" title="Billed"><?= escapeHtml($part['invoice_prefix'] . $part['invoice_number']) ?></span>
+                                            <?php } elseif ($part_state === 'not_billed') { ?>
+                                                <span class="badge rounded-pill text-bg-secondary">Not billable</span>
+                                            <?php } elseif ($can_see_part_prices && $part['ticket_part_price'] === null) { ?>
+                                                <span class="badge rounded-pill text-bg-warning">No price yet</span>
+                                            <?php } ?>
+                                            <span class="text-end text-nowrap">
+                                                <span class="d-block fw-semibold"><?= escapeHtml(billingQuantity($part['ticket_part_quantity'])) ?> &times;</span>
+                                                <?php if ($can_see_part_prices && $part['ticket_part_price'] !== null) { ?>
+                                                    <span class="d-block small text-body-secondary"><?= escapeHtml(billingMoney($part['ticket_part_price'], $session_company_currency)) ?></span>
+                                                <?php } ?>
+                                            </span>
+                                        </<?= $part_tag ?>>
+                                    <?php } ?>
+                                </div>
+                                <?php if ($can_add_parts && $ticket_part_totals['to_bill']) { ?>
+                                    <div class="small text-body-secondary mt-2">They go on the invoice with the ticket's time, a line each - a product that tracks stock comes off the shelf then.</div>
+                                <?php } ?>
+                            </div>
+                        <?php } ?>
 
                         <?php if ($ticket_trips) { ?>
                             <!-- Trips - the driving done for it -->
@@ -3077,6 +3158,11 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
             workStart = sessionStorage.getItem(workKey);
         } catch (e) {}
     }
+    // Sent to one of them - back from adding or changing a part, #parts
+    const hashTab = location.hash.replace(/^#/, '');
+    if (hashTab && document.querySelector('#ticketWorkTabs [data-ticket-tab="' + CSS.escape(hashTab) + '"]')) {
+        workStart = hashTab;
+    }
     if (workStart && workStart !== 'all') {
         showWorkTab(workStart, false);
     }
@@ -3177,8 +3263,12 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
         const linked = document.querySelector('#ticketLinked [data-linked-tab].active');
         tabsBefore = { work: work ? work.dataset.ticketTab : null, linked: linked ? linked.dataset.linkedTab : null };
     });
-    document.addEventListener('ticket:refreshed', function () {
-        if (tabsBefore && tabsBefore.work) {
+    document.addEventListener('ticket:refreshed', function (e) {
+        // Sent to a tab by the change - #parts after a part is added - or the one it was on
+        const sentTo = e.detail && e.detail.hash ? e.detail.hash.replace(/^#/, '') : '';
+        if (sentTo && document.querySelector('#ticketWorkTabs [data-ticket-tab="' + CSS.escape(sentTo) + '"]')) {
+            showWorkTab(sentTo, true);
+        } else if (tabsBefore && tabsBefore.work) {
             showWorkTab(tabsBefore.work, false);
         }
         if (tabsBefore && tabsBefore.linked) {

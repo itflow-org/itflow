@@ -320,8 +320,8 @@ function dashboardAttention($access) {
                 'url' => '/agent/invoices.php?hardware=1&canned_date=custom&dtf=' . date('Y-m-d', strtotime('-90 days')) . '&dtt=' . date('Y-m-d'),
             ];
         }
-        // To bill - what Invoices > Unbilled Time invoices: billable tickets done and on no invoice, and the
-        // expenses and trips to bill on to clients (financial access), as many of each as this agent can see
+        // To bill - what Invoices > Unbilled Time invoices: billable tickets done and on no invoice with the parts used
+        // on them, and the expenses and trips to bill on to clients (financial access), as many of each as this agent can see
         $to_bill_parts = [];
         if ($access['tickets']) {
             $to_bill_parts['ticket'] = dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE " . billingUnbilledSql() . " $ticket_scope");
@@ -329,6 +329,9 @@ function dashboardAttention($access) {
         if ($access['financial']) {
             $to_bill_parts['expense'] = intval(expenseUnbilledCount()['count']);
             $to_bill_parts['trip'] = moduleOn('trips') ? intval(tripUnbilledCount()['count']) : 0;
+        }
+        if ($access['tickets']) {
+            $to_bill_parts['part'] = ticketPartsUnbilledCount()['count'];
         }
         $items[] = [
             'count' => array_sum($to_bill_parts),

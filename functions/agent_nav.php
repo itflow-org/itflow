@@ -20,7 +20,7 @@
  */
 function agentNavGroups() {
     global $config_module_enable_ticketing, $config_module_enable_accounting, $config_module_enable_itdoc,
-        $num_recurring_tickets, $num_recurring_invoices, $num_unbilled_tickets, $num_unbilled_expenses, $num_unbilled_trips,
+        $num_recurring_tickets, $num_recurring_invoices, $num_unbilled_tickets, $num_unbilled_expenses, $num_unbilled_trips, $num_unbilled_parts,
         $num_certificates, $num_certificates_expired, $num_certificates_expiring;
     static $groups = null; // the menu and the page's tabs both ask
     if ($groups !== null) {
@@ -31,12 +31,13 @@ function agentNavGroups() {
     $financial = !empty($config_module_enable_accounting) && lookupUserPermission('module_financial') >= 1;
     $books = $financial && moduleOn('bookkeeping');
     $docs = !empty($config_module_enable_itdoc) && lookupUserPermission('module_support') >= 1;
-    $unbilled = intval($num_unbilled_tickets ?? 0) + intval($num_unbilled_expenses ?? 0) + intval($num_unbilled_trips ?? 0);
+    $unbilled = intval($num_unbilled_tickets ?? 0) + intval($num_unbilled_expenses ?? 0) + intval($num_unbilled_trips ?? 0) + intval($num_unbilled_parts ?? 0);
     // "4 billable tickets done, 2 expenses and 1 trip to bill, not invoiced"
     $unbilled_parts = array_values(array_filter([
         number_format(intval($num_unbilled_tickets ?? 0)) . ' billable ticket' . (intval($num_unbilled_tickets ?? 0) === 1 ? '' : 's') . ' done',
         !empty($num_unbilled_expenses) ? number_format(intval($num_unbilled_expenses)) . ' expense' . (intval($num_unbilled_expenses) === 1 ? '' : 's') : '',
         !empty($num_unbilled_trips) ? number_format(intval($num_unbilled_trips)) . ' trip' . (intval($num_unbilled_trips) === 1 ? '' : 's') : '',
+        !empty($num_unbilled_parts) ? number_format(intval($num_unbilled_parts)) . ' part' . (intval($num_unbilled_parts) === 1 ? '' : 's') : '',
     ]));
     $unbilled_last = count($unbilled_parts) > 1 ? array_pop($unbilled_parts) : '';
     $unbilled_title = $unbilled_last === '' ? 'Billable tickets done, not invoiced' : implode(', ', $unbilled_parts) . " and $unbilled_last to bill, not invoiced";

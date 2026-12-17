@@ -5,8 +5,9 @@
  * amount, and the total at the rate and tax picked, follow as you type. With
  * the rate left empty, each ticket is at its own (a contract's sets some). The
  * same for its expenses and their prices, each with its margin on its cost,
- * and its trips and their prices. Every client: tick the clients to bill -
- * the total is what their tickets, expenses and trips come to now. Either way the button says what it will make,
+ * its trips and their prices, and the parts used on its tickets - each at its
+ * price each, which a ticked one needs. Every client: tick the clients to bill -
+ * the total is what their tickets, expenses, trips and priced parts come to now. Either way the button says what it will make,
  * and the new invoice's date, category and scope only show when there is a
  * new one.
  *
@@ -24,9 +25,11 @@ function itflowUnbilledTime(options) {
     var rows = Array.prototype.slice.call(form.querySelectorAll('[data-unbilled-row]'));
     var expenseRows = Array.prototype.slice.call(form.querySelectorAll('[data-unbilled-expense-row]'));
     var tripRows = Array.prototype.slice.call(form.querySelectorAll('[data-unbilled-trip-row]'));
+    var partRows = Array.prototype.slice.call(form.querySelectorAll('[data-unbilled-part-row]'));
     var all = form.querySelector('[data-unbilled-all]');
     var expenseAll = form.querySelector('[data-unbilled-expense-all]');
     var tripAll = form.querySelector('[data-unbilled-trip-all]');
+    var partAll = form.querySelector('[data-unbilled-part-all]');
     var rate = form.querySelector('[data-unbilled-rate]');
     var tax = form.querySelector('[data-unbilled-tax]');
     var target = form.querySelector('[data-unbilled-target]');
@@ -53,6 +56,7 @@ function itflowUnbilledTime(options) {
         var tickets = 0;
         var expenses = 0;
         var trips = 0;
+        var parts = 0;
         var hours = 0;
         var amount = 0;
         var perHour = rate ? number(rate.value) : 0;
@@ -87,6 +91,7 @@ function itflowUnbilledTime(options) {
                 tickets += Number(row.getAttribute('data-tickets') || 0);
                 expenses += Number(row.getAttribute('data-expenses') || 0);
                 trips += Number(row.getAttribute('data-trips') || 0);
+                parts += Number(row.getAttribute('data-parts') || 0);
                 hours += Number(row.getAttribute('data-hours') || 0);
                 amount += Number(row.getAttribute('data-value') || 0);
             }
@@ -142,26 +147,58 @@ function itflowUnbilledTime(options) {
             tripAll.indeterminate = tripPicked > 0 && tripPicked < tripRows.length;
         }
 
+        // A client's parts - how many at the price each; a ticked one with none yet needs one
+        var partPicked = 0;
+        partRows.forEach(function (row) {
+            var pick = row.querySelector('[data-unbilled-part-pick]');
+            var on = !pick || pick.checked;
+            var input = row.querySelector('[data-unbilled-part-price]');
+            var cell = row.querySelector('[data-unbilled-part-amount]');
+            row.classList.toggle('itflow-unbilled-off', !on);
+            if (!input) {
+                return;
+            }
+            var priced = input.value.trim() !== '' && !isNaN(itflowBillingNumber(input.value));
+            var line = priced ? Math.round(Number(row.getAttribute('data-qty') || 0) * number(input.value) * 100) / 100 : 0;
+            input.required = on;
+            input.classList.toggle('is-invalid', input.value.trim() !== '' && (!priced || number(input.value) < 0));
+            if (cell) {
+                cell.textContent = priced ? money(line) : '-';
+            }
+            if (on && pick) {
+                partPicked++;
+                parts++;
+                amount += line;
+            }
+        });
+        if (partAll) {
+            partAll.checked = partPicked > 0 && partPicked === partRows.length;
+            partAll.indeterminate = partPicked > 0 && partPicked < partRows.length;
+        }
+
         var taxed = amount + Math.round(amount * percent) / 100;
         hours = Math.round(hours * 100) / 100;
         if (summary) {
-            var parts = mode === 'client' ? [] : [plural(picked, 'client')];
-            if (tickets || (!expenses && !trips)) {
-                parts.push(plural(tickets, 'ticket'), hours + ' h');
+            var text = mode === 'client' ? [] : [plural(picked, 'client')];
+            if (tickets || (!expenses && !trips && !parts)) {
+                text.push(plural(tickets, 'ticket'), hours + ' h');
             }
             if (expenses) {
-                parts.push(plural(expenses, 'expense'));
+                text.push(plural(expenses, 'expense'));
             }
             if (trips) {
-                parts.push(plural(trips, 'trip'));
+                text.push(plural(trips, 'trip'));
             }
-            summary.textContent = parts.join(' · ') + (percent ? ' · with tax' : '');
+            if (parts) {
+                text.push(plural(parts, 'part'));
+            }
+            summary.textContent = text.join(' · ') + (percent ? ' · with tax' : '');
         }
         if (total) {
             total.textContent = money(taxed);
         }
         if (mode === 'client') {
-            picked += expensePicked + tripPicked;
+            picked += expensePicked + tripPicked + partPicked;
         }
         if (submit) {
             submit.disabled = picked === 0;
@@ -174,7 +211,7 @@ function itflowUnbilledTime(options) {
             }
         }
         if (all) {
-            var rowsPicked = picked - (mode === 'client' ? expensePicked + tripPicked : 0);
+            var rowsPicked = picked - (mode === 'client' ? expensePicked + tripPicked + partPicked : 0);
             all.checked = rowsPicked > 0 && rowsPicked === rows.length;
             all.indeterminate = rowsPicked > 0 && rowsPicked < rows.length;
         }
@@ -229,25 +266,36 @@ function itflowUnbilledTime(options) {
             update();
         });
     }
+    if (partAll) {
+        partAll.addEventListener('change', function () {
+            partRows.forEach(function (row) {
+                var pick = row.querySelector('[data-unbilled-part-pick]');
+                if (pick) {
+                    pick.checked = partAll.checked;
+                }
+            });
+            update();
+        });
+    }
     form.addEventListener('input', function (e) {
-        if (e.target.matches('[data-unbilled-hours], [data-unbilled-rate], [data-unbilled-expense-price], [data-unbilled-trip-price]')) {
+        if (e.target.matches('[data-unbilled-hours], [data-unbilled-rate], [data-unbilled-expense-price], [data-unbilled-trip-price], [data-unbilled-part-price]')) {
             update();
         }
     });
     form.addEventListener('change', function (e) {
-        if (e.target.matches('[data-unbilled-pick], [data-unbilled-expense-pick], [data-unbilled-trip-pick], [data-unbilled-tax]')) {
+        if (e.target.matches('[data-unbilled-pick], [data-unbilled-expense-pick], [data-unbilled-trip-pick], [data-unbilled-part-pick], [data-unbilled-tax]')) {
             update();
         } else if (e.target === target) {
             targetChanged();
         }
     });
-    // Clicking a ticket's, expense's or trip's row (not its link or box) ticks it
-    rows.concat(expenseRows, tripRows).forEach(function (row) {
+    // Clicking a ticket's, expense's, trip's or part's row (not its link or box) ticks it
+    rows.concat(expenseRows, tripRows, partRows).forEach(function (row) {
         row.addEventListener('click', function (e) {
             if (e.target.closest('a, input, button, select, label')) {
                 return;
             }
-            var pick = row.querySelector('[data-unbilled-pick], [data-unbilled-expense-pick], [data-unbilled-trip-pick]');
+            var pick = row.querySelector('[data-unbilled-pick], [data-unbilled-expense-pick], [data-unbilled-trip-pick], [data-unbilled-part-pick]');
             if (pick) {
                 pick.checked = !pick.checked;
                 update();
@@ -256,11 +304,11 @@ function itflowUnbilledTime(options) {
     });
     // Enter in an hours or price box moves to the next one rather than billing
     form.addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter' || !e.target.matches('[data-unbilled-hours], [data-unbilled-expense-price], [data-unbilled-trip-price]')) {
+        if (e.key !== 'Enter' || !e.target.matches('[data-unbilled-hours], [data-unbilled-expense-price], [data-unbilled-trip-price], [data-unbilled-part-price]')) {
             return;
         }
         e.preventDefault();
-        var inputs = Array.prototype.slice.call(form.querySelectorAll('[data-unbilled-hours], [data-unbilled-expense-price], [data-unbilled-trip-price]'));
+        var inputs = Array.prototype.slice.call(form.querySelectorAll('[data-unbilled-hours], [data-unbilled-expense-price], [data-unbilled-trip-price], [data-unbilled-part-price]'));
         var next = inputs[inputs.indexOf(e.target) + 1];
         if (next) {
             next.focus();

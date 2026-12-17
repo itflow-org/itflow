@@ -237,7 +237,7 @@
             showToast(box);
         }
 
-        document.dispatchEvent(new CustomEvent('ticket:refreshed', { detail: { fresh: fresh } }));
+        document.dispatchEvent(new CustomEvent('ticket:refreshed', { detail: { fresh: fresh, hash: hash || '' } }));
 
         if (hash) {
             var target = document.getElementById(hash.replace(/^#/, ''));

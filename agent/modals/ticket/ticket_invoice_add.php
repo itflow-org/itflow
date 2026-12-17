@@ -9,7 +9,10 @@
  * here too - time logged after that isn't billed. Write it (with AI, for
  * the Billing use case) says what was done in the description, from the
  * replies and notes, for the client. A new invoice's scope is the ticket's
- * reference and subject, changed on the invoice if need be. ?ticket_id=
+ * reference and subject, changed on the invoice if need be. The parts used
+ * on it (functions/ticket_parts.php) go on the same invoice, a line each -
+ * and a ticket whose time is billed already, or isn't billable, opens here
+ * for its parts alone. ?ticket_id=
  */
 
 require_once '../../../includes/modal_header.php';
@@ -22,26 +25,36 @@ $reference = ticketReference($ticket);
 if (!$client_id) {
     exit(json_encode(['error' => 'Move the ticket to a client before invoicing it.']));
 }
+// Its parts still to bill
+$parts = array_filter(ticketPartsFor($ticket_id), function ($part) {
+    return ticketPartState($part) === 'to_bill';
+});
+
+// Its time - why it can't be billed here, if it can't
+$row = null;
+$time_why = '';
 if (intval($ticket['ticket_invoice_id'])) {
     $on = billingRow('invoice', intval($ticket['ticket_invoice_id']));
-    exit(json_encode(['error' => "$reference is already billed" . ($on ? ' on ' . billingNumber('invoice', $on) : '') . '.']));
+    $time_why = "$reference is already billed" . ($on ? ' on ' . billingNumber('invoice', $on) : '') . '.';
+} elseif (!intval($ticket['ticket_billable'])) {
+    $time_why = "$reference isn't billable - mark it billable first.";
+} else {
+    $unbilled = billingUnbilledTickets($client_id, [$ticket_id], true);
+    $row = $unbilled[$ticket_id] ?? null;
+    // All covered by a contract's prepaid hours - there is nothing to bill unless it is put back
+    $prepaid_uses = !$row ? contractHoursTicketUses($ticket_id) : [];
+    if ($prepaid_uses) {
+        $time_why = "$reference is covered by prepaid hours on " . $prepaid_uses[0]['contract_name'] . " - put it back on the contract to bill it instead.";
+    } elseif (!$row) {
+        $time_why = "$reference can't be billed - it is archived.";
+    }
 }
-if (!intval($ticket['ticket_billable'])) {
-    exit(json_encode(['error' => "$reference isn't billable - mark it billable first."]));
+if ($time_why !== '' && !$parts) {
+    exit(json_encode(['error' => $time_why]));
 }
-
-$unbilled = billingUnbilledTickets($client_id, [$ticket_id], true);
-$row = $unbilled[$ticket_id] ?? null;
-// All covered by a contract's prepaid hours - there is nothing to bill unless it is put back
-$prepaid_uses = !$row ? contractHoursTicketUses($ticket_id) : [];
-if ($prepaid_uses) {
-    exit(json_encode(['error' => "$reference is covered by prepaid hours on " . $prepaid_uses[0]['contract_name'] . " - put it back on the contract to bill it instead."]));
-}
-if (!$row) {
-    exit(json_encode(['error' => "$reference can't be billed - it is archived."]));
-}
+$bill_time = $time_why === '';
 $rules = billingTimeRules();
-$open = !in_array(intval($row['ticket_status']), [TICKET_STATUS_RESOLVED, TICKET_STATUS_CLOSED], true);
+$open = !in_array(intval($ticket['ticket_status']), [TICKET_STATUS_RESOLVED, TICKET_STATUS_CLOSED], true);
 $currency = (string) $session_company_currency;
 
 // The time on it, by who logged it
@@ -62,7 +75,7 @@ while ($draft = mysqli_fetch_assoc($sql)) {
 }
 $taxes = billingTaxes();
 $ai_describe = aiReady('Billing');
-$scope = "Ticket $reference - " . $row['ticket_subject'];
+$scope = "Ticket $reference - " . $ticket['ticket_subject'];
 
 ob_start();
 
@@ -74,19 +87,25 @@ ob_start();
 <form action="post.php" method="post" autocomplete="off" id="ticketInvoiceForm">
     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
     <input type="hidden" name="ticket_id" value="<?= $ticket_id ?>">
+    <?php if ($bill_time) { ?><input type="hidden" name="bill_time" value="1"><?php } ?>
 
     <div class="modal-body">
-        <?php if ($open) { ?>
+        <?php if ($open && $bill_time) { ?>
             <div class="alert alert-warning small py-2">
                 <i class="fas fa-exclamation-triangle me-1"></i><?= escapeHtml($reference) ?> is still open. It is billed once - time logged on it after this isn't billed.
             </div>
         <?php } ?>
-        <?php if (intval($ticket['ticket_quote_id'] ?? 0)) { ?>
+        <?php if ($bill_time && intval($ticket['ticket_quote_id'] ?? 0)) { ?>
             <div class="alert alert-info small py-2">
                 <i class="fas fa-comment-dollar me-1"></i>It has a quote - <a href="quote.php?quote_id=<?= intval($ticket['ticket_quote_id']) ?>">check it</a> before billing the time as well.
             </div>
         <?php } ?>
 
+        <?php if (!$bill_time) { ?>
+            <div class="alert alert-secondary small py-2">
+                <i class="fas fa-info-circle me-1"></i><?= escapeHtml($time_why) ?> This bills only the parts used on it.
+            </div>
+        <?php } else { ?>
         <!-- The time on it -->
         <div class="d-flex flex-wrap align-items-center gap-3 p-3 mb-3 rounded bg-body-tertiary">
             <div class="me-auto">
@@ -110,6 +129,7 @@ ob_start();
                 <?php } ?>
             </div>
         </div>
+        <?php } ?>
 
         <div class="row g-3">
             <div class="col-12">
@@ -147,6 +167,7 @@ ob_start();
                     <?= categoryAddButtonHtml('Income') ?>
                 </div>
             </div>
+            <?php if ($bill_time) { ?>
             <div class="col-12">
                 <label class="form-label">Line <strong class="text-danger">*</strong></label>
                 <div class="input-group">
@@ -192,11 +213,61 @@ ob_start();
                     </select>
                 </div>
             </div>
+            <?php } ?>
         </div>
-        <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
-            <span class="text-body-secondary">The line comes to</span>
-            <span class="fs-5 fw-semibold itflow-money" data-ticket-invoice-total></span>
-        </div>
+        <?php if ($bill_time) { ?>
+            <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+                <span class="text-body-secondary">The <?= $parts ? 'time' : 'line' ?> comes to</span>
+                <span class="fs-5 fw-semibold itflow-money" data-ticket-invoice-total></span>
+            </div>
+        <?php } ?>
+
+        <?php if ($parts) { ?>
+            <!-- The parts used on it - a line each, at its product's tax -->
+            <div class="mt-3 pt-3 border-top">
+                <h6 class="fw-semibold mb-2"><i class="fas fa-fw fa-box-open text-secondary me-1"></i>Parts <span class="fw-normal small text-body-secondary ms-1">a line each - a product that tracks stock comes off the shelf</span></h6>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th class="checkbox-column"><div class="form-check"><input class="form-check-input" type="checkbox" checked data-ticket-invoice-part-all title="Tick or untick them all" aria-label="All parts"></div></th>
+                            <th>Part</th>
+                            <th class="text-end">How many</th>
+                            <th class="text-end" style="width: 9rem;">Price each</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ($parts as $part_id => $part) {
+                            $on_hand = intval($part['product_track_stock']) === 1 ? productOnHand($part['ticket_part_product_id']) : null; ?>
+                            <tr data-ticket-invoice-part-row data-qty="<?= floatval($part['ticket_part_quantity']) ?>">
+                                <td class="checkbox-column"><div class="form-check"><input class="form-check-input" type="checkbox" name="part_ids[]" value="<?= $part_id ?>" checked data-ticket-invoice-part aria-label="Bill <?= escapeHtml($part['ticket_part_name']) ?>"></div></td>
+                                <td class="min-w-0">
+                                    <div><?= escapeHtml($part['ticket_part_name']) ?></div>
+                                    <?php if ($part['asset_name'] || $on_hand !== null) { ?>
+                                        <div class="small text-body-secondary">
+                                            <?= escapeHtml(implode(' · ', array_filter([$part['asset_name'] ? 'For ' . $part['asset_name'] : '']))) ?>
+                                            <?php if ($on_hand !== null) { ?>
+                                                <span class="<?= $on_hand < floatval($part['ticket_part_quantity']) ? 'text-danger-emphasis' : '' ?>"><?= $part['asset_name'] ? ' · ' : '' ?><?= escapeHtml(billingQuantity($on_hand)) ?> in stock</span>
+                                            <?php } ?>
+                                        </div>
+                                    <?php } ?>
+                                </td>
+                                <td class="text-end text-nowrap"><?= escapeHtml(billingQuantity($part['ticket_part_quantity'])) ?></td>
+                                <td class="text-end">
+                                    <input type="text" class="form-control form-control-sm text-end" name="part_price[<?= $part_id ?>]" inputmode="decimal" data-ticket-invoice-part-price
+                                        value="<?= $part['ticket_part_price'] === null ? '' : number_format(floatval($part['ticket_part_price']), 2, '.', '') ?>" placeholder="No price yet" <?= $part['ticket_part_price'] === null ? 'required' : '' ?>>
+                                </td>
+                            </tr>
+                        <?php } ?>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <span class="text-body-secondary">The parts come to, before tax</span>
+                    <span class="fw-semibold itflow-money" data-ticket-invoice-parts-total></span>
+                </div>
+            </div>
+        <?php } ?>
     </div>
     <div class="modal-footer">
         <button type="submit" name="add_invoice_from_ticket" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i><span data-ticket-invoice-label>Make Invoice</span></button>
@@ -222,6 +293,13 @@ ob_start();
         var text = String(value || '').replace(/[\s,$]/g, '');
         return text === '' ? NaN : Number(text);
     }
+    function money(amount) {
+        try {
+            return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'USD' }).format(amount);
+        } catch (e) {
+            return amount.toFixed(2);
+        }
+    }
     function update() {
         var making = target.value === '0';
         form.querySelectorAll('[data-ticket-invoice-new]').forEach(function (section) {
@@ -231,6 +309,33 @@ ob_start();
             });
         });
         label.textContent = making ? 'Make Invoice' : 'Add to Invoice';
+
+        // The parts ticked - each needs a price, and one not ticked isn't sent
+        var partsTotal = form.querySelector('[data-ticket-invoice-parts-total]');
+        if (partsTotal) {
+            var sum = 0;
+            var bad = false;
+            form.querySelectorAll('[data-ticket-invoice-part-row]').forEach(function (row) {
+                var pick = row.querySelector('[data-ticket-invoice-part]');
+                var price = row.querySelector('[data-ticket-invoice-part-price]');
+                price.disabled = !pick.checked;
+                price.required = pick.checked && price.value.trim() === '';
+                if (!pick.checked) {
+                    return;
+                }
+                var each = number(price.value);
+                if (isNaN(each)) {
+                    bad = true;
+                    return;
+                }
+                sum += Math.round(Number(row.getAttribute('data-qty')) * each * 100) / 100;
+            });
+            partsTotal.textContent = bad ? 'Needs a price' : money(sum);
+        }
+
+        if (!hours) {
+            return;
+        }
         var h = number(hours.value);
         var r = number(rate.value);
         if (isNaN(h) || isNaN(r)) {
@@ -240,11 +345,15 @@ ob_start();
         var option = tax.options[tax.selectedIndex];
         var amount = Math.round(h * r * 100) / 100;
         amount += Math.round(amount * Number(option ? option.getAttribute('data-percent') || 0 : 0)) / 100;
-        try {
-            total.textContent = new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'USD' }).format(amount);
-        } catch (e) {
-            total.textContent = amount.toFixed(2);
-        }
+        total.textContent = money(amount);
+    }
+    var allParts = form.querySelector('[data-ticket-invoice-part-all]');
+    if (allParts) {
+        allParts.addEventListener('change', function () {
+            form.querySelectorAll('[data-ticket-invoice-part]').forEach(function (pick) {
+                pick.checked = allParts.checked;
+            });
+        });
     }
     form.addEventListener('input', update);
     form.addEventListener('change', update);

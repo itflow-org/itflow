@@ -682,6 +682,47 @@ if (isset($_POST['invoice_add_expenses'])) {
 
 }
 
+/*
+ * Bill the client's ticked parts used on tickets on this invoice, a line
+ * each, at the price given for each (part_price[id]; blank is the part's
+ * own), with the tax picked - or each its product's (functions/ticket_parts.php).
+ */
+if (isset($_POST['invoice_add_parts'])) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_sales', 2);
+
+    $invoice_id = intval($_POST['invoice_id'] ?? 0);
+    $invoice = billingRow('invoice', $invoice_id);
+    if (!$invoice) {
+        flashAlert('That invoice no longer exists', 'error');
+        redirect();
+    }
+    $client_id = intval($invoice['client_id']);
+    enforceClientAccess();
+
+    $prices = [];
+    foreach (array_unique(array_filter(array_map('intval', (array) ($_POST['part_ids'] ?? [])))) as $part_id) {
+        $prices[$part_id] = $_POST['part_price'][$part_id] ?? null;
+    }
+    $result = ticketPartsBillInvoice($client_id, $prices, [
+        'invoice_id' => $invoice_id,
+        'tax_id' => intval($_POST['tax_id'] ?? TAX_USUAL),
+        'by' => stripslashes($session_name),
+    ], $error);
+    if (!$result) {
+        flashAlert(escapeHtml($error), 'error');
+        redirect("invoice.php?invoice_id=$invoice_id");
+    }
+
+    flashAlert('<strong>' . ($result['parts'] === 1 ? '1 part' : $result['parts'] . ' parts') . '</strong> billed - ' . escapeHtml(billingMoney($result['amount'], $invoice['invoice_currency_code']))
+        . ($result['error'] !== '' ? '. Not billed: ' . escapeHtml($result['error']) : ''), $result['error'] !== '' ? 'warning' : 'success');
+
+    redirect("invoice.php?invoice_id=$invoice_id#items");
+
+}
+
 if (isset($_GET['remove_ticket_from_invoice'])) {
 
     validateCSRFToken();

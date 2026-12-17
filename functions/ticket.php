@@ -610,8 +610,11 @@ function ticketMergeInto($child, $parent, $comment, $move_replies = false) {
             }
         }
         mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_ticket_id = $parent_id WHERE ticket_reply_ticket_id = $ticket_id");
-        // The work goes over, and the driving for it with it
+        // The work goes over, and the driving and the parts for it with it
         mysqli_query($mysqli, "UPDATE trips SET trip_ticket_id = $parent_id WHERE trip_ticket_id = $ticket_id");
+        if (ticketPartsReady()) {
+            mysqli_query($mysqli, "UPDATE ticket_parts SET ticket_part_ticket_id = $parent_id WHERE ticket_part_ticket_id = $ticket_id");
+        }
     }
     // Booked, it's booked no more - its agent and the client are sent the cancellation
     $booked = ticketRow($ticket_id);

@@ -172,6 +172,7 @@ if ($client_id > 0) {
         // ...and their expenses to bill on, for those who can see expenses
         $num_unbilled_expenses = lookupUserPermission('module_financial') >= 1 ? expenseUnbilledCount($client_id)['count'] : 0;
         $num_unbilled_trips = lookupUserPermission('module_financial') >= 1 ? tripUnbilledCount($client_id)['count'] : 0;
+        $num_unbilled_parts = ticketPartsUnbilledCount($client_id)['count'];
 
         // Get Credit Balance
         $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COALESCE(SUM(credit_amount), 0) AS credit_balance
