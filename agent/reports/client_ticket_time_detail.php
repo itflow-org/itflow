@@ -8,8 +8,8 @@
  * Each reply is rounded up to the billing increment picked (6, 15 or 30
  * minutes) and those rounded figures are what add up to the ticket, client
  * and grand totals, priced at the hourly rate - the contract in force's
- * when the work was done (its after-hours one for a ticket opened outside
- * business hours), else the client's.
+ * when the work was done, else the client's - and the part of a reply worked
+ * outside business hours at the after-hours rate, when there is one.
  */
 
 require_once "includes/inc_report.php";
@@ -27,6 +27,7 @@ $default_rate = floatval($config_default_hourly_rate);
 
 $sql = mysqli_query($mysqli, "
     SELECT ticket_reply_id, ticket_reply, ticket_reply_type, ticket_reply_created_at, TIME_TO_SEC(ticket_reply_time_worked) AS seconds,
+        " . (ticketWorkTimesReady() ? 'ticket_reply_work_start, ticket_reply_work_end,' : '') . "
         ticket_reply_by, user_name, user_avatar,
         ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_billable, ticket_client_id, ticket_created_at, ticket_resolved_at, ticket_closed_at, ticket_invoice_id,
         client_name, client_abbreviation
@@ -47,15 +48,19 @@ $replies = [];
 while ($row = mysqli_fetch_assoc($sql)) {
     $seconds = intval($row['seconds']);
     $billed = intval(ceil($seconds / $increment) * $increment);
-    // The contract in force's rate (after hours for a ticket opened outside business hours), else the default
+    // The contract in force's rate, else the default - and the part worked outside business hours at the after-hours rate
     $rate_info = contractTicketRate($row);
     $rate = $rate_info['rate'];
+    $after_rate = contractTicketAfterHoursRate($row);
     $row['seconds'] = $seconds;
+    $row['after_seconds'] = $after_rate ? contractNoteAfterHoursSeconds($row) : 0;
+    $after_share = $seconds > 0 ? min(1, $row['after_seconds'] / $seconds) : 0;
     $row['billed'] = $billed;
     $row['rate'] = $rate;
+    $row['after_rate'] = $after_rate ? $after_rate['rate'] : null;
     // Only time on a billable ticket is worth anything on an invoice
     $row['to_bill'] = intval($row['ticket_billable']) ? $billed : 0;
-    $row['value'] = $row['to_bill'] / 3600 * $rate;
+    $row['value'] = $row['to_bill'] / 3600 * ($rate * (1 - $after_share) + ($row['after_rate'] ?? $rate) * $after_share);
     $row['text'] = trim(preg_replace("/\n{3,}/", "\n\n", str_replace(["\r\n", "\r"], "\n", html_entity_decode(strip_tags(str_ireplace(['<br>', '<br/>', '<br />', '</p>', '</div>'], "\n", (string) $row['ticket_reply'])), ENT_QUOTES, 'UTF-8'))));
     $replies[] = $row;
 
@@ -65,8 +70,11 @@ while ($row = mysqli_fetch_assoc($sql)) {
         'tickets' => [], 'seconds' => 0, 'billed' => 0, 'to_bill' => 0, 'value' => 0.0];
     $clients[$c]['tickets'][$t] = $clients[$c]['tickets'][$t] ?? ['row' => $row, 'replies' => [], 'seconds' => 0, 'billed' => 0, 'to_bill' => 0, 'value' => 0.0];
     $clients[$c]['tickets'][$t]['replies'][] = $row;
-    // More than one rate - a contract's after-hours rate, or work before and after a contract started
+    // More than one rate - time after hours, or work before and after a contract started
     $clients[$c]['rates'][sprintf('%.2f', $rate)] = true;
+    if ($row['after_seconds'] > 0) {
+        $clients[$c]['rates'][sprintf('%.2f', $row['after_rate'])] = true;
+    }
     foreach ([&$clients[$c], &$clients[$c]['tickets'][$t]] as &$level) {
         $level['seconds'] += $seconds;
         $level['billed'] += $billed;
@@ -95,6 +103,8 @@ if (reportExporting()) {
         'billed' => ['label' => "Hours rounded up to {$increment_label}", 'type' => 'hours'],
         'to_bill' => ['label' => 'Hours to bill', 'type' => 'hours'],
         'rate' => ['label' => 'Rate', 'type' => 'money'],
+        'after_seconds' => ['label' => 'Hours after hours', 'type' => 'hours'],
+        'after_rate' => ['label' => 'After-hours rate', 'type' => 'money'],
         'value' => ['label' => 'Value', 'type' => 'money'],
         'text' => ['label' => 'Work done'],
     ];
@@ -140,7 +150,7 @@ $hours = function ($seconds) {
                     <?= count($client['tickets']) ?> ticket<?= count($client['tickets']) === 1 ? '' : 's' ?> ·
                     <?= $hours($client['seconds']) ?> h logged ·
                     <span class="text-body fw-semibold"><?= $hours($client['to_bill']) ?> h to bill</span>
-                    <?php if (count($client['rates']) > 1) { ?>· <span title="A contract's after-hours rate, or work on either side of a contract's start, makes more than one">rates vary</span> · <span class="text-body fw-semibold"><?= reportMoney($client['value']) ?></span>
+                    <?php if (count($client['rates']) > 1) { ?>· <span title="Time after hours, or work on either side of a contract's start, makes more than one">rates vary</span> · <span class="text-body fw-semibold"><?= reportMoney($client['value']) ?></span>
                     <?php } elseif ($client['rate'] > 0 || !$client['default_rate']) { ?>· <?= reportMoney($client['rate']) ?>/h<?= $client['default_rate'] ? ' (default)' : ($client['rate_note'] !== '' ? ' (' . escapeHtml($client['rate_note']) . ')' : '') ?> · <span class="text-body fw-semibold"><?= reportMoney($client['value']) ?></span><?php } ?>
                 </span>
             </div>
@@ -172,6 +182,7 @@ $hours = function ($seconds) {
                                     <div class="small text-body-secondary">
                                         <i class="far fa-clock me-1"></i><?= escapeHtml(date('D, M j, Y g:i A', strtotime($reply['ticket_reply_created_at']))) ?>
                                         <?php if ($reply['ticket_reply_type'] === 'Internal') { ?><span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1">Internal note</span><?php } ?>
+                                        <?php if ($reply['after_seconds'] > 0) { ?><span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1" title="Worked outside business hours, at <?= escapeHtml(reportMoney($reply['after_rate'])) ?>/h"><i class="fas fa-moon me-1"></i><?= $reply['after_seconds'] >= $reply['seconds'] ? 'After hours' : $hours($reply['after_seconds']) . ' h after hours' ?></span><?php } ?>
                                     </div>
                                     <?php if ($reply['text'] !== '') { ?>
                                         <div class="mt-1" style="white-space: pre-line"><?= escapeHtml($reply['text']) ?></div>

@@ -28,9 +28,10 @@
  * marked unlimited (contract_block_unlimited) and holds no hours - every
  * billable ticket done in the month is drawn from it in full, nothing is ever
  * over, and nobody is told the hours run low. After-hours work too, unless the
- * contract has an after-hours rate of its own: then a ticket opened outside
- * business hours (contractAfterHours()) is left out of it and bills at that
- * rate (contractUnlimitedBillsAfterHours()).
+ * contract has an after-hours rate of its own: then a ticket's time worked
+ * outside business hours ('after_hours' in billingUnbilledTickets()) is left
+ * out of it and bills at that rate (contractUnlimitedBillsAfterHours()).
+ * Prepaid hours cover a ticket's time in business hours first.
  *
  * agent/contract.php shows them, with Add hours (agent/modals/contract/
  * contract_hours_add.php) and the handlers in agent/post/contract.php;
@@ -370,7 +371,7 @@ function contractHoursDraw($client_id, array $ticket_ids = [], $by = 'ITFlow', $
         contractHoursRecheck($client_id);
 
         // The blocks with hours left - or a month's unlimited ones - the one running out first first, across the client's active contracts.
-        // A month's unlimited hours on a contract with an after-hours rate leave out tickets opened outside business hours
+        // A month's unlimited hours on a contract with an after-hours rate leave out time worked outside business hours
         $blocks = [];
         foreach ($contracts as $contract) {
             foreach ($contract['blocks'] as $id => $block) {
@@ -431,40 +432,49 @@ function contractHoursDraw($client_id, array $ticket_ids = [], $by = 'ITFlow', $
                 continue;
             }
             $taken = [];
-            $after_hours = contractAfterHours($ticket['ticket_created_at']);
+            // Its time in business hours, covered first - an unlimited month that bills after hours covers only that
+            $need_business = round(max(0.0, $need - floatval($ticket['after_hours'])), 2);
+            $after_billed = false;
             foreach ($blocks as $id => $block) {
                 if ($need <= 0) {
                     break;
                 }
-                if (($blocks[$id]['left'] <= 0 && !$block['unlimited']) || $done < $block['contract_block_bought'] || (!empty($block['contract_block_expires']) && $done > $block['contract_block_expires'])
-                    || ($block['bills_after_hours'] && $after_hours)) {
+                if (($blocks[$id]['left'] <= 0 && !$block['unlimited']) || $done < $block['contract_block_bought'] || (!empty($block['contract_block_expires']) && $done > $block['contract_block_expires'])) {
                     continue;
                 }
-                // A month's unlimited hours cover all of it
-                $take = $block['unlimited'] ? $need : round(min($need, $blocks[$id]['left']), 2);
+                $after_billed = $after_billed || $block['bills_after_hours'];
+                // A month's unlimited hours cover all of it - or its time in business hours, when after hours bills
+                $take = $block['bills_after_hours'] ? $need_business : ($block['unlimited'] ? $need : round(min($need, $blocks[$id]['left']), 2));
+                if ($take <= 0) {
+                    continue;
+                }
                 mysqli_query($mysqli, "INSERT INTO contract_block_uses SET contract_block_use_block_id = " . intval($id) . ", contract_block_use_ticket_id = " . intval($ticket_id) . ",
                     contract_block_use_hours = " . sprintf('%.2f', $take) . ", contract_block_use_created_by = " . intval($user_id));
                 $taken[] = [intval(mysqli_insert_id($mysqli)), $block['contract_name'], $take];
                 $blocks[$id]['left'] = round($blocks[$id]['left'] - $take, 2);
                 $need = round($need - $take, 2);
+                $need_business = round(max(0.0, $need_business - $take), 2);
                 $touched[intval($block['contract_block_contract_id'])] = true;
             }
             if (!$taken) {
-                // No hours that cover the day it was done - it is billed as usual
+                // No hours that cover the day it was done, or only an unlimited month and all of it after hours - it is billed as usual
                 continue;
             }
             $drawn = round(array_sum(array_column($taken, 2)), 2);
             $reference = $ticket['ticket_prefix'] . $ticket['ticket_number'];
+            // What is left is its time after hours, which the unlimited month leaves to bill - or the hours ran out
+            $after_left = $need > 0 && $after_billed && $need_business <= 0;
             if ($need <= 0) {
                 // All of it covered - it leaves Unbilled Time
                 mysqli_query($mysqli, "UPDATE contract_block_uses SET contract_block_use_full = 1 WHERE contract_block_use_id = " . intval(end($taken)[0]));
-            } else {
+            } elseif (!$after_left) {
                 $result['overage'][$reference] = $need;
             }
             $result['drawn'][$reference] = $drawn;
             $result['hours'] += $drawn;
             $names = implode(', ', array_unique(array_column($taken, 1)));
-            logTicketHistory($ticket_id, escapeSql(contractHoursText($drawn) . " drawn from prepaid hours ($names) by $by" . ($need > 0 ? ' - ' . contractHoursText($need) . ' over, left to bill' : '')));
+            logTicketHistory($ticket_id, escapeSql(contractHoursText($drawn) . " drawn from prepaid hours ($names) by $by"
+                . ($need > 0 ? ' - ' . contractHoursText($need) . ($after_left ? ' after hours, left to bill' : ' over, left to bill') : '')));
         }
         $result['hours'] = round($result['hours'], 2);
         $today = date('Y-m-d');

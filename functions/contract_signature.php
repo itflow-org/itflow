@@ -271,7 +271,7 @@ function contractDocumentHtml(array $row, $as_of = null, $old_wording = 0) {
         // Unlimited worded as Mountaineer IT's build worded it, so a document signed there still matches - with the business
         // hours, when work outside them is billed (contractUnlimitedBillsAfterHours())
         'Included hours' => contractHoursUnlimited($row) ? (contractUnlimitedBillsAfterHours($row) && intval($old_wording) < 1
-                ? 'Unlimited support hours each month during business hours (' . slaBusinessHoursText() . ') - time on tickets opened outside them is billed at the after-hours rate'
+                ? 'Unlimited support hours each month during business hours (' . slaBusinessHoursText() . ') - time worked outside them is billed at the after-hours rate'
                 : 'Unlimited support hours each month')
             : ($values['monthly hours'] !== '' ? $values['monthly hours'] . ' of support each month, used for that month only' : ''),
         'Rates' => implode('; ', $rates),

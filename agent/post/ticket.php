@@ -2303,7 +2303,9 @@ if (isset($_POST['add_invoice_from_ticket'])) {
     ];
     $result = null;
     if ($bill_time) {
+        // Its hours, and those after hours at its after-hours rate - on a line of their own
         $result = billingTimeInvoice($client_id, [$ticket_id => (string) ($_POST['qty'] ?? '')], $opts + [
+            'after_hours' => [$ticket_id => isset($_POST['after_qty']) ? (string) $_POST['after_qty'] : null],
             'item_name' => (string) ($_POST['item_name'] ?? ''),
             'description' => isset($_POST['item_description']) ? (string) $_POST['item_description'] : null,
             'price' => (string) ($_POST['price'] ?? ''),

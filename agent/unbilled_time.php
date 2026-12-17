@@ -96,13 +96,13 @@ $one_rate = $this_client && count($this_client['rates'] ?? []) <= 1;
 // The client's prepaid hours - drawn from each night, or now
 $prepaid = $client_view && $with_time && $this_client && $this_client['tickets'] ? contractClientHours($client_id) : [];
 $prepaid_left = round(array_sum(array_map(function ($c) { return $c['hours']['left']; }, $prepaid)), 2);
-// Unlimited support hours this month - every ticket done in it is covered, but those opened after hours on a contract that bills them
+// Unlimited support hours this month - every ticket done in it is covered, but the time after hours on a contract that bills it
 $prepaid_unlimited = in_array(true, array_map(function ($c) { return $c['hours']['unlimited']; }, $prepaid), true);
 $prepaid_after_hours = in_array(true, array_map(function ($c) { return $c['hours']['unlimited'] && contractUnlimitedBillsAfterHours($c); }, $prepaid), true);
 // Tickets at a contract's rate of 0 - nothing to bill, but they wait here until invoiced; Unlimited support hours covers them
 $zero_rate_contracts = [];
 foreach ($client_view && $this_client ? $this_client['tickets'] : [] as $ticket) {
-    if (floatval($ticket['rate']) == 0 && in_array($ticket['rate_source'], ['contract', 'after_hours'], true) && $ticket['rate_contract_id']) {
+    if (floatval($ticket['rate']) == 0 && $ticket['rate_source'] === 'contract' && $ticket['rate_contract_id'] && ($ticket['after_hours'] <= 0 || floatval($ticket['after_rate']) == 0)) {
         $zero_rate_contracts[$ticket['rate_contract_id']] = ($zero_rate_contracts[$ticket['rate_contract_id']] ?? 0) + 1;
     }
 }
@@ -138,7 +138,7 @@ $hours_text = function ($hours) {
                     <?= implode(' &middot; ', array_filter([$with_time ? $money($total['value']) . ' of time' : '', $total['expenses'] ? $money($total['expense_value']) . ' of expenses' : '', $total['trips'] ? $money($total['trip_value']) . ' of travel' : '', $total['parts'] ? $money($total['part_value']) . ' of parts' : ''])) ?>
                     <?= $total['part_unpriced'] ? '<div class="text-warning-emphasis">' . $total['part_unpriced'] . ' part' . ($total['part_unpriced'] === 1 ? ' has' : 's have') . ' no price yet</div>' : '' ?>
                 <?php } else { ?>
-                    <?= $client_view ? (!$one_rate ? "At each ticket's rate" : 'At ' . ($this_client && ($this_client['rate'] > 0 || !$this_client['default_rate']) ? $money($this_client['rate']) . ' an hour' . (in_array($this_client['rate_source'] ?? '', ['contract', 'after_hours'], true) ? ', ' . escapeHtml($this_client['rate_note']) : '') : 'no rate set')) : 'At each client\'s hourly rate' ?>
+                    <?= $client_view ? (!$one_rate ? "At each ticket's rate" : 'At ' . ($this_client && ($this_client['rate'] > 0 || !$this_client['default_rate']) ? $money($this_client['rate']) . ' an hour' . (($this_client['rate_source'] ?? '') === 'contract' ? ', ' . escapeHtml($this_client['rate_note']) : '') : 'no rate set')) : 'At each client\'s hourly rate' ?>
                 <?php } ?>
             </div>
         </div>
@@ -414,7 +414,7 @@ $hours_text = function ($hours) {
                     <div class="min-w-0" style="flex: 1 1 14rem;">
                         <strong><?= $prepaid_unlimited ? 'Unlimited support hours' : ($prepaid_left > 0 ? escapeHtml(contractHoursText($prepaid_left)) . ' of prepaid hours left' : 'No prepaid hours left') ?></strong>
                         on <a class="alert-link" href="contract.php?client_id=<?= $client_id ?>&contract_id=<?= intval($first['contract_id']) ?>"><?= escapeHtml($first['contract_name']) ?></a><?= count($prepaid) > 1 ? ' and ' . (count($prepaid) - 1) . ' more' : '' ?>.
-                        Done tickets are drawn from them each night - the tickets here are beyond them, <?= $prepaid_after_hours ? 'opened outside business hours, which bill at the after-hours rate, ' : '' ?>done outside the days they cover, or put back.
+                        Done tickets are drawn from them each night - the tickets here are beyond them, <?= $prepaid_after_hours ? 'worked outside business hours, which bills at the after-hours rate, ' : '' ?>done outside the days they cover, or put back.
                     </div>
                     <?php if ($can_edit && ($prepaid_left > 0 || $prepaid_unlimited)) { ?>
                         <button type="submit" name="draw_contract_hours" value="1" class="btn btn-sm btn-info flex-shrink-0 text-nowrap" formnovalidate title="Draw these tickets from the prepaid hours now"><i class="fas fa-fw fa-arrow-down me-1"></i>Draw Now</button>
@@ -493,7 +493,10 @@ $hours_text = function ($hours) {
                         <tbody>
                         <?php if ($client_view) {
                             foreach ($this_client['tickets'] as $ticket_id => $ticket) { ?>
-                                <tr data-unbilled-row data-rate="<?= floatval($ticket['rate']) ?>">
+                                <?php
+                                // Time worked outside business hours, at the after-hours rate - an hours box of its own
+                                $after_field = $ticket['after_rate'] !== null && $ticket['after_seconds'] > 0; ?>
+                                <tr data-unbilled-row data-rate="<?= floatval($ticket['rate']) ?>"<?= $after_field ? ' data-after-rate="' . floatval($ticket['after_rate']) . '"' : '' ?>>
                                     <?php if ($can_edit) { ?>
                                         <td class="checkbox-column border-end">
                                             <div class="form-check">
@@ -508,10 +511,11 @@ $hours_text = function ($hours) {
                                             <?php if (intval($ticket['ticket_onsite'])) { ?>
                                                 <span class="badge rounded-pill text-bg-secondary fw-normal ms-1"><i class="fas fa-car-side me-1"></i>Onsite</span>
                                             <?php } ?>
-                                            <?php if (in_array($ticket['rate_source'] ?? '', ['after_hours', 'default_after_hours'], true)) { ?>
-                                                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1" title="<?= escapeHtml(ucfirst($ticket['rate_note'])) ?>" data-unbilled-after-hours><i class="fas fa-moon me-1"></i>After hours <?= $money($ticket['rate']) ?></span>
-                                            <?php } elseif (!$one_rate) { ?>
+                                            <?php if (!$one_rate) { ?>
                                                 <span class="ms-1" title="<?= escapeHtml(ucfirst($ticket['rate_note'])) ?>"><?= $money($ticket['rate']) ?>/hr</span>
+                                            <?php } ?>
+                                            <?php if ($after_field) { ?>
+                                                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1" title="<?= escapeHtml(ucfirst($ticket['after_rate_note']) . ' - for the time worked outside business hours') ?>"><i class="fas fa-moon me-1"></i>After hours <?= $money($ticket['after_rate']) ?></span>
                                             <?php } ?>
                                         </div>
                                     </td>
@@ -521,15 +525,27 @@ $hours_text = function ($hours) {
                                     </td>
                                     <td class="text-end text-nowrap <?= $ticket['seconds'] ? '' : 'text-warning-emphasis' ?>" <?= $ticket['seconds'] ? '' : 'title="No time logged - type the hours to bill, or leave it at 0 to put it on the invoice with no charge"' ?>>
                                         <?= $ticket['seconds'] ? billingDuration($ticket['seconds']) : 'None' ?>
+                                        <?php if ($after_field) { ?>
+                                            <div class="small text-body-secondary" title="Worked outside business hours, going by each note's start and end"><i class="fas fa-moon me-1"></i><?= billingDuration($ticket['after_seconds']) ?> after hours</div>
+                                        <?php } ?>
                                         <?php if ($ticket['prepaid'] > 0) { ?>
                                             <div class="small text-body-secondary" title="Prepaid hours covered part of it - the rest is to bill">less <?= escapeHtml(contractHoursText($ticket['prepaid'])) ?> prepaid</div>
                                         <?php } ?>
                                     </td>
                                     <td class="text-end itflow-unbilled-hours">
                                         <?php if ($can_edit) { ?>
-                                            <input type="text" class="form-control form-control-sm text-end" name="hours[<?= $ticket_id ?>]" value="<?= billingQuantity($ticket['hours']) ?>" inputmode="decimal" aria-label="Hours to bill" data-unbilled-hours>
+                                            <input type="text" class="form-control form-control-sm text-end" name="hours[<?= $ticket_id ?>]" value="<?= billingQuantity($ticket['hours'] - $ticket['after_hours']) ?>" inputmode="decimal" aria-label="Hours to bill" data-unbilled-hours>
+                                            <?php if ($after_field) { ?>
+                                                <div class="input-group input-group-sm mt-1" title="Hours to bill after hours, at <?= escapeHtml($money($ticket['after_rate'])) ?>">
+                                                    <span class="input-group-text"><i class="fas fa-fw fa-moon"></i></span>
+                                                    <input type="text" class="form-control text-end" name="after_hours[<?= $ticket_id ?>]" value="<?= billingQuantity($ticket['after_hours']) ?>" inputmode="decimal" aria-label="Hours to bill after hours" data-unbilled-after-hours>
+                                                </div>
+                                            <?php } ?>
                                         <?php } else { ?>
-                                            <?= $hours_text($ticket['hours']) ?>
+                                            <?= $hours_text($ticket['hours'] - $ticket['after_hours']) ?>
+                                            <?php if ($after_field) { ?>
+                                                <div class="small text-nowrap" title="After hours"><i class="fas fa-moon me-1"></i><?= $hours_text($ticket['after_hours']) ?></div>
+                                            <?php } ?>
                                         <?php } ?>
                                     </td>
                                     <td class="text-end text-nowrap fw-semibold d-none d-sm-table-cell" data-unbilled-amount><?= $money($ticket['value']) ?></td>
@@ -574,9 +590,9 @@ $hours_text = function ($hours) {
                                             <?php if (!$c['tickets']) { ?>
                                                 <span class="text-body-secondary">-</span>
                                             <?php } elseif (count($c['rates'] ?? []) > 1) { ?>
-                                                <span class="small" title="An after-hours rate, or a change of contract - each ticket bills at its own">Varies</span>
+                                                <span class="small" title="Time after hours, or a change of contract - each ticket bills at its own">Varies</span>
                                             <?php } elseif ($c['rate'] > 0 || !$c['default_rate']) { ?>
-                                                <?= $money($c['rate']) ?><?= $c['default_rate'] ? '<div class="small text-body-tertiary" title="No contract in force sets a rate - the default in Admin > Settings > Billing">default</div>' : (in_array($c['rate_source'] ?? '', ['contract', 'after_hours'], true) ? '<div class="small text-body-tertiary" title="' . escapeHtml(ucfirst($c['rate_note'])) . '">contract</div>' : '') ?>
+                                                <?= $money($c['rate']) ?><?= $c['default_rate'] ? '<div class="small text-body-tertiary" title="No contract in force sets a rate - the default in Admin > Settings > Billing">default</div>' : (($c['rate_source'] ?? '') === 'contract' ? '<div class="small text-body-tertiary" title="' . escapeHtml(ucfirst($c['rate_note'])) . '">contract</div>' : '') ?>
                                             <?php } else { ?>
                                                 <span class="small text-warning-emphasis" title="Give the client's contract an hourly rate, or set a default in Admin > Settings > Billing">No rate</span>
                                             <?php } ?>

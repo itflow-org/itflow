@@ -8490,6 +8490,16 @@ textarea.itflow-line-editor.form-control {
 .itflow-unbilled-hours .form-control {
     min-width: 4.5rem;
 }
+/* The hours after hours, a moon before them - on one line in the column's width */
+.itflow-unbilled-hours .input-group {
+    flex-wrap: nowrap;
+}
+.itflow-unbilled-hours .input-group .form-control {
+    min-width: 0;
+}
+.itflow-unbilled-hours .input-group-text {
+    padding-inline: 0.4rem;
+}
 @media (max-width: 575.98px) {
     .itflow-unbilled-hours {
         width: 4.75rem;

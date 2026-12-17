@@ -11,10 +11,12 @@
  * nightly job renews it. While a contract is in force:
  *  - a new ticket of the client's gets the contract's SLA for its priority
  *    (getTicketSlaId() in functions/sla.php asks contractSlaFor() first);
- *  - time bills at the contract's rate - its after-hours rate for a ticket
- *    opened outside the business days and hours in Admin > Settings (the
- *    ones SLAs use) - going by the contract in force on the day the work was
- *    done (contractTicketRate(), used by billingUnbilledTickets());
+ *  - time bills at the contract's rate - its after-hours rate for time
+ *    worked outside the business days and hours in Admin > Settings (the
+ *    ones SLAs use), going by each note's start and end - going by the
+ *    contract in force on the day the work was done (contractTicketRate(),
+ *    contractTicketAfterHoursRate() and contractTicketAfterHoursSeconds(),
+ *    used by billingUnbilledTickets());
  *  - a new invoice is due on the contract's net terms (contractNetTerms()).
  * Whatever no contract in force sets, the instance's default applies - the
  * rates and net terms in Admin > Settings > Billing (billingDefaults()),
@@ -227,58 +229,98 @@ function contractSlaFor($client_id, $priority, $date = null) {
 /* ---------------------------------------------------------------- rates */
 
 /*
- * Whether a moment is outside business hours - not a business day, a
- * closure day, or before or after the hours in Admin > Settings (the
- * calendar SLAs use). With no business calendar set up, nothing is.
+ * How many of the seconds from $start to $end (timestamps) fall outside
+ * business hours - on a day that isn't a business day, on a closure day, or
+ * before or after the hours in Admin > Settings (the calendar SLAs use). With
+ * no business calendar set up, none do. A span of more than 40 days is taken
+ * as its last 40.
  */
-function contractAfterHours($datetime) {
+function contractAfterHoursSeconds($start, $end) {
     $settings = getSlaSettings();
-    $ts = strtotime((string) $datetime);
+    $start = intval($start);
+    $end = intval($end);
     $days = $settings['business_days'];
-    $start = (string) $settings['business_hours_start'];
-    $end = (string) $settings['business_hours_end'];
-    if (!$ts || empty($days) || $start === '' || $end === '' || $start >= $end) {
-        return false;
+    $open = (string) $settings['business_hours_start'];
+    $close = (string) $settings['business_hours_end'];
+    if ($end <= $start || empty($days) || $open === '' || $close === '' || $open >= $close) {
+        return 0;
     }
-    $day = date('Y-m-d', $ts);
-    if (!in_array(intval(date('N', $ts)), $days) || isset(getBusinessHolidays()[$day])) {
-        return true;
+    $start = max($start, $end - 40 * 86400);
+    $holidays = getBusinessHolidays();
+    $inside = 0;
+    for ($day = strtotime(date('Y-m-d', $start)); $day < $end; $day = strtotime('+1 day', $day)) {
+        $date = date('Y-m-d', $day);
+        if (in_array(intval(date('N', $day)), $days) && !isset($holidays[$date])) {
+            $inside += max(0, min($end, strtotime("$date $close")) - max($start, strtotime("$date $open")));
+        }
     }
-    return $ts < strtotime("$day $start") || $ts >= strtotime("$day $end");
+    return max(0, $end - $start - $inside);
 }
 
 /*
- * The hourly rate a ticket's time bills at, and where it comes from, going
- * by the contracts in force on the day the work was done (resolved, else
- * closed, else opened). A ticket opened outside business hours bills at an
- * after-hours rate - a contract's, else the default after-hours rate - when
- * there is one. Otherwise a contract's rate, else the default rate. Each is
- * taken on its own: a contract that sets only a rate leaves after-hours time
- * to the default after-hours rate. $ticket has ticket_client_id,
- * ticket_created_at, ticket_resolved_at, ticket_closed_at. [rate, source
- * (after_hours, contract, default_after_hours or default - or client, the
- * client's own before the 3.5.0 update), contract_id, contract_name, note -
- * in words].
+ * How much of a note's time was worked outside business hours
+ * (contractAfterHoursSeconds()). It was worked from its start to its end
+ * (ticket_reply_work_start and _end, database 3.7.8); one without them ended
+ * as it was posted (ticket_reply_created_at). Its time worked
+ * ($row['seconds']) is shared over that span: an hour noted from 4:30 to
+ * 5:30, with business hours ending at 5, is half an hour of each.
  */
-function contractTicketRate(array $ticket) {
+function contractNoteAfterHoursSeconds(array $row) {
+    $seconds = intval($row['seconds'] ?? 0);
+    if ($seconds <= 0) {
+        return 0;
+    }
+    $start = strtotime((string) ($row['ticket_reply_work_start'] ?? '')) ?: 0;
+    $end = strtotime((string) ($row['ticket_reply_work_end'] ?? '')) ?: 0;
+    if (!$start && !$end) {
+        $end = strtotime((string) ($row['ticket_reply_created_at'] ?? '')) ?: time();
+    }
+    $start = $start ?: $end - $seconds;
+    $end = $end > $start ? $end : $start + $seconds;
+    return (int) round($seconds * contractAfterHoursSeconds($start, $end) / ($end - $start));
+}
+
+/*
+ * How much of each ticket's time was worked outside business hours - [ticket_id
+ * => seconds], of the time on its notes that aren't archived
+ * (contractNoteAfterHoursSeconds()).
+ */
+function contractTicketAfterHoursSeconds(array $ticket_ids) {
+    global $mysqli;
+    $ids = array_values(array_filter(array_map('intval', $ticket_ids)));
+    $after = array_fill_keys($ids, 0);
+    if (!$ids) {
+        return $after;
+    }
+    $work = ticketWorkTimesReady() ? ', ticket_reply_work_start, ticket_reply_work_end' : '';
+    $sql = mysqli_query($mysqli, "SELECT ticket_reply_ticket_id, TIME_TO_SEC(ticket_reply_time_worked) AS seconds, ticket_reply_created_at$work FROM ticket_replies
+        WHERE ticket_reply_ticket_id IN (" . implode(',', $ids) . ") AND ticket_reply_archived_at IS NULL AND ticket_reply_time_worked > '00:00:00'");
+    while ($row = mysqli_fetch_assoc($sql)) {
+        $after[intval($row['ticket_reply_ticket_id'])] += contractNoteAfterHoursSeconds($row);
+    }
+    return $after;
+}
+
+/** The contracts in force on the day a ticket's work was done (resolved, else closed, else opened), the latest started first. */
+function contractTicketInForce(array $ticket) {
     $done = substr((string) (($ticket['ticket_resolved_at'] ?? '') ?: (($ticket['ticket_closed_at'] ?? '') ?: ($ticket['ticket_created_at'] ?? ''))), 0, 10) ?: date('Y-m-d');
-    $defaults = billingDefaults();
-    $in_force = array_values(array_filter(contractTermsContracts($ticket['ticket_client_id'] ?? 0), function ($row) use ($done) {
+    return array_values(array_filter(contractTermsContracts($ticket['ticket_client_id'] ?? 0), function ($row) use ($done) {
         return contractInForceOn($row, $done);
     }));
+}
+
+/*
+ * The hourly rate a ticket's time in business hours bills at, and where it
+ * comes from, going by the contracts in force on the day the work was done:
+ * a contract's rate, else the default rate. $ticket has ticket_client_id,
+ * ticket_created_at, ticket_resolved_at, ticket_closed_at. [rate, source
+ * (contract or default - or client, the client's own before the 3.5.0
+ * update), contract_id, contract_name, note - in words].
+ */
+function contractTicketRate(array $ticket) {
+    $defaults = billingDefaults();
     // An empty rate is none of its own - the default applies; 0 is a rate of nothing
-    $after_rates = array_filter($in_force, function ($row) {
-        return $row['contract_rate_after_hours'] !== null;
-    });
-    if (($after_rates || $defaults['after_hours'] > 0) && contractAfterHours($ticket['ticket_created_at'] ?? '')) {
-        foreach ($after_rates as $row) {
-            return ['rate' => floatval($row['contract_rate_after_hours']), 'source' => 'after_hours', 'contract_id' => intval($row['contract_id']), 'contract_name' => $row['contract_name'],
-                'note' => contractPossessive($row['contract_name']) . " after-hours rate - opened outside business hours"];
-        }
-        return ['rate' => $defaults['after_hours'], 'source' => 'default_after_hours', 'contract_id' => 0, 'contract_name' => '',
-            'note' => 'the default after-hours rate - opened outside business hours'];
-    }
-    foreach ($in_force as $row) {
+    foreach (contractTicketInForce($ticket) as $row) {
         if ($row['contract_rate_standard'] !== null) {
             return ['rate' => floatval($row['contract_rate_standard']), 'source' => 'contract', 'contract_id' => intval($row['contract_id']), 'contract_name' => $row['contract_name'],
                 'note' => contractPossessive($row['contract_name']) . " rate"];
@@ -293,13 +335,33 @@ function contractTicketRate(array $ticket) {
 }
 
 /*
+ * The hourly rate a ticket's time worked outside business hours bills at - a
+ * contract's after-hours rate, else the default after-hours rate - or null
+ * when there is none, and it bills at contractTicketRate(). Taken on its own:
+ * a contract that sets only a rate leaves after-hours time to the default
+ * after-hours rate. [rate, source (after_hours or default_after_hours),
+ * contract_id, contract_name, note], as contractTicketRate().
+ */
+function contractTicketAfterHoursRate(array $ticket) {
+    foreach (contractTicketInForce($ticket) as $row) {
+        if ($row['contract_rate_after_hours'] !== null) {
+            return ['rate' => floatval($row['contract_rate_after_hours']), 'source' => 'after_hours', 'contract_id' => intval($row['contract_id']), 'contract_name' => $row['contract_name'],
+                'note' => contractPossessive($row['contract_name']) . ' after-hours rate'];
+        }
+    }
+    $defaults = billingDefaults();
+    if ($defaults['after_hours'] > 0) {
+        return ['rate' => $defaults['after_hours'], 'source' => 'default_after_hours', 'contract_id' => 0, 'contract_name' => '', 'note' => 'the default after-hours rate'];
+    }
+    return null;
+}
+
+/*
  * A client's hourly rate today - the contract in force's, else the default -
  * for a price to start from. [rate, source, contract_id, contract_name, note].
  */
 function contractClientRate($client_id) {
-    return contractTicketRate(['ticket_client_id' => intval($client_id), 'ticket_resolved_at' => date('Y-m-d'),
-        // A moment in business hours, so the standard rate is the one given
-        'ticket_created_at' => '']);
+    return contractTicketRate(['ticket_client_id' => intval($client_id), 'ticket_resolved_at' => date('Y-m-d')]);
 }
 
 /* ---------------------------------------------------------------- net terms */

@@ -610,12 +610,16 @@ if (isset($_POST['add_ticket_to_invoice'])) {
 
     enforceClientAccess();
 
+    // Each ticket's hours, and those after hours at its after-hours rate (billingTimeInvoice())
     $hours = [];
+    $after_hours = [];
     foreach (array_unique(array_filter(array_map('intval', (array) ($_POST['ticket_ids'] ?? [$_POST['ticket_id'] ?? 0])))) as $ticket_id) {
         $hours[$ticket_id] = $_POST['hours'][$ticket_id] ?? null;
+        $after_hours[$ticket_id] = $_POST['after_hours'][$ticket_id] ?? null;
     }
     $bill_time = !empty($_POST['bill_time']);
     $result = billingTimeInvoice($client_id, $hours, [
+        'after_hours' => $after_hours,
         'invoice_id' => $invoice_id,
         'item_name' => (string) ($_POST['item_name'] ?? ''),
         'price' => (string) ($_POST['price'] ?? ''),

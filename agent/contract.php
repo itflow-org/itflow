@@ -386,7 +386,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                     echo '<span class="text-body-secondary">No rate</span>';
                                 }
                             ?></div>
-                            <div class="small text-body-secondary" title="For tickets opened outside the business days and hours in Admin > Settings > Tickets > SLAs" data-contract-after-hours><?php
+                            <div class="small text-body-secondary" title="For time worked outside the business days and hours in Admin > Settings > Tickets > SLAs" data-contract-after-hours><?php
                                 if ($contract['contract_rate_after_hours'] !== null) {
                                     echo $money($contract['contract_rate_after_hours']) . '/hr after hours';
                                 } elseif ($usual['after_hours'][0] !== null) {
@@ -436,7 +436,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                 </div>
                 <div class="card-footer small text-body-secondary" data-contract-in-force>
                     <i class="fas fa-fw <?= $in_force ? 'fa-check-circle text-success' : 'fa-info-circle' ?> me-1"></i>
-                    <?= $in_force ? 'In force now:' : 'While it is in force,' ?> new tickets get these SLAs, time bills at these rates - the after-hours one for tickets opened outside business hours - and new invoices are due on these terms. What it leaves empty comes from another contract in force for the client, else the default.
+                    <?= $in_force ? 'In force now:' : 'While it is in force,' ?> new tickets get these SLAs, time bills at these rates - the after-hours one for time worked outside business hours - and new invoices are due on these terms. What it leaves empty comes from another contract in force for the client, else the default.
                 </div>
             </div>
 
@@ -482,7 +482,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                 <ul class="list-unstyled small text-body-secondary mb-0 d-flex flex-column gap-1">
                                     <?php if ($unlimited) { ?>
                                         <li><i class="fas fa-fw fa-infinity me-1"></i><?= contractUnlimitedBillsAfterHours($contract)
-                                            ? 'Unlimited support hours each month during business hours (' . escapeHtml(slaBusinessHoursText()) . ') - tickets opened outside them bill at the after-hours rate'
+                                            ? 'Unlimited support hours each month during business hours (' . escapeHtml(slaBusinessHoursText()) . ') - time worked outside them bills at the after-hours rate'
                                             : 'Unlimited support hours each month - every billable ticket is covered, after-hours work too' ?></li>
                                     <?php } elseif ($monthly > 0) { ?>
                                         <li><i class="fas fa-fw fa-redo me-1"></i><?= escapeHtml(contractHoursWords($monthly)) ?> included each month, for that month only</li>
