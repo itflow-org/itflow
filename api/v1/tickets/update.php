@@ -33,6 +33,11 @@ if (!empty($ticket_id)) {
 
             logTicketHistory($ticket_id, "Edited via the API ($api_key_name)");
 
+            // The people it's about, when sent - exactly these (functions/ticket_link.php)
+            if ($people_ids !== null && ticketPeopleReady()) {
+                $update_count += linkSet('ticket', $ticket_id, 'contact', $people_ids);
+            }
+
             // A new priority can mean another SLA - as the priority picker on the ticket page
             if (stripslashes($priority) !== (string) $ticket_row['ticket_priority']) {
                 applyTicketSla($ticket_id);

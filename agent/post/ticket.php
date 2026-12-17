@@ -139,6 +139,10 @@ if (isset($_POST['add_ticket'])) {
 
     ticketAddCcs($ticket_id, ticketCcEmails($_POST['ccs'] ?? []));
     ticketSetOtherAssets($ticket_id, $other_asset_ids);
+    // The people it's about - the client's own (linkAdd()), never emailed (functions/ticket_link.php)
+    if ($client_id && ticketPeopleReady() && !empty($_POST['people'])) {
+        linkAdd('ticket', $ticket_id, 'contact', (array) $_POST['people']);
+    }
     tagSetForRecord('ticket', $ticket_id, (array) ($_POST['tags'] ?? []));
 
     // Raised from a template - kept for the template's use, its answers kept and everything in
@@ -2048,6 +2052,8 @@ if (isset($_POST['change_client_ticket'])) {
     mysqli_query($mysqli, "UPDATE tickets SET ticket_client_id = $client_id" . ticketInternalSql($client_id, $internal) . ($internal ? ', ticket_billable = 0' : '') . ", ticket_contact_id = $contact_id, ticket_asset_id = 0, ticket_location_id = 0,
         ticket_vendor_id = $vendor_id, ticket_project_id = $project_id" . ($project_id !== intval($row['ticket_project_id']) ? projectPhaseResetSql() : '') . " WHERE ticket_id = $ticket_id LIMIT 1");
     mysqli_query($mysqli, "DELETE FROM ticket_assets WHERE ticket_id = $ticket_id");
+    // Its people, documents, files and logins from the old client come off (functions/ticket_link.php)
+    ticketLinkedKeepOwnClient($ticket_id);
     // The links emailed to the old client stop working - the ticket's own and its tasks' approvals (to whoever wrote in, when it's made internal)
     if ($client_id !== $old_client_id || $internal) {
         ticketNewGuestKeys($ticket_id);

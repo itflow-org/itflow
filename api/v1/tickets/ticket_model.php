@@ -135,3 +135,10 @@ if (projectPhasesReady()) {
     }
     $ticket_project_phase_sql = ", ticket_project_phase_id = $ticket_project_phase_id";
 }
+
+// The people it's about (functions/ticket_link.php), when sent - an array, or contact ids separated by commas - is
+// the whole list: create.php and update.php link exactly these (linkSet()), the client's own only. Never emailed,
+// unlike the contact and CCs. Left out, an update leaves them.
+$people_ids = array_key_exists('ticket_people', $_POST)
+    ? array_values(array_filter(array_map('intval', is_array($_POST['ticket_people']) ? $_POST['ticket_people'] : explode(',', (string) $_POST['ticket_people']))))
+    : null;

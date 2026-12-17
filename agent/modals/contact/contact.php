@@ -73,8 +73,8 @@ $quick_ticket_limit = 8;
 $related_tickets = [];
 $ticket_count = $ticket_open_count = 0;
 if ($can_support) {
-    [$ticket_count, $ticket_open_count] = ticketCounts("tickets.ticket_contact_id = $contact_id");
-    $related_tickets = ticketRows("tickets.ticket_contact_id = $contact_id", $quick_ticket_limit);
+    [$ticket_count, $ticket_open_count] = ticketCounts(ticketContactSql($contact_id));
+    $related_tickets = ticketRows(ticketContactSql($contact_id), $quick_ticket_limit);
 }
 
 // Recurring tickets
@@ -286,7 +286,7 @@ ob_start();
 
                 <?php if ($ticket_count) { ?>
                     <div class="tab-pane fade <?= $first_tab === 'tickets' ? 'show active' : '' ?>" id="contact-quick-<?= $contact_id ?>-tickets" role="tabpanel">
-                        <?= ticketTableHtml($related_tickets, ['compact' => true]) ?>
+                        <?= ticketTableHtml($related_tickets, ['compact' => true, 'contact' => $contact_id]) ?>
                         <?php if ($ticket_count > count($related_tickets)) { ?>
                             <div class="small mt-2"><a href="contact.php?client_id=<?= $client_id ?>&contact_id=<?= $contact_id ?>#tickets">All <?= $ticket_count ?> tickets on the contact page<i class="fas fa-arrow-right ms-1"></i></a></div>
                         <?php } ?>

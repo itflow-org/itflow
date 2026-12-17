@@ -401,6 +401,10 @@ function linkPickerOptions($from, $id, $to) {
         }
     }
     $title = $to !== '' ? LINK_ENTITIES[$to]['plural'] . ' linked to ' . $source['name'] : 'Linked to ' . $source['name'];
+    if ($from === 'ticket' && $to === 'contact') {
+        // Its People tab - who it's about, not who is emailed
+        $title = 'People ' . $source['name'] . ' is about';
+    }
     return ['title' => $title, 'options' => $options, 'count' => $count, 'linked' => $linked];
 }
 
@@ -681,7 +685,7 @@ function linkPickerSave($from, $id, $to, array $add, array $remove) {
     }
 
     // One message for the lot - what was linked and what was unlinked
-    $plural = $to === 'ticket' ? 'tickets' : ($to === 'kb' ? 'articles' : ($to !== '' ? strtolower(LINK_ENTITIES[$to]['plural']) : 'records'));
+    $plural = $to === 'ticket' ? 'tickets' : ($to === 'kb' ? 'articles' : ($from === 'ticket' && $to === 'contact' ? 'people' : ($to !== '' ? strtolower(LINK_ENTITIES[$to]['plural']) : 'records')));
     $names = function (array $list) use ($plural) {
         return count($list) === 1 ? '<strong>' . escapeHtml($list[0]) . '</strong>' : '<strong>' . count($list) . "</strong> $plural";
     };

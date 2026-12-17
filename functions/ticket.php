@@ -646,9 +646,9 @@ function ticketMergeInto($child, $parent, $comment, $move_replies = false) {
     // So do its related tickets (functions/ticket_link.php)
     ticketLinkCarry($ticket_id, $parent_id);
 
-    // And the documentation linked to it - the parent's client's own, and Knowledge Base articles
+    // And the people and documentation linked to it - the parent's client's own, and Knowledge Base articles
     if (ticketLinkedReady()) {
-        foreach (['document' => 'ticket_documents', 'file' => 'ticket_files', 'credential' => 'ticket_credentials'] as $type => $table) {
+        foreach (array_merge(ticketPeopleReady() ? ['contact' => 'ticket_contacts'] : [], ['document' => 'ticket_documents', 'file' => 'ticket_files', 'credential' => 'ticket_credentials']) as $type => $table) {
             $entity = LINK_ENTITIES[$type];
             mysqli_query($mysqli, "INSERT IGNORE INTO $table (ticket_id, {$entity['id']})
                 SELECT $parent_id, l.{$entity['id']} FROM $table l
@@ -1880,7 +1880,7 @@ function ticketRows($where, $limit = 0) {
     global $mysqli;
     $limit = intval($limit);
     $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_vendor_ticket_number,
-            ticket_created_at, ticket_updated_at, ticket_resolved_at, ticket_closed_at, ticket_assigned_to, ticket_client_id,
+            ticket_created_at, ticket_updated_at, ticket_resolved_at, ticket_closed_at, ticket_assigned_to, ticket_client_id, ticket_contact_id,
             user_name, user_avatar, ticket_status_id, ticket_status_name, ticket_status_color
         FROM tickets
         LEFT JOIN users ON ticket_assigned_to = user_id
@@ -1901,6 +1901,13 @@ function ticketAssetSql($asset_id) {
     return "tickets.ticket_asset_id = $asset_id OR tickets.ticket_id IN (SELECT ticket_assets.ticket_id FROM ticket_assets WHERE ticket_assets.asset_id = $asset_id)";
 }
 
+/** The SQL for "tickets about this person" - the contact on it, or one of the people linked to it (functions/ticket_link.php). */
+function ticketContactSql($contact_id) {
+    $contact_id = intval($contact_id);
+    return "tickets.ticket_contact_id = $contact_id"
+        . (ticketPeopleReady() ? " OR tickets.ticket_id IN (SELECT ticket_contacts.ticket_id FROM ticket_contacts WHERE ticket_contacts.contact_id = $contact_id)" : '');
+}
+
 /** How many tickets match, and how many of those are open - [all, open]. */
 function ticketCounts($where) {
     global $mysqli;
@@ -1918,6 +1925,8 @@ function ticketTableHtml(array $rows, $options = []) {
     $compact = !empty($options['compact']);
     $vendor_ref = !empty($options['vendor_ref']);
     $with_client = !empty($options['client']);
+    // A person's tickets (ticketContactSql()) - those they're linked to rather than the contact on say so
+    $for_contact = intval($options['contact'] ?? 0);
     $html = '<div class="table-responsive"><table class="table ' . ($compact ? 'table-sm ' : '') . 'table-hover align-middle mb-0 itflow-ticket-table">';
     if (!$compact) {
         $html .= '<thead class="text-nowrap table-light"><tr><th>Ticket</th><th>Subject</th>' . ($vendor_ref ? '<th>Their reference</th>' : '')
@@ -1931,7 +1940,9 @@ function ticketTableHtml(array $rows, $options = []) {
         $their_ref = escapeHtml($row['ticket_vendor_ticket_number'] ?? '');
         $html .= '<tr class="' . ($is_open ? '' : 'text-body-secondary') . '">'
             . '<td class="text-nowrap"><a class="font-monospace" href="' . $url . '">' . escapeHtml(ticketReference($row)) . '</a></td>'
-            . '<td class="' . ($compact ? 'w-100' : 'itflow-ticket-subject') . '"><a class="' . ($is_open ? 'text-body' . ($compact ? '' : ' fw-semibold') : 'text-body-secondary') . '" href="' . $url . '">' . escapeHtml($row['ticket_subject']) . '</a></td>';
+            . '<td class="' . ($compact ? 'w-100' : 'itflow-ticket-subject') . '"><a class="' . ($is_open ? 'text-body' . ($compact ? '' : ' fw-semibold') : 'text-body-secondary') . '" href="' . $url . '">' . escapeHtml($row['ticket_subject']) . '</a>'
+            . ($for_contact && intval($row['ticket_contact_id'] ?? 0) !== $for_contact ? ' <span class="badge rounded-pill bg-body-secondary text-body-secondary fw-normal" title="One of the people it is about - not its contact, so not emailed"><i class="fas fa-users me-1"></i>Linked</span>' : '')
+            . '</td>';
         if ($vendor_ref) {
             $html .= '<td class="text-nowrap small">' . ($their_ref !== ''
                 ? '<span class="font-monospace">' . $their_ref . '</span><button type="button" class="itflow-copy clipboardjs" title="Copy their reference" data-clipboard-text="' . $their_ref . '"><i class="far fa-copy"></i></button>'

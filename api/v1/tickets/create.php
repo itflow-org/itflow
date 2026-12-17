@@ -17,7 +17,9 @@
  * in full the ticket gets a note, goes from On Hold back to Open, and its agent
  * is told (invoicePaidFollowUp()). ticket_ccs are its CCs, as New Ticket's CC
  * field - email addresses, a list or one string separated by commas - on it
- * before anyone is told, so ticket_notify's email goes to them too. The answer
+ * before anyone is told, so ticket_notify's email goes to them too. ticket_people
+ * are the people at the client it's about - contact ids, a list or one string
+ * separated by commas - as New Ticket's People: never emailed. The answer
  * has the ticket's number as people see it, where its contact opens it, and the
  * CCs added when ticket_ccs was sent.
  */
@@ -164,6 +166,11 @@ if (!empty($subject) && $client_exists) {
 
         // Its CCs - on it before anyone is told, so its first email copies them in. Never ITFlow's own addresses.
         $ccs_added = $ccs_posted ? ticketAddCcs($insert_id, $ccs_posted) : [];
+
+        // The people it's about, when sent - not emailed
+        if ($people_ids && $client_id && ticketPeopleReady()) {
+            linkSet('ticket', $insert_id, 'contact', $people_ids);
+        }
 
         // Part of a project
         $project = $ticket_project_id ? projectRow($ticket_project_id) : null;

@@ -2398,8 +2398,8 @@ if (isset($_GET['ticket_id'])) {
 
                 <!--
                     Linked - everything that helps with the ticket, a tab each: the assets it's
-                    about and the services they run, then its client's documents, files and
-                    credentials (LINK_RELATIONS, functions/links.php) and Knowledge Base articles
+                    about and the services they run, the people it's about (not emailed), then its
+                    client's documents, files and credentials (LINK_RELATIONS, functions/links.php) and Knowledge Base articles
                     (ticket_kb_articles, functions/ticket_link.php), and last other tickets - those
                     related to it, any client's, and others still open for the same contact or
                     asset. The first tab with something in it opens, or the one last open on this
@@ -2428,7 +2428,9 @@ if (isset($_GET['ticket_id'])) {
                 if ($client_id && ticketLinkedReady()) {
                     foreach (linkTypesFor('ticket') as $linked_type) {
                         $linked_rows[$linked_type] = linkedRecords('ticket', $ticket_id, $linked_type);
-                        $linked_tabs[$linked_type] = ['label' => LINK_ENTITIES[$linked_type]['plural'], 'icon' => LINK_ENTITIES[$linked_type]['icon'], 'count' => count($linked_rows[$linked_type])];
+                        $linked_tabs[$linked_type] = $linked_type === 'contact'
+                            ? ['label' => 'People', 'icon' => 'fa-users', 'count' => count($linked_rows[$linked_type]), 'title' => "The people it's about - not emailed"]
+                            : ['label' => LINK_ENTITIES[$linked_type]['plural'], 'icon' => LINK_ENTITIES[$linked_type]['icon'], 'count' => count($linked_rows[$linked_type])];
                     }
                 }
                 if (ticketLinkedReady() && kbOn() && kbCan(1)) {
@@ -2459,6 +2461,7 @@ if (isset($_GET['ticket_id'])) {
                 $linked_open = $linked_open ?: (string) array_key_first($linked_tabs);
                 $linked_empty = [
                     'asset' => 'No assets on this ticket - add the device or server it is about.',
+                    'contact' => "No people linked - link who it's about, such as a new starter or everyone an outage hit. They aren't emailed.",
                     'document' => 'No documents linked - link the runbook or how-to that helps with it.',
                     'file' => 'No files linked - link a config backup, a diagram or a screenshot.',
                     'credential' => 'No credentials linked - link the logins the work needs.',
@@ -2487,9 +2490,9 @@ if (isset($_GET['ticket_id'])) {
                                             <?= linkPickerButton('ticket', $ticket_id, 'asset', $linked_assets ? 'Change Assets' : 'Add Assets', 'dropdown-item', 'fas fa-fw fa-desktop text-secondary me-2') ?>
                                             <?= linkPickerButton('ticket', $ticket_id, 'service', 'Link Services', 'dropdown-item', 'fas fa-fw fa-stream text-secondary me-2') ?>
                                         <?php } ?>
-                                        <?php foreach (['document', 'file', 'credential'] as $linked_type) {
+                                        <?php foreach (['contact', 'document', 'file', 'credential'] as $linked_type) {
                                             if (isset($linked_tabs[$linked_type]) && linkCanEdit('ticket', $linked_type)) { ?>
-                                                <?= linkPickerButton('ticket', $ticket_id, $linked_type, 'Link ' . LINK_ENTITIES[$linked_type]['plural'], 'dropdown-item', 'fas fa-fw ' . LINK_ENTITIES[$linked_type]['icon'] . ' text-secondary me-2') ?>
+                                                <?= linkPickerButton('ticket', $ticket_id, $linked_type, 'Link ' . $linked_tabs[$linked_type]['label'], 'dropdown-item', 'fas fa-fw ' . $linked_tabs[$linked_type]['icon'] . ' text-secondary me-2') ?>
                                             <?php }
                                         } ?>
                                         <?php if (isset($linked_tabs['kb'])) { ?>
