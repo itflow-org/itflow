@@ -13,6 +13,9 @@
  * that read the ticket - the tickets list too - slowed with it. An inline picture shows where it
  * was put, and is left out of the ticket's list of files (ticketAttachmentsListedSql()).
  *
+ * A picture an agent puts in from another site - a GIF copied from a web page comes as that site's
+ * address, not the picture - is fetched as they save and kept the same way (ticketPicturesFromSites()).
+ *
  * The text keeps the agent's address for a picture, which the agent's pages show as it is. The
  * client portal and the guest page put their own in its place (ticketPicturesHtml()), and an
  * email carries the picture itself (ticketPicturesAsData(), emailInlineImages()). Pictures kept
@@ -81,51 +84,109 @@ function ticketPictureIds($html) {
 }
 
 /*
- * The pictures in $html kept as data made the ticket's files - against $reply_id, or the ticket
- * itself when null - each <img> pointing at its file instead. A tag at a time, as a scan through
- * a large picture's data runs out of PCRE's backtracking (emailInlineImages()); one that isn't a
- * picture of a kind kept (TICKET_PICTURE_TYPES), or can't be saved, stays as it was. [html, how many].
+ * A picture's bytes made one of the ticket's files, marked inline - against $reply_id, or the
+ * ticket itself when null. Its attachment id, or 0 for one that isn't a picture of a kind kept
+ * (TICKET_PICTURE_TYPES) or couldn't be saved - the folder not writable by the user PHP runs as, say.
+ */
+function ticketPictureKeep($data, $ticket_id, $reply_id = null) {
+    global $mysqli;
+    $ticket_id = intval($ticket_id);
+    $info = is_string($data) && $data !== '' ? @getimagesizefromstring($data) : false;
+    $ext = $info ? (TICKET_PICTURE_TYPES[$info[2]] ?? '') : '';
+    if ($ext === '' || !$ticket_id) {
+        return 0;
+    }
+    $dir = dirname(__DIR__) . "/uploads/tickets/$ticket_id/";
+    $reply_sql = $reply_id ? intval($reply_id) : 'NULL';
+    $reference = randomString(32) . ".$ext";
+    if ((!is_dir($dir) && !@mkdir($dir, 0775, true)) || @file_put_contents($dir . $reference, $data) === false) {
+        ticketPicturesFailed(1);
+        return 0;
+    }
+    $name = 'picture-' . substr(hash('sha256', $data), 0, 8) . ".$ext";
+    try {
+        $attachment_id = mysqli_query($mysqli, "INSERT INTO ticket_attachments SET ticket_attachment_name = '$name', ticket_attachment_reference_name = '$reference',
+            ticket_attachment_inline = 1, ticket_attachment_reply_id = $reply_sql, ticket_attachment_ticket_id = $ticket_id") ? intval(mysqli_insert_id($mysqli)) : 0;
+    } catch (mysqli_sql_exception $e) {
+        $attachment_id = 0;
+    }
+    if (!$attachment_id) {
+        @unlink($dir . $reference);
+        ticketPicturesFailed(1);
+    }
+    return $attachment_id;
+}
+
+/*
+ * The pictures in $html kept as data made the ticket's files (ticketPictureKeep()), each <img>
+ * pointing at its file instead. A tag at a time, as a scan through a large picture's data runs
+ * out of PCRE's backtracking (emailInlineImages()); one that can't be kept stays as it was.
+ * [html, how many].
  */
 function ticketPicturesFromData($html, $ticket_id, $reply_id = null) {
-    global $mysqli;
     $html = (string) $html;
     $ticket_id = intval($ticket_id);
     if (!$ticket_id || stripos($html, 'data:image/') === false) {
         return [$html, 0];
     }
-    $dir = dirname(__DIR__) . "/uploads/tickets/$ticket_id/";
-    $reply_sql = $reply_id ? intval($reply_id) : 'NULL';
     $saved = 0;
-    $out = preg_replace_callback('/<img\b[^>]*>/i', function ($tag) use ($dir, $ticket_id, $reply_sql, &$saved, $mysqli) {
+    $out = preg_replace_callback('/<img\b[^>]*>/i', function ($tag) use ($ticket_id, $reply_id, &$saved) {
         if (!preg_match('/\ssrc\s*=\s*(["\'])data:image\/[a-z0-9+.-]+;base64,([A-Za-z0-9+\/=\s]+)\1/i', $tag[0], $m)) {
             return $tag[0];
         }
         $data = base64_decode(preg_replace('/\s+/', '', $m[2]), true);
-        $info = $data !== false ? @getimagesizefromstring($data) : false;
-        $ext = $info ? (TICKET_PICTURE_TYPES[$info[2]] ?? '') : '';
-        if ($ext === '') {
-            return $tag[0];
-        }
-        // Left as data when it can't be saved - the folder not writable by the user PHP runs as, say
-        $reference = randomString(32) . ".$ext";
-        if ((!is_dir($dir) && !@mkdir($dir, 0775, true)) || @file_put_contents($dir . $reference, $data) === false) {
-            ticketPicturesFailed(1);
-            return $tag[0];
-        }
-        $name = 'picture-' . substr(hash('sha256', $data), 0, 8) . ".$ext";
-        try {
-            $attachment_id = mysqli_query($mysqli, "INSERT INTO ticket_attachments SET ticket_attachment_name = '$name', ticket_attachment_reference_name = '$reference',
-                ticket_attachment_inline = 1, ticket_attachment_reply_id = $reply_sql, ticket_attachment_ticket_id = $ticket_id") ? intval(mysqli_insert_id($mysqli)) : 0;
-        } catch (mysqli_sql_exception $e) {
-            $attachment_id = 0;
-        }
+        $attachment_id = $data !== false ? ticketPictureKeep($data, $ticket_id, $reply_id) : 0;
         if (!$attachment_id) {
-            @unlink($dir . $reference);
-            ticketPicturesFailed(1);
             return $tag[0];
         }
         $saved++;
         return str_replace($m[0], ' src=' . $m[1] . ticketPictureUrl($attachment_id) . $m[1], $tag[0]);
+    }, $html);
+    return $out === null ? [$html, 0] : [$out, $saved];
+}
+
+/*
+ * The pictures in $html an agent put there from other sites - a GIF copied from a web page comes as the site's
+ * address, not the picture - fetched and made the ticket's files (ticketPictureKeep()), so they show on the ticket
+ * and go inside its emails as a pasted one does, rather than held back as a stranger's would be. Public sites only,
+ * with the size cap and checks of quoteImageFetch() (functions/quote_images.php), all of them within 20 seconds, and
+ * a picture used twice fetched once. One that can't be had - gone, too big, not a picture of a kind kept - stays as
+ * it was. Never a client's or an email's text: holding their pictures back is so that nobody fetches them.
+ * [html, how many].
+ */
+function ticketPicturesFromSites($html, $ticket_id, $reply_id = null) {
+    $html = (string) $html;
+    $ticket_id = intval($ticket_id);
+    if (!$ticket_id || stripos($html, '<img') === false) {
+        return [$html, 0];
+    }
+    $deadline = microtime(true) + 20;
+    $kept = [];
+    $saved = 0;
+    $out = preg_replace_callback('/<img\b[^>]*>/i', function ($tag) use ($ticket_id, $reply_id, $deadline, &$kept, &$saved) {
+        if (!preg_match('/\ssrc\s*=\s*(["\'])([^"\']*)\1/i', $tag[0], $m) || !ticketRemoteImageUrl($m[2])) {
+            return $tag[0];
+        }
+        $url = html_entity_decode(trim($m[2]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if (strpos($url, '//') === 0) {
+            $url = 'https:' . $url;
+        }
+        if (!isset($kept[$url])) {
+            $kept[$url] = 0;
+            try {
+                [$data] = quoteImageFetch($url, $deadline);
+                $kept[$url] = ticketPictureKeep($data, $ticket_id, $reply_id);
+                $saved += $kept[$url] ? 1 : 0;
+            } catch (Throwable $e) {
+                // Left pointing at the site - held back on the ticket, as before
+            }
+        }
+        if (!$kept[$url]) {
+            return $tag[0];
+        }
+        // The site's other sizes of it go too - a browser would load those in its place
+        $own = str_replace($m[0], ' src=' . $m[1] . ticketPictureUrl($kept[$url]) . $m[1], $tag[0]);
+        return preg_replace('/\s(?:srcset|sizes)\s*=\s*(["\'])[^"\']*\1/i', '', $own) ?? $own;
     }, $html);
     return $out === null ? [$html, 0] : [$out, $saved];
 }
@@ -230,7 +291,9 @@ function ticketPicturesPrune($ticket_id, $reply_id, $html) {
 
 /*
  * One ticket's details ($kind 'ticket') or one reply ('reply') put right where it is kept: its
- * pictures kept as data made files; with $opts['adopt'] ('client' or 'any', ticketPicturesAdopt())
+ * pictures kept as data made files; with $opts['fetch'] those an agent put there from other sites
+ * fetched and made files too (ticketPicturesFromSites()) - for what an agent writes, never a
+ * client's or an email's text, or a merge's; with $opts['adopt'] ('client' or 'any', ticketPicturesAdopt())
  * pictures of other texts copied to it - for what an agent saves, never what a client or the API
  * does, who could point at a picture they can't see; with $opts['prune'] its pictures it no
  * longer shows deleted - after an edit or a redaction. Its updated time stays as it was. How many
@@ -255,6 +318,10 @@ function ticketPicturesSaveText($kind, $id, array $opts = []) {
     $ticket_id = intval($row['ticket_id']);
     $html = (string) $row['html'];
     [$new, $count] = ticketPicturesFromData($html, $ticket_id, $reply_id);
+    if (!empty($opts['fetch'])) {
+        [$new, $fetched] = ticketPicturesFromSites($new, $ticket_id, $reply_id);
+        $count += $fetched;
+    }
     if (!empty($opts['adopt'])) {
         [$new, $adopted] = ticketPicturesAdopt($new, $ticket_id, $reply_id, $opts['adopt']);
         $count += $adopted;
