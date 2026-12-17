@@ -97,8 +97,10 @@ $read_mail_minutes = 60;           // Mail someone opened before this got to it 
  *   via         the address it was sent from, when it is taken as from its Reply-To (ticketMailReplyTo()) -
  *               shown beside who it is from
  *   picked      the sender is a contact at more than one client (ticketMailSenderContact()) - said in a note
- *   forward     an agent forwarded it - ['agent' => ['user_id', 'user_name'], 'note' => what they wrote above it, HTML]
- *               (functions/ticket_mail_forward.php): named beside who it is from, their note on the ticket by them
+ *   forward     an agent forwarded it - ['agent' => ['user_id', 'user_name'], 'note' => what they wrote above it, HTML,
+ *               'copied' => the addresses the forwarded email went to or copied in, 'copied_names' => the names its To and
+ *               Cc lines hold alone] (functions/ticket_mail_forward.php): named beside who it is from, their note on the
+ *               ticket by them, and the people on the forwarded email its CCs - with a contact, as one sent to the mailbox
  *   route       an email routing rule took it (mailRouteFor(), functions/mail_route.php) - its priority, category, agent
  *               and template set the ticket up, its history says which rule, and with 'quiet' (the sender isn't the
  *               ticket's contact) nobody at the client is emailed and the sender isn't copied in
@@ -259,8 +261,18 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
     }
 
     // The people it was also to or copied to are its CCs - not your own addresses or agents (ticketMailCopiedCcs()), and none
-    // from a forged email, whose sender could copy themselves in on every reply
+    // from a forged email, whose sender could copy themselves in on every reply. An email an agent forwarded brings the people
+    // the client's email went to or copied in, as it would have had it come to the mailbox itself - a name written alone
+    // (Outlook's, for someone in its address book) as the client's contact by that name - then anyone the agent copied in on
+    // the forward. Not when it is from someone who isn't a contact: nobody on it is answered until it is given its contact
     if ($forged === '') {
+        if ($forward && !$forward_stranger) {
+            $forwarded_to = array_merge((array) ($forward['copied'] ?? []), ticketMailForwardNamedContacts($client_id, (array) ($forward['copied_names'] ?? [])));
+            if ($forwarded_to && ($added_ccs = ticketMailCopiedCcs($id, $forwarded_to, $from_email_raw))) {
+                logTicketHistory($id, escapeSql(implode(', ', $added_ccs) . ' added as ' . (count($added_ccs) === 1 ? 'a CC' : 'CCs')
+                    . " - copied in on the email from $from_email_raw that " . $forward['agent']['user_name'] . ' forwarded'));
+            }
+        }
         ticketMailCopiedCcs($id, $copied, $from_email_raw);
     }
 
@@ -469,8 +481,9 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
     } elseif ($agent_row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_id FROM users WHERE user_email = '$from_email_esc' AND user_type = 1 AND user_status = 1 AND user_archived_at IS NULL LIMIT 1"))) {
         $who = 'agent';
         $reply_by = intval($agent_row[0]); // an internal note is by an agent, as on the ticket page
-    } elseif (mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id AND ticket_cc_email = '$from_email_esc' LIMIT 1"))) {
-        $who = 'cc';
+    } elseif ($cc_row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT " . ticketCcVendorColumn() . " FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id AND ticket_cc_email = '$from_email_esc' LIMIT 1"))) {
+        // One of its CCs - the client's, or someone at the vendor (functions/ticket_vendor.php)
+        $who = intval($cc_row[0]) === 1 ? 'vendor' : 'cc';
     }
     // Found forged by the mail server that took it (ticketMailSenderCheck()) - whoever it says it is from, it is a stranger's
     $forged = (string) ($email['forged'] ?? '');
@@ -478,7 +491,19 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
         $who = 'stranger';
         $reply_by = 0;
     }
+    // Someone at the vendor's domain who isn't on the ticket - their support desk's own system, another of their engineers -
+    // is the vendor too: copied in as a CC at the vendor, unless it is a no-reply address or the ticket is closed, and their
+    // email a note from the vendor (functions/ticket_vendor.php). Not a forged one, nor one with no sender
+    if ($who === 'stranger' && !$no_sender && $forged === '' && ticketCcVendorGuess($ticket_id, stripslashes($from_email))) {
+        $who = 'vendor';
+        if ($ticket_status !== TICKET_STATUS_CLOSED && !preg_match('/do[\W_]*not[\W_]*reply|no[\W_]*reply/i', $from_email) && ticketAddCcs($ticket_id, [stripslashes($from_email)], true)) {
+            logTicketHistory($ticket_id, "$from_email_esc added as a CC at the vendor - they emailed the ticket from the vendor's domain");
+        }
+    }
     $stranger = $who === 'stranger';
+    // A stranger's email - from a real address, not forged or automatic - is kept aside with its note, so an agent who knows
+    // who it is from can say so on it, and take its files (functions/ticket_stranger.php)
+    $stranger_kept = $stranger && !$no_sender && $forged === '' && $automatic !== 'auto-reply' && ticketStrangerReady();
     $closed = $ticket_status === TICKET_STATUS_CLOSED;
     $by_name = $who === 'contact' ? (string) getFieldById('contacts', $reply_by, 'contact_name') : ($from_name !== '' ? $from_name : ($no_sender ? 'Someone with no address' : stripslashes($from_email)));
 
@@ -486,9 +511,14 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
     // address copied in. The client has it: it is the agent's reply, not a note only your team sees
     $to_client = $who === 'agent' && !$closed && $automatic === ''
         ? ticketMailClientAddresses($ticket_id, array_diff((array) ($email['had'] ?? []), [strtolower(stripslashes($from_email))])) : [];
+    // An agent's email that went to the vendor CCs and not the client - their note, marked as to the vendor. Either way, an
+    // agent's email to the vendor leaves the ticket waiting on them (ticketVendorWaitStart())
+    $had_vendor = $who === 'agent' && array_intersect((array) ($email['had'] ?? []), ticketVendorCcEmails($ticket_id));
+    $to_vendor = $had_vendor && !$to_client;
 
     // What it is on the ticket: a client reply from the client or a CC; an agent's reply when it went to the client; a note
-    // from an agent, a stranger, an automatic reply, or anything on a closed ticket
+    // from an agent, a stranger, an automatic reply, or anything on a closed ticket - and from someone at the vendor, a note
+    // marked as theirs, which the client never sees (functions/ticket_vendor.php)
     $type = in_array($who, ['contact', 'cc'], true) && $automatic !== 'auto-reply' && !$closed ? 'Client' : ($to_client ? 'Public' : 'Internal');
     $notes = [];
     if ($automatic === 'auto-reply') {
@@ -511,11 +541,18 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
         $reply_by = $who === 'agent' ? $reply_by : 0;
     }
 
-    // Who a client reply from someone who isn't a contact came from - there is no contact to name (4.2.7)
+    // Who a client reply from someone who isn't a contact came from - there is no contact to name (4.2.7) - and who at the
+    // vendor wrote theirs. To or from the vendor, it says so (4.8.1)
     $from_sql = '';
-    if ($type === 'Client' && $who === 'cc' && ticketReplyFromReady()) {
+    if ((($type === 'Client' && $who === 'cc') || $who === 'vendor' || $stranger_kept) && ticketReplyFromReady()) {
         $from_sql = ", ticket_reply_from_name = " . ($from_name !== '' ? "'" . mysqli_real_escape_string($mysqli, mb_substr($from_name, 0, 200)) . "'" : 'NULL')
             . ", ticket_reply_from_email = '" . mysqli_real_escape_string($mysqli, mb_substr(stripslashes($from_email), 0, 255)) . "'";
+    }
+    if ($who === 'vendor' || $to_vendor) {
+        $from_sql .= ticketReplyVendorSet();
+    }
+    if ($stranger_kept) {
+        $from_sql .= ', ticket_reply_stranger = 1';
     }
     mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$message_esc', ticket_reply_type = '$type', ticket_reply_time_worked = '00:00:00', ticket_reply_by = $reply_by$from_sql, ticket_reply_ticket_id = $ticket_id");
     $reply_id = mysqli_insert_id($mysqli);
@@ -525,6 +562,16 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
 
     // The email's pictures kept as the ticket's files, not inside the reply (functions/ticket_pictures.php)
     ticketPicturesSaveReply($reply_id);
+
+    // A stranger's email kept aside, for its files once an agent says who it is from (functions/ticket_stranger.php)
+    if ($stranger_kept && $original_message_file && is_file("../uploads/tmp/$original_message_file")) {
+        ticketStrangerHold($reply_id, "../uploads/tmp/$original_message_file");
+    }
+    // The vendor's own ticket number, from the subject of their email, when the ticket has none yet - their support desk's
+    // first answer, often automatic, usually says it (functions/ticket_vendor.php)
+    if ($who === 'vendor') {
+        ticketVendorCaseFill($ticket_id, stripslashes($subject));
+    }
 
     // Its attachments, and the email as it came - not a stranger's, nor an automatic reply's
     $ticket_dir = "../uploads/tickets/" . $ticket_id . "/";
@@ -583,13 +630,16 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
         return true;
     }
 
+    if ($had_vendor && $automatic === '') {
+        ticketVendorWaitStart($ticket_id);
+    }
     if ($who === 'agent' && $to_client) {
         addReplyAgentToClient($ticket_id, $reply_id, $reply_by, $to_client, $ticket_status, $row);
         logAudit("Ticket", "Edit", "Email parser: Agent $from_email_esc replied to the client on ticket $ticket_reference_esc ($subject) by email", $client_id, $ticket_id);
         return true;
     }
     if ($who === 'agent') {
-        logTicketHistory($ticket_id, "$from_email_esc (an agent) emailed - added as their internal note");
+        logTicketHistory($ticket_id, "$from_email_esc (an agent) emailed" . ($to_vendor ? ' the vendor' : '') . " - added as their internal note");
         logAudit("Ticket", "Edit", "Email parser: Agent $from_email_esc added an internal note to ticket $ticket_reference_esc ($subject)", $client_id, $ticket_id);
         return true;
     }
@@ -598,8 +648,17 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
     // they would have in a conversation by email. Only from an email that answers one of the ticket's own
     // (threaded): anyone can put a number in a subject, and a From line from one of the client's contacts
     // is easily made up - that alone copied an outsider in on every reply after it. Never a stranger's
-    if (!$stranger && !empty($email['threaded']) && ($added_ccs = ticketMailCopiedCcs($ticket_id, (array) ($email['copied'] ?? []), stripslashes($from_email)))) {
-        logTicketHistory($ticket_id, escapeSql(implode(', ', $added_ccs)) . " added as " . (count($added_ccs) === 1 ? 'a CC' : 'CCs') . " - copied in on an email from $from_email_esc");
+    // Those someone at the vendor copied in are the vendor's too, unless they are the client's contacts or at its domain (functions/ticket_vendor.php)
+    if (!$stranger && !empty($email['threaded']) && ($added_ccs = ticketMailCopiedCcs($ticket_id, (array) ($email['copied'] ?? []), stripslashes($from_email), $who === 'vendor'))) {
+        $vendor_ccs = ticketVendorCcEmails($ticket_id);
+        foreach ([true, false] as $at_vendor) {
+            $these = array_values(array_filter($added_ccs, function ($added) use ($vendor_ccs, $at_vendor) {
+                return in_array(strtolower($added), $vendor_ccs, true) === $at_vendor;
+            }));
+            if ($these) {
+                logTicketHistory($ticket_id, escapeSql(implode(', ', $these)) . " added as " . (count($these) === 1 ? 'a CC' : 'CCs') . ($at_vendor ? ' at the vendor' : '') . " - copied in on an email from $from_email_esc");
+            }
+        }
     }
 
     // The agent it is assigned to, with what they wrote - a stranger's as plain text
@@ -607,7 +666,7 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
     if ($stranger) {
         $mail_reply = nl2br(escapeHtml(trim(html_entity_decode(strip_tags(preg_replace('/<br\s*\/?>/i', "\n", $mail_reply)), ENT_QUOTES, 'UTF-8'))));
     }
-    ticketMailAssigneeReplied($ticket_id, 'email', $mail_reply, $by_name);
+    ticketMailAssigneeReplied($ticket_id, 'email', $mail_reply, $who === 'vendor' ? "$by_name at the vendor" : $by_name);
 
     if ($forged !== '') {
         logTicketHistory($ticket_id, "An email that says it is from $from_email_esc failed its sender checks - kept as an internal note, the ticket was not reopened");
@@ -618,6 +677,25 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
         $stranger_esc = $no_sender ? 'An email with no sender address' : "$from_email_esc (not a contact, CC or agent)";
         logTicketHistory($ticket_id, "$stranger_esc emailed - kept as an internal note, the ticket was not reopened");
         logAudit("Ticket", "Edit", "Email parser: $stranger_esc emailed ticket $ticket_reference_esc ($subject) - kept as an internal note", $client_id, $ticket_id);
+        return true;
+    }
+
+    // From someone at the vendor - their note, never passed on to the client (functions/ticket_vendor.php). It brings a ticket
+    // waiting on someone back to Open, but a resolved one stays resolved (ticketStatusAfterVendorReply())
+    if ($who === 'vendor') {
+        $new_ticket_status = intval(ticketStatusAfterVendorReply($ticket_status));
+        if ($new_ticket_status !== $ticket_status) {
+            mysqli_query($mysqli, "UPDATE tickets SET ticket_status = $new_ticket_status WHERE ticket_id = $ticket_id LIMIT 1");
+            syncTicketSlaClock($ticket_id);
+        }
+        // They answered - it no longer waits on them. Not from a no-reply address: that is their system saying it has the
+        // email, not someone answering it
+        $answered = !preg_match('/do[\W_]*not[\W_]*reply|no[\W_]*reply/i', $from_email) && ticketVendorWaitStop($ticket_id);
+        logTicketHistory($ticket_id, "$from_email_esc (at the vendor) emailed - kept as a note from the vendor"
+            . ($new_ticket_status !== $ticket_status ? ', moving the ticket to ' . escapeSql(getTicketStatusName($new_ticket_status)) : '')
+            . ($answered ? ($new_ticket_status !== $ticket_status ? ', and ' : ', ') . 'no longer waiting on them' : ''));
+        logAudit("Ticket", "Edit", "Email parser: Vendor CC $from_email_esc emailed ticket $ticket_reference_esc ($subject) - kept as a note from the vendor", $client_id, $ticket_id);
+        triggerCustomAction('ticket_update', $ticket_id);
         return true;
     }
 
@@ -1440,7 +1518,7 @@ foreach ($messages as $message) {
                     $via = '';
                     $email['via'] = '';
                     $email['from_name'] = $from_name;
-                    $email['forward'] = ['agent' => $forward_agent, 'note' => $forward['note']];
+                    $email['forward'] = ['agent' => $forward_agent, 'note' => $forward['note'], 'copied' => $forward['copied'], 'copied_names' => $forward['copied_names']];
                     $decision = ticketMailDecide(['from' => $from_raw, 'from_name' => stripslashes($from_name), 'subject' => stripslashes($subject), 'forward' => $forward_agent] + $facts);
                 } else {
                     $forward = null;

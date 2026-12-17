@@ -9,14 +9,17 @@
  *   - crop it to fit the shape it's shown in - drag it, zoom it (the wheel, a
  *     pinch, the slider, or + and -), turn it a quarter at a time, or pick
  *     another shape where the field has more than one
- *   - Use this picture, or Remove the one there is
+ *   - Use this picture, or Remove the one there is - Back to ITFlow's Logo, for a logo with ITFlow's to come back
  *
- * A field with data-crop="free" - a receipt, a logo - has the whole picture
- * with a frame over it, its corners and edges dragged in to any shape, and
- * with data-picture-trim a Trim the edges button that pulls the frame in to
- * what's on the picture. A field whose file input takes application/pdf takes
- * a PDF as it is. With data-picture-submit the form is sent once the picture
- * is used - the receipt on an expense's quick look.
+ * A field with data-crop="free" - a receipt, a quote's picture - has the whole
+ * picture with a frame over it, its corners and edges dragged in to any shape.
+ * One with data-crop-fit - a logo - starts with the whole picture fitted in its
+ * shape's frame, see-through round it, and zooms in from there; one with the
+ * is-dark class is cropped on a dark background, as it will show. With
+ * data-picture-trim a Trim the Edges button pulls the frame in to what's on the
+ * picture. A field whose file input takes application/pdf takes a PDF as it
+ * is. With data-picture-submit the form is sent once the picture is used - the
+ * receipt on an expense's quick look.
  *
  * The crop goes in the field's hidden file input (through a DataTransfer),
  * as a JPG for a JPG, else - so see-through parts stay see-through - a WebP
@@ -45,6 +48,7 @@
         '4:3': { w: 4, h: 3, label: '4:3' },
         '3:4': { w: 3, h: 4, label: '3:4' },
         '16:9': { w: 16, h: 9, label: '16:9' },
+        '4:1': { w: 4, h: 1, label: '4:1' },
         'whole': { w: 0, h: 0, label: 'Whole' }
     };
     var TYPES = /^image\/(jpeg|png|gif|webp)$/;
@@ -114,8 +118,9 @@
     /*
      * The crop - a picture in a frame on the stage, the rest of it dimmed.
      * Its state is the frame's centre on the picture (cx, cy) and how far it
-     * is zoomed past filling the frame (zoom), so a stage that changes size,
-     * or another shape, keeps what is in the frame.
+     * is zoomed past filling the frame (zoom) - or for a logo (contain), past
+     * fitting the whole picture in it - so a stage that changes size, or
+     * another shape, keeps what is in the frame.
      */
     function Cropper(stage, frame, slider) {
         var self = this;
@@ -124,6 +129,7 @@
         this.slider = slider;
         this.pointers = {};
         this.round = false;
+        this.contain = false;
         this.shape = 'square';
         this.onchange = function () {};
 
@@ -197,7 +203,7 @@
         });
 
         slider.addEventListener('input', function () {
-            self.zoomAt(self.minScale * Math.pow(ZOOM_MAX, slider.value / 1000));
+            self.zoomAt(self.minScale * Math.pow(self.maxZoom, slider.value / 1000));
         });
 
         if (window.ResizeObserver) {
@@ -257,17 +263,21 @@
         this.frame.style.height = fh + 'px';
         this.frame.classList.toggle('is-round', this.round);
 
-        this.minScale = Math.max(fw / source.width, fh / source.height);
-        this.zoom = Math.min(ZOOM_MAX, Math.max(1, this.zoom || 1));
+        // Zoomed out, the picture fills the frame - or, for a logo, fits in it whole - and in, up to ZOOM_MAX times filling it
+        var fill = Math.max(fw / source.width, fh / source.height);
+        this.minScale = this.contain ? Math.min(fw / source.width, fh / source.height) : fill;
+        this.maxZoom = fill * ZOOM_MAX / this.minScale;
+        this.zoom = Math.min(this.maxZoom, Math.max(1, this.zoom || 1));
         this.scale = this.minScale * this.zoom;
+        // The frame kept on the picture - or, where the picture is narrower or shorter than the frame, the picture kept in it
         var halfW = fw / 2 / this.scale;
         var halfH = fh / 2 / this.scale;
-        this.cx = Math.min(source.width - halfW, Math.max(halfW, this.cx));
-        this.cy = Math.min(source.height - halfH, Math.max(halfH, this.cy));
+        this.cx = Math.min(Math.max(halfW, source.width - halfW), Math.max(Math.min(halfW, source.width - halfW), this.cx));
+        this.cy = Math.min(Math.max(halfH, source.height - halfH), Math.max(Math.min(halfH, source.height - halfH), this.cy));
         var x = this.fx + fw / 2 - this.cx * this.scale;
         var y = this.fy + fh / 2 - this.cy * this.scale;
         source.style.transform = 'translate(' + x + 'px, ' + y + 'px) scale(' + this.scale + ')';
-        this.slider.value = String(Math.round(Math.log(this.zoom) / Math.log(ZOOM_MAX) * 1000));
+        this.slider.value = String(Math.round(Math.log(this.zoom) / Math.log(this.maxZoom) * 1000));
         this.onchange();
     };
 
@@ -298,7 +308,7 @@
         if (!this.source || !this.fw) {
             return;
         }
-        scale = Math.min(this.minScale * ZOOM_MAX, Math.max(this.minScale, scale));
+        scale = Math.min(this.minScale * this.maxZoom, Math.max(this.minScale, scale));
         if (x === undefined) {
             x = this.fx + this.fw / 2;
             y = this.fy + this.fh / 2;
@@ -317,6 +327,19 @@
         if (this.source) {
             this.setSource(turnedQuarter(this.source));
         }
+    };
+
+    // Trim - zoomed in until what is on the picture fits the frame (contentBox()). False when there is nothing to trim to.
+    Cropper.prototype.trim = function () {
+        var box = this.source ? contentBox(this.source) : null;
+        if (!box || !this.fw) {
+            return false;
+        }
+        this.cx = box.x + box.w / 2;
+        this.cy = box.y + box.h / 2;
+        this.zoom = Math.min(this.fw / box.w, this.fh / box.h) / this.minScale;
+        this.layout();
+        return true;
     };
 
     // What is in the frame, the longest side no more than $max - its size, before encoding
@@ -490,16 +513,24 @@
         }
     };
 
-    /*
-     * Trim - the frame pulled in to what is on the picture: what isn't see-
-     * through, or for a picture with no see-through parts, what isn't the
-     * colour of its corners. False when there is nothing to trim to.
-     */
+    // Trim - the frame pulled in to what is on the picture (contentBox()). False when there is nothing to trim to.
     FreeCropper.prototype.trim = function () {
-        var source = this.source;
-        if (!source) {
+        var box = this.source ? contentBox(this.source) : null;
+        if (!box) {
             return false;
         }
+        this.rect = box;
+        this.layout();
+        return true;
+    };
+
+    /*
+     * What is on a picture - what isn't see-through, or for a picture with no
+     * see-through parts, what isn't the colour of its corners - with a pixel of
+     * room round it, in the picture's own pixels: { x, y, w, h }. Null when
+     * there is nothing on it.
+     */
+    function contentBox(source) {
         var k = Math.min(1, 400 / Math.max(source.width, source.height));
         var w = Math.max(1, Math.round(source.width * k));
         var h = Math.max(1, Math.round(source.height * k));
@@ -538,7 +569,7 @@
             }
         }
         if (maxX < 0) {
-            return false;
+            return null;
         }
         // A pixel of room round it, back in the picture's own pixels
         var pad = 1;
@@ -546,10 +577,8 @@
         var top = Math.max(0, (minY - pad) / k);
         var right = Math.min(source.width, (maxX + 1 + pad) / k);
         var bottom = Math.min(source.height, (maxY + 1 + pad) / k);
-        this.rect = { x: left, y: top, w: right - left, h: bottom - top };
-        this.layout();
-        return true;
-    };
+        return { x: left, y: top, w: right - left, h: bottom - top };
+    }
 
     FreeCropper.prototype.outputSize = function (max) {
         var k = Math.min(1, max / Math.max(this.rect.w, this.rect.h));
@@ -573,7 +602,11 @@
         return turned;
     }
 
-    // Part of a picture, drawn at a size, as a file - { blob, width, height }. A JPG gets a white background; WebP falls back to PNG
+    /*
+     * Part of a picture, drawn at a size, as a file - { blob, width, height }. A JPG gets a white
+     * background; WebP falls back to PNG. A part reaching past the picture - a logo fitted whole
+     * in a wider frame - is see-through (white for a JPG) there.
+     */
     function encodeCanvas(source, sx, sy, sw, sh, size, type) {
         var out = document.createElement('canvas');
         out.width = size[0];
@@ -584,7 +617,16 @@
             context.fillStyle = '#fff';
             context.fillRect(0, 0, out.width, out.height);
         }
-        context.drawImage(source, sx, sy, sw, sh, 0, 0, out.width, out.height);
+        // Only what is on the picture is drawn - some browsers draw nothing for a part that reaches past it
+        var kx = out.width / sw;
+        var ky = out.height / sh;
+        var x0 = Math.max(0, sx);
+        var y0 = Math.max(0, sy);
+        var x1 = Math.min(source.width, sx + sw);
+        var y1 = Math.min(source.height, sy + sh);
+        if (x1 > x0 && y1 > y0) {
+            context.drawImage(source, x0, y0, x1 - x0, y1 - y0, (x0 - sx) * kx, (y0 - sy) * ky, (x1 - x0) * kx, (y1 - y0) * ky);
+        }
         return toBlob(out, type).then(function (blob) {
             return blob.type === type || type !== 'image/webp' ? blob : toBlob(out, 'image/png');
         }).then(function (blob) {
@@ -655,6 +697,7 @@
                                     '<button type="button" class="btn btn-outline-secondary" data-rotate title="Turn it a quarter" aria-label="Turn it a quarter"><i class="fas fa-fw fa-redo"></i></button>' +
                                     '<button type="button" class="btn btn-outline-secondary" data-fit title="Fit it again" aria-label="Fit it again"><i class="fas fa-fw fa-compress"></i></button>' +
                                 '</div>' +
+                                '<button type="button" class="btn btn-sm btn-outline-secondary" data-trim><i class="fas fa-crop-alt me-1"></i>Trim the Edges</button>' +
                             '</div>' +
                             '<div class="d-flex align-items-baseline gap-2 small mt-2">' +
                                 '<span class="text-body-secondary">Drag it into place, and scroll or pinch to zoom.</span>' +
@@ -681,7 +724,7 @@
                         '<input type="file" hidden data-camera-file accept="image/*" capture="environment">' +
                     '</div>' +
                     '<div class="modal-footer">' +
-                        '<button type="button" class="btn btn-outline-danger me-auto" data-remove><i class="fas fa-trash me-2"></i>Remove</button>' +
+                        '<button type="button" class="btn btn-outline-danger me-auto" data-remove><i class="fas fa-trash me-2" data-remove-icon></i><span data-remove-label>Remove</span></button>' +
                         '<button type="button" class="btn btn-outline-secondary" data-another hidden><i class="fas fa-images me-2"></i>Choose Another</button>' +
                         '<button type="button" class="btn btn-primary fw-bold" data-use disabled><i class="fas fa-check me-2"></i><span data-use-label>Use This Picture</span></button>' +
                         '<button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Cancel</button>' +
@@ -705,7 +748,7 @@
             freeArea: free,
             docArea: modal.querySelector('[data-doc-area]'),
             shapes: crop.querySelector('[data-shapes]'),
-            trimButton: free.querySelector('[data-trim]'),
+            trimButtons: modal.querySelectorAll('[data-trim]'),
             error: modal.querySelector('[data-error]'),
             file: modal.querySelector('[data-file]'),
             camera: modal.querySelector('[data-camera]'),
@@ -806,10 +849,12 @@
                 cropperOf(w).fit();
             });
         });
-        w.trimButton.addEventListener('click', function () {
-            if (!w.free.trim()) {
-                showError(w, 'There are no edges to trim - the picture fills it.');
-            }
+        w.trimButtons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                if (!cropperOf(w).trim()) {
+                    showError(w, 'There are no edges to trim - the picture fills it.');
+                }
+            });
         });
         w.use.addEventListener('click', function () {
             use(w);
@@ -931,6 +976,8 @@
                 pictures: pictures.indexOf('image/*') !== -1 ? TYPES : new RegExp('^(' + pictures.join('|').replace(/[.+]/g, '\\$&') + ')$'),
                 pdf: accept.indexOf('application/pdf') !== -1,
                 free: crop.indexOf('free') !== -1,
+                fit: node.getAttribute('data-crop-fit') === '1',
+                dark: node.classList.contains('is-dark'),
                 trim: node.getAttribute('data-picture-trim') === '1',
                 submit: node.getAttribute('data-picture-submit') === '1',
                 removeInput: node.querySelector('[data-picture-remove]'),
@@ -939,6 +986,8 @@
                 title: node.getAttribute('data-picture-title') || 'Picture',
                 imgClass: node.getAttribute('data-picture-class') || 'itflow-picture-photo',
                 has: node.getAttribute('data-picture-has') === '1',
+                // Remove, worded for what comes back - a logo's Back to ITFlow's Logo
+                removeLabel: node.getAttribute('data-picture-remove-label') || '',
                 round: node.getAttribute('data-crop-shape') === 'circle',
                 shapes: shapes.length ? shapes : ['square'],
                 max: parseInt(node.getAttribute('data-crop-max'), 10) || 2048,
@@ -955,17 +1004,25 @@
         w.field = field;
         w.title.textContent = field.title;
         w.icon.className = 'fas fa-fw me-2 ' + (field.pdf ? 'fa-receipt' : field.trim ? 'fa-image' : 'fa-camera');
-        w.modal.querySelector('.modal-dialog').classList.toggle('modal-lg', !field.round && (field.free || field.shapes.indexOf('whole') !== -1));
+        w.modal.querySelector('.modal-dialog').classList.toggle('modal-lg', !field.round && (field.free || field.shapes.indexOf('whole') !== -1 || field.shapes.indexOf('4:1') !== -1));
         w.now.innerHTML = field.preview.innerHTML;
         w.now.classList.toggle('is-round', field.round);
+        // A logo is cropped on the background it is for - white, or dark for its dark one
+        [w.now, w.crop.stage].forEach(function (node) {
+            node.classList.toggle('is-on-light', field.fit && !field.dark);
+            node.classList.toggle('is-on-dark', field.dark);
+        });
         w.pickDrop.textContent = field.pdf ? 'Drop a photo or a PDF here' : 'Drop a picture here';
         w.pickChoose.textContent = field.pdf ? 'Choose a photo or PDF' : 'Choose a picture';
         w.pickTypes.textContent = typesText(field.accept);
         w.pick.setAttribute('aria-label', w.pickChoose.textContent);
         w.file.setAttribute('accept', field.accept);
         w.camera.hidden = !CAMERA;
-        w.trimButton.hidden = !field.trim;
+        w.trimButtons.forEach(function (button) {
+            button.hidden = !field.trim;
+        });
         w.crop.round = field.round;
+        w.crop.contain = field.fit;
         showError(w, '');
 
         // Opened again with something picked - as it was left
@@ -987,6 +1044,10 @@
             show(w, 'pick');
         }
         w.remove.hidden = !(field.has || field.pending);
+        w.remove.querySelector('[data-remove-label]').textContent = field.removeLabel || 'Remove';
+        w.remove.querySelector('[data-remove-icon]').className = 'fas me-2 ' + (field.removeLabel ? 'fa-undo-alt' : 'fa-trash');
+        w.remove.classList.toggle('btn-outline-danger', !field.removeLabel);
+        w.remove.classList.toggle('btn-outline-secondary', !!field.removeLabel);
         bootstrap.Modal.getOrCreateInstance(w.modal).show();
     }
 

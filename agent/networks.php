@@ -325,7 +325,7 @@ $csrf = $_SESSION['csrf_token'];
                     $is_archived = !empty($row['network_archived_at']);
                     $is_favorite = intval($row['network_favorite']) === 1;
                     $row_problems = $problems[$network_id];
-                    $url = escapeHtml(networkUrl($network_id, $row_client_id));
+                    $url = escapeHtml(networkUrl($network_id, $row_client_id) . navFromQuery('networks'));
                     $name = escapeHtml($row['network_name']);
                     $dns = array_filter([$row['network_primary_dns'], $row['network_secondary_dns']]);
                     $u = $usage[$network_id];
@@ -398,7 +398,7 @@ $csrf = $_SESSION['csrf_token'];
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/network/network.php?id=<?= $network_id ?>">
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/network/network.php?id=<?= $network_id . navFromQuery('networks') ?>">
                                         <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
                                     </a>
                                     <?php if ($can_edit && !$is_archived) { ?>

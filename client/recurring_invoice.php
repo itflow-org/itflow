@@ -52,7 +52,6 @@ $paper = [
     'row' => $recurring,
     'items' => $items,
     'totals' => $totals,
-    'logo_url' => $company['logo_url'],
     'client' => true,
 ];
 ?>

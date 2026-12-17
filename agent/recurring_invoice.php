@@ -106,7 +106,6 @@ $paper = [
     'edit' => $can_edit,
     'notes_edit' => $can_edit,
     'taxes' => $can_edit ? billingTaxes($recurring['recurring_invoice_created_at']) : [],
-    'logo_url' => billingCompany()['logo_url'],
     'csrf' => $csrf,
 ];
 
@@ -116,6 +115,7 @@ echo agentBannersHtml($client_id);
 ?>
 
 <ol class="breadcrumb d-print-none">
+    <?= navFromCrumb() ?>
     <li class="breadcrumb-item"><a href="client_overview.php?client_id=<?= $client_id ?>"><?= escapeHtml($recurring['client_name']) ?></a></li>
     <li class="breadcrumb-item"><a href="recurring_invoices.php?client_id=<?= $client_id ?>">Recurring Invoices</a></li>
     <li class="breadcrumb-item active"><?= escapeHtml($number) ?></li>

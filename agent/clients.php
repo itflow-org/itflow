@@ -97,7 +97,7 @@ if ($contract_filter !== '') {
 $date_filter_active = $dtf !== '1970-01-01' || $dtt !== '2099-12-31';
 
 // How many of the collapsed panel's filters are set - shown on the filter button
-$hidden_filter_count = count(array_filter([$tag_query, $industry_query, $referral_query, $contract_query, $date_filter_active]));
+$hidden_filter_count = count(array_filter([$industry_query, $referral_query, $contract_query, $date_filter_active]));
 
 /*
  * Sorting. Only these keys are accepted; anything else falls back to the
@@ -319,8 +319,7 @@ if ($clients) {
 
     if ($show_tickets) {
         $sql_tickets = mysqli_query($mysqli, "SELECT ticket_client_id AS id, COUNT(ticket_id) AS open,
-                SUM(ticket_sla_id > 0 AND (ticket_response_sla_alert_stage = 2 OR ticket_resolution_sla_alert_stage = 2
-                    OR ticket_response_sla_met = 0 OR ticket_resolution_sla_met = 0)) AS breached
+                SUM(" . ticketSlaBreachedSql() . ") AS breached
             FROM tickets
             WHERE ticket_client_id IN ($page_ids) AND ticket_resolved_at IS NULL
             GROUP BY ticket_client_id");
@@ -386,7 +385,27 @@ $total_leads = intval($row['leads']);
                     </div>
                 </div>
 
-                <div class="col-lg-8 col-md-6">
+                <div class="col-lg-3 col-md-6">
+                    <select onchange="this.form.submit()" class="form-select select2" name="tags[]" data-placeholder="- Any tag -" multiple>
+                        <?php
+                        $sql_tags_filter = mysqli_query($mysqli, "
+                            SELECT tags.tag_id, tags.tag_name, MAX(tags.tag_color) AS tag_color, MAX(tags.tag_icon) AS tag_icon
+                            FROM tags
+                            LEFT JOIN client_tags ON client_tags.tag_id = tags.tag_id
+                            WHERE tag_type = 1 AND (tags.tag_archived_at IS NULL OR tags.tag_id IN ($tag_filter))
+                            GROUP BY tags.tag_id, tags.tag_name
+                            HAVING COUNT(client_tags.client_id) > 0 OR tags.tag_id IN ($tag_filter)
+                            ORDER BY tags.tag_name
+                        ");
+                        while ($row = mysqli_fetch_assoc($sql_tags_filter)) {
+                            $filter_tag_id = intval($row['tag_id']);
+                            $filter_tag_name = escapeHtml($row['tag_name']); ?>
+                            <option value="<?= $filter_tag_id ?>" <?php if (isset($_GET['tags']) && is_array($_GET['tags']) && in_array($filter_tag_id, array_map('intval', $_GET['tags']), true)) { echo 'selected'; } ?><?= tagOptionLook($row['tag_color'] ?? '', $row['tag_icon'] ?? '') ?>><?= $filter_tag_name ?></option>
+                        <?php } ?>
+                    </select>
+                </div>
+
+                <div class="col-lg-auto col-md-6 ms-auto">
                     <div class="d-flex justify-content-end gap-2">
                         <div class="dropdown" id="bulkActionButton" hidden>
                             <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -432,11 +451,11 @@ $total_leads = intval($row['leads']);
                         <!-- Clients or leads - in the archive state being shown -->
                         <div class="btn-group text-nowrap" role="group" aria-label="Clients or leads">
                             <a href="<?= clientsFilterUrl(['leads' => null, 'industry' => null, 'referral' => null]) ?>" class="btn <?= $leads_filter ? 'btn-outline-dark' : 'btn-dark' ?>" title="Clients">
-                                <i class="fas fa-fw fa-users"></i><span class="d-none d-sm-inline ms-1">Clients</span>
+                                <i class="fas fa-fw fa-users"></i><span class="d-none d-xl-inline ms-1">Clients</span>
                                 <span class="badge rounded-pill <?= $leads_filter ? 'bg-secondary' : 'bg-white' ?> bg-opacity-25 text-reset ms-1"><?= number_format($total_clients) ?></span>
                             </a>
                             <a href="<?= clientsFilterUrl(['leads' => 1, 'industry' => null, 'referral' => null]) ?>" class="btn <?= $leads_filter ? 'btn-dark' : 'btn-outline-dark' ?>" title="Leads">
-                                <i class="fas fa-fw fa-bullseye"></i><span class="d-none d-sm-inline ms-1">Leads</span>
+                                <i class="fas fa-fw fa-bullseye"></i><span class="d-none d-xl-inline ms-1">Leads</span>
                                 <span class="badge rounded-pill <?= $leads_filter ? 'bg-white' : 'bg-secondary' ?> bg-opacity-25 text-reset ms-1"><?= number_format($total_leads) ?></span>
                             </a>
                         </div>
@@ -447,30 +466,10 @@ $total_leads = intval($row['leads']);
                 </div>
             </div>
 
-            <div class="collapse mt-3 <?php if ($hidden_filter_count) { echo "show"; } ?>" id="advancedFilter">
-                <div class="row g-3">
-                    <div class="col-md-3">
-                        <label class="form-label">Tags</label>
-                        <select onchange="this.form.submit()" class="form-select select2" name="tags[]" data-placeholder="- Any tag -" multiple>
-                            <?php
-                            $sql_tags_filter = mysqli_query($mysqli, "
-                                SELECT tags.tag_id, tags.tag_name, MAX(tags.tag_color) AS tag_color, MAX(tags.tag_icon) AS tag_icon
-                                FROM tags
-                                LEFT JOIN client_tags ON client_tags.tag_id = tags.tag_id
-                                WHERE tag_type = 1 AND (tags.tag_archived_at IS NULL OR tags.tag_id IN ($tag_filter))
-                                GROUP BY tags.tag_id, tags.tag_name
-                                HAVING COUNT(client_tags.client_id) > 0 OR tags.tag_id IN ($tag_filter)
-                                ORDER BY tags.tag_name
-                            ");
-                            while ($row = mysqli_fetch_assoc($sql_tags_filter)) {
-                                $filter_tag_id = intval($row['tag_id']);
-                                $filter_tag_name = escapeHtml($row['tag_name']); ?>
-                                <option value="<?= $filter_tag_id ?>" <?php if (isset($_GET['tags']) && is_array($_GET['tags']) && in_array($filter_tag_id, array_map('intval', $_GET['tags']), true)) { echo 'selected'; } ?><?= tagOptionLook($row['tag_color'] ?? '', $row['tag_icon'] ?? '') ?>><?= $filter_tag_name ?></option>
-                            <?php } ?>
-                        </select>
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label">Industry</label>
+            <div class="collapse <?= $hidden_filter_count ? 'show' : '' ?>" id="advancedFilter">
+                <div class="row g-2 mt-1">
+                    <div class="col-lg-3 col-md-6">
+                        <label class="form-label small text-body-secondary mb-1">Industry</label>
                         <select class="form-select select2" name="industry" onchange="this.form.submit()">
                             <option value="">- Any industry -</option>
                             <?php
@@ -481,16 +480,16 @@ $total_leads = intval($row['leads']);
                             <?php } ?>
                         </select>
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label">Referral</label>
+                    <div class="col-lg-3 col-md-6">
+                        <label class="form-label small text-body-secondary mb-1">Referral</label>
                         <select class="form-select select2" name="referral" onchange="this.form.submit()">
                             <option value="">- Any referral -</option>
                             <?= categoryFilterOptionsHtml('Referral', (string) ($_GET['referral'] ?? ''), "SELECT DISTINCT client_referral FROM clients WHERE client_$archive_query AND client_referral != '' $leads_query") ?>
                         </select>
                     </div>
                     <?php if ($show_contracts) { ?>
-                        <div class="col-md-3">
-                            <label class="form-label">Contract</label>
+                        <div class="col-lg-3 col-md-6">
+                            <label class="form-label small text-body-secondary mb-1">Contract</label>
                             <select class="form-select select2" name="contract" onchange="this.form.submit()" data-client-contract-filter>
                                 <option value="">- Any contract or none -</option>
                                 <option value="any"<?= $contract_filter === 'any' ? ' selected' : '' ?>>One in force</option>
@@ -501,8 +500,8 @@ $total_leads = intval($row['leads']);
                             </select>
                         </div>
                     <?php } ?>
-                    <div class="col-md-3">
-                        <label class="form-label">Added</label>
+                    <div class="col-lg-3 col-md-6">
+                        <label class="form-label small text-body-secondary mb-1">Added</label>
                         <input type="text" id="dateFilter" value="<?= escapeHtml(dateFilterLabel($dtf ?? '', $dtt ?? '')) ?>" class="form-control" autocomplete="off">
                         <input type="hidden" name="canned_date" id="canned_date" value="<?= escapeHtml($_GET['canned_date'] ?? '') ?>">
                         <input type="hidden" name="dtf" id="dtf" value="<?= escapeHtml($dtf ?? '') ?>">
@@ -601,19 +600,18 @@ $total_leads = intval($row['leads']);
                         <td class="d-none d-md-table-cell">
                             <?php if ($contact_id) { ?>
                                 <?= contactLink($client_id, $contact_id, $row['contact_name'], $row['contact_photo'], ['class' => 'text-reset']) ?>
-                                <div class="d-flex align-items-center gap-2 small text-body-secondary mt-1">
+                                <!-- The phone, then the email on a line of its own -->
+                                <div class="small text-body-secondary mt-1">
                                     <?php if ($contact_phone) { ?>
-                                        <a class="text-reset text-decoration-none text-nowrap" href="tel:<?= escapeHtml($contact_phone_digits) ?>"><i class="fas fa-fw fa-phone me-1" aria-hidden="true"></i><?= $contact_phone ?><?php if ($contact_extension) { echo " x$contact_extension"; } ?></a>
+                                        <div><a class="text-reset text-decoration-none text-nowrap" href="tel:<?= escapeHtml($contact_phone_digits) ?>"><i class="fas fa-fw fa-phone me-1" aria-hidden="true"></i><?= $contact_phone ?><?php if ($contact_extension) { echo " x$contact_extension"; } ?></a></div>
                                     <?php } elseif ($contact_mobile) { ?>
-                                        <a class="text-reset text-decoration-none text-nowrap" href="tel:<?= escapeHtml($contact_mobile_digits) ?>"><i class="fas fa-fw fa-mobile-alt me-1" aria-hidden="true"></i><?= $contact_mobile ?></a>
+                                        <div><a class="text-reset text-decoration-none text-nowrap" href="tel:<?= escapeHtml($contact_mobile_digits) ?>"><i class="fas fa-fw fa-mobile-alt me-1" aria-hidden="true"></i><?= $contact_mobile ?></a></div>
                                     <?php } ?>
                                     <?php if ($contact_email) { ?>
-                                        <?php if (!$contact_phone && !$contact_mobile) { ?>
-                                            <a class="text-reset text-decoration-none text-truncate" href="mailto:<?= $contact_email ?>"><i class="far fa-fw fa-envelope me-1" aria-hidden="true"></i><?= $contact_email ?></a>
-                                        <?php } else { ?>
-                                            <a class="text-reset" href="mailto:<?= $contact_email ?>" title="Email <?= $contact_email ?>"><i class="far fa-fw fa-envelope" aria-hidden="true"></i><span class="visually-hidden">Email <?= $contact_email ?></span></a>
-                                        <?php } ?>
-                                        <button type="button" class="itflow-copy clipboardjs" title="Copy email" data-clipboard-text="<?= $contact_email ?>"><i class="far fa-copy"></i></button>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <a class="text-reset text-decoration-none text-truncate itflow-clients-email" href="mailto:<?= $contact_email ?>" title="<?= $contact_email ?>"><i class="far fa-fw fa-envelope me-1" aria-hidden="true"></i><?= $contact_email ?></a>
+                                            <button type="button" class="itflow-copy clipboardjs" title="Copy email" data-clipboard-text="<?= $contact_email ?>"><i class="far fa-copy"></i></button>
+                                        </div>
                                     <?php } ?>
                                 </div>
                             <?php } elseif ($can_edit) { ?>

@@ -66,10 +66,8 @@ $portal_contact_name = (string) ($contact['contact_name'] ?? '');
     <meta name="color-scheme" content="<?= $portal_theme ?? 'light dark' ?>">
     <script src="<?= staticFileUrl('/js/portal_theme.js') ?>"></script>
 
-    <!-- Favicon: If Fav Icon exists, else use the default one -->
-    <?php if(file_exists($_SERVER['DOCUMENT_ROOT'] . '/uploads/favicon.ico')) { ?>
-        <link rel="icon" href="/uploads/favicon.ico">
-    <?php } ?>
+    <!-- Favicon - the square logo, else ITFlow's (faviconHtml()) -->
+    <?= faviconHtml() ?>
 
     <!-- Font Awesome -->
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/fontawesome-free/css/all.min.css') ?>">
@@ -122,8 +120,8 @@ $portal_contact_name = (string) ($contact['contact_name'] ?? '');
     <div class="container d-flex align-items-center gap-3">
 
         <a class="itflow-portal-brand" href="/client/index.php">
-            <?php if ($session_company_logo) { ?>
-                <img src="/uploads/settings/<?= escapeHtml($session_company_logo) ?>" alt="<?= escapeHtml($session_company_name) ?>">
+            <?php if (companyLogos()['wide'] !== '') { ?>
+                <?= companyLogoImg('', $session_company_name) ?>
             <?php } else { ?>
                 <span class="itflow-brand-mark itflow-brand-mark-initials" aria-hidden="true"><?= escapeHtml(clientInitials('', $session_company_name)) ?></span>
                 <span class="itflow-portal-brand-name"><?= escapeHtml($session_company_name) ?></span>

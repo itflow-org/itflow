@@ -69,7 +69,7 @@
         data: {
             labels: data.monthly.labels,
             datasets: [
-                { label: 'Invoiced', data: data.monthly.invoiced, backgroundColor: alpha(cssVar('--itflow-accent', '#0d6efd'), 0.75), borderRadius: 3, maxBarThickness: 22 },
+                { label: 'Invoiced', data: data.monthly.invoiced, backgroundColor: alpha(cssVar('--itflow-accent-fg', cssVar('--itflow-accent', '#0d6efd')), 0.75), borderRadius: 3, maxBarThickness: 22 },
                 { label: 'Paid', data: data.monthly.paid, backgroundColor: alpha(cssVar('--bs-success', '#198754'), 0.8), borderRadius: 3, maxBarThickness: 22 }
             ]
         },

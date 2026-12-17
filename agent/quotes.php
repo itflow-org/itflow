@@ -248,7 +248,7 @@ $stat_monthly = function ($amount) use ($stat_money) {
                 $row_client_id = intval($row['quote_client_id']);
                 $row_number = billingNumber('quote', $row);
                 $row_status = (string) $row['quote_status'];
-                $row_url = "quote.php?{$client_url}quote_id=$quote_id";
+                $row_url = "quote.php?{$client_url}quote_id=$quote_id" . navFromQuery('quotes');
                 ?>
                 <tr>
                     <td class="ps-3 itflow-billing-number">

@@ -1372,26 +1372,28 @@ function expenseUnbilledMerge(array $clients, $client_id = 0) {
 /**
  * Bill a client's tickets ($hours: ticket id => hours, null for what the
  * time comes to), expenses ($prices: expense id => price, null for the
- * cost with its markup) and trips ($trip_prices: trip id => price, null for
- * what tripBillPrice() makes it) on one invoice - the time first, then the
- * expenses and trips on the same invoice. Any can be empty. $opts as
- * billingTimeInvoice() takes them (the tax goes on the expense and trip
- * lines too). Returns [invoice_id, number, new, time (billingTimeInvoice's
- * result or null), expenses (expenseBillInvoice's or null), trips
- * (tripBillInvoice's or null), error (what didn't go on)], or null with
- * $error when nothing went on.
+ * cost with its markup), trips ($trip_prices: trip id => price, null for
+ * what tripBillPrice() makes it) and the parts used on tickets ($part_prices:
+ * part id => price each, null for its own - functions/ticket_parts.php) on one
+ * invoice - the time first, then the expenses, trips and parts on the same
+ * invoice. Any can be empty. $opts as billingTimeInvoice() takes them (the
+ * tax goes on the expense and trip lines too; a part has its product's).
+ * Returns [invoice_id, number, new, time (billingTimeInvoice's result or
+ * null), expenses (expenseBillInvoice's or null), trips (tripBillInvoice's or
+ * null), parts (ticketPartsBillInvoice()'s or null), error (what didn't go
+ * on)], or null with $error when nothing went on.
  */
-function expenseBillWithTime($client_id, array $hours, array $prices, array $opts, &$error = '', array $trip_prices = []) {
+function expenseBillWithTime($client_id, array $hours, array $prices, array $opts, &$error = '', array $trip_prices = [], array $part_prices = []) {
     $error = '';
-    if (!$hours && !$prices && !$trip_prices) {
-        $error = 'Nothing to bill - tick the tickets, expenses or trips to bill.';
+    if (!$hours && !$prices && !$trip_prices && !$part_prices) {
+        $error = 'Nothing to bill - tick the tickets, expenses, trips or parts to bill.';
         return null;
     }
     $time = null;
     $time_error = '';
     if ($hours) {
         $time = billingTimeInvoice($client_id, $hours, $opts, $time_error);
-        if (!$time && !$prices && !$trip_prices) {
+        if (!$time && !$prices && !$trip_prices && !$part_prices) {
             $error = $time_error;
             return null;
         }
@@ -1414,13 +1416,23 @@ function expenseBillWithTime($client_id, array $hours, array $prices, array $opt
         }
         $trips = tripBillInvoice($client_id, $trip_prices, $trip_opts, $trip_error);
     }
-    if (!$time && !$expenses && !$trips) {
-        $error = trim($time_error . ' ' . $expense_error . ' ' . $trip_error);
+    $parts = null;
+    $part_error = '';
+    if ($part_prices) {
+        $part_opts = $opts;
+        if ($time || $expenses || $trips) {
+            $part_opts['invoice_id'] = ($time ?: ($expenses ?: $trips))['invoice_id'];
+        }
+        $parts = ticketPartsBillInvoice($client_id, $part_prices, $part_opts, $part_error);
+    }
+    if (!$time && !$expenses && !$trips && !$parts) {
+        $error = trim($time_error . ' ' . $expense_error . ' ' . $trip_error . ' ' . $part_error);
         return null;
     }
-    $first = $time ?: ($expenses ?: $trips);
-    return ['invoice_id' => $first['invoice_id'], 'number' => $first['number'], 'new' => !empty($first['new']), 'time' => $time, 'expenses' => $expenses, 'trips' => $trips,
-        'error' => trim(($hours && !$time ? $time_error : '') . ' ' . ($prices && !$expenses ? $expense_error : '') . ' ' . ($trip_prices && !$trips ? $trip_error : ''))];
+    $first = $time ?: ($expenses ?: ($trips ?: $parts));
+    return ['invoice_id' => $first['invoice_id'], 'number' => $first['number'], 'new' => !empty($first['new']), 'time' => $time, 'expenses' => $expenses, 'trips' => $trips, 'parts' => $parts,
+        'error' => trim(($hours && !$time ? $time_error : '') . ' ' . ($prices && !$expenses ? $expense_error : '') . ' ' . ($trip_prices && !$trips ? $trip_error : '')
+            . ' ' . ($part_prices ? ($parts ? $parts['error'] : $part_error) : ''))];
 }
 
 /** The client's ticked expenses to bill aren't billable after all - their labels. */

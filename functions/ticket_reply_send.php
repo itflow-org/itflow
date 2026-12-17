@@ -1,18 +1,10 @@
 <?php
 
 /*
- * Sending an agent's reply:
- *
- * - Undo send: an emailed or texted reply waits TICKET_REPLY_UNDO_SECONDS on the ticket page, with Undo, before it is
- *   posted (agent/js/ticket_reply_extras.js) - Undo leaves it in the reply box, kept as a draft. Nothing reaches the
- *   server until then, so there is nothing to take back: not the email, the status, the time or who it's assigned.
- * - Reply-To: with email to ticket on, an email in a ticket's conversation from an address other than the mailbox
- *   ITFlow reads asks for replies at that mailbox (Reply-To), so a reply isn't lost on an address nobody reads.
- *
- * Both were settings until 4.4.8 - always on now, at 10 seconds.
+ * Sending an agent's reply - Reply-To: with email to ticket on, an email in a ticket's conversation from an address
+ * other than the mailbox ITFlow reads asks for replies at that mailbox (Reply-To), so a reply isn't lost on an address
+ * nobody reads. It was a setting until 4.4.8 - always on now.
  */
-
-const TICKET_REPLY_UNDO_SECONDS = 10;
 
 /** ['parse' => whether email to ticket is reading a mailbox, 'reads' => that mailbox, lower case, or ''] - as saved. */
 function ticketReplySendSettings() {

@@ -237,6 +237,50 @@ function ticketLinkedReady() {
     return defined('CURRENT_DATABASE_VERSION') && version_compare(CURRENT_DATABASE_VERSION, '4.7.3', '>=');
 }
 
+/*
+ * The people at the client a ticket is about - the new starter being set up, everyone an outage
+ * hit - in ticket_contacts (database 4.8.6), linked like its documents (LINK_RELATIONS,
+ * functions/links.php): the People tab of the Linked card on agent/ticket.php, New Ticket's People
+ * field and the API's ticket_people. Unlike its contact and CCs, nobody here is emailed. Their
+ * tickets show on the contact's page with the ones they're the contact on (ticketContactSql()).
+ */
+
+/** Whether the 4.8.6 update has run - ticket_contacts. Read from the settings where they aren't loaded, as in the API. */
+function ticketPeopleReady() {
+    global $mysqli;
+    static $ready = null;
+    if ($ready === null) {
+        if (defined('CURRENT_DATABASE_VERSION')) {
+            $version = CURRENT_DATABASE_VERSION;
+        } else {
+            $result = mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1");
+            $version = $result && ($row = mysqli_fetch_row($result)) ? (string) $row[0] : '0';
+        }
+        $ready = version_compare($version, '4.8.6', '>=');
+    }
+    return $ready;
+}
+
+/** Take off a ticket what's linked from a client not its own - its people, documents, files and logins - once it moves to another. */
+function ticketLinkedKeepOwnClient($ticket_id) {
+    global $mysqli;
+    if (!ticketLinkedReady()) {
+        return;
+    }
+    $ticket_id = intval($ticket_id);
+    foreach (LINK_RELATIONS as $pair => $relation) {
+        $types = explode('|', $pair);
+        if (!in_array('ticket', $types, true) || ($relation['table'] === 'ticket_contacts' && !ticketPeopleReady())) {
+            continue;
+        }
+        $entity = LINK_ENTITIES[$types[0] === 'ticket' ? $types[1] : $types[0]];
+        mysqli_query($mysqli, "DELETE l FROM {$relation['table']} l
+            JOIN {$entity['table']} t ON t.{$entity['id']} = l.{$entity['id']}
+            JOIN tickets ON tickets.ticket_id = l.ticket_id
+            WHERE l.ticket_id = $ticket_id AND t.{$entity['client']} <> tickets.ticket_client_id");
+    }
+}
+
 /** The Knowledge Base articles linked to a ticket, not archived, by title - with their category's icon and colour. */
 function ticketKbArticles($ticket_id) {
     global $mysqli;

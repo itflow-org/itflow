@@ -82,7 +82,7 @@ $tickets_tags = tagsForRecords('ticket', $board_ids);
                 <?php foreach ($column['tickets'] as $ticket_id => $row) {
                     $row_client_id = intval($row['ticket_client_id']);
                     $reference = escapeHtml(ticketReference($row));
-                    $url = escapeHtml(ticketUrl($ticket_id, $row_client_id));
+                    $url = escapeHtml(ticketUrl($ticket_id, $row_client_id) . navFromQuery('tickets'));
                     $is_open = ticketIsOpen($row);
                     $move = ticketWhoseMove($row);
                     $sla = ticketSlaState($row);
@@ -92,17 +92,18 @@ $tickets_tags = tagsForRecords('ticket', $board_ids);
                     $scheduled_today = $schedule && substr($schedule, 0, 10) === date('Y-m-d');
                     $reply = $last_replies[$ticket_id] ?? null;
                     $mine = intval($row['ticket_assigned_to']) === intval($session_user_id);
-                    $flags = trim(ticketDuePill($due) . ' ' . (in_array($sla['key'], ['breached', 'at_risk', 'running'], true) ? ticketSlaPill($sla) : ''));
+                    $flags = trim(ticketDuePill($due) . ' ' . (in_array($sla['key'], ['breached', 'at_risk', 'running'], true) ? ticketSlaPill($sla) : '') . ' ' . ticketVendorWaitHtml($row, true));
                     ?>
                     <article class="kanban-card itflow-ticket-card <?= $attention ? "is-$attention" : '' ?>" data-ticket-id="<?= $ticket_id ?>" data-ticket-status-id="<?= intval($row['ticket_status']) ?>">
                         <div class="d-flex align-items-center gap-2 small">
                             <span class="itflow-ticket-move <?= $move === 'us' ? 'is-ours' : '' ?>" <?= $move === 'us' ? 'title="Needs a reply from us"' : 'aria-hidden="true"' ?>></span>
                             <a class="font-monospace text-body-secondary" href="<?= $url ?>"><?= $reference ?></a>
+                            <span data-timer-mark="<?= $ticket_id ?>" hidden></span><!-- Your timer on it, in this browser (js/ticket_timers.js) -->
                             <span class="ms-auto"><?= ticketPriorityHtml($row['ticket_priority'], 'detail') ?></span>
                             <div class="dropdown">
                                 <button class="btn btn-sm btn-link text-body-secondary p-0 px-1" type="button" data-bs-toggle="dropdown" title="More actions"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu dropdown-menu-end">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket.php?id=<?= $ticket_id ?>">
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket.php?id=<?= $ticket_id . navFromQuery('tickets') ?>">
                                         <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
                                     </a>
                                     <?php if ($can_edit) { ?>

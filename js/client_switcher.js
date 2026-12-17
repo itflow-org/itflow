@@ -8,7 +8,8 @@
  * that client - the side nav works out which page that is (data-switch-url).
  *
  * Keys: type to filter, Down to move into the list, Enter to open the first
- * match, Esc to close.
+ * match, Esc to close. All Clients, at the foot of the menu, is in the side
+ * nav's markup, not the list.
  */
 (function () {
     'use strict';

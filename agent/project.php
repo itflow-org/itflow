@@ -165,6 +165,7 @@ echo agentBannersHtml($project_client_id);
 ?>
 
 <ol class="breadcrumb d-print-none">
+    <?= navFromCrumb() ?>
     <?php if ($client_url) { ?>
         <li class="breadcrumb-item"><a href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></li>
     <?php } ?>
@@ -472,7 +473,7 @@ echo agentBannersHtml($project_client_id);
                                         foreach ($group_tickets as $ticket_id => $row) {
                                         $ticket_open = ticketIsOpen($row);
                                         $ticket_closed = !empty($row['ticket_closed_at']);
-                                        $ticket_url = escapeHtml(ticketUrl($ticket_id, $row['ticket_client_id']));
+                                        $ticket_url = escapeHtml(ticketUrl($ticket_id, $row['ticket_client_id']) . navFromOnward('project'));
                                         $move = ticketWhoseMove($row);
                                         $sla = ticketSlaState($row);
                                         $ticket_due = ticketDueState($row);
@@ -501,7 +502,7 @@ echo agentBannersHtml($project_client_id);
                                                                 <span class="text-nowrap text-truncate itflow-ticket-asset" title="Asset"><i class="fas fa-desktop me-1"></i><?= escapeHtml($row['asset_name']) ?></span>
                                                             <?php } ?>
                                                             <?= ticketTasksHtml($task_counts[$ticket_id] ?? null) ?>
-                                                            <a class="ajax-modal text-body-secondary" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket.php?id=<?= $ticket_id ?>" title="Quick look"><i class="fas fa-eye"></i></a>
+                                                            <a class="ajax-modal text-body-secondary" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket.php?id=<?= $ticket_id . escapeHtml(navFromOnward('project')) ?>" title="Quick look"><i class="fas fa-eye"></i></a>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -668,7 +669,7 @@ echo agentBannersHtml($project_client_id);
                                         <?php } ?>
                                     </div>
                                     <div class="itflow-timeline-track">
-                                        <a class="itflow-timeline-bar is-<?= $line['state'] ?> <?= $line['clashes'] ? 'is-clash' : '' ?>" href="<?= escapeHtml(ticketUrl($row['ticket_id'], $row['ticket_client_id'])) ?>"
+                                        <a class="itflow-timeline-bar is-<?= $line['state'] ?> <?= $line['clashes'] ? 'is-clash' : '' ?>" href="<?= escapeHtml(ticketUrl($row['ticket_id'], $row['ticket_client_id']) . navFromOnward('project')) ?>"
                                             style="left: <?= $line['left'] ?>%; width: <?= $line['width'] ?>%" title="<?= escapeHtml(ticketReference($row) . ' - ' . $when . ($state_text ? " - $state_text" : '')) ?>"
                                             aria-label="<?= escapeHtml(ticketReference($row) . ', ' . $when) ?>"></a>
                                     </div>

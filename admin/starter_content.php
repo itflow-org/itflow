@@ -169,7 +169,7 @@ if (!$total_missing) {
                 </div>
                 <p class="text-body-secondary">
                     A made-up MSP's book of business for demos, training and screenshots - <?= $demo_data_total ?> clients with their people, equipment, documentation, credentials,
-                    tickets and billing, and your own side of the books, spread over the last two years so every report has history behind it.
+                    tickets and billing, and your own side of the books with recent purchase orders, spread over the last two years so every report has history behind it.
                 </p>
 
                 <?php if ($demo_data_status['other_clients'] && !$demo_data_loaded) { ?>

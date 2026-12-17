@@ -630,11 +630,13 @@ function userMfaQrSvg($secret, $email) {
 
 /**
  * A 6-digit code, typed into six boxes - signing in with MFA, setting it up,
- * and share codes. The one field under the boxes is what the form sends and
- * what phones and password managers fill in; js/otp_input.js draws the boxes
- * over it (a plain field without it). $options: id, label (its accessible
- * name), class (on the wrapper), autofocus, submit (send the form once the
- * sixth digit is in), invalid (a code that was just wrong - the boxes go red).
+ * and share codes. The one field over the boxes is what the form sends and
+ * what phones and password managers fill in. The boxes are drawn here, so the
+ * page shows them from the start rather than a plain field until its scripts
+ * have run; js/otp_input.js fills them in (a plain field where scripts don't
+ * run). $options: id, label (its accessible name), class (on the wrapper),
+ * autofocus, submit (send the form once the sixth digit is in), invalid (a
+ * code that was just wrong - the boxes go red).
  */
 function otpCodeInput($name, array $options = []) {
     $attrs = [
@@ -657,7 +659,11 @@ function otpCodeInput($name, array $options = []) {
         }
     }
     $html .= ' required data-otp' . (empty($options['submit']) ? '' : ' data-otp-submit') . (empty($options['autofocus']) ? '' : ' autofocus') . '>';
-    return '<div class="itflow-otp' . (empty($options['class']) ? '' : ' ' . escapeHtml($options['class'])) . '">' . $html . '</div>';
+    // Three and three, as the codes are read out
+    for ($i = 0; $i < 6; $i++) {
+        $html .= ($i === 3 ? '<span class="itflow-otp-sep" aria-hidden="true"></span>' : '') . '<span class="itflow-otp-slot" aria-hidden="true"></span>';
+    }
+    return '<div class="itflow-otp' . (empty($options['invalid']) ? '' : ' is-invalid') . (empty($options['class']) ? '' : ' ' . escapeHtml($options['class'])) . '">' . $html . '</div>';
 }
 
 /** An agent's work not finished - [tickets not closed, recurring tickets] assigned to them. */

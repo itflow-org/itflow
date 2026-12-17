@@ -279,7 +279,7 @@ $locations_counts = locationCounts(array_keys($locations));
                     $location_archived_at = escapeHtml($row['location_archived_at']);
                     $location_tags = $locations_tags[$location_id] ?? [];
                     $counts = $locations_counts[$location_id];
-                    $location_url = "location.php?client_id=$client_id&location_id=$location_id";
+                    $location_url = "location.php?client_id=$client_id&location_id=$location_id" . navFromQuery('locations');
 
                     ?>
                     <tr>
@@ -360,7 +360,7 @@ $locations_counts = locationCounts(array_keys($locations));
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/location/location.php?id=<?= $location_id ?>">
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/location/location.php?id=<?= $location_id . navFromQuery('locations') ?>">
                                         <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
                                     </a>
                                     <?php if ($can_edit) { ?>

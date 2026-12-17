@@ -81,7 +81,6 @@ $paper = [
     'totals' => $totals,
     'paid' => $state['paid'],
     'balance' => $state['balance'],
-    'logo_url' => $company['logo_url'],
     'client' => true,
 ];
 ?>

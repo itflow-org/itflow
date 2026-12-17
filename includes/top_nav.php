@@ -103,7 +103,7 @@
         <?php if (!empty($config_module_enable_ticketing)) { ?>
             <!-- Ticket timers - the ones running or paused in this browser, so one isn't lost on a ticket
                  you left, and one without a ticket yet for a call (js/ticket_timers.js). -->
-            <li class="nav-item dropdown" id="itflowTimers"<?= quickTicketCan() ? ' data-quick-ticket="/agent/modals/ticket/ticket_quick.php' . (intval($_GET['client_id'] ?? 0) ? '?client_id=' . intval($_GET['client_id']) : '') . '"' : '' ?>>
+            <li class="nav-item dropdown" id="itflowTimers" data-now="<?= date('Y-m-d\TH:i:s') ?>"<?= quickTicketCan() ? ' data-quick-ticket="/agent/modals/ticket/ticket_quick.php' . (intval($_GET['client_id'] ?? 0) ? '?client_id=' . intval($_GET['client_id']) : '') . '"' : '' ?>>
                 <a class="nav-link" href="#" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Ticket timers" aria-label="Ticket timers">
                     <i class="fas fa-stopwatch" aria-hidden="true"></i>
                     <span class="badge rounded-pill navbar-badge" data-timers-badge hidden></span>
@@ -142,13 +142,15 @@
                 <span class="d-none d-md-inline dropdown-toggle"><?= stripslashes(escapeHtml($session_name)) ?></span>
             </a>
             <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-end">
-                <!-- User image -->
+                <!-- Your picture and name - a click on them opens your account, as Account below does -->
                 <li class="user-header bg-dark itflow-user-header">
-                    <span class="d-inline-block" data-bs-theme="light"><?= userAvatar($session_user_id, stripslashes($session_name), $session_avatar, 'xl') ?></span>
-                    <p>
-                        <?= stripslashes(escapeHtml($session_name)) ?>
-                        <small><?= escapeHtml($session_email) ?> · <?= escapeHtml(stripslashes($session_user_role_display)) ?></small>
-                    </p>
+                    <a href="/agent/user/user_details.php" class="itflow-user-header-link" title="Your account">
+                        <span class="d-inline-block" data-bs-theme="light"><?= userAvatar($session_user_id, stripslashes($session_name), $session_avatar, 'xl') ?></span>
+                        <p>
+                            <?= stripslashes(escapeHtml($session_name)) ?>
+                            <small><?= escapeHtml($session_email) ?> · <?= escapeHtml(stripslashes($session_user_role_display)) ?></small>
+                        </p>
+                    </a>
                 </li>
                 <!-- Menu Footer-->
                 <li class="user-footer bg-light">

@@ -5,10 +5,11 @@
  * a tab each: Tickets (billable, resolved or closed, with the hours their
  * time bills, rounded the way Admin > Settings > Invoice says - or with Bill
  * their time off, on without a line, for work already on the invoice),
- * Expenses (at cost with their markup) and Travel (at what the trip charge
- * and rate make them). Each tab adds its own, prices ready to change.
- * ?invoice_id=, and ?tab=tickets|expenses|trips for the card's Add that
- * opened it.
+ * Expenses (at cost with their markup), Travel (at what the trip charge
+ * and rate make them) and Parts (used on its tickets, at their prices -
+ * functions/ticket_parts.php). Each tab adds its own, prices ready to change.
+ * ?invoice_id=, and ?tab=tickets|expenses|trips|parts for the card's Add
+ * that opened it.
  */
 
 require_once '../../../includes/modal_header.php';
@@ -32,6 +33,7 @@ $tabs = array_filter([
     'tickets' => moduleOn('ticketing') ? ['Tickets', 'fa-life-ring'] : null,
     'expenses' => $can_financial ? ['Expenses', 'fa-shopping-cart'] : null,
     'trips' => $can_financial && moduleOn('trips') ? ['Travel', 'fa-route'] : null,
+    'parts' => moduleOn('ticketing') && ticketPartsReady() ? ['Parts', 'fa-box-open'] : null,
 ]);
 if (!$tabs) {
     exit(json_encode(['error' => 'There is nothing here you can add to an invoice.']));
@@ -55,7 +57,10 @@ $markup_text = function ($markup) {
 // Trips
 $trips = isset($tabs['trips']) ? tripUnbilled($client_id) : [];
 
-$counts = ['tickets' => count($tickets), 'expenses' => count($expenses), 'trips' => count($trips)];
+// Parts used on the client's tickets that are done
+$parts = isset($tabs['parts']) ? ticketPartsUnbilled($client_id) : [];
+
+$counts = ['tickets' => count($tickets), 'expenses' => count($expenses), 'trips' => count($trips), 'parts' => count($parts)];
 // The tab asked for, else the first with something in it
 $tab = (string) ($_GET['tab'] ?? '');
 if (!isset($tabs[$tab])) {
@@ -309,6 +314,68 @@ ob_start();
 </div>
 <?php } ?>
 
+<?php if (isset($tabs['parts'])) { ?>
+<div class="tab-pane fade <?= $tab === 'parts' ? 'show active' : '' ?>" id="addUnbilled-parts" role="tabpanel">
+<form action="post.php" method="post" autocomplete="off" id="invoiceAddParts">
+    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+    <input type="hidden" name="invoice_id" value="<?= $invoice_id ?>">
+
+    <div class="modal-body p-0">
+        <?php if ($parts) { ?>
+            <div class="px-3 py-2 small text-body-secondary border-bottom">
+                The parts used on <?= escapeHtml($invoice['client_name']) ?>'s tickets, at their price each - one with none yet needs one. Each goes on as a line of its own, and a product that tracks stock comes off the shelf.
+            </div>
+            <div class="list-group list-group-flush" style="max-height: 22rem; overflow-y: auto;">
+                <?php foreach ($parts as $part_id => $part) { ?>
+                    <div class="list-group-item d-flex align-items-center gap-3" data-add-part-row data-qty="<?= floatval($part['ticket_part_quantity']) ?>">
+                        <input class="form-check-input flex-shrink-0 mt-0" type="checkbox" name="part_ids[]" value="<?= $part_id ?>" id="addPart<?= $part_id ?>" checked data-add-part>
+                        <label class="flex-grow-1 min-w-0 mb-0" for="addPart<?= $part_id ?>">
+                            <span class="d-block text-truncate"><?= escapeHtml(ticketPartLabel($part)) ?></span>
+                            <span class="small text-body-secondary d-block text-truncate">
+                                <span class="font-monospace"><?= escapeHtml(ticketReference($part)) ?></span><?= $part['asset_name'] ? ' &middot; For ' . escapeHtml($part['asset_name']) : '' ?>
+                            </span>
+                        </label>
+                        <div class="flex-shrink-0" style="width: 8rem;">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text"><i class="fas fa-fw fa-dollar-sign"></i></span>
+                                <input type="text" class="form-control text-end" name="part_price[<?= $part_id ?>]" value="<?= $part['ticket_part_price'] === null ? '' : number_format(floatval($part['ticket_part_price']), 2, '.', '') ?>" inputmode="decimal" placeholder="No price" aria-label="Price each" data-add-part-price>
+                            </div>
+                        </div>
+                    </div>
+                <?php } ?>
+            </div>
+            <div class="p-3 border-top">
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="form-label">Tax</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-percent"></i></span>
+                            <select class="form-select select2" name="tax_id">
+                                <?= taxOptionsHtml($taxes, TAX_USUAL, "Each part's usual rate") ?>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php } else { ?>
+            <div class="itflow-asset-empty">
+                <i class="fas fa-box-open fa-2x mb-2 opacity-50"></i>
+                <div>No parts to bill - the parts used on <?= escapeHtml($invoice['client_name']) ?>'s tickets that are done are all on an invoice.</div>
+                <div class="small mt-1">Add them on the ticket, with Add a Part in its menu.</div>
+            </div>
+        <?php } ?>
+    </div>
+    <div class="modal-footer">
+        <?php if ($parts) { ?>
+            <span class="me-auto small text-body-secondary" data-add-part-summary></span>
+            <button type="submit" name="invoice_add_parts" class="btn btn-primary fw-bold" data-add-part-submit><i class="fas fa-check me-2"></i>Add</button>
+        <?php } ?>
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i><?= $parts ? 'Cancel' : 'Close' ?></button>
+    </div>
+</form>
+</div>
+<?php } ?>
+
 </div>
 
 <script>
@@ -463,6 +530,51 @@ ob_start();
         price = Math.round(price * 100) / 100;
         var total = price + Math.round(price * Number(option ? option.getAttribute('data-percent') || 0 : 0)) / 100;
         summary.textContent = count ? count + ' trip' + (count === 1 ? '' : 's') + ' · ' + money(total) : 'Tick the trips to add';
+        submit.disabled = count === 0;
+    }
+    form.addEventListener('change', update);
+    form.addEventListener('input', update);
+    update();
+})();
+
+(function () {
+    var form = document.getElementById('invoiceAddParts');
+    if (!form || form.dataset.wired || !form.querySelector('[data-add-part]')) {
+        return;
+    }
+    form.dataset.wired = '1';
+    var currency = <?= json_encode($currency) ?>;
+    var summary = form.querySelector('[data-add-part-summary]');
+    var submit = form.querySelector('[data-add-part-submit]');
+    function money(amount) {
+        try {
+            return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'USD' }).format(amount);
+        } catch (e) {
+            return amount.toFixed(2);
+        }
+    }
+    // Each ticked one needs a price; the total is before tax, as each has its product's
+    function update() {
+        var count = 0;
+        var total = 0;
+        var unpriced = 0;
+        form.querySelectorAll('[data-add-part-row]').forEach(function (row) {
+            var box = row.querySelector('[data-add-part]');
+            var input = row.querySelector('[data-add-part-price]');
+            input.disabled = !box.checked;
+            input.required = box.checked;
+            if (!box.checked) {
+                return;
+            }
+            count++;
+            var each = Number(String(input.value).replace(/[\s,$]/g, ''));
+            if (input.value.trim() === '' || isNaN(each)) {
+                unpriced++;
+                return;
+            }
+            total += Math.round(Number(row.getAttribute('data-qty')) * each * 100) / 100;
+        });
+        summary.textContent = count ? count + ' part' + (count === 1 ? '' : 's') + ' · ' + (unpriced ? unpriced + (unpriced === 1 ? ' needs' : ' need') + ' a price' : money(total) + ' before tax') : 'Tick the parts to add';
         submit.disabled = count === 0;
     }
     form.addEventListener('change', update);

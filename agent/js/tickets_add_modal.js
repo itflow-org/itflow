@@ -325,11 +325,11 @@
         return label;
     }
 
-    // Populate client contacts - one request feeds both the contact picker and the
-    // CCs list, as both are built from the same set of people
+    // Populate client contacts - one request feeds the contact picker, the CCs list
+    // and People (who it's about), as all are built from the same set of people
     function populateContactsDropdown(client_id) {
 
-        if (!document.getElementById("contactSelect") && !document.getElementById("ccsSelect")) {
+        if (!document.getElementById("contactSelect") && !document.getElementById("ccsSelect") && !document.getElementById("peopleSelect")) {
             return;
         }
 
@@ -353,6 +353,9 @@
                 // CCs is a tags field - any address can be typed in, these are just the handy ones
                 const ccsDropdown = resetDropdown("ccsSelect", null, null);
 
+                // People - who it's about, any of them
+                const peopleDropdown = resetDropdown("peopleSelect", null, null);
+
                 // Populate dropdown - the name, with title and role on the line under it
                 contacts.forEach(contact => {
                     // Where they work, when it is just the one
@@ -367,7 +370,11 @@
                         details.push("Technical");
                     }
 
-                    if (contactSelectDropdown) {
+                    // The same entry for the contact picker and People
+                    [contactSelectDropdown, peopleDropdown].forEach(function (dropdown) {
+                        if (!dropdown) {
+                            return;
+                        }
                         const option = new Option(contact.contact_name, contact.contact_id);
                         option.dataset.description = details.join(' · ');
                         option.dataset.initials = contact.contact_initials;
@@ -377,8 +384,8 @@
                         if (contact.contact_photo_url) {
                             option.dataset.image = contact.contact_photo_url;
                         }
-                        contactSelectDropdown[contactSelectDropdown.length] = option;
-                    }
+                        dropdown[dropdown.length] = option;
+                    });
 
                     if (ccsDropdown && contact.contact_email) {
                         ccsDropdown[ccsDropdown.length] = new Option(contact.contact_email, contact.contact_email);
@@ -396,6 +403,7 @@
                 }
 
                 applyPreselection(contactSelectDropdown);
+                applyPreselection(peopleDropdown);
 
                 loaded();
 

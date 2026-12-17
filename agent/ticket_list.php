@@ -22,9 +22,9 @@ isset($mysqli) || die("Direct file access is not allowed");
  * ORDER BY for each column. $order is ASC|DESC from filter_header.php. Due
  * sorts by urgency - late first (on the first click), then close to it, then
  * by the nearest deadline, then parked - and tickets with nothing due always
- * last, whichever way.
+ * last, whichever way. Late and close are by the SLA clock running now
+ * (functions/ticket.php), so a ticket answered late goes by its resolution.
  */
-$ticket_stage_sql = "GREATEST(ticket_response_sla_alert_stage, ticket_resolution_sla_alert_stage)";
 $ticket_next_due_sql = "LEAST(COALESCE(ticket_due_at, '9999-12-31'),
     COALESCE(IF(ticket_sla_id > 0, CASE WHEN ticket_first_response_at IS NULL THEN ticket_response_due_at ELSE ticket_resolution_due_at END, NULL), '9999-12-31'))";
 $sort_sql = [
@@ -39,9 +39,9 @@ $sort_sql = [
     'ticket_updated_at' => "COALESCE(ticket_updated_at, ticket_created_at) $order",
     'ticket_created_at' => "ticket_created_at $order",
     'ticket_sla' => "(NOT " . TICKET_OPEN_SQL . " OR (ticket_due_at IS NULL AND ticket_sla_id = 0)) ASC,
-        CASE WHEN (ticket_sla_id > 0 AND $ticket_stage_sql = 2) OR ticket_due_at < NOW() THEN 0
+        CASE WHEN " . ticketSlaBreachedSql() . " OR ticket_due_at < NOW() THEN 0
             WHEN COALESCE(ticket_status_pauses_sla, 0) = 1 THEN 3
-            WHEN ticket_sla_id > 0 AND $ticket_stage_sql = 1 THEN 1
+            WHEN ticket_sla_id > 0 AND " . TICKET_SLA_STAGE_SQL . " = 1 THEN 1
             ELSE 2 END $order,
         $ticket_next_due_sql $order, ticket_number DESC",
 ];
@@ -124,11 +124,13 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                 $row_client_id = intval($row['ticket_client_id']);
                 $reference = escapeHtml(ticketReference($row));
                 $subject = escapeHtml($row['ticket_subject']);
-                $url = escapeHtml(ticketUrl($ticket_id, $row_client_id));
+                $url = escapeHtml(ticketUrl($ticket_id, $row_client_id) . navFromQuery('tickets'));
                 $is_open = ticketIsOpen($row);
                 $is_closed = !empty($row['ticket_closed_at']);
                 $mine = intval($row['ticket_assigned_to']) === intval($session_user_id);
                 $move = ticketWhoseMove($row);
+                // Waiting on its vendor, said in the status cell instead of With client (functions/ticket_vendor.php)
+                $vendor_wait = ticketVendorWaitHtml($row);
                 $sla = ticketSlaState($row);
                 $due = ticketDueState($row);
                 $attention = $is_open ? ticketAttention($sla, $due) : '';
@@ -146,7 +148,7 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                     $row['ticket_subject'], $row['ticket_status'], $row['ticket_priority'], $row['ticket_assigned_to'], $row['ticket_contact_id'],
                     $row['ticket_billable'], $row['ticket_invoice_id'], $row['ticket_quote_id'], $row['ticket_updated_at'], $row['ticket_resolved_at'],
                     $row['ticket_closed_at'], $row['ticket_schedule'], $row['ticket_due_at'], $row['category_name'], $row['asset_name'],
-                    $row['ticket_response_sla_alert_stage'], $row['ticket_resolution_sla_alert_stage'], $unread,
+                    $row['ticket_response_sla_alert_stage'], $row['ticket_resolution_sla_alert_stage'], $unread, $vendor_wait,
                     $last_reply['ticket_reply_type'] ?? '', $last_reply['ticket_reply_created_at'] ?? '',
                     $task_counts[$ticket_id] ?? null, array_column($tickets_tags[$ticket_id] ?? [], 'tag_id'),
                 ])), 0, 12);
@@ -171,6 +173,7 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                                 <a class="<?= $unread ? 'fw-bold text-body' : ($is_open ? 'text-body' : 'text-body-secondary') ?> itflow-ticket-subject" href="<?= $url ?>"<?= $unread ? ' title="The client has written since you last opened it"' : '' ?>><?php if ($unread) { ?><span class="visually-hidden">New from the client: </span><?php } ?><?= $subject ?></a>
                                 <div class="itflow-ticket-meta small text-body-secondary">
                                     <a class="font-monospace text-body-secondary" href="<?= $url ?>"><?= $reference ?></a>
+                                    <span data-timer-mark="<?= $ticket_id ?>" hidden></span><!-- Your timer on it, in this browser (js/ticket_timers.js) -->
                                     <span title="Opened <?= formatDateTime($row['ticket_created_at']) ?>"><?= timeAgo($row['ticket_created_at']) ?></span>
                                     <?= ticketSourceIcon($row['ticket_source']) ?>
                                     <?php if ($row['category_name'] !== null && $row['category_name'] !== '') { ?>
@@ -225,7 +228,9 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                                 <?= ticketStatusHtml($row['ticket_status_name'], $row['ticket_status_color'], 'detail') ?>
                             <?php } ?>
                         </span>
-                        <?php if ($move === 'client') { ?>
+                        <?php if ($vendor_wait !== '') { ?>
+                            <?= $vendor_wait ?>
+                        <?php } elseif ($move === 'client') { ?>
                             <div class="small text-body-secondary mt-1"><i class="fas fa-hourglass-half me-1"></i>With client</div>
                         <?php } ?>
                     </td>
@@ -282,7 +287,7 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                         <div class="dropdown dropstart">
                             <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                             <div class="dropdown-menu">
-                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket.php?id=<?= $ticket_id ?>">
+                                <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/ticket/ticket.php?id=<?= $ticket_id . navFromQuery('tickets') ?>">
                                     <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
                                 </a>
                                 <?php if ($can_edit && !$is_closed) { ?>

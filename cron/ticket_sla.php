@@ -32,6 +32,10 @@ require_once "../functions.php";
  * Tickets sitting in a status flagged as pausing the SLA are skipped on the
  * resolution track: their clock is not running, so they can neither warn nor
  * breach until someone moves them back to a running status.
+ *
+ * Last, tickets waiting on their vendor past how long the vendor takes - the
+ * agent each is assigned to is told once (ticketVendorChaseDue()). That needs
+ * no SLA on the ticket.
  */
 
 // Read the master switch here rather than trusting a global. Every job shares one process
@@ -156,3 +160,8 @@ while ($ticket = mysqli_fetch_assoc($sql_resolution)) {
         }
     }
 }
+
+// --- Waiting on the vendor ---
+// Open tickets whose vendor hasn't answered the last email sent them in time - the agent it is assigned to is told, once a
+// wait (functions/ticket_vendor.php). Nothing to do before the 4.8.3 update
+ticketVendorChaseDue();

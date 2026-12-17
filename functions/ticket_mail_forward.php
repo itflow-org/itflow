@@ -16,6 +16,10 @@
  * Message-----" are in its replies too, so a reply that quotes a client's email isn't taken for one. That is Gmail,
  * Outlook (desktop, the web and the new one), Apple Mail, Thunderbird and most others, in English and the usual European
  * languages. An email forwarded as an attachment is read from the attached email.
+ *
+ * The people the client's email went to or copied in - the To and Cc lines of its header block, or the attached email's
+ * own - are the ticket's CCs, as they would have been had it come to the mailbox itself. Outlook writes a name alone for
+ * someone in its address book: that is the client's contact by that name, when only one of them has it.
  */
 
 // What starts a forwarded email's subject - Fwd:, FW: and their other languages (Wg:, Tr:, Rv:, Enc:, Doorst:, Vs:,
@@ -40,6 +44,13 @@ const TICKET_MAIL_FORWARD_QUOTE_MARKERS = [
 const TICKET_MAIL_FORWARD_FROM = '/^[\s>*]*(?:from|von|de|da|van|fr(?:å|a)n|fra|od|l(?:ä|a)hett(?:ä|a)j(?:ä|a)|felad(?:ó|o)|от|kimden)\s*:\**\s*(.+)$/iu';
 const TICKET_MAIL_FORWARD_LABEL = '/^[\s>*]*(?:sent|date|to|subject|cc|gesendet|datum|an|betreff|envoy(?:é|e)|(?:à|a)|objet|enviado|fecha|para|asunto|inviato|data|oggetto|verzonden|aan|onderwerp|skickat|till|(?:ä|a)mne|sendt|til|emne|wys(?:ł|l)ano|do|temat|l(?:ä|a)hetetty|vastaanottaja|aihe|elk(?:ü|u)ldve|c(?:í|i)mzett|t(?:á|a)rgy|отправлено|кому|тема|g(?:ö|o)nderildi|kime|konu|assunto)\s*:/iu';
 const TICKET_MAIL_FORWARD_SUBJECT_LABEL = '/^[\s>*]*(?:subject|betreff|objet|asunto|oggetto|onderwerp|(?:ä|a)mne|emne|temat|aihe|t(?:á|a)rgy|тема|konu|assunto)\s*:\**\s*(.*)$/iu';
+
+// An email address in a header line - one in it can hold an apostrophe (o'brien@), but doesn't start with one: Outlook
+// writes an address it doesn't know as 'p@x.com'
+const TICKET_MAIL_FORWARD_EMAIL = '/[A-Z0-9._%+-][A-Z0-9._%+\'-]*@[A-Z0-9.-]+\.[A-Z]{2,}/i';
+
+// The To and Cc lines of a forwarded email's header block - who it was sent to, and who was copied in - in the same languages
+const TICKET_MAIL_FORWARD_RECIPIENTS = '/^[\s>*]*(?:to|cc|an|(?:à|a)|para|aan|till|til|do|vastaanottaja|c(?:í|i)mzett|кому|kime|kopia|kopi|kopio|dw|m(?:á|a)solatot kap|копия|bilgi)\s*:\**\s*(.*)$/iu';
 
 /** The active agent whose address $email is - ['user_id', 'user_name'] - or null. */
 function ticketMailForwardAgent($email) {
@@ -71,10 +82,13 @@ function ticketMailForwardText($html) {
     return str_replace(["\r\n", "\r", "\xC2\xA0"], ["\n", "\n", ' '], $text);
 }
 
-/** The address and name in a header line's value - "Priya <p@x.com>", "Priya [mailto:p@x.com]", "p@x.com" - or null. */
+/*
+ * The address and name in a header line's value - "Priya <p@x.com>", "Priya [mailto:p@x.com]", "p@x.com", and Outlook's
+ * 'p@x.com' in single quotes - or null.
+ */
 function ticketMailForwardAddress($value) {
     $value = trim((string) $value);
-    if (!preg_match('/[A-Z0-9._%+\'-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', $value, $m)) {
+    if (!preg_match(TICKET_MAIL_FORWARD_EMAIL, $value, $m)) {
         return null;
     }
     $email = strtolower($m[0]);
@@ -92,7 +106,7 @@ function ticketMailForwardAddress($value) {
 
 /*
  * The header block a forwarded email starts with, in $text: ['email', 'name', 'subject', 'line' => the line it
- * starts at, 'marker' => the line above it that starts what was forwarded, or -1]. The first one from the top, the one
+ * starts at, 'from_line' => its From line, 'marker' => the line above it that starts what was forwarded, or -1]. The first one from the top, the one
  * forwarded last. $forwarded: the subject says it is a forward (Fwd:, FW:), so a block with no line saying so counts too -
  * Outlook's has none, or one a reply has as well. Null without one.
  */
@@ -139,10 +153,152 @@ function ticketMailForwardBlock($text, $forwarded) {
         }
         $near_marker = $marker >= 0 && $start - $marker <= 4;
         if ($labels && (($near_marker && $marker_says) || $forwarded)) {
-            return $who + ['subject' => $subject, 'line' => $start, 'marker' => $near_marker ? $marker : -1];
+            return $who + ['subject' => $subject, 'line' => $start, 'from_line' => $i, 'marker' => $near_marker ? $marker : -1];
         }
     }
     return null;
+}
+
+/*
+ * Who a forwarded email was sent to and copied to, by the To and Cc lines of its header block ($block,
+ * ticketMailForwardBlock()'s, found in $text): ['emails' => each address, 'names' => each name written without one, as
+ * Outlook writes someone in its address book]. A long line carried on to the next after a comma or semicolon is read as one.
+ */
+function ticketMailForwardBlockRecipients($text, array $block) {
+    $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", (string) $text));
+    $from_line = intval($block['from_line'] ?? $block['line']);
+    $values = [];
+    $open = -1; // the To or Cc line the next one can carry on
+    for ($j = intval($block['line']), $end = min(count($lines), $from_line + 20); $j < $end; $j++) {
+        $line = str_replace("\xC2\xA0", ' ', $lines[$j]);
+        if (trim($line) === '') {
+            if ($j > $from_line) {
+                break;
+            }
+            $open = -1;
+            continue;
+        }
+        if ($j !== $from_line && preg_match(TICKET_MAIL_FORWARD_RECIPIENTS, $line, $m)) {
+            $values[] = trim($m[1]);
+            $open = count($values) - 1;
+        } elseif ($open >= 0 && $j !== $from_line && !preg_match(TICKET_MAIL_FORWARD_LABEL, $line) && ($values[$open] === '' || preg_match('/[,;]\s*$/', $values[$open]))) {
+            $values[$open] .= ' ' . trim($line, " \t>*");
+        } else {
+            $open = -1;
+        }
+    }
+    $emails = [];
+    $names = [];
+    foreach ($values as $value) {
+        foreach (ticketMailForwardRecipientList($value) as $who) {
+            if ($who['email'] !== '') {
+                $emails[] = $who['email'];
+            } elseif ($who['name'] !== '') {
+                $names[] = $who['name'];
+            }
+        }
+    }
+    return ['emails' => array_slice(array_values(array_unique($emails)), 0, 50), 'names' => array_slice(array_values(array_unique($names)), 0, 20)];
+}
+
+/*
+ * A To or Cc line's value as who it names - each ['email', 'name'], with email '' for a name written alone. Outlook puts a
+ * semicolon between them, and a name in it can hold a comma ("Smith, Bob"); the others put a comma, with a comma in a name
+ * inside its quotes. Nothing inside quotes, <>, [] or () is split, and a piece holding more than one address - quotes
+ * that never closed - is each of them.
+ */
+function ticketMailForwardRecipientList($value) {
+    $value = trim((string) $value);
+    if ($value === '') {
+        return [];
+    }
+    $pieces = ticketMailForwardSplit($value, ';');
+    if (count($pieces) < 2) {
+        $pieces = strpos($value, '@') !== false ? ticketMailForwardSplit($value, ',') : [$value];
+    }
+    $out = [];
+    foreach ($pieces as $piece) {
+        preg_match_all(TICKET_MAIL_FORWARD_EMAIL, $piece, $found);
+        if (count($found[0]) === 1) {
+            if ($who = ticketMailForwardAddress($piece)) {
+                $out[] = $who;
+            }
+        } elseif ($found[0]) {
+            foreach ($found[0] as $address) {
+                if ($who = ticketMailForwardAddress($address)) {
+                    $out[] = $who;
+                }
+            }
+        } else {
+            // A name alone - its quotes and stars taken off. Not "undisclosed-recipients:" and the like
+            $name = trim((string) preg_replace('/\s+/u', ' ', trim($piece, " \t\"'*")));
+            if (mb_strlen($name) >= 2 && mb_strlen($name) <= 200 && preg_match('/\p{L}/u', $name) && !preg_match('/[:@<>\[\]]/', $name)) {
+                $out[] = ['email' => '', 'name' => $name];
+            }
+        }
+    }
+    return $out;
+}
+
+/** $value split at $separator (one character) - not inside quotes, <>, [] or () - each piece trimmed, empty ones left out. */
+function ticketMailForwardSplit($value, $separator) {
+    $pieces = [];
+    $piece = '';
+    $quoted = false;
+    $depth = 0;
+    $length = strlen($value);
+    for ($k = 0; $k < $length; $k++) {
+        $c = $value[$k];
+        if ($c === '"') {
+            $quoted = !$quoted;
+        } elseif (!$quoted && ($c === '<' || $c === '[' || $c === '(')) {
+            $depth++;
+        } elseif (!$quoted && $depth > 0 && ($c === '>' || $c === ']' || $c === ')')) {
+            $depth--;
+        } elseif (!$quoted && !$depth && $c === $separator) {
+            $pieces[] = $piece;
+            $piece = '';
+            continue;
+        }
+        $piece .= $c;
+    }
+    $pieces[] = $piece;
+    return array_values(array_filter(array_map('trim', $pieces), function ($p) {
+        return $p !== '';
+    }));
+}
+
+/*
+ * The addresses of the contacts at client $client_id that $names are - a forwarded email's To and Cc lines that hold a
+ * name alone. A name is matched whole, as written or turned round ("Smith, Bob" is Bob Smith), and only when one contact
+ * there with an email address has it: two with the same name, and it is neither of them.
+ */
+function ticketMailForwardNamedContacts($client_id, array $names) {
+    global $mysqli;
+    $client_id = intval($client_id);
+    $emails = [];
+    if (!$client_id) {
+        return $emails;
+    }
+    foreach (array_slice($names, 0, 20) as $name) {
+        $name = trim((string) preg_replace('/\s+/u', ' ', (string) $name));
+        if ($name === '') {
+            continue;
+        }
+        $forms = [$name];
+        if (preg_match('/^([^,]+),\s*([^,]+)$/u', $name, $m)) {
+            $forms[] = trim($m[2]) . ' ' . trim($m[1]);
+        }
+        $in = implode(', ', array_map(function ($form) {
+            return "'" . escapeSql($form) . "'";
+        }, $forms));
+        $sql = mysqli_query($mysqli, "SELECT DISTINCT contact_email FROM contacts WHERE contact_client_id = $client_id AND contact_archived_at IS NULL
+            AND contact_email != '' AND TRIM(contact_name) IN ($in) LIMIT 2");
+        if ($sql && mysqli_num_rows($sql) === 1) {
+            $emails[] = strtolower(trim((string) mysqli_fetch_row($sql)[0]));
+        }
+    }
+    return array_values(array_unique($emails));
 }
 
 /*
@@ -199,8 +355,9 @@ function ticketMailForwardSaysSomething($html) {
  * The client's email an agent forwarded - from $html (the email's HTML, its pictures already in it) and $text (its
  * plain text part), or an email attached to it ($attachments: ['name', 'content', 'mime']): ['email', 'name' => who
  * it is from, 'subject' => its own subject, for the ticket, 'html' => it, the ticket's details, 'note' => what the
- * agent wrote above it ('' when nothing), 'how' => 'inline' or 'attached', 'attachment' => the attached one's index].
- * Null when nothing in it is forwarded. $subject is the email's own.
+ * agent wrote above it ('' when nothing), 'how' => 'inline' or 'attached', 'attachment' => the attached one's index,
+ * 'copied' => the addresses it was sent or copied to, 'copied_names' => the names its To and Cc lines hold without an
+ * address (ticketMailForwardNamedContacts() finds them)]. Null when nothing in it is forwarded. $subject is the email's own.
  */
 function ticketMailForwarded($html, $text, $subject, array $attachments = []) {
     $html = (string) $html;
@@ -217,20 +374,23 @@ function ticketMailForwarded($html, $text, $subject, array $attachments = []) {
     }
     if ($block) {
         $subject_out = ticketMailForwardSubject($block['subject'] !== '' ? $block['subject'] : $subject);
+        // Who it went to and who was copied in, from the header block where it was found
+        $source = $in_text ? $text : ticketMailForwardText($html);
+        $recipients = ticketMailForwardBlockRecipients($source, $block);
+        $copied = ['copied' => $recipients['emails'], 'copied_names' => $recipients['names']];
         $split = $html !== '' ? ticketMailForwardHtmlSplit($html, $block['email']) : -1;
         if ($split >= 0) {
             $note = substr($html, 0, $split);
             return ['email' => $block['email'], 'name' => $block['name'], 'subject' => $subject_out, 'html' => substr($html, $split),
-                'note' => ticketMailForwardSaysSomething($note) ? $note : '', 'how' => 'inline', 'attachment' => -1];
+                'note' => ticketMailForwardSaysSomething($note) ? $note : '', 'how' => 'inline', 'attachment' => -1] + $copied;
         }
         // No container to split the HTML at - the plain text, split at its header block (or the line above it)
-        $source = $in_text ? $text : ticketMailForwardText($html);
         $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $source));
         $from_line = $block['marker'] >= 0 ? $block['marker'] : $block['line'];
         $note = trim(implode("\n", array_slice($lines, 0, $from_line)));
         $original = trim(implode("\n", array_slice($lines, $from_line)));
         return ['email' => $block['email'], 'name' => $block['name'], 'subject' => $subject_out, 'html' => nl2br(escapeHtml($original)),
-            'note' => $note !== '' ? nl2br(escapeHtml($note)) : '', 'how' => 'inline', 'attachment' => -1];
+            'note' => $note !== '' ? nl2br(escapeHtml($note)) : '', 'how' => 'inline', 'attachment' => -1] + $copied;
     }
 
     // Forwarded as an attachment - Outlook's Forward as Attachment, or an .eml dragged in: one attached email, read
@@ -265,12 +425,26 @@ function ticketMailForwarded($html, $text, $subject, array $attachments = []) {
                 $body = str_replace(["cid:$cid", "cid:<$cid>"], "data:$type;base64," . base64_encode((string) $part->getBinaryContentStream()), $body);
             }
         }
+        // Who it went to and who was copied in - its own To and Cc
+        $copied = [];
+        foreach (['To', 'Cc'] as $header_name) {
+            $header = $inner->getHeader($header_name);
+            if ($header instanceof \ZBateson\MailMimeParser\Header\AddressHeader) {
+                foreach ($header->getAddresses() as $address) {
+                    $copied_mail = strtolower(trim((string) $address->getEmail()));
+                    if ($copied_mail !== '' && filter_var($copied_mail, FILTER_VALIDATE_EMAIL)) {
+                        $copied[] = $copied_mail;
+                    }
+                }
+            }
+        }
     } catch (\Throwable $e) {
         return null;
     }
     $note = $html !== '' ? $html : ($text !== '' ? nl2br(escapeHtml($text)) : '');
     return ['email' => $who['email'], 'name' => $who['name'], 'subject' => ticketMailForwardSubject((string) ($inner->getSubject() ?? '') !== '' ? $inner->getSubject() : $subject),
-        'html' => $body, 'note' => ticketMailForwardSaysSomething($note) ? $note : '', 'how' => 'attached', 'attachment' => $attached[0]];
+        'html' => $body, 'note' => ticketMailForwardSaysSomething($note) ? $note : '', 'how' => 'attached', 'attachment' => $attached[0],
+        'copied' => array_slice(array_values(array_unique($copied)), 0, 50), 'copied_names' => []];
 }
 
 /*

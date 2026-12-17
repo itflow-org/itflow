@@ -116,8 +116,9 @@ const DEMO_MODE_LOCKS = [
         'keys' => ['edit_log_settings', 'test_log_forward', 'edit_telemetry_settings', 'clear_app_logs'],
     ],
     [
-        'message' => "The company's details and modules can't be changed in the demo.",
-        'keys' => ['edit_company', 'remove_company_logo', 'reset_favicon', 'edit_module_settings'],
+        // Save on Company details keeps its color alone (admin/post/settings_company.php)
+        'message' => "The company's details, logos and modules can't be changed in the demo.",
+        'keys' => ['edit_module_settings'],
     ],
     [
         'message' => "Custom links can't be changed in the demo.",
@@ -146,7 +147,7 @@ const DEMO_MODE_LOCKED_PAGES = [
     '/admin/settings_mail.php' => true, '/admin/settings_security.php' => true, '/admin/identity_providers.php' => true, '/admin/settings_calendar_sync.php' => true,
     '/admin/cron.php' => true, '/admin/payment_providers.php' => true, '/admin/saved_payment_methods.php' => true, '/admin/ai_providers.php' => true,
     '/admin/ai_models.php' => true, '/admin/text_messaging.php' => true, '/admin/rmm_providers.php' => true, '/admin/network_platforms.php' => true, '/admin/rmm_clients.php' => true, '/admin/managed_by.php' => true, '/agent/managed_instances.php' => true,
-    '/agent/managed_instance.php' => true, '/admin/settings_logs.php' => true, '/admin/settings_company.php' => true, '/admin/settings_module.php' => true,
+    '/agent/managed_instance.php' => true, '/admin/settings_logs.php' => true, '/admin/settings_company.php' => false, '/admin/settings_module.php' => true,
     '/admin/custom_links.php' => true, '/admin/starter_content.php' => true, '/admin/getting_started.php' => true,
     '/agent/user/user_details.php' => true, '/agent/user/user_security.php' => false, '/agent/user/user_calendar.php' => true, '/client/profile.php' => false,
 ];
@@ -381,10 +382,10 @@ function demoModePublicAddress(string $host, int $port): ?string
  * Put the demo back to fresh demo data - the Demo Reset cron job (cron/demo_reset.php), or
  * run by hand with php cron/demo_reset.php. Every table is emptied and made again from db.sql,
  * then filled the way a new install is, plus all of Starter Content, the demo data, the demo
- * accounts and a portal sign-in. Kept: the company's details (the demo can't change them),
- * the timezone, and each cron job's schedule and when it last ran. The uploads folder is
- * emptied, apart from the company's logo. Everyone signed in is signed out - their accounts
- * are new.
+ * accounts and a portal sign-in, with Purchasing and Timesheets switched on and the demo
+ * accounts' timesheets (demoModeTimesheets()). Kept: the company's details (the demo can't
+ * change them), the timezone, and each cron job's schedule and when it last ran. The uploads folder is emptied, apart from the company's logos.
+ * Everyone signed in is signed out - their accounts are new.
  *
  * What it made - ['clients', 'users', 'portal']. Throws when db.sql won't load; the next
  * minute's dispatch tries again.
@@ -439,10 +440,12 @@ function demoModeReset($mysqli): array
     // Both clocks on it, as includes/inc_set_timezone.php sets them, for the dates in the demo data
     date_default_timezone_set($timezone);
     mysqli_query($mysqli, "SET time_zone = '" . (new DateTime('now', new DateTimeZone($timezone)))->format('P') . "'");
-    // Straight to the dashboard - no Get started - and the client portal on. When cron last ran
-    // carries over, or Maintenance > Cron says it isn't running until the next minute
+    // Straight to the dashboard - no Get started - with the client portal, Purchasing and Timesheets
+    // on, which a new install leaves off. When cron last ran carries over, or Maintenance > Cron
+    // says it isn't running until the next minute
     $last_dispatch = empty($kept_settings['config_cron_last_dispatch_at']) ? 'NULL' : "'" . escapeSql($kept_settings['config_cron_last_dispatch_at']) . "'";
-    mysqli_query($mysqli, "UPDATE settings SET config_getting_started = 0, config_client_portal_enable = 1, config_cron_last_dispatch_at = $last_dispatch WHERE company_id = 1");
+    mysqli_query($mysqli, "UPDATE settings SET config_getting_started = 0, config_client_portal_enable = 1, config_module_enable_purchasing = 1, config_module_enable_timesheets = 1,
+        config_cron_last_dispatch_at = $last_dispatch WHERE company_id = 1");
 
     // Each cron job's schedule, and when it last ran - so this job isn't due again straight away
     foreach ($cron_jobs as $cron_job) {
@@ -493,6 +496,7 @@ function demoModeReset($mysqli): array
     } finally {
         unset($_SESSION['user_encryption_session_ciphertext'], $_COOKIE['user_encryption_session_key']);
     }
+    demoModeTimesheets($mysqli, $user_ids);
 
     // A portal sign-in for the first demo client's primary contact
     $portal = '';
@@ -516,6 +520,186 @@ function demoModeReset($mysqli): array
 }
 
 /*
+ * The demo accounts' timesheets. The technician works every other demo client's tickets - the
+ * demo data gives them all to whoever loads it - so both they and the admin have ticket time,
+ * and the accountant books to a code only their role has. The rest of each working day goes on
+ * the charge codes - lunch, the odd course, some time between sites, a day of leave each - and
+ * closure days fill themselves in. The last few pay periods are approved, the one just ended is
+ * waiting for approval, or sent back for the accountant, and this one is open. PTO and Sick earn
+ * from a starting balance; over 40 hours a week is overtime.
+ */
+function demoModeTimesheets($mysqli, array $user_ids): void
+{
+    global $session_user_id;
+    $admin = intval($user_ids['admin']);
+    $tech = intval($user_ids['technician']);
+    $accountant = intval($user_ids['accountant']);
+    $session_user_id = $admin;
+
+    // The technician's tickets, with the work on them
+    $names = [];
+    foreach (demoDataProfiles() as $index => $profile) {
+        if ($index % 2) {
+            $names[] = "'" . escapeSql($profile['name']) . "'";
+        }
+    }
+    $clients = $names ? 'SELECT client_id FROM clients WHERE client_name IN (' . implode(',', $names) . ')' : '0';
+    mysqli_query($mysqli, "UPDATE tickets SET ticket_assigned_to = $tech, ticket_updated_at = ticket_updated_at WHERE ticket_assigned_to = $admin AND ticket_client_id IN ($clients)");
+    mysqli_query($mysqli, "UPDATE ticket_replies JOIN tickets ON ticket_id = ticket_reply_ticket_id SET ticket_reply_by = $tech, ticket_reply_updated_at = ticket_reply_updated_at
+        WHERE ticket_reply_by = $admin AND ticket_reply_type <> 'Client' AND ticket_client_id IN ($clients)");
+    mysqli_query($mysqli, "UPDATE tasks JOIN tickets ON ticket_id = task_ticket_id SET task_completed_by = $tech, task_updated_at = task_updated_at
+        WHERE task_completed_by = $admin AND ticket_client_id IN ($clients)");
+
+    // From the start of the oldest pay period kept - when leave began to be earned
+    $current = timesheetPeriodFor();
+    $periods = [];
+    $period = $current;
+    for ($i = 0; $i < 10; $i++) {
+        $period = timesheetPeriodShift($period, -1);
+        array_unshift($periods, $period);
+    }
+    $first = $periods[0]['start'];
+    mysqli_query($mysqli, "UPDATE settings SET config_timesheet_overtime_week = 2400 WHERE company_id = 1");
+    timesheetSettings(true);
+    mysqli_query($mysqli, "UPDATE leave_banks SET leave_bank_method = 'period', leave_bank_rate = 300, leave_bank_max = 9600, leave_bank_created_at = '$first' WHERE leave_bank_name = 'PTO'");
+    mysqli_query($mysqli, "UPDATE leave_banks SET leave_bank_method = 'worked', leave_bank_rate = 60, leave_bank_per_worked = 1800, leave_bank_created_at = '$first' WHERE leave_bank_name = 'Sick'");
+    mysqli_query($mysqli, "INSERT INTO charge_codes SET charge_code_name = 'Billing and bookkeeping', charge_code_kind = 'work', charge_code_paid = 1, charge_code_color = '#0dcaf0',
+        charge_code_roles = '" . intval(DEMO_MODE_ACCOUNTS['accountant']['role_id']) . "', charge_code_order = 1");
+    $codes = array_column(timesheetCodes(false, true), 'charge_code_id', 'charge_code_name');
+    timesheetCodes(true, true);
+
+    // Who they are - employee number, pay, hire date, normal week (the accountant works four days), approver - and the leave they started with
+    $people = [
+        $admin => ['E-1001', 'salary', '-38 months', '480,480,480,480,480,0,0', 0, 3000, 1440, 'Admin'],
+        $tech => ['E-1014', 'hourly', '-14 months', '480,480,480,480,480,0,0', $admin, 1200, 960, 'Admin'],
+        $accountant => ['E-1022', 'hourly', '-9 months', '480,480,480,480,0,0,0', $admin, 1800, 720, 'Billing and bookkeeping'],
+    ];
+    $banks = array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT leave_bank_name, leave_bank_id FROM leave_banks"), MYSQLI_ASSOC), 'leave_bank_id', 'leave_bank_name');
+    foreach ($people as $user_id => $person) {
+        mysqli_query($mysqli, "INSERT INTO timesheet_people SET timesheet_person_user_id = $user_id, timesheet_person_employee_id = '{$person[0]}', timesheet_person_pay_type = '{$person[1]}',
+            timesheet_person_hire_date = '" . date('Y-m-d', strtotime('monday', strtotime($person[2]))) . "', timesheet_person_schedule = '{$person[3]}', timesheet_person_approver_id = {$person[4]}");
+        leavePost($user_id, intval($banks['PTO'] ?? 0), $first, $person[5], 'start', null, 'Carried over from before timesheets');
+        leavePost($user_id, intval($banks['Sick'] ?? 0), $first, $person[6], 'start', null, 'Carried over from before timesheets');
+    }
+    timesheetPeople(true);
+
+    // Each working day up to yesterday: their ticket time, and the rest on codes
+    $yesterday = date('Y-m-d', strtotime('-1 day'));
+    $tickets = timesheetTicketMinutesLive(array_keys($people), $first, $yesterday);
+    $leave_days = [];
+    foreach ([[$tech, 3, 'PTO', 480], [$tech, 7, 'Sick leave', 240], [$accountant, 1, 'PTO', 480], [$accountant, 1, 'PTO', 480], [$admin, 5, 'PTO', 480]] as [$user_id, $p, $code, $minutes]) {
+        // On a day of theirs with no ticket work and none taken yet
+        foreach (timesheetDates($periods[$p]) as $date) {
+            if (timesheetExpected($user_id, $date) && !isset($tickets[$user_id][$date]) && !isset($leave_days[$user_id][$date])) {
+                $leave_days[$user_id][$date] = [$code, $minutes];
+                break;
+            }
+        }
+    }
+    $rows = [];
+    foreach ($people as $user_id => $person) {
+        foreach (timesheetDateRange($first, $yesterday) as $date) {
+            $expected = timesheetExpected($user_id, $date);
+            if (!$expected) {
+                continue;
+            }
+            $seed = crc32("$user_id $date");
+            $day = [];
+            $leave = $leave_days[$user_id][$date] ?? null;
+            if ($leave) {
+                $day[$leave[0]] = [$leave[1], ''];
+            }
+            $left = $expected - ($leave[1] ?? 0) - array_sum($tickets[$user_id][$date] ?? []);
+            if ($left > 0 && $user_id === $tech && date('N', strtotime($date)) === '3' && $seed % 2) {
+                $day['Training'] = [min($left, 90), ['UniFi Network course', 'Proxmox VE study', 'Linux admin course'][$seed % 3]];
+            } elseif ($left > 0 && $user_id === $admin && date('N', strtotime($date)) === '4' && date('j', strtotime($date)) <= 7) {
+                $day['Training'] = [min($left, 60), 'Vendor partner webinar'];
+            }
+            $left -= $day['Training'][0] ?? 0;
+            if ($left > 0 && $user_id === $tech && isset($tickets[$user_id][$date]) && $seed % 4 === 0) {
+                $day['Travel'] = [min($left, 45), 'Between client sites'];
+                $left -= $day['Travel'][0];
+            }
+            if ($left > 0 && $seed % 23 === 0) {
+                $day['Lost time'] = [min($left, 30), 'Laptop update failed - rebuilt it'];
+                $left -= $day['Lost time'][0];
+            }
+            // The accountant books a quarter of their day to Admin
+            if ($left > 0 && $user_id === $accountant) {
+                $day['Admin'] = [(int) round($left / 4 / 15) * 15, ''];
+                $left -= $day['Admin'][0];
+            }
+            if ($left > 0) {
+                $day[$person[7]] = [$left, ''];
+            }
+            if (!$leave || $leave[1] < $expected) {
+                $day['Lunch'] = [$seed % 3 ? 30 : 45, ''];
+            }
+            foreach ($day as $code => [$minutes, $note]) {
+                if ($minutes > 0 && isset($codes[$code])) {
+                    $rows[] = "($user_id, '$date', " . intval($codes[$code]) . ", 'manual', $minutes, " . ($note === '' ? 'NULL' : "'" . escapeSql($note) . "'") . ", $user_id, '$date 17:" . sprintf('%02d', $seed % 50) . ":00')";
+                }
+            }
+        }
+    }
+    // The accountant's last pay period is two hours short on a day - what it was sent back for
+    $short = '';
+    foreach (timesheetDates(end($periods)) as $date) {
+        if (timesheetExpected($accountant, $date) && !isset($leave_days[$accountant][$date])) {
+            $short = $date;
+        }
+    }
+    foreach (array_chunk($rows, 500) as $chunk) {
+        mysqli_query($mysqli, "INSERT INTO timesheet_entries (timesheet_entry_user_id, timesheet_entry_date, timesheet_entry_charge_code_id, timesheet_entry_source,
+            timesheet_entry_minutes, timesheet_entry_note, timesheet_entry_updated_by, timesheet_entry_created_at) VALUES " . implode(', ', $chunk));
+    }
+    if ($short !== '') {
+        mysqli_query($mysqli, "UPDATE timesheet_entries SET timesheet_entry_minutes = timesheet_entry_minutes - 120 WHERE timesheet_entry_user_id = $accountant
+            AND timesheet_entry_date = '$short' AND timesheet_entry_charge_code_id = " . intval($codes['Billing and bookkeeping'] ?? 0) . " AND timesheet_entry_minutes > 120");
+    }
+    timesheetForget();
+
+    // Approved, the last one waiting or sent back, and this one open
+    // At a time on a working day - a pay period ending at a weekend was handed in the Friday before - and never ahead of now
+    $at = function ($date, $time) {
+        $day = strtotime($date);
+        $day = date('N', $day) > 5 ? strtotime('last friday', $day) : $day;
+        return min(date('Y-m-d H:i:s', strtotime(date('Y-m-d', $day) . " $time")), date('Y-m-d H:i:s', strtotime('-1 hour')));
+    };
+    foreach (array_merge($periods, [$current]) as $i => $period) {
+        $last = $i === count($periods) - 1;
+        foreach (array_keys($people) as $user_id) {
+            timesheetFillClosures($user_id, $period);
+            $sheet = timesheetSheetSaved($user_id, $period);
+            $timesheet_id = intval($sheet['timesheet_id']);
+            mysqli_query($mysqli, "UPDATE timesheets SET timesheet_created_at = '{$period['start']} 08:30:00' WHERE timesheet_id = $timesheet_id");
+            if ($period === $current) {
+                continue;
+            }
+            $submitted = $at($period['end'], $user_id === $accountant ? '15:50' : '17:05');
+            if (!$last) {
+                timesheetSnapshot($user_id, $period);
+                leaveAccruePeriod($user_id, $period);
+                mysqli_query($mysqli, "UPDATE timesheets SET timesheet_status = 'approved', timesheet_submitted_at = '$submitted', timesheet_decided_by = $admin,
+                    timesheet_decided_at = '" . $at(date('Y-m-d', strtotime($period['end'] . ' +1 weekday')), '10:20') . "' WHERE timesheet_id = $timesheet_id");
+            } elseif ($user_id === $accountant) {
+                $note = 'Short two hours on ' . date('D M j', strtotime($short)) . ' - put them on a code and send it again';
+                mysqli_query($mysqli, "UPDATE timesheets SET timesheet_status = 'returned', timesheet_submitted_at = '$submitted', timesheet_decided_by = $admin,
+                    timesheet_decided_at = '" . $at($period['end'], '17:35') . "', timesheet_decision_note = '" . escapeSql($note) . "' WHERE timesheet_id = $timesheet_id");
+                timesheetNotify($user_id, "Your timesheet for {$period['label']} was sent back by " . DEMO_MODE_ACCOUNTS['admin']['name'] . " - $note", timesheetLink($user_id, $period), $timesheet_id);
+            } else {
+                mysqli_query($mysqli, "UPDATE timesheets SET timesheet_status = 'submitted', timesheet_submitted_at = '$submitted' WHERE timesheet_id = $timesheet_id");
+                if ($user_id !== $admin) {
+                    timesheetNotify($admin, DEMO_MODE_ACCOUNTS['technician']['name'] . "'s timesheet for {$period['label']} is waiting for approval", timesheetLink($user_id, $period), $timesheet_id);
+                }
+            }
+        }
+    }
+    mysqli_query($mysqli, "UPDATE leave_ledger SET leave_ledger_created_at = CONCAT(leave_ledger_date, ' 10:20:00') WHERE leave_ledger_created_at > NOW() - INTERVAL 1 HOUR");
+    timesheetForget();
+}
+
+/*
  * A row put back exactly as it was, as read with SELECT * (so not through escapeSql(), which
  * would take out tags) - the columns the table still has. The code may have been updated since
  * the row was read, and db.sql dropped one.
@@ -534,7 +718,7 @@ function demoModeInsertRow($mysqli, string $table, array $row): void
 
 /*
  * Empty the uploads folder - everything in each of its folders but their index.php and
- * .htaccess - apart from settings/, which holds the company's logo, and the favicon.
+ * .htaccess - apart from settings/, which holds the company's logos.
  */
 function demoModeEmptyUploads(string $uploads): void
 {

@@ -28,7 +28,8 @@
     }
 
     const colors = {
-        accent: cssVar('--itflow-accent', '#007bff'),
+        // lighter in dark mode, as everything drawn in it on the page (--itflow-accent-fg)
+        accent: cssVar('--itflow-accent-fg', cssVar('--itflow-accent', '#007bff')),
         success: cssVar('--bs-success', '#198754'),
         danger: cssVar('--bs-danger', '#dc3545'),
         warning: cssVar('--bs-warning', '#ffc107'),

@@ -20,7 +20,7 @@
  */
 function agentNavGroups() {
     global $config_module_enable_ticketing, $config_module_enable_accounting, $config_module_enable_itdoc,
-        $num_recurring_tickets, $num_recurring_invoices, $num_unbilled_tickets, $num_unbilled_expenses, $num_unbilled_trips,
+        $num_recurring_tickets, $num_recurring_invoices, $num_unbilled_tickets, $num_unbilled_expenses, $num_unbilled_trips, $num_unbilled_parts,
         $num_certificates, $num_certificates_expired, $num_certificates_expiring;
     static $groups = null; // the menu and the page's tabs both ask
     if ($groups !== null) {
@@ -31,12 +31,13 @@ function agentNavGroups() {
     $financial = !empty($config_module_enable_accounting) && lookupUserPermission('module_financial') >= 1;
     $books = $financial && moduleOn('bookkeeping');
     $docs = !empty($config_module_enable_itdoc) && lookupUserPermission('module_support') >= 1;
-    $unbilled = intval($num_unbilled_tickets ?? 0) + intval($num_unbilled_expenses ?? 0) + intval($num_unbilled_trips ?? 0);
+    $unbilled = intval($num_unbilled_tickets ?? 0) + intval($num_unbilled_expenses ?? 0) + intval($num_unbilled_trips ?? 0) + intval($num_unbilled_parts ?? 0);
     // "4 billable tickets done, 2 expenses and 1 trip to bill, not invoiced"
     $unbilled_parts = array_values(array_filter([
         number_format(intval($num_unbilled_tickets ?? 0)) . ' billable ticket' . (intval($num_unbilled_tickets ?? 0) === 1 ? '' : 's') . ' done',
         !empty($num_unbilled_expenses) ? number_format(intval($num_unbilled_expenses)) . ' expense' . (intval($num_unbilled_expenses) === 1 ? '' : 's') : '',
         !empty($num_unbilled_trips) ? number_format(intval($num_unbilled_trips)) . ' trip' . (intval($num_unbilled_trips) === 1 ? '' : 's') : '',
+        !empty($num_unbilled_parts) ? number_format(intval($num_unbilled_parts)) . ' part' . (intval($num_unbilled_parts) === 1 ? '' : 's') : '',
     ]));
     $unbilled_last = count($unbilled_parts) > 1 ? array_pop($unbilled_parts) : '';
     $unbilled_title = $unbilled_last === '' ? 'Billable tickets done, not invoiced' : implode(', ', $unbilled_parts) . " and $unbilled_last to bill, not invoiced";
@@ -147,4 +148,62 @@ function agentNavGroupTabsHtml($key, $client_id = null) {
             'active' => $here === $page['file'] || in_array($here, $page['also'] ?? [], true),
             'count' => $count instanceof Closure ? $count() : $count, 'title' => $page['title'] ?? '', 'tone' => $page['tone'] ?? ''];
     }, $pages));
+}
+
+/*
+ * The way back to a list across every client. A record opened from one - a ticket from All Tickets, a project
+ * from All Projects - opens in its client, with the client's menu, and its breadcrumbs start with the list it
+ * came from: from=<list> in its address, which the list's links add (navFromQuery()). That crumb goes back to
+ * the list as it was left - its view, filters and page, kept for the browser tab by js/app.js. A ticket opened
+ * from its project also has the project in its breadcrumbs: from=project, or from=projects.project when the
+ * project came from All Projects (navFromOnward()). The lists, by key: each one's crumb and page.
+ */
+function navFromLists() {
+    return [
+        'tickets' => ['All Tickets', 'tickets.php'],
+        'recurring_tickets' => ['All Recurring Tickets', 'recurring_tickets.php'],
+        'projects' => ['All Projects', 'projects.php'],
+        'calls' => ['All Calls', 'calls.php'],
+        'invoices' => ['All Invoices', 'invoices.php'],
+        'recurring_invoices' => ['All Recurring Invoices', 'recurring_invoices.php'],
+        'quotes' => ['All Quotes', 'quotes.php'],
+        'contracts' => ['All Contracts', 'contracts.php'],
+        'contacts' => ['All Contacts', 'contacts.php'],
+        'locations' => ['All Locations', 'locations.php'],
+        'assets' => ['All Assets', 'assets.php'],
+        'racks' => ['All Racks', 'racks.php'],
+        'networks' => ['All Networks', 'networks.php'],
+        'services' => ['All Services', 'services.php'],
+        'software' => ['All Licenses', 'software.php'],
+        'vendors' => ['All Vendors', 'vendors.php?view=clients'],
+    ];
+}
+
+/* '&from=<list>' for a record's link on that list while it shows every client, '' in one client's. */
+function navFromQuery($list) {
+    return empty($_GET['client_id']) && isset(navFromLists()[$list]) ? "&from=$list" : '';
+}
+
+/* Where the page open was opened from: the list's key ('' for none), and whether from its project. */
+function navFrom() {
+    $parts = explode('.', (string) ($_GET['from'] ?? ''));
+    $list = isset(navFromLists()[$parts[0]]) ? $parts[0] : '';
+    return [$list, end($parts) === 'project'];
+}
+
+/* '&from=...' passed on - by a quick look to the record it opens, or by a project to its tickets ($via 'project'). */
+function navFromOnward($via = '') {
+    [$list, $from_project] = navFrom();
+    $from = implode('.', array_filter([$list, $via !== '' ? $via : ($from_project ? 'project' : '')]));
+    return $from !== '' ? "&from=$from" : '';
+}
+
+/* The crumb back to the list the page open came from - first in its breadcrumbs - or '' when it didn't. HTML. */
+function navFromCrumb() {
+    [$list] = navFrom();
+    if ($list === '') {
+        return '';
+    }
+    [$label, $page] = navFromLists()[$list];
+    return '<li class="breadcrumb-item"><a href="' . $page . '" data-nav-back>' . escapeHtml($label) . '</a></li>';
 }

@@ -367,7 +367,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                     $row_status = (string) $row['invoice_status'];
                     $row_state = invoiceState($row, $row['paid']);
                     $row_currency = (string) $row['invoice_currency_code'];
-                    $row_url = "invoice.php?{$client_url}invoice_id=$invoice_id";
+                    $row_url = "invoice.php?{$client_url}invoice_id=$invoice_id" . navFromQuery('invoices');
                     $row_can_pay = $can_pay && invoiceCanPay($row, $row_state);
                     ?>
                     <tr>

@@ -1,10 +1,19 @@
 <!-- Main Sidebar Container -->
 <aside class="app-sidebar shadow d-print-none" data-bs-theme="dark">
 
+    <?php
+    /* A record opened from a list of every client's goes back to that list, as its
+     * first breadcrumb does (navFrom(), functions/agent_nav.php). Anywhere else in
+     * the client - the client menu's links don't carry the way back - it leaves for
+     * the clients list, which the client switcher below always has at its foot. */
+    [$clients_label, $clients_page] = $client_is_lead ? ['All Leads', 'clients.php?leads=1'] : ['All Clients', 'clients.php'];
+    [$nav_from_list] = navFrom();
+    [$nav_back_label, $nav_back_page] = $nav_from_list !== '' ? navFromLists()[$nav_from_list] : [$clients_label, $clients_page];
+    ?>
     <div class="sidebar-brand">
-        <a class="brand-link" href="/agent/clients.php<?= $client_is_lead ? '?leads=1' : '' ?>">
+        <a class="brand-link" href="/agent/<?= $nav_back_page ?>"<?= $nav_from_list !== '' ? ' data-nav-back' : '' ?>>
             <i class="fas fa-arrow-left me-2"></i>
-            <span class="brand-text fs-6 text-body-secondary"><?= $client_is_lead ? 'All Leads' : 'All Clients' ?></span>
+            <span class="brand-text fs-6 text-body-secondary"><?= escapeHtml($nav_back_label) ?></span>
         </a>
     </div>
 
@@ -56,32 +65,13 @@
                     <input type="search" class="form-control form-control-sm" placeholder="Switch to client" aria-label="Find a client" autocomplete="off" data-client-switcher-search>
                 </div>
                 <div class="itflow-client-switcher-list" data-client-switcher-list></div>
+                <div class="dropdown-divider"></div>
+                <a class="dropdown-item itflow-client-switcher-all" href="/agent/<?= $clients_page ?>">
+                    <i class="fas fa-fw fa-users" aria-hidden="true"></i><?= $clients_label ?>
+                </a>
             </div>
         </div>
         <script src="<?= staticFileUrl('/js/client_switcher.js') ?>" defer></script>
-
-        <?php
-        // Pages few clients use hide while this client has nothing there - unless it's the page open - and More, at the end,
-        // shows them (js/app.js). Only when that tucks away two or more: More for one page would take as much room as the page.
-        $client_nav_page = basename($_SERVER['PHP_SELF']);
-        $client_nav_quiet = [];
-        $client_nav_docs = $config_module_enable_itdoc == 1 && lookupUserPermission("module_support") >= 1; // as the menu below shows them
-        foreach (array_filter([
-            'Calendar' => moduleOn('calendar') ? [$num_calendar_events + intval($num_calendar_bookings ?? 0), ['calendar.php']] : null,
-            'Services' => $client_nav_docs ? [$num_services, ['services.php']] : null,
-            'Trips' => moduleOn('trips') ? [$num_trips, ['trips.php']] : null,
-        ]) as $client_nav_label => [$client_nav_count, $client_nav_pages]) {
-            if (intval($client_nav_count) <= 0 && !in_array($client_nav_page, $client_nav_pages, true)) {
-                $client_nav_quiet[] = $client_nav_label;
-            }
-        }
-        if (count($client_nav_quiet) < 2) {
-            $client_nav_quiet = [];
-        }
-        $client_nav_quiet_attr = function ($label) use ($client_nav_quiet) {
-            return in_array($label, $client_nav_quiet, true) ? ' data-nav-quiet hidden' : '';
-        };
-        ?>
 
         <!-- Sidebar Menu -->
         <nav>
@@ -136,7 +126,7 @@
                 </li>
 
                 <?php if (moduleOn('calendar')) { ?>
-                    <li class="nav-item"<?= $client_nav_quiet_attr('Calendar') ?>>
+                    <li class="nav-item">
                         <a href="/agent/calendar.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "calendar.php") { echo "active"; } ?>">
                             <i class="nav-icon fas fa-calendar-alt"></i>
                             <p>
@@ -299,7 +289,7 @@
                             </a>
                         </li>
 
-                        <li class="nav-item"<?= $client_nav_quiet_attr('Services') ?>>
+                        <li class="nav-item">
                             <a href="/agent/services.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "services.php") { echo "active"; } ?>">
                                 <i class="nav-icon fas fa-stream"></i>
                                 <p>
@@ -394,7 +384,7 @@
                     <?php } ?>
 
                     <?php if (moduleOn('trips')) { ?>
-                        <li class="nav-item"<?= $client_nav_quiet_attr('Trips') ?>>
+                        <li class="nav-item">
                             <a href="/agent/trips.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "trips.php") { echo "active"; } ?>">
                                 <i class="nav-icon fas fa-route"></i>
                                 <p>
@@ -408,15 +398,6 @@
                         </li>
                     <?php } ?>
 
-                <?php } ?>
-
-                <?php if ($client_nav_quiet) { ?>
-                    <li class="nav-item mt-2">
-                        <a href="#" class="nav-link" data-nav-more title="None for this client yet: <?= escapeHtml(implode(', ', $client_nav_quiet)) ?>">
-                            <i class="nav-icon fas fa-ellipsis-v"></i>
-                            <p>More <span class="right badge rounded-pill text-light"><?= count($client_nav_quiet) ?></span></p>
-                        </a>
-                    </li>
                 <?php } ?>
 
             </ul>

@@ -327,19 +327,28 @@ function linkPickerOptions($from, $id, $to) {
             return ['title' => 'Assets ' . ticketReference($ticket) . ' is about', 'options' => $options, 'count' => $count, 'linked' => $linked];
 
         case 'ticket|cc':
-            // Who is copied in, then the client's other contacts with an email - not the one it is for. Any address can be
-            // typed (tags), so it opens with none of them too
+            // Who is copied in, then the people at the vendor copied in before (ticketVendorPeople()), then the client's other
+            // contacts with an email - not the one it is for. Any address can be typed (tags), so it opens with none of them too
             $ticket = $source['ticket'];
             $have = [];
             // Named as they were copied in, or as the client's contact with that address - one copied in before names were kept
-            $sql = mysqli_query($mysqli, "SELECT ticket_cc_email, COALESCE(NULLIF(ticket_cc_name, ''), (SELECT contact_name FROM contacts WHERE contact_client_id = $client_id
+            // Someone at the vendor says so (functions/ticket_vendor.php)
+            $sql = mysqli_query($mysqli, "SELECT ticket_cc_email, " . ticketCcVendorColumn() . ", COALESCE(NULLIF(ticket_cc_name, ''), (SELECT contact_name FROM contacts WHERE contact_client_id = $client_id
                     AND contact_email = ticket_cc_email AND contact_archived_at IS NULL LIMIT 1), '') AS cc_name
                 FROM ticket_ccs WHERE ticket_cc_ticket_id = " . intval($source['id']) . " ORDER BY ticket_cc_id");
             while ($row = mysqli_fetch_assoc($sql)) {
                 $email = strtolower((string) $row['ticket_cc_email']);
                 $have[$email] = true;
                 $named = (string) $row['cc_name'] !== '';
-                $add($email, $named ? $row['cc_name'] : $email, true, selectOptionData(['description' => $named ? $email : '', 'keywords' => $email]));
+                $description = implode(' - ', array_filter([intval($row['ticket_cc_vendor']) === 1 ? 'At the vendor' : '', $named ? $email : '']));
+                $add($email, $named ? $row['cc_name'] : $email, true, selectOptionData(['description' => $description, 'keywords' => $email]));
+            }
+            foreach (ticketVendorPeople($source['id']) as $email => $person) {
+                if (!isset($have[$email])) {
+                    $have[$email] = true;
+                    $add($email, $person['name'] !== '' ? $person['name'] : $email, false, selectOptionData(['icon' => 'fas fa-building',
+                        'description' => $person['description'] . ($person['name'] !== '' ? " - $email" : ''), 'keywords' => $email]));
+                }
             }
             if ($client_id) {
                 $sql = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id, contact_photo, contact_email FROM contacts
@@ -392,6 +401,10 @@ function linkPickerOptions($from, $id, $to) {
         }
     }
     $title = $to !== '' ? LINK_ENTITIES[$to]['plural'] . ' linked to ' . $source['name'] : 'Linked to ' . $source['name'];
+    if ($from === 'ticket' && $to === 'contact') {
+        // Its People tab - who it's about, not who is emailed
+        $title = 'People ' . $source['name'] . ' is about';
+    }
     return ['title' => $title, 'options' => $options, 'count' => $count, 'linked' => $linked];
 }
 
@@ -563,12 +576,27 @@ function linkPickerSave($from, $id, $to, array $add, array $remove) {
             break;
 
         case 'ticket|cc':
-            // As Add CC did - addresses only, not ITFlow's own - and taken off as the x beside one does
+            // As Add CC did - addresses only, not ITFlow's own - and taken off as the x beside one does. Someone at the vendor's
+            // domain - one of its CCs', or the ticket's vendor's - is a CC at the vendor (ticketCcVendorGuess()), and so is
+            // someone it offered as the vendor's from earlier tickets (ticketVendorPeople()), named as they were then
             $reference = escapeSql(ticketReference($source['ticket']));
-            $added = ticketAddCcs($source_id, ticketCcEmails($add));
+            $vendor_people = ticketVendorPeople($source_id);
+            $emails = ticketCcEmails($add);
+            $theirs = array_values(array_filter($emails, function ($email) use ($vendor_people) {
+                return isset($vendor_people[$email]);
+            }));
+            $added = array_merge(ticketAddCcs($source_id, array_values(array_diff($emails, $theirs))), $theirs ? ticketAddCcs($source_id, $theirs, true) : []);
             foreach ($added as $email) {
-                logTicketHistory($source_id, "$session_name added " . escapeSql($email) . " as a CC");
-                logAudit("Ticket", "Edit", "$session_name added " . escapeSql($email) . " as a CC on ticket $reference", $client_id, $source_id);
+                if (($vendor_people[$email]['name'] ?? '') !== '') {
+                    mysqli_query($mysqli, "UPDATE ticket_ccs SET ticket_cc_name = '" . escapeSql(mb_substr($vendor_people[$email]['name'], 0, 255)) . "'
+                        WHERE ticket_cc_ticket_id = $source_id AND ticket_cc_email = '" . escapeSql($email) . "' AND (ticket_cc_name IS NULL OR ticket_cc_name = '')");
+                }
+            }
+            $vendor_ccs = ticketVendorCcEmails($source_id);
+            foreach ($added as $email) {
+                $as = in_array(strtolower($email), $vendor_ccs, true) ? 'a CC at the vendor' : 'a CC';
+                logTicketHistory($source_id, "$session_name added " . escapeSql($email) . " as $as");
+                logAudit("Ticket", "Edit", "$session_name added " . escapeSql($email) . " as $as on ticket $reference", $client_id, $source_id);
             }
             $removed = [];
             foreach (ticketCcEmails($remove) as $email) {
@@ -657,7 +685,7 @@ function linkPickerSave($from, $id, $to, array $add, array $remove) {
     }
 
     // One message for the lot - what was linked and what was unlinked
-    $plural = $to === 'ticket' ? 'tickets' : ($to === 'kb' ? 'articles' : ($to !== '' ? strtolower(LINK_ENTITIES[$to]['plural']) : 'records'));
+    $plural = $to === 'ticket' ? 'tickets' : ($to === 'kb' ? 'articles' : ($from === 'ticket' && $to === 'contact' ? 'people' : ($to !== '' ? strtolower(LINK_ENTITIES[$to]['plural']) : 'records')));
     $names = function (array $list) use ($plural) {
         return count($list) === 1 ? '<strong>' . escapeHtml($list[0]) . '</strong>' : '<strong>' . count($list) . "</strong> $plural";
     };

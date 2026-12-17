@@ -23,5 +23,6 @@ if (isset($_GET['ticket_id'])) {
 // Output
 $api_tag_entity = 'ticket'; // each one's tags
 $api_ticket_ccs = true; // and its CCs
+$api_links = ticketPeopleReady() ? [['ticket', 'contact', 'ticket_people']] : []; // and the people it's about, as contact ids
 require_once "../read_output.php";
 

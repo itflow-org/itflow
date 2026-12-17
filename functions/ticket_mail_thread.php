@@ -15,7 +15,9 @@
  * ticket an email answers by its In-Reply-To and References first (ticketMailHeaderTicket()) -
  * a reply whose subject was changed, or a reply to all on the client's first email that never had
  * a number - then by the number in its subject, with whatever prefix the ticket was given
- * (ticketMailSubjectTicket()), as a prefix changed later left older tickets unanswerable.
+ * (ticketMailSubjectTicket()), as a prefix changed later left older tickets unanswerable. A reply in a
+ * closed ticket's conversation with another of the same client's open tickets in its subject goes to
+ * that one (ticketMailDecide()).
  *
  * A merged ticket's conversation goes with it to the ticket it was merged into (ticketMergeInto()).
  */
@@ -229,9 +231,10 @@ function ticketMailSubjectTicket($subject) {
  * The people an email to a ticket was also to or copied to ($addresses, its To and Cc) made the
  * ticket's CCs, so the rest of the conversation reaches them as it reaches whoever wrote it.
  * Never whoever sent it ($sender), the ticket's contact, an agent, one of ITFlow's own addresses or
- * another address at your own domain (emailOwnDomain()), nor a no-reply address. The ones added.
+ * another address at your own domain (emailOwnDomain()), nor a no-reply address. The ones added - each
+ * the client's or the vendor's as ticketCcVendorGuess() says, $by_vendor when a vendor CC copied them in.
  */
-function ticketMailCopiedCcs($ticket_id, array $addresses, $sender) {
+function ticketMailCopiedCcs($ticket_id, array $addresses, $sender, $by_vendor = false) {
     global $mysqli;
     $ticket_id = intval($ticket_id);
     $contact = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_email, " . contactEmailAltColumn() . " FROM tickets
@@ -250,7 +253,7 @@ function ticketMailCopiedCcs($ticket_id, array $addresses, $sender) {
         }
         $emails[] = $email;
     }
-    return ticketAddCcs($ticket_id, array_slice($emails, 0, 20));
+    return ticketAddCcs($ticket_id, array_slice($emails, 0, 20), null, $by_vendor);
 }
 
 /*
@@ -318,7 +321,8 @@ function ticketMailSenderContactNote($ticket_id, $email, array $picked) {
 
 /*
  * Which of $addresses (an email's To and Cc) are the client's on ticket $ticket_id - its contact, one of its CCs, or
- * another of the client's contacts - for an agent's email that went to them too. Lower-case, as given.
+ * another of the client's contacts - for an agent's email that went to them too. Not a vendor CC, who isn't the
+ * client (functions/ticket_vendor.php). Lower-case, as given.
  */
 function ticketMailClientAddresses($ticket_id, array $addresses) {
     global $mysqli;
@@ -335,7 +339,7 @@ function ticketMailClientAddresses($ticket_id, array $addresses) {
         }
         $email_sql = escapeSql($email);
         if (contactHasEmail($row, $email)
-            || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id AND ticket_cc_email = '$email_sql' LIMIT 1"))
+            || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id AND ticket_cc_email = '$email_sql'" . ticketCcClientSql() . " LIMIT 1"))
             || ($client_id && mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM contacts WHERE " . contactEmailSql($email) . " AND contact_client_id = $client_id AND contact_archived_at IS NULL LIMIT 1")))) {
             $found[] = $email;
         }
@@ -419,7 +423,8 @@ function ticketMailRelayClientReply($ticket_id, $reply_id, $by, $author_email, a
     }, array_merge($had, [$author_email])));
     $recipients = [];
     foreach (ticketReplyRecipients($ticket_id) as $email => $person) {
-        if ($person['send'] && $person['group'] !== 'agent' && !isset($skip[$email])) {
+        // Never to the vendor CCs - a client's words aren't passed on to them (functions/ticket_vendor.php)
+        if ($person['send'] && $person['group'] !== 'agent' && $person['group'] !== 'vendor' && !isset($skip[$email])) {
             $recipients[] = $email;
         }
     }

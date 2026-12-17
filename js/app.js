@@ -468,6 +468,9 @@ function itflowTinyMceSkin() {
         var value = root.getPropertyValue(name).trim();
         return value || fallback;
     }
+    // The theme colour as links show it on the page - set on <body>, not the root, and
+    // lighter in dark mode (--itflow-accent-fg, itflow_custom.css)
+    var accent = body.getPropertyValue('--itflow-accent-fg').trim() || body.getPropertyValue('--itflow-accent').trim() || '#007bff';
 
     // The editing surface lives in an iframe, so no page CSS reaches it and
     // custom properties do not cross the boundary either - the values have to
@@ -481,12 +484,12 @@ function itflowTinyMceSkin() {
             'font-family:' + body.fontFamily + ';' +
             'font-size:' + body.fontSize + ';' +
         '}' +
-        'a{color:' + v('--itflow-accent', '#007bff') + ';}' +
+        'a{color:' + accent + ';}' +
         // The empty editor's hint - the dark skin's own is as dark as its background
         '.mce-content-body[data-mce-placeholder]:not(.mce-visualblocks)::before{color:' + v('--bs-secondary-color', 'rgba(33,37,41,.75)') + ';}' +
         'table td,table th{border-color:' + v('--bs-border-color', '#dee2e6') + ';}' +
         // An @mention (functions/ticket_mention.php) - as it shows on the ticket
-        '.itflow-mention{color:' + v('--itflow-accent', '#007bff') + ';background-color:color-mix(in srgb,' + v('--itflow-accent', '#007bff') + ' 12%,transparent);' +
+        '.itflow-mention{color:' + accent + ';background-color:color-mix(in srgb,' + accent + ' 12%,transparent);' +
             'border-radius:.25rem;padding:0 .25em;font-weight:500;white-space:nowrap;}';
 
     return {
@@ -596,6 +599,32 @@ function itflowInit() {
     // a belt-and-braces pass that finds nothing to do.
     itflowStep('select', function () {
         itflowSelectAll(document);
+    });
+
+    /*
+     * The way back to a list across every client (navFromCrumb(), functions/agent_nav.php). Such a list - a page
+     * with no client_id - keeps where it is for the browser tab: its view, filters and page, less a window it
+     * opened on arrival (open, new_from_template). A record's crumb back to it, and the client sidebar's arrow,
+     * then go back there, not to the list's first view.
+     */
+    itflowStep('nav-back', function () {
+        try {
+            var here = new URLSearchParams(location.search);
+            if (!here.has('client_id')) {
+                here.delete('open');
+                here.delete('new_from_template');
+                sessionStorage.setItem('itflow-list:' + location.pathname, here.toString());
+            }
+            document.querySelectorAll('a[data-nav-back]').forEach(function (link) {
+                var path = new URL(link.getAttribute('href'), location.href).pathname;
+                var search = sessionStorage.getItem('itflow-list:' + path);
+                if (search) {
+                    link.setAttribute('href', path + '?' + search);
+                }
+            });
+        } catch (e) {
+            // No storage for the page (a private window, say) - the link goes to the list's first view
+        }
     });
 
     // The editor isn't loaded everywhere this file is - setup/index.php has none -
@@ -1788,19 +1817,6 @@ if (!window.itflowRecordMenus) {
         holder.classList.toggle('dropstart', wide && menu.dataset.itflowLeft.indexOf('start') !== -1);
     });
 }
-
-// The client side nav's More - shows the pages this client has nothing on yet (agent/includes/client_side_nav.php)
-document.addEventListener('click', function (event) {
-    var more = event.target.closest('[data-nav-more]');
-    if (!more) {
-        return;
-    }
-    event.preventDefault();
-    document.querySelectorAll('[data-nav-quiet]').forEach(function (item) {
-        item.hidden = false;
-    });
-    more.closest('li').hidden = true;
-});
 
 // Print - a page with a printed sheet prints just that (functions/print_sheet.php)
 document.addEventListener('click', function (event) {

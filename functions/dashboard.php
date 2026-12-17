@@ -201,12 +201,6 @@ function dashboardSum($sql) {
     return floatval(mysqli_fetch_row(mysqli_query($mysqli, $sql))[0]);
 }
 
-/** A ticket that has missed its response or resolution target - the rule tickets.php?sla=breached uses. */
-function dashboardSlaBreachedSql() {
-    return "(ticket_sla_id > 0 AND (ticket_response_sla_alert_stage = 2 OR ticket_resolution_sla_alert_stage = 2
-        OR ticket_response_sla_met = 0 OR ticket_resolution_sla_met = 0))";
-}
-
 /** "Today", "Tomorrow", or "Monday, Oct 12" for a date or datetime. */
 function dashboardDayLabel($datetime) {
     $day = substr($datetime, 0, 10);
@@ -262,7 +256,7 @@ function dashboardAttention($access) {
         // Same rule as tickets.php?sla=breached, on open tickets
         $items[] = [
             'count' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE ticket_resolved_at IS NULL
-                AND " . dashboardSlaBreachedSql() . " $ticket_scope"),
+                AND " . ticketSlaBreachedSql() . " $ticket_scope"),
             'label' => 'SLA breached', 'icon' => 'stopwatch', 'tone' => 'danger',
             'url' => '/agent/tickets.php?sla=breached',
         ];
@@ -320,8 +314,8 @@ function dashboardAttention($access) {
                 'url' => '/agent/invoices.php?hardware=1&canned_date=custom&dtf=' . date('Y-m-d', strtotime('-90 days')) . '&dtt=' . date('Y-m-d'),
             ];
         }
-        // To bill - what Invoices > Unbilled Time invoices: billable tickets done and on no invoice, and the
-        // expenses and trips to bill on to clients (financial access), as many of each as this agent can see
+        // To bill - what Invoices > Unbilled Time invoices: billable tickets done and on no invoice with the parts used
+        // on them, and the expenses and trips to bill on to clients (financial access), as many of each as this agent can see
         $to_bill_parts = [];
         if ($access['tickets']) {
             $to_bill_parts['ticket'] = dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE " . billingUnbilledSql() . " $ticket_scope");
@@ -329,6 +323,9 @@ function dashboardAttention($access) {
         if ($access['financial']) {
             $to_bill_parts['expense'] = intval(expenseUnbilledCount()['count']);
             $to_bill_parts['trip'] = moduleOn('trips') ? intval(tripUnbilledCount()['count']) : 0;
+        }
+        if ($access['tickets']) {
+            $to_bill_parts['part'] = ticketPartsUnbilledCount()['count'];
         }
         $items[] = [
             'count' => array_sum($to_bill_parts),
@@ -416,7 +413,7 @@ function dashboardMyTickets($limit = 8) {
     $sql = mysqli_query($mysqli, "
         SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_client_id, " . ticketInternalColumnSql() . ",
             ticket_created_at, ticket_updated_at, ticket_status_name, ticket_status_color, client_name,
-            " . dashboardSlaBreachedSql() . " AS sla_breached
+            " . ticketSlaBreachedSql() . " AS sla_breached
         FROM tickets
         LEFT JOIN clients ON ticket_client_id = client_id
         LEFT JOIN ticket_statuses ON ticket_status = ticket_status_id
@@ -434,7 +431,7 @@ function dashboardMyTickets($limit = 8) {
     return [
         'tickets' => $tickets,
         'total' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE $where"),
-        'breached' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE $where AND " . dashboardSlaBreachedSql()),
+        'breached' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE $where AND " . ticketSlaBreachedSql()),
     ];
 }
 
@@ -616,7 +613,7 @@ function dashboardTeamWorkload($limit = 8) {
 
     $scope = clientScopeSql('ticket_client_id');
     $sql = mysqli_query($mysqli, "
-        SELECT user_id, user_name, COUNT(ticket_id) AS open, SUM(" . dashboardSlaBreachedSql() . ") AS breached
+        SELECT user_id, user_name, COUNT(ticket_id) AS open, SUM(" . ticketSlaBreachedSql() . ") AS breached
         FROM tickets
         JOIN users ON ticket_assigned_to = user_id
         WHERE ticket_resolved_at IS NULL $scope

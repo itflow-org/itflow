@@ -6,9 +6,13 @@
  * it. Asked in this order, each answer kept as a step:
  *
  *   1. a reply in a ticket's conversation, by its In-Reply-To or References (ticketMailHeaderTicket()) - a reply on it.
- *      Try an Email has no headers to read, so it says so and goes on;
+ *      But when that ticket is closed and the subject has the number of another of the same client's tickets, still open,
+ *      a reply on that one - the client answered in an old email chain about the newer ticket. Try an Email has no headers
+ *      to read, so it says so and goes on;
  *   2. a ticket number in [brackets] in the subject, with the prefix that ticket was given (ticketMailSubjectTicket()) -
  *      a reply on it;
+ *   -  the vendor's own ticket number (a ticket's Their ticket) in the subject of an email from that vendor's domain
+ *      (ticketVendorCaseTicket(), functions/ticket_vendor.php) - a reply on that ticket, the vendor's note. Not a forged one;
  *   -  from one of your agents, and not forged, automatic or a website form's - the parser reads a forward in it
  *      (functions/ticket_mail_forward.php) and asks again as from whoever it forwards;
  *   -  an email routing rule (mailRouteFor(), functions/mail_route.php) - how the ticket is set up, and its client over
@@ -42,7 +46,7 @@
  *   forward           the agent who forwarded it, ['user_id', 'user_name'] - the sender is whoever it forwards
  *
  * What it found - ['steps' => [[question, answer], ...], 'action' => ...] and for each action:
- *   reply      'ticket_id', 'by' - thread, number or similar
+ *   reply      'ticket_id', 'by' - thread, number, vendor_case or similar
  *   ticket     'client_id', 'client_name', 'contact' (the ticket's contact - contact_id, contact_name, contact_email,
  *              contact_client_id - or null), 'new_contact' (the sender made a contact at the client first), 'picked'
  *              (ticketMailSenderContact(), at more than one client - for the note saying so), 'sender' (['name',
@@ -82,7 +86,19 @@ function ticketMailDecide(array $in) {
         if ($thread_ticket_id === null) {
             $step('A reply to one of a ticket\'s emails?', 'Not known here - an email answering one is matched by its headers first, whatever its subject says');
         } elseif ($thread_ticket_id) {
-            $step('A reply to one of a ticket\'s emails?', 'Yes - ' . ticketReference(ticketRow($thread_ticket_id) ?: ['ticket_prefix' => '', 'ticket_number' => $thread_ticket_id]));
+            $answered = ticketRow($thread_ticket_id) ?: ['ticket_prefix' => '', 'ticket_number' => $thread_ticket_id, 'ticket_status' => 0, 'ticket_client_id' => 0];
+            $step('A reply to one of a ticket\'s emails?', 'Yes - ' . ticketReference($answered));
+
+            // Closed, with another of the client's tickets in the subject, still open - the client answered in an old email
+            // chain about the newer one, so it goes to the one they named. Never another client's: their emails don't cross over
+            $numbered = intval($answered['ticket_status']) === TICKET_STATUS_CLOSED ? ticketMailSubjectTicket($subject) : null;
+            $named = $numbered && intval($numbered['ticket_id']) !== $thread_ticket_id ? ticketRow($numbered['ticket_id']) : null;
+            if ($named && intval($named['ticket_status']) !== TICKET_STATUS_CLOSED && intval($named['ticket_client_id']) > 0
+                && intval($named['ticket_client_id']) === intval($answered['ticket_client_id'])) {
+                $step('A ticket number in the subject?', 'Yes - ' . $numbered['reference'] . ', open, and ' . ticketReference($answered) . ' is closed - both '
+                    . $named['client_name'] . '\'s, so it goes to ' . $numbered['reference']);
+                return ['action' => 'reply', 'ticket_id' => intval($named['ticket_id']), 'by' => 'number'] + $out;
+            }
             return ['action' => 'reply', 'ticket_id' => $thread_ticket_id, 'by' => 'thread'] + $out;
         } else {
             $step('A reply to one of a ticket\'s emails?', 'No');
@@ -98,11 +114,22 @@ function ticketMailDecide(array $in) {
             ? 'No - there is no ticket with the number in brackets, so it carries on'
             : 'No - it would be [' . $config_ticket_prefix . '123] somewhere in it');
 
+        // The vendor's own ticket number, from the vendor's domain - their support desk answering from its own system, without
+        // our number or the headers (functions/ticket_vendor.php)
+        if ($forged === '' && $from !== '') {
+            $vendor_case = ticketVendorCaseTicket($from, $subject);
+            if ($vendor_case) {
+                $step('The vendor\'s ticket number in the subject?', 'Yes - ' . $vendor_case['number'] . ', the vendor\'s ticket number on ' . $vendor_case['reference'] . ', from that vendor\'s domain');
+                return ['action' => 'reply', 'ticket_id' => $vendor_case['ticket_id'], 'by' => 'vendor_case'] + $out;
+            }
+            $step('The vendor\'s ticket number in the subject?', 'No - it would be a ticket\'s Their ticket number, in an email from that ticket\'s vendor\'s domain');
+        }
+
         // An agent's - a forward of a client's email is read as from the client (the parser asks again, as from them)
         if ($forged === '' && $automatic === '' && !$visitor && ($agent = ticketMailForwardAgent($from))) {
             $out['agent'] = $agent;
             $step('From one of your agents?', 'Yes - ' . $agent['user_name'] . '. A client\'s email they forward to the mailbox is read as from the client: its sender, subject and text go the steps below,'
-                . ' and what ' . $agent['user_name'] . ' wrote above it is their internal note on the ticket. One from someone who isn\'t a client\'s is a ticket with no client even when tickets from unknown senders are off, and they aren\'t answered or copied in. Anything else from them goes on as from them');
+                . ' the people it was sent or copied to are the ticket\'s CCs, and what ' . $agent['user_name'] . ' wrote above it is their internal note on the ticket. One from someone who isn\'t a client\'s is a ticket with no client even when tickets from unknown senders are off, and they aren\'t answered or copied in, nor is anyone on it. Anything else from them goes on as from them');
         }
     }
 

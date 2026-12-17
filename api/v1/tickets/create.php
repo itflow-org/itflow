@@ -1,7 +1,10 @@
 <?php
 
 /*
- * API - raise a ticket. ticket_template_id raises it from a ticket template
+ * API - raise a ticket. Without ticket_contact_id it is for no one at the client -
+ * an alert from a monitoring tool goes to no contact - unless ticket_primary_contact
+ * is 1, for the client's primary contact, as New Ticket's Use primary contact.
+ * ticket_template_id raises it from a ticket template
  * (Admin > Ticket Templates): the template's subject and details for those not
  * sent, its category, priority, billing and agent for those not sent, its
  * tags, due time and tasks, and its fill-ins answered from ticket_fill_ins
@@ -14,7 +17,9 @@
  * in full the ticket gets a note, goes from On Hold back to Open, and its agent
  * is told (invoicePaidFollowUp()). ticket_ccs are its CCs, as New Ticket's CC
  * field - email addresses, a list or one string separated by commas - on it
- * before anyone is told, so ticket_notify's email goes to them too. The answer
+ * before anyone is told, so ticket_notify's email goes to them too. ticket_people
+ * are the people at the client it's about - contact ids, a list or one string
+ * separated by commas - as New Ticket's People: never emailed. The answer
  * has the ticket's number as people see it, where its contact opens it, and the
  * CCs added when ticket_ccs was sent.
  */
@@ -117,11 +122,10 @@ if (!empty($subject) && $client_exists) {
     $client_id = intval($client_id);
     $ticket_prefix = escapeSql($config_ticket_prefix);
 
-    // If no contact is selected automatically choose the primary contact for the client (if client set)
-    if ($contact == 0 && $client_id != 0) {
-        $sql = mysqli_query($mysqli,"SELECT contact_id FROM contacts WHERE contact_client_id = $client_id AND contact_primary = 1");
-        $row = mysqli_fetch_assoc($sql);
-        $contact = intval($row['contact_id'] ?? 0);
+    // No contact sent - the client's primary contact only when asked for, else no one
+    if ($contact == 0 && $client_id != 0 && intval($_POST['ticket_primary_contact'] ?? 0) === 1) {
+        $primary = mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_id FROM contacts WHERE contact_client_id = $client_id AND contact_primary = 1 AND contact_archived_at IS NULL LIMIT 1"));
+        $contact = $primary ? intval($primary[0]) : 0;
     }
 
     $ticket_status = 1; // Default
@@ -162,6 +166,11 @@ if (!empty($subject) && $client_exists) {
 
         // Its CCs - on it before anyone is told, so its first email copies them in. Never ITFlow's own addresses.
         $ccs_added = $ccs_posted ? ticketAddCcs($insert_id, $ccs_posted) : [];
+
+        // The people it's about, when sent - not emailed
+        if ($people_ids && $client_id && ticketPeopleReady()) {
+            linkSet('ticket', $insert_id, 'contact', $people_ids);
+        }
 
         // Part of a project
         $project = $ticket_project_id ? projectRow($ticket_project_id) : null;

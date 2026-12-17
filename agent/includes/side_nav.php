@@ -3,7 +3,7 @@
 
     <?php
     /*
-     * The company name goes to your own company's client record once one is designated in
+     * The logo goes to your own company's client record once one is designated in
      * Admin > Settings > Company Details, and falls back to the dashboard otherwise. The
      * access check keeps a restricted agent from being sent to a client they would only be
      * bounced off, and costs no query - the permission arrays are already in the session.
@@ -14,29 +14,25 @@
     }
 
     /*
-     * The company's mark: the logo from Admin > Settings > Company Details on a light
-     * tile, or the company's initials on the theme colour when there is none (or the
-     * file has gone missing). The tile grows sideways for a wide logo rather than
-     * shrinking it to a postage stamp. The name wraps to two lines, then ellipses -
-     * the full name is in the tooltip.
+     * The wide logo from Admin > Settings > Company Details, on its own: its version for a
+     * dark background as it is, else the light one on a light tile - ITFlow's until the
+     * company has one (companyLogosInside()). ITFlow's is drawn in the page, and the
+     * company's decoded with it, so it doesn't blink out as each page loads.
      */
-    $brand_logo = basename((string) ($session_company_logo ?? ''));
-    if ($brand_logo === '' || !is_file(__DIR__ . "/../../uploads/settings/$brand_logo")) {
-        $brand_logo = '';
-    }
-    $brand_name = escapeHtml($session_company_name);
+    $brand_logos = companyLogosInside();
+    $brand_dark = $brand_logos['wide_dark'] !== '';
+    $brand_src = $brand_dark ? $brand_logos['wide_dark'] : $brand_logos['wide'];
     ?>
 
     <div class="sidebar-brand itflow-brand">
-        <a class="brand-link itflow-brand-link" href="<?= $brand_link ?>" title="<?= $brand_name ?>">
-            <?php if ($brand_logo) { ?>
-                <span class="itflow-brand-mark itflow-brand-mark-logo">
-                    <img src="/uploads/settings/<?= escapeHtml(rawurlencode($brand_logo)) ?>" alt="" decoding="async">
-                </span>
-            <?php } else { ?>
-                <span class="itflow-brand-mark itflow-brand-mark-initials" aria-hidden="true"><?= escapeHtml(clientInitials('', $session_company_name)) ?></span>
-            <?php } ?>
-            <span class="itflow-brand-name"><?= $brand_name ?></span>
+        <a class="brand-link itflow-brand-link" href="<?= $brand_link ?>" aria-label="<?= escapeHtml($session_company_name) ?>">
+            <span class="itflow-brand-mark itflow-brand-mark-logo<?= $brand_dark ? ' is-dark' : '' ?>">
+                <?php if (strpos($brand_src, '/img/') === 0) { ?>
+                    <?= file_get_contents(dirname(__DIR__, 2) . $brand_src) ?>
+                <?php } else { ?>
+                    <img src="<?= escapeHtml($brand_src) ?>" alt="">
+                <?php } ?>
+            </span>
         </a>
     </div>
 

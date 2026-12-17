@@ -93,6 +93,7 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
     ?>
 
     <ol class="breadcrumb d-print-none">
+        <?= navFromCrumb() ?>
         <li class="breadcrumb-item">
             <a href="client_overview.php?client_id=<?= $client_id ?>"><?= escapeHtml($network['client_name']) ?></a>
         </li>

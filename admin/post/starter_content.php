@@ -230,7 +230,7 @@ if (isset($_POST['load_demo_data'])) {
 
     $counts = demoDataLoad($mysqli);
 
-    if (!$counts['clients'] && !$counts['kb']) {
+    if (!$counts['clients'] && !$counts['kb'] && !$counts['purchasing']) {
         flashAlert("Nothing to add - every demo client is already here", 'info');
         redirect();
     }
@@ -238,6 +238,9 @@ if (isset($_POST['load_demo_data'])) {
     $summary = $counts['clients'] ? "{$counts['clients']} clients, {$counts['contacts']} contacts, {$counts['assets']} assets, {$counts['documentation']} documentation records, {$counts['tickets']} tickets, {$counts['projects']} projects, {$counts['billing']} billing records, {$counts['company']} company records" : '';
     if ($counts['kb']) {
         $summary .= ($summary !== '' ? ', ' : '') . "{$counts['kb']} Knowledge Base articles";
+    }
+    if ($counts['purchasing']) {
+        $summary .= ($summary !== '' ? ', ' : '') . "{$counts['purchasing']} purchasing records";
     }
 
 

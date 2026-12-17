@@ -18,7 +18,10 @@
  *
  * Where the choices depend on the client (an asset's location) the button
  * carries data-quick-scope="<client id>", and the choices are fetched and
- * kept per client.
+ * kept per client. A small button that only says what it does - an icon, or
+ * Change under an asset's location, which is a link to it - keeps its label,
+ * and what it changed is drawn again wherever it is marked with
+ * data-quick-shows="<field>" data-quick-id="<id>".
  *
  * Cancel, at the top, Escape or a click anywhere else closes it without
  * changing anything - a click into a reply box too (itflowDismissPopups(),
@@ -407,16 +410,21 @@
             Object.keys(result.records).forEach(function (id) {
                 var record = result.records[id];
                 document.querySelectorAll('[data-quick-pick="' + field + '"][data-quick-id="' + id + '"]').forEach(function (spot) {
-                    var style = spot.dataset.quickStyle === 'detail' ? 'detail' : 'list';
+                    var style = spot.dataset.quickStyle;
                     spot.dataset.quickCurrent = record.current;
+                    // A pill or a line shows the value; a tool or a Change button keeps its label
                     var holder = spot.querySelector('.itflow-quick-pick-value');
-                    if (holder) {
+                    if (holder && (style === 'detail' || style === 'list')) {
                         holder.innerHTML = record.html[style];
                     }
                     spot.classList.add('is-saved');
                     setTimeout(function () {
                         spot.classList.remove('is-saved');
                     }, 900);
+                });
+                // The value shown apart from its Change - an asset's location, a link to it (data-quick-shows)
+                document.querySelectorAll('[data-quick-shows="' + field + '"][data-quick-id="' + id + '"]').forEach(function (spot) {
+                    spot.innerHTML = record.html.detail;
                 });
                 if (record.status_id === undefined) {
                     return; // not a ticket

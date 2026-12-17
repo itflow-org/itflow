@@ -34,7 +34,6 @@ $contract_paper = [
     'row' => $contract,
     'round' => $round,
     'document' => (string) $round['contract_signature_document'],
-    'logo_url' => $company['logo_url'],
 ];
 $signature_pad = [
     'id' => 'sign',

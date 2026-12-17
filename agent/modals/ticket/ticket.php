@@ -52,7 +52,8 @@ $purifier_config->set('Attr.ForbiddenClasses', ['ajax-modal']);
 $purifier = new HTMLPurifier($purifier_config);
 
 $reference = escapeHtml(ticketReference($ticket));
-$url = escapeHtml(ticketUrl($ticket_id, $client_id));
+// Opened from a list across every client, the ticket's breadcrumbs start with it (navFromOnward())
+$url = escapeHtml(ticketUrl($ticket_id, $client_id) . navFromOnward());
 $is_open = ticketIsOpen($ticket);
 $is_closed = !empty($ticket['ticket_closed_at']);
 $can_edit = ticketCan(2) && !$is_closed;

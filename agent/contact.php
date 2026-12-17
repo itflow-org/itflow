@@ -106,11 +106,11 @@ $asset_count = mysqli_num_rows($sql_related_assets);
 $related_credentials = $can_credentials ? credentialRows("credential_client_id = $client_id AND credential_id IN (SELECT credential_id FROM contact_credentials WHERE contact_id = $contact_id)") : [];
 $credential_count = count($related_credentials);
 
-// Tickets they raised or are the contact on - open ones first
+// Tickets they raised or are the contact on, and those they're one of the people on - open ones first
 $related_tickets = [];
 $ticket_open_count = 0;
 if ($can_support) {
-    $related_tickets = ticketRows("tickets.ticket_contact_id = $contact_id");
+    $related_tickets = ticketRows(ticketContactSql($contact_id));
     $ticket_open_count = count(array_filter(array_column($related_tickets, 'is_open')));
 }
 $ticket_count = count($related_tickets);
@@ -219,6 +219,7 @@ if (!$contact_ticketing) {
 ?>
 
 <ol class="breadcrumb d-print-none">
+    <?= navFromCrumb() ?>
     <li class="breadcrumb-item">
         <a data-client-card="<?= $client_id ?>" href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a>
     </li>
@@ -651,7 +652,7 @@ if (!$contact_ticketing) {
                 <!-- Tickets -->
                 <div class="tab-pane fade" id="contact-pane-tickets" role="tabpanel">
                     <div class="itflow-asset-pane-bar">
-                        <span class="text-body-secondary small">Tickets they are the contact on. Open ones first.</span>
+                        <span class="text-body-secondary small">Tickets they are the contact on, or linked to as one of the people it's about. Open ones first.</span>
                         <?php if ($can_support_edit) { ?>
                             <button type="button" class="btn btn-sm btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/ticket/ticket_add.php?<?= $client_url ?>&contact_id=<?= $contact_id ?>">
                                 <i class="fas fa-plus me-2"></i>New Ticket
@@ -659,7 +660,7 @@ if (!$contact_ticketing) {
                         <?php } ?>
                     </div>
                     <?php if ($related_tickets) { ?>
-                        <?= ticketTableHtml($related_tickets) ?>
+                        <?= ticketTableHtml($related_tickets, ['contact' => $contact_id]) ?>
                     <?php } else { ?>
                         <div class="itflow-asset-empty">No tickets yet.</div>
                     <?php } ?>

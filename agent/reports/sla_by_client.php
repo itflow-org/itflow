@@ -44,7 +44,7 @@ while ($row = mysqli_fetch_assoc($sql)) {
 }
 
 $sql = mysqli_query($mysqli, "SELECT ticket_client_id AS client_id, COUNT(ticket_id) AS n FROM tickets
-    WHERE " . reportTicketSql(0, $agent_id) . " AND " . TICKET_OPEN_SQL . " AND " . dashboardSlaBreachedSql() . " GROUP BY ticket_client_id");
+    WHERE " . reportTicketSql(0, $agent_id) . " AND " . TICKET_OPEN_SQL . " AND " . ticketSlaBreachedSql() . " GROUP BY ticket_client_id");
 while ($row = mysqli_fetch_assoc($sql)) {
     if (isset($clients[intval($row['client_id'])])) {
         $clients[intval($row['client_id'])]['breached_open'] = intval($row['n']);

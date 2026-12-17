@@ -613,12 +613,16 @@ function settingsFields() {
         'company_email' => ['page' => 'company', 'section' => 'Contact', 'label' => 'Email', 'words' => 'email address contact'],
         'company_website' => ['page' => 'company', 'section' => 'Contact', 'label' => 'Website', 'words' => 'web site url domain'],
         'offices' => ['page' => 'company', 'section' => 'Offices', 'label' => 'Offices', 'words' => 'office branch location site other offices second office where agents work'],
-        'company_logo' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Logo', 'kind' => 'file', 'words' => 'logo image picture branding invoice'],
+        'company_logo' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Wide logo', 'kind' => 'file', 'words' => 'logo image picture branding invoice email portal sign in sidebar'],
+        'company_logo_dark' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Wide logo for dark backgrounds', 'kind' => 'file',
+            'words' => 'logo dark mode dark theme white logo inverted branding portal sidebar'],
+        'company_logo_square' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Square logo', 'kind' => 'file', 'words' => 'logo icon mark branding favicon browser tab icon bookmark'],
+        'company_logo_square_dark' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Square logo for dark backgrounds', 'kind' => 'file',
+            'words' => 'logo icon mark favicon browser tab dark mode dark theme white logo'],
 
         // Company details - branding, and language, currency and timezone (Theme and Localization until 26.12)
         'config_theme' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Theme color', 'kind' => 'select', 'options' => 'themes',
             'words' => 'theme color colour accent top bar branding'],
-        'favicon' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Browser tab icon', 'kind' => 'file', 'words' => 'favicon ico icon tab'],
         'company_locale' => ['page' => 'company', 'section' => 'Language, currency and timezone', 'label' => 'Language', 'kind' => 'select', 'options' => 'locales',
             'words' => 'locale localization language number date format week start first day calendar sunday monday'],
         'company_currency' => ['page' => 'company', 'section' => 'Language, currency and timezone', 'label' => 'Currency', 'kind' => 'select', 'options' => 'currencies',
@@ -1325,9 +1329,8 @@ function settingsRefuse($page_key, array $errors, $url = null) {
 }
 
 /*
- * A picture sent as the logo or favicon - '' when it is all right or nothing
- * was sent, else what is wrong. $types are IMAGETYPE_* constants; an ICO is
- * known by its first four bytes, as getimagesize() reads it but not reliably.
+ * A picture sent as a logo - '' when it is all right or nothing was sent, else
+ * what is wrong. $types are IMAGETYPE_* constants.
  */
 function settingsImageProblem($file, array $extensions, array $types, $kinds, $max_bytes = 5242880) {
     if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE || empty($file['name'])) {
@@ -1338,10 +1341,6 @@ function settingsImageProblem($file, array $extensions, array $types, $kinds, $m
     }
     if (!checkFileUpload($file, $extensions)) {
         return "That isn't a $kinds file.";
-    }
-    if ($types === ['ico']) {
-        $head = (string) @file_get_contents($file['tmp_name'], false, null, 0, 4);
-        return $head === "\x00\x00\x01\x00" ? '' : "That isn't a $kinds file.";
     }
     $image = @getimagesize($file['tmp_name']);
     return $image && in_array($image[2], $types, true) ? '' : "That isn't a $kinds picture.";

@@ -340,7 +340,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                     $vendor_archived_at = escapeHtml($row['vendor_archived_at']);
                     $vendor_tags = $vendors_tags[$vendor_id] ?? [];
                     $counts = $vendors_counts[$vendor_id];
-                    $vendor_url = 'vendor.php?' . ($row_client_id ? "client_id=$row_client_id&" : '') . "vendor_id=$vendor_id";
+                    $vendor_url = 'vendor.php?' . ($row_client_id ? "client_id=$row_client_id&" : '') . "vendor_id=$vendor_id" . ($row_client_id ? navFromQuery('vendors') : '');
                     $row_can_edit = $can_edit;
                     $tag_base = $view === 'client' ? "vendors.php?client_id=$row_client_id&" : ($view === 'clients' ? 'vendors.php?view=clients&' : 'vendors.php?');
 
@@ -432,7 +432,7 @@ if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCa
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/vendor/vendor.php?id=<?= $vendor_id ?>">
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/vendor/vendor.php?id=<?= $vendor_id . ($row_client_id ? navFromQuery('vendors') : '') ?>">
                                         <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
                                     </a>
                                     <?php if ($row_can_edit) { ?>

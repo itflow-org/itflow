@@ -71,7 +71,6 @@ $contract_paper = [
     'row' => $contract,
     'round' => $round,
     'document' => $round ? (string) $round['contract_signature_document'] : contractDocumentHtml($contract),
-    'logo_url' => $company['logo_url'],
     'image_url' => function ($side) use ($contract_id, $round) {
         return 'contract.php?id=' . $contract_id . '&round=' . intval($round['contract_signature_id']) . '&signature=' . $side;
     },

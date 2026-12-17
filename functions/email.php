@@ -652,6 +652,9 @@ function emailInlineImages($html, array $ticket = []) {
  *                and answering, the Message-ID of the email it answers, when it answers one. From
  *                another address than the mailbox ITFlow reads, it asks for replies there
  *                (Reply-To, ticketMailReplyToRead())
+ *   thread_ours  with thread: only ITFlow's own Message-IDs in its In-Reply-To and References, and the
+ *                one it answers - none of the client's emails' (to someone at the vendor,
+ *                functions/ticket_vendor.php). A reply still finds the ticket by its own
  *   auto         replied (an automatic answer to an email) or generated (sent by ITFlow by
  *                itself) - headers saying so, so it isn't answered (ticketMailAutoHeaders())
  *   bulk         an email to many - the contacts or clients list's Email - which the mail queue
@@ -690,6 +693,13 @@ function emailQueue(array $recipients, $subject, array $email, array $opts = [])
     // Where the ticket's conversation stands as it is written - each email answers that
     $thread_id = intval($opts['thread'] ?? 0);
     $thread = $thread_id && ticketMailThreadReady() ? ticketMailThread($thread_id, (string) ($opts['answering'] ?? '')) : null;
+    if ($thread !== null && !empty($opts['thread_ours'])) {
+        $answering_id = ticketMailIdClean((string) ($opts['answering'] ?? ''));
+        $ours = array_values(array_filter($thread['references'], function ($id) use ($answering_id) {
+            return strpos((string) $id, 'itflow.') === 0 || ($answering_id !== '' && $id === $answering_id);
+        }));
+        $thread = ['in_reply_to' => $ours ? end($ours) : '', 'references' => $ours];
+    }
     // Replies to the mailbox ITFlow reads, when it is sent from another address (functions/ticket_reply_send.php)
     $reply_to = $thread_id ? ticketMailReplyToRead((string) $from['email']) : '';
     $auto_headers = !empty($opts['auto']) ? ticketMailAutoHeaders((string) $opts['auto']) : [];

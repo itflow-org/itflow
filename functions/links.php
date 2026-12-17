@@ -11,7 +11,8 @@
  * the people a device is assigned to, the sites a person works at, the
  * domains a certificate covers, what a service depends on - its assets,
  * logins, domains, certificates, people, vendors and documents - and the
- * documents, files and credentials that help with a ticket.
+ * people a ticket is about and the documents, files and credentials that
+ * help with it.
  *
  * Every link is a row in a two-column table (asset_documents, document_files,
  * contact_files...) and they all work the same way, so they are described once
@@ -91,6 +92,8 @@ const LINK_RELATIONS = [
     'document|ticket' => ['table' => 'ticket_documents', 'module' => 'module_support'],
     'file|ticket' => ['table' => 'ticket_files', 'module' => 'module_support'],
     'credential|ticket' => ['table' => 'ticket_credentials', 'module' => 'module_credential'],
+    // Who a ticket is about (database 4.8.6) - the new starter, everyone the outage hit. Not its contact or CCs: never emailed
+    'contact|ticket' => ['table' => 'ticket_contacts', 'module' => 'module_support'],
 ];
 
 /** The relation between two types, or null when they cannot be linked. */
@@ -111,7 +114,8 @@ function linkTypesFor($from) {
         'vendor' => ['credential', 'document', 'file', 'service'],
         // What it runs on first, then what it needs to work, then who to call
         'service' => SERVICE_LINK_TYPES,
-        'ticket' => ticketLinkedReady() ? ['document', 'file', 'credential'] : [],
+        // Who it's about first, then what helps with it
+        'ticket' => ticketLinkedReady() ? array_merge(ticketPeopleReady() ? ['contact'] : [], ['document', 'file', 'credential']) : [],
     ];
     $order = $orders[$from] ?? ['file', 'document', 'asset', 'contact', 'location', 'software', 'credential', 'vendor', 'service', 'domain', 'certificate'];
     return array_values(array_filter($order, function ($to) use ($from) {

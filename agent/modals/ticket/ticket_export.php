@@ -181,6 +181,7 @@ ob_start();
                 <select class="form-select select2" name="sla">
                     <option value="">- Any SLA state -</option>
                     <option <?php if ($sla_filter === 'breached') { echo "selected"; } ?> value="breached">Breached</option>
+                    <option <?php if ($sla_filter === 'response_missed') { echo "selected"; } ?> value="response_missed">Response missed</option>
                     <option <?php if ($sla_filter === 'at_risk') { echo "selected"; } ?> value="at_risk">At risk</option>
                     <option <?php if ($sla_filter === 'paused') { echo "selected"; } ?> value="paused">Paused</option>
                     <option <?php if ($sla_filter === 'met') { echo "selected"; } ?> value="met">Met</option>

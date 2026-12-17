@@ -14,8 +14,11 @@ require_once '../../../includes/modal_header.php';
  * before it is raised.
  *
  * Copy of a ticket (copy_ticket_id - its More actions > Copy as a new ticket): it starts with
- * that ticket's subject, details, priority, category, billing, contact, assets, site, vendor and
- * tasks, for the same client - which can be changed, and its lists follow.
+ * that ticket's subject, details, priority, category, billing, contact, assets, people, site, vendor
+ * and tasks, for the same client - which can be changed, and its lists follow.
+ *
+ * People are who it's about - the new starter, everyone an outage hit (functions/ticket_link.php) -
+ * unlike the contact and CCs, never emailed.
  */
 
 enforceUserPermission('module_support', 2);
@@ -74,6 +77,7 @@ $prefill_category_id = 0;
 $prefill_billable = intval($config_ticket_default_billable) === 1;
 $existing_tasks = [];
 $copy_other_asset_ids = [];
+$copy_people_ids = [];
 if ($copy) {
     $prefill_subject = (string) $copy['ticket_subject'];
     $prefill_details_html = (string) $copy['ticket_details'];
@@ -87,6 +91,7 @@ if ($copy) {
         $contact_id = $contact_id ?: intval($copy['ticket_contact_id']);
         $asset_id = $asset_id ?: intval($copy['ticket_asset_id']);
         $copy_other_asset_ids = ticketOtherAssetIds($copy['ticket_id'], $asset_id);
+        $copy_people_ids = ticketPeopleReady() ? array_column(linkedRecords('ticket', $copy['ticket_id'], 'contact'), 'id') : [];
         $location_id = $location_id ?: intval($copy['ticket_location_id']);
         $vendor_id = $vendor_id ?: intval($copy['ticket_vendor_id']);
     }
@@ -409,6 +414,18 @@ ob_start();
                     <input type="hidden" name="assets_form" value="1">
                     <input type="hidden" name="asset_main" id="assetMain" value="<?= $asset_id ?>">
                 </div>
+
+                <?php if (ticketPeopleReady() && lookupUserPermission('module_client') >= 1) { ?>
+                    <div class="mb-3" data-client-only>
+                        <label class="form-label">People</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-users"></i></span>
+                            <select class="form-select select2" name="people[]" id="peopleSelect" data-selected="<?= implode(',', $copy_people_ids) ?>" data-placeholder="- Who it's about -" multiple>
+                            </select>
+                        </div>
+                        <div class="form-text">The people it's about, such as a new starter or everyone an outage hit - they aren't emailed.</div>
+                    </div>
+                <?php } ?>
 
                 <div class="mb-3" data-client-only>
                     <label class="form-label">Site</label>

@@ -19,6 +19,7 @@ const EMAIL_PREVIEW_PEOPLE = [
     'colleague' => ['Jamie Chen', 'jamie.chen@example.com', 'IT Lead'],
     'agent' => ['Sam Taylor', 'sam.taylor@example.com'],
     'newcomer' => ['Riley Park', 'riley.park@example.com'],
+    'vendor' => ['Casey Brooks', 'casey.brooks@example.net'],
 ];
 
 /**
@@ -87,6 +88,13 @@ function emailPreviewSample() {
     $client_reply = '<p>The test page came out fine - thank you!</p>';
     $insert("INSERT INTO ticket_replies SET ticket_reply = '" . $e($client_reply) . "', ticket_reply_type = 'Client', ticket_reply_time_worked = '00:00:00', ticket_reply_by = $alex, ticket_reply_ticket_id = $ticket");
     $insert("INSERT INTO ticket_ccs SET ticket_cc_email = '" . $e($jamie_email) . "', ticket_cc_ticket_id = $ticket");
+    // Someone at the printer's vendor, copied in as a CC at the vendor (functions/ticket_vendor.php)
+    [$vendor_name, $vendor_email] = $people['vendor'];
+    if (ticketVendorCcsReady()) {
+        $insert("INSERT INTO ticket_ccs SET ticket_cc_email = '" . $e($vendor_email) . "', ticket_cc_name = '" . $e($vendor_name) . "', ticket_cc_vendor = 1, ticket_cc_ticket_id = $ticket");
+    }
+    $vendor_reply = '<p>Hi ' . escapeHtml(explode(' ', $vendor_name)[0]) . ',</p><p>The printer at our client\'s front desk drops off the network every morning and shows offline until it is restarted. It is on the latest firmware. Is this a known problem, and is there a fix?</p><p>Thanks,<br>'
+        . escapeHtml(stripslashes((string) ($GLOBALS['session_name'] ?? ''))) . '</p>';
     $recurring = $insert("INSERT INTO recurring_tickets SET recurring_ticket_subject = 'Monthly backup check', recurring_ticket_details = '<p>Check last month''s backups ran, and test a restore.</p>',
         recurring_ticket_priority = 'Low', recurring_ticket_frequency = 'Monthly', recurring_ticket_billable = 0, recurring_ticket_start_date = CURDATE(), recurring_ticket_next_run = CURDATE(),
         recurring_ticket_created_by = $me, recurring_ticket_assigned_to = $agent, recurring_ticket_client_id = $client_id, recurring_ticket_contact_id = $alex");
@@ -140,6 +148,7 @@ function emailPreviewSample() {
         'jamie' => $jamie, 'jamie_user' => $jamie_user, 'jamie_name' => $jamie_name, 'jamie_email' => $jamie_email,
         'agent' => $agent, 'agent_name' => $agent_name, 'agent_email' => $agent_email,
         'ticket' => $ticket, 'ticket2' => $ticket2, 'reply' => $reply, 'client_reply' => $client_reply, 'recurring' => $recurring, 'approval' => $approval,
+        'vendor_name' => $vendor_name, 'vendor_email' => $vendor_email, 'vendor_reply' => $vendor_reply,
         'invoice' => $invoice, 'paid' => $paid, 'quote' => $quote, 'share' => $share, 'request' => $request, 'event' => $event,
         'sla_email' => (string) ($settings['config_sla_notification_email'] ?? ''),
         'by' => stripslashes((string) ($GLOBALS['session_name'] ?? '')),
@@ -271,6 +280,15 @@ function emailPreviewCatalog() {
                 ticketMailClosedReply($s['ticket'], $s['alex_email']);
             }],
 
+        // ---- Tickets, to someone at the vendor (functions/ticket_vendor.php) - after the 4.8.1 update
+        ...(ticketVendorCcsReady() ? [
+            'ticket_vendor' => ['group' => 'Tickets - to vendors', 'label' => 'Reply to the vendor', 'to' => 'The CCs at the vendor in its To line, in an email of their own',
+                'when' => 'An agent sends an email reply with someone at the vendor in its To line',
+                'run' => function ($s) {
+                    ticketMailReply($s['ticket'], $s['vendor_reply'], $s['by'], false, [], 0, ticketReplyRecipientsPick($s['ticket'], [$s['vendor_email']], false));
+                }],
+        ] : []),
+
         // ---- Tickets, to the team
         'agent_assigned' => ['group' => 'Tickets - to your team', 'label' => 'Assigned to you', 'to' => 'The agent, unless they turned it off in Account > Preferences', 'when' => 'Someone else assigns them a ticket',
             'run' => function ($s) {
@@ -305,6 +323,19 @@ function emailPreviewCatalog() {
             'pick' => 'agent', 'run' => function ($s) {
                 ticketSlaAlert($s['ticket'], 'resolution', true, date('Y-m-d H:i:s', time() - 3600), $s['sla_email']);
             }],
+        // After the 4.8.3 update (functions/ticket_vendor.php)
+        ...(ticketVendorWaitReady() ? [
+            'agent_vendor_waiting' => ['group' => 'Tickets - to your team', 'label' => 'Waiting on the vendor', 'to' => 'The agent it is assigned to',
+                'when' => "The vendor hasn't answered the last email sent them in the time they take - their SLA, or 2 business days",
+                'pick' => 'agent', 'run' => function ($s) {
+                    global $mysqli;
+                    // What went to the vendor, on the sample ticket as the note it makes - the newest, as the sample's replies are now
+                    $since = date('Y-m-d H:i:s', time() - 2 * 86400 - 3600);
+                    mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '" . mysqli_real_escape_string($mysqli, $s['vendor_reply']) . "', ticket_reply_type = 'Internal',
+                        ticket_reply_time_worked = '00:00:00', ticket_reply_by = " . intval($s['agent']) . ticketReplyVendorSet() . ", ticket_reply_ticket_id = " . intval($s['ticket']));
+                    ticketMailVendorWaiting(ticketRow($s['ticket']), ['vendor' => 'the vendor', 'since' => $since, 'takes' => formatSlaMinutes(ticketVendorWaitMinutes(''))]);
+                }],
+        ] : []),
         'agent_scheduled' => ['group' => 'Tickets - to your team', 'label' => 'Work booked', 'to' => 'The agent it is assigned to, with a calendar file', 'when' => 'Someone schedules the work',
             'pick' => 'agent', 'run' => $ticket_schedule],
         'agent_approval' => ['group' => 'Tickets - to your team', 'label' => 'Approval needed', 'to' => 'The agent asked', 'when' => 'Someone asks an agent to approve a task',
@@ -371,11 +402,11 @@ function emailPreviewCatalog() {
             }],
         'quote_accepted' => ['group' => 'Billing', 'label' => 'Quote accepted', 'to' => 'The quote notification address (Admin > Settings > Billing > Quotes)', 'when' => 'A client accepts a quote online',
             'run' => function ($s) {
-                billingQuoteAnsweredNotify($s['quote'], true, $s['alex_name'], 'Looks good - please go ahead.');
+                billingQuoteAnsweredNotify($s['quote'], true, $s['alex_name'], 'Looks good - please go ahead.', 'in the client portal');
             }],
         'quote_declined' => ['group' => 'Billing', 'label' => 'Quote declined', 'to' => 'The quote notification address (Admin > Settings > Billing > Quotes)', 'when' => 'A client declines a quote online',
             'run' => function ($s) {
-                billingQuoteAnsweredNotify($s['quote'], false, $s['alex_name'], 'We are going to hold off until next year.');
+                billingQuoteAnsweredNotify($s['quote'], false, $s['alex_name'], 'We are going to hold off until next year.', 'in the client portal');
             }],
         'payment_notify' => ['group' => 'Billing', 'label' => 'Invoice paid online', 'to' => 'The paid notification address (Admin > Settings > Billing)', 'when' => 'A client pays online, or autopay charges a card',
             'run' => function ($s) {

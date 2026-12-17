@@ -190,21 +190,6 @@
     color: var(--bs-secondary-color);
 }
 
-/* Tasks progress - beside the add box on the Tasks tab */
-.ticket-task-progress {
-    width: 48px;
-    height: 5px;
-}
-
-.ticket-task-table .drag-handle {
-    cursor: grab;
-    opacity: 0.4;
-}
-
-.ticket-task-table tr:hover .drag-handle {
-    opacity: 1;
-}
-
 /* History - label/value pairs in two columns */
 .ticket-history-facts {
     display: grid;
@@ -433,6 +418,10 @@
         min-width: 0;
     }
 }
+/* A timer counting long enough to have been left on - said under it too (agent/js/ticket_time_tracking.js) */
+.ticket-time-worked.is-long > .form-control {
+    color: var(--bs-danger-text-emphasis);
+}
 
 /* Opened for its date, start and end, when it was worked takes a line of its own, under the time and Send */
 @media (min-width: 768px) {
@@ -622,7 +611,7 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
 
 .ticket-work-tabs .nav-link.active {
     color: var(--bs-emphasis-color);
-    border-bottom-color: var(--itflow-accent, var(--bs-primary));
+    border-bottom-color: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
     background: transparent;
 }
 
@@ -634,7 +623,7 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
 }
 
 .ticket-work-tabs .nav-link.active .badge {
-    background-color: color-mix(in srgb, var(--itflow-accent, var(--bs-primary)) 15%, var(--bs-body-bg));
+    background-color: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary))) 15%, var(--bs-body-bg));
     color: var(--bs-emphasis-color);
 }
 
@@ -824,42 +813,233 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
     box-shadow: 0 0 0 0.2rem var(--bs-warning-border-subtle);
 }
 
-/* Tasks - round checks, done ones faded, the handle on hover */
-.ticket-task-summary .ticket-task-progress {
-    width: 64px;
-    height: 6px;
+/*
+ * Tasks - the side card under Details. How many are done over a thin bar, then the ones still to do as one tight
+ * line each (two at most - the whole name is its tooltip) with round checks, a line to add one, and the done ones
+ * folded under their count. A line's handle and menu show on hover, or always on a touch screen.
+ */
+.ticket-tasks {
+    padding: 0.35rem 0;
 }
 
-.ticket-task-table {
-    --bs-table-bg: transparent;
+.ticket-tasks-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 1.75rem;
+    padding: 0 0.35rem 0 0.85rem;
+    font-size: 0.8125rem;
+    color: var(--bs-secondary-color);
 }
 
-.ticket-task-table tr + tr td {
-    border-top: 1px solid var(--bs-border-color-translucent);
+.ticket-tasks-head strong {
+    color: var(--bs-body-color);
 }
 
-.ticket-task-table td {
-    border-bottom: 0;
-    vertical-align: top;
-    padding-top: 0.55rem;
-    padding-bottom: 0.55rem;
+.ticket-tasks-progress {
+    height: 3px;
+    margin: 0.15rem 0.85rem 0.35rem;
 }
 
-.ticket-task-table tr:hover td {
+.ticket-task-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ticket-task {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin: 0 0.35rem;
+    padding: 0.3rem 0.15rem 0.3rem 0.5rem;
+    border-radius: var(--bs-border-radius);
+    line-height: 1.4;
+}
+
+.ticket-task:hover,
+.ticket-task:focus-within {
     background-color: var(--bs-tertiary-bg);
 }
 
-.ticket-task-table tr.is-done td {
-    opacity: 0.75;
+.ticket-task.sortable-ghost {
+    opacity: 0.4;
 }
 
 .ticket-task-check {
-    width: 2rem;
+    flex: none;
+    width: 1.25rem;
     font-size: 1.05rem;
+    line-height: 1.3;
+    text-align: center;
+    color: var(--bs-secondary-color);
 }
 
-.ticket-task-check a:hover .fa-circle {
-    color: var(--bs-success) !important;
+.ticket-task-check a {
+    color: inherit;
+}
+
+.ticket-task-check a:hover .fa-circle,
+.ticket-task-check .fa-check-circle {
+    color: var(--bs-success);
+}
+
+.ticket-task-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ticket-task-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+.ticket-task.is-done .ticket-task-text {
+    color: var(--bs-secondary-color);
+    text-decoration: line-through;
+}
+
+.ticket-task-tools {
+    flex: none;
+    display: flex;
+    align-items: center;
+}
+
+/* With a mouse they sit over the end of the line while it's pointed at, so names don't wrap early for room kept for them */
+@media (hover: hover) {
+    .ticket-task {
+        position: relative;
+    }
+
+    .ticket-task-tools {
+        position: absolute;
+        top: 0.3rem;
+        right: 0.15rem;
+        padding-left: 1rem;
+        background: linear-gradient(to right, transparent, var(--bs-tertiary-bg) 0.9rem);
+        opacity: 0;
+    }
+
+    .ticket-task:hover .ticket-task-tools,
+    .ticket-task:focus-within .ticket-task-tools,
+    .ticket-task-tools:has(.show) {
+        opacity: 1;
+    }
+}
+
+.ticket-task-tools .btn,
+.ticket-tasks-head .btn {
+    --bs-btn-padding-x: 0.2rem;
+    --bs-btn-padding-y: 0;
+    color: var(--bs-secondary-color);
+    line-height: 1.4;
+}
+
+.ticket-task-grip {
+    cursor: grab;
+}
+
+.ticket-tasks:not(.is-showing-more) .ticket-task.is-more {
+    display: none;
+}
+
+.ticket-tasks-more {
+    --bs-btn-padding-y: 0.1rem;
+    align-self: flex-start;
+    margin-left: 2.6rem;
+    font-size: 0.8125rem;
+    text-decoration: none;
+}
+
+/* The line to add one - a quiet row until it's clicked into, with a button to add once there is something in it */
+.ticket-task-add {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0.35rem;
+    padding: 0.15rem 0.15rem 0.15rem 0.5rem;
+}
+
+.ticket-task-add > .fa-plus {
+    flex: none;
+    width: 1.25rem;
+    color: var(--bs-secondary-color);
+    text-align: center;
+}
+
+.ticket-task-add .form-control {
+    padding-left: 0.35rem;
+    border-color: transparent;
+    background-color: transparent;
+}
+
+.ticket-task-add .form-control:not(:focus) {
+    box-shadow: none;
+}
+
+.ticket-task-add .form-control:hover,
+.ticket-task-add .form-control:focus {
+    border-color: var(--bs-border-color);
+    background-color: var(--bs-body-bg);
+}
+
+.ticket-task-add .btn {
+    --bs-btn-padding-x: 0.4rem;
+    --bs-btn-padding-y: 0.1rem;
+}
+
+.ticket-task-add .form-control:placeholder-shown + .btn {
+    display: none;
+}
+
+/* The done ones - folded under their count */
+.ticket-tasks-done {
+    margin-top: 0.25rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+/* Every one done, on a ticket that can't be changed - nothing between the bar and them */
+.ticket-tasks-progress + .ticket-tasks-done {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.ticket-tasks-done > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0.35rem;
+    padding: 0.3rem 0.5rem;
+    border-radius: var(--bs-border-radius);
+    font-size: 0.8125rem;
+    color: var(--bs-secondary-color);
+    list-style: none;
+    cursor: pointer;
+}
+
+.ticket-tasks-done > summary::-webkit-details-marker {
+    display: none;
+}
+
+.ticket-tasks-done > summary:hover {
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+
+.ticket-tasks-done > summary .fa-chevron-right {
+    width: 1.25rem;
+    font-size: 0.7rem;
+    transition: transform 0.15s;
+}
+
+.ticket-tasks-done[open] > summary .fa-chevron-right {
+    transform: rotate(90deg);
 }
 
 /* History - its changes as a timeline */
@@ -888,7 +1068,7 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
 }
 
 .ticket-timeline li:first-child::before {
-    background-color: var(--itflow-accent, var(--bs-primary));
+    background-color: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
 }
 
 .ticket-timeline li:last-child {
@@ -907,9 +1087,10 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
     border-bottom: 1px solid var(--bs-border-color-translucent);
 }
 
-/* + Link at the end of the tabs - a tab like them, a little narrower */
+/* + Link at the end of the tabs - a tab like them, a little narrower. The tabs are as wide as their names, with the room
+   left shared out, so a sixth - Tickets - still leaves Documents and Credentials whole */
 .ticket-linked-tabs:has(.ticket-linked-plus) {
-    grid-template-columns: repeat(var(--linked-tabs, 5), minmax(0, 1fr)) 2.6rem;
+    grid-template-columns: repeat(var(--linked-tabs, 5), auto) 2.6rem;
     grid-auto-flow: row;
 }
 
@@ -973,7 +1154,7 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
 
 .ticket-linked-tab.active {
     color: var(--bs-emphasis-color);
-    border-bottom-color: var(--itflow-accent, var(--bs-primary));
+    border-bottom-color: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
 }
 
 .ticket-linked-tab.active .ticket-linked-tab-count {
@@ -1010,6 +1191,7 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
 }
 
 .ticket-cc-row:hover .ticket-cc-remove,
+[data-vendor-wait]:hover .ticket-cc-remove,
 .ticket-cc-remove:focus-visible {
     opacity: 1;
 }
@@ -1036,8 +1218,8 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
 }
 
 /*
- * Header - the subject, changed with a click on it, then its status and priority (pickers, as in Details) and the faces
- * of anyone else on it. Its buttons sit beside the subject from 50rem (other record pages put theirs under below 64rem -
+ * Header - the subject, changed with a click on it, then when it was opened and the faces of anyone else on it (its
+ * status, priority and who has it lead Details). Its buttons sit beside the subject from 50rem (other record pages put theirs under below 64rem -
  * a ticket has two or three), so the header is two rows, not three.
  */
 @container (min-width: 50rem) {
@@ -1083,42 +1265,6 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
     max-width: 48rem;
 }
 
-.ticket-meta-pills {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.15rem;
-    margin-right: 0.35rem;
-    vertical-align: middle;
-}
-
-/* Up here the pickers are pills that open on a click, not full-width rows */
-.ticket-meta-pills .ticket-prop-edit {
-    display: inline-flex;
-    width: auto;
-    gap: 0.2rem;
-    padding: 0.1rem 0.2rem;
-}
-
-.ticket-meta-pills .ticket-prop-edit-icon {
-    font-size: 0.6rem;
-}
-
-.ticket-meta-pills .badge {
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-/* Where they can't be changed - a closed ticket - as far apart as the pickers' pills */
-.ticket-meta-pills > .badge,
-.ticket-meta-pills > span > .badge {
-    margin-inline: 0.2rem;
-}
-
-@media (max-width: 575.98px) {
-    .ticket-meta-rest {
-        display: block;
-    }
-}
 
 /* Who else is on it - overlapping faces, a pen on whoever is writing a reply */
 .ticket-viewers {
@@ -1172,10 +1318,10 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
 
 /* The request - the conversation's first message, in the accent colour */
 .ticket-msg-request {
-    --tone: var(--itflow-accent, var(--bs-primary));
-    --tone-bg: color-mix(in srgb, var(--itflow-accent, var(--bs-primary)) 9%, var(--bs-body-bg));
-    --tone-text: color-mix(in srgb, var(--itflow-accent, var(--bs-primary)) 75%, var(--bs-body-color));
-    --tone-border: color-mix(in srgb, var(--itflow-accent, var(--bs-primary)) 30%, var(--bs-body-bg));
+    --tone: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
+    --tone-bg: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary))) 9%, var(--bs-body-bg));
+    --tone-text: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary))) 75%, var(--bs-body-color));
+    --tone-border: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary))) 30%, var(--bs-body-bg));
     --tone-on: #fff;
 }
 
@@ -1283,7 +1429,7 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
 
 /* J and K - the reply they're on */
 .ticket-msg.is-current .ticket-msg-bubble {
-    box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--itflow-accent, var(--bs-primary)) 35%, transparent);
+    box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary))) 35%, transparent);
 }
 
 /* The shortcuts list */
@@ -1305,7 +1451,6 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
 }
 
 /* Dark mode: an Urgent priority's dark pill would vanish into the card - lifted to a mid grey, as the Internal badge was */
-[data-bs-theme="dark"] .ticket-meta-pills .text-bg-dark,
 [data-bs-theme="dark"] .ticket-prop .text-bg-dark {
     background-color: #495057 !important;
     color: #fff !important;
@@ -1499,15 +1644,6 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
     color: var(--bs-emphasis-color);
 }
 
-.ticket-side-label {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2.25rem;
-    padding: 0.25rem 0.5rem 0.25rem 1rem;
-    border-bottom: 1px solid var(--bs-border-color-translucent);
-}
-
 /* Something being done in the background (agent/js/ticket_live.js) - a thin line along the top of the screen */
 .itflow-live-bar {
     position: fixed;
@@ -1525,7 +1661,7 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
     position: absolute;
     inset: 0 auto 0 0;
     width: 40%;
-    background: var(--itflow-accent, var(--bs-primary));
+    background: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
     animation: itflow-live-bar 1s ease-in-out infinite;
 }
 
@@ -1551,26 +1687,118 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
     padding: 0.25rem 0.5rem;
 }
 
-/* Who has it, in the line under the subject - a pill that opens on a click, as the status and priority are */
-.ticket-meta-assignee {
-    display: inline-flex;
-    align-items: center;
-    vertical-align: middle;
+/* Assign to Me, under who has it in Details - in line with the value above it */
+.ticket-prop-action {
+    padding: 0 0.5rem 0.3rem;
+    font-size: 0.8rem;
+    text-decoration: none;
 }
 
-.ticket-meta-assignee .ticket-prop-edit {
+/* Who has it, then the agents helping as faces after their name - so its picker is only as wide as the name */
+.ticket-prop-people {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.ticket-prop-people .ticket-prop-edit {
+    width: auto;
+}
+
+/* An agent helping - a face in their calendar colour, overlapping the next a little */
+.ticket-helper-face {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 1.6rem;
+    height: 1.6rem;
+    margin-left: -0.15rem;
+    overflow: hidden;
+    border: 2px solid var(--bs-card-bg, var(--bs-body-bg));
+    border-radius: 50%;
+    background-color: var(--helper-color, var(--bs-secondary));
+    color: #fff;
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+/* The first a little apart from the lead's name */
+.ticket-prop-people > :first-child + .ticket-helper-face {
+    margin-left: 0.1rem;
+}
+
+.ticket-helper-face > img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ticket-helper-face.is-add {
+    border-style: dashed;
+    border-color: var(--bs-border-color);
+    background-color: transparent;
+    color: var(--bs-secondary-color);
+}
+
+a.ticket-helper-face:hover,
+a.ticket-helper-face:focus-visible {
+    color: #fff;
+    box-shadow: 0 0 0 2px var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
+}
+
+a.ticket-helper-face.is-add:hover,
+a.ticket-helper-face.is-add:focus-visible {
+    color: var(--bs-emphasis-color);
+}
+
+/* The Time row's line - the time, then how it bills, a picker as the others are - and the lines under it in line with it */
+.ticket-prop-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.35rem;
+    padding: 0.3rem 0.5rem;
+}
+
+.ticket-prop-inline .ticket-prop-edit {
     display: inline-flex;
     width: auto;
     gap: 0.2rem;
+    margin-inline: -0.25rem;
     padding: 0.1rem 0.25rem;
 }
 
-.ticket-meta-assignee .ticket-prop-edit-icon {
+.ticket-prop-inline .ticket-prop-edit-icon {
     font-size: 0.6rem;
 }
 
-.ticket-meta-assignee .btn-link,
-.ticket-meta-assignee a {
-    font-size: inherit;
-    text-decoration: none;
+.ticket-prop-pad {
+    padding: 0 0.5rem 0.25rem;
+}
+
+.ticket-prop-pad:last-child {
+    padding-bottom: 0.3rem;
+}
+
+/* When it's due, the second line under the SLA */
+.ticket-prop-due .ticket-prop-edit,
+.ticket-prop-due .ticket-prop-static {
+    padding-top: 0;
+    font-size: 0.8rem;
+}
+
+/* Linked's Tickets tab - each one with its status, client and who has it under it */
+.ticket-linked-tickets > li {
+    padding: 0.4rem;
+}
+
+.ticket-linked-tickets > li + li {
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+/* Unlink shows on hover, as on the other tabs' rows */
+.ticket-linked-tickets > li:hover .itflow-link-remove {
+    opacity: 1;
 }

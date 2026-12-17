@@ -107,6 +107,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
     ?>
 
     <ol class="breadcrumb d-print-none">
+        <?= navFromCrumb() ?>
         <li class="breadcrumb-item"><a href="client_overview.php?client_id=<?= $client_id ?>"><?= escapeHtml($contract['client_name']) ?></a></li>
         <li class="breadcrumb-item"><a href="contracts.php?client_id=<?= $client_id ?>">Contracts</a></li>
         <li class="breadcrumb-item active"><?= $name ?></li>

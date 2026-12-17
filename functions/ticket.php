@@ -394,16 +394,20 @@ function ticketCcEmailsValid($input, &$bad = '') {
     return ticketCcEmails($list);
 }
 
-/** Each ticket's CCs on its row, as ticket_ccs - their ticket_cc_id, ticket_cc_name and ticket_cc_email, as they were added. For the API's ticket read (api/v1/read_output.php). */
+/*
+ * Each ticket's CCs on its row, as ticket_ccs - their ticket_cc_id, ticket_cc_name, ticket_cc_email and ticket_cc_vendor
+ * (1 for someone at the vendor, functions/ticket_vendor.php), as they were added. For the API's ticket read (api/v1/read_output.php).
+ */
 function ticketCcsApiAttach(array $rows) {
     global $mysqli;
     $ids = array_unique(array_filter(array_map('intval', array_column($rows, 'ticket_id'))));
     $ccs = [];
     if ($ids) {
-        $sql = mysqli_query($mysqli, "SELECT ticket_cc_id, ticket_cc_name, ticket_cc_email, ticket_cc_ticket_id FROM ticket_ccs
+        $sql = mysqli_query($mysqli, "SELECT ticket_cc_id, ticket_cc_name, ticket_cc_email, " . ticketCcVendorColumn() . ", ticket_cc_ticket_id FROM ticket_ccs
             WHERE ticket_cc_ticket_id IN (" . implode(',', $ids) . ") ORDER BY ticket_cc_id");
         while ($sql && ($cc = mysqli_fetch_assoc($sql))) {
-            $ccs[intval($cc['ticket_cc_ticket_id'])][] = ['ticket_cc_id' => intval($cc['ticket_cc_id']), 'ticket_cc_name' => $cc['ticket_cc_name'], 'ticket_cc_email' => $cc['ticket_cc_email']];
+            $ccs[intval($cc['ticket_cc_ticket_id'])][] = ['ticket_cc_id' => intval($cc['ticket_cc_id']), 'ticket_cc_name' => $cc['ticket_cc_name'], 'ticket_cc_email' => $cc['ticket_cc_email'],
+                'ticket_cc_vendor' => intval($cc['ticket_cc_vendor'])];
         }
     }
     foreach ($rows as &$row) {
@@ -413,8 +417,12 @@ function ticketCcsApiAttach(array $rows) {
     return $rows;
 }
 
-/** Add CCs a ticket doesn't have already - the ones added. Never one of ITFlow's own addresses (emailOwnAddresses()). */
-function ticketAddCcs($ticket_id, array $emails) {
+/*
+ * Add CCs a ticket doesn't have already - the ones added. Never one of ITFlow's own addresses (emailOwnAddresses()).
+ * $vendor true adds them as vendor CCs, false as the client's; null - the usual - decides each by ticketCcVendorGuess(),
+ * with $by_vendor when a vendor CC copied them in (functions/ticket_vendor.php).
+ */
+function ticketAddCcs($ticket_id, array $emails, $vendor = null, $by_vendor = false) {
     global $mysqli;
     $ticket_id = intval($ticket_id);
     $added = [];
@@ -429,7 +437,9 @@ function ticketAddCcs($ticket_id, array $emails) {
         // Named as the client's contact with that address, when there is one
         $contact = mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_name FROM contacts JOIN tickets ON ticket_client_id = contact_client_id AND ticket_client_id > 0
             WHERE ticket_id = $ticket_id AND contact_email = '$email_sql' AND contact_archived_at IS NULL LIMIT 1"));
-        mysqli_query($mysqli, "INSERT INTO ticket_ccs SET ticket_cc_email = '$email_sql', ticket_cc_name = '" . escapeSql($contact[0] ?? '') . "', ticket_cc_ticket_id = $ticket_id");
+        $is_vendor = $vendor === null ? ticketCcVendorGuess($ticket_id, $email, $by_vendor) : (bool) $vendor;
+        mysqli_query($mysqli, "INSERT INTO ticket_ccs SET ticket_cc_email = '$email_sql', ticket_cc_name = '" . escapeSql($contact[0] ?? '') . "'"
+            . ($is_vendor && ticketVendorCcsReady() ? ', ticket_cc_vendor = 1' : '') . ", ticket_cc_ticket_id = $ticket_id");
         $added[] = $email;
     }
     return $added;
@@ -448,6 +458,8 @@ function ticketDeleteForGood($ticket_id) {
     }
     mysqli_query($mysqli, "DELETE FROM task_approvals WHERE approval_task_id IN (SELECT task_id FROM tasks WHERE task_ticket_id = $ticket_id)");
     mysqli_query($mysqli, "DELETE FROM tasks WHERE task_ticket_id = $ticket_id");
+    // The strangers' emails kept with its notes (functions/ticket_stranger.php)
+    ticketStrangerForget($ticket_id);
     mysqli_query($mysqli, "DELETE FROM ticket_replies WHERE ticket_reply_ticket_id = $ticket_id");
     mysqli_query($mysqli, "DELETE FROM ticket_views WHERE view_ticket_id = $ticket_id");
     mysqli_query($mysqli, "DELETE FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id");
@@ -598,8 +610,11 @@ function ticketMergeInto($child, $parent, $comment, $move_replies = false) {
             }
         }
         mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_ticket_id = $parent_id WHERE ticket_reply_ticket_id = $ticket_id");
-        // The work goes over, and the driving for it with it
+        // The work goes over, and the driving and the parts for it with it
         mysqli_query($mysqli, "UPDATE trips SET trip_ticket_id = $parent_id WHERE trip_ticket_id = $ticket_id");
+        if (ticketPartsReady()) {
+            mysqli_query($mysqli, "UPDATE ticket_parts SET ticket_part_ticket_id = $parent_id WHERE ticket_part_ticket_id = $ticket_id");
+        }
     }
     // Booked, it's booked no more - its agent and the client are sent the cancellation
     $booked = ticketRow($ticket_id);
@@ -631,9 +646,9 @@ function ticketMergeInto($child, $parent, $comment, $move_replies = false) {
     // So do its related tickets (functions/ticket_link.php)
     ticketLinkCarry($ticket_id, $parent_id);
 
-    // And the documentation linked to it - the parent's client's own, and Knowledge Base articles
+    // And the people and documentation linked to it - the parent's client's own, and Knowledge Base articles
     if (ticketLinkedReady()) {
-        foreach (['document' => 'ticket_documents', 'file' => 'ticket_files', 'credential' => 'ticket_credentials'] as $type => $table) {
+        foreach (array_merge(ticketPeopleReady() ? ['contact' => 'ticket_contacts'] : [], ['document' => 'ticket_documents', 'file' => 'ticket_files', 'credential' => 'ticket_credentials']) as $type => $table) {
             $entity = LINK_ENTITIES[$type];
             mysqli_query($mysqli, "INSERT IGNORE INTO $table (ticket_id, {$entity['id']})
                 SELECT $parent_id, l.{$entity['id']} FROM $table l
@@ -704,6 +719,8 @@ function ticketEmailSla($ticket_id) {
  *   replies  false for the request alone
  *   request  false leaves the request out, when the email shows it already
  *   limit    how many replies at most (4) - the rest are counted, before the request
+ *   internal true for an email to agents only - internal notes too, the ones to and from the vendor among them,
+ *            each saying which it is
  * [] when there is nothing earlier to show.
  */
 function ticketEmailHistory(array $row, array $opts = []) {
@@ -714,10 +731,11 @@ function ticketEmailHistory(array $row, array $opts = []) {
     $items = [];
     $left_out = 0;
     if ($opts['replies'] ?? true) {
-        $sql = mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_created_at, " . ticketReplyAuthorSql() . ", user_name FROM ticket_replies
+        $internal = !empty($opts['internal']);
+        $sql = mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_created_at, " . ticketReplyAuthorSql() . ", user_name, " . ticketReplyVendorColumn() . " FROM ticket_replies
             LEFT JOIN users ON ticket_reply_type != 'Client' AND user_id = ticket_reply_by
             LEFT JOIN contacts ON ticket_reply_type = 'Client' AND contact_id = ticket_reply_by
-            WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_archived_at IS NULL AND ticket_reply_type IN ('Public', 'Client')
+            WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_archived_at IS NULL AND ticket_reply_type IN ('Public', 'Client'" . ($internal ? ", 'Internal'" : '') . ")
             ORDER BY ticket_reply_id DESC");
         $replies = mysqli_fetch_all($sql, MYSQLI_ASSOC);
         // Only what came before the reply the email shows - that one is the newest, but for a preview's sample
@@ -740,12 +758,15 @@ function ticketEmailHistory(array $row, array $opts = []) {
                 $left_out++;
                 continue;
             }
+            // An internal note that came by email - someone at the vendor, or a stranger - is theirs, not ours
+            $theirs = $client || ($reply['ticket_reply_type'] === 'Internal' && (string) $reply['user_name'] === '' && (string) $reply['contact_name'] !== '');
             $items[] = [
-                'by' => $client ? ((string) $reply['contact_name'] ?: 'Client') : ((string) $reply['user_name'] ?: $company_name),
-                'org' => $client ? '' : $company_name,
+                'by' => $theirs ? ((string) $reply['contact_name'] ?: 'Client') : ((string) $reply['user_name'] ?: $company_name),
+                'org' => $theirs ? '' : $company_name,
+                'action' => $reply['ticket_reply_type'] === 'Internal' ? (!empty($reply['ticket_reply_vendor']) ? ($theirs ? 'from the vendor' : 'to the vendor') : 'internal note') : '',
                 'when' => date('D, M j, g:i A', strtotime($reply['ticket_reply_created_at'])),
                 'text' => $text,
-                'client' => $client,
+                'client' => $theirs,
             ];
         }
     }
@@ -841,6 +862,16 @@ function ticketEmailContent(array $row, $kind, array $opts = []) {
         $email['summary'] = $summary;
         $email['after'] = ['To answer, just reply to this email.'];
         $email['history'] = ticketEmailHistory($row, ['skip' => (string) ($opts['message'] ?? '')]);
+    } elseif ($kind === 'vendor') {
+        // To someone at the vendor (functions/ticket_vendor.php) - the agent's words and the ticket's number and subject,
+        // nothing of the client's: no link that opens the ticket, no conversation, and not its status
+        unset($email['button'], $email['office']);
+        $email['kind'] = 'Ticket update';
+        $email['title'] = $subject;
+        $email['intro'] = ["$by wrote about ticket $reference."];
+        $email['message'] = ['html' => (string) ($opts['message'] ?? ''), 'label' => "$by wrote"];
+        $email['summary'] = ['Ticket' => $reference, 'Subject' => $subject];
+        $email['after'] = ['To answer, just reply to this email - keep the ticket number in the subject.'];
     } elseif ($kind === 'client_reply') {
         $email['kind'] = 'Ticket update';
         $email['title'] = $subject;
@@ -955,7 +986,10 @@ function ticketEmailPreview(array $email) {
  *   to_ccs       false is the contact alone - no CCs, no colleagues
  *   to           [['email', 'name'], ...] in place of the contact - the sender of an emailed ticket
  *   recipients   emailQueue()'s list in place of everyone - the To line's people
- *                (ticketReplyRecipientsPick()), each with its group
+ *                (ticketReplyRecipientsPick()), each with its group. Vendor CCs among
+ *                them (group vendor, functions/ticket_vendor.php) get vendor_email in
+ *                an email of their own - or nothing, without it
+ *   vendor_email ticketEmailContent()'s 'vendor' - what the vendor CCs in recipients get
  *   kind         created, closed or update (the default): a contact who asked
  *                for replies only gets no created or closed email
  *                (ticketContactWantsEmail()), and the client's primary and
@@ -997,9 +1031,10 @@ function ticketMailSend($ticket_id, array $email, array $opts = []) {
         $recipients[] = ['email' => (string) $row['contact_email'], 'name' => (string) $row['contact_name'], 'group' => 'contact', 'footnote' => "You get this as the contact on ticket $reference with $company_name."];
     }
     if ($to_ccs) {
-        // Greeted by name where it's known - a CC who is one of the client's contacts, or was given one (ticketReplyRecipients())
+        // Greeted by name where it's known - a CC who is one of the client's contacts, or was given one (ticketReplyRecipients()).
+        // Never the vendor CCs: the client's emails aren't for them (functions/ticket_vendor.php)
         $known = ticketReplyRecipients($ticket_id);
-        $sql = mysqli_query($mysqli, "SELECT ticket_cc_email FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id");
+        $sql = mysqli_query($mysqli, "SELECT ticket_cc_email FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id" . ticketCcClientSql());
         while ($cc = mysqli_fetch_assoc($sql)) {
             $recipients[] = ['email' => trim((string) $cc['ticket_cc_email']), 'greet' => (string) ($known[strtolower(trim((string) $cc['ticket_cc_email']))]['name'] ?? ''), 'group' => 'cc', 'footnote' => "You get this because you are copied in on ticket $reference - ask $company_name if you would like to stop."];
         }
@@ -1015,6 +1050,13 @@ function ticketMailSend($ticket_id, array $email, array $opts = []) {
     $recipients = array_values(array_filter($recipients, function ($recipient) {
         return filter_var(trim((string) ($recipient['email'] ?? '')), FILTER_VALIDATE_EMAIL) && !emailOwnAddress($recipient['email']);
     }));
+    // The vendor CCs in the To line apart - in an email of their own, without the client's link or conversation, below
+    $vendors = array_values(array_filter($recipients, function ($recipient) {
+        return ($recipient['group'] ?? '') === 'vendor';
+    }));
+    $recipients = array_values(array_filter($recipients, function ($recipient) {
+        return ($recipient['group'] ?? '') !== 'vendor';
+    }));
     // One email: to the contact when they are on it - else whoever is first - with the rest copied in
     usort($recipients, function ($a, $b) {
         return (($b['group'] ?? '') === 'contact') <=> (($a['group'] ?? '') === 'contact');
@@ -1024,13 +1066,28 @@ function ticketMailSend($ticket_id, array $email, array $opts = []) {
     $templated = emailTemplateSubject($row, $email, ticketEmailSubject($row));
     // An agent's own words come from them by name, at the mailbox's address
     $agent_name = (string) ($opts['agent_name'] ?? ticketReplyAgentName($opts['ticket_reply_id'] ?? 0));
-    return count(emailQueue($recipients, (string) ($opts['subject'] ?? $templated), $email, ['from' => ticketEmailFrom($agent_name), 'attachments' => $opts['attachments'] ?? [], 'cal_str' => $opts['cal_str'] ?? '',
+    $sent = $recipients ? count(emailQueue($recipients, (string) ($opts['subject'] ?? $templated), $email, ['from' => ticketEmailFrom($agent_name), 'attachments' => $opts['attachments'] ?? [], 'cal_str' => $opts['cal_str'] ?? '',
         'ticket_reply_id' => intval($opts['ticket_reply_id'] ?? 0), 'ticket_id' => $ticket_id,
         'together' => ticketMailSettings()['copy'],
         'together_footnote' => $to_contact
             ? "You get this as the contact on ticket $reference with $company_name, or copied in as someone following it - ask $company_name if you would like to stop."
             : "You get this because you are following ticket $reference with $company_name - ask $company_name if you would like to stop.",
-        'thread' => $ticket_id, 'answering' => (string) ($opts['answering'] ?? ''), 'auto' => (string) ($opts['auto'] ?? '')]));
+        'thread' => $ticket_id, 'answering' => (string) ($opts['answering'] ?? ''), 'auto' => (string) ($opts['auto'] ?? '')])) : 0;
+    // The vendor CCs in its To line - an email of their own, together, in the same conversation so their answer finds the ticket.
+    // The ticket's plain subject: your own wording for it is the client's
+    // It waits on them now, until they answer (ticketVendorWaitStart(), functions/ticket_vendor.php)
+    if ($vendors && !empty($opts['vendor_email'])) {
+        $to_vendors = count(emailQueue($vendors, ticketEmailSubject($row), (array) $opts['vendor_email'], ['from' => ticketEmailFrom($agent_name), 'attachments' => $opts['attachments'] ?? [],
+            'ticket_reply_id' => intval($opts['ticket_reply_id'] ?? 0), 'ticket_id' => $ticket_id,
+            'together' => ticketMailSettings()['copy'],
+            'together_footnote' => "You get this because $company_name copied you in on ticket $reference - ask $company_name if you would like to stop.",
+            'thread' => $ticket_id, 'thread_ours' => true, 'answering' => (string) ($opts['answering'] ?? '')]));
+        if ($to_vendors) {
+            ticketVendorWaitStart($ticket_id);
+        }
+        $sent += $to_vendors;
+    }
+    return $sent;
 }
 
 /** Whether a ticket's contact gets an email of this $kind - no 'created' or 'closed' email for one who asked for replies only. */
@@ -1148,9 +1205,11 @@ function ticketMailReply($ticket_id, $reply_html, $by, $resolved = false, $attac
         ticketReplyEmailed($reply_id, false);
         return 0;
     }
-    // From them by name - read from the reply, or for a preview, which has none, $by
+    // From them by name - read from the reply, or for a preview, which has none, $by. The vendor CCs in its To line get
+    // the reply alone (functions/ticket_vendor.php)
     $sent = ticketMailSend($row['ticket_id'], ticketEmailContent($row, $resolved ? 'resolved' : 'reply', ['message' => (string) $reply_html, 'by' => (string) $by]),
-        ['attachments' => $attachments, 'ticket_reply_id' => intval($reply_id)] + ($to !== null ? ['recipients' => $to] : []) + (intval($reply_id) ? [] : ['agent_name' => (string) $by]));
+        ['attachments' => $attachments, 'ticket_reply_id' => intval($reply_id), 'vendor_email' => ticketEmailContent($row, 'vendor', ['message' => (string) $reply_html, 'by' => (string) $by])]
+        + ($to !== null ? ['recipients' => $to] : []) + (intval($reply_id) ? [] : ['agent_name' => (string) $by]));
     ticketReplyEmailed($reply_id, $sent > 0);
     return $sent;
 }
@@ -1312,6 +1371,8 @@ function ticketReplyEmailStates(array $rows) {
 /** Tell people just added as a ticket's CCs - $emails, by $by (raw), each an email of their own in its conversation. How many it went to. */
 function ticketMailCcsAdded($ticket_id, array $emails, $by) {
     $row = ticketRow($ticket_id);
+    // Never to someone at the vendor - it carries the link that opens the ticket, and its conversation (functions/ticket_vendor.php)
+    $emails = array_values(array_diff(array_map('strtolower', array_map('trim', $emails)), ticketVendorCcEmails($ticket_id)));
     if (!$row || !$emails) {
         return 0;
     }
@@ -1370,6 +1431,8 @@ function ticketMailAgent($user_id) {
  *   helper    helping on it (functions/ticket_helpers.php) - when and where they are booked, lead (the lead's
  *             name), or cancelled: true, or added: true (on it, not booked - by, who added them)
  *   paid      the invoice it waits on was paid - invoice (its number), amount, reopened (On Hold to Open)
+ *   vendor_waiting  its vendor hasn't answered in time (functions/ticket_vendor.php) - vendor (their name), since (when
+ *             the wait began), for (how long, said), takes (how long they were given, said)
  */
 function ticketAgentEmailContent(array $row, $kind, array $opts = []) {
     $reference = ticketReference($row);
@@ -1456,6 +1519,18 @@ function ticketAgentEmailContent(array $row, $kind, array $opts = []) {
             : "$reference is close to its $track SLA - it is due by $due."];
         $email['summary'] += ['Assigned' => !empty($row['user_name']) ? (string) $row['user_name'] : 'Nobody', ucfirst($track) . ' due' => $due];
         $email['history'] = ticketEmailHistory($row, ['limit' => 3, 'label' => 'The conversation']);
+    } elseif ($kind === 'vendor_waiting') {
+        $named = trim((string) ($opts['vendor'] ?? '')) !== '' && strtolower(trim((string) $opts['vendor'])) !== 'the vendor';
+        $vendor = $named ? trim((string) $opts['vendor']) : 'The vendor';
+        $since = !empty($opts['since']) ? date('D, M j, g:i A', strtotime($opts['since'])) : '';
+        $email['kind'] = 'Waiting on the vendor';
+        $email['tone'] = 'warning';
+        $email['intro'] = ["$vendor hasn't answered on $reference in " . (string) ($opts['for'] ?? 'a while') . '.',
+            'Chase them, or stop the ticket waiting on them if they answered another way.'];
+        $case = trim((string) ($row['ticket_vendor_ticket_number'] ?? ''));
+        $email['summary'] += ($named ? ['Vendor' => $vendor] : []) + ($case !== '' ? ['Their ticket' => $case] : []) + ['Waiting since' => $since]
+            + (trim((string) ($opts['takes'] ?? '')) !== '' ? ['They take' => (string) $opts['takes']] : []);
+        $email['history'] = ticketEmailHistory($row, ['limit' => 2, 'label' => 'The conversation', 'internal' => true]);
     }
     return ticketEmailPreview($email);
 }
@@ -1805,7 +1880,7 @@ function ticketRows($where, $limit = 0) {
     global $mysqli;
     $limit = intval($limit);
     $sql = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_vendor_ticket_number,
-            ticket_created_at, ticket_updated_at, ticket_resolved_at, ticket_closed_at, ticket_assigned_to, ticket_client_id,
+            ticket_created_at, ticket_updated_at, ticket_resolved_at, ticket_closed_at, ticket_assigned_to, ticket_client_id, ticket_contact_id,
             user_name, user_avatar, ticket_status_id, ticket_status_name, ticket_status_color
         FROM tickets
         LEFT JOIN users ON ticket_assigned_to = user_id
@@ -1826,6 +1901,13 @@ function ticketAssetSql($asset_id) {
     return "tickets.ticket_asset_id = $asset_id OR tickets.ticket_id IN (SELECT ticket_assets.ticket_id FROM ticket_assets WHERE ticket_assets.asset_id = $asset_id)";
 }
 
+/** The SQL for "tickets about this person" - the contact on it, or one of the people linked to it (functions/ticket_link.php). */
+function ticketContactSql($contact_id) {
+    $contact_id = intval($contact_id);
+    return "tickets.ticket_contact_id = $contact_id"
+        . (ticketPeopleReady() ? " OR tickets.ticket_id IN (SELECT ticket_contacts.ticket_id FROM ticket_contacts WHERE ticket_contacts.contact_id = $contact_id)" : '');
+}
+
 /** How many tickets match, and how many of those are open - [all, open]. */
 function ticketCounts($where) {
     global $mysqli;
@@ -1843,6 +1925,8 @@ function ticketTableHtml(array $rows, $options = []) {
     $compact = !empty($options['compact']);
     $vendor_ref = !empty($options['vendor_ref']);
     $with_client = !empty($options['client']);
+    // A person's tickets (ticketContactSql()) - those they're linked to rather than the contact on say so
+    $for_contact = intval($options['contact'] ?? 0);
     $html = '<div class="table-responsive"><table class="table ' . ($compact ? 'table-sm ' : '') . 'table-hover align-middle mb-0 itflow-ticket-table">';
     if (!$compact) {
         $html .= '<thead class="text-nowrap table-light"><tr><th>Ticket</th><th>Subject</th>' . ($vendor_ref ? '<th>Their reference</th>' : '')
@@ -1856,7 +1940,9 @@ function ticketTableHtml(array $rows, $options = []) {
         $their_ref = escapeHtml($row['ticket_vendor_ticket_number'] ?? '');
         $html .= '<tr class="' . ($is_open ? '' : 'text-body-secondary') . '">'
             . '<td class="text-nowrap"><a class="font-monospace" href="' . $url . '">' . escapeHtml(ticketReference($row)) . '</a></td>'
-            . '<td class="' . ($compact ? 'w-100' : 'itflow-ticket-subject') . '"><a class="' . ($is_open ? 'text-body' . ($compact ? '' : ' fw-semibold') : 'text-body-secondary') . '" href="' . $url . '">' . escapeHtml($row['ticket_subject']) . '</a></td>';
+            . '<td class="' . ($compact ? 'w-100' : 'itflow-ticket-subject') . '"><a class="' . ($is_open ? 'text-body' . ($compact ? '' : ' fw-semibold') : 'text-body-secondary') . '" href="' . $url . '">' . escapeHtml($row['ticket_subject']) . '</a>'
+            . ($for_contact && intval($row['ticket_contact_id'] ?? 0) !== $for_contact ? ' <span class="badge rounded-pill bg-body-secondary text-body-secondary fw-normal" title="One of the people it is about - not its contact, so not emailed"><i class="fas fa-users me-1"></i>Linked</span>' : '')
+            . '</td>';
         if ($vendor_ref) {
             $html .= '<td class="text-nowrap small">' . ($their_ref !== ''
                 ? '<span class="font-monospace">' . $their_ref . '</span><button type="button" class="itflow-copy clipboardjs" title="Copy their reference" data-clipboard-text="' . $their_ref . '"><i class="far fa-copy"></i></button>'
@@ -2151,8 +2237,38 @@ function ticketWaitingSql() {
 
 /** SQL: open and past its due date, or its SLA is breached. */
 function ticketOverdueSql() {
-    return TICKET_OPEN_SQL . " AND ((tickets.ticket_due_at IS NOT NULL AND tickets.ticket_due_at < NOW())
-        OR (tickets.ticket_sla_id > 0 AND (tickets.ticket_response_sla_alert_stage = 2 OR tickets.ticket_resolution_sla_alert_stage = 2)))";
+    return TICKET_OPEN_SQL . " AND ((tickets.ticket_due_at IS NOT NULL AND tickets.ticket_due_at < NOW()) OR " . ticketSlaBreachedSql() . ")";
+}
+
+/*
+ * SLA state, in SQL. While a ticket is open, what counts is the clock running
+ * now: the first response's until the ticket is answered, then the
+ * resolution's. So a first response that came late stops showing as breached
+ * once it's sent and the resolution clock is watched instead - the miss stays
+ * recorded (ticket_response_sla_met = 0) for reports, the ticket's own page and
+ * ticketSlaResponseMissedSql(). Once done, a ticket missed its SLA if it missed
+ * either. ticketSlaState() is the same in PHP.
+ */
+
+/** SQL: the alert stage of the SLA clock running now - 1 close, 2 past. On tickets. */
+const TICKET_SLA_STAGE_SQL = "IF(tickets.ticket_first_response_at IS NULL, tickets.ticket_response_sla_alert_stage, tickets.ticket_resolution_sla_alert_stage)";
+
+/** SQL: its SLA is breached - while open, the clock running now; once done, either target. 0 or 1. */
+function ticketSlaBreachedSql() {
+    return "(tickets.ticket_sla_id > 0 AND IF(" . TICKET_OPEN_SQL . ",
+        " . TICKET_SLA_STAGE_SQL . " = 2 OR tickets.ticket_resolution_sla_met <=> 0,
+        tickets.ticket_response_sla_met <=> 0 OR tickets.ticket_resolution_sla_met <=> 0
+            OR tickets.ticket_response_sla_alert_stage = 2 OR tickets.ticket_resolution_sla_alert_stage = 2))";
+}
+
+/** SQL: open, not parked, and the clock running now is close to its deadline. Needs tickets joined to ticket_statuses. */
+function ticketSlaAtRiskSql() {
+    return "(tickets.ticket_sla_id > 0 AND " . TICKET_OPEN_SQL . " AND COALESCE(ticket_statuses.ticket_status_pauses_sla, 0) = 0 AND " . TICKET_SLA_STAGE_SQL . " = 1)";
+}
+
+/** SQL: its first response was late - answered since or not. */
+function ticketSlaResponseMissedSql() {
+    return "(tickets.ticket_sla_id > 0 AND (tickets.ticket_response_sla_met <=> 0 OR tickets.ticket_response_sla_alert_stage = 2))";
 }
 
 /** Whose move: 'us', 'client', 'parked', or '' for a ticket that is done. From a row with ticket_last_spoke and ticket_status_pauses_sla. */
@@ -2166,18 +2282,41 @@ function ticketWhoseMove($row) {
     return ($row['ticket_last_spoke'] ?? null) === 'Public' ? 'client' : 'us';
 }
 
+/** Its first response was late, by the SLA - answered since or not. */
+function ticketSlaResponseMissed($row) {
+    return (string) ($row['ticket_response_sla_met'] ?? '') === '0' || intval($row['ticket_response_sla_alert_stage'] ?? 0) === 2;
+}
+
+/**
+ * A breach recorded against its SLA, ticketSlaBreachedSql() in PHP: while
+ * open, the clock running now - the first response's, then once answered the
+ * resolution's - went past; once done, either did. It stands even while
+ * paused - it already happened.
+ */
+function ticketSlaBreached($row) {
+    if (!intval($row['ticket_sla_id'] ?? 0)) {
+        return false;
+    }
+    $resolution_met_missed = (string) ($row['ticket_resolution_sla_met'] ?? '') === '0';
+    if (!ticketIsOpen($row)) {
+        return $resolution_met_missed || ticketSlaResponseMissed($row) || intval($row['ticket_resolution_sla_alert_stage'] ?? 0) === 2;
+    }
+    $stage = $row[empty($row['ticket_first_response_at']) ? 'ticket_response_sla_alert_stage' : 'ticket_resolution_sla_alert_stage'] ?? 0;
+    return intval($stage) === 2 || $resolution_met_missed;
+}
+
 /**
  * Where its SLA stands: ['key' => breached | at_risk | paused | running |
- * met | missed | none, 'due' => the clock still running's deadline, 'what'].
- * A breach recorded stands even while paused - it already happened.
+ * met | missed | none, 'due' => the clock still running's deadline, 'what',
+ * 'response_missed' => answered, but late]. While open it's the clock running
+ * now, so a late first response, once sent, gives way to the resolution's.
  */
 function ticketSlaState($row) {
     if (!intval($row['ticket_sla_id'] ?? 0)) {
         return ['key' => 'none'];
     }
-    $stage = max(intval($row['ticket_response_sla_alert_stage'] ?? 0), intval($row['ticket_resolution_sla_alert_stage'] ?? 0));
     if (!ticketIsOpen($row)) {
-        if ($stage === 2 || ($row['ticket_response_sla_met'] ?? null) === '0' || ($row['ticket_resolution_sla_met'] ?? null) === '0') {
+        if (ticketSlaBreached($row)) {
             return ['key' => 'missed'];
         }
         $met = intval($row['ticket_response_sla_met'] ?? 0) && (empty($row['ticket_resolution_due_at']) || intval($row['ticket_resolution_sla_met'] ?? 0));
@@ -2187,9 +2326,9 @@ function ticketSlaState($row) {
     $state = [
         'due' => $responded ? ($row['ticket_resolution_due_at'] ?? null) : ($row['ticket_response_due_at'] ?? null),
         'what' => $responded ? 'Resolution due' : 'First response due',
+        'response_missed' => $responded && ticketSlaResponseMissed($row),
     ];
-    // Missed already - as the SLA breached view and the dashboard count it
-    if ($stage === 2 || ($row['ticket_response_sla_met'] ?? null) === '0' || ($row['ticket_resolution_sla_met'] ?? null) === '0') {
+    if (ticketSlaBreached($row)) {
         return ['key' => 'breached'] + $state;
     }
     if (intval($row['ticket_status_pauses_sla'] ?? 0)) {
@@ -2199,7 +2338,7 @@ function ticketSlaState($row) {
     if (!empty($state['due']) && strtotime($state['due']) < time()) {
         return ['key' => 'breached'] + $state;
     }
-    if ($stage === 1) {
+    if (intval($row[$responded ? 'ticket_resolution_sla_alert_stage' : 'ticket_response_sla_alert_stage'] ?? 0) === 1) {
         return ['key' => 'at_risk'] + $state;
     }
     return ['key' => empty($state['due']) ? 'none' : 'running'] + $state;
@@ -2207,7 +2346,8 @@ function ticketSlaState($row) {
 
 /** The SLA as a small pill - '' when there is nothing to say. */
 function ticketSlaPill($sla) {
-    $due = !empty($sla['due']) ? ' title="' . escapeHtml($sla['what'] . ' ' . formatDateTime($sla['due'])) . '"' : '';
+    $late = !empty($sla['response_missed']) ? ' - the first response was late' : '';
+    $due = !empty($sla['due']) ? ' title="' . escapeHtml($sla['what'] . ' ' . formatDateTime($sla['due']) . $late) . '"' : '';
     switch ($sla['key']) {
         case 'breached':
             return '<span class="badge rounded-pill text-bg-danger"' . $due . '><i class="fas fa-stopwatch me-1"></i>Breached</span>';
@@ -2221,6 +2361,10 @@ function ticketSlaPill($sla) {
             return '<span class="badge rounded-pill bg-success-subtle text-success-emphasis fw-normal"><i class="fas fa-check me-1"></i>SLA met</span>';
         case 'missed':
             return '<span class="badge rounded-pill bg-danger-subtle text-danger-emphasis fw-normal"><i class="fas fa-stopwatch me-1"></i>SLA missed</span>';
+    }
+    // No clock running now - an SLA with no resolution target - but it was answered late
+    if (!empty($sla['response_missed'])) {
+        return '<span class="badge rounded-pill bg-danger-subtle text-danger-emphasis fw-normal" title="The first response was late"><i class="fas fa-stopwatch me-1"></i>Response missed</span>';
     }
     return '';
 }

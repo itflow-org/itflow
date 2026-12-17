@@ -102,14 +102,16 @@ function quickTicketTimerScript($ticket_id) {
         return '';
     }
     unset($_SESSION['quick_ticket_timer'][$ticket_id]);
-    // A timer started before there was a ticket: running from its start, or paused at its seconds - then cleared
+    // A timer started before there was a ticket: running from its start - pausing any other counting, once the
+    // top bar's timers are there (js/ticket_timers.js) - or paused at its seconds; then cleared
     $start = is_array($timer) ? (string) ($timer['start'] ?? '') : (string) $timer;
     $paused = is_array($timer) ? (string) ($timer['paused'] ?? '') : '';
     $call = is_array($timer) && !empty($timer['call']);
     return '<script>(function () { try { var id = ' . json_encode((string) $ticket_id) . ';'
         . ' if (!localStorage.getItem(id + "-startTime") && !localStorage.getItem(id + "-pausedTime")) {'
         . ($start !== ''
-            ? ' localStorage.setItem(id + "-startTime", ' . json_encode($start) . '); localStorage.setItem("ticket-timer-running-" + id, "true"); }'
+            ? ' localStorage.setItem(id + "-startTime", ' . json_encode($start) . '); localStorage.setItem("ticket-timer-running-" + id, "true");'
+                . ' document.addEventListener("DOMContentLoaded", function () { if (window.itflowTicketTimers) { window.itflowTicketTimers.started(id); } }); }'
             : ' localStorage.setItem(id + "-pausedTime", ' . json_encode($paused) . '); localStorage.setItem("ticket-timer-running-" + id, "false"); }')
         . ($call ? ' localStorage.removeItem("call-startTime"); localStorage.removeItem("call-pausedTime");' : '')
         . ' } catch (e) {} })();</script>';

@@ -56,7 +56,7 @@ function unbilledResultText(array $result) {
     return $text;
 }
 
-/** What billing tickets, expenses and trips together did, for the flash - the time's text, then the expenses', then the trips'. */
+/** What billing tickets, expenses, trips and parts together did, for the flash - the time's text, then the expenses', the trips' and the parts'. */
 function unbilledBothText(array $result, $currency) {
     $parts = [];
     if ($result['time']) {
@@ -71,6 +71,11 @@ function unbilledBothText(array $result, $currency) {
         $t = $result['trips'];
         $parts[] = ($result['time'] || $result['expenses'] ? '' : '<strong>' . escapeHtml($t['number']) . '</strong>: ') . '<strong>' . $t['trips'] . ' trip' . ($t['trips'] === 1 ? '' : 's') . '</strong> billed - '
             . escapeHtml(billingMoney($t['amount'], $currency)) . ' for ' . escapeHtml(tripDistanceText($t['miles']));
+    }
+    if (!empty($result['parts'])) {
+        $p = $result['parts'];
+        $parts[] = ($result['time'] || $result['expenses'] || !empty($result['trips']) ? '' : '<strong>' . escapeHtml($p['number']) . '</strong>: ') . '<strong>' . $p['parts'] . ' part' . ($p['parts'] === 1 ? '' : 's') . '</strong> billed - '
+            . escapeHtml(billingMoney($p['amount'], $currency));
     }
     $text = implode('. ', $parts);
     if ($result['error'] !== '') {
@@ -99,6 +104,15 @@ function unbilledPostTripPrices() {
     }
     if ($prices) {
         enforceUserPermission('module_financial', 2);
+    }
+    return $prices;
+}
+
+/** The ticked parts used on tickets and their prices from Unbilled Time - part id => price each (functions/ticket_parts.php). */
+function unbilledPostPartPrices() {
+    $prices = [];
+    foreach (array_unique(array_filter(array_map('intval', (array) ($_POST['part_ids'] ?? [])))) as $part_id) {
+        $prices[$part_id] = $_POST['part_price'][$part_id] ?? null;
     }
     return $prices;
 }
@@ -514,6 +528,7 @@ if (isset($_POST['unbilled_invoice'])) {
     }
     $prices = unbilledPostPrices();
     $trip_prices = unbilledPostTripPrices();
+    $part_prices = unbilledPostPartPrices();
     $result = expenseBillWithTime($client_id, $hours, $prices, [
         'invoice_id' => intval($_POST['invoice_id'] ?? 0),
         'date' => (string) ($_POST['date'] ?? ''),
@@ -524,7 +539,7 @@ if (isset($_POST['unbilled_invoice'])) {
         'tax_id' => intval($_POST['tax_id'] ?? 0),
         'combine' => ($_POST['lines'] ?? '') === 'one',
         'by' => stripslashes($session_name),
-    ], $error, $trip_prices);
+    ], $error, $trip_prices, $part_prices);
     if (!$result) {
         flashAlert(escapeHtml($error), 'error');
         redirect();
@@ -538,9 +553,10 @@ if (isset($_POST['unbilled_invoice'])) {
 /*
  * Unbilled Time, every client: bill each ticked client's unbilled tickets at
  * the hours their time comes to, their expenses to bill at cost with the
- * markup and their trips to bill at the trip charge and rate - on a new
- * draft each, or each one's newest draft when it has one. Expenses and
- * trips only for agents who can bill them.
+ * markup, their trips to bill at the trip charge and rate and the parts used
+ * on their tickets at their prices - on a new draft each, or each one's
+ * newest draft when it has one. Expenses and trips only for agents who can
+ * bill them; a part with no price yet waits, to be priced on the client's own.
  */
 if (isset($_POST['unbilled_invoice_clients'])) {
 
@@ -552,13 +568,19 @@ if (isset($_POST['unbilled_invoice_clients'])) {
     $with_expenses = lookupUserPermission('module_financial') >= 2;
     $by_client = intval($config_module_enable_ticketing) === 1 ? billingUnbilledByClient() : [];
     $by_client = $with_expenses ? tripUnbilledMerge(expenseUnbilledMerge($by_client)) : $by_client;
+    $by_client = intval($config_module_enable_ticketing) === 1 && ticketPartsReady() ? ticketPartsUnbilledMerge($by_client) : $by_client;
     $made = [];
     $failed = [];
+    $unpriced = 0;
     foreach (array_unique(array_map('intval', (array) ($_POST['client_ids'] ?? []))) as $bill_client_id) {
         if (!isset($by_client[$bill_client_id]) || !hasClientAccess($bill_client_id)) {
             continue;
         }
         $c = $by_client[$bill_client_id];
+        $priced_parts = array_filter($c['parts'] ?? [], function ($part) {
+            return $part['ticket_part_price'] !== null;
+        });
+        $unpriced += count($c['parts'] ?? []) - count($priced_parts);
         $result = expenseBillWithTime($bill_client_id, array_fill_keys(array_keys($c['tickets']), null), array_fill_keys(array_keys($c['expenses'] ?? []), null), [
             'invoice_id' => $use_draft && $c['drafts'] ? intval(array_key_first($c['drafts'])) : 0,
             'date' => (string) ($_POST['date'] ?? ''),
@@ -568,7 +590,7 @@ if (isset($_POST['unbilled_invoice_clients'])) {
             'tax_id' => intval($_POST['tax_id'] ?? 0),
             'combine' => ($_POST['lines'] ?? '') === 'one',
             'by' => stripslashes($session_name),
-        ], $error, array_fill_keys(array_keys($c['trips'] ?? []), null));
+        ], $error, array_fill_keys(array_keys($c['trips'] ?? []), null), array_fill_keys(array_keys($priced_parts), null));
         if ($result) {
             $made[] = $result;
             if ($result['error'] !== '') {
@@ -588,6 +610,7 @@ if (isset($_POST['unbilled_invoice_clients'])) {
     $hours = array_sum(array_map(function ($r) { return $r['time'] ? $r['time']['hours'] : 0; }, $made));
     $expenses = array_sum(array_map(function ($r) { return $r['expenses'] ? $r['expenses']['expenses'] : 0; }, $made));
     $trips = array_sum(array_map(function ($r) { return !empty($r['trips']) ? $r['trips']['trips'] : 0; }, $made));
+    $billed_parts = array_sum(array_map(function ($r) { return !empty($r['parts']) ? $r['parts']['parts'] : 0; }, $made));
     $numbers = array_column($made, 'number');
     $what = [];
     if ($tickets) {
@@ -599,14 +622,18 @@ if (isset($_POST['unbilled_invoice_clients'])) {
     if ($trips) {
         $what[] = $trips . ' trip' . ($trips === 1 ? '' : 's');
     }
+    if ($billed_parts) {
+        $what[] = $billed_parts . ' part' . ($billed_parts === 1 ? '' : 's');
+    }
     flashAlert('<strong>' . count($made) . ' invoice' . (count($made) === 1 ? '' : 's') . '</strong> ' . (array_filter(array_column($made, 'new')) ? 'made or added to' : 'added to') . ' - '
-        . implode(' and ', $what) . ': ' . escapeHtml(implode(', ', array_slice($numbers, 0, 12)) . (count($numbers) > 12 ? ' and more' : ''))
-        . ($failed ? '. Not billed: ' . escapeHtml(implode(' ', $failed)) : ''), $failed ? 'warning' : 'success');
+        . (count($what) > 1 ? implode(', ', array_slice($what, 0, -1)) . ' and ' . end($what) : implode('', $what)) . ': ' . escapeHtml(implode(', ', array_slice($numbers, 0, 12)) . (count($numbers) > 12 ? ' and more' : ''))
+        . ($unpriced ? '. ' . $unpriced . ' part' . ($unpriced === 1 ? ' has' : 's have') . ' no price yet, so ' . ($unpriced === 1 ? 'it waits' : 'they wait') . ' - price ' . ($unpriced === 1 ? 'it' : 'them') . ' on the client\'s Unbilled Time' : '')
+        . ($failed ? '. Not billed: ' . escapeHtml(implode(' ', $failed)) : ''), $failed || $unpriced ? 'warning' : 'success');
     redirect('invoices.php?status=Draft');
 
 }
 
-/* Unbilled Time: the ticked tickets, expenses and trips aren't billable after all - written off. */
+/* Unbilled Time: the ticked tickets, expenses, trips and parts aren't billable after all - written off. */
 if (isset($_POST['unbilled_write_off'])) {
 
     validateCSRFToken();
@@ -621,8 +648,10 @@ if (isset($_POST['unbilled_write_off'])) {
     $done_expenses = $expense_ids ? expenseWriteOff($client_id, $expense_ids, stripslashes($session_name)) : [];
     $trip_ids = array_keys(unbilledPostTripPrices());
     $done_trips = $trip_ids ? tripWriteOff($client_id, $trip_ids, stripslashes($session_name)) : [];
-    if (!$done && !$done_expenses && !$done_trips) {
-        flashAlert('Nothing changed - tick the tickets, expenses or trips that are not billable', 'error');
+    $part_ids = array_keys(unbilledPostPartPrices());
+    $done_parts = $part_ids ? ticketPartWriteOff($client_id, $part_ids, stripslashes($session_name)) : [];
+    if (!$done && !$done_expenses && !$done_trips && !$done_parts) {
+        flashAlert('Nothing changed - tick the tickets, expenses, trips or parts that are not billable', 'error');
         redirect();
     }
     if ($done) {
@@ -639,7 +668,10 @@ if (isset($_POST['unbilled_write_off'])) {
     if ($done_trips) {
         $what[] = count($done_trips) === 1 ? 'the trip <strong>' . escapeHtml($done_trips[0]) . '</strong>' : '<strong>' . count($done_trips) . ' trips</strong>';
     }
-    flashAlert(ucfirst(implode(' and ', $what)) . (count($done) + count($done_expenses) + count($done_trips) === 1 ? ' is' : ' are') . ' not billable now');
+    if ($done_parts) {
+        $what[] = count($done_parts) === 1 ? 'the part <strong>' . escapeHtml($done_parts[0]) . '</strong>' : '<strong>' . count($done_parts) . ' parts</strong>';
+    }
+    flashAlert(ucfirst(implode(' and ', $what)) . (count($done) + count($done_expenses) + count($done_trips) + count($done_parts) === 1 ? ' is' : ' are') . ' not billable now');
     redirect();
 
 }

@@ -83,7 +83,6 @@ $paper = [
     'ai' => $can_edit_lines && aiReady('Billing'),
     'notes_edit' => $can_edit,
     'taxes' => $can_edit_lines ? billingTaxes($quote['quote_created_at']) : [],
-    'logo_url' => billingCompany()['logo_url'],
     'csrf' => $csrf,
 ];
 
@@ -93,6 +92,7 @@ echo agentBannersHtml($client_id);
 ?>
 
 <ol class="breadcrumb d-print-none">
+    <?= navFromCrumb() ?>
     <li class="breadcrumb-item"><a href="client_overview.php?client_id=<?= $client_id ?>"><?= escapeHtml($quote['client_name']) ?></a></li>
     <li class="breadcrumb-item"><a href="quotes.php?client_id=<?= $client_id ?>">Quotes</a></li>
     <li class="breadcrumb-item active"><?= escapeHtml($number) ?></li>
@@ -253,6 +253,13 @@ echo agentBannersHtml($client_id);
                 <?php } ?>
                 <dl class="itflow-asset-dl mb-0">
                     <dt>Status</dt><dd><?= quoteStatusBadge($quote) ?></dd>
+                    <?php $signed_trail = quoteSignatureTrail($quote); if ($signed_trail) { ?>
+                        <dt>Signed</dt>
+                        <dd>
+                            <?= escapeHtml($quote['quote_signed_name']) ?><?= !empty($quote['quote_signed_title']) ? ', ' . escapeHtml($quote['quote_signed_title']) : '' ?>
+                            <div class="small text-body-secondary" title="<?= escapeHtml($signed_trail[2]) ?>"><?= formatDateTime($quote['quote_signed_at']) ?> · <?= $quote['quote_signed_via'] === 'portal' ? 'in the client portal' : 'from the link' ?></div>
+                        </dd>
+                    <?php } ?>
                     <dt>Dated</dt><dd><?= formatDate($quote['quote_date']) ?></dd>
                     <dt>Valid until</dt>
                     <dd>
@@ -269,7 +276,7 @@ echo agentBannersHtml($client_id);
                     <?php if ($status === 'Draft') { ?>
                         <dt>Client</dt><dd class="text-body-secondary">Not sent yet - the client can't see it</dd>
                     <?php } elseif ($awaiting) { ?>
-                        <dt>Client</dt><dd class="text-body-secondary"><?= $status === 'Viewed' ? 'Has opened it' : "Hasn't opened it yet" ?> - they can accept or decline it from the link</dd>
+                        <dt>Client</dt><dd class="text-body-secondary"><?= $status === 'Viewed' ? 'Has opened it' : "Hasn't opened it yet" ?> - they can sign to accept it, or decline it, from the link</dd>
                     <?php } ?>
                 </dl>
             </div>

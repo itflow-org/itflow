@@ -253,13 +253,13 @@ a:focus {
 .nav-tabs,
 .nav-pills {
     /* inactive sits at 70% so the active state still reads as the highlight */
-    --bs-nav-link-color: color-mix(in srgb, var(--itflow-accent, #007bff) 70%, transparent);
-    --bs-nav-link-hover-color: var(--itflow-accent, #007bff);
+    --bs-nav-link-color: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #007bff)) 70%, transparent);
+    --bs-nav-link-hover-color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
 }
 .nav-tabs {
-    --bs-nav-tabs-link-active-color: var(--itflow-accent, #007bff);
+    --bs-nav-tabs-link-active-color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
     /* accent rule along the top edge marks the selected tab */
-    --bs-nav-tabs-link-active-border-color: var(--itflow-accent, #007bff) var(--bs-border-color) var(--bs-body-bg);
+    --bs-nav-tabs-link-active-border-color: var(--itflow-accent-fg, var(--itflow-accent, #007bff)) var(--bs-border-color) var(--bs-body-bg);
 }
 .nav-tabs .nav-link.active {
     font-weight: 600;
@@ -322,11 +322,10 @@ a:focus {
 /* Company brand - agent/includes/side_nav.php (main nav only; the client,
    admin and reports navs keep their "Back | ..." headers above).
 
-   The logo or initials tile with the company name beside it, the whole row one
-   rounded hover target like a workspace switcher. Sized to sit inside the 3rem
-   header that lines up with the top bar. */
+   The wide logo on its own, one rounded hover target. Sized to sit inside the
+   3rem header that lines up with the top bar. */
 .app-sidebar .itflow-brand-link {
-    gap: .6rem;
+    min-width: 0;
     height: 100%;
     padding: .2rem .4rem;
     border-radius: var(--bs-border-radius);
@@ -338,7 +337,7 @@ a:focus {
     color: #fff;
 }
 .app-sidebar .itflow-brand-link:focus-visible {
-    outline: 2px solid var(--itflow-accent, var(--bs-primary));
+    outline: 2px solid var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
     outline-offset: -2px;
 }
 .itflow-brand-mark {
@@ -350,16 +349,21 @@ a:focus {
     border-radius: var(--bs-border-radius);
     overflow: hidden;
 }
-/* Logos are drawn for a light page, so they get a light tile. A wide logo
-   widens the tile (up to a point) instead of shrinking to fit a square. */
+/* Logos are drawn for a light page, so they get a light tile, as wide as the
+   logo up to the sidebar's width. One made for a dark background (.is-dark) has
+   no tile - the sidebar is dark. */
 .itflow-brand-mark-logo {
-    min-width: 2rem;
-    max-width: 5.5rem;
-    padding: .2rem .3rem;
+    max-width: 100%;
+    padding: .2rem .4rem;
     background-color: #fff;
     box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
 }
-.itflow-brand-mark-logo img {
+.itflow-brand-mark-logo.is-dark {
+    padding: 0;
+    background-color: transparent;
+    box-shadow: none;
+}
+.itflow-brand-mark-logo :is(img, svg) {
     display: block;
     width: auto;
     height: 100%;
@@ -369,17 +373,38 @@ a:focus {
 /* The same on the pages that go dark: a logo with a see-through background and
    dark lettering - most of them - can't be seen on a dark page, so there it sits
    on a white tile too. The portal and help center header, an invoice, quote,
-   contract or receipt, Getting Started, and the logo on Settings > Company (its
-   whole box, as it fills it). In light mode each is as it was. */
-[data-bs-theme=dark] .itflow-portal-brand img,
-[data-bs-theme=dark] .itflow-paper-logo,
-[data-bs-theme=dark] .itflow-gs-logo {
+   contract or receipt, Getting Started, and the logos on Settings > Company (their
+   whole box, as they fill it). In light mode each is as it was. The logo's version
+   for a dark background, where there is one, shows there instead, as it is. */
+[data-bs-theme=dark] .itflow-portal-brand img:not(.itflow-logo-dark),
+[data-bs-theme=dark] .itflow-paper-logo:not(.itflow-logo-dark),
+[data-bs-theme=dark] .itflow-gs-logo:not(.itflow-logo-dark) {
     padding: .25rem .4rem;
     background-color: #fff;
     border-radius: var(--bs-border-radius);
 }
-[data-bs-theme=dark] .itflow-picture-field.is-logo .itflow-picture-logo {
+[data-bs-theme=dark] .itflow-picture-field:is(.is-logo, .is-mark):not(.is-dark) .itflow-picture-logo {
     background-color: #fff;
+}
+/* ITFlow's own logo on a sign-in page, until the company adds one - its lettering about
+   half as big again as the page's 2.1rem heading (img/itflow-logo.svg is 1em of it, plus
+   2%), where a company's logo can be up to 380 x 110 */
+.login-logo .is-itflow {
+    width: auto;
+    height: 3.25rem;
+}
+/* The wide logo and its version for a dark background (companyLogoImg()) - the
+   page's colour shows one; printed, the light one */
+@media screen {
+    :root[data-bs-theme=dark] .itflow-logo-light,
+    :root:not([data-bs-theme=dark]) .itflow-logo-dark {
+        display: none !important;
+    }
+}
+@media print {
+    .itflow-logo-dark {
+        display: none !important;
+    }
 }
 /* No logo: the company's initials on the theme colour. The inner ring keeps
    the tile visible when the theme colour is close to the sidebar's (black,
@@ -396,21 +421,6 @@ a:focus {
 }
 .theme-yellow .itflow-brand-mark-initials {
     color: #1f2d3d;
-}
-/* Two lines, then an ellipsis. v4's .sidebar-brand is nowrap, so wrapping
-   has to be switched back on here. */
-.itflow-brand-name {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    min-width: 0;
-    overflow: hidden;
-    font-size: .95rem;
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -.01em;
-    white-space: normal;
-    overflow-wrap: anywhere;
 }
 .app-sidebar .sidebar-menu .nav-link,
 .app-sidebar .nav-header {
@@ -519,7 +529,7 @@ a:focus {
        under it so the two sides finish level. */
     line-height: 1.4;
     text-align: left;
-    color: var(--itflow-accent, #007bff);
+    color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
     white-space: nowrap;
     background: none;
     border: 1px solid transparent;
@@ -854,7 +864,7 @@ a:focus {
     font-weight: 600;
 }
 .btn-check:focus-visible + .itflow-theme-swatch {
-    outline: 2px solid var(--itflow-accent, #007bff);
+    outline: 2px solid var(--itflow-accent-fg, var(--itflow-accent, #007bff));
     outline-offset: 2px;
 }
 
@@ -1051,8 +1061,8 @@ a:focus {
 .tox .tox-textfield:focus,
 .tox .tox-toolbar-textfield:focus,
 .tox .tox-textarea:focus {
-    border-color: var(--itflow-accent, #007bff) !important;
-    box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--itflow-accent, #007bff) 25%, transparent) !important;
+    border-color: var(--itflow-accent-fg, var(--itflow-accent, #007bff)) !important;
+    box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #007bff)) 25%, transparent) !important;
 }
 /* the caret and label inside those controls */
 .tox .tox-listboxfield .tox-listbox--select,
@@ -1097,8 +1107,8 @@ a:focus {
 /* focus ring, so the editor matches every other focused input */
 .tox.tox-tinymce.tox-edit-focus,
 .tox.tox-tinymce:focus-within {
-    border-color: var(--itflow-accent, #007bff);
-    box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--itflow-accent, #007bff) 25%, transparent);
+    border-color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
+    box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #007bff)) 25%, transparent);
 }
 /* TinyMCE also draws its own focus box inside the editor - a fixed blue
    (#006ce7) border on .tox-edit-area::before - so on any other theme a blue
@@ -1189,9 +1199,9 @@ select.select2:not([multiple]):not(.itflow-select-native):has(option:checked[val
 }
 .itflow-select-control:focus,
 .itflow-select.is-open > .itflow-select-control {
-    border-color: var(--itflow-accent, #86b7fe);
+    border-color: var(--itflow-accent-fg, var(--itflow-accent, #86b7fe));
     outline: 0;
-    box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--itflow-accent, #0d6efd) 25%, transparent);
+    box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #0d6efd)) 25%, transparent);
 }
 .itflow-select.is-disabled > .itflow-select-control {
     cursor: default;
@@ -1521,7 +1531,7 @@ select.select2:not([multiple]):not(.itflow-select-native):has(option:checked[val
     padding: 0;
     color: inherit;
     font-weight: 600;
-    background: color-mix(in srgb, var(--itflow-accent, #0d6efd) 16%, transparent);
+    background: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #0d6efd)) 16%, transparent);
     border-radius: 2px;
 }
 .itflow-select-option.is-selected .itflow-select-label {
@@ -1530,7 +1540,7 @@ select.select2:not([multiple]):not(.itflow-select-native):has(option:checked[val
 .itflow-select-tick {
     flex: 0 0 auto;
     font-size: .8rem;
-    color: var(--itflow-accent, var(--bs-primary));
+    color: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
     visibility: hidden;
 }
 .itflow-select-option.is-selected .itflow-select-tick {
@@ -1561,7 +1571,7 @@ select.select2:not([multiple]):not(.itflow-select-native):has(option:checked[val
     color: #000;
 }
 .itflow-select-create .itflow-select-icon {
-    color: var(--itflow-accent, var(--bs-primary));
+    color: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
 }
 .itflow-select-group {
     padding: .5rem .625rem .25rem;
@@ -1903,6 +1913,10 @@ select.select2:not([multiple]):not(.itflow-select-native):has(option:checked[val
     --bs-link-color-rgb: 0, 0, 0;
     --bs-link-hover-color: #333333;
     --bs-link-hover-color-rgb: 51, 51, 51;
+    /* the soft shades, by Bootstrap's own rule - else they stay its blue */
+    --bs-primary-text-emphasis: #000000;
+    --bs-primary-bg-subtle: #cccccc;
+    --bs-primary-border-subtle: #999999;
     --lte-primary-hover: #262626;
     --lte-primary-hover-border: #1a1a1a;
     --lte-primary-active: #1a1a1a;
@@ -1957,7 +1971,85 @@ select.select2:not([multiple]):not(.itflow-select-native):has(option:checked[val
       (`.nav-link:focus-visible{box-shadow:0 0 0 .25rem rgba(13,110,253,.25)}`),
       where buttons and fields take theirs from the theme. */
 [data-lte-primary] .nav-link:focus-visible {
-    box-shadow: 0 0 0 .25rem rgba(var(--bs-primary-rgb), .25);
+    box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);
+}
+
+/* 5. The theme colour on a dark page. Drawn as text, an outline, a focus ring
+      or a small mark, a dark theme colour - navy, black, indigo, purple, blue -
+      all but disappeared in dark mode: Download PDF on an invoice, the active
+      tab, a focused field, the steps on a portal ticket. So everything that
+      draws the accent ON the page uses --itflow-accent-fg instead, which in
+      dark mode is the theme's own dark-mode link colour - AdminLTE's lighter
+      shade of it, reading at 4.5:1 or better on the page (#2b3035, lighter
+      than a card) for all but three themes. Navy, indigo and black, which it
+      leaves too dark (or, for black, does not have), are lightened here the
+      same way, keeping their hue, to the same 4.5:1. Fills keep the accent
+      itself: their own text is white or black by the contrast rule, and the
+      brand colour stays the brand colour. In light mode --itflow-accent-fg is
+      not set and every use falls back to the accent. */
+[data-bs-theme=dark] [data-lte-primary=navy],
+[data-bs-theme=dark][data-lte-primary=navy] {
+    --bs-link-color: #7699c1;
+    --bs-link-color-rgb: 118, 153, 193;
+    --bs-link-hover-color: #91adcd;
+    --bs-link-hover-color-rgb: 145, 173, 205;
+    --bs-primary-text-emphasis: #7699c1;
+}
+[data-bs-theme=dark] [data-lte-primary=indigo],
+[data-bs-theme=dark][data-lte-primary=indigo] {
+    --bs-link-color: #9686fe;
+    --bs-link-color-rgb: 150, 134, 254;
+    --bs-link-hover-color: #ab9efe;
+    --bs-link-hover-color-rgb: 171, 158, 254;
+    --bs-primary-text-emphasis: #9686fe;
+}
+[data-bs-theme=dark] [data-lte-primary=black],
+[data-bs-theme=dark][data-lte-primary=black] {
+    --bs-link-color: #969696;
+    --bs-link-color-rgb: 150, 150, 150;
+    --bs-link-hover-color: #ababab;
+    --bs-link-hover-color-rgb: 171, 171, 171;
+    --bs-primary-text-emphasis: #969696;
+    --bs-primary-bg-subtle: #000000;
+    --bs-primary-border-subtle: #4d4d4d;
+}
+[data-bs-theme=dark] [data-lte-primary],
+[data-bs-theme=dark][data-lte-primary] {
+    --itflow-accent-fg: var(--bs-link-color);
+    --bs-focus-ring-color: color-mix(in srgb, var(--itflow-accent-fg) 25%, transparent);
+}
+/* ...but not in what a dark page draws light on purpose, a document's preview */
+[data-bs-theme=dark] [data-lte-primary] [data-bs-theme=light] {
+    --itflow-accent-fg: var(--bs-primary);
+    --bs-focus-ring-color: color-mix(in srgb, var(--bs-primary) 25%, transparent);
+}
+/* What Bootstrap and AdminLTE draw in the theme colour on the page */
+[data-bs-theme=dark] [data-lte-primary] .btn-outline-primary {
+    --bs-btn-color: var(--itflow-accent-fg);
+    --bs-btn-border-color: var(--itflow-accent-fg);
+    --bs-btn-hover-border-color: var(--itflow-accent-fg);
+    --bs-btn-active-border-color: var(--itflow-accent-fg);
+    --bs-btn-disabled-color: var(--itflow-accent-fg);
+    --bs-btn-disabled-border-color: var(--itflow-accent-fg);
+}
+[data-bs-theme=dark] [data-lte-primary] .btn-primary,
+[data-bs-theme=dark] [data-lte-primary] .btn-outline-primary {
+    --bs-btn-focus-box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--itflow-accent-fg) 50%, transparent);
+}
+[data-bs-theme=dark] [data-lte-primary] .text-primary {
+    color: var(--itflow-accent-fg) !important;
+}
+[data-bs-theme=dark] [data-lte-primary] .border-primary {
+    border-color: var(--itflow-accent-fg) !important;
+}
+[data-bs-theme=dark] [data-lte-primary] .form-control:focus,
+[data-bs-theme=dark] [data-lte-primary] .form-select:focus {
+    border-color: var(--itflow-accent-fg);
+    box-shadow: var(--bs-box-shadow-inset), 0 0 0 .25rem var(--bs-focus-ring-color);
+}
+[data-bs-theme=dark] [data-lte-primary] .form-check-input:focus {
+    border-color: var(--itflow-accent-fg);
+    box-shadow: 0 0 0 .25rem var(--bs-focus-ring-color);
 }
 
 /* --- Colour inputs ---------------------------------------------------------
@@ -2273,7 +2365,7 @@ html {
     text-decoration: none;
 }
 .itflow-search-item.active {
-    border-left-color: var(--itflow-accent, #007bff);
+    border-left-color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
     background-color: rgba(var(--bs-emphasis-color-rgb), .06);
 }
 .itflow-search-item-icon {
@@ -2281,7 +2373,7 @@ html {
     color: var(--bs-secondary-color);
 }
 .itflow-search-item.active .itflow-search-item-icon {
-    color: var(--itflow-accent, #007bff);
+    color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
 }
 .itflow-search-item-body {
     display: flex;
@@ -2454,7 +2546,7 @@ html {
     font-weight: 700;
 }
 .global-search-context {
-    max-width: 14rem;
+    max-width: 12rem;
 }
 .global-search-group {
     scroll-margin-top: 4rem;
@@ -2602,7 +2694,7 @@ body {
     min-width: 6px;
     transform: translateY(-50%);
     border-radius: 4px;
-    background: var(--bs-primary);
+    background: var(--itflow-accent-fg, var(--bs-primary));
     z-index: 2;
 }
 .itflow-timeline-bar:hover,
@@ -2629,7 +2721,7 @@ body {
     height: .6rem;
     margin-right: .35rem;
     border-radius: 3px;
-    background: var(--bs-primary);
+    background: var(--itflow-accent-fg, var(--bs-primary));
     vertical-align: baseline;
 }
 .itflow-timeline-swatch.is-clash {
@@ -2686,8 +2778,8 @@ body {
     width: 1.9rem;
     height: 1.9rem;
     border-radius: 50%;
-    border: 2px solid var(--itflow-accent, var(--bs-primary));
-    color: var(--itflow-accent, var(--bs-primary));
+    border: 2px solid var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
+    color: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
     font-weight: 600;
     font-size: .85rem;
 }
@@ -2741,7 +2833,7 @@ body {
 }
 .itflow-notify-tabs .nav-link.active {
     color: var(--bs-emphasis-color);
-    border-bottom-color: var(--itflow-accent, #007bff);
+    border-bottom-color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
 }
 .itflow-notify-list {
     max-height: min(65vh, 32rem);
@@ -2839,7 +2931,7 @@ body {
     width: .5rem;
     height: .5rem;
     border-radius: 50%;
-    background-color: var(--itflow-accent, #007bff);
+    background-color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
 }
 .itflow-notify-item:not(.is-unread) .itflow-notify-icon {
     opacity: .6;
@@ -3176,7 +3268,7 @@ a.itflow-dash-rail-item:focus-visible {
 }
 .itflow-dash-bar-fill {
     height: 100%;
-    background-color: var(--itflow-accent);
+    background-color: var(--itflow-accent-fg, var(--itflow-accent));
 }
 
 /* Receivables aging: one bar split by lateness, green through to deep red */
@@ -3406,7 +3498,7 @@ a.itflow-tag:focus-visible {
 .itflow-tag-add:hover,
 .itflow-tag-add:focus-visible,
 .itflow-tag-add[aria-expanded="true"] {
-    color: var(--itflow-accent, var(--bs-primary));
+    color: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
     border-color: currentColor;
     background-color: transparent;
 }
@@ -3431,8 +3523,8 @@ a.itflow-tag:focus-visible {
     display: none;
 }
 .itflow-select-option.is-mixed .itflow-select-checkbox {
-    border-color: var(--itflow-accent, var(--bs-primary));
-    color: var(--itflow-accent, var(--bs-primary));
+    border-color: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
+    color: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
 }
 /* The tag window (admin/modals/tag/tag_form.php, js/tag_form.js) - round
    colour swatches ticked when chosen, and a grid of icons to pick from */
@@ -3459,7 +3551,7 @@ a.itflow-tag:focus-visible {
 .itflow-tag-swatch.active,
 .itflow-tag-swatch:focus-visible {
     outline: 0;
-    box-shadow: 0 0 0 2px var(--itflow-accent, var(--bs-primary));
+    box-shadow: 0 0 0 2px var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
 }
 .itflow-tag-icons {
     position: relative;
@@ -3500,7 +3592,7 @@ a.itflow-tag:focus-visible {
     visibility: visible;
 }
 .itflow-category-swatch-none.active {
-    color: var(--itflow-accent, var(--bs-primary));
+    color: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
 }
 .itflow-tag-icons [data-category-icon-none] {
     grid-column: 1 / -1;
@@ -3701,8 +3793,8 @@ a:focus-visible .itflow-category-name {
    itflowMentionAutocompleter). The name reads as a tag; one of you stands out.
    Only in an internal note - a client's reply can't dress text up as one. */
 .ticket-reply[data-reply-group="internal"] .itflow-mention {
-    color: var(--itflow-accent, var(--bs-primary));
-    background-color: color-mix(in srgb, var(--itflow-accent, var(--bs-primary)) 12%, transparent);
+    color: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
+    background-color: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary))) 12%, transparent);
     border-radius: .25rem;
     padding: 0 .25em;
     font-weight: 500;
@@ -3754,6 +3846,11 @@ a:focus-visible .itflow-category-name {
 .itflow-clients-street {
     max-width: 16rem;
 }
+/* The primary contact's email, under their phone - a long one is cut short rather than widening the column */
+.itflow-clients-email {
+    min-width: 0;
+    max-width: 12rem;
+}
 /* A row ticked for a bulk action takes a subtle theme tint - every list with
    bulk checkboxes (clients, assets, contacts, tickets...), not just clients */
 .table > tbody > tr:has(.bulk-select:checked) > * {
@@ -3777,7 +3874,7 @@ a:focus-visible .itflow-category-name {
 .itflow-quick-pick-list:hover .badge,
 .itflow-quick-pick-list:focus-visible .badge,
 .itflow-quick-pick-list[aria-expanded="true"] .badge {
-    box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--itflow-accent, #0d6efd) 30%, transparent);
+    box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #0d6efd)) 30%, transparent);
 }
 .itflow-quick-pick:focus-visible {
     outline: 0;
@@ -3844,7 +3941,7 @@ button.itflow-client-nav-identity[aria-expanded="true"] {
     background-color: rgba(255, 255, 255, .1);
 }
 button.itflow-client-nav-identity:focus-visible {
-    outline: 2px solid var(--itflow-accent, var(--bs-primary));
+    outline: 2px solid var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
     outline-offset: 1px;
 }
 .itflow-client-switcher-caret {
@@ -3865,13 +3962,19 @@ button.itflow-client-nav-identity:focus-visible {
     max-height: min(22rem, 60vh);
     overflow-y: auto;
 }
-.itflow-client-switcher-item {
+.itflow-client-switcher-item,
+.itflow-client-switcher-all {
     display: flex;
     align-items: center;
     gap: .5rem;
     padding-top: .3rem;
     padding-bottom: .3rem;
     font-size: .875rem;
+}
+/* The way out to the clients list, its icon as wide as a client's tile above it */
+.itflow-client-switcher-all > .fa-fw {
+    width: 1.5rem;
+    color: var(--bs-secondary-color);
 }
 .itflow-client-avatar-xs {
     width: 1.5rem;
@@ -4448,7 +4551,7 @@ button.itflow-rack-cell-body:hover {
     display: none;
 }
 .itflow-rack-slots-input {
-    max-width: 14rem;
+    max-width: 12rem;
 }
 
 /* Calls (agent/calls.php) - each one's direction, or how it ended, in a round badge */
@@ -4516,7 +4619,7 @@ button.itflow-rack-cell-body:hover {
     transition: box-shadow .15s ease-in-out, border-color .15s ease-in-out;
 }
 .itflow-rack-card:hover {
-    border-color: var(--itflow-accent, var(--bs-primary));
+    border-color: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
     box-shadow: 0 .25rem .9rem rgba(0, 0, 0, .1);
 }
 .itflow-rack-card-menu {
@@ -4898,69 +5001,16 @@ tr:hover .itflow-copy,
     color: var(--bs-secondary-color);
     background: transparent;
 }
-/* In the Where & who card, and the quick look's glance lines, the picker is
-   the whole line: it lights up on hover with a chevron, like the ticket
-   page's properties. The negative margin keeps its text in line with the
-   plain values above and below. */
-.itflow-asset-dl .itflow-quick-pick-detail,
-.itflow-asset-glance .itflow-quick-pick-detail {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .5rem;
-    width: calc(100% + 1rem);
-    min-width: 0;
-    margin: -.3rem -.5rem;
-    padding: .3rem .5rem;
-    text-align: left;
-}
-.itflow-asset-dl .itflow-quick-pick-detail:hover,
-.itflow-asset-glance .itflow-quick-pick-detail:hover,
-.itflow-asset-dl .itflow-quick-pick-detail:focus-visible,
-.itflow-asset-glance .itflow-quick-pick-detail:focus-visible,
-.itflow-asset-dl .itflow-quick-pick-detail[aria-expanded="true"],
-.itflow-asset-glance .itflow-quick-pick-detail[aria-expanded="true"] {
-    background-color: var(--bs-tertiary-bg);
-}
-.itflow-asset-dl .itflow-quick-pick-detail + :not(:empty),
-.itflow-asset-glance .itflow-quick-pick-detail + :not(:empty) {
-    margin-top: .35rem;
-}
-.itflow-asset-dl .ticket-prop-edit-icon,
-.itflow-asset-glance .ticket-prop-edit-icon {
-    flex: 0 0 auto;
-    font-size: .7rem;
+/* Change under a value shown apart from it - an asset's location, a link to it, on its page and quick
+   look - quiet, like Change under where a contact works */
+.itflow-quick-pick-change {
+    border-radius: var(--bs-border-radius-sm);
+    font-size: .875em;
     color: var(--bs-secondary-color);
-    opacity: 0;
-    transition: opacity .15s;
 }
-.itflow-asset-dl .itflow-quick-pick-detail:hover .ticket-prop-edit-icon,
-.itflow-asset-glance .itflow-quick-pick-detail:hover .ticket-prop-edit-icon,
-.itflow-asset-dl .itflow-quick-pick-detail:focus-visible .ticket-prop-edit-icon,
-.itflow-asset-glance .itflow-quick-pick-detail:focus-visible .ticket-prop-edit-icon,
-.itflow-asset-dl .itflow-quick-pick-detail[aria-expanded="true"] .ticket-prop-edit-icon,
-.itflow-asset-glance .itflow-quick-pick-detail[aria-expanded="true"] .ticket-prop-edit-icon {
-    opacity: 1;
-}
-@media (hover: none) {
-    .itflow-asset-dl .ticket-prop-edit-icon,
-    .itflow-asset-glance .ticket-prop-edit-icon {
-        opacity: .6;
-    }
-}
-.itflow-asset-dl .itflow-quick-pick-detail.is-saved,
-.itflow-asset-glance .itflow-quick-pick-detail.is-saved {
-    animation: itflowAssetQuickSaved .9s ease-out;
-}
-@keyframes itflowAssetQuickSaved {
-    from { background-color: var(--bs-success-bg-subtle); }
-    to { background-color: transparent; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .itflow-asset-dl .itflow-quick-pick-detail.is-saved,
-    .itflow-asset-glance .itflow-quick-pick-detail.is-saved {
-        animation: none;
-    }
+.itflow-quick-pick-change:hover,
+.itflow-quick-pick-change[aria-expanded="true"] {
+    color: var(--bs-body-color);
 }
 
 /* Asset add / edit tabs - one line, scrolling sideways on a phone */
@@ -5320,7 +5370,7 @@ tr:hover .itflow-files-rename,
     box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .08);
 }
 .itflow-file-card:has(.bulk-select:checked) {
-    outline: 2px solid var(--bs-primary);
+    outline: 2px solid var(--itflow-accent-fg, var(--bs-primary));
     background-color: var(--bs-primary-bg-subtle);
 }
 .itflow-file-card-check {
@@ -5403,12 +5453,12 @@ tr:hover .itflow-files-rename,
 }
 .itflow-folder-row.is-drop-target {
     background-color: var(--bs-primary-bg-subtle);
-    box-shadow: inset 0 0 0 2px var(--bs-primary);
+    box-shadow: inset 0 0 0 2px var(--itflow-accent-fg, var(--bs-primary));
 }
 .itflow-files-path [data-folder-drop].is-drop-target {
     border-radius: var(--bs-border-radius-sm);
     background-color: var(--bs-primary-bg-subtle);
-    outline: 2px solid var(--bs-primary);
+    outline: 2px solid var(--itflow-accent-fg, var(--bs-primary));
     outline-offset: 2px;
 }
 .itflow-drag-ghost {
@@ -5438,7 +5488,7 @@ tr:hover .itflow-files-rename,
     align-items: center;
     justify-content: center;
     text-align: center;
-    border: 2px dashed var(--bs-primary);
+    border: 2px dashed var(--itflow-accent-fg, var(--bs-primary));
     border-radius: var(--bs-border-radius-lg);
     background-color: color-mix(in srgb, var(--bs-body-bg) 82%, transparent);
     color: var(--bs-primary-text-emphasis);
@@ -5465,7 +5515,7 @@ tr:hover .itflow-files-rename,
 }
 .itflow-upload-drop:hover,
 .itflow-upload-drop.is-over {
-    border-color: var(--bs-primary);
+    border-color: var(--itflow-accent-fg, var(--bs-primary));
     background-color: var(--bs-primary-bg-subtle);
     color: var(--bs-primary-text-emphasis);
 }
@@ -5473,7 +5523,7 @@ tr:hover .itflow-files-rename,
     padding: .9rem 1rem;
 }
 .itflow-upload-drop:focus-within {
-    outline: 2px solid var(--bs-primary);
+    outline: 2px solid var(--itflow-accent-fg, var(--bs-primary));
     outline-offset: 2px;
 }
 .itflow-upload-list {
@@ -6059,7 +6109,7 @@ tr:hover .itflow-files-rename,
     background-color: var(--bs-secondary-bg);
 }
 .itflow-seats-glance .itflow-seats {
-    max-width: 14rem;
+    max-width: 12rem;
 }
 .itflow-seats-glance .itflow-seats-bar {
     margin-top: .3rem;
@@ -6239,7 +6289,7 @@ tr:hover .itflow-files-rename,
     color: var(--bs-danger);
 }
 .itflow-credential-user {
-    max-width: 14rem;
+    max-width: 12rem;
     display: inline-block;
     vertical-align: bottom;
 }
@@ -6291,7 +6341,7 @@ tr:hover .itflow-files-rename,
     max-width: 15rem;
 }
 .itflow-certificate-table .itflow-asset-desc {
-    max-width: 14rem;
+    max-width: 12rem;
 }
 .itflow-certificate-issuer {
     max-width: 10rem;
@@ -6371,7 +6421,7 @@ tr:hover .itflow-files-rename,
     border-radius: 50%;
 }
 .itflow-ticket-move.is-ours {
-    background-color: var(--bs-primary);
+    background-color: var(--itflow-accent-fg, var(--bs-primary));
 }
 /* The client has written since you last opened it - bold, like unread mail (functions/ticket_read.php) */
 .itflow-ticket-row.is-unread .itflow-ticket-activity > span:first-child {
@@ -6380,7 +6430,7 @@ tr:hover .itflow-files-rename,
 }
 /* The list keeping itself up to date (agent/js/tickets_live.js): a row just swapped in, and one that has left the view */
 @keyframes itflow-row-updated {
-    from { background-color: rgba(var(--bs-primary-rgb), .15); }
+    from { background-color: color-mix(in srgb, var(--itflow-accent-fg, var(--bs-primary)) 15%, transparent); }
     to { background-color: transparent; }
 }
 .itflow-ticket-row.itflow-row-updated > td {
@@ -6624,7 +6674,7 @@ img.itflow-remote-image {
     }
 }
 .itflow-project-desc {
-    max-width: 14rem;
+    max-width: 12rem;
 }
 .itflow-project-icon {
     --itflow-asset-tone: #5a61c9;
@@ -7093,9 +7143,9 @@ img.itflow-remote-image {
     opacity: .8;
 }
 .itflow-dispatch-cell-list.is-drop-over {
-    outline: 2px solid var(--itflow-accent, #007bff);
+    outline: 2px solid var(--itflow-accent-fg, var(--itflow-accent, #007bff));
     outline-offset: -2px;
-    background: color-mix(in srgb, var(--itflow-accent, #007bff) 6%, transparent);
+    background: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #007bff)) 6%, transparent);
 }
 /* What's dragged follows the pointer small and see-through, so the time beside it stays readable */
 .sortable-fallback.itflow-dispatch-item,
@@ -7154,8 +7204,8 @@ img.itflow-remote-image {
     left: 0;
     right: 0;
     z-index: 3;
-    border-top: 2px solid var(--itflow-accent, #007bff);
-    background: color-mix(in srgb, var(--itflow-accent, #007bff) 22%, transparent);
+    border-top: 2px solid var(--itflow-accent-fg, var(--itflow-accent, #007bff));
+    background: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #007bff)) 22%, transparent);
     pointer-events: none;
 }
 .itflow-dispatch-mag-mark span {
@@ -7186,8 +7236,8 @@ img.itflow-remote-image {
     outline: 2px dashed var(--bs-border-color);
 }
 [data-dispatch-board].is-dragging .itflow-dispatch-drop:hover {
-    outline-color: var(--itflow-accent, #007bff);
-    background: color-mix(in srgb, var(--itflow-accent, #007bff) 10%, transparent);
+    outline-color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
+    background: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #007bff)) 10%, transparent);
 }
 .itflow-dispatch-bar {
     height: .4rem;
@@ -7270,7 +7320,7 @@ img.itflow-remote-image {
     background: color-mix(in srgb, var(--bs-warning) 8%, transparent);
 }
 .itflow-net-unplaced .itflow-contact-ref {
-    max-width: 14rem;
+    max-width: 12rem;
 }
 /* The four kinds of documented address, as one choice */
 .itflow-net-ip-types .btn {
@@ -7318,7 +7368,7 @@ img.itflow-remote-image {
 }
 .itflow-port:hover,
 .itflow-port:focus-visible {
-    border-color: var(--bs-primary);
+    border-color: var(--itflow-accent-fg, var(--bs-primary));
     color: var(--bs-body-color);
 }
 .itflow-port .itflow-port-name {
@@ -7358,7 +7408,7 @@ img.itflow-remote-image {
     width: .35rem;
     height: .35rem;
     border-radius: 50%;
-    background: var(--bs-primary);
+    background: var(--itflow-accent-fg, var(--bs-primary));
 }
 .itflow-port-legend {
     display: flex;
@@ -7405,6 +7455,31 @@ img.itflow-remote-image {
     margin: 0 auto;
     border: 3px solid rgba(255, 255, 255, .2);
     font-size: 1.8rem;
+    transition: border-color .15s ease-in-out;
+}
+/* The picture and name open your account - the ring round the picture brightens to say so */
+.itflow-user-header-link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+}
+.itflow-user-header-link:hover,
+.itflow-user-header-link:focus-visible {
+    color: inherit;
+}
+/* AdminLTE sets the name and email on the header's own p - inside the link here, so they're set again */
+.itflow-user-header-link > p {
+    margin: 10px 0 0;
+    font-size: 17px;
+    overflow-wrap: break-word;
+}
+.itflow-user-header-link > p > small {
+    display: block;
+    font-size: 12px;
+}
+.itflow-user-header-link:hover .itflow-contact-avatar,
+.itflow-user-header-link:focus-visible .itflow-contact-avatar {
+    border-color: rgba(255, 255, 255, .75);
 }
 /* Client access: one row per client, scrolling inside the modal */
 .itflow-user-access {
@@ -7431,8 +7506,8 @@ img.itflow-remote-image {
 
 /* A 6-digit code in six boxes (otpCodeInput(), js/otp_input.js). The one real field lies
    over the boxes, see-through, so typing, pasting and autofill all go to it; the boxes only
-   show its digits. Before the script runs it is a plain field. */
-.itflow-otp.is-ready {
+   show its digits. They are drawn with the page, so it shows them from the start. */
+.itflow-otp {
     position: relative;
     display: flex;
     justify-content: center;
@@ -7441,7 +7516,7 @@ img.itflow-remote-image {
     max-width: 22rem;
     margin-inline: auto;
 }
-.itflow-otp.is-ready > .itflow-otp-input {
+.itflow-otp > .itflow-otp-input {
     position: absolute;
     inset: 0;
     z-index: 1;
@@ -7458,14 +7533,14 @@ img.itflow-remote-image {
     outline: 0;
     cursor: text;
 }
-.itflow-otp.is-ready > .itflow-otp-input::selection {
+.itflow-otp > .itflow-otp-input::selection {
     background: transparent;
 }
-.itflow-otp.is-ready > .itflow-otp-input::placeholder {
+.itflow-otp > .itflow-otp-input::placeholder {
     color: transparent;
 }
 /* Autofilled - keep the browser's colour off */
-.itflow-otp.is-ready > .itflow-otp-input:-webkit-autofill {
+.itflow-otp > .itflow-otp-input:-webkit-autofill {
     transition: background-color 600000s 0s, color 600000s 0s;
 }
 .itflow-otp-slot {
@@ -7489,8 +7564,8 @@ img.itflow-remote-image {
     border-color: var(--bs-secondary-color);
 }
 .itflow-otp-slot.is-active {
-    border-color: rgba(var(--bs-primary-rgb), .75);
-    box-shadow: 0 0 0 .2rem rgba(var(--bs-primary-rgb), .25);
+    border-color: color-mix(in srgb, var(--itflow-accent-fg, var(--bs-primary)) 75%, transparent);
+    box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--itflow-accent-fg, var(--bs-primary)) 25%, transparent);
 }
 /* The next digit goes here - a blinking caret */
 .itflow-otp-slot.is-caret::after {
@@ -7520,6 +7595,27 @@ img.itflow-remote-image {
 @media (prefers-reduced-motion: reduce) {
     .itflow-otp-slot.is-caret::after {
         animation: none;
+    }
+}
+/* Where scripts don't run, nothing fills the boxes in - a plain field instead */
+@media (scripting: none) {
+    .itflow-otp > .itflow-otp-slot,
+    .itflow-otp > .itflow-otp-sep {
+        display: none;
+    }
+    .itflow-otp > .itflow-otp-input {
+        position: static;
+        height: auto;
+        padding: .5rem 1rem;
+        font-size: 1.25rem;
+        color: var(--bs-body-color);
+        -webkit-text-fill-color: currentColor;
+        caret-color: auto;
+        background: var(--bs-body-bg);
+        border: var(--bs-border-width) solid var(--bs-border-color);
+    }
+    .itflow-otp > .itflow-otp-input::placeholder {
+        color: var(--bs-secondary-color);
     }
 }
 .itflow-mfa-state {
@@ -7866,7 +7962,7 @@ a.itflow-report-stat:focus-visible {
 }
 .itflow-report-meter > span {
     height: 100%;
-    background-color: var(--itflow-accent);
+    background-color: var(--itflow-accent-fg, var(--itflow-accent));
 }
 
 /* When tickets come in: weekday by hour, darker for more */
@@ -7890,7 +7986,7 @@ a.itflow-report-stat:focus-visible {
     height: 1.4rem;
     min-width: .7rem;
     border-radius: 3px;
-    background-color: color-mix(in srgb, var(--itflow-accent) calc(var(--heat, 0) * 100%), var(--bs-secondary-bg));
+    background-color: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent)) calc(var(--heat, 0) * 100%), var(--bs-secondary-bg));
 }
 
 /* The Reports page: a card per report */
@@ -7899,7 +7995,7 @@ a.itflow-report-stat:focus-visible {
 }
 .itflow-report-card:hover,
 .itflow-report-card:focus-visible {
-    border-color: var(--itflow-accent);
+    border-color: var(--itflow-accent-fg, var(--itflow-accent));
     background-color: var(--bs-tertiary-bg);
 }
 .itflow-report-card-icon {
@@ -8020,7 +8116,7 @@ a.itflow-report-stat:focus-visible {
 }
 .itflow-share-note {
     background: var(--bs-tertiary-bg);
-    border-left: 3px solid var(--bs-primary);
+    border-left: 3px solid var(--itflow-accent-fg, var(--bs-primary));
     border-radius: .25rem;
     padding: .6rem .8rem;
     white-space: pre-line;
@@ -8289,7 +8385,7 @@ a.itflow-report-stat:focus-visible {
     background-color: var(--bs-secondary-bg);
 }
 .itflow-line-field:focus-visible {
-    outline: 2px solid rgba(var(--bs-primary-rgb), .5);
+    outline: 2px solid color-mix(in srgb, var(--itflow-accent-fg, var(--bs-primary)) 50%, transparent);
     outline-offset: 0;
 }
 .itflow-line-field.is-editing {
@@ -8343,7 +8439,7 @@ textarea.itflow-line-editor.form-control {
 }
 /* The line being worked on - picked out, and showing where its description goes when it has none */
 .itflow-paper-items tbody tr.is-active > td {
-    background-color: rgba(var(--bs-primary-rgb), .05);
+    background-color: color-mix(in srgb, var(--itflow-accent-fg, var(--bs-primary)) 5%, transparent);
 }
 .itflow-line-blank {
     display: none;
@@ -8476,7 +8572,7 @@ textarea.itflow-line-editor.form-control {
 
 /* Header tile and money on the billing pages and lists */
 .itflow-billing-tile {
-    --itflow-asset-tone: var(--bs-primary);
+    --itflow-asset-tone: var(--itflow-accent-fg, var(--bs-primary));
 }
 .itflow-billing-tile-invoice { --itflow-asset-tone: #2f6fd8; }
 .itflow-billing-tile-quote { --itflow-asset-tone: #8a55d6; }
@@ -8553,8 +8649,8 @@ a.itflow-billing-stat:hover {
     color: inherit;
 }
 .itflow-billing-stat.active {
-    border-color: var(--bs-primary);
-    box-shadow: inset 0 0 0 1px var(--bs-primary);
+    border-color: var(--itflow-accent-fg, var(--bs-primary));
+    box-shadow: inset 0 0 0 1px var(--itflow-accent-fg, var(--bs-primary));
 }
 .itflow-billing-stat-label {
     font-size: .75rem;
@@ -8852,13 +8948,13 @@ a.itflow-billing-stat:hover {
     color: var(--bs-emphasis-color);
 }
 .itflow-portal-nav-link.active {
-    background-color: color-mix(in srgb, var(--itflow-accent, #007bff) 12%, transparent);
-    color: var(--itflow-accent, #007bff);
+    background-color: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #007bff)) 12%, transparent);
+    color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
 }
 .itflow-portal .dropdown-item.active,
 .itflow-portal .dropdown-item:active {
-    background-color: color-mix(in srgb, var(--itflow-accent, #007bff) 12%, transparent);
-    color: var(--itflow-accent, #007bff);
+    background-color: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #007bff)) 12%, transparent);
+    color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
 }
 .itflow-portal .dropdown-item i {
     color: var(--bs-secondary-color);
@@ -8949,7 +9045,7 @@ a.itflow-billing-stat:hover {
     font-size: 1.1rem;
 }
 .itflow-portal-tabbar a.active {
-    color: var(--itflow-accent, #007bff);
+    color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
     font-weight: 600;
 }
 .itflow-portal-tabbar a.itflow-portal-tabbar-new i {
@@ -9006,8 +9102,8 @@ a.itflow-billing-stat:hover {
     color: var(--bs-emphasis-color);
 }
 .itflow-portal-menu-link.active {
-    background-color: color-mix(in srgb, var(--itflow-accent, #007bff) 12%, transparent);
-    color: var(--itflow-accent, #007bff);
+    background-color: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #007bff)) 12%, transparent);
+    color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
     font-weight: 600;
 }
 .itflow-portal-menu-link.active i {
@@ -9133,7 +9229,7 @@ a.itflow-billing-stat:hover {
     color: var(--bs-emphasis-color);
 }
 .itflow-portal-tabs a.active {
-    border-bottom-color: var(--itflow-accent, #007bff);
+    border-bottom-color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
     color: var(--bs-emphasis-color);
     font-weight: 600;
 }
@@ -9216,15 +9312,15 @@ a.itflow-billing-stat:hover {
     color: var(--bs-emphasis-color);
 }
 .itflow-kb-cat.active {
-    background-color: color-mix(in srgb, var(--itflow-accent, #007bff) 12%, transparent);
-    color: var(--itflow-accent, #007bff);
+    background-color: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #007bff)) 12%, transparent);
+    color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
     font-weight: 600;
 }
 .itflow-kb-cat.active > i {
     color: inherit;
 }
 .itflow-kb-cat.active .badge {
-    background-color: color-mix(in srgb, var(--itflow-accent, #007bff) 18%, transparent);
+    background-color: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #007bff)) 18%, transparent);
     color: inherit;
 }
 .itflow-kb-cats-pick > summary {
@@ -9407,19 +9503,19 @@ a.itflow-portal-ticket:hover {
 }
 .itflow-portal-steps li.done::before,
 .itflow-portal-steps li.current::before {
-    border-color: var(--itflow-accent, #007bff);
-    background-color: var(--itflow-accent, #007bff);
+    border-color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
+    background-color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
 }
 .itflow-portal-steps li.done + li::after,
 .itflow-portal-steps li.done + li.current::after {
-    background-color: var(--itflow-accent, #007bff);
+    background-color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
 }
 .itflow-portal-steps li.current {
     color: var(--bs-emphasis-color);
     font-weight: 600;
 }
 .itflow-portal-steps li.current::before {
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--itflow-accent, #007bff) 22%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #007bff)) 22%, transparent);
 }
 
 /* The conversation on a ticket - oldest first, the client's own on the right */
@@ -9467,10 +9563,10 @@ a.itflow-portal-ticket:hover {
     overflow-wrap: anywhere;
 }
 .itflow-portal-msg-mine .itflow-portal-msg-bubble {
-    border-color: color-mix(in srgb, var(--itflow-accent, #007bff) 25%, transparent);
+    border-color: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #007bff)) 25%, transparent);
     border-top-left-radius: var(--bs-border-radius-lg);
     border-top-right-radius: .25rem;
-    background-color: color-mix(in srgb, var(--itflow-accent, #007bff) 7%, var(--bs-body-bg));
+    background-color: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #007bff)) 7%, var(--bs-body-bg));
 }
 .itflow-portal-msg-bubble > :last-child {
     margin-bottom: 0;
@@ -9531,8 +9627,8 @@ a.itflow-portal-file-chip:hover {
     transition: border-color .12s ease-in-out, background-color .12s ease-in-out;
 }
 .itflow-portal-drop.is-dragging {
-    border-color: var(--itflow-accent, #007bff);
-    background-color: color-mix(in srgb, var(--itflow-accent, #007bff) 6%, transparent);
+    border-color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
+    background-color: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #007bff)) 6%, transparent);
 }
 .itflow-portal-drop input[type=file] {
     position: absolute;
@@ -9542,12 +9638,12 @@ a.itflow-portal-file-chip:hover {
     pointer-events: none;
 }
 .itflow-portal-drop label {
-    color: var(--itflow-accent, #007bff);
+    color: var(--itflow-accent-fg, var(--itflow-accent, #007bff));
     font-weight: 600;
     cursor: pointer;
 }
 .itflow-portal-drop input[type=file]:focus-visible + label {
-    outline: 2px solid var(--itflow-accent, #007bff);
+    outline: 2px solid var(--itflow-accent-fg, var(--itflow-accent, #007bff));
     outline-offset: 2px;
 }
 .itflow-portal-drop .itflow-portal-files {
@@ -9803,7 +9899,7 @@ a.itflow-portal-todo:hover {
     }
 }
 .itflow-portal-list > li.is-selected {
-    background-color: rgba(var(--bs-primary-rgb), .05);
+    background-color: color-mix(in srgb, var(--itflow-accent-fg, var(--bs-primary)) 5%, transparent);
 }
 .itflow-portal-list > li.is-selected .itflow-portal-payrow:hover {
     background-color: transparent;
@@ -9833,8 +9929,8 @@ a.itflow-portal-todo:hover {
     margin: 0;
 }
 .itflow-portal-method:has(input:checked) {
-    border-color: var(--bs-primary);
-    box-shadow: inset 0 0 0 1px var(--bs-primary);
+    border-color: var(--itflow-accent-fg, var(--bs-primary));
+    box-shadow: inset 0 0 0 1px var(--itflow-accent-fg, var(--bs-primary));
 }
 .itflow-portal-method.is-disabled {
     cursor: not-allowed;
@@ -10619,7 +10715,7 @@ a.itflow-portal-request:focus-visible {
 }
 /* The dashboard's card - each step a chip, ticked as it is done */
 .itflow-gs-card {
-    border-left: 3px solid var(--bs-primary);
+    border-left: 3px solid var(--itflow-accent-fg, var(--bs-primary));
 }
 .itflow-gs-chip {
     display: inline-flex;
@@ -10781,7 +10877,7 @@ a.itflow-portal-request:focus-visible {
 }
 /* [Words in brackets] - filled in when it is used */
 .itflow-starter-fill {
-    background: rgba(var(--bs-primary-rgb), .12);
+    background: color-mix(in srgb, var(--itflow-accent-fg, var(--bs-primary)) 12%, transparent);
     color: var(--bs-emphasis-color);
     border-radius: .25rem;
     padding: 0 .2rem;
@@ -10817,8 +10913,8 @@ a.itflow-portal-request:focus-visible {
     justify-content: center;
     border-radius: .75rem;
     font-size: 1.15rem;
-    color: var(--itflow-accent, var(--bs-primary));
-    background: color-mix(in srgb, var(--itflow-accent, var(--bs-primary)) 12%, transparent);
+    color: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
+    background: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary))) 12%, transparent);
 }
 .itflow-settings-card > .card-body {
     padding: 0 1.25rem;
@@ -10919,25 +11015,6 @@ a.itflow-portal-request:focus-visible {
     background: var(--bs-tertiary-bg);
     font-size: .875rem;
 }
-/* A picture - the logo, the tab icon - as it is, or as picked */
-.itflow-settings-picture {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 5rem;
-    padding: .75rem;
-    border: 1px dashed var(--bs-border-color);
-    border-radius: .5rem;
-    background: var(--bs-tertiary-bg);
-}
-.itflow-settings-picture img {
-    max-width: 100%;
-    max-height: 6rem;
-}
-.itflow-settings-picture.is-icon img {
-    width: 2rem;
-    height: 2rem;
-}
 /* The overview's what-needs-looking-at - the text takes the room, the button goes under it only when there is none */
 .itflow-settings-attention-text {
     flex: 1 1 18rem;
@@ -10951,7 +11028,7 @@ a.itflow-portal-request:focus-visible {
     margin-right: .4rem;
     border-radius: 50%;
     vertical-align: -.05rem;
-    background: var(--itflow-accent, var(--bs-primary));
+    background: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
 }
 /* The overview - Find a setting, and a tile for each page */
 .itflow-settings-find {
@@ -10995,7 +11072,7 @@ a.itflow-portal-request:focus-visible {
 }
 .itflow-settings-tile:hover,
 .itflow-settings-tile:focus-visible {
-    border-color: var(--itflow-accent, var(--bs-primary));
+    border-color: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
     box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .06);
     color: var(--bs-body-color);
 }
@@ -11010,8 +11087,8 @@ a.itflow-portal-request:focus-visible {
     align-items: center;
     justify-content: center;
     border-radius: .5rem;
-    color: var(--itflow-accent, var(--bs-primary));
-    background: color-mix(in srgb, var(--itflow-accent, var(--bs-primary)) 12%, transparent);
+    color: var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary)));
+    background: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, var(--bs-primary))) 12%, transparent);
 }
 .itflow-settings-tile-title {
     display: block;
@@ -11332,7 +11409,7 @@ a.itflow-portal-request:focus-visible {
     border-radius: 999px;
     overflow: hidden;
     background-color: var(--bs-secondary-bg);
-    color: var(--bs-primary);
+    color: var(--itflow-accent-fg, var(--bs-primary));
     appearance: none;
     -webkit-appearance: none;
 }
@@ -11341,11 +11418,11 @@ a.itflow-portal-request:focus-visible {
     border-radius: 999px;
 }
 .itflow-hours-bar::-webkit-progress-value {
-    background-color: var(--bs-primary);
+    background-color: var(--itflow-accent-fg, var(--bs-primary));
     border-radius: 999px;
 }
 .itflow-hours-bar::-moz-progress-bar {
-    background-color: var(--bs-primary);
+    background-color: var(--itflow-accent-fg, var(--bs-primary));
     border-radius: 999px;
 }
 @media (max-width: 575.98px) {
@@ -11410,7 +11487,7 @@ a.itflow-portal-request:focus-visible {
     border-radius: 50%;
 }
 .itflow-picture-button:focus-visible {
-    outline: 2px solid var(--bs-primary);
+    outline: 2px solid var(--itflow-accent-fg, var(--bs-primary));
     outline-offset: 3px;
 }
 .itflow-picture-preview {
@@ -11433,15 +11510,23 @@ a.itflow-portal-request:focus-visible {
     width: 7.5rem;
     height: 10rem;
 }
+/* A wide logo - 4:1 inside the logo's room round it */
 .itflow-picture-field.is-logo .itflow-picture-preview {
     width: 16rem;
     max-width: 100%;
-    height: 6rem;
+    height: 4.75rem;
     border: 1px solid var(--bs-border-color);
     background-color: var(--bs-tertiary-bg);
 }
 .itflow-picture-field.is-logo {
     max-width: 100%;
+}
+/* A square logo - the browser tab's icon - fitted whole in its box */
+.itflow-picture-field.is-mark .itflow-picture-preview {
+    width: 6rem;
+    height: 6rem;
+    border: 1px solid var(--bs-border-color);
+    background-color: var(--bs-tertiary-bg);
 }
 /* A product's picture - on a quote line or a product - fitted whole in a
    square, on white as the quote shows it */
@@ -11555,7 +11640,7 @@ a.itflow-portal-request:focus-visible {
 .itflow-picture-pick:hover,
 .itflow-picture-pick:focus-visible,
 .itflow-picture-pick.is-over {
-    border-color: var(--bs-primary);
+    border-color: var(--itflow-accent-fg, var(--bs-primary));
     background-color: var(--bs-primary-bg-subtle);
     outline: 0;
 }
@@ -11587,11 +11672,20 @@ a.itflow-portal-request:focus-visible {
     touch-action: none;
     user-select: none;
 }
+/* A logo is cropped on the background it is for (js/picture_field.js) */
+.itflow-crop-stage.is-on-light,
+.itflow-picture-pick-now.is-on-light {
+    background-color: #fff;
+}
+.itflow-crop-stage.is-on-dark,
+.itflow-picture-pick-now.is-on-dark {
+    background-color: #212529;
+}
 .itflow-crop-stage.is-moving {
     cursor: grabbing;
 }
 .itflow-crop-stage:focus-visible {
-    outline: 2px solid var(--bs-primary);
+    outline: 2px solid var(--itflow-accent-fg, var(--bs-primary));
     outline-offset: 2px;
 }
 .itflow-crop-image {
@@ -11619,7 +11713,7 @@ a.itflow-portal-request:focus-visible {
     pointer-events: auto;
 }
 .itflow-free-frame:focus-visible {
-    outline: 2px solid var(--bs-primary);
+    outline: 2px solid var(--itflow-accent-fg, var(--bs-primary));
     outline-offset: 2px;
 }
 .itflow-free-handle {
@@ -11627,7 +11721,7 @@ a.itflow-portal-request:focus-visible {
     width: 14px;
     height: 14px;
     margin: -7px 0 0 -7px;
-    border: 2px solid var(--bs-primary);
+    border: 2px solid var(--itflow-accent-fg, var(--bs-primary));
     border-radius: 3px;
     background-color: #fff;
     touch-action: none;
@@ -11676,13 +11770,13 @@ a.itflow-portal-request:focus-visible {
    a light wash of the theme color, so a narrowed list shows without looking like a warning */
 .itflow-select:has(> select.itflow-filter-on) > .itflow-select-control,
 input.itflow-filter-on {
-    border-color: color-mix(in srgb, var(--itflow-accent, #0d6efd) 55%, var(--bs-border-color));
-    background-color: color-mix(in srgb, var(--itflow-accent, #0d6efd) 8%, var(--bs-body-bg));
+    border-color: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #0d6efd)) 55%, var(--bs-border-color));
+    background-color: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #0d6efd)) 8%, var(--bs-body-bg));
 }
 .btn.itflow-filter-on {
     --bs-btn-color: var(--bs-body-color);
-    --bs-btn-bg: color-mix(in srgb, var(--itflow-accent, #0d6efd) 8%, var(--bs-body-bg));
-    --bs-btn-border-color: color-mix(in srgb, var(--itflow-accent, #0d6efd) 55%, var(--bs-border-color));
+    --bs-btn-bg: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #0d6efd)) 8%, var(--bs-body-bg));
+    --bs-btn-border-color: color-mix(in srgb, var(--itflow-accent-fg, var(--itflow-accent, #0d6efd)) 55%, var(--bs-border-color));
 }
 
 /* Your account > Preferences > Compact rows */
@@ -11694,7 +11788,7 @@ input.itflow-filter-on {
 
 /* Files dragged over a ticket's reply box (agent/js/ticket_reply_extras.js) */
 .itflow-reply-drop {
-    outline: 2px dashed var(--bs-primary);
+    outline: 2px dashed var(--itflow-accent-fg, var(--bs-primary));
     outline-offset: -2px;
     background-color: var(--bs-primary-bg-subtle);
 }
@@ -12073,7 +12167,7 @@ input.itflow-filter-on {
     border-left: 3px solid transparent;
 }
 .itflow-timesheet-day.is-today {
-    border-left-color: var(--bs-primary);
+    border-left-color: var(--itflow-accent-fg, var(--bs-primary));
 }
 .itflow-timesheet-day.is-off {
     background: var(--bs-tertiary-bg);

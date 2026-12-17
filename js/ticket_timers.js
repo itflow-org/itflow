@@ -19,6 +19,13 @@
  * found here (ticket_timer_search), its seconds added to that ticket's timer.
  * The panel also shows the time you logged today and this week (my_time_logged).
  *
+ * One timer counts at a time: starting one - play on a ticket, Resume here, the
+ * timer without a ticket, Quick ticket - pauses whichever else was counting,
+ * and says so (started()). A timer counting for LONG_HOURS without a pause was
+ * probably left on: it turns red here and says since when, and on the ticket.
+ * Rows of the tickets list and kanban with a timer in this browser show it
+ * ([data-timer-mark]).
+ *
  * Loaded once per page from includes/footer.php.
  */
 (function () {
@@ -35,6 +42,12 @@
     const logged = root.querySelector('[data-timers-logged]');
     const toggle = root.querySelector('[data-bs-toggle="dropdown"]');
     const quickTicket = root.dataset.quickTicket || '';
+    // Counting this long without a pause, a timer was probably left on
+    const LONG_HOURS = 8;
+    const LONG_MS = LONG_HOURS * 3600000;
+    // Company time, as the ticket says when its work was done: the page's clock as drawn (data-now), moved on by this browser's
+    const drawn = Date.parse(root.dataset.now || '');
+    const shift = isNaN(drawn) ? 0 : drawn - Date.now();
     let tickets = {};      // ticket id -> {reference, subject, client, client_id, open}, or null when it can't be opened
     let fetchedAt = 0;
     let loggedAt = 0;
@@ -69,7 +82,7 @@
             const paused = parseInt(ls.getItem(id + '-pausedTime') || '0', 10);
             const seconds = paused + (start ? Math.max(0, Math.floor((Date.now() - start) / 1000)) : 0);
             if (start || seconds > 0) {
-                out.push({ id: id, running: !!start, seconds: seconds });
+                out.push({ id: id, running: !!start, seconds: seconds, since: start, long: !!start && Date.now() - start >= LONG_MS });
             }
         });
         out.sort(function (a, b) {
@@ -91,7 +104,7 @@
         const start = parseInt(ls.getItem('call-startTime') || '0', 10);
         const paused = parseInt(ls.getItem('call-pausedTime') || '0', 10);
         const seconds = paused + (start ? Math.max(0, Math.floor((Date.now() - start) / 1000)) : 0);
-        return start || seconds > 0 ? { id: 'call', running: !!start, seconds: seconds } : null;
+        return start || seconds > 0 ? { id: 'call', running: !!start, seconds: seconds, since: start, long: !!start && Date.now() - start >= LONG_MS } : null;
     }
 
     function callStart() {
@@ -128,14 +141,46 @@
         }
         ls.setItem('ticket-timer-running-' + id, start || call.running ? 'true' : 'false');
         callDiscard();
+        if (call.running) {
+            started(id, true);
+        }
     }
-    window.itflowTicketTimers = { giveCall: giveCall };
 
     function hms(total) {
         const h = Math.floor(total / 3600);
         const m = Math.floor((total % 3600) / 60);
         const s = total % 60;
         return h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function hm(total) {
+        total = Math.max(0, parseInt(total, 10) || 0);
+        return Math.floor(total / 3600) + ':' + String(Math.floor(total % 3600 / 60)).padStart(2, '0');
+    }
+
+    // When a timer started counting, in company time: 4:52 PM today, yesterday 4:52 PM, Mon, Dec 14, 4:52 PM before that
+    function sinceWords(ms) {
+        const at = new Date(ms + shift);
+        const today = new Date(Date.now() + shift);
+        const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        if (at.toDateString() === today.toDateString()) {
+            return time;
+        }
+        if (at.toDateString() === yesterday.toDateString()) {
+            return 'yesterday ' + time;
+        }
+        return at.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + time;
+    }
+
+    // "the timer on TCK-88" - once lookup() has the ticket
+    function phrase(id) {
+        if (id === 'call') {
+            return 'the timer without a ticket';
+        }
+        const info = tickets[id];
+        return 'the timer on ' + (info ? info.reference : 'ticket #' + id);
     }
 
     /* The ticket this page is, if it is a ticket page with its timer on it. */
@@ -185,7 +230,53 @@
         }
         ls.setItem(id + '-startTime', String(Date.now()));
         ls.setItem('ticket-timer-running-' + id, 'true');
+        started(id);
     }
+
+    /*
+     * A timer has just been started - by a click, not a page coming back to one already counting - so
+     * any other counting pauses, and the toast says which (not when leaving the page, quiet).
+     */
+    function started(id, quiet) {
+        id = String(id);
+        const paused = timers().filter(function (t) { return t.running && t.id !== id; }).map(function (t) { return t.id; });
+        paused.forEach(pause);
+        const call = callTimer();
+        if (id !== 'call' && call && call.running) {
+            callPause();
+            paused.push('call');
+        }
+        if (!paused.length) {
+            return;
+        }
+        changed();
+        if (!quiet && typeof itflowToast === 'function') {
+            lookup(function () {
+                itflowToast('Paused ' + paused.map(phrase).join(' and ') + ' - one timer counts at a time', 'info');
+            });
+        }
+    }
+
+    window.itflowTicketTimers = {
+        giveCall: giveCall,
+        started: started,
+        // The timers counting other than this one
+        running: function (except) {
+            return timers().concat(callTimer() || []).filter(function (t) { return t.running && t.id !== String(except); }).map(function (t) { return t.id; });
+        },
+        // "The timer on TCK-88", for the ticket page to say
+        name: function (id, callback) {
+            lookup(function () {
+                const words = phrase(String(id));
+                callback(words.charAt(0).toUpperCase() + words.slice(1));
+            });
+        },
+        // Since when this ticket's timer has been counting, once that is long enough to have been left on - or ''
+        longSince: function (id) {
+            const timer = timerFor(String(id));
+            return timer && timer.long ? sinceWords(timer.since) : '';
+        }
+    };
 
     function discard(id) {
         const ls = store();
@@ -204,18 +295,52 @@
         const call = callTimer();
         const count = all.length + (call ? 1 : 0);
         const running = all.filter(function (t) { return t.running; }).length + (call && call.running ? 1 : 0);
+        const left = all.concat(call || []).filter(function (t) { return t.long; });
         root.classList.toggle('is-running', running > 0);
         badge.hidden = count === 0;
         badge.textContent = count;
-        badge.className = 'badge rounded-pill navbar-badge ' + (running ? 'bg-warning text-dark' : 'text-bg-light');
-        const title = !count
+        badge.className = 'badge rounded-pill navbar-badge ' + (left.length ? 'text-bg-danger' : running ? 'bg-warning text-dark' : 'text-bg-light');
+        const title = (!count
             ? 'Timers'
             : running
                 ? running + ' timer' + (running === 1 ? '' : 's') + ' running' + (count > running ? ', ' + (count - running) + ' paused' : '')
-                : count + ' paused timer' + (count === 1 ? '' : 's');
+                : count + ' paused timer' + (count === 1 ? '' : 's'))
+            + (left.length ? ' - counting since ' + sinceWords(Math.min.apply(null, left.map(function (t) { return t.since; }))) : '');
         toggle.title = title;
         toggle.setAttribute('aria-label', count ? 'Timers - ' + title : title);
+        markRows(all);
         return all;
+    }
+
+    /* The tickets list's rows and kanban's cards with a timer in this browser: its time, coloured as here */
+    function markRows(all) {
+        const marks = document.querySelectorAll('[data-timer-mark]');
+        if (!marks.length) {
+            return;
+        }
+        const byId = {};
+        all.forEach(function (t) {
+            byId[t.id] = t;
+        });
+        marks.forEach(function (mark) {
+            const t = byId[mark.dataset.timerMark];
+            mark.hidden = !t;
+            if (!t) {
+                return;
+            }
+            const state = t.long ? 'long' : t.running ? 'running' : 'paused';
+            if (mark.dataset.state === state && mark.dataset.shown === hm(t.seconds)) {
+                return;
+            }
+            mark.dataset.state = state;
+            mark.dataset.shown = hm(t.seconds);
+            mark.className = 'text-nowrap ' + (t.long ? 'text-danger-emphasis' : t.running ? 'text-warning-emphasis' : 'text-body-secondary');
+            mark.title = t.long ? 'Your timer - counting since ' + sinceWords(t.since) : t.running ? 'Your timer - counting' : 'Your timer - paused';
+            mark.textContent = '';
+            const icon = el('i', 'fas fa-stopwatch me-1');
+            icon.setAttribute('aria-hidden', 'true');
+            mark.append(icon, el('span', 'visually-hidden', mark.title + ': '), el('span', 'itflow-timer-time', hm(t.seconds)));
+        });
     }
 
     function el(tag, className, text) {
@@ -268,20 +393,23 @@
         const text = el('div', 'flex-grow-1 min-w-0');
         text.appendChild(el('div', 'fw-semibold', call ? 'No ticket yet' : 'A timer without a ticket'));
         text.appendChild(el('div', 'small text-body-secondary', call ? 'Give it to a ticket once you know which' : 'For a call - give it to a ticket after'));
+        if (call && call.long) {
+            text.appendChild(el('div', 'small text-danger-emphasis', 'Counting since ' + sinceWords(call.since) + ' - was it left running?'));
+        }
         top.appendChild(text);
         if (!call) {
-            top.appendChild(button('fa-play', 'Start a timer without a ticket', 'btn-outline-secondary', callStart));
+            top.appendChild(button('fa-play', 'Start a timer without a ticket', 'btn-outline-secondary', function () { callStart(); started('call'); }));
             row.appendChild(top);
             callBox.appendChild(row);
             return;
         }
-        const time = el('span', 'itflow-timer-time ' + (call.running ? 'text-warning-emphasis' : 'text-body-secondary'), hms(call.seconds));
+        const time = el('span', 'itflow-timer-time ' + (call.long ? 'text-danger-emphasis' : call.running ? 'text-warning-emphasis' : 'text-body-secondary'), hms(call.seconds));
         time.dataset.timerTime = 'call';
         top.appendChild(time);
         if (confirming !== 'call') {
             top.appendChild(call.running
                 ? button('fa-pause', 'Pause', 'btn-outline-secondary', callPause)
-                : button('fa-play', 'Resume', 'btn-outline-secondary', callStart));
+                : button('fa-play', 'Resume', 'btn-outline-secondary', function () { callStart(); started('call'); }));
             top.appendChild(button('fa-trash', 'Throw this time away', 'btn-outline-danger', function () { confirming = 'call'; finding = false; }));
         }
         row.appendChild(top);
@@ -403,10 +531,6 @@
                 return;
             }
             loggedAt = Date.now();
-            const hm = function (total) {
-                total = Math.max(0, parseInt(total, 10) || 0);
-                return Math.floor(total / 3600) + ':' + String(Math.floor(total % 3600 / 60)).padStart(2, '0');
-            };
             logged.textContent = '';
             logged.appendChild(el('span', '', 'You logged '));
             logged.appendChild(el('strong', 'itflow-timer-time', hm(t.today)));
@@ -450,9 +574,12 @@
                 }
             }
             text.appendChild(sub);
+            if (t.long) {
+                text.appendChild(el('div', 'small text-danger-emphasis', 'Counting since ' + sinceWords(t.since) + ' - was it left running?'));
+            }
             top.appendChild(text);
 
-            const time = el('span', 'itflow-timer-time ' + (t.running ? 'text-warning-emphasis' : 'text-body-secondary'), hms(t.seconds));
+            const time = el('span', 'itflow-timer-time ' + (t.long ? 'text-danger-emphasis' : t.running ? 'text-warning-emphasis' : 'text-body-secondary'), hms(t.seconds));
             time.dataset.timerTime = t.id;
             top.appendChild(time);
 

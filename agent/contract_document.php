@@ -40,7 +40,6 @@ if (!$contract || (isset($_GET['client_id']) && intval($contract['contract_clien
         'row' => $contract,
         'round' => $round,
         'document' => $round ? (string) $round['contract_signature_document'] : contractDocumentHtml($contract),
-        'logo_url' => billingCompany()['logo_url'],
     ];
     $unfilled = $round ? [] : contractUnfilled($contract_paper['document']);
     ?>
