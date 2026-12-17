@@ -22,9 +22,9 @@ isset($mysqli) || die("Direct file access is not allowed");
  * ORDER BY for each column. $order is ASC|DESC from filter_header.php. Due
  * sorts by urgency - late first (on the first click), then close to it, then
  * by the nearest deadline, then parked - and tickets with nothing due always
- * last, whichever way.
+ * last, whichever way. Late and close are by the SLA clock running now
+ * (functions/ticket.php), so a ticket answered late goes by its resolution.
  */
-$ticket_stage_sql = "GREATEST(ticket_response_sla_alert_stage, ticket_resolution_sla_alert_stage)";
 $ticket_next_due_sql = "LEAST(COALESCE(ticket_due_at, '9999-12-31'),
     COALESCE(IF(ticket_sla_id > 0, CASE WHEN ticket_first_response_at IS NULL THEN ticket_response_due_at ELSE ticket_resolution_due_at END, NULL), '9999-12-31'))";
 $sort_sql = [
@@ -39,9 +39,9 @@ $sort_sql = [
     'ticket_updated_at' => "COALESCE(ticket_updated_at, ticket_created_at) $order",
     'ticket_created_at' => "ticket_created_at $order",
     'ticket_sla' => "(NOT " . TICKET_OPEN_SQL . " OR (ticket_due_at IS NULL AND ticket_sla_id = 0)) ASC,
-        CASE WHEN (ticket_sla_id > 0 AND $ticket_stage_sql = 2) OR ticket_due_at < NOW() THEN 0
+        CASE WHEN " . ticketSlaBreachedSql() . " OR ticket_due_at < NOW() THEN 0
             WHEN COALESCE(ticket_status_pauses_sla, 0) = 1 THEN 3
-            WHEN ticket_sla_id > 0 AND $ticket_stage_sql = 1 THEN 1
+            WHEN ticket_sla_id > 0 AND " . TICKET_SLA_STAGE_SQL . " = 1 THEN 1
             ELSE 2 END $order,
         $ticket_next_due_sql $order, ticket_number DESC",
 ];

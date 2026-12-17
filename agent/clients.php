@@ -319,8 +319,7 @@ if ($clients) {
 
     if ($show_tickets) {
         $sql_tickets = mysqli_query($mysqli, "SELECT ticket_client_id AS id, COUNT(ticket_id) AS open,
-                SUM(ticket_sla_id > 0 AND (ticket_response_sla_alert_stage = 2 OR ticket_resolution_sla_alert_stage = 2
-                    OR ticket_response_sla_met = 0 OR ticket_resolution_sla_met = 0)) AS breached
+                SUM(" . ticketSlaBreachedSql() . ") AS breached
             FROM tickets
             WHERE ticket_client_id IN ($page_ids) AND ticket_resolved_at IS NULL
             GROUP BY ticket_client_id");

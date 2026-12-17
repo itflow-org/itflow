@@ -2550,10 +2550,13 @@ if (isExportRequest('export_tickets')) {
     if (!empty($_POST['sla'])) {
         $sla_filter = $_POST['sla'];
         if ($sla_filter == 'breached') {
-            $ticket_sla_query = 'AND ticket_sla_id > 0 AND (ticket_response_sla_alert_stage = 2 OR ticket_resolution_sla_alert_stage = 2 OR ticket_response_sla_met = 0 OR ticket_resolution_sla_met = 0)';
+            $ticket_sla_query = 'AND ' . ticketSlaBreachedSql();
             $filter_summary['SLA'] = 'SLA breached';
+        } elseif ($sla_filter == 'response_missed') {
+            $ticket_sla_query = 'AND ' . ticketSlaResponseMissedSql();
+            $filter_summary['SLA'] = 'Response missed';
         } elseif ($sla_filter == 'at_risk') {
-            $ticket_sla_query = 'AND ticket_sla_id > 0 AND COALESCE(ticket_status_pauses_sla, 0) = 0 AND (ticket_response_sla_alert_stage = 1 OR ticket_resolution_sla_alert_stage = 1)';
+            $ticket_sla_query = 'AND ' . ticketSlaAtRiskSql();
             $filter_summary['SLA'] = 'SLA at risk';
         } elseif ($sla_filter == 'paused') {
             // Mirrors agent/tickets.php - finished tickets have a verdict, not a pause

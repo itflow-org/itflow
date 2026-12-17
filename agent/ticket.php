@@ -447,10 +447,8 @@ if (isset($_GET['ticket_id'])) {
         if ($ticket_sla_id) {
             $sla_next_due = empty($ticket_first_response_at) ? $ticket_response_due_at : $ticket_resolution_due_at;
             $sla_next_label = empty($ticket_first_response_at) ? 'First response due' : 'Resolution due';
-            $ticket_sla_alert_stage = max(intval($ticket['ticket_response_sla_alert_stage']), intval($ticket['ticket_resolution_sla_alert_stage']));
-            $sla_breached = (!is_null($ticket_response_sla_met) && !$ticket_response_sla_met)
-                || (!is_null($ticket_resolution_sla_met) && !$ticket_resolution_sla_met)
-                || $ticket_sla_alert_stage == 2;
+            // By the clock running now - once answered, a late first response gives way to the resolution's, its miss shown on Respond by
+            $sla_breached = ticketSlaBreached($ticket);
 
             if ($sla_breached) {
                 $sla_badge = 'Breached';
@@ -471,7 +469,7 @@ if (isset($_GET['ticket_id'])) {
                 $sla_badge = $sla_overdue ? (empty($ticket_first_response_at) ? 'First response' : 'Resolution') . ' overdue' : $sla_next_label . ' ' . timeAgo($sla_next_due);
                 $sla_badge_class = $sla_overdue ? 'text-bg-danger' : 'bg-body-tertiary text-body border';
                 $sla_badge_icon = $sla_overdue ? 'fa-exclamation-triangle' : 'fa-stopwatch';
-                $sla_badge_title = formatDateTime($sla_next_due);
+                $sla_badge_title = formatDateTime($sla_next_due) . (!empty($ticket_first_response_at) && ticketSlaResponseMissed($ticket) ? ' - the first response was late' : '');
             }
         }
 

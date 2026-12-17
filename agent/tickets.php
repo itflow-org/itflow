@@ -151,8 +151,9 @@ if ($tag_filter_ids) {
 
 // SLA state - the dashboard's "SLA breached" links here
 $sla_filters = [
-    'breached' => ['SLA breached', 'ticket_sla_id > 0 AND (ticket_response_sla_alert_stage = 2 OR ticket_resolution_sla_alert_stage = 2 OR ticket_response_sla_met = 0 OR ticket_resolution_sla_met = 0)'],
-    'at_risk' => ['SLA at risk', 'ticket_sla_id > 0 AND COALESCE(ticket_status_pauses_sla, 0) = 0 AND (ticket_response_sla_alert_stage = 1 OR ticket_resolution_sla_alert_stage = 1)'],
+    'breached' => ['SLA breached', ticketSlaBreachedSql()],
+    'response_missed' => ['Response missed', ticketSlaResponseMissedSql()],
+    'at_risk' => ['SLA at risk', ticketSlaAtRiskSql()],
     'paused' => ['SLA paused', 'ticket_sla_id > 0 AND ticket_status_pauses_sla = 1 AND ticket_resolved_at IS NULL AND ticket_closed_at IS NULL'],
     'met' => ['SLA met', 'ticket_sla_id > 0 AND ticket_response_sla_met = 1 AND (ticket_resolution_sla_met = 1 OR ticket_resolution_due_at IS NULL)'],
     'none' => ['No SLA', 'ticket_sla_id = 0'],

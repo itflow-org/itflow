@@ -17,7 +17,7 @@ $filter = reportTicketSql($client_id) . " AND " . reportRangeSql('ticket_created
 
 $overall = reportSlaCompliance($filter);
 $previous = reportSlaCompliance(reportTicketSql($client_id) . " AND " . reportRangeSql('ticket_created_at', $period, true));
-$breached_open = dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE " . reportTicketSql($client_id) . " AND " . TICKET_OPEN_SQL . " AND " . dashboardSlaBreachedSql());
+$breached_open = dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE " . reportTicketSql($client_id) . " AND " . TICKET_OPEN_SQL . " AND " . ticketSlaBreachedSql());
 
 // Grouped figures
 $grouped = function ($group_sql, $join = '') use ($filter) {

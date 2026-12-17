@@ -28,12 +28,6 @@ function clientOverviewAccess() {
     ];
 }
 
-/** Open tickets that are past SLA - the rule tickets.php?sla=breached uses. */
-function clientOverviewSlaBreachedSql() {
-    return "(ticket_sla_id > 0 AND (ticket_response_sla_alert_stage = 2 OR ticket_resolution_sla_alert_stage = 2
-        OR ticket_response_sla_met = 0 OR ticket_resolution_sla_met = 0))";
-}
-
 /**
  * Things to act on for this client. Only items with a count come back, so a
  * client in good shape shows nothing here.
@@ -46,7 +40,7 @@ function clientOverviewAttention($client_id, $access, $renewals) {
 
     if ($access['tickets']) {
         $items[] = [
-            'count' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE $open AND " . clientOverviewSlaBreachedSql()),
+            'count' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE $open AND " . ticketSlaBreachedSql()),
             'label' => 'Past SLA', 'icon' => 'stopwatch', 'tone' => 'danger',
             'url' => "/agent/tickets.php?client_id=$client_id&sla=breached",
         ];
@@ -217,7 +211,7 @@ function clientOverviewOpenTickets($client_id, $limit = 8) {
     $sql = mysqli_query($mysqli, "
         SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_created_at, ticket_updated_at,
             ticket_status_name, ticket_status_color, user_name, contact_name,
-            " . clientOverviewSlaBreachedSql() . " AS sla_breached
+            " . ticketSlaBreachedSql() . " AS sla_breached
         FROM tickets
         LEFT JOIN ticket_statuses ON ticket_status = ticket_status_id
         LEFT JOIN users ON ticket_assigned_to = user_id

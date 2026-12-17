@@ -2226,8 +2226,38 @@ function ticketWaitingSql() {
 
 /** SQL: open and past its due date, or its SLA is breached. */
 function ticketOverdueSql() {
-    return TICKET_OPEN_SQL . " AND ((tickets.ticket_due_at IS NOT NULL AND tickets.ticket_due_at < NOW())
-        OR (tickets.ticket_sla_id > 0 AND (tickets.ticket_response_sla_alert_stage = 2 OR tickets.ticket_resolution_sla_alert_stage = 2)))";
+    return TICKET_OPEN_SQL . " AND ((tickets.ticket_due_at IS NOT NULL AND tickets.ticket_due_at < NOW()) OR " . ticketSlaBreachedSql() . ")";
+}
+
+/*
+ * SLA state, in SQL. While a ticket is open, what counts is the clock running
+ * now: the first response's until the ticket is answered, then the
+ * resolution's. So a first response that came late stops showing as breached
+ * once it's sent and the resolution clock is watched instead - the miss stays
+ * recorded (ticket_response_sla_met = 0) for reports, the ticket's own page and
+ * ticketSlaResponseMissedSql(). Once done, a ticket missed its SLA if it missed
+ * either. ticketSlaState() is the same in PHP.
+ */
+
+/** SQL: the alert stage of the SLA clock running now - 1 close, 2 past. On tickets. */
+const TICKET_SLA_STAGE_SQL = "IF(tickets.ticket_first_response_at IS NULL, tickets.ticket_response_sla_alert_stage, tickets.ticket_resolution_sla_alert_stage)";
+
+/** SQL: its SLA is breached - while open, the clock running now; once done, either target. 0 or 1. */
+function ticketSlaBreachedSql() {
+    return "(tickets.ticket_sla_id > 0 AND IF(" . TICKET_OPEN_SQL . ",
+        " . TICKET_SLA_STAGE_SQL . " = 2 OR tickets.ticket_resolution_sla_met <=> 0,
+        tickets.ticket_response_sla_met <=> 0 OR tickets.ticket_resolution_sla_met <=> 0
+            OR tickets.ticket_response_sla_alert_stage = 2 OR tickets.ticket_resolution_sla_alert_stage = 2))";
+}
+
+/** SQL: open, not parked, and the clock running now is close to its deadline. Needs tickets joined to ticket_statuses. */
+function ticketSlaAtRiskSql() {
+    return "(tickets.ticket_sla_id > 0 AND " . TICKET_OPEN_SQL . " AND COALESCE(ticket_statuses.ticket_status_pauses_sla, 0) = 0 AND " . TICKET_SLA_STAGE_SQL . " = 1)";
+}
+
+/** SQL: its first response was late - answered since or not. */
+function ticketSlaResponseMissedSql() {
+    return "(tickets.ticket_sla_id > 0 AND (tickets.ticket_response_sla_met <=> 0 OR tickets.ticket_response_sla_alert_stage = 2))";
 }
 
 /** Whose move: 'us', 'client', 'parked', or '' for a ticket that is done. From a row with ticket_last_spoke and ticket_status_pauses_sla. */
@@ -2241,18 +2271,41 @@ function ticketWhoseMove($row) {
     return ($row['ticket_last_spoke'] ?? null) === 'Public' ? 'client' : 'us';
 }
 
+/** Its first response was late, by the SLA - answered since or not. */
+function ticketSlaResponseMissed($row) {
+    return (string) ($row['ticket_response_sla_met'] ?? '') === '0' || intval($row['ticket_response_sla_alert_stage'] ?? 0) === 2;
+}
+
+/**
+ * A breach recorded against its SLA, ticketSlaBreachedSql() in PHP: while
+ * open, the clock running now - the first response's, then once answered the
+ * resolution's - went past; once done, either did. It stands even while
+ * paused - it already happened.
+ */
+function ticketSlaBreached($row) {
+    if (!intval($row['ticket_sla_id'] ?? 0)) {
+        return false;
+    }
+    $resolution_met_missed = (string) ($row['ticket_resolution_sla_met'] ?? '') === '0';
+    if (!ticketIsOpen($row)) {
+        return $resolution_met_missed || ticketSlaResponseMissed($row) || intval($row['ticket_resolution_sla_alert_stage'] ?? 0) === 2;
+    }
+    $stage = $row[empty($row['ticket_first_response_at']) ? 'ticket_response_sla_alert_stage' : 'ticket_resolution_sla_alert_stage'] ?? 0;
+    return intval($stage) === 2 || $resolution_met_missed;
+}
+
 /**
  * Where its SLA stands: ['key' => breached | at_risk | paused | running |
- * met | missed | none, 'due' => the clock still running's deadline, 'what'].
- * A breach recorded stands even while paused - it already happened.
+ * met | missed | none, 'due' => the clock still running's deadline, 'what',
+ * 'response_missed' => answered, but late]. While open it's the clock running
+ * now, so a late first response, once sent, gives way to the resolution's.
  */
 function ticketSlaState($row) {
     if (!intval($row['ticket_sla_id'] ?? 0)) {
         return ['key' => 'none'];
     }
-    $stage = max(intval($row['ticket_response_sla_alert_stage'] ?? 0), intval($row['ticket_resolution_sla_alert_stage'] ?? 0));
     if (!ticketIsOpen($row)) {
-        if ($stage === 2 || ($row['ticket_response_sla_met'] ?? null) === '0' || ($row['ticket_resolution_sla_met'] ?? null) === '0') {
+        if (ticketSlaBreached($row)) {
             return ['key' => 'missed'];
         }
         $met = intval($row['ticket_response_sla_met'] ?? 0) && (empty($row['ticket_resolution_due_at']) || intval($row['ticket_resolution_sla_met'] ?? 0));
@@ -2262,9 +2315,9 @@ function ticketSlaState($row) {
     $state = [
         'due' => $responded ? ($row['ticket_resolution_due_at'] ?? null) : ($row['ticket_response_due_at'] ?? null),
         'what' => $responded ? 'Resolution due' : 'First response due',
+        'response_missed' => $responded && ticketSlaResponseMissed($row),
     ];
-    // Missed already - as the SLA breached view and the dashboard count it
-    if ($stage === 2 || ($row['ticket_response_sla_met'] ?? null) === '0' || ($row['ticket_resolution_sla_met'] ?? null) === '0') {
+    if (ticketSlaBreached($row)) {
         return ['key' => 'breached'] + $state;
     }
     if (intval($row['ticket_status_pauses_sla'] ?? 0)) {
@@ -2274,7 +2327,7 @@ function ticketSlaState($row) {
     if (!empty($state['due']) && strtotime($state['due']) < time()) {
         return ['key' => 'breached'] + $state;
     }
-    if ($stage === 1) {
+    if (intval($row[$responded ? 'ticket_resolution_sla_alert_stage' : 'ticket_response_sla_alert_stage'] ?? 0) === 1) {
         return ['key' => 'at_risk'] + $state;
     }
     return ['key' => empty($state['due']) ? 'none' : 'running'] + $state;
@@ -2282,7 +2335,8 @@ function ticketSlaState($row) {
 
 /** The SLA as a small pill - '' when there is nothing to say. */
 function ticketSlaPill($sla) {
-    $due = !empty($sla['due']) ? ' title="' . escapeHtml($sla['what'] . ' ' . formatDateTime($sla['due'])) . '"' : '';
+    $late = !empty($sla['response_missed']) ? ' - the first response was late' : '';
+    $due = !empty($sla['due']) ? ' title="' . escapeHtml($sla['what'] . ' ' . formatDateTime($sla['due']) . $late) . '"' : '';
     switch ($sla['key']) {
         case 'breached':
             return '<span class="badge rounded-pill text-bg-danger"' . $due . '><i class="fas fa-stopwatch me-1"></i>Breached</span>';
@@ -2296,6 +2350,10 @@ function ticketSlaPill($sla) {
             return '<span class="badge rounded-pill bg-success-subtle text-success-emphasis fw-normal"><i class="fas fa-check me-1"></i>SLA met</span>';
         case 'missed':
             return '<span class="badge rounded-pill bg-danger-subtle text-danger-emphasis fw-normal"><i class="fas fa-stopwatch me-1"></i>SLA missed</span>';
+    }
+    // No clock running now - an SLA with no resolution target - but it was answered late
+    if (!empty($sla['response_missed'])) {
+        return '<span class="badge rounded-pill bg-danger-subtle text-danger-emphasis fw-normal" title="The first response was late"><i class="fas fa-stopwatch me-1"></i>Response missed</span>';
     }
     return '';
 }
