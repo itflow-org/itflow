@@ -1739,10 +1739,13 @@ function quoteRecurringStart() {
  *   first_period  put the recurring lines on the invoice too - the first period billed now
  *   recurring     frequency => [to (0 for new, or a recurring invoice id), start (its first
  *                 invoice date, new ones)]
+ *   ticket_covered  the time of the ticket it was raised from is in the quote's price - the ticket
+ *                 is billed on the invoice with it. Else it stays unbilled, its time billed on its own
  *   by            who, for the history
  * The quote is claimed on the way (Accepted to Invoiced), so it is invoiced
  * once. Returns [invoice_id (0 when nothing one-time), recurring (id =>
- * number), numbers] or null with $error.
+ * number), numbers, to_bill (the references of its tickets whose time is
+ * still to bill)] or null with $error.
  */
 function quoteConvert($quote_id, array $opts, &$error = '') {
     global $mysqli, $config_invoice_prefix, $config_recurring_invoice_prefix;
@@ -1824,6 +1827,7 @@ function quoteConvert($quote_id, array $opts, &$error = '') {
         $scope = escapeSql($quote['quote_scope']);
         $note = escapeSql($quote['quote_note']);
         $numbers = [];
+        $to_bill = [];
 
         // The invoice - what is billed once, and the first period when asked
         $invoice_id = 0;
@@ -1854,8 +1858,19 @@ function quoteConvert($quote_id, array $opts, &$error = '') {
             billingLog('invoice', $invoice_id, 'Draft', "Made from quote $number by $by");
             logAudit('Invoice', 'Create', escapeSql("$by made invoice $invoice_ref from quote $number"), $client_id, $invoice_id);
 
-            // The ticket the quote was raised from is billed with it
-            mysqli_query($mysqli, "UPDATE tickets SET ticket_invoice_id = $invoice_id WHERE ticket_quote_id = $quote_id AND ticket_invoice_id = 0");
+            // The ticket the quote was raised from - billed with it when the quote's price covers its time, else its time
+            // stays to bill on its own, from the ticket or Unbilled Time, so it isn't lost
+            $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number FROM tickets WHERE ticket_quote_id = $quote_id AND ticket_invoice_id = 0 AND ticket_billable = 1");
+            while ($ticket = mysqli_fetch_assoc($sql)) {
+                $ticket_id = intval($ticket['ticket_id']);
+                if (!empty($opts['ticket_covered'])) {
+                    mysqli_query($mysqli, "UPDATE tickets SET ticket_invoice_id = $invoice_id WHERE ticket_id = $ticket_id AND ticket_invoice_id = 0");
+                    logTicketHistory($ticket_id, escapeSql("Billed on invoice $invoice_ref with quote $number by $by - its time is covered by the quote"));
+                } else {
+                    $to_bill[] = $ticket['ticket_prefix'] . $ticket['ticket_number'];
+                    logTicketHistory($ticket_id, escapeSql("Quote $number invoiced as $invoice_ref by $by - the time on this ticket is still to bill"));
+                }
+            }
         }
 
         // The recurring invoices
@@ -1909,7 +1924,7 @@ function quoteConvert($quote_id, array $opts, &$error = '') {
     if ($invoice_id) {
         triggerCustomAction('invoice_create', $invoice_id);
     }
-    return ['invoice_id' => $invoice_id, 'recurring' => $recurring, 'numbers' => $numbers];
+    return ['invoice_id' => $invoice_id, 'recurring' => $recurring, 'numbers' => $numbers, 'to_bill' => $to_bill];
 }
 
 /**

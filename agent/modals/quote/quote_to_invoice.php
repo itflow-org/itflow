@@ -5,7 +5,8 @@
  * dated as given, due on the client's terms - and its lines billed each
  * month, quarter or year on a recurring invoice for each: a new one from a
  * start date, or added to one of the client's. The first period can go on
- * the invoice too. The quote is marked invoiced. ?quote_id=
+ * the invoice too. The quote is marked invoiced. The ticket it was raised from
+ * keeps its time to bill, unless the quote covers it. ?quote_id=
  */
 
 require_once '../../../includes/modal_header.php';
@@ -34,6 +35,13 @@ $one_time = $groups[''] ?? null;
 // 0 is On Receipt - a contract in force's net terms, else the default
 [$terms, $terms_from] = contractNetTermsWhose($client_id, date('Y-m-d'));
 $frequencies = recurringInvoiceFrequencies();
+// The ticket it was raised from, its time not billed yet
+$quote_tickets = [];
+$sql = mysqli_query($mysqli, "SELECT ticket_id FROM tickets WHERE ticket_quote_id = $quote_id AND ticket_invoice_id = 0 AND ticket_billable = 1");
+while ($row = mysqli_fetch_row($sql)) {
+    $quote_tickets[] = intval($row[0]);
+}
+$quote_tickets = $quote_tickets ? billingUnbilledTickets($client_id, $quote_tickets, true) : [];
 
 // The client's recurring invoices each part could go on
 $existing = [];
@@ -81,6 +89,19 @@ ob_start();
                 <input type="date" class="form-control" name="date" max="2999-12-31" value="<?= date('Y-m-d') ?>" required>
             </div>
             <div class="form-text"><?= $terms ? "Due $terms days after it" : 'Due on receipt' ?> - <?= escapeHtml($terms_from) ?> terms.</div>
+
+            <?php foreach ($quote_tickets as $quote_ticket) {
+                $ticket_reference = $quote_ticket['ticket_prefix'] . $quote_ticket['ticket_number']; ?>
+                <!-- The ticket it was raised from -->
+                <div class="form-check form-switch mt-3 pt-3 border-top">
+                    <input class="form-check-input" type="checkbox" role="switch" name="ticket_covered" value="1" id="quoteTicketCovered">
+                    <label class="form-check-label" for="quoteTicketCovered">
+                        The time on <a href="ticket.php?ticket_id=<?= intval($quote_ticket['ticket_id']) ?>" target="_blank"><?= escapeHtml($ticket_reference) ?></a> is covered by this quote
+                        <span class="text-body-secondary small ms-1"><?= $quote_ticket['seconds'] ? billingDuration($quote_ticket['seconds']) . ' logged so far' : 'No time logged yet' ?></span>
+                    </label>
+                    <div class="form-text">Off, its time stays to bill on its own - from the ticket, which can add it to this draft, or Unbilled Time. On, the ticket is marked billed on this invoice and its time, now or later, isn't billed.</div>
+                </div>
+            <?php } ?>
         </div>
 
         <?php foreach ($groups as $frequency => $group) {

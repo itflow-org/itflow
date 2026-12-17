@@ -19,8 +19,11 @@
  *                            to: 0 for a new recurring invoice (the default), or one of the client's
  *                            billed as often; start: a new one's first invoice date (the first of next
  *                            month if left out)
+ *   ticket_covered optional - 1: the time of the ticket the quote was raised from is in the quote's price, so
+ *                            the ticket is billed on the invoice with it. Left out, its time stays to bill on its own
  *
- * Answer: invoice_id (0 when the quote had no one-time lines), recurring_invoice_ids, and references.
+ * Answer: invoice_id (0 when the quote had no one-time lines), recurring_invoice_ids, references, and
+ * tickets_to_bill - the references of the quote's tickets whose time is still to bill.
  */
 
 require_once '../validate_api_key.php';
@@ -57,6 +60,7 @@ if ($quote) {
         'date' => (string) ($_POST['date'] ?? ''),
         'first_period' => !empty($_POST['first_period']),
         'recurring' => $recurring,
+        'ticket_covered' => !empty($_POST['ticket_covered']),
         'by' => 'the API (' . html_entity_decode($api_key_name, ENT_QUOTES, 'UTF-8') . ')',
     ], $error);
 
@@ -72,6 +76,7 @@ if ($quote) {
     $return_arr['invoice_id'] = intval($result['invoice_id']);
     $return_arr['recurring_invoice_ids'] = array_map('intval', array_keys($result['recurring']));
     $return_arr['references'] = array_values($result['numbers']);
+    $return_arr['tickets_to_bill'] = array_values($result['to_bill']);
 
     $reference = escapeSql(billingNumber('quote', $quote));
     logAudit("API", "Success", "Invoiced quote $reference as " . escapeSql(implode(', ', $result['numbers'])) . " via API ($api_key_name)", $client_id);

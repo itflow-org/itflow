@@ -172,6 +172,7 @@ if (isset($_POST['add_quote_to_invoice'])) {
         'date' => (string) ($_POST['date'] ?? ''),
         'first_period' => !empty($_POST['first_period']),
         'recurring' => $recurring,
+        'ticket_covered' => !empty($_POST['ticket_covered']),
         'by' => stripslashes($session_name),
     ], $error);
     if (!$result) {
@@ -179,7 +180,8 @@ if (isset($_POST['add_quote_to_invoice'])) {
         redirect();
     }
 
-    flashAlert('<strong>' . escapeHtml(billingNumber('quote', $quote)) . '</strong> invoiced as ' . escapeHtml(implode(', ', $result['numbers'])));
+    flashAlert('<strong>' . escapeHtml(billingNumber('quote', $quote)) . '</strong> invoiced as ' . escapeHtml(implode(', ', $result['numbers']))
+        . ($result['to_bill'] ? ' - the time on ' . escapeHtml(implode(', ', $result['to_bill'])) . ' is still to bill' : ''));
 
     if ($result['invoice_id']) {
         redirect("invoice.php?invoice_id={$result['invoice_id']}");
