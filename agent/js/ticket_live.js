@@ -398,7 +398,7 @@
         });
     }, true);
 
-    // ---- Forms - on the window, so every check on the way (the reply box's, Undo send's) has had its say
+    // ---- Forms - on the window, so every check on the way (the reply box's) has had its say
 
     function liveForm(form) {
         if (!form || form.dataset.live === 'off' || form.target) {
