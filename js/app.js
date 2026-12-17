@@ -468,6 +468,9 @@ function itflowTinyMceSkin() {
         var value = root.getPropertyValue(name).trim();
         return value || fallback;
     }
+    // The theme colour as links show it on the page - set on <body>, not the root, and
+    // lighter in dark mode (--itflow-accent-fg, itflow_custom.css)
+    var accent = body.getPropertyValue('--itflow-accent-fg').trim() || body.getPropertyValue('--itflow-accent').trim() || '#007bff';
 
     // The editing surface lives in an iframe, so no page CSS reaches it and
     // custom properties do not cross the boundary either - the values have to
@@ -481,12 +484,12 @@ function itflowTinyMceSkin() {
             'font-family:' + body.fontFamily + ';' +
             'font-size:' + body.fontSize + ';' +
         '}' +
-        'a{color:' + v('--itflow-accent', '#007bff') + ';}' +
+        'a{color:' + accent + ';}' +
         // The empty editor's hint - the dark skin's own is as dark as its background
         '.mce-content-body[data-mce-placeholder]:not(.mce-visualblocks)::before{color:' + v('--bs-secondary-color', 'rgba(33,37,41,.75)') + ';}' +
         'table td,table th{border-color:' + v('--bs-border-color', '#dee2e6') + ';}' +
         // An @mention (functions/ticket_mention.php) - as it shows on the ticket
-        '.itflow-mention{color:' + v('--itflow-accent', '#007bff') + ';background-color:color-mix(in srgb,' + v('--itflow-accent', '#007bff') + ' 12%,transparent);' +
+        '.itflow-mention{color:' + accent + ';background-color:color-mix(in srgb,' + accent + ' 12%,transparent);' +
             'border-radius:.25rem;padding:0 .25em;font-weight:500;white-space:nowrap;}';
 
     return {

@@ -229,7 +229,7 @@ if ($getting_started) {
                                 <span class="itflow-dash-schedule-time">
                                     <?= $item['ongoing'] ? 'Ongoing' : ($item['all_day'] ? 'All day' : escapeHtml(date('g:i A', strtotime($item['when'])))) ?>
                                 </span>
-                                <span class="itflow-dash-schedule-mark" style="background-color: <?= $item['color'] ? escapeHtml($item['color']) : 'var(--itflow-accent)' ?>"></span>
+                                <span class="itflow-dash-schedule-mark" style="background-color: <?= $item['color'] ? escapeHtml($item['color']) : 'var(--itflow-accent-fg, var(--itflow-accent))' ?>"></span>
                                 <span class="flex-grow-1 overflow-hidden">
                                     <span class="d-block text-truncate">
                                         <?php if ($item['ref']) { ?><span class="small text-body-secondary me-2"><?= escapeHtml($item['ref']) ?></span><?php } ?><?= escapeHtml($item['title']) ?>
@@ -267,7 +267,7 @@ if ($getting_started) {
                 <div class="card-body pt-2 d-flex flex-column">
                     <span class="d-block itflow-dash-money-value mb-0"><?= dashboardDuration($time_week['total']) ?></span>
                     <span class="d-flex flex-wrap column-gap-3 small text-body-secondary mb-2">
-                        <span><span class="itflow-dash-legend-swatch d-inline-block me-1" style="background-color: var(--itflow-accent)"></span>Billable <?= dashboardDuration($time_week['billable']) ?></span>
+                        <span><span class="itflow-dash-legend-swatch d-inline-block me-1" style="background-color: var(--itflow-accent-fg, var(--itflow-accent))"></span>Billable <?= dashboardDuration($time_week['billable']) ?></span>
                         <span><span class="itflow-dash-legend-swatch d-inline-block me-1" style="background-color: var(--bs-tertiary-color)"></span>Not billable <?= dashboardDuration($time_week['total'] - $time_week['billable']) ?></span>
                     </span>
                     <div class="itflow-dash-chart itflow-dash-chart-sm flex-grow-1"><canvas id="dashTimeWeek" aria-label="Hours logged per day this week"></canvas></div>
