@@ -12,9 +12,16 @@ Update from Maintenance > Update as usual. This release has no database changes.
 
 - Ticket page: under the reply box, the time worked, when it was worked and Send share one bar, half the height it was - **Time worked** and **When it was worked** above them are now a stopwatch in front of the time and a calendar before the date. Where the reply box is too narrow for it all, the date and Send go under the time together, rather than Send on a line of its own; on a phone Send fills its row. The notes under it - *Draft saved*, *Stopped with your reply* and the like - take a line only while there is one.
 
+### Bug Fixes
+
+- Ticket page: in Firefox, the time worked took far more room than its boxes showed, so **Send** and when it was worked dropped to a line of their own under the time, with space to spare beside it.
+- Ticket page: a ticket with no replies said *Nothing the client can see yet*, or *No internal notes yet*, under *No replies yet* on its **Public** and **Internal** tabs. *No replies yet* says it alone now.
+
 ### Developer Updates
 
 - agent/ticket.php: the reply foot's `.row` of columns is `.ticket-composer-bar` - the time's `.ticket-time-worked` input group (a stopwatch `input-group-text`, its label visually hidden) and `.ticket-composer-actions` with `#workWhen` (a calendar icon, its label visually hidden inside it) and `.ticket-composer-send` - and the notes' `col-12 order-last` is `.ticket-composer-notes`, hidden by `:has()` while every child is hidden or empty (agent/css/ticket.css). The `#workTimes:has([data-work-when-edit]:not([hidden]))` full-width rule is gone: the opened date, start and end wrap with Send.
+- agent/css/ticket.css: `.ticket-time-worked > .form-control` has `width: 3.25rem` beside its flex basis - Firefox sizes a flex container from its items' widths, and Bootstrap's `.input-group > .form-control` `width: 1%` came out as each input's natural width there.
+- agent/ticket.php: `[data-thread-empty]` is drawn only when the ticket has replies (`$reply_counts['total']`); `showWorkTab()` already passes over it when it isn't there.
 
 ## [26.12.12]
 

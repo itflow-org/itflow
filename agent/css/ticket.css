@@ -411,13 +411,16 @@
     flex: 1 1 auto;
 }
 
-/* Hours, minutes and seconds as wide as they need - on a phone the row is the boxes' own, and they fill it */
+/* Hours, minutes and seconds as wide as they need - on a phone the row is the boxes' own, and they fill it. The width
+   too, not only the flex basis: Firefox sizes the group from each box's width, and Bootstrap's 1% there counts as the
+   box's natural twenty characters, so the group took three times the room it shows and pushed Send under it */
 .ticket-time-worked {
     flex-wrap: nowrap;
     width: auto;
 }
 .ticket-time-worked > .form-control {
     flex: 0 0 3.25rem;
+    width: 3.25rem;
     padding-inline: 0.5rem;
 }
 @media (max-width: 767.98px) {

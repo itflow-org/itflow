@@ -1672,11 +1672,13 @@ if (isset($_GET['ticket_id'])) {
                                 <div class="fw-semibold">Nothing with those words</div>
                             </div>
 
-                            <!-- What a Public or Internal tab says with nothing of its kind -->
-                            <div class="ticket-empty" data-thread-empty hidden>
-                                <i class="far fa-comment-dots"></i>
-                                <div class="fw-semibold" data-thread-empty-text></div>
-                            </div>
+                            <!-- What a Public or Internal tab says with nothing of its kind - with no replies at all, No replies yet says it for every tab -->
+                            <?php if ($reply_counts['total']) { ?>
+                                <div class="ticket-empty" data-thread-empty hidden>
+                                    <i class="far fa-comment-dots"></i>
+                                    <div class="fw-semibold" data-thread-empty-text></div>
+                                </div>
+                            <?php } ?>
                         </div>
 
                         <?php if ($ticket_parts) { ?>
