@@ -15,7 +15,9 @@
  * ticket an email answers by its In-Reply-To and References first (ticketMailHeaderTicket()) -
  * a reply whose subject was changed, or a reply to all on the client's first email that never had
  * a number - then by the number in its subject, with whatever prefix the ticket was given
- * (ticketMailSubjectTicket()), as a prefix changed later left older tickets unanswerable.
+ * (ticketMailSubjectTicket()), as a prefix changed later left older tickets unanswerable. A reply in a
+ * closed ticket's conversation with another of the same client's open tickets in its subject goes to
+ * that one (ticketMailDecide()).
  *
  * A merged ticket's conversation goes with it to the ticket it was merged into (ticketMergeInto()).
  */

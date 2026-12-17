@@ -6,7 +6,9 @@
  * it. Asked in this order, each answer kept as a step:
  *
  *   1. a reply in a ticket's conversation, by its In-Reply-To or References (ticketMailHeaderTicket()) - a reply on it.
- *      Try an Email has no headers to read, so it says so and goes on;
+ *      But when that ticket is closed and the subject has the number of another of the same client's tickets, still open,
+ *      a reply on that one - the client answered in an old email chain about the newer ticket. Try an Email has no headers
+ *      to read, so it says so and goes on;
  *   2. a ticket number in [brackets] in the subject, with the prefix that ticket was given (ticketMailSubjectTicket()) -
  *      a reply on it;
  *   -  the vendor's own ticket number (a ticket's Their ticket) in the subject of an email from that vendor's domain
@@ -84,7 +86,19 @@ function ticketMailDecide(array $in) {
         if ($thread_ticket_id === null) {
             $step('A reply to one of a ticket\'s emails?', 'Not known here - an email answering one is matched by its headers first, whatever its subject says');
         } elseif ($thread_ticket_id) {
-            $step('A reply to one of a ticket\'s emails?', 'Yes - ' . ticketReference(ticketRow($thread_ticket_id) ?: ['ticket_prefix' => '', 'ticket_number' => $thread_ticket_id]));
+            $answered = ticketRow($thread_ticket_id) ?: ['ticket_prefix' => '', 'ticket_number' => $thread_ticket_id, 'ticket_status' => 0, 'ticket_client_id' => 0];
+            $step('A reply to one of a ticket\'s emails?', 'Yes - ' . ticketReference($answered));
+
+            // Closed, with another of the client's tickets in the subject, still open - the client answered in an old email
+            // chain about the newer one, so it goes to the one they named. Never another client's: their emails don't cross over
+            $numbered = intval($answered['ticket_status']) === TICKET_STATUS_CLOSED ? ticketMailSubjectTicket($subject) : null;
+            $named = $numbered && intval($numbered['ticket_id']) !== $thread_ticket_id ? ticketRow($numbered['ticket_id']) : null;
+            if ($named && intval($named['ticket_status']) !== TICKET_STATUS_CLOSED && intval($named['ticket_client_id']) > 0
+                && intval($named['ticket_client_id']) === intval($answered['ticket_client_id'])) {
+                $step('A ticket number in the subject?', 'Yes - ' . $numbered['reference'] . ', open, and ' . ticketReference($answered) . ' is closed - both '
+                    . $named['client_name'] . '\'s, so it goes to ' . $numbered['reference']);
+                return ['action' => 'reply', 'ticket_id' => intval($named['ticket_id']), 'by' => 'number'] + $out;
+            }
             return ['action' => 'reply', 'ticket_id' => $thread_ticket_id, 'by' => 'thread'] + $out;
         } else {
             $step('A reply to one of a ticket\'s emails?', 'No');
