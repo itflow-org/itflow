@@ -7396,6 +7396,15 @@ img.itflow-remote-image {
     background: var(--bs-success);
     border-color: var(--bs-success);
 }
+/* Plugged in, but the two ends can't both be right (interfaceLinkMismatch(), functions/asset_interface.php) */
+.itflow-port.is-mismatch {
+    border-color: color-mix(in srgb, var(--bs-warning) 70%, transparent);
+    background: color-mix(in srgb, var(--bs-warning) 12%, var(--bs-body-bg));
+}
+.itflow-port.is-mismatch .itflow-port-lamp {
+    background: var(--bs-warning);
+    border-color: var(--bs-warning);
+}
 .itflow-port.is-addressed:not(.is-connected) .itflow-port-lamp {
     background: var(--bs-info);
     border-color: var(--bs-info);

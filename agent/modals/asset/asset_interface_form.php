@@ -8,9 +8,11 @@
  *
  * Tabs: Details (name, type, description, VLANs), Address (network, a fixed
  * address / DHCP / none, MAC, IPv6, NAT) and Connection (what it is plugged
- * into - any port on the client's other devices; one that is plugged in
- * elsewhere moves). The address is checked as it is typed against the network
- * picked, and Next free fills in the first free one (agent/js/interface_form.js).
+ * into - any port on the client's other devices, with its network and VLANs;
+ * one that is plugged in elsewhere moves). The address is checked as it is
+ * typed against the network picked, Next free fills in the first free one,
+ * and the port picked fills in this one's empty network and VLANs
+ * (agent/js/interface_form.js).
  */
 
 isset($mysqli) || die("Direct file access is not allowed");
@@ -83,7 +85,7 @@ $form_type = (string) ($form['interface_type'] ?? '');
             <label class="form-label">VLANs</label>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
-                <input type="text" class="form-control" name="vlans" placeholder="20, or Trunk 1, 10-20" maxlength="200" value="<?= escapeHtml($form['interface_vlans'] ?? '') ?>">
+                <input type="text" class="form-control" name="vlans" placeholder="20, or Trunk 1, 10-20" maxlength="200" value="<?= escapeHtml($form['interface_vlans'] ?? '') ?>" data-interface-vlans>
             </div>
         </div>
     </div>
@@ -156,20 +158,25 @@ $form_type = (string) ($form['interface_type'] ?? '');
     <label class="form-label">Connected to</label>
     <div class="input-group">
         <span class="input-group-text"><i class="fas fa-fw fa-plug"></i></span>
-        <select class="form-select select2" name="connected_to">
+        <select class="form-select select2" name="connected_to" data-interface-connect>
             <option value="0">- Not connected -</option>
             <?php foreach ($connections as $group) { ?>
                 <optgroup label="<?= escapeHtml($group['asset']['asset_name']) ?>">
                     <?php foreach ($group['interfaces'] as $option) {
-                        $detail = implode(' · ', array_filter([$option['interface_description'], $option['link_name'] ? 'now to ' . $option['link_name'] : ''])); ?>
+                        $option_network_id = $option['network_name'] !== null ? intval($option['interface_network_id']) : 0;
+                        $detail = implode(' · ', array_filter([$option['interface_description'], $option_network_id ? $option['network_name'] : '',
+                            $option['interface_vlans'] !== '' ? interfaceVlansLabel($option['interface_vlans']) : '', $option['link_name'] ? 'now to ' . $option['link_name'] : ''])); ?>
                         <option value="<?= intval($option['interface_id']) ?>" <?= $form_link_id === intval($option['interface_id']) ? 'selected' : '' ?>
-                            data-icon="fas fa-<?= getAssetIcon($group['asset']['asset_type']) ?>" data-keywords="<?= escapeHtml($group['asset']['asset_name']) ?>"<?= $detail !== '' ? ' data-description="' . escapeHtml($detail) . '"' : '' ?>><?= escapeHtml($group['asset']['asset_name'] . ' - ' . $option['interface_name']) ?></option>
+                            data-icon="fas fa-<?= getAssetIcon($group['asset']['asset_type']) ?>" data-keywords="<?= escapeHtml($group['asset']['asset_name']) ?>"<?= $detail !== '' ? ' data-description="' . escapeHtml($detail) . '"' : '' ?>
+                            data-network="<?= $option_network_id ?>" data-network-name="<?= escapeHtml((string) $option['network_name']) ?>" data-vlans="<?= escapeHtml((string) $option['interface_vlans']) ?>"><?= escapeHtml($group['asset']['asset_name'] . ' - ' . $option['interface_name']) ?></option>
                     <?php } ?>
                 </optgroup>
             <?php } ?>
         </select>
     </div>
-    <div class="form-text">The port at the other end of the cable - a switch port, the firewall's LAN. One cable per port: picking one that is connected elsewhere moves it here.</div>
+    <div class="form-text">The port at the other end of the cable - a switch port, the firewall's LAN. One cable per port: picking one that is connected elsewhere moves it here. Its network and VLANs fill in this one's where they are empty.</div>
+    <!-- What picking it filled in, or what it says that this one doesn't (agent/js/interface_form.js) -->
+    <div class="small mt-2" data-interface-connect-note hidden></div>
     <?php if (!$connections) { ?>
         <div class="form-text">No other device at this client has interfaces yet.</div>
     <?php } ?>

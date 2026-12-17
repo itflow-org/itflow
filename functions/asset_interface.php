@@ -11,6 +11,11 @@
  * connection is one-to-one: connecting a port that was connected elsewhere
  * moves it. The network page reads these with networkAddresses()
  * (functions/network.php).
+ *
+ * Connecting fills nothing in on the other asset: New and Edit Interface fill
+ * this end's empty network and VLANs from the port picked, in the form
+ * (agent/js/interface_form.js), and the asset page flags a cable whose two
+ * ends can't both be right (interfaceLinkMismatch()).
  */
 
 /** Asset types drawn as a row of ports on the asset page, not only a table. */
@@ -131,8 +136,9 @@ function interfacesForBulk($level = 2) {
 
 /**
  * What some interfaces are connected to - [interface_id => the other end:
- * interface_id, interface_name, interface_description, asset_id, asset_name,
- * asset_type, asset_archived_at].
+ * interface_id, interface_name, interface_description, interface_network_id,
+ * interface_vlans, network_name, asset_id, asset_name, asset_type,
+ * asset_archived_at].
  */
 function interfaceLinks(array $interface_ids) {
     global $mysqli;
@@ -142,10 +148,12 @@ function interfaceLinks(array $interface_ids) {
     }
     $in = implode(',', $interface_ids);
     $links = [];
-    $sql = mysqli_query($mysqli, "SELECT l.interface_a_id, l.interface_b_id, i.interface_id, i.interface_name, i.interface_description, a.asset_id, a.asset_name, a.asset_type, a.asset_archived_at
+    $sql = mysqli_query($mysqli, "SELECT l.interface_a_id, l.interface_b_id, i.interface_id, i.interface_name, i.interface_description, i.interface_network_id, i.interface_vlans,
+            n.network_name, a.asset_id, a.asset_name, a.asset_type, a.asset_archived_at
         FROM asset_interface_links l
         JOIN asset_interfaces i ON i.interface_id = IF(l.interface_a_id IN ($in), l.interface_b_id, l.interface_a_id)
         JOIN assets a ON a.asset_id = i.interface_asset_id
+        LEFT JOIN networks n ON n.network_id = i.interface_network_id AND i.interface_network_id > 0
         WHERE l.interface_a_id IN ($in) OR l.interface_b_id IN ($in)
         ORDER BY l.interface_link_id");
     while ($row = mysqli_fetch_assoc($sql)) {
@@ -175,6 +183,64 @@ function interfaceConnect($interface_id, $other_id) {
     if ($interface_id && $other_id && $interface_id !== $other_id) {
         mysqli_query($mysqli, "INSERT INTO asset_interface_links SET interface_a_id = $interface_id, interface_b_id = $other_id");
     }
+}
+
+/** VLANs as shown - "VLAN 20", or as written when it starts with a word: "Trunk 1, 10, 20". */
+function interfaceVlansLabel($vlans) {
+    $vlans = trim((string) $vlans);
+    return preg_match('/^\d/', $vlans) ? "VLAN $vlans" : $vlans;
+}
+
+/**
+ * The VLANs an interface's VLANs text names, as [[from, to], ...] - null when it names none, or
+ * isn't numbers and ranges (written some other way, of which nothing can be said).
+ */
+function interfaceVlanRanges($vlans) {
+    $vlans = interfaceVlansText($vlans);
+    if (!preg_match('/^(?:(?:Trunk|Native|Access|Tagged|Untagged) )?(\d[\d, -]*)$/', $vlans, $match)) {
+        return null;
+    }
+    $ranges = [];
+    foreach (explode(',', $match[1]) as $part) {
+        if (preg_match('/^\s*(\d+)(?:-(\d+))?\s*$/', $part, $range)) {
+            $to = isset($range[2]) ? intval($range[2]) : intval($range[1]);
+            $ranges[] = [min(intval($range[1]), $to), max(intval($range[1]), $to)];
+        }
+    }
+    return $ranges ?: null;
+}
+
+/**
+ * Why the two ends of a cable can't both be right - '' when they can. Where both ends name their
+ * VLANs and share none: an access port on 20 facing one on 30, or a trunk that doesn't carry the
+ * VLAN the other end is on. Or both are on a network, different ones, and neither is a trunk - a
+ * trunk port's network is often its native one, which says nothing of the device's. What only one
+ * end says is never a mismatch. $row is this end (interface_network_id, interface_vlans,
+ * network_name), $link the other, from interfaceLinks().
+ */
+function interfaceLinkMismatch(array $row, array $link) {
+    $here = interfaceVlanRanges($row['interface_vlans'] ?? '');
+    $there = interfaceVlanRanges($link['interface_vlans'] ?? '');
+    if ($here && $there) {
+        foreach ($here as [$from, $to]) {
+            foreach ($there as [$other_from, $other_to]) {
+                if ($from <= $other_to && $other_from <= $to) {
+                    $here = null;
+                    break 2;
+                }
+            }
+        }
+        if ($here) {
+            return 'Other end: ' . interfaceVlansLabel($link['interface_vlans']) . ' - this end: ' . interfaceVlansLabel($row['interface_vlans']);
+        }
+    }
+    $trunk = stripos((string) ($row['interface_vlans'] ?? ''), 'trunk') !== false || stripos((string) ($link['interface_vlans'] ?? ''), 'trunk') !== false;
+    $network = intval($row['interface_network_id'] ?? 0);
+    $other_network = intval($link['interface_network_id'] ?? 0);
+    if ($network && $other_network && $network !== $other_network && !$trunk) {
+        return 'Other end: ' . ($link['network_name'] ?: 'another network') . ' - this end: ' . ($row['network_name'] ?: 'another network');
+    }
+    return '';
 }
 
 /** The interface another can be connected to - the same client's, on a different asset, not archived - or 0. */
@@ -373,15 +439,18 @@ function networkToneColor($tone) {
 
 /**
  * What an interface can be connected to: every interface of the client's
- * other assets (not archived), grouped by asset, with what each is connected
+ * other assets (not archived), grouped by asset, with its network and VLANs -
+ * which the form fills its own empty ones from - and what each is connected
  * to now - picking one that is connected elsewhere moves the cable.
  * [asset_id => ['asset' => row, 'interfaces' => rows with link_name]].
  */
 function interfaceConnectionOptions($client_id, $asset_id, $interface_id = 0) {
     global $mysqli;
     $groups = [];
-    $sql = mysqli_query($mysqli, "SELECT interface_id, interface_name, interface_description, interface_type, asset_id, asset_name, asset_type
+    $sql = mysqli_query($mysqli, "SELECT interface_id, interface_name, interface_description, interface_type, interface_network_id, interface_vlans, network_name,
+            asset_id, asset_name, asset_type
         FROM asset_interfaces JOIN assets ON asset_id = interface_asset_id
+        LEFT JOIN networks ON network_id = interface_network_id AND interface_network_id > 0
         WHERE asset_client_id = " . intval($client_id) . " AND asset_id <> " . intval($asset_id) . " AND asset_archived_at IS NULL AND interface_archived_at IS NULL
         ORDER BY asset_name ASC, asset_id ASC");
     $ids = [];

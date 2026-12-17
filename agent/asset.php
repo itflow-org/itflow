@@ -174,6 +174,14 @@ if (mysqli_num_rows($sql) == 0) {
         $interfaces[intval($row['interface_id'])] = $row;
     }
     $interface_links = interfaceLinks(array_keys($interfaces));
+    // A cable whose two ends can't both be right - their VLANs share none, say (interfaceLinkMismatch())
+    $interface_mismatches = [];
+    foreach ($interface_links as $interface_id => $link) {
+        $mismatch = interfaceLinkMismatch($interfaces[$interface_id], $link);
+        if ($mismatch !== '') {
+            $interface_mismatches[$interface_id] = $mismatch;
+        }
+    }
     interfaceSort($interfaces);
     $interface_count = count($interfaces);
     // A switch, firewall or access point with a few ports is drawn as its ports too
@@ -919,10 +927,12 @@ if (mysqli_num_rows($sql) == 0) {
                                             echo '<span class="itflow-port-break" aria-hidden="true"></span>';
                                         }
                                         $link = $interface_links[$interface_id] ?? null;
-                                        $states = array_filter([$link ? 'is-connected' : '', trim((string) $row['interface_ip']) !== '' ? 'is-addressed' : '', intval($row['interface_primary']) ? 'is-primary' : '']);
+                                        $mismatch = $interface_mismatches[$interface_id] ?? '';
+                                        $states = array_filter([$link ? 'is-connected' : '', $mismatch !== '' ? 'is-mismatch' : '', trim((string) $row['interface_ip']) !== '' ? 'is-addressed' : '', intval($row['interface_primary']) ? 'is-primary' : '']);
                                         $tip = implode("\n", array_filter([
                                             $row['interface_name'] . ($row['interface_description'] ? ' - ' . $row['interface_description'] : ''),
                                             $link ? 'To ' . $link['asset_name'] . ' ' . $link['interface_name'] : 'Not connected',
+                                            $mismatch !== '' ? "The ends don't match - $mismatch" : '',
                                             $row['network_name'] ? $row['network_name'] . ($row['interface_vlans'] ? ' · VLAN ' . $row['interface_vlans'] : '') : ($row['interface_vlans'] ? 'VLAN ' . $row['interface_vlans'] : ''),
                                             $row['interface_ip'],
                                         ])); ?>
@@ -936,6 +946,9 @@ if (mysqli_num_rows($sql) == 0) {
                                     <span><span class="itflow-port-lamp" style="background: var(--bs-success); border-color: var(--bs-success)"></span>Connected</span>
                                     <span><span class="itflow-port-lamp" style="background: var(--bs-info); border-color: var(--bs-info)"></span>Has an address</span>
                                     <span><span class="itflow-port-lamp"></span>Free</span>
+                                    <?php if ($interface_mismatches) { ?>
+                                        <span class="text-warning-emphasis"><span class="itflow-port-lamp" style="background: var(--bs-warning); border-color: var(--bs-warning)"></span>Ends don't match (<?= count($interface_mismatches) ?>)</span>
+                                    <?php } ?>
                                     <span><?= count($interface_links) ?> of <?= $interface_count ?> connected</span>
                                 </div>
                             </div>
@@ -1011,6 +1024,9 @@ if (mysqli_num_rows($sql) == 0) {
                                                 <?php if ($link) { ?>
                                                     <?= interfaceAssetRef($link['asset_id'], $link['asset_name'], $link['asset_type'], !empty($link['asset_archived_at'])) ?>
                                                     <span class="text-body-secondary text-nowrap"><i class="fas fa-ethernet fa-fw opacity-75"></i><?= escapeHtml($link['interface_name']) ?></span>
+                                                    <?php if (isset($interface_mismatches[$interface_id])) { ?>
+                                                        <div class="text-warning-emphasis" title="The two ends of this cable can't both be right - correct the one that's wrong"><i class="fas fa-fw fa-exclamation-triangle me-1"></i><?= escapeHtml($interface_mismatches[$interface_id]) ?></div>
+                                                    <?php } ?>
                                                 <?php } else { ?>
                                                     <span class="text-body-secondary">-</span>
                                                 <?php } ?>
