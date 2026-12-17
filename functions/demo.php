@@ -382,10 +382,10 @@ function demoModePublicAddress(string $host, int $port): ?string
  * Put the demo back to fresh demo data - the Demo Reset cron job (cron/demo_reset.php), or
  * run by hand with php cron/demo_reset.php. Every table is emptied and made again from db.sql,
  * then filled the way a new install is, plus all of Starter Content, the demo data, the demo
- * accounts and a portal sign-in. Kept: the company's details (the demo can't change them),
- * the timezone, and each cron job's schedule and when it last ran. The uploads folder is
- * emptied, apart from the company's logos. Everyone signed in is signed out - their accounts
- * are new.
+ * accounts and a portal sign-in, with Purchasing and Timesheets switched on. Kept: the
+ * company's details (the demo can't change them), the timezone, and each cron job's schedule
+ * and when it last ran. The uploads folder is emptied, apart from the company's logos.
+ * Everyone signed in is signed out - their accounts are new.
  *
  * What it made - ['clients', 'users', 'portal']. Throws when db.sql won't load; the next
  * minute's dispatch tries again.
@@ -440,10 +440,12 @@ function demoModeReset($mysqli): array
     // Both clocks on it, as includes/inc_set_timezone.php sets them, for the dates in the demo data
     date_default_timezone_set($timezone);
     mysqli_query($mysqli, "SET time_zone = '" . (new DateTime('now', new DateTimeZone($timezone)))->format('P') . "'");
-    // Straight to the dashboard - no Get started - and the client portal on. When cron last ran
-    // carries over, or Maintenance > Cron says it isn't running until the next minute
+    // Straight to the dashboard - no Get started - with the client portal, Purchasing and Timesheets
+    // on, which a new install leaves off. When cron last ran carries over, or Maintenance > Cron
+    // says it isn't running until the next minute
     $last_dispatch = empty($kept_settings['config_cron_last_dispatch_at']) ? 'NULL' : "'" . escapeSql($kept_settings['config_cron_last_dispatch_at']) . "'";
-    mysqli_query($mysqli, "UPDATE settings SET config_getting_started = 0, config_client_portal_enable = 1, config_cron_last_dispatch_at = $last_dispatch WHERE company_id = 1");
+    mysqli_query($mysqli, "UPDATE settings SET config_getting_started = 0, config_client_portal_enable = 1, config_module_enable_purchasing = 1, config_module_enable_timesheets = 1,
+        config_cron_last_dispatch_at = $last_dispatch WHERE company_id = 1");
 
     // Each cron job's schedule, and when it last ran - so this job isn't due again straight away
     foreach ($cron_jobs as $cron_job) {
