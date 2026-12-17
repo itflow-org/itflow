@@ -739,6 +739,7 @@ function demoDataLoad($mysqli) {
         'billing' => 0,
         'company' => 0,
         'kb' => 0,
+        'purchasing' => 0,
         'skipped_credentials' => 0,
     ];
 
@@ -788,6 +789,8 @@ function demoDataLoad($mysqli) {
     // The Knowledge Base - after the clients, as who can read each article, its feedback and the tickets linking to it are theirs
     demoBuildKnowledgeBase($mysqli, $context, $counts);
     demoBuildCompanyFinancials($mysqli, $context, $counts);
+    // Purchasing - after the company's own costs, which tell they were built from its suppliers' expenses, and before the reconciling, which takes in its bills
+    demoBuildPurchasing($mysqli, $context, $counts);
     demoReconcileAccounts($mysqli, $context);
 
     if (!$context['vault_open'] && $counts['clients']) {
@@ -826,6 +829,21 @@ function demoDataRemove($mysqli) {
                 mysqli_query($mysqli, "DELETE FROM kb_search_misses WHERE kb_search_miss_source = 'public' AND kb_search_miss_client_id = 0 AND kb_search_miss_query = '" . escapeSql($miss[0]) . "'");
             }
         }
+    }
+
+    // Purchasing - the purchase orders to our own suppliers, with their lines, deliveries, tracking
+    // (those three go with the PO), history, what they put on the shelf and their bills, then
+    // what is on To Order from those suppliers or for our clients
+    if ($org_vendors) {
+        $vendor_ids = implode(',', array_map('intval', $org_vendors));
+        $po_ids = implode(',', array_map('intval', array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT po_id FROM purchase_orders WHERE po_vendor_id IN ($vendor_ids)")), 0))) ?: '0';
+        mysqli_query($mysqli, "DELETE FROM product_stock WHERE stock_id IN (SELECT po_receipt_stock_id FROM po_receipts WHERE po_receipt_po_id IN ($po_ids))");
+        mysqli_query($mysqli, "DELETE FROM expenses WHERE expense_id IN (SELECT po_expense_id FROM purchase_orders WHERE po_id IN ($po_ids))");
+        mysqli_query($mysqli, "DELETE FROM logs WHERE log_type = 'Purchase Order' AND log_entity_id IN ($po_ids)");
+        mysqli_query($mysqli, "DELETE FROM order_items WHERE order_item_id IN (SELECT po_item_order_item_id FROM po_items WHERE po_item_po_id IN ($po_ids))");
+        mysqli_query($mysqli, "DELETE FROM purchase_orders WHERE po_id IN ($po_ids)");
+        mysqli_query($mysqli, "DELETE FROM order_items WHERE order_item_status = 'waiting' AND (order_item_vendor_id IN ($vendor_ids)"
+            . ($clients ? ' OR order_item_client_id IN (' . implode(',', array_map('intval', array_keys($clients))) . ')' : '') . ')');
     }
 
     foreach (array_keys($clients) as $client_id) {
@@ -1136,8 +1154,9 @@ function demoDataRemove($mysqli) {
             continue;
         }
         $in_use = 0;
-        foreach (['invoice_items', 'quote_items', 'recurring_invoice_items'] as $table) {
-            $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(*) AS total FROM $table WHERE item_product_id = $product_id"));
+        foreach (['invoice_items' => 'item_product_id', 'quote_items' => 'item_product_id', 'recurring_invoice_items' => 'item_product_id',
+            'po_items' => 'po_item_product_id', 'order_items' => 'order_item_product_id'] as $table => $column) {
+            $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(*) AS total FROM $table WHERE $column = $product_id"));
             $in_use = $in_use + intval($row['total'] ?? 0);
         }
         if (!$in_use) {
@@ -3779,6 +3798,296 @@ function demoBuildCompanyFinancials($mysqli, $context, &$counts) {
         $counts['company']++;
     }
 
+}
+
+// ------------------------------
+// demoDataPurchaseOrders
+// What we have bought lately (Purchasing) from our own suppliers - hardware
+// for client jobs and stock for the shelf - one purchase order at each point
+// a PO goes through. Days are working days ago: when it was made, ordered,
+// and received in full, came partly in or was cancelled; bill - when the
+// vendor's bill was recorded. A line: the client (one of ours, '' for our
+// own stock), a catalogue line of ours or [name, description, unit cost,
+// vendor part], how many, how many came in, the note it had on To Order and
+// its source there.
+// ------------------------------
+function demoDataPurchaseOrders() {
+    $optiplex = ['Dell OptiPlex 7020 Micro i5, 16GB, 512GB', 'Small form factor desktop with Windows 11 Pro', 789.00, 'OPT7020M-I5'];
+    return [
+        ['vendor' => 'Netgate', 'status' => 'received', 'created' => 48, 'ordered' => 48, 'done' => 44, 'bill' => 43, 'carrier' => 'ups', 'shipping' => 0,
+            'note' => 'Installing on site - hold at our office', 'lines' => [
+                ['Kestrel Precision Manufacturing', 'Netgate 6100 MAX Firewall', 1, 1, 'Replacing the end of life firewall at the main plant'],
+            ]],
+        ['vendor' => 'Ubiquiti Store', 'status' => 'received', 'created' => 37, 'ordered' => 37, 'done' => 33, 'bill' => 32, 'carrier' => 'fedex', 'shipping' => 24.50,
+            'note' => '', 'lines' => [
+                ['', 'Ubiquiti U6-Pro Access Point', 6, 6, 'Shelf stock - down to the last one', 'reorder'],
+                ['', 'Ubiquiti USW-Pro-24-PoE Switch', 2, 2, 'Spares for break/fix swaps'],
+            ]],
+        ['vendor' => 'Netgate', 'status' => 'cancelled', 'created' => 20, 'ordered' => 19, 'done' => 17, 'carrier' => '', 'shipping' => 0,
+            'note' => '', 'lines' => [
+                ['Corbin Machine Works', 'Netgate 6100 MAX Firewall', 1, 0, 'Quote accepted - order once the deposit clears'],
+            ]],
+        ['vendor' => 'Synology Direct', 'status' => 'received', 'created' => 14, 'ordered' => 13, 'done' => 9, 'bill' => 8, 'carrier' => 'fedex', 'shipping' => 0,
+            'note' => 'Drives pre-installed, please', 'lines' => [
+                ['Harbor Point Credit Union', 'Synology RS1221+ with Drives', 1, 1, 'Backup target for the branch servers - quote accepted'],
+            ]],
+        ['vendor' => 'Ridgeline Technology Distribution', 'status' => 'partial', 'created' => 9, 'ordered' => 8, 'done' => 5, 'carrier' => 'ups', 'shipping' => 38.00,
+            'note' => 'Ship complete where you can - the docks can follow', 'lines' => [
+                ['Ironbridge Architects', $optiplex, 4, 2, 'Workstation refresh for the design team'],
+                ['Ironbridge Architects', ['Dell P2725H 27in Monitor', 'IPS, USB-C, height adjustable stand', 189.00, 'P2725H'], 4, 4, 'Workstation refresh for the design team'],
+                ['Ironbridge Architects', ['Dell Universal Dock UD22', 'USB-C dock', 139.00, 'UD22'], 4, 0, 'Workstation refresh for the design team'],
+            ]],
+        ['vendor' => 'Ubiquiti Store', 'status' => 'ordered', 'created' => 3, 'ordered' => 2, 'carrier' => 'fedex', 'shipping' => 0,
+            'note' => '', 'lines' => [
+                ['Blue Mountain Brewing Co', 'Ubiquiti U6-Pro Access Point', 3, 0, 'Taproom and brewhouse Wi-Fi - from the site survey'],
+                ['Blue Mountain Brewing Co', 'Ubiquiti USW-Pro-24-PoE Switch', 1, 0, 'Taproom and brewhouse Wi-Fi - from the site survey'],
+            ]],
+        ['vendor' => 'Ridgeline Technology Distribution', 'status' => 'draft', 'created' => 1, 'carrier' => '', 'shipping' => 0,
+            'note' => '', 'lines' => [
+                ['', 'Rack Mount UPS 1500VA', 2, 0, '', 'reorder'],
+                ['', ['Cat6 Patch Cable 3ft, 25 Pack', 'Snagless, blue', 42.00, 'C6-3FT-25'], 2, 0, 'Bench stock'],
+            ]],
+    ];
+}
+
+// ------------------------------
+// demoDataOrderItems
+// Waiting on To Order, not on a purchase order yet.
+// client, a catalogue line of ours or [name, description, unit cost, vendor
+// part], how many, vendor ('' - not picked yet), note, working days ago
+// ------------------------------
+function demoDataOrderItems() {
+    return [
+        ['Fieldstone Landscaping', 'Ubiquiti U6-Pro Access Point', 2, 'Ubiquiti Store', 'Barn and yard coverage from the site survey', 2],
+        ['Halcyon Physical Therapy', ['Samsung 870 EVO 1TB SSD', '2.5in SATA', 89.00, ''], 1, '', 'Front desk PC drive is failing - SMART warnings', 1],
+        ['Larkspur Community Church', ['Brother TN-760 Toner', 'High yield, black', 54.00, 'TN760'], 3, 'Ridgeline Technology Distribution', 'Office printer is running low', 4],
+    ];
+}
+
+// ------------------------------
+// demoWorkdaysAgo
+// Days ago for a working day - a weekend or closure day moves back to the one before.
+// ------------------------------
+function demoWorkdaysAgo($days_ago) {
+    $closed = array_column(array_merge(demoDataHolidays(date('Y') - 1), demoDataHolidays(date('Y'))), 1, 0);
+    while (intval(date('N', strtotime(demoDate($days_ago)))) > 5 || isset($closed[demoDate($days_ago)])) {
+        $days_ago++;
+    }
+    return $days_ago;
+}
+
+// ------------------------------
+// demoBuildPurchasing
+// The purchase orders above, with their lines, deliveries, tracking, what
+// went on the shelf, the vendor's bill and each one's history, and what is
+// waiting on To Order. Only for clients of ours that are here, and only once
+// - a purchase order to one of our suppliers means it was built already.
+// ------------------------------
+function demoBuildPurchasing($mysqli, $context, &$counts) {
+
+    $vendors = $context['org_vendors'];
+    if (!$vendors || mysqli_fetch_row(mysqli_query($mysqli, "SELECT 1 FROM purchase_orders WHERE po_vendor_id IN (" . implode(',', array_map('intval', $vendors)) . ") LIMIT 1"))) {
+        return;
+    }
+
+    $user_id = intval($context['user_id']);
+    $currency = $context['currency'];
+    $who = poWho();
+    $clients = array_flip(demoDataClients($mysqli));
+    $settings = poSettings();
+    $ship_to = poOfficeShipTo(0);
+    $bill_category_id = demoCategoryId($mysqli, 'Hardware - Cost of Goods', 'Expense');
+
+    // A line as the PO and To Order keep it - from the catalogue, or as written
+    $item = function ($what) use ($mysqli, $context) {
+        if (is_array($what)) {
+            return ['name' => $what[0], 'description' => $what[1], 'cost' => $what[2], 'part' => $what[3], 'product_id' => 0, 'stock' => 0];
+        }
+        $product_id = intval($context['products'][$what] ?? 0);
+        $row = $product_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT product_name, product_description, product_cost, product_vendor_part, product_track_stock
+            FROM products WHERE product_id = $product_id")) : null;
+        return $row ? ['name' => $row['product_name'], 'description' => (string) $row['product_description'], 'cost' => floatval($row['product_cost']),
+            'part' => (string) $row['product_vendor_part'], 'product_id' => $product_id, 'stock' => intval($row['product_track_stock'])] : null;
+    };
+    $log = function ($po_id, $description, $client_id, $at) use ($mysqli, $user_id) {
+        starterInsert($mysqli, 'logs', [
+            'log_type' => 'Purchase Order', 'log_action' => strpos($description, ' created ') !== false ? 'Create' : 'Edit', 'log_description' => $description,
+            'log_ip' => '', 'log_user_agent' => '', 'log_client_id' => intval($client_id), 'log_user_id' => $user_id, 'log_entity_id' => intval($po_id), 'log_created_at' => $at,
+        ]);
+    };
+
+    foreach (demoDataPurchaseOrders() as $index => $spec) {
+
+        $vendor_id = intval($vendors[$spec['vendor']] ?? 0);
+        $lines = [];
+        foreach ($spec['lines'] as $line) {
+            $thing = $item($line[1]);
+            if (!$vendor_id || !$thing || ($line[0] !== '' && !isset($clients[$line[0]]))) {
+                continue 2;
+            }
+            $lines[] = $thing + ['client_id' => $line[0] === '' ? 0 : intval($clients[$line[0]]), 'qty' => $line[2], 'received' => $line[3],
+                'note' => $line[4] ?? '', 'source' => $line[5] ?? 'manual'];
+        }
+        $line_clients = array_unique(array_column($lines, 'client_id'));
+        $client_id = count($line_clients) === 1 ? intval($line_clients[0]) : 0;
+        $status = $spec['status'];
+
+        $created = demoWorkdaysAgo($spec['created']);
+        $ordered = isset($spec['ordered']) ? demoWorkdaysAgo($spec['ordered']) : null;
+        $done = isset($spec['done']) ? demoWorkdaysAgo($spec['done']) : null;
+        $total = round(array_sum(array_map(function ($l) {
+            return round($l['qty'] * $l['cost'], 2);
+        }, $lines)) + $spec['shipping'], 2);
+        $number = demoNextNumber($mysqli, 'config_po_next_number');
+        $po_number = $settings['prefix'] . $number;
+        $reference = $ordered !== null ? strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $spec['vendor']), 0, 3)) . '-' . demoSerial('po-ref' . $index, 7) : '';
+
+        $po = [
+            'po_prefix' => $settings['prefix'], 'po_number' => $number, 'po_status' => $status, 'po_vendor_id' => $vendor_id, 'po_currency_code' => $currency,
+            'po_ship_to_office_id' => 0, 'po_ship_to' => $ship_to, 'po_shipping' => number_format($spec['shipping'], 2, '.', ''), 'po_total' => number_format($total, 2, '.', ''),
+            'po_created_by' => $user_id, 'po_created_at' => demoDateTime($created, 10, 20),
+        ];
+        if ($spec['note'] !== '') {
+            $po['po_note'] = $spec['note'];
+        }
+        if ($ordered !== null) {
+            $po += [
+                'po_vendor_reference' => $reference, 'po_order_date' => demoDate($ordered),
+                'po_approved_by' => $user_id, 'po_approved_at' => demoDateTime($ordered, 11, 5), 'po_approval_note' => $settings['approval'] ? 'Under the approval amount' : 'Approval is off',
+                'po_ordered_by' => $user_id, 'po_ordered_at' => demoDateTime($ordered, 11, 5),
+            ];
+        }
+        if ($status === 'received') {
+            $po['po_received_at'] = demoDateTime($done, 14, 30);
+        } elseif ($status === 'cancelled') {
+            $po['po_cancelled_at'] = demoDateTime($done, 9, 40);
+        }
+        $po_id = starterInsert($mysqli, 'purchase_orders', $po);
+        $counts['purchasing']++;
+        $log($po_id, "$who created $po_number to {$spec['vendor']} with " . count($lines) . ' item' . (count($lines) === 1 ? '' : 's') . ' from To Order', $client_id, $po['po_created_at']);
+        if ($ordered !== null) {
+            $log($po_id, "$who marked $po_number ordered on " . demoDate($ordered) . " - their order $reference", $client_id, $po['po_ordered_at']);
+        }
+
+        // The vendor's bill, once it all came in
+        $expense_id = 0;
+        if (isset($spec['bill']) && !empty($context['accounts']['Operating Checking'])) {
+            $bill = demoWorkdaysAgo($spec['bill']);
+            $invoice = 'INV-' . demoSerial('po-bill' . $index, 8);
+            $expense_id = starterInsert($mysqli, 'expenses', [
+                'expense_description' => "$po_number - {$spec['vendor']}", 'expense_amount' => number_format($total, 2, '.', ''), 'expense_currency_code' => $currency,
+                'expense_date' => demoDate($bill), 'expense_reference' => $invoice, 'expense_payment_method' => 'ACH', 'expense_vendor_id' => $vendor_id,
+                'expense_client_id' => $client_id, 'expense_category_id' => $bill_category_id, 'expense_account_id' => intval($context['accounts']['Operating Checking']),
+                'expense_created_at' => demoDateTime($bill, 15, 10),
+            ]);
+            mysqli_query($mysqli, "UPDATE purchase_orders SET po_expense_id = $expense_id WHERE po_id = $po_id");
+            $counts['purchasing']++;
+        }
+
+        foreach ($lines as $order => $line) {
+            // On To Order first - ordered now, received once it all came in, and back waiting when its PO was cancelled
+            $order_item = [
+                'order_item_name' => $line['name'], 'order_item_quantity' => number_format($line['qty'], 2, '.', ''), 'order_item_cost' => number_format($line['cost'], 2, '.', ''),
+                'order_item_status' => $status === 'cancelled' ? 'waiting' : ($line['received'] >= $line['qty'] ? 'received' : 'ordered'), 'order_item_source' => $line['source'],
+                'order_item_product_id' => $line['product_id'], 'order_item_vendor_id' => $vendor_id, 'order_item_client_id' => $line['client_id'],
+                'order_item_created_by' => $user_id, 'order_item_created_at' => demoDateTime(demoWorkdaysAgo($spec['created'] + 1), 15, 40),
+            ];
+            if ($line['description'] !== '') {
+                $order_item['order_item_description'] = $line['description'];
+            }
+            if ($line['note'] !== '') {
+                $order_item['order_item_note'] = $line['note'];
+            }
+            $order_item_id = starterInsert($mysqli, 'order_items', $order_item);
+
+            $po_item = [
+                'po_item_po_id' => $po_id, 'po_item_order_item_id' => $order_item_id, 'po_item_product_id' => $line['product_id'], 'po_item_client_id' => $line['client_id'],
+                'po_item_name' => $line['name'], 'po_item_quantity' => number_format($line['qty'], 2, '.', ''), 'po_item_cost' => number_format($line['cost'], 2, '.', ''),
+                'po_item_received' => number_format($line['received'], 2, '.', ''), 'po_item_order' => $order + 1,
+            ];
+            if ($line['description'] !== '') {
+                $po_item['po_item_description'] = $line['description'];
+            }
+            if ($line['part'] !== '') {
+                $po_item['po_item_vendor_part'] = $line['part'];
+            }
+            $po_item_id = starterInsert($mysqli, 'po_items', $po_item);
+
+            if ($line['received'] <= 0) {
+                continue;
+            }
+
+            // What came in - a client's units each with its serial, our own tracked stock onto the shelf
+            $at = demoDateTime($done, 14, 20 + $order);
+            $serials = [];
+            if ($line['client_id']) {
+                for ($unit = 0; $unit < $line['received']; $unit++) {
+                    $serials[] = demoSerial('po-serial' . $index . '-' . $order . '-' . $unit, 12);
+                }
+            }
+            $stock_id = 0;
+            if (!$line['client_id'] && $line['stock']) {
+                $stock = [
+                    'stock_qty' => number_format($line['received'], 2, '.', ''), 'stock_type' => 'received', 'stock_unit_cost' => number_format($line['cost'], 2, '.', ''),
+                    'stock_note' => "Received on $po_number", 'stock_user_id' => $user_id, 'stock_product_id' => $line['product_id'], 'stock_created_at' => $at,
+                ];
+                if ($expense_id) {
+                    $stock['stock_expense_id'] = $expense_id;
+                }
+                $stock_id = starterInsert($mysqli, 'product_stock', $stock);
+            }
+            $receipt = [
+                'po_receipt_po_id' => $po_id, 'po_receipt_item_id' => $po_item_id, 'po_receipt_quantity' => number_format($line['received'], 2, '.', ''),
+                'po_receipt_stock_id' => $stock_id, 'po_receipt_by' => $user_id, 'po_receipt_at' => $at,
+            ];
+            if ($serials) {
+                $receipt['po_receipt_serials'] = implode("\n", $serials);
+            }
+            starterInsert($mysqli, 'po_receipts', $receipt);
+            $log($po_id, "$who received " . billingQuantity($line['received']) . " x {$line['name']} on $po_number" . ($serials ? ' - serials ' . implode(', ', $serials) : '')
+                . ($stock_id ? ' - on the shelf' : ''), $line['client_id'], $at);
+        }
+
+        // Where it is on its way - delivered, and for one still coming in part, the rest due in a couple of days
+        if ($spec['carrier'] !== '' && $ordered !== null) {
+            $deliveries = $status === 'ordered' ? [-1] : ($status === 'partial' ? [$done, -2] : [$done]);
+            foreach ($deliveries as $delivery => $eta) {
+                $digits = substr(preg_replace('/\D/', '', md5('po-track' . $index . $delivery) . crc32('po-track' . $index . $delivery)), 0, 12);
+                starterInsert($mysqli, 'po_tracking', [
+                    'po_tracking_po_id' => $po_id, 'po_tracking_carrier' => $spec['carrier'],
+                    'po_tracking_number' => $spec['carrier'] === 'ups' ? '1Z' . demoSerial('po-track' . $index . $delivery, 6) . substr(str_pad($digits, 10, '7'), 0, 10) : str_pad($digits, 12, '7'),
+                    'po_tracking_eta' => $eta < 0 ? date('Y-m-d', strtotime('+' . (-$eta) . ' weekdays')) : demoDate($eta),
+                    'po_tracking_created_at' => demoDateTime($ordered, 16, 30 + $delivery),
+                ]);
+            }
+        }
+
+        if ($expense_id) {
+            $log($po_id, "$who recorded the vendor bill for $po_number as an expense - their invoice $invoice", $client_id, demoDateTime($bill, 15, 10));
+        }
+        if ($status === 'cancelled') {
+            $log($po_id, "$who cancelled $po_number - its items are back on To Order", $client_id, $po['po_cancelled_at']);
+        }
+    }
+
+    // Still to be ordered
+    foreach (demoDataOrderItems() as $waiting) {
+        $thing = $item($waiting[1]);
+        if (!$thing || !isset($clients[$waiting[0]])) {
+            continue;
+        }
+        $order_item = [
+            'order_item_name' => $thing['name'], 'order_item_quantity' => number_format($waiting[2], 2, '.', ''), 'order_item_cost' => number_format($thing['cost'], 2, '.', ''),
+            'order_item_status' => 'waiting', 'order_item_source' => 'manual', 'order_item_product_id' => $thing['product_id'],
+            'order_item_vendor_id' => intval($vendors[$waiting[3]] ?? 0), 'order_item_client_id' => intval($clients[$waiting[0]]), 'order_item_note' => $waiting[4],
+            'order_item_created_by' => $user_id, 'order_item_created_at' => demoDateTime(demoWorkdaysAgo($waiting[5]), 11, 15),
+        ];
+        if ($thing['description'] !== '') {
+            $order_item['order_item_description'] = $thing['description'];
+        }
+        starterInsert($mysqli, 'order_items', $order_item);
+        $counts['purchasing']++;
+    }
 }
 
 // ------------------------------
