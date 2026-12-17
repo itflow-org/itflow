@@ -1212,31 +1212,31 @@ if (isset($_GET['ticket_id'])) {
                                         <!-- How it is logged - the time and when it was worked - and sending it, the status after it on Send's arrow -->
                                         <div class="ticket-composer-foot">
 
-                                        <!-- The time, and when it was worked - filled from the timer until typed (agent/js/ticket_work_times.js) -->
-                                        <div class="row g-2 align-items-end">
-                                            <div class="col-md-auto">
-                                                <label class="form-label small text-secondary mb-1 d-block" for="hours">Time worked</label>
-                                                <!-- Typed as 1:15 or 1.5 in any box too, or 90 minutes - read and shown back as hours, minutes and seconds (agent/js/ticket_time_tracking.js) -->
-                                                <div class="input-group ticket-time-worked">
-                                                    <input type="text" class="form-control" inputmode="decimal" id="hours" name="hours" placeholder="Hrs" aria-label="Hours" pattern="\d{0,3}([.,]\d+)?|\d{1,3}:\d{1,2}(:\d{1,2})?">
-                                                    <input type="text" class="form-control" inputmode="decimal" id="minutes" name="minutes" placeholder="Mins" aria-label="Minutes" pattern="\d{0,3}([.,]\d+)?|\d{1,3}:\d{1,2}(:\d{1,2})?">
-                                                    <input type="text" class="form-control" inputmode="decimal" id="seconds" name="seconds" placeholder="Secs" aria-label="Seconds" pattern="\d{0,3}([.,]\d+)?|\d{1,3}:\d{1,2}(:\d{1,2})?">
-                                                    <button type="button" class="btn btn-light border" id="startStopTimer" title="Start / pause the timer"><i class="fas fa-play"></i></button>
-                                                    <button type="button" class="btn btn-light border" id="resetTimer" title="Reset the timer"><i class="fas fa-redo-alt"></i></button>
-                                                    <!-- A block of time in one click - the timer stops at the new total (agent/js/ticket_reply_extras.js) -->
-                                                    <button type="button" class="btn btn-light border" data-bs-toggle="dropdown" aria-expanded="false" title="Add time"><i class="fas fa-plus"></i></button>
-                                                    <div class="dropdown-menu dropdown-menu-end">
-                                                        <?php foreach ([15 => 'Add 15 Minutes', 30 => 'Add 30 Minutes', 60 => 'Add an Hour'] as $minutes => $label) { ?>
-                                                            <button type="button" class="dropdown-item" data-time-add-minutes="<?= $minutes ?>"><i class="fas fa-fw fa-plus text-secondary me-2"></i><?= $label ?></button>
-                                                        <?php } ?>
-                                                    </div>
+                                        <!-- One bar: the time, then when it was worked and Send - those two go under the time together where the row is too narrow -->
+                                        <div class="ticket-composer-bar">
+                                            <!-- The time - from the timer until typed. Typed as 1:15 or 1.5 in any box too, or 90 minutes - read and shown back as hours, minutes and seconds (agent/js/ticket_time_tracking.js) -->
+                                            <label class="visually-hidden" for="hours">Time worked</label>
+                                            <div class="input-group ticket-time-worked">
+                                                <span class="input-group-text" title="Time worked"><i class="fas fa-fw fa-stopwatch"></i></span>
+                                                <input type="text" class="form-control" inputmode="decimal" id="hours" name="hours" placeholder="Hrs" aria-label="Hours" pattern="\d{0,3}([.,]\d+)?|\d{1,3}:\d{1,2}(:\d{1,2})?">
+                                                <input type="text" class="form-control" inputmode="decimal" id="minutes" name="minutes" placeholder="Mins" aria-label="Minutes" pattern="\d{0,3}([.,]\d+)?|\d{1,3}:\d{1,2}(:\d{1,2})?">
+                                                <input type="text" class="form-control" inputmode="decimal" id="seconds" name="seconds" placeholder="Secs" aria-label="Seconds" pattern="\d{0,3}([.,]\d+)?|\d{1,3}:\d{1,2}(:\d{1,2})?">
+                                                <button type="button" class="btn btn-light border" id="startStopTimer" title="Start / pause the timer"><i class="fas fa-play"></i></button>
+                                                <button type="button" class="btn btn-light border" id="resetTimer" title="Reset the timer"><i class="fas fa-redo-alt"></i></button>
+                                                <!-- A block of time in one click - the timer stops at the new total (agent/js/ticket_reply_extras.js) -->
+                                                <button type="button" class="btn btn-light border" data-bs-toggle="dropdown" aria-expanded="false" title="Add time"><i class="fas fa-plus"></i></button>
+                                                <div class="dropdown-menu dropdown-menu-end">
+                                                    <?php foreach ([15 => 'Add 15 Minutes', 30 => 'Add 30 Minutes', 60 => 'Add an Hour'] as $minutes => $label) { ?>
+                                                        <button type="button" class="dropdown-item" data-time-add-minutes="<?= $minutes ?>"><i class="fas fa-fw fa-plus text-secondary me-2"></i><?= $label ?></button>
+                                                    <?php } ?>
                                                 </div>
                                             </div>
+
+                                            <div class="ticket-composer-actions">
                                             <?php if (ticketWorkTimesReady()) { ?>
-                                                <div class="col-md" id="workTimes" data-now="<?= date('Y-m-d\TH:i:s') ?>">
-                                                    <label class="form-label small text-secondary mb-1 d-block" for="workWhen" title="From the timer until you type a time">When it was worked</label>
-                                                    <!-- Said in a line - from the timer, or what was typed - until it is clicked for the date, start and end -->
-                                                    <button type="button" class="ticket-work-when" id="workWhen" data-work-when title="Change when it was worked"><span data-work-when-text></span><i class="fas fa-pen"></i></button>
+                                                <!-- When it was worked, from the timer until a time is typed (agent/js/ticket_work_times.js) - said in a line until it is clicked for the date, start and end -->
+                                                <div id="workTimes" data-now="<?= date('Y-m-d\TH:i:s') ?>">
+                                                    <button type="button" class="ticket-work-when" id="workWhen" data-work-when title="When it was worked - from the timer until you type a time. Click to change it."><i class="far fa-fw fa-calendar"></i><span class="visually-hidden">When it was worked: </span><span data-work-when-text></span><i class="fas fa-pen"></i></button>
                                                     <div class="input-group" data-work-when-edit hidden>
                                                         <span class="input-group-text"><i class="fas fa-fw fa-calendar-day"></i></span>
                                                         <input type="date" class="form-control" id="work_date" name="work_date" max="2999-12-31" aria-label="Date worked" style="min-width: 9.5rem">
@@ -1266,43 +1266,43 @@ if (isset($_GET['ticket_id'])) {
                                                 $reply_status_value = (string) $reply_draft['status'];
                                             }
                                             ?>
-                                            <div class="col-md-auto ms-auto">
+                                            <div class="ticket-composer-send d-flex gap-2 ms-auto">
                                                 <input type="hidden" name="status" id="ticket_reply_status" value="<?= $reply_status_value ?>" data-default="<?= $reply_status_default ?>" data-stays="<?= $reply_status_stays ?>">
-                                                <div class="d-flex gap-2">
-                                                    <div class="btn-group flex-grow-1">
-                                                        <button type="submit" id="ticket_add_reply" name="add_ticket_reply" class="btn ticket-send fw-bold">
-                                                            <i class="fas fa-fw fa-paper-plane me-2"></i><span id="replySubmitLabel">Send</span><span class="ticket-send-status" data-send-status-label></span>
-                                                        </button>
-                                                        <button type="button" class="btn ticket-send dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" title="Send it and set the status">
-                                                            <span class="visually-hidden">Send It and Set the Status</span>
-                                                        </button>
-                                                        <div class="dropdown-menu dropdown-menu-end" data-send-status-menu>
-                                                            <h6 class="dropdown-header">Send, and set the status to</h6>
-                                                            <?php foreach ($send_status_options as $status_option) { ?>
-                                                                <button type="button" class="dropdown-item" data-send-status="<?= intval($status_option['ticket_status_id']) ?>" data-send-status-name="<?= escapeHtml($status_option['ticket_status_name']) ?>">
-                                                                    <?= ticketStatusHtml($status_option['ticket_status_name'], $status_option['ticket_status_color'], 'detail') ?>
-                                                                </button>
-                                                            <?php } ?>
-                                                        </div>
-                                                    </div>
-                                                    <button type="button" id="cancelReply" class="btn btn-light border" title="Close without replying">
-                                                        <i class="fas fa-fw fa-times"></i>
+                                                <div class="btn-group">
+                                                    <button type="submit" id="ticket_add_reply" name="add_ticket_reply" class="btn ticket-send fw-bold">
+                                                        <i class="fas fa-fw fa-paper-plane me-2"></i><span id="replySubmitLabel">Send</span><span class="ticket-send-status" data-send-status-label></span>
                                                     </button>
+                                                    <button type="button" class="btn ticket-send dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" title="Send it and set the status">
+                                                        <span class="visually-hidden">Send It and Set the Status</span>
+                                                    </button>
+                                                    <div class="dropdown-menu dropdown-menu-end" data-send-status-menu>
+                                                        <h6 class="dropdown-header">Send, and set the status to</h6>
+                                                        <?php foreach ($send_status_options as $status_option) { ?>
+                                                            <button type="button" class="dropdown-item" data-send-status="<?= intval($status_option['ticket_status_id']) ?>" data-send-status-name="<?= escapeHtml($status_option['ticket_status_name']) ?>">
+                                                                <?= ticketStatusHtml($status_option['ticket_status_name'], $status_option['ticket_status_color'], 'detail') ?>
+                                                            </button>
+                                                        <?php } ?>
+                                                    </div>
                                                 </div>
+                                                <button type="button" id="cancelReply" class="btn btn-light border" title="Close without replying">
+                                                    <i class="fas fa-fw fa-times"></i>
+                                                </button>
                                             </div>
+                                            </div>
+                                        </div>
 
-                                            <div class="col-12 order-last d-flex flex-wrap column-gap-3 small">
-                                                <!-- Sending a reply stops the timer - said when the page comes back (agent/js/ticket_time_tracking.js) -->
-                                                <span class="text-body-secondary" data-timer-replied title="Press play to time more" hidden><i class="fas fa-fw fa-stopwatch me-1"></i>Stopped with your reply</span>
-                                                <!-- One timer counts at a time, so opening this ticket didn't start its timer; and one counting long enough to have been left on -->
-                                                <span class="text-body-secondary" data-timer-elsewhere hidden><i class="fas fa-fw fa-stopwatch me-1"></i><span data-timer-elsewhere-text></span></span>
-                                                <span class="text-danger-emphasis" data-timer-long hidden><i class="fas fa-fw fa-stopwatch me-1"></i><span data-timer-long-text></span></span>
-                                                <?php if (ticketWorkTimesReady()) { ?>
-                                                    <span class="text-body-secondary" data-work-times-mode></span>
-                                                    <span class="text-danger" data-work-times-problem hidden></span>
-                                                <?php } ?>
-                                                <span class="text-body-secondary ms-auto" data-reply-draft-status></span>
-                                            </div>
+                                        <!-- What to know about the time, and the draft - only while there is something to say -->
+                                        <div class="ticket-composer-notes small">
+                                            <!-- Sending a reply stops the timer - said when the page comes back (agent/js/ticket_time_tracking.js) -->
+                                            <span class="text-body-secondary" data-timer-replied title="Press play to time more" hidden><i class="fas fa-fw fa-stopwatch me-1"></i>Stopped with your reply</span>
+                                            <!-- One timer counts at a time, so opening this ticket didn't start its timer; and one counting long enough to have been left on -->
+                                            <span class="text-body-secondary" data-timer-elsewhere hidden><i class="fas fa-fw fa-stopwatch me-1"></i><span data-timer-elsewhere-text></span></span>
+                                            <span class="text-danger-emphasis" data-timer-long hidden><i class="fas fa-fw fa-stopwatch me-1"></i><span data-timer-long-text></span></span>
+                                            <?php if (ticketWorkTimesReady()) { ?>
+                                                <span class="text-body-secondary" data-work-times-mode></span>
+                                                <span class="text-danger" data-work-times-problem hidden></span>
+                                            <?php } ?>
+                                            <span class="text-body-secondary ms-auto" data-reply-draft-status></span>
                                         </div>
                                         </div>
 

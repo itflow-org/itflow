@@ -2,6 +2,20 @@
 
 This file documents all notable changes made to ITFlow.
 
+## [26.12.13]
+
+### Upgrading to 26.12.13
+
+Update from Maintenance > Update as usual. This release has no database changes.
+
+### New Features & Updates
+
+- Ticket page: under the reply box, the time worked, when it was worked and Send share one bar, half the height it was - **Time worked** and **When it was worked** above them are now a stopwatch in front of the time and a calendar before the date. Where the reply box is too narrow for it all, the date and Send go under the time together, rather than Send on a line of its own; on a phone Send fills its row. The notes under it - *Draft saved*, *Stopped with your reply* and the like - take a line only while there is one.
+
+### Developer Updates
+
+- agent/ticket.php: the reply foot's `.row` of columns is `.ticket-composer-bar` - the time's `.ticket-time-worked` input group (a stopwatch `input-group-text`, its label visually hidden) and `.ticket-composer-actions` with `#workWhen` (a calendar icon, its label visually hidden inside it) and `.ticket-composer-send` - and the notes' `col-12 order-last` is `.ticket-composer-notes`, hidden by `:has()` while every child is hidden or empty (agent/css/ticket.css). The `#workTimes:has([data-work-when-edit]:not([hidden]))` full-width rule is gone: the opened date, start and end wrap with Send.
+
 ## [26.12.12]
 
 ### Upgrading to 26.12.12
