@@ -12,7 +12,7 @@
  * Inline forwards are found by the header block that starts the forwarded part - a From line with an address,
  * and a Sent, Date, To or Subject line beside it - after a line that says it is a forward ("---------- Forwarded
  * message ---------", "Begin forwarded message:", "-------- Forwarded Message --------"), or in an email whose subject
- * says it is one (Fwd:, FW:, WG:...). Outlook's forwards have no such line - its line of underscores and "-----Original
+ * says it is one (Fwd:, FW:, WG:, I:...). Outlook's forwards have no such line - its line of underscores and "-----Original
  * Message-----" are in its replies too, so a reply that quotes a client's email isn't taken for one. That is Gmail,
  * Outlook (desktop, the web and the new one), Apple Mail, Thunderbird and most others, in English and the usual European
  * languages. An email forwarded as an attachment is read from the attached email.
@@ -25,9 +25,9 @@
  */
 
 // What starts a forwarded email's subject - Fwd:, FW: and their other languages (Wg:, Tr:, Rv:, Enc:, Doorst:, Vs:,
-// Vb:, Pd:), and the reply ones after them, as "Fwd: RE: Printer" - all left out of the ticket's subject
-const TICKET_MAIL_FORWARD_SUBJECT = '/^\s*(?:(?:fwd?|fw|wg|tr|rv|enc|doorst|vs|vb|pd|re|aw|sv|antw|ref|r)\s*(?:\[\d+\])?\s*:\s*)+/iu';
-const TICKET_MAIL_FORWARD_ONLY = '/^\s*(?:fwd?|fw|wg|tr|rv|enc|doorst|vs|vb|pd)\s*(?:\[\d+\])?\s*:/iu';
+// Vb:, Pd:, and Italian Outlook's I:), and the reply ones after them, as "Fwd: RE: Printer" - all left out of the ticket's subject
+const TICKET_MAIL_FORWARD_SUBJECT = '/^\s*(?:(?:fwd?|fw|wg|tr|rv|enc|doorst|vs|vb|pd|i|re|aw|sv|antw|ref|r)\s*(?:\[\d+\])?\s*:\s*)+/iu';
+const TICKET_MAIL_FORWARD_ONLY = '/^\s*(?:fwd?|fw|wg|tr|rv|enc|doorst|vs|vb|pd|i)\s*(?:\[\d+\])?\s*:/iu';
 
 // A line that says a forwarded email starts below it - Gmail's, Thunderbird's and Apple Mail's, in their languages
 const TICKET_MAIL_FORWARD_MARKERS = [

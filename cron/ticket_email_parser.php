@@ -1501,12 +1501,23 @@ foreach ($messages as $message) {
                 'thread_ticket_id' => ticketMailHeaderTicket($in_reply_to, $references), 'automatic' => $automatic, 'forged' => $forged,
                 'answers_ours' => $answers_ours, 'unprocessed' => $message instanceof MailUnprocessedMessage];
             $decision = ticketMailDecide($facts);
+            // Why an email that says it's forwarded isn't read as a forward, for whoever wonders why it wasn't the client's ticket
+            $looks_forwarded = (bool) preg_match(TICKET_MAIL_FORWARD_ONLY, stripslashes($subject));
+            if ($looks_forwarded && $decision['agent_why'] !== '') {
+                logApp("Cron-Email-Parser", "warning", "Email parser didn't read an email from $from_raw (" . stripslashes($subject) . ") as a forward: " . $decision['agent_why']);
+            }
 
             if ($decision['agent']) {
                 $forward_agent = $decision['agent'];
                 $forward = ticketMailForwarded(!empty($message_body_html) ? $message_body : '', (string) $message_body_text, stripslashes($subject), $attachments);
-                if ($forward && ticketMailForwardFromClient($forward['email'])) {
-                    logApp("Cron-Email-Parser", "info", escapeSql("Email parser took an email " . $forward_agent['user_name'] . " forwarded (" . stripslashes($subject) . ") as from " . $forward['email']));
+                $from_client = $forward && ticketMailForwardFromClient($forward['email']);
+                if ($forward && !$from_client) {
+                    logApp("Cron-Email-Parser", "info", "Email parser kept an email " . $forward_agent['user_name'] . " forwarded (" . stripslashes($subject) . ") as theirs - what it forwards is from " . $forward['email'] . ", one of your own addresses or agents, or at your own domain");
+                } elseif (!$forward && $looks_forwarded) {
+                    logApp("Cron-Email-Parser", "warning", "Email parser found no forwarded email it could read in one " . $forward_agent['user_name'] . " sent (" . stripslashes($subject) . "), so it's theirs - forward from Gmail, Outlook, Apple Mail or Thunderbird, or attach the client's email");
+                }
+                if ($from_client) {
+                    logApp("Cron-Email-Parser", "info", "Email parser took an email " . $forward_agent['user_name'] . " forwarded (" . stripslashes($subject) . ") as from " . $forward['email']);
                     $from_raw = $forward['email'];
                     $from_email = escapeSql($from_raw);
                     $from_name = escapeSql($forward['name'] !== '' ? $forward['name'] : 'Unknown');
