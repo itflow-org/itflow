@@ -46,6 +46,8 @@ $num_rows = mysqli_fetch_row(mysqli_query($mysqli, "SELECT FOUND_ROWS()"));
 
 $set_up = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(DISTINCT sms_provider_name) FROM sms_providers"))[0]);
 $can_add = $set_up < count(smsProviderKinds());
+$on_count = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM sms_providers WHERE sms_provider_active = 1"))[0]);
+$sender = smsProvider();
 $activity = smsProviderActivity();
 $numbers = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COALESCE(SUM(sms_number_opted_out_at IS NOT NULL), 0), COALESCE(SUM(sms_number_blocked_at IS NOT NULL), 0) FROM sms_numbers"));
 $opted_out = intval($numbers[0]);
@@ -87,6 +89,11 @@ $csrf = $_SESSION['csrf_token'];
             </div>
         </form>
     </div>
+    <?php if ($on_count > 1 && $sender) { ?>
+        <div class="alert alert-info small m-3 mb-0" data-sms-several-on>
+            <i class="fas fa-fw fa-info-circle me-1"></i>More than one provider is on. Texts to any of their numbers come in<?php if (smsSends($sender)) { ?>, and ITFlow texts from <?= escapeHtml($sender['sms_provider_name']) ?>'s number, <?= escapeHtml(smsNumberText($sender['sms_provider_number'])) ?> - turn it off, or set it to Receive only, to text from another<?php } else { ?> - all are Receive only, so nothing is texted out<?php } ?>.
+        </div>
+    <?php } ?>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light text-nowrap <?php if ($num_rows[0] == 0) { echo "d-none"; } ?>">
@@ -133,7 +140,7 @@ $csrf = $_SESSION['csrf_token'];
                             <input type="text" class="form-control font-monospace" readonly value="<?= escapeHtml($inbound_url) ?>" id="smsInbound<?= $provider_id ?>" aria-label="Where texts come back to">
                             <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#smsInbound<?= $provider_id ?>" title="Copy URL"><i class="far fa-fw fa-copy"></i></button>
                         </div>
-                        <div class="text-body-secondary mt-1">In <?= escapeHtml($name) ?>'s portal: the number &gt; SMS &gt; Callback URL, by POST.</div>
+                        <div class="text-body-secondary mt-1">In <?= escapeHtml($name) ?>'s portal: <?= escapeHtml($kind['inbound_where'] ?? '') ?>.</div>
                     </td>
                     <td class="d-none d-md-table-cell small text-nowrap" data-sms-last-in>
                         <?php if ($row['sms_provider_last_inbound_at']) { ?>
@@ -187,7 +194,7 @@ $csrf = $_SESSION['csrf_token'];
     $empty_state = [
         'thing' => 'texting providers',
         'icon' => 'fa-sms',
-        'text' => 'Set up Skyetel and texts from your clients open tickets, verification codes texted to your number land in Texts, and your agents can reply to tickets by text - or set it to Receive only, and nothing is texted out.',
+        'text' => 'Set up Skyetel or Twilio and texts from your clients open tickets, verification codes texted to your number land in Texts, and your agents can reply to tickets by text - or set it to Receive only, and nothing is texted out.',
         'actions' => $can_add ? [['label' => 'New Provider', 'modal' => $add_url]] : [],
     ];
     ?>
