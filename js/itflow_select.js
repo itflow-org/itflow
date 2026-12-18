@@ -55,6 +55,8 @@
  *
  *   data-placeholder=".."      text while nothing is chosen
  *   data-tags="true"           typed text that matches nothing can be added
+ *   data-tags-first="true"     ...offered first, so Enter adds it - for
+ *                              numbers that are part of others (VLAN 1, 10)
  *   data-search="true|false"   force the search box on or off
  *   data-avatar="initials"     initials tiles for options that have no
  *                              picture (for lists filled in by JS)
@@ -289,6 +291,7 @@
         this.id = 'itflow-select-' + (++counter);
         this.multiple = select.multiple;
         this.tags = select.dataset.tags === 'true';
+        this.tagsFirst = this.tags && select.dataset.tagsFirst === 'true';
         this.recent = recentKey(select);
         this.label = labelText(select);
         this.isOpen = false;
@@ -833,6 +836,27 @@
         list.textContent = '';
         this.rows = [];
 
+        // What is typed, as a row of its own - last, or first where Enter is to add it
+        function addCreate() {
+            var index = self.rows.length;
+            var create = make('div', 'itflow-select-option itflow-select-create');
+            create.id = self.id + '-o' + index;
+            create.setAttribute('role', 'option');
+            create.setAttribute('data-row', index);
+            create.setAttribute('aria-selected', 'false');
+            var plus = make('span', 'itflow-select-icon');
+            plus.appendChild(make('i', 'fas fa-plus'));
+            create.appendChild(plus);
+            var createText = make('span', 'itflow-select-text');
+            createText.appendChild(make('span', 'itflow-select-label', 'Add "' + self.creatable + '"'));
+            create.appendChild(createText);
+            frag.appendChild(create);
+            self.rows.push({ node: create, create: self.creatable });
+        }
+        if (this.creatable && this.tagsFirst) {
+            addCreate();
+        }
+
         this.view.forEach(function (item) {
             if (item.group !== group) {
                 group = item.group;
@@ -876,21 +900,8 @@
             self.rows.push({ node: node, option: item.option, disabled: item.disabled, item: item });
         });
 
-        if (this.creatable) {
-            var index = this.rows.length;
-            var create = make('div', 'itflow-select-option itflow-select-create');
-            create.id = this.id + '-o' + index;
-            create.setAttribute('role', 'option');
-            create.setAttribute('data-row', index);
-            create.setAttribute('aria-selected', 'false');
-            var plus = make('span', 'itflow-select-icon');
-            plus.appendChild(make('i', 'fas fa-plus'));
-            create.appendChild(plus);
-            var createText = make('span', 'itflow-select-text');
-            createText.appendChild(make('span', 'itflow-select-label', 'Add "' + this.creatable + '"'));
-            create.appendChild(createText);
-            frag.appendChild(create);
-            this.rows.push({ node: create, create: this.creatable });
+        if (this.creatable && !this.tagsFirst) {
+            addCreate();
         }
 
         if (!this.rows.length) {

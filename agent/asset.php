@@ -184,6 +184,9 @@ if (mysqli_num_rows($sql) == 0) {
     }
     interfaceSort($interfaces);
     $interface_count = count($interfaces);
+    // A trunk's VLANs named by the client's networks
+    $interface_vlan_networks = array_filter(array_column($interfaces, 'interface_vlans'), function ($vlans) { return stripos((string) $vlans, 'trunk') === 0; })
+        ? interfaceVlanNetworks($client_id) : [];
     // A switch, firewall or access point with a few ports is drawn as its ports too
     $interface_port_map = assetTypeHasPortMap(html_entity_decode($asset_type, ENT_QUOTES, 'UTF-8')) && $interface_count >= 4;
 
@@ -936,7 +939,7 @@ if (mysqli_num_rows($sql) == 0) {
                                             $row['interface_name'] . ($row['interface_description'] ? ' - ' . $row['interface_description'] : ''),
                                             $link ? 'To ' . $link['asset_name'] . ' ' . $link['interface_name'] : 'Not connected',
                                             $mismatch !== '' ? "The ends don't match - $mismatch" : '',
-                                            $row['network_name'] ? $row['network_name'] . ($row['interface_vlans'] ? ' · VLAN ' . $row['interface_vlans'] : '') : ($row['interface_vlans'] ? 'VLAN ' . $row['interface_vlans'] : ''),
+                                            implode(' · ', array_filter([$row['network_name'], $row['interface_vlans'] ? interfaceVlansLabel($row['interface_vlans']) : ''])),
                                             $row['interface_ip'],
                                         ])); ?>
                                         <a href="#" class="itflow-port <?= implode(' ', $states) ?> <?= $can_edit ? 'ajax-modal' : '' ?>" title="<?= escapeHtml($tip) ?>" data-modal-size="lg" data-modal-url="modals/asset/asset_interface_edit.php?id=<?= $interface_id ?>">
@@ -1008,7 +1011,11 @@ if (mysqli_num_rows($sql) == 0) {
                                                 <?php } elseif (!$row['interface_vlans']) { ?>
                                                     <span class="text-body-secondary">-</span>
                                                 <?php } ?>
-                                                <?php if ($row['interface_vlans']) { ?><div><span class="itflow-net-vlan" title="VLANs">VLAN <?= escapeHtml($row['interface_vlans']) ?></span></div><?php } ?>
+                                                <?php if ($row['interface_vlans']) {
+                                                    $vlans_named = interfaceVlansNamed($row['interface_vlans'], $interface_vlan_networks); ?>
+                                                    <div><span class="itflow-net-vlan" title="VLANs"><?= escapeHtml(interfaceVlansLabel($row['interface_vlans'])) ?></span></div>
+                                                    <?php if ($vlans_named !== '') { ?><div class="small text-body-secondary"><?= escapeHtml($vlans_named) ?></div><?php } ?>
+                                                <?php } ?>
                                             </td>
                                             <td class="text-nowrap">
                                                 <?= interfaceIpHtml($row['interface_ip']) ?><?php if ($ip !== false) { ?><button type="button" class="itflow-copy clipboardjs" title="Copy IP" data-clipboard-text="<?= escapeHtml($ip) ?>"><i class="far fa-copy"></i></button><?php } ?>

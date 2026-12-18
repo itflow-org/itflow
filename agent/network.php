@@ -11,7 +11,9 @@
  * range as one band. Each address says what is wrong with it: two devices on
  * it, a fixed address inside the DHCP range, a reservation for one MAC on a
  * device with another. Devices lists the interfaces on the network and what
- * they plug into, and History who changed the network. The open tab follows
+ * they plug into, then the other ports carrying its VLAN - trunks, and ports on
+ * it set to another network (interfacesCarryingVlan()) - and History who
+ * changed the network. The open tab follows
  * the URL hash (#devices).
  */
 
@@ -63,7 +65,9 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
     $usage = networkUsage([$network_id => $network], $addresses)[$network_id];
     $overlaps = $is_archived ? [] : networkOverlaps($network);
     $interfaces = $addresses[$network_id]['interfaces'];
-    $links = interfaceLinks(array_column($interfaces, 'interface_id'));
+    // Other ports carrying its VLAN - trunks, and access ports on it set to no network or another
+    $carrying = interfacesCarryingVlan($client_id, intval($network['network_vlan']), array_column($interfaces, 'interface_id'));
+    $links = interfaceLinks(array_merge(array_column($interfaces, 'interface_id'), array_column($carrying, 'interface_id')));
     $dns = array_filter([$network['network_primary_dns'], $network['network_secondary_dns']]);
 
     // Device addresses not documented yet - Document them adds each as a fixed address
@@ -573,7 +577,7 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
                                                 <span class="fw-semibold"><?= escapeHtml($interface['interface_name']) ?></span>
                                                 <?php if (intval($interface['interface_primary'])) { ?><span class="badge rounded-pill text-bg-primary fw-normal ms-1">Primary</span><?php } ?>
                                                 <?php if ($interface['interface_description'] || $interface['interface_vlans']) { ?>
-                                                    <div class="small text-body-secondary"><?= escapeHtml(implode(' · ', array_filter([$interface['interface_description'], $interface['interface_vlans'] ? 'VLAN ' . $interface['interface_vlans'] : '']))) ?></div>
+                                                    <div class="small text-body-secondary"><?= escapeHtml(implode(' · ', array_filter([$interface['interface_description'], $interface['interface_vlans'] ? interfaceVlansLabel($interface['interface_vlans']) : '']))) ?></div>
                                                 <?php } ?>
                                             </td>
                                             <td class="text-nowrap">
@@ -601,6 +605,48 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
                             </div>
                         <?php } else { ?>
                             <div class="itflow-asset-empty">No device is set to this network - pick it on a device's interface.</div>
+                        <?php } ?>
+                        <?php if ($carrying) { ?>
+                            <div class="itflow-asset-pane-bar border-top">
+                                <span class="text-body-secondary small">Other ports carrying VLAN <?= intval($network['network_vlan']) ?> - trunks, and ports on it set to another network or none.</span>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0">
+                                    <thead class="table-light text-nowrap">
+                                    <tr>
+                                        <th>Device</th>
+                                        <th>Interface</th>
+                                        <th class="d-none d-lg-table-cell">Connected to</th>
+                                        <th></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <?php foreach ($carrying as $interface) {
+                                        $link = $links[intval($interface['interface_id'])] ?? null; ?>
+                                        <tr>
+                                            <td class="min-w-0"><?= interfaceAssetRef($interface['asset_id'], $interface['asset_name'], $interface['asset_type']) ?></td>
+                                            <td>
+                                                <span class="fw-semibold"><?= escapeHtml($interface['interface_name']) ?></span>
+                                                <div class="small text-body-secondary"><?= escapeHtml(implode(' · ', array_filter([$interface['interface_description'], interfaceVlansLabel($interface['interface_vlans'])]))) ?></div>
+                                            </td>
+                                            <td class="d-none d-lg-table-cell small">
+                                                <?php if ($link) { ?>
+                                                    <?= interfaceAssetRef($link['asset_id'], $link['asset_name'], $link['asset_type'], !empty($link['asset_archived_at'])) ?>
+                                                    <span class="text-body-secondary"><?= escapeHtml($link['interface_name']) ?></span>
+                                                <?php } else { ?>
+                                                    <span class="text-body-secondary">-</span>
+                                                <?php } ?>
+                                            </td>
+                                            <td class="text-end">
+                                                <?php if ($can_edit) { ?>
+                                                    <button type="button" class="btn btn-sm btn-light ajax-modal" title="Edit interface" data-modal-size="lg" data-modal-url="modals/asset/asset_interface_edit.php?id=<?= intval($interface['interface_id']) ?>"><i class="fas fa-fw fa-edit"></i></button>
+                                                <?php } ?>
+                                            </td>
+                                        </tr>
+                                    <?php } ?>
+                                    </tbody>
+                                </table>
+                            </div>
                         <?php } ?>
                     </div>
 

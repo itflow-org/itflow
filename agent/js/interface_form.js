@@ -5,11 +5,16 @@
 // in the first address nothing has (?network_next_free_ip). The server runs
 // the same checks on saving; these are advisory.
 //
+// VLANs: an access port's one, or what a trunk carries and its native one,
+// picked or typed - put together into the vlans field the server reads, as
+// "20" or "Trunk 10, 20 (native 1)" (interfaceVlansText()).
+//
 // Connected to: the port picked fills in this one's network and VLANs where
 // they are empty - or were filled in from the port picked before, which a
 // port without them, or Not connected, takes back out - and says so under the
 // picker. What this end says already stays, and the note says what the other
-// end has instead. Nothing on the other asset changes.
+// end has instead. And the other way: where the port has none, a line says
+// saving fills them in from this one (interfaceFillOtherEnd()).
 //
 // Wrapped in an IIFE because a modal can be opened, closed and opened again
 // in one page load, which re-runs this file.
@@ -130,6 +135,107 @@
         const connect = form.querySelector('[data-interface-connect]');
         const vlansInput = form.querySelector('[data-interface-vlans]');
         const connectNote = form.querySelector('[data-interface-connect-note]');
+        const pushNote = form.querySelector('[data-interface-push-note]');
+        const accessPick = form.querySelector('[data-interface-vlan-access-pick]');
+        const carriedPick = form.querySelector('[data-interface-vlan-carried]');
+        const nativePick = form.querySelector('[data-interface-vlan-native]');
+
+        function trunkPicked() {
+            const trunk = form.querySelector('[data-interface-vlan-mode][value="trunk"]');
+            return trunk && trunk.checked;
+        }
+
+        // The pickers into the vlans field - "Trunk" alone for a trunk whose VLANs aren't known
+        function vlansCompose() {
+            if (!trunkPicked()) {
+                return accessPick.value.trim();
+            }
+            const carried = Array.from(carriedPick.selectedOptions).map(function (option) { return option.value.trim(); }).filter(Boolean);
+            const native = nativePick.value.trim();
+            return ['Trunk', carried.indexOf('all') !== -1 ? 'all' : carried.join(', '), native ? '(native ' + native + ')' : ''].filter(Boolean).join(' ');
+        }
+
+        function vlansShowMode() {
+            const trunk = trunkPicked();
+            form.querySelector('[data-interface-vlan-access]').hidden = trunk;
+            form.querySelectorAll('[data-interface-vlan-trunk]').forEach(function (group) {
+                group.hidden = !trunk;
+            });
+        }
+
+        // A picker's value from code - a VLAN typed elsewhere is added as an option first
+        function pickVlans(select, values) {
+            values.forEach(function (value) {
+                if (value !== '' && !Array.from(select.options).some(function (option) { return option.value === value; })) {
+                    select.appendChild(new Option(value, value));
+                }
+            });
+            if (select.itflowSelect) {
+                select.itflowSelect.setValue(select.multiple ? values : values[0] || '');
+            } else {
+                Array.from(select.options).forEach(function (option) {
+                    option.selected = values.indexOf(option.value) !== -1;
+                });
+            }
+        }
+
+        // A VLANs text, as the server keeps it, into the pickers
+        function vlansSet(text) {
+            const trunk = /^Trunk(?: (all|\d[\d, -]*))?(?: \(native (\d+)\))?$/.exec(text);
+            form.querySelector('[data-interface-vlan-mode][value="' + (trunk ? 'trunk' : 'access') + '"]').checked = true;
+            vlansShowMode();
+            if (trunk) {
+                pickVlans(carriedPick, trunk[1] ? trunk[1].split(', ') : []);
+                pickVlans(nativePick, [trunk[2] || '']);
+            } else {
+                pickVlans(accessPick, [text]);
+            }
+            vlansInput.value = vlansCompose();
+        }
+
+        if (vlansInput && accessPick && carriedPick && nativePick) {
+            form.querySelectorAll('[data-interface-vlan-mode]').forEach(function (radio) {
+                radio.addEventListener('change', function () {
+                    vlansShowMode();
+                    vlansInput.value = vlansCompose();
+                    pushSays();
+                });
+            });
+            [accessPick, carriedPick, nativePick].forEach(function (select) {
+                select.addEventListener('change', function () {
+                    vlansInput.value = vlansCompose();
+                    pushSays();
+                });
+            });
+        }
+
+        // What saving fills in on the port picked - this one's network and VLANs, where it has none
+        function pushSays() {
+            if (!connect || !pushNote) {
+                return;
+            }
+            pushNote.hidden = true;
+            pushNote.textContent = '';
+            const option = connect.selectedOptions[0];
+            if (!option || option.value === '0') {
+                return;
+            }
+            const gives = [];
+            const networkOption = network.selectedOptions[0];
+            if ((option.dataset.network || '0') === '0' && network.value !== '' && network.value !== '0' && networkOption) {
+                gives.push(networkOption.textContent.trim());
+            }
+            if ((option.dataset.vlans || '').trim() === '' && vlansInput.value.trim() !== '') {
+                gives.push(vlansLabel(vlansInput.value.trim()));
+            }
+            if (!gives.length) {
+                return;
+            }
+            const icon = document.createElement('i');
+            icon.className = 'fas fa-fw me-1 fa-share text-body-secondary';
+            pushNote.append(icon, document.createTextNode('Saving also fills in ' + option.textContent.trim() + ' with ' + gives.join(' and ') + ' - it has none yet.'));
+            pushNote.hidden = false;
+        }
         // What the last port picked filled in - a field still holding it counts as empty for the next one
         const filled = {network: null, vlans: null};
 
@@ -165,7 +271,7 @@
                     filled.network = null;
                 }
                 if (filled.vlans !== null && vlansInput.value.trim() === filled.vlans && otherVlans === '') {
-                    vlansInput.value = '';
+                    vlansSet('');
                     filled.vlans = null;
                 }
                 if (!picked) {
@@ -184,7 +290,7 @@
                 if (otherVlans !== '') {
                     const ours = vlansInput.value.trim();
                     if (ours === '' || ours === filled.vlans) {
-                        vlansInput.value = otherVlans;
+                        vlansSet(otherVlans);
                         filled.vlans = otherVlans;
                         took.push('VLANs');
                     } else if (ours !== otherVlans) {
@@ -208,6 +314,13 @@
                 });
                 connectNote.hidden = !lines.length;
             });
+        }
+
+        // After what picking a port filled in here
+        if (connect && pushNote) {
+            connect.addEventListener('change', pushSays);
+            network.addEventListener('change', pushSays);
+            pushSays();
         }
 
         if (ipInput.value.trim() !== '') {
