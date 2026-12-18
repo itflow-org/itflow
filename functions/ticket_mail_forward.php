@@ -80,12 +80,17 @@ function ticketMailForwardSubject($subject, $theirs) {
     return 'No Subject';
 }
 
-/** An email's HTML as text, a line for each line it shows - for finding the forwarded part's header block. */
+/*
+ * An email's HTML as text, a line for each line it shows - for finding the forwarded part's header block. A line break
+ * that ends a line's block shows no line of its own - Apple Mail ends each header line so (<br></span></div>), which read
+ * as a blank line apart would split its header block - but one alone in a block is a blank line.
+ */
 function ticketMailForwardText($html) {
     $html = (string) $html;
     $html = preg_replace('#<(script|style|head)\b[^>]*>.*?</\1>#is', '', $html) ?? $html;
     $html = preg_replace('#<img\b[^>]*>#i', '', $html) ?? $html;
-    $html = preg_replace('#<br\s*/?>#i', "\n", $html);
+    $html = preg_replace('#(?<=[^>\s]|</span>|</b>|</a>|</font>|</strong>|</i>|</em>)\s*<br\b[^>]*>(?=(?:\s*</(?:span|b|strong|i|em|u|font|a|small)>)*\s*</(?:p|div|li|h[1-6]|blockquote|pre)>)#i', '', $html) ?? $html;
+    $html = preg_replace('#<br\b[^>]*>#i', "\n", $html);
     $html = preg_replace('#<hr\b[^>]*>#i', "\n__________\n", $html);
     $html = preg_replace('#</(p|div|tr|li|h[1-6]|blockquote|table|pre)>#i', "\n", $html);
     $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
