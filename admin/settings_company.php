@@ -16,7 +16,8 @@
  * Its Offices section lists the
  * other places you work from (functions/offices.php), each changed in its own
  * window. Theme and Localization were pages of their own until 26.12. Branding
- * has the white-label key (validateWhitelabelKey()), on Modules until 26.12.7.
+ * has the white-label key (validateWhitelabelKey()), on Modules until 26.12.7, and what goes on asset
+ * labels beside the asset (functions/asset_label.php).
  *
  * Its sections are on tabs - Company (name, address, contact), Offices, Branding
  * and Localization - all one form with one Save. The tab open is ?tab=, kept in
@@ -66,6 +67,11 @@ $whitelabel_managed = managedLocks()['white_label'];
 $whitelabel_passed = managedState()['white_label_passed'];
 
 $logos = companyLogos();
+
+// What goes on asset labels beside the asset (functions/asset_label.php) - once the 4.8.7 update has run
+$asset_labels = assetLabelsReady() ? settingsCurrent(['config_asset_label_logo', 'config_asset_label_name', 'config_asset_label_phone', 'config_asset_label_email']) : [];
+$label_company = billingCompany();
+$label_email = assetLabelSupportEmail();
 
 // Its tabs - the one asked for, else the first
 $company_tabs = [
@@ -236,6 +242,22 @@ echo settingsPageStart('company');
                             <?php } ?>
                         </div>
                     <?= settingsSectionEnd() ?>
+
+                    <?php if ($asset_labels) { ?>
+                        <?= settingsSectionStart('asset_labels', 'Asset labels', 'What goes on every asset label beside the asset\'s name, serial number and QR code or barcode - printed from Print Label on an asset, or Bulk Action > Print Labels on the assets list.') ?>
+                            <div class="row g-3">
+                                <div class="col-md-6"><?= settingsSwitch('config_asset_label_logo', $asset_labels['config_asset_label_logo'],
+                                    ['help' => $label_company['logo_path'] !== '' ? 'Your wide logo, as on invoices.' : 'There\'s none to print until you add your wide logo above.']) ?></div>
+                                <div class="col-md-6"><?= settingsSwitch('config_asset_label_name', $asset_labels['config_asset_label_name'],
+                                    ['help' => 'Prints ' . escapeHtml($label_company['company_name']) . '. Your logo may say it already.']) ?></div>
+                                <div class="col-md-6"><?= settingsSwitch('config_asset_label_phone', $asset_labels['config_asset_label_phone'],
+                                    ['help' => $label_company['phone_display'] !== '' ? 'Prints ' . escapeHtml($label_company['phone_display']) . ', your phone on the Company tab.' : 'There\'s no phone on the Company tab to print.']) ?></div>
+                                <div class="col-md-6"><?= settingsSwitch('config_asset_label_email', $asset_labels['config_asset_label_email'],
+                                    ['help' => $label_email === '' ? 'There\'s no email on the Company tab to print.'
+                                        : 'Prints ' . escapeHtml($label_email) . ($label_email !== trim((string) $label_company['company_email']) ? ', the address tickets come in on.' : ', your email on the Company tab - or, once tickets come in by email, the address they come in on.')]) ?></div>
+                            </div>
+                        <?= settingsSectionEnd() ?>
+                    <?php } ?>
                 </div>
 
                 <?= $company_pane('localization') ?>

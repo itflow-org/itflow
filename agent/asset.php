@@ -351,6 +351,9 @@ if (mysqli_num_rows($sql) == 0) {
                 <button type="button" class="btn btn-outline-secondary" data-print-page title="Print a spec sheet: its hardware, network, where it is, interfaces, licenses and services, with a QR code to open it here - no credentials">
                     <i class="fas fa-print"></i><span class="visually-hidden">Print</span>
                 </button>
+                <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/asset/asset_labels.php?asset_ids[]=<?= $asset_id ?>" title="Print a label to stick on it - its name, serial number and a QR code or barcode">
+                    <i class="fas fa-tag"></i><span class="visually-hidden">Print Label</span>
+                </button>
                 <?php if ($can_edit) { ?>
                     <div class="dropdown">
                         <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-plus me-2"></i>New</button>

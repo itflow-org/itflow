@@ -241,6 +241,8 @@ function globalSearchGroups($terms, $deep) {
     // aabb.ccdd.eeff finds 00:AA:BB... however it was saved.
     $asset_mac = normalizeMacAddress($q);
     $asset_mac_match = $asset_mac ? "OR REPLACE(REPLACE(REPLACE(UPPER(interface_mac), ':', ''), '-', ''), '.', '') = '" . str_replace(':', '', $asset_mac) . "'" : '';
+    // A label's barcode, scanned into search - ASSET-12 (functions/asset_label.php) - is that asset, archived or not, first
+    $asset_code_id = assetLabelCodeId($q);
     $groups[] = [
         'key' => 'assets', 'label' => 'Assets', 'icon' => 'desktop', 'module' => 'module_support', 'enabled' => $itdoc,
         'select' => 'asset_id, asset_name, asset_type, asset_make, asset_model, asset_client_id, client_name,
@@ -249,18 +251,18 @@ function globalSearchGroups($terms, $deep) {
             LEFT JOIN clients ON asset_client_id = client_id
             LEFT JOIN asset_interfaces AS primary_interface
                 ON primary_interface.interface_asset_id = asset_id AND primary_interface.interface_primary = 1',
-        'where' => "asset_archived_at IS NULL
+        'where' => "(asset_id = $asset_code_id OR asset_archived_at IS NULL
             AND (asset_name LIKE '%$like%' OR asset_serial LIKE '%$like%' OR asset_type LIKE '%$like%'
                 OR asset_make LIKE '%$like%' OR asset_model LIKE '%$like%' OR asset_os LIKE '%$like%'
                 OR asset_description LIKE '%$like%'
                 OR EXISTS (SELECT 1 FROM asset_interfaces
                     WHERE interface_asset_id = asset_id AND interface_archived_at IS NULL
                     AND (interface_ip LIKE '%$like%' OR interface_nat_ip LIKE '%$like%' OR interface_ipv6 LIKE '%$like%' OR interface_mac LIKE '%$like%' $asset_mac_match))
-                " . tagSearchSql('asset', $like, 'assets.asset_id') . ")",
+                " . tagSearchSql('asset', $like, 'assets.asset_id') . "))",
         'scope' => 'asset_client_id',
         'tags' => ['asset', 'assets.asset_id'],
         // An exact address beats every partial one: 192.168.10.1 before 192.168.10.14
-        'order' => "EXISTS (SELECT 1 FROM asset_interfaces WHERE interface_asset_id = asset_id
+        'order' => "asset_id = $asset_code_id DESC, EXISTS (SELECT 1 FROM asset_interfaces WHERE interface_asset_id = asset_id
                 AND (interface_ip = '$eq' OR interface_nat_ip = '$eq')) DESC,
             (asset_name = '$eq') DESC, (asset_name LIKE '$like%') DESC, asset_name",
         'list_url' => '/agent/assets.php?' . http_build_query(['q' => $q]),
