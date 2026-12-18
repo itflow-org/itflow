@@ -17,6 +17,8 @@
  * Outlook (desktop, the web and the new one), Apple Mail, Thunderbird and most others, in English and the usual European
  * languages. An email forwarded as an attachment is read from the attached email.
  *
+ * The ticket's subject is the one the agent forwarded it with, without its Fwd: - the client's unless they wrote their own.
+ *
  * The people the client's email went to or copied in - the To and Cc lines of its header block, or the attached email's
  * own - are the ticket's CCs, as they would have been had it come to the mailbox itself. Outlook writes a name alone for
  * someone in its address book: that is the client's contact by that name, when only one of them has it.
@@ -64,10 +66,18 @@ function ticketMailForwardAgent($email) {
     return $row ? ['user_id' => intval($row['user_id']), 'user_name' => (string) $row['user_name']] : null;
 }
 
-/** A forwarded email's subject without its Fwd: and Re: - "Fwd: RE: Printer offline" is "Printer offline". */
-function ticketMailForwardSubject($subject) {
-    $subject = trim((string) preg_replace(TICKET_MAIL_FORWARD_SUBJECT, '', (string) $subject));
-    return $subject !== '' ? $subject : 'No Subject';
+/**
+ * A forward's ticket subject, without its Fwd: and Re: - "Fwd: RE: Printer offline" is "Printer offline": the one the agent
+ * forwarded it with, $subject, so one they wrote over the client's is the ticket's; else the forwarded email's own, $theirs.
+ */
+function ticketMailForwardSubject($subject, $theirs) {
+    foreach ([$subject, $theirs] as $try) {
+        $try = trim((string) preg_replace(TICKET_MAIL_FORWARD_SUBJECT, '', (string) $try));
+        if ($try !== '') {
+            return $try;
+        }
+    }
+    return 'No Subject';
 }
 
 /** An email's HTML as text, a line for each line it shows - for finding the forwarded part's header block. */
@@ -354,7 +364,7 @@ function ticketMailForwardSaysSomething($html) {
 /*
  * The client's email an agent forwarded - from $html (the email's HTML, its pictures already in it) and $text (its
  * plain text part), or an email attached to it ($attachments: ['name', 'content', 'mime']): ['email', 'name' => who
- * it is from, 'subject' => its own subject, for the ticket, 'html' => it, the ticket's details, 'note' => what the
+ * it is from, 'subject' => the ticket's (ticketMailForwardSubject()), 'html' => it, the ticket's details, 'note' => what the
  * agent wrote above it ('' when nothing), 'how' => 'inline' or 'attached', 'attachment' => the attached one's index,
  * 'copied' => the addresses it was sent or copied to, 'copied_names' => the names its To and Cc lines hold without an
  * address (ticketMailForwardNamedContacts() finds them)]. Null when nothing in it is forwarded. $subject is the email's own.
@@ -373,7 +383,7 @@ function ticketMailForwarded($html, $text, $subject, array $attachments = []) {
         $block = ticketMailForwardBlock(ticketMailForwardText($html), $forwarded);
     }
     if ($block) {
-        $subject_out = ticketMailForwardSubject($block['subject'] !== '' ? $block['subject'] : $subject);
+        $subject_out = ticketMailForwardSubject($subject, $block['subject']);
         // Who it went to and who was copied in, from the header block where it was found
         $source = $in_text ? $text : ticketMailForwardText($html);
         $recipients = ticketMailForwardBlockRecipients($source, $block);
@@ -442,7 +452,7 @@ function ticketMailForwarded($html, $text, $subject, array $attachments = []) {
         return null;
     }
     $note = $html !== '' ? $html : ($text !== '' ? nl2br(escapeHtml($text)) : '');
-    return ['email' => $who['email'], 'name' => $who['name'], 'subject' => ticketMailForwardSubject((string) ($inner->getSubject() ?? '') !== '' ? $inner->getSubject() : $subject),
+    return ['email' => $who['email'], 'name' => $who['name'], 'subject' => ticketMailForwardSubject($subject, (string) ($inner->getSubject() ?? '')),
         'html' => $body, 'note' => ticketMailForwardSaysSomething($note) ? $note : '', 'how' => 'attached', 'attachment' => $attached[0],
         'copied' => array_slice(array_values(array_unique($copied)), 0, 50), 'copied_names' => []];
 }
