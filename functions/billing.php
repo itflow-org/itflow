@@ -1201,6 +1201,14 @@ function billingUnbilledSql($include_open = false) {
  * that comes to, and the days since it was done. The rate is the contract
  * in force's when there is one (contractTicketRate() - 'rate_source' and
  * 'rate_note' say whose), else the default.
+ *
+ * With an after-hours rate (contractTicketAfterHoursRate()), the time worked
+ * outside business hours ('after_seconds', contractTicketAfterHoursSeconds())
+ * bills at it: 'after_hours' of the 'hours' - that time rounded by the same
+ * rules, never more than the whole, all of it when all was after hours -
+ * at 'after_rate' ('after_rate_note', 'after_rate_source'). Prepaid hours
+ * cover the time in business hours first. Without one, 'after_hours' is 0
+ * and 'after_rate' null: it all bills at the rate.
  */
 function billingUnbilledTickets($client_id = 0, array $ticket_ids = [], $include_open = false) {
     global $mysqli;
@@ -1221,21 +1229,35 @@ function billingUnbilledTickets($client_id = 0, array $ticket_ids = [], $include
         WHERE $where
         ORDER BY client_name ASC, waiting DESC, ticket_number ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
+        $rows[intval($row['ticket_id'])] = $row;
+    }
+    $after_seconds = contractTicketAfterHoursSeconds(array_keys($rows));
+    foreach ($rows as $ticket_id => &$row) {
         $row['seconds'] = intval($row['seconds']);
         $row['waiting'] = max(0, intval($row['waiting']));
         $row['worked'] = billingTimeHours($row['seconds'], $rules);
         $row['prepaid'] = round(floatval($row['prepaid']), 2);
         $row['hours'] = max(0.0, round($row['worked'] - $row['prepaid'], 2));
-        $rate = function_exists('contractTicketRate') ? contractTicketRate($row)
-            : ['rate' => billingTimeRate(), 'source' => 'default', 'note' => 'the default rate'];
+        $rate = contractTicketRate($row);
         $row['rate'] = $rate['rate'];
         $row['rate_source'] = $rate['source'];
         $row['rate_note'] = $rate['note'];
         $row['rate_contract_id'] = intval($rate['contract_id'] ?? 0);
         $row['default_rate'] = $rate['source'] === 'default';
-        $row['value'] = round($row['hours'] * $row['rate'], 2);
-        $rows[intval($row['ticket_id'])] = $row;
+        // The time worked outside business hours, at the after-hours rate - when there is one
+        $after = contractTicketAfterHoursRate($row);
+        $row['after_seconds'] = $after ? min($row['seconds'], $after_seconds[$ticket_id] ?? 0) : 0;
+        $after_worked = $row['after_seconds'] <= 0 ? 0.0 : ($row['after_seconds'] >= $row['seconds'] ? $row['worked']
+            : min($row['worked'], billingTimeHours($row['after_seconds'], ['minimum' => 0] + $rules)));
+        // Prepaid hours cover the time in business hours first
+        $row['after_hours'] = max(0.0, round($after_worked - max(0.0, $row['prepaid'] - ($row['worked'] - $after_worked)), 2));
+        $row['after_rate'] = $after ? $after['rate'] : null;
+        $row['after_rate_note'] = $after ? $after['note'] : '';
+        $row['after_rate_source'] = $after ? $after['source'] : '';
+        $row['after_rate_contract_id'] = intval($after['contract_id'] ?? 0);
+        $row['value'] = round(($row['hours'] - $row['after_hours']) * $row['rate'] + $row['after_hours'] * ($row['after_rate'] ?? $row['rate']), 2);
     }
+    unset($row);
     return $rows;
 }
 
@@ -1253,14 +1275,18 @@ function billingUnbilledByClient($client_id = 0) {
         $id = intval($ticket['ticket_client_id']);
         if (!isset($clients[$id])) {
             $clients[$id] = ['client_id' => $id, 'client_name' => $ticket['client_name'], 'client_abbreviation' => $ticket['client_abbreviation'],
-                'rate' => $ticket['rate'], 'default_rate' => $ticket['default_rate'], 'rate_note' => $ticket['rate_note'] ?? '', 'rate_source' => $ticket['rate_source'] ?? '', 'rates' => [], 'tickets' => [], 'seconds' => 0, 'hours' => 0.0, 'prepaid' => 0.0, 'value' => 0.0,
+                'rate' => $ticket['rate'], 'default_rate' => $ticket['default_rate'], 'rate_note' => $ticket['rate_note'] ?? '', 'rate_source' => $ticket['rate_source'] ?? '', 'rates' => [], 'tickets' => [], 'seconds' => 0, 'hours' => 0.0, 'after_hours' => 0.0, 'prepaid' => 0.0, 'value' => 0.0,
                 'oldest' => 0, 'no_time' => 0, 'drafts' => []];
         }
         $clients[$id]['tickets'][intval($ticket['ticket_id'])] = $ticket;
-        // Each rate its tickets bill at - more than one when a contract's after-hours rate, or a change of contract, comes in
+        // Each rate its tickets bill at - more than one when time after hours, or a change of contract, comes in
         $clients[$id]['rates'][sprintf('%.2f', $ticket['rate'])] = true;
+        if ($ticket['after_hours'] > 0) {
+            $clients[$id]['rates'][sprintf('%.2f', $ticket['after_rate'])] = true;
+        }
         $clients[$id]['seconds'] += $ticket['seconds'];
         $clients[$id]['hours'] += $ticket['hours'];
+        $clients[$id]['after_hours'] += $ticket['after_hours'];
         $clients[$id]['prepaid'] += $ticket['prepaid'];
         $clients[$id]['value'] += $ticket['value'];
         $clients[$id]['oldest'] = max($clients[$id]['oldest'], $ticket['waiting']);
@@ -1318,14 +1344,19 @@ function billingInvoiceCreate($client_id, $date, $category_id, $scope, $by) {
 }
 
 /**
- * Bill tickets' time on an invoice. $hours is ticket id => hours to bill
- * (null: what the rules make of the time logged). Only the client's
- * unbilled tickets are taken, and each is claimed on the way so two agents
- * can't bill one twice. $opts:
+ * Bill tickets' time on an invoice. $hours is ticket id => hours to bill at
+ * its rate - its time in business hours, or all of it when it has no
+ * after-hours rate (null: what the rules make of the time logged). Only the
+ * client's unbilled tickets are taken, and each is claimed on the way so two
+ * agents can't bill one twice. $opts:
+ *   after_hours  ticket id => hours to bill at its after-hours rate (absent or null: what the rules make of its time
+ *                outside business hours, billingUnbilledTickets()) - on a line of their own, the line's name with
+ *                " - After Hours"; without an after-hours rate they bill at the rate
  *   invoice_id   one of the client's invoices whose lines can change, or 0 for a new draft
  *   date, category_id, scope   for a new draft
  *   tax_id (TAX_USUAL: the client's usual rate for time), item_name, price (null or '': each ticket at its own rate -
- *                the contract in force's, else the client's), description (one ticket only)
+ *                the contract in force's, else the client's; typed, the hours after hours keep their after-hours
+ *                rate), description (one ticket only)
  *   combine      one line for all of them instead of one each (one for each rate, when they differ)
  *   lines        false to put the tickets on without adding lines (billed by hand)
  *   include_open take tickets that aren't done yet too
@@ -1346,16 +1377,19 @@ function billingTimeInvoice($client_id, array $hours, array $opts, &$error = '')
         return null;
     }
 
-    // What each one bills
+    // What each one bills - [hours at its rate, hours at its after-hours rate]
     $bill = [];
+    $after_hours = (array) ($opts['after_hours'] ?? []);
     foreach ($tickets as $ticket_id => $ticket) {
         $value = $hours[$ticket_id] ?? null;
-        $h = ($value === null || $value === '') ? $ticket['hours'] : billingNumberInput($value);
-        if ($h === null || $h < 0 || $h >= 10000) {
+        $h = ($value === null || $value === '') ? round($ticket['hours'] - $ticket['after_hours'], 2) : billingNumberInput($value);
+        $value = $after_hours[$ticket_id] ?? null;
+        $a = ($value === null || $value === '') ? $ticket['after_hours'] : billingNumberInput($value);
+        if ($h === null || $h < 0 || $h >= 10000 || $a === null || $a < 0 || $a >= 10000) {
             $error = 'The hours for ' . $ticket['ticket_prefix'] . $ticket['ticket_number'] . ' have to be a number, zero or more.';
             return null;
         }
-        $bill[$ticket_id] = round($h, 2);
+        $bill[$ticket_id] = $ticket['after_rate'] === null ? [round($h + $a, 2), 0.0] : [round($h, 2), round($a, 2)];
     }
     // One rate typed for them all, or each at its own
     $price = isset($opts['price']) && $opts['price'] !== '' && $opts['price'] !== null ? billingNumberInput($opts['price']) : false;
@@ -1374,6 +1408,7 @@ function billingTimeInvoice($client_id, array $hours, array $opts, &$error = '')
         $error = 'That line name is too long - keep it under 200 characters.';
         return null;
     }
+    $after_name = mb_substr($item_name, 0, 186) . ' - After Hours';
 
     // The invoice
     $invoice_id = intval($opts['invoice_id'] ?? 0);
@@ -1417,37 +1452,44 @@ function billingTimeInvoice($client_id, array $hours, array $opts, &$error = '')
     $references = [];
     $total_hours = 0.0;
     $combined = [];
-    foreach ($bill as $ticket_id => $h) {
+    foreach ($bill as $ticket_id => [$h, $a]) {
         if (!isset($claimed[$ticket_id])) {
             continue;
         }
         $ticket = $tickets[$ticket_id];
         $reference = $ticket['ticket_prefix'] . $ticket['ticket_number'];
         $references[] = $reference;
-        $total_hours += $h;
+        $total_hours += $h + $a;
         if (!$add_lines) {
             logTicketHistory($ticket_id, escapeSql("Put on invoice $number by $by - no line added"));
             continue;
         }
-        if ($h <= 0) {
+        if ($h + $a <= 0) {
             $no_charge[] = $reference;
-        } elseif (!empty($opts['combine'])) {
-            $line_price = $price !== false ? $price : floatval($ticket['rate']);
-            $key = sprintf('%.2f', $line_price);
-            $combined[$key] = $combined[$key] ?? ['price' => $line_price, 'hours' => 0.0, 'lines' => []];
-            $combined[$key]['hours'] += $h;
-            $combined[$key]['lines'][] = billingTimeDescription($ticket) . ' (' . billingQuantity($h) . ' h)';
-        } else {
-            $description = count($bill) === 1 && isset($opts['description']) ? (string) $opts['description'] : billingTimeDescription($ticket);
-            if (billingItemSave('invoice', $invoice_id, ['name' => $item_name, 'description' => $description, 'qty' => $h, 'price' => $price !== false ? $price : floatval($ticket['rate']), 'tax_id' => $tax_id])) {
-                $lines++;
+        }
+        // Its time at its rate, and after hours at its after-hours rate - a line each
+        foreach ([[$h, $price !== false ? $price : floatval($ticket['rate']), $item_name], [$a, floatval($ticket['after_rate']), $after_name]] as [$qty, $line_price, $name]) {
+            if ($qty <= 0) {
+                continue;
+            }
+            if (!empty($opts['combine'])) {
+                $key = $name . '|' . sprintf('%.2f', $line_price);
+                $combined[$key] = $combined[$key] ?? ['name' => $name, 'price' => $line_price, 'hours' => 0.0, 'lines' => []];
+                $combined[$key]['hours'] += $qty;
+                $combined[$key]['lines'][] = billingTimeDescription($ticket) . ' (' . billingQuantity($qty) . ' h)';
+            } else {
+                $description = count($bill) === 1 && isset($opts['description']) ? (string) $opts['description'] : billingTimeDescription($ticket);
+                if (billingItemSave('invoice', $invoice_id, ['name' => $name, 'description' => $description, 'qty' => $qty, 'price' => $line_price, 'tax_id' => $tax_id])) {
+                    $lines++;
+                }
             }
         }
-        logTicketHistory($ticket_id, escapeSql("Billed on invoice $number by $by - " . ($h > 0 ? billingQuantity($h) . ' h' : 'no charge')));
+        $after_text = $a > 0 ? ($h > 0 ? ', ' . billingQuantity($a) . ' h of it after hours' : ' after hours') : '';
+        logTicketHistory($ticket_id, escapeSql("Billed on invoice $number by $by - " . ($h + $a > 0 ? billingQuantity($h + $a) . " h$after_text" : 'no charge')));
     }
-    // One line for each rate - one line, unless a contract's after-hours rate or a change of contract makes more
+    // One line for each rate - one line, unless time after hours or a change of contract makes more
     foreach ($combined as $group) {
-        if (billingItemSave('invoice', $invoice_id, ['name' => $item_name, 'description' => implode("\n", $group['lines']), 'qty' => round($group['hours'], 2), 'price' => $group['price'], 'tax_id' => $tax_id])) {
+        if (billingItemSave('invoice', $invoice_id, ['name' => $group['name'], 'description' => implode("\n", $group['lines']), 'qty' => round($group['hours'], 2), 'price' => $group['price'], 'tax_id' => $tax_id])) {
             $lines++;
         }
     }

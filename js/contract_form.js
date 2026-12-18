@@ -192,7 +192,7 @@
 
     // Unlimited support hours take the place of hours each month - on a contract and a template
     // (admin/modals/contract_template/contract_template_form.php) alike, a template filling it in too.
-    // An after-hours rate bills tickets opened outside business hours - empty, they are covered too
+    // An after-hours rate bills the time worked outside business hours - empty, it is covered too
     if (!window.itflowContractUnlimited) {
         window.itflowContractUnlimited = function (pane) {
             const unlimited = pane.querySelector('[data-contract-unlimited]');

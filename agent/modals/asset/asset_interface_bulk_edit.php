@@ -47,7 +47,7 @@ ob_start();
         </div>
 
         <div class="mb-3">
-            <?= bulkEditTextHtml('vlans', 'VLANs', 'fa-layer-group', ['maxlength' => 200, 'hint' => '20, or Trunk 1, 10-20 - left empty, each keeps its own.']) ?>
+            <?= bulkEditTextHtml('vlans', 'VLANs', 'fa-layer-group', ['maxlength' => 200, 'hint' => '20, or a trunk: Trunk 10, 20 (native 1), or Trunk all - left empty, each keeps its own.']) ?>
         </div>
 
         <div class="mb-0">

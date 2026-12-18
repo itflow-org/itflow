@@ -131,8 +131,17 @@ if (isset($_POST['edit_company'])) {
         }
     }
 
+    // What goes on asset labels - its switches there once the 4.8.7 update has run
+    $label_after = [];
+    if (assetLabelsReady()) {
+        foreach (['config_asset_label_logo', 'config_asset_label_name', 'config_asset_label_phone', 'config_asset_label_email'] as $column) {
+            $label_after[$column] = empty($_POST[$column]) ? 0 : 1;
+        }
+        $before_settings += settingsCurrent(array_keys($label_after));
+    }
+
     $changed = settingsWrite('companies', $before, $after)
-        + settingsWrite('settings', $before_settings, ['config_internal_client_id' => $internal_client_id, 'config_theme' => $theme, 'config_timezone' => $timezone] + $whitelabel_after);
+        + settingsWrite('settings', $before_settings, ['config_internal_client_id' => $internal_client_id, 'config_theme' => $theme, 'config_timezone' => $timezone] + $whitelabel_after + $label_after);
     settingsSaid('company', settingsChangeLines($before + $before_settings, $changed));
 
     redirect();

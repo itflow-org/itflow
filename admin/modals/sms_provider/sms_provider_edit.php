@@ -2,9 +2,10 @@
 
 /*
  * Admin > Integrations > Text Messaging - one provider's window: Add (no id, or from sms_provider_add.php)
- * or Edit. Whether it sends and receives or is Receive only (database 4.3.6), its SID and
- * secret - needed only to send; the secret never put back into the page, so left empty it
- * stays - your number, and whether it is on. Save asks first (check_sms_provider,
+ * or Edit. Whether it sends and receives or is Receive only (database 4.3.6), its keys -
+ * needed only to send; the secret never put back into the page, so left empty it stays -
+ * your number, and whether it is on. What differs by service - the keys' names, where
+ * they are - is written for each, and a new one shows the picked one's. Save asks first (check_sms_provider,
  * admin/post/sms_provider.php): what is wrong shows beside each field and the window stays
  * open; once all is right, it saves.
  */
@@ -38,6 +39,18 @@ $error_for = function ($field) {
     return '<div class="invalid-feedback" data-error-for="' . $field . '"></div>';
 };
 
+// What differs by service - a new one has each service's, the picked one shown
+$per_kind = function (callable $html) use ($kinds, $name, $row) {
+    if ($row) {
+        return $html($name, $kinds[$name] ?? reset($kinds));
+    }
+    $out = '';
+    foreach ($kinds as $kind_name => $kind_info) {
+        $out .= '<span data-sms-kind="' . escapeHtml($kind_name) . '"' . ($kind_name === $name ? '' : ' hidden') . '>' . $html($kind_name, $kind_info) . '</span>';
+    }
+    return $out;
+};
+
 ob_start();
 
 ?>
@@ -67,7 +80,7 @@ ob_start();
                     </select>
                 </div>
                 <?= $error_for('provider') ?>
-                <div class="form-text"><?= escapeHtml($kind['about']) ?></div>
+                <div class="form-text"><?= $per_kind(fn($n, $k) => escapeHtml($k['about'])) ?></div>
             </div>
         <?php } else { ?>
             <div class="mb-3">
@@ -109,15 +122,15 @@ ob_start();
                 <input type="tel" class="form-control" name="number" id="smsProviderNumber" maxlength="30" placeholder="+1 412 555 0100" value="<?= escapeHtml($number) ?>">
             </div>
             <?= $error_for('number') ?>
-            <div class="form-text">SMS-enabled in <?= escapeHtml($name) ?>'s portal - and, to send from a US number, registered for texting there, or carriers block what it sends.</div>
+            <div class="form-text">SMS-enabled in <?= $per_kind(fn($n) => escapeHtml($n)) ?>'s portal - and, to send from a US number, registered for texting there, or carriers block what it sends.</div>
         </div>
 
         <h6 class="fw-semibold mt-4 mb-1">Keys</h6>
-        <p class="small text-body-secondary mb-2">From <a href="<?= escapeHtml($kind['portal_url']) ?>" target="_blank" rel="noopener noreferrer"><?= escapeHtml($name) ?>'s portal <i class="fas fa-external-link-alt fa-xs"></i></a> - the gear at the top right, then API Keys.
+        <p class="small text-body-secondary mb-2"><?= $per_kind(fn($n, $k) => 'From <a href="' . escapeHtml($k['portal_url']) . '" target="_blank" rel="noopener noreferrer">' . escapeHtml($n) . '\'s portal <i class="fas fa-external-link-alt fa-xs"></i></a> - ' . escapeHtml($k['keys_where']) . '.') ?>
             <span data-sms-keys-optional <?= $sends ? 'hidden' : '' ?>>Only needed to send - leave them empty for Receive only, or fill them in now for later.</span></p>
 
         <div class="mb-3">
-            <label class="form-label" for="smsProviderUsername"><?= escapeHtml($kind['username_label']) ?> <strong class="text-danger" data-sms-key-needed <?= $sends ? '' : 'hidden' ?>>*</strong></label>
+            <label class="form-label" for="smsProviderUsername"><?= $per_kind(fn($n, $k) => escapeHtml($k['username_label'])) ?> <strong class="text-danger" data-sms-key-needed <?= $sends ? '' : 'hidden' ?>>*</strong></label>
             <div class="input-group has-validation">
                 <span class="input-group-text"><i class="fas fa-fw fa-id-badge"></i></span>
                 <input type="text" class="form-control font-monospace" name="username" id="smsProviderUsername" maxlength="250" spellcheck="false" value="<?= escapeHtml($row['sms_provider_username'] ?? '') ?>">
@@ -126,7 +139,7 @@ ob_start();
         </div>
 
         <div class="mb-3">
-            <label class="form-label" for="smsProviderSecret"><?= escapeHtml($kind['secret_label']) ?> <?= $row ? '' : '<strong class="text-danger" data-sms-key-needed' . ($sends ? '' : ' hidden') . '>*</strong>' ?></label>
+            <label class="form-label" for="smsProviderSecret"><?= $per_kind(fn($n, $k) => escapeHtml($k['secret_label'])) ?> <?= $row ? '' : '<strong class="text-danger" data-sms-key-needed' . ($sends ? '' : ' hidden') . '>*</strong>' ?></label>
             <div class="input-group has-validation">
                 <span class="input-group-text"><i class="fas fa-fw fa-key"></i></span>
                 <input type="password" class="form-control font-monospace" name="secret" id="smsProviderSecret" maxlength="500" spellcheck="false" autocomplete="new-password"
@@ -137,14 +150,14 @@ ob_start();
 
         <?php if ($row) { ?>
             <h6 class="fw-semibold mt-4 mb-1">Texts coming back</h6>
-            <p class="small text-body-secondary mb-2">In <?= escapeHtml($name) ?>'s portal, open the number, then SMS: send texts to this Callback URL, by POST.</p>
+            <p class="small text-body-secondary mb-2">In <?= escapeHtml($name) ?>'s portal: <?= escapeHtml($kind['inbound_where']) ?>.</p>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-link"></i></span>
                 <input type="text" class="form-control font-monospace" readonly id="smsProviderInbound" value="<?= escapeHtml(smsInboundUrl($row)) ?>" aria-label="Where texts come back to">
                 <button type="button" class="btn btn-outline-secondary clipboardjs" data-clipboard-target="#smsProviderInbound" title="Copy URL"><i class="far fa-fw fa-copy"></i></button>
             </div>
         <?php } else { ?>
-            <div class="alert alert-light border small mb-0"><i class="fas fa-fw fa-info-circle me-1"></i>Once it's added, Text Messaging shows the address to paste into <?= escapeHtml($name) ?>'s portal, so texts to the number come back into ITFlow.</div>
+            <div class="alert alert-light border small mb-0"><i class="fas fa-fw fa-info-circle me-1"></i>Once it's added, Text Messaging shows the address to paste into <?= $per_kind(fn($n) => escapeHtml($n)) ?>'s portal, so texts to the number come back into ITFlow.</div>
         <?php } ?>
 
     </div>
@@ -165,6 +178,14 @@ ob_start();
     form.setAttribute('data-ready', '1');
     var save = form.querySelector('[data-sms-provider-save]');
     var checked = false;
+
+    // A new one - the picked service's names and help
+    var provider = form.querySelector('select[name="provider"]');
+    if (provider) {
+        provider.addEventListener('change', function () {
+            form.querySelectorAll('[data-sms-kind]').forEach(function (el) { el.hidden = el.getAttribute('data-sms-kind') !== provider.value; });
+        });
+    }
 
     // Send and receive, or Receive only - which help shows, and whether the keys are needed
     form.querySelectorAll('input[name="send"]').forEach(function (radio) {

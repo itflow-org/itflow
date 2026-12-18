@@ -174,8 +174,19 @@ if (mysqli_num_rows($sql) == 0) {
         $interfaces[intval($row['interface_id'])] = $row;
     }
     $interface_links = interfaceLinks(array_keys($interfaces));
+    // A cable whose two ends can't both be right - their VLANs share none, say (interfaceLinkMismatch())
+    $interface_mismatches = [];
+    foreach ($interface_links as $interface_id => $link) {
+        $mismatch = interfaceLinkMismatch($interfaces[$interface_id], $link);
+        if ($mismatch !== '') {
+            $interface_mismatches[$interface_id] = $mismatch;
+        }
+    }
     interfaceSort($interfaces);
     $interface_count = count($interfaces);
+    // A trunk's VLANs named by the client's networks
+    $interface_vlan_networks = array_filter(array_column($interfaces, 'interface_vlans'), function ($vlans) { return stripos((string) $vlans, 'trunk') === 0; })
+        ? interfaceVlanNetworks($client_id) : [];
     // A switch, firewall or access point with a few ports is drawn as its ports too
     $interface_port_map = assetTypeHasPortMap(html_entity_decode($asset_type, ENT_QUOTES, 'UTF-8')) && $interface_count >= 4;
 
@@ -342,6 +353,9 @@ if (mysqli_num_rows($sql) == 0) {
                 </button>
                 <button type="button" class="btn btn-outline-secondary" data-print-page title="Print a spec sheet: its hardware, network, where it is, interfaces, licenses and services, with a QR code to open it here - no credentials">
                     <i class="fas fa-print"></i><span class="visually-hidden">Print</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/asset/asset_labels.php?asset_ids[]=<?= $asset_id ?>" title="Print a label to stick on it - its name, serial number and a QR code or barcode">
+                    <i class="fas fa-tag"></i><span class="visually-hidden">Print Label</span>
                 </button>
                 <?php if ($can_edit) { ?>
                     <div class="dropdown">
@@ -919,11 +933,13 @@ if (mysqli_num_rows($sql) == 0) {
                                             echo '<span class="itflow-port-break" aria-hidden="true"></span>';
                                         }
                                         $link = $interface_links[$interface_id] ?? null;
-                                        $states = array_filter([$link ? 'is-connected' : '', trim((string) $row['interface_ip']) !== '' ? 'is-addressed' : '', intval($row['interface_primary']) ? 'is-primary' : '']);
+                                        $mismatch = $interface_mismatches[$interface_id] ?? '';
+                                        $states = array_filter([$link ? 'is-connected' : '', $mismatch !== '' ? 'is-mismatch' : '', trim((string) $row['interface_ip']) !== '' ? 'is-addressed' : '', intval($row['interface_primary']) ? 'is-primary' : '']);
                                         $tip = implode("\n", array_filter([
                                             $row['interface_name'] . ($row['interface_description'] ? ' - ' . $row['interface_description'] : ''),
                                             $link ? 'To ' . $link['asset_name'] . ' ' . $link['interface_name'] : 'Not connected',
-                                            $row['network_name'] ? $row['network_name'] . ($row['interface_vlans'] ? ' · VLAN ' . $row['interface_vlans'] : '') : ($row['interface_vlans'] ? 'VLAN ' . $row['interface_vlans'] : ''),
+                                            $mismatch !== '' ? "The ends don't match - $mismatch" : '',
+                                            implode(' · ', array_filter([$row['network_name'], $row['interface_vlans'] ? interfaceVlansLabel($row['interface_vlans']) : ''])),
                                             $row['interface_ip'],
                                         ])); ?>
                                         <a href="#" class="itflow-port <?= implode(' ', $states) ?> <?= $can_edit ? 'ajax-modal' : '' ?>" title="<?= escapeHtml($tip) ?>" data-modal-size="lg" data-modal-url="modals/asset/asset_interface_edit.php?id=<?= $interface_id ?>">
@@ -936,6 +952,9 @@ if (mysqli_num_rows($sql) == 0) {
                                     <span><span class="itflow-port-lamp" style="background: var(--bs-success); border-color: var(--bs-success)"></span>Connected</span>
                                     <span><span class="itflow-port-lamp" style="background: var(--bs-info); border-color: var(--bs-info)"></span>Has an address</span>
                                     <span><span class="itflow-port-lamp"></span>Free</span>
+                                    <?php if ($interface_mismatches) { ?>
+                                        <span class="text-warning-emphasis"><span class="itflow-port-lamp" style="background: var(--bs-warning); border-color: var(--bs-warning)"></span>Ends don't match (<?= count($interface_mismatches) ?>)</span>
+                                    <?php } ?>
                                     <span><?= count($interface_links) ?> of <?= $interface_count ?> connected</span>
                                 </div>
                             </div>
@@ -992,7 +1011,11 @@ if (mysqli_num_rows($sql) == 0) {
                                                 <?php } elseif (!$row['interface_vlans']) { ?>
                                                     <span class="text-body-secondary">-</span>
                                                 <?php } ?>
-                                                <?php if ($row['interface_vlans']) { ?><div><span class="itflow-net-vlan" title="VLANs">VLAN <?= escapeHtml($row['interface_vlans']) ?></span></div><?php } ?>
+                                                <?php if ($row['interface_vlans']) {
+                                                    $vlans_named = interfaceVlansNamed($row['interface_vlans'], $interface_vlan_networks); ?>
+                                                    <div><span class="itflow-net-vlan" title="VLANs"><?= escapeHtml(interfaceVlansLabel($row['interface_vlans'])) ?></span></div>
+                                                    <?php if ($vlans_named !== '') { ?><div class="small text-body-secondary"><?= escapeHtml($vlans_named) ?></div><?php } ?>
+                                                <?php } ?>
                                             </td>
                                             <td class="text-nowrap">
                                                 <?= interfaceIpHtml($row['interface_ip']) ?><?php if ($ip !== false) { ?><button type="button" class="itflow-copy clipboardjs" title="Copy IP" data-clipboard-text="<?= escapeHtml($ip) ?>"><i class="far fa-copy"></i></button><?php } ?>
@@ -1011,6 +1034,9 @@ if (mysqli_num_rows($sql) == 0) {
                                                 <?php if ($link) { ?>
                                                     <?= interfaceAssetRef($link['asset_id'], $link['asset_name'], $link['asset_type'], !empty($link['asset_archived_at'])) ?>
                                                     <span class="text-body-secondary text-nowrap"><i class="fas fa-ethernet fa-fw opacity-75"></i><?= escapeHtml($link['interface_name']) ?></span>
+                                                    <?php if (isset($interface_mismatches[$interface_id])) { ?>
+                                                        <div class="text-warning-emphasis" title="The two ends of this cable can't both be right - correct the one that's wrong"><i class="fas fa-fw fa-exclamation-triangle me-1"></i><?= escapeHtml($interface_mismatches[$interface_id]) ?></div>
+                                                    <?php } ?>
                                                 <?php } else { ?>
                                                     <span class="text-body-secondary">-</span>
                                                 <?php } ?>

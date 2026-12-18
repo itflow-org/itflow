@@ -64,7 +64,7 @@ function getSlaSettings($refresh = false)
 
 /*
  * The business days and hours as words - "Mon-Fri, 9:00 AM - 5:00 PM" - or '' when
- * none are set and every hour is a business hour (contractAfterHours()).
+ * none are set and every hour is a business hour (contractAfterHoursSeconds()).
  */
 function slaBusinessHoursText() {
     global $config_time_format;

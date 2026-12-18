@@ -103,8 +103,10 @@ ob_start();
                 <?= escapeHtml($invoice['client_name']) ?>'s billable tickets, resolved or closed, that aren't on an invoice. The hours are the time logged, rounded <?= escapeHtml(billingTimeRulesText($rules)) ?> - change them before adding.
             </div>
             <div class="list-group list-group-flush" style="max-height: 20rem; overflow-y: auto;">
-                <?php foreach ($tickets as $ticket_id => $ticket) { ?>
-                    <div class="list-group-item d-flex align-items-center gap-3" data-rate="<?= floatval($ticket['rate']) ?>">
+                <?php foreach ($tickets as $ticket_id => $ticket) {
+                    // Time worked outside business hours, at the after-hours rate - an hours box of its own
+                    $after_field = $ticket['after_rate'] !== null && $ticket['after_seconds'] > 0; ?>
+                    <div class="list-group-item d-flex align-items-center gap-3" data-rate="<?= floatval($ticket['rate']) ?>"<?= $after_field ? ' data-after-rate="' . floatval($ticket['after_rate']) . '"' : '' ?>>
                         <input class="form-check-input flex-shrink-0 mt-0" type="checkbox" name="ticket_ids[]" value="<?= $ticket_id ?>" id="addTicket<?= $ticket_id ?>" data-add-ticket>
                         <label class="flex-grow-1 min-w-0 mb-0" for="addTicket<?= $ticket_id ?>">
                             <span class="d-block text-truncate"><span class="font-monospace small text-body-secondary me-2"><?= escapeHtml($ticket['ticket_prefix'] . $ticket['ticket_number']) ?></span><?= escapeHtml($ticket['ticket_subject']) ?></span>
@@ -113,13 +115,24 @@ ob_start();
                                 &middot; done <?= escapeHtml(date('M j, Y', strtotime((string) ($ticket['ticket_resolved_at'] ?: $ticket['ticket_closed_at'])))) ?>
                                 <?= $ticket['prepaid'] > 0 ? '&middot; less ' . escapeHtml(contractHoursText($ticket['prepaid'])) . ' prepaid' : '' ?>
                                 <?php if ($rate === null) { ?>
-                                    &middot; <span title="<?= escapeHtml(ucfirst($ticket['rate_note'])) ?>"><?= in_array($ticket['rate_source'], ['after_hours', 'default_after_hours'], true) ? '<i class="fas fa-moon me-1"></i>' : '' ?><?= escapeHtml(billingMoney($ticket['rate'], $currency)) ?>/hr</span>
+                                    &middot; <span title="<?= escapeHtml(ucfirst($ticket['rate_note'])) ?>"><?= escapeHtml(billingMoney($ticket['rate'], $currency)) ?>/hr</span>
+                                <?php } ?>
+                                <?php if ($after_field) { ?>
+                                    &middot; <span title="<?= escapeHtml(ucfirst($ticket['after_rate_note'])) ?>"><i class="fas fa-moon me-1"></i><?= billingDuration($ticket['after_seconds']) ?> after hours, at <?= escapeHtml(billingMoney($ticket['after_rate'], $currency)) ?>/hr</span>
                                 <?php } ?>
                             </span>
                         </label>
-                        <div class="input-group input-group-sm flex-shrink-0" style="width: 6.5rem;" data-add-ticket-hours>
-                            <input type="text" class="form-control text-end" name="hours[<?= $ticket_id ?>]" value="<?= billingQuantity($ticket['hours']) ?>" inputmode="decimal" aria-label="Hours to bill">
-                            <span class="input-group-text">h</span>
+                        <div class="d-flex flex-column gap-1 flex-shrink-0" style="width: 6.5rem;">
+                            <div class="input-group input-group-sm" data-add-ticket-hours>
+                                <input type="text" class="form-control text-end" name="hours[<?= $ticket_id ?>]" value="<?= billingQuantity($ticket['hours'] - $ticket['after_hours']) ?>" inputmode="decimal" aria-label="Hours to bill">
+                                <span class="input-group-text">h</span>
+                            </div>
+                            <?php if ($after_field) { ?>
+                                <div class="input-group input-group-sm" title="Hours to bill after hours, at <?= escapeHtml(billingMoney($ticket['after_rate'], $currency)) ?>" data-add-ticket-after-hours>
+                                    <span class="input-group-text px-2"><i class="fas fa-moon"></i></span>
+                                    <input type="text" class="form-control text-end" name="after_hours[<?= $ticket_id ?>]" value="<?= billingQuantity($ticket['after_hours']) ?>" inputmode="decimal" aria-label="Hours to bill after hours">
+                                </div>
+                            <?php } ?>
                         </div>
                     </div>
                 <?php } ?>
@@ -415,12 +428,18 @@ ob_start();
         form.querySelectorAll('[data-add-ticket]').forEach(function (box) {
             var row = box.closest('.list-group-item');
             var input = row.querySelector('[data-add-ticket-hours] input');
+            var afterInput = row.querySelector('[data-add-ticket-after-hours] input');
             input.disabled = !bill.checked;
+            if (afterInput) {
+                afterInput.disabled = !bill.checked;
+            }
             if (box.checked) {
                 count++;
-                hours += number(input.value);
-                // The rate typed, or the ticket's own
-                amount += Math.round(number(input.value) * (typed ? number(rate.value) : Number(row.getAttribute('data-rate') || 0)) * 100) / 100;
+                var after = afterInput ? number(afterInput.value) : 0;
+                hours += number(input.value) + after;
+                // The rate typed, or the ticket's own - and after hours, its after-hours rate either way
+                amount += Math.round((number(input.value) * (typed ? number(rate.value) : Number(row.getAttribute('data-rate') || 0))
+                    + after * Number(row.getAttribute('data-after-rate') || 0)) * 100) / 100;
             }
         });
         lines.hidden = !bill.checked;

@@ -152,7 +152,7 @@ if (isset($_POST['add_ticket'])) {
     }
 
     // Pictures pasted into it kept as its files, not inside its text (functions/ticket_pictures.php)
-    ticketPicturesSaveTicket($ticket_id, ['adopt' => 'client']);
+    ticketPicturesSaveTicket($ticket_id, ['fetch' => true, 'adopt' => 'client']);
 
     // Raised about a service - from the service page's "Report a problem"
     foreach (array_unique(array_map('intval', (array) ($_POST['service_ids'] ?? []))) as $service_id) {
@@ -464,7 +464,7 @@ if (isset($_POST['edit_ticket'])) {
 
     mysqli_query($mysqli, "UPDATE tickets SET $set WHERE ticket_id = $ticket_id");
     // Pictures pasted in kept as its files, and any taken out deleted (functions/ticket_pictures.php)
-    ticketPicturesSaveTicket($ticket_id, ['adopt' => 'client', 'prune' => true]);
+    ticketPicturesSaveTicket($ticket_id, ['fetch' => true, 'adopt' => 'client', 'prune' => true]);
     // Out of a project, its SLA counts from now (functions/project_tickets.php)
     projectTicketLeft($ticket_id, $row['ticket_project_id']);
     // A plan picked is pinned and its deadlines worked out again, and one picked before stays while the priority and project do;
@@ -1113,7 +1113,7 @@ if (isset($_POST['bulk_ticket_reply'])) {
         mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$reply', ticket_reply_time_worked = '$time_worked', ticket_reply_type = '$reply_type', ticket_reply_by = $session_user_id, ticket_reply_ticket_id = $ticket_id");
         $bulk_reply_id = mysqli_insert_id($mysqli);
         // Its pictures each ticket's own files (functions/ticket_pictures.php)
-        ticketPicturesSaveReply($bulk_reply_id, ['adopt' => 'client']);
+        ticketPicturesSaveReply($bulk_reply_id, ['fetch' => true, 'adopt' => 'client']);
         cannedResponseRecordUses($canned_response_ids, $ticket_id, $session_user_id);
         // The files of the canned responses that went into it, on each ticket and in its email
         $bulk_attachments = filterEmailableAttachments(cannedResponseAttachFiles($canned_response_file_ids, $ticket_id, $bulk_reply_id, $session_user_id));
@@ -1235,7 +1235,7 @@ if (isset($_POST['bulk_add_asset_ticket'])) {
         if ($template) {
             ticketTemplateFinish($ticket_id, $ticket_template_id, true, true, $fill_in_answers);
         }
-        ticketPicturesSaveTicket($ticket_id, ['adopt' => 'client']);
+        ticketPicturesSaveTicket($ticket_id, ['fetch' => true, 'adopt' => 'client']);
 
         logAudit("Ticket", "Create", "$session_name created ticket $ticket_prefix$ticket_number - $subject", $client_id, $ticket_id);
         triggerCustomAction('ticket_create', $ticket_id);
@@ -1358,7 +1358,7 @@ if (isset($_POST['add_ticket_reply'])) {
 
         // Pictures pasted into it kept as the ticket's files, not inside the reply - and the reply as it
         // now is for the mentions (functions/ticket_pictures.php)
-        if (ticketPicturesSaveReply($ticket_reply_id, ['adopt' => 'client']) && $ticket_reply_type === 'Internal') {
+        if (ticketPicturesSaveReply($ticket_reply_id, ['fetch' => true, 'adopt' => 'client']) && $ticket_reply_type === 'Internal') {
             $ticket_reply_html = (string) getFieldById('ticket_replies', $ticket_reply_id, 'ticket_reply');
         }
 
@@ -1667,7 +1667,7 @@ if (isset($_POST['edit_ticket_reply'])) {
 
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply = '$ticket_reply', ticket_reply_type = '$ticket_reply_type', ticket_reply_time_worked = '$ticket_reply_time_worked' $work_sql WHERE ticket_reply_id = $ticket_reply_id");
     // Pictures pasted in kept as the ticket's files, and any taken out deleted (functions/ticket_pictures.php)
-    if (ticketPicturesSaveReply($ticket_reply_id, ['adopt' => 'client', 'prune' => true])) {
+    if (ticketPicturesSaveReply($ticket_reply_id, ['fetch' => true, 'adopt' => 'client', 'prune' => true])) {
         $ticket_reply_html = (string) getFieldById('ticket_replies', $ticket_reply_id, 'ticket_reply');
     }
 
@@ -2303,7 +2303,9 @@ if (isset($_POST['add_invoice_from_ticket'])) {
     ];
     $result = null;
     if ($bill_time) {
+        // Its hours, and those after hours at its after-hours rate - on a line of their own
         $result = billingTimeInvoice($client_id, [$ticket_id => (string) ($_POST['qty'] ?? '')], $opts + [
+            'after_hours' => [$ticket_id => isset($_POST['after_qty']) ? (string) $_POST['after_qty'] : null],
             'item_name' => (string) ($_POST['item_name'] ?? ''),
             'description' => isset($_POST['item_description']) ? (string) $_POST['item_description'] : null,
             'price' => (string) ($_POST['price'] ?? ''),

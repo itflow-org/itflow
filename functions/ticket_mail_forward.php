@@ -12,10 +12,12 @@
  * Inline forwards are found by the header block that starts the forwarded part - a From line with an address,
  * and a Sent, Date, To or Subject line beside it - after a line that says it is a forward ("---------- Forwarded
  * message ---------", "Begin forwarded message:", "-------- Forwarded Message --------"), or in an email whose subject
- * says it is one (Fwd:, FW:, WG:...). Outlook's forwards have no such line - its line of underscores and "-----Original
+ * says it is one (Fwd:, FW:, WG:, I:...). Outlook's forwards have no such line - its line of underscores and "-----Original
  * Message-----" are in its replies too, so a reply that quotes a client's email isn't taken for one. That is Gmail,
  * Outlook (desktop, the web and the new one), Apple Mail, Thunderbird and most others, in English and the usual European
  * languages. An email forwarded as an attachment is read from the attached email.
+ *
+ * The ticket's subject is the one the agent forwarded it with, without its Fwd: - the client's unless they wrote their own.
  *
  * The people the client's email went to or copied in - the To and Cc lines of its header block, or the attached email's
  * own - are the ticket's CCs, as they would have been had it come to the mailbox itself. Outlook writes a name alone for
@@ -23,9 +25,9 @@
  */
 
 // What starts a forwarded email's subject - Fwd:, FW: and their other languages (Wg:, Tr:, Rv:, Enc:, Doorst:, Vs:,
-// Vb:, Pd:), and the reply ones after them, as "Fwd: RE: Printer" - all left out of the ticket's subject
-const TICKET_MAIL_FORWARD_SUBJECT = '/^\s*(?:(?:fwd?|fw|wg|tr|rv|enc|doorst|vs|vb|pd|re|aw|sv|antw|ref|r)\s*(?:\[\d+\])?\s*:\s*)+/iu';
-const TICKET_MAIL_FORWARD_ONLY = '/^\s*(?:fwd?|fw|wg|tr|rv|enc|doorst|vs|vb|pd)\s*(?:\[\d+\])?\s*:/iu';
+// Vb:, Pd:, and Italian Outlook's I:), and the reply ones after them, as "Fwd: RE: Printer" - all left out of the ticket's subject
+const TICKET_MAIL_FORWARD_SUBJECT = '/^\s*(?:(?:fwd?|fw|wg|tr|rv|enc|doorst|vs|vb|pd|i|re|aw|sv|antw|ref|r)\s*(?:\[\d+\])?\s*:\s*)+/iu';
+const TICKET_MAIL_FORWARD_ONLY = '/^\s*(?:fwd?|fw|wg|tr|rv|enc|doorst|vs|vb|pd|i)\s*(?:\[\d+\])?\s*:/iu';
 
 // A line that says a forwarded email starts below it - Gmail's, Thunderbird's and Apple Mail's, in their languages
 const TICKET_MAIL_FORWARD_MARKERS = [
@@ -64,18 +66,31 @@ function ticketMailForwardAgent($email) {
     return $row ? ['user_id' => intval($row['user_id']), 'user_name' => (string) $row['user_name']] : null;
 }
 
-/** A forwarded email's subject without its Fwd: and Re: - "Fwd: RE: Printer offline" is "Printer offline". */
-function ticketMailForwardSubject($subject) {
-    $subject = trim((string) preg_replace(TICKET_MAIL_FORWARD_SUBJECT, '', (string) $subject));
-    return $subject !== '' ? $subject : 'No Subject';
+/**
+ * A forward's ticket subject, without its Fwd: and Re: - "Fwd: RE: Printer offline" is "Printer offline": the one the agent
+ * forwarded it with, $subject, so one they wrote over the client's is the ticket's; else the forwarded email's own, $theirs.
+ */
+function ticketMailForwardSubject($subject, $theirs) {
+    foreach ([$subject, $theirs] as $try) {
+        $try = trim((string) preg_replace(TICKET_MAIL_FORWARD_SUBJECT, '', (string) $try));
+        if ($try !== '') {
+            return $try;
+        }
+    }
+    return 'No Subject';
 }
 
-/** An email's HTML as text, a line for each line it shows - for finding the forwarded part's header block. */
+/*
+ * An email's HTML as text, a line for each line it shows - for finding the forwarded part's header block. A line break
+ * that ends a line's block shows no line of its own - Apple Mail ends each header line so (<br></span></div>), which read
+ * as a blank line apart would split its header block - but one alone in a block is a blank line.
+ */
 function ticketMailForwardText($html) {
     $html = (string) $html;
     $html = preg_replace('#<(script|style|head)\b[^>]*>.*?</\1>#is', '', $html) ?? $html;
     $html = preg_replace('#<img\b[^>]*>#i', '', $html) ?? $html;
-    $html = preg_replace('#<br\s*/?>#i', "\n", $html);
+    $html = preg_replace('#(?<=[^>\s]|</span>|</b>|</a>|</font>|</strong>|</i>|</em>)\s*<br\b[^>]*>(?=(?:\s*</(?:span|b|strong|i|em|u|font|a|small)>)*\s*</(?:p|div|li|h[1-6]|blockquote|pre)>)#i', '', $html) ?? $html;
+    $html = preg_replace('#<br\b[^>]*>#i', "\n", $html);
     $html = preg_replace('#<hr\b[^>]*>#i', "\n__________\n", $html);
     $html = preg_replace('#</(p|div|tr|li|h[1-6]|blockquote|table|pre)>#i', "\n", $html);
     $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -354,7 +369,7 @@ function ticketMailForwardSaysSomething($html) {
 /*
  * The client's email an agent forwarded - from $html (the email's HTML, its pictures already in it) and $text (its
  * plain text part), or an email attached to it ($attachments: ['name', 'content', 'mime']): ['email', 'name' => who
- * it is from, 'subject' => its own subject, for the ticket, 'html' => it, the ticket's details, 'note' => what the
+ * it is from, 'subject' => the ticket's (ticketMailForwardSubject()), 'html' => it, the ticket's details, 'note' => what the
  * agent wrote above it ('' when nothing), 'how' => 'inline' or 'attached', 'attachment' => the attached one's index,
  * 'copied' => the addresses it was sent or copied to, 'copied_names' => the names its To and Cc lines hold without an
  * address (ticketMailForwardNamedContacts() finds them)]. Null when nothing in it is forwarded. $subject is the email's own.
@@ -373,7 +388,7 @@ function ticketMailForwarded($html, $text, $subject, array $attachments = []) {
         $block = ticketMailForwardBlock(ticketMailForwardText($html), $forwarded);
     }
     if ($block) {
-        $subject_out = ticketMailForwardSubject($block['subject'] !== '' ? $block['subject'] : $subject);
+        $subject_out = ticketMailForwardSubject($subject, $block['subject']);
         // Who it went to and who was copied in, from the header block where it was found
         $source = $in_text ? $text : ticketMailForwardText($html);
         $recipients = ticketMailForwardBlockRecipients($source, $block);
@@ -442,7 +457,7 @@ function ticketMailForwarded($html, $text, $subject, array $attachments = []) {
         return null;
     }
     $note = $html !== '' ? $html : ($text !== '' ? nl2br(escapeHtml($text)) : '');
-    return ['email' => $who['email'], 'name' => $who['name'], 'subject' => ticketMailForwardSubject((string) ($inner->getSubject() ?? '') !== '' ? $inner->getSubject() : $subject),
+    return ['email' => $who['email'], 'name' => $who['name'], 'subject' => ticketMailForwardSubject($subject, (string) ($inner->getSubject() ?? '')),
         'html' => $body, 'note' => ticketMailForwardSaysSomething($note) ? $note : '', 'how' => 'attached', 'attachment' => $attached[0],
         'copied' => array_slice(array_values(array_unique($copied)), 0, 50), 'copied_names' => []];
 }

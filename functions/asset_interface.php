@@ -11,6 +11,11 @@
  * connection is one-to-one: connecting a port that was connected elsewhere
  * moves it. The network page reads these with networkAddresses()
  * (functions/network.php).
+ *
+ * Connecting fills nothing in on the other asset: New and Edit Interface fill
+ * this end's empty network and VLANs from the port picked, in the form
+ * (agent/js/interface_form.js), and the asset page flags a cable whose two
+ * ends can't both be right (interfaceLinkMismatch()).
  */
 
 /** Asset types drawn as a row of ports on the asset page, not only a table. */
@@ -131,8 +136,9 @@ function interfacesForBulk($level = 2) {
 
 /**
  * What some interfaces are connected to - [interface_id => the other end:
- * interface_id, interface_name, interface_description, asset_id, asset_name,
- * asset_type, asset_archived_at].
+ * interface_id, interface_name, interface_description, interface_network_id,
+ * interface_vlans, network_name, asset_id, asset_name, asset_type,
+ * asset_archived_at].
  */
 function interfaceLinks(array $interface_ids) {
     global $mysqli;
@@ -142,17 +148,20 @@ function interfaceLinks(array $interface_ids) {
     }
     $in = implode(',', $interface_ids);
     $links = [];
-    $sql = mysqli_query($mysqli, "SELECT l.interface_a_id, l.interface_b_id, i.interface_id, i.interface_name, i.interface_description, a.asset_id, a.asset_name, a.asset_type, a.asset_archived_at
-        FROM asset_interface_links l
-        JOIN asset_interfaces i ON i.interface_id = IF(l.interface_a_id IN ($in), l.interface_b_id, l.interface_a_id)
-        JOIN assets a ON a.asset_id = i.interface_asset_id
-        WHERE l.interface_a_id IN ($in) OR l.interface_b_id IN ($in)
-        ORDER BY l.interface_link_id");
+    // Each end asked about, with the other - both, when both ends of a cable are asked about
+    $columns = "i.interface_id, i.interface_name, i.interface_description, i.interface_network_id, i.interface_vlans, n.network_name, a.asset_id, a.asset_name, a.asset_type, a.asset_archived_at";
+    $joins = "JOIN assets a ON a.asset_id = i.interface_asset_id LEFT JOIN networks n ON n.network_id = i.interface_network_id AND i.interface_network_id > 0";
+    $sql = mysqli_query($mysqli, "SELECT l.interface_link_id, l.interface_a_id AS end_id, $columns FROM asset_interface_links l JOIN asset_interfaces i ON i.interface_id = l.interface_b_id $joins
+            WHERE l.interface_a_id IN ($in)
+        UNION ALL
+        SELECT l.interface_link_id, l.interface_b_id AS end_id, $columns FROM asset_interface_links l JOIN asset_interfaces i ON i.interface_id = l.interface_a_id $joins
+            WHERE l.interface_b_id IN ($in)
+        ORDER BY interface_link_id");
     while ($row = mysqli_fetch_assoc($sql)) {
-        foreach ([intval($row['interface_a_id']), intval($row['interface_b_id'])] as $end) {
-            if (in_array($end, $interface_ids, true) && $end !== intval($row['interface_id']) && !isset($links[$end])) {
-                $links[$end] = $row;
-            }
+        $end = intval($row['end_id']);
+        if ($end !== intval($row['interface_id']) && !isset($links[$end])) {
+            unset($row['interface_link_id'], $row['end_id']);
+            $links[$end] = $row;
         }
     }
     return $links;
@@ -175,6 +184,203 @@ function interfaceConnect($interface_id, $other_id) {
     if ($interface_id && $other_id && $interface_id !== $other_id) {
         mysqli_query($mysqli, "INSERT INTO asset_interface_links SET interface_a_id = $interface_id, interface_b_id = $other_id");
     }
+}
+
+/*
+ * The port an interface is connected to given this one's network and VLANs, where it has none - so a cable's two
+ * ends are documented once, from whichever side is done. What the other end has already stays, and one on an archived
+ * asset is left. Says so in that asset's History and the audit log; returns what it filled in - "SW01 Port 12: Office
+ * LAN, VLAN 20" - or ''.
+ */
+function interfaceFillOtherEnd($interface_id) {
+    global $mysqli, $session_name;
+    $interface_id = intval($interface_id);
+    $here = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT interface_name, interface_vlans, interface_network_id, network_name, asset_name, asset_client_id
+        FROM asset_interfaces JOIN assets ON asset_id = interface_asset_id
+        LEFT JOIN networks ON network_id = interface_network_id AND interface_network_id > 0
+        WHERE interface_id = $interface_id"));
+    $link = interfaceLinks([$interface_id])[$interface_id] ?? null;
+    if (!$here || !$link || !empty($link['asset_archived_at'])) {
+        return '';
+    }
+    $set = [];
+    $filled = [];
+    if ($here['network_name'] !== null && $link['network_name'] === null) {
+        $set[] = 'interface_network_id = ' . intval($here['interface_network_id']);
+        $filled[] = ['network', $here['network_name']];
+    }
+    if (trim((string) $here['interface_vlans']) !== '' && trim((string) $link['interface_vlans']) === '') {
+        $set[] = "interface_vlans = '" . escapeSql($here['interface_vlans']) . "'";
+        $filled[] = ['VLANs', interfaceVlansLabel($here['interface_vlans'])];
+    }
+    if (!$set) {
+        return '';
+    }
+    mysqli_query($mysqli, "UPDATE asset_interfaces SET " . implode(', ', $set) . " WHERE interface_id = " . intval($link['interface_id']));
+    $what = "$session_name filled in " . $link['interface_name'] . "'s " . implode(' and ', array_map(function ($part) { return $part[0] . ' (' . $part[1] . ')'; }, $filled))
+        . ' from ' . $here['asset_name'] . ' ' . $here['interface_name'];
+    assetLinkHistory(intval($link['asset_id']), $what);
+    logAudit("Asset Interface", "Edit", escapeSql($what) . ' on asset ' . escapeSql($link['asset_name']), intval($here['asset_client_id']), intval($link['asset_id']));
+    return $link['asset_name'] . ' ' . $link['interface_name'] . ': ' . implode(', ', array_column($filled, 1));
+}
+
+/** VLANs as shown - "VLAN 20", or as written when it starts with a word: "Trunk 10, 20 (native 1)". */
+function interfaceVlansLabel($vlans) {
+    $vlans = trim((string) $vlans);
+    return preg_match('/^\d/', $vlans) ? "VLAN $vlans" : $vlans;
+}
+
+/**
+ * The VLANs an interface's VLANs text names, as [[from, to], ...] - a trunk's native one with what
+ * it carries, and every VLAN for one carrying all - null when it names none, or isn't numbers and
+ * ranges (written some other way, of which nothing can be said).
+ */
+function interfaceVlanRanges($vlans) {
+    $vlans = interfaceVlansText($vlans);
+    if (preg_match('/^Trunk(?: (all|\d[\d, -]*))?(?: \(native (\d+)\))?$/', $vlans, $match)) {
+        if (($match[1] ?? '') === 'all') {
+            return [[1, 4094]];
+        }
+        $numbers = implode(', ', array_filter([$match[1] ?? '', $match[2] ?? '']));
+    } elseif (preg_match('/^(?:(?:Native|Access|Tagged|Untagged) )?(\d[\d, -]*)$/', $vlans, $match)) {
+        $numbers = $match[1];
+    } else {
+        return null;
+    }
+    $ranges = [];
+    foreach (explode(',', $numbers) as $part) {
+        if (preg_match('/^\s*(\d+)(?:-(\d+))?\s*$/', $part, $range)) {
+            $to = isset($range[2]) ? intval($range[2]) : intval($range[1]);
+            $ranges[] = [min(intval($range[1]), $to), max(intval($range[1]), $to)];
+        }
+    }
+    return $ranges ?: null;
+}
+
+/*
+ * A VLANs text in its parts, for the form's pickers - ['trunk' => bool, 'carried' => ['10', '20-29']
+ * or ['all'], 'native' => '1' or '', 'access' => the VLAN, or the text as written when it is neither].
+ */
+function interfaceVlansParts($vlans) {
+    $vlans = interfaceVlansText($vlans);
+    if (preg_match('/^Trunk(?: (all|\d[\d, -]*))?(?: \(native (\d+)\))?$/', $vlans, $match)) {
+        return ['trunk' => true, 'carried' => ($match[1] ?? '') !== '' ? explode(', ', $match[1]) : [], 'native' => $match[2] ?? '', 'access' => ''];
+    }
+    return ['trunk' => false, 'carried' => [], 'native' => '', 'access' => $vlans];
+}
+
+/** The client's networks by VLAN - [vlan => [network names]] - for the VLAN pickers and naming a trunk's VLANs. */
+function interfaceVlanNetworks($client_id) {
+    global $mysqli;
+    $networks = [];
+    $sql = mysqli_query($mysqli, "SELECT network_vlan, network_name FROM networks WHERE network_client_id = " . intval($client_id) . "
+        AND network_archived_at IS NULL AND network_vlan > 0 ORDER BY network_vlan, network_name");
+    while ($row = mysqli_fetch_assoc($sql)) {
+        $networks[intval($row['network_vlan'])][] = $row['network_name'];
+    }
+    return $networks;
+}
+
+/*
+ * The options of a VLAN picker - the client's networks by their VLAN ($vlan_networks, interfaceVlanNetworks()), All VLANs
+ * for what a trunk carries ($all), and what is $picked that no network is, as typed - a range, or a VLAN not documented.
+ */
+function interfaceVlanOptionsHtml(array $vlan_networks, array $picked, $all = false) {
+    $options = $all ? ['all' => ['All VLANs', '']] : [];
+    foreach ($vlan_networks as $vlan => $names) {
+        $options[(string) $vlan] = [(string) $vlan, implode(', ', $names)];
+    }
+    foreach ($picked as $value) {
+        if ($value !== '' && !isset($options[$value])) {
+            $options[$value] = [$value, ''];
+        }
+    }
+    $html = '';
+    foreach ($options as $value => [$label, $description]) {
+        $html .= '<option value="' . escapeHtml($value) . '"' . (in_array((string) $value, $picked, true) ? ' selected' : '')
+            . ($description !== '' ? ' data-description="' . escapeHtml($description) . '"' : '') . '>' . escapeHtml($label) . '</option>';
+    }
+    return $html;
+}
+
+/*
+ * The client's ports whose VLANs take in $vlan - a trunk that carries it, an access port on it - other than
+ * $skip_ids, the ones set to the network already: what else carries a network's VLAN, for its Devices.
+ */
+function interfacesCarryingVlan($client_id, $vlan, array $skip_ids = []) {
+    global $mysqli;
+    $vlan = intval($vlan);
+    $carrying = [];
+    if ($vlan < 1) {
+        return $carrying;
+    }
+    $sql = mysqli_query($mysqli, "SELECT interface_id, interface_name, interface_description, interface_vlans, asset_id, asset_name, asset_type
+        FROM asset_interfaces JOIN assets ON asset_id = interface_asset_id
+        WHERE asset_client_id = " . intval($client_id) . " AND interface_vlans <> '' AND interface_archived_at IS NULL AND asset_archived_at IS NULL");
+    while ($row = mysqli_fetch_assoc($sql)) {
+        if (in_array(intval($row['interface_id']), array_map('intval', $skip_ids), true)) {
+            continue;
+        }
+        foreach (interfaceVlanRanges($row['interface_vlans']) ?? [] as [$from, $to]) {
+            if ($vlan >= $from && $vlan <= $to) {
+                $carrying[] = $row;
+                break;
+            }
+        }
+    }
+    usort($carrying, function ($a, $b) {
+        return strnatcasecmp($a['asset_name'], $b['asset_name']) ?: strnatcasecmp($a['interface_name'], $b['interface_name']);
+    });
+    return $carrying;
+}
+
+/** A trunk's VLANs by the networks they are - "10 Office · 20 Voice · native 1 Management" - or '' for anything else. */
+function interfaceVlansNamed($vlans, array $vlan_networks) {
+    $parts = interfaceVlansParts($vlans);
+    if (!$parts['trunk'] || $parts['carried'] === ['all']) {
+        return '';
+    }
+    $named = [];
+    foreach ($parts['carried'] as $vlan) {
+        $named[] = trim($vlan . ' ' . implode(', ', $vlan_networks[intval($vlan)] ?? []));
+    }
+    if ($parts['native'] !== '') {
+        $named[] = trim('native ' . $parts['native'] . ' ' . implode(', ', $vlan_networks[intval($parts['native'])] ?? []));
+    }
+    return $vlan_networks ? implode(' · ', $named) : '';
+}
+
+/**
+ * Why the two ends of a cable can't both be right - '' when they can. Where both ends name their
+ * VLANs and share none: an access port on 20 facing one on 30, or a trunk that doesn't carry the
+ * VLAN the other end is on. Or both are on a network, different ones, and neither is a trunk - a
+ * trunk port's network is often its native one, which says nothing of the device's. What only one
+ * end says is never a mismatch. $row is this end (interface_network_id, interface_vlans,
+ * network_name), $link the other, from interfaceLinks().
+ */
+function interfaceLinkMismatch(array $row, array $link) {
+    $here = interfaceVlanRanges($row['interface_vlans'] ?? '');
+    $there = interfaceVlanRanges($link['interface_vlans'] ?? '');
+    if ($here && $there) {
+        foreach ($here as [$from, $to]) {
+            foreach ($there as [$other_from, $other_to]) {
+                if ($from <= $other_to && $other_from <= $to) {
+                    $here = null;
+                    break 2;
+                }
+            }
+        }
+        if ($here) {
+            return 'Other end: ' . interfaceVlansLabel($link['interface_vlans']) . ' - this end: ' . interfaceVlansLabel($row['interface_vlans']);
+        }
+    }
+    $trunk = stripos((string) ($row['interface_vlans'] ?? ''), 'trunk') !== false || stripos((string) ($link['interface_vlans'] ?? ''), 'trunk') !== false;
+    $network = intval($row['interface_network_id'] ?? 0);
+    $other_network = intval($link['interface_network_id'] ?? 0);
+    if ($network && $other_network && $network !== $other_network && !$trunk) {
+        return 'Other end: ' . ($link['network_name'] ?: 'another network') . ' - this end: ' . ($row['network_name'] ?: 'another network');
+    }
+    return '';
 }
 
 /** The interface another can be connected to - the same client's, on a different asset, not archived - or 0. */
@@ -210,18 +416,45 @@ function interfaceTypes() {
     return $types;
 }
 
-/** "Trunk 1, 10, 20-29" from what was typed - numbers and ranges tidied, anything else kept as written. */
+/*
+ * VLANs as kept, from what was typed - numbers and ranges tidied, anything else kept as written: "20", or a
+ * trunk with the VLANs it carries and its native (untagged) one, said anywhere in it - "Trunk 10, 20-29
+ * (native 1)" - or "Trunk all" for one that carries every VLAN.
+ */
 function interfaceVlansText($text) {
     $text = trim(preg_replace('/\s+/', ' ', (string) $text));
     if ($text === '') {
         return '';
     }
     $text = preg_replace('/(\d)\s*[-–]\s*(\d)/u', '$1-$2', $text);
-    if (!preg_match('/^(?:(trunk|native|access|tagged|untagged)\s*:?\s*)?([\d\s,\-–]+)$/i', $text, $match)) {
+    if (preg_match('/^trunk\b\s*:?\s*(.*)$/i', $text, $trunk)) {
+        $body = $trunk[1];
+        $native = '';
+        if (preg_match('/\(?\s*native\s*:?\s*(\d+)\s*\)?/i', $body, $said)) {
+            $native = (string) intval($said[1]);
+            $body = str_replace($said[0], ' ', $body);
+        }
+        $body = trim($body, " ,;");
+        $carried = strcasecmp($body, 'all') === 0 ? 'all' : interfaceVlansList($body);
+        if ($carried === null) {
+            return mb_substr($text, 0, 200);
+        }
+        return mb_substr(implode(' ', array_filter(['Trunk', $carried, $native !== '' ? "(native $native)" : ''])), 0, 200);
+    }
+    if (!preg_match('/^(?:(native|access|tagged|untagged)\s*:?\s*)?([\d\s,\-–]+)$/i', $text, $match)) {
         return mb_substr($text, 0, 200);
     }
+    $list = interfaceVlansList($match[2]);
+    if ($list === null) {
+        return mb_substr($text, 0, 200);
+    }
+    return mb_substr(trim(($match[1] ? ucfirst(strtolower($match[1])) . ' ' : '') . $list), 0, 200);
+}
+
+/** Numbers and ranges tidied - "10, 20-29" - '' for none, null when something else is in it. */
+function interfaceVlansList($text) {
     $parts = [];
-    foreach (preg_split('/\s*,\s*|\s+/', trim($match[2])) as $part) {
+    foreach (preg_split('/\s*,\s*|\s+/', trim((string) $text)) as $part) {
         $part = str_replace('–', '-', $part);
         if ($part === '' || $part === '-') {
             continue;
@@ -231,10 +464,10 @@ function interfaceVlansText($text) {
         } elseif (ctype_digit($part)) {
             $parts[] = (string) intval($part);
         } else {
-            return mb_substr($text, 0, 200);
+            return null;
         }
     }
-    return mb_substr(trim(($match[1] ? ucfirst(strtolower($match[1])) . ' ' : '') . implode(', ', $parts)), 0, 200);
+    return implode(', ', $parts);
 }
 
 /**
@@ -373,15 +606,18 @@ function networkToneColor($tone) {
 
 /**
  * What an interface can be connected to: every interface of the client's
- * other assets (not archived), grouped by asset, with what each is connected
+ * other assets (not archived), grouped by asset, with its network and VLANs -
+ * which the form fills its own empty ones from - and what each is connected
  * to now - picking one that is connected elsewhere moves the cable.
  * [asset_id => ['asset' => row, 'interfaces' => rows with link_name]].
  */
 function interfaceConnectionOptions($client_id, $asset_id, $interface_id = 0) {
     global $mysqli;
     $groups = [];
-    $sql = mysqli_query($mysqli, "SELECT interface_id, interface_name, interface_description, interface_type, asset_id, asset_name, asset_type
+    $sql = mysqli_query($mysqli, "SELECT interface_id, interface_name, interface_description, interface_type, interface_network_id, interface_vlans, network_name,
+            asset_id, asset_name, asset_type
         FROM asset_interfaces JOIN assets ON asset_id = interface_asset_id
+        LEFT JOIN networks ON network_id = interface_network_id AND interface_network_id > 0
         WHERE asset_client_id = " . intval($client_id) . " AND asset_id <> " . intval($asset_id) . " AND asset_archived_at IS NULL AND interface_archived_at IS NULL
         ORDER BY asset_name ASC, asset_id ASC");
     $ids = [];

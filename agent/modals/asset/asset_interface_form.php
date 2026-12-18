@@ -6,11 +6,15 @@
  * asset's row), $form (the interface's values, raw; empty for a new one) and
  * $is_new. Posts what interfaceFormSet() (functions/asset_interface.php) reads.
  *
- * Tabs: Details (name, type, description, VLANs), Address (network, a fixed
+ * Tabs: Details (name, type, description, and VLANs - an access port's one, or a trunk's carried
+ * and native ones, picked from the client's networks by VLAN or typed), Address (network, a fixed
  * address / DHCP / none, MAC, IPv6, NAT) and Connection (what it is plugged
- * into - any port on the client's other devices; one that is plugged in
- * elsewhere moves). The address is checked as it is typed against the network
- * picked, and Next free fills in the first free one (agent/js/interface_form.js).
+ * into - any port on the client's other devices, with its network and VLANs;
+ * one that is plugged in elsewhere moves). The address is checked as it is
+ * typed against the network picked, Next free fills in the first free one,
+ * and the port picked fills in this one's empty network and VLANs
+ * (agent/js/interface_form.js) - and saving fills in the port's empty ones
+ * from this one (interfaceFillOtherEnd()).
  */
 
 isset($mysqli) || die("Direct file access is not allowed");
@@ -25,6 +29,10 @@ $form_link_id = intval($form['link']['interface_id'] ?? 0);
 $form_id = 'interfaceForm' . ($form_interface_id ?: 'New');
 
 $networks = interfaceNetworkOptions($form_client_id, $form_network_id);
+// Its VLANs in the pickers' parts, which interface_form.js puts back together into vlans
+$form_vlans = interfaceVlansText($form['interface_vlans'] ?? '');
+$form_vlan_parts = interfaceVlansParts($form_vlans);
+$form_vlan_networks = interfaceVlanNetworks($form_client_id);
 $connections = interfaceConnectionOptions($form_client_id, $form_asset_id, $form_interface_id);
 $form_type = (string) ($form['interface_type'] ?? '');
 
@@ -72,19 +80,45 @@ $form_type = (string) ($form['interface_type'] ?? '');
                 <?= categoryAddButtonHtml('network_interface') ?>
             </div>
         </div>
-        <div class="col-md-7">
+        <div class="col-12">
             <label class="form-label">Description</label>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-align-left"></i></span>
                 <input type="text" class="form-control" name="description" placeholder="Uplink to firewall, Reception PC" maxlength="200" value="<?= escapeHtml($form['interface_description'] ?? '') ?>">
             </div>
         </div>
-        <div class="col-md-5">
+        <div class="col-12">
             <label class="form-label">VLANs</label>
-            <div class="input-group">
-                <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
-                <input type="text" class="form-control" name="vlans" placeholder="20, or Trunk 1, 10-20" maxlength="200" value="<?= escapeHtml($form['interface_vlans'] ?? '') ?>">
+            <div class="d-flex flex-wrap gap-2">
+                <div class="btn-group" role="group" aria-label="Access or trunk">
+                    <input type="radio" class="btn-check" name="vlan_mode" value="access" id="<?= $form_id ?>VlanAccess" autocomplete="off" data-interface-vlan-mode <?= $form_vlan_parts['trunk'] ? '' : 'checked' ?>>
+                    <label class="btn btn-outline-secondary" for="<?= $form_id ?>VlanAccess" title="One VLAN">Access</label>
+                    <input type="radio" class="btn-check" name="vlan_mode" value="trunk" id="<?= $form_id ?>VlanTrunk" autocomplete="off" data-interface-vlan-mode <?= $form_vlan_parts['trunk'] ? 'checked' : '' ?>>
+                    <label class="btn btn-outline-secondary" for="<?= $form_id ?>VlanTrunk" title="Carries several, tagged">Trunk</label>
+                </div>
+                <div class="input-group flex-grow-1 w-auto" data-interface-vlan-access<?= $form_vlan_parts['trunk'] ? ' hidden' : '' ?>>
+                    <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                    <select class="form-select select2" data-tags="true" data-tags-first="true" aria-label="VLAN" data-interface-vlan-access-pick>
+                        <option value="">- No VLAN -</option>
+                        <?= interfaceVlanOptionsHtml($form_vlan_networks, [$form_vlan_parts['access']]) ?>
+                    </select>
+                </div>
+                <div class="input-group flex-grow-1 w-auto" data-interface-vlan-trunk<?= $form_vlan_parts['trunk'] ? '' : ' hidden' ?>>
+                    <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                    <select class="form-select select2" multiple data-tags="true" data-tags-first="true" data-placeholder="The VLANs it carries" aria-label="The VLANs it carries" data-interface-vlan-carried>
+                        <?= interfaceVlanOptionsHtml($form_vlan_networks, $form_vlan_parts['carried'], true) ?>
+                    </select>
+                </div>
+                <div class="input-group w-auto" data-interface-vlan-trunk<?= $form_vlan_parts['trunk'] ? '' : ' hidden' ?>>
+                    <span class="input-group-text">Native</span>
+                    <select class="form-select select2" data-tags="true" data-tags-first="true" aria-label="Native VLAN" data-interface-vlan-native>
+                        <option value="">- None -</option>
+                        <?= interfaceVlanOptionsHtml($form_vlan_networks, [$form_vlan_parts['native']]) ?>
+                    </select>
+                </div>
             </div>
+            <input type="hidden" name="vlans" value="<?= escapeHtml($form_vlans) ?>" data-interface-vlans>
+            <div class="form-text">An access port's VLAN, or what a trunk carries and its native (untagged) VLAN. Pick the client's networks by their VLAN, or type a VLAN or a range like 100-199.</div>
         </div>
     </div>
 </div>
@@ -156,20 +190,26 @@ $form_type = (string) ($form['interface_type'] ?? '');
     <label class="form-label">Connected to</label>
     <div class="input-group">
         <span class="input-group-text"><i class="fas fa-fw fa-plug"></i></span>
-        <select class="form-select select2" name="connected_to">
+        <select class="form-select select2" name="connected_to" data-interface-connect>
             <option value="0">- Not connected -</option>
             <?php foreach ($connections as $group) { ?>
                 <optgroup label="<?= escapeHtml($group['asset']['asset_name']) ?>">
                     <?php foreach ($group['interfaces'] as $option) {
-                        $detail = implode(' · ', array_filter([$option['interface_description'], $option['link_name'] ? 'now to ' . $option['link_name'] : ''])); ?>
+                        $option_network_id = $option['network_name'] !== null ? intval($option['interface_network_id']) : 0;
+                        $detail = implode(' · ', array_filter([$option['interface_description'], $option_network_id ? $option['network_name'] : '',
+                            $option['interface_vlans'] !== '' ? interfaceVlansLabel($option['interface_vlans']) : '', $option['link_name'] ? 'now to ' . $option['link_name'] : ''])); ?>
                         <option value="<?= intval($option['interface_id']) ?>" <?= $form_link_id === intval($option['interface_id']) ? 'selected' : '' ?>
-                            data-icon="fas fa-<?= getAssetIcon($group['asset']['asset_type']) ?>" data-keywords="<?= escapeHtml($group['asset']['asset_name']) ?>"<?= $detail !== '' ? ' data-description="' . escapeHtml($detail) . '"' : '' ?>><?= escapeHtml($group['asset']['asset_name'] . ' - ' . $option['interface_name']) ?></option>
+                            data-icon="fas fa-<?= getAssetIcon($group['asset']['asset_type']) ?>" data-keywords="<?= escapeHtml($group['asset']['asset_name']) ?>"<?= $detail !== '' ? ' data-description="' . escapeHtml($detail) . '"' : '' ?>
+                            data-network="<?= $option_network_id ?>" data-network-name="<?= escapeHtml((string) $option['network_name']) ?>" data-vlans="<?= escapeHtml((string) $option['interface_vlans']) ?>"><?= escapeHtml($group['asset']['asset_name'] . ' - ' . $option['interface_name']) ?></option>
                     <?php } ?>
                 </optgroup>
             <?php } ?>
         </select>
     </div>
-    <div class="form-text">The port at the other end of the cable - a switch port, the firewall's LAN. One cable per port: picking one that is connected elsewhere moves it here.</div>
+    <div class="form-text">The port at the other end of the cable - a switch port, the firewall's LAN. One cable per port: picking one that is connected elsewhere moves it here. Its network and VLANs fill in this one's where they are empty, and saving fills in its empty ones from this one.</div>
+    <!-- What picking it filled in, or what it says that this one doesn't, and what saving fills in on it (agent/js/interface_form.js) -->
+    <div class="small mt-2" data-interface-connect-note hidden></div>
+    <div class="small mt-2" data-interface-push-note hidden></div>
     <?php if (!$connections) { ?>
         <div class="form-text">No other device at this client has interfaces yet.</div>
     <?php } ?>

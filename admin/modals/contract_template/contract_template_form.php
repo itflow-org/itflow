@@ -102,7 +102,7 @@ $tab = 'templateTab' . bin2hex(random_bytes(3));
         </div>
         <?php if (contractHoursReady()) {
                 $hours_unlimited = contractUnlimitedReady() && intval($t_value('unlimited_hours', 0));
-                // With an after-hours rate of its own, unlimited hours leave out tickets opened outside business hours (contractUnlimitedBillsAfterHours())
+                // With an after-hours rate of its own, unlimited hours leave out time worked outside business hours (contractUnlimitedBillsAfterHours())
                 $hours_after_billed = floatval($t_value('rate_after_hours', '')) > 0;
                 // The business hours after hours is judged by - Admin > Settings > Tickets > SLAs
                 $business_hours = slaBusinessHoursText(); ?>
@@ -111,8 +111,8 @@ $tab = 'templateTab' . bin2hex(random_bytes(3));
                         <input class="form-check-input" type="checkbox" role="switch" name="unlimited_hours" value="1" id="<?= $tab ?>Unlimited"<?= $hours_unlimited ? ' checked' : '' ?> data-contract-unlimited>
                         <label class="form-check-label" for="<?= $tab ?>Unlimited">Unlimited support hours</label>
                     </div>
-                    <small class="text-secondary d-block mb-3" data-contract-unlimited-on="all"<?= $hours_unlimited && !$hours_after_billed ? '' : ' hidden' ?>>Every billable ticket is covered - after-hours work too - drawn in full, so nothing goes to bill. Put in an After hours rate to bill tickets opened outside business hours<?= $business_hours !== '' ? ' (' . escapeHtml($business_hours) . ')' : '' ?> instead. The client sees Unlimited support hours.</small>
-                    <small class="text-secondary d-block mb-3" data-contract-unlimited-on="business"<?= $hours_unlimited && $hours_after_billed ? '' : ' hidden' ?>><?php if ($business_hours !== '') { ?>Tickets opened in business hours - <?= escapeHtml($business_hours) ?>, from Admin > Settings > Tickets > SLAs - are covered, drawn in full. Ones opened outside them bill at the After hours rate. The client sees Unlimited support hours during business hours.<?php } else { ?>No business hours are set in Admin > Settings > Tickets > SLAs, so every ticket counts as opened in them and is covered - the After hours rate never applies.<?php } ?></small>
+                    <small class="text-secondary d-block mb-3" data-contract-unlimited-on="all"<?= $hours_unlimited && !$hours_after_billed ? '' : ' hidden' ?>>Every billable ticket is covered - after-hours work too - drawn in full, so nothing goes to bill. Put in an After hours rate to bill the time worked outside business hours<?= $business_hours !== '' ? ' (' . escapeHtml($business_hours) . ')' : '' ?> instead. The client sees Unlimited support hours.</small>
+                    <small class="text-secondary d-block mb-3" data-contract-unlimited-on="business"<?= $hours_unlimited && $hours_after_billed ? '' : ' hidden' ?>><?php if ($business_hours !== '') { ?>Time worked in business hours - <?= escapeHtml($business_hours) ?>, from Admin > Settings > Tickets > SLAs - is covered. Time worked outside them bills at the After hours rate. The client sees Unlimited support hours during business hours.<?php } else { ?>No business hours are set in Admin > Settings > Tickets > SLAs, so all time counts as worked in them and is covered - the After hours rate never applies.<?php } ?></small>
                 <?php } ?>
                 <div data-contract-hours-fields<?= $hours_unlimited ? ' hidden' : '' ?>>
             <div class="row g-3 mb-1">
@@ -163,7 +163,7 @@ $tab = 'templateTab' . bin2hex(random_bytes(3));
         <?php // A rate of 0 bills nothing and leaves its tickets in Unbilled Time - Unlimited support hours covers them
         $rate_zero = contractUnlimitedReady() && empty($hours_unlimited) && trim((string) $t_value('rate_standard', '')) !== '' && floatval($t_value('rate_standard', '')) == 0; ?>
         <small class="text-warning-emphasis d-block mb-2" data-contract-zero-rate<?= $rate_zero ? '' : ' hidden' ?>><i class="fas fa-fw fa-info-circle me-1"></i>A rate of 0 bills nothing, but its tickets still wait in Unbilled Time at 0.00 until they go on an invoice. To cover them instead, switch on <strong>Unlimited support hours</strong> above.</small>
-        <small class="text-secondary d-block mb-3">While the contract is in force, time bills at these rates - the after-hours one for tickets opened outside business hours - and new invoices are due on these terms. Leave one empty and the default in Admin > Settings > Billing applies - a rate of 0 bills that time at nothing.</small>
+        <small class="text-secondary d-block mb-3">While the contract is in force, time bills at these rates - the after-hours one for time worked outside business hours - and new invoices are due on these terms. Leave one empty and the default in Admin > Settings > Billing applies - a rate of 0 bills that time at nothing.</small>
         <?php if (!moduleOn('ticketing')) {
             // SLAs are ticketing's - kept as they are while it is switched off (Admin > Settings > Modules)
             foreach (CONTRACT_SLA_PRIORITIES as $priority => $part) { ?>

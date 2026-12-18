@@ -4,8 +4,9 @@
  * Invoice a ticket - its time as a line on a new draft invoice or one of the
  * client's drafts. The time logged on it (by agent), the hours that makes
  * (rounded the way Admin > Settings > Invoice says) and its rate are filled
- * in, ready to change - the rate the contract in force's (its after-hours
- * one for a ticket opened outside business hours), else the client's. A ticket still open can be billed from
+ * in, ready to change - the rate the contract in force's, else the client's -
+ * with the time worked outside business hours in hours of their own, at its
+ * after-hours rate, on a line of their own. A ticket still open can be billed from
  * here too - time logged after that isn't billed. Write it (with AI, for
  * the Billing use case) says what was done in the description, from the
  * replies and notes, for the client. A new invoice's scope is the ticket's
@@ -54,6 +55,8 @@ if ($time_why !== '' && !$parts) {
 }
 $bill_time = $time_why === '';
 $rules = billingTimeRules();
+// Time worked outside business hours, at the after-hours rate - hours of its own
+$after_field = $bill_time && $row['after_rate'] !== null && $row['after_seconds'] > 0;
 $open = !in_array(intval($ticket['ticket_status']), [TICKET_STATUS_RESOLVED, TICKET_STATUS_CLOSED], true);
 $currency = (string) $session_company_currency;
 
@@ -192,7 +195,7 @@ ob_start();
                 <label class="form-label">Hours <strong class="text-danger">*</strong></label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-clock"></i></span>
-                    <input type="text" class="form-control text-end" name="qty" inputmode="decimal" value="<?= billingQuantity($row['hours']) ?>" required data-ticket-invoice-hours>
+                    <input type="text" class="form-control text-end" name="qty" inputmode="decimal" value="<?= billingQuantity($row['hours'] - $row['after_hours']) ?>" required data-ticket-invoice-hours>
                 </div>
                 <div class="form-text">Rounded <?= escapeHtml(billingTimeRulesText($rules)) ?>.</div>
             </div>
@@ -213,11 +216,23 @@ ob_start();
                     </select>
                 </div>
             </div>
+            <?php if ($after_field) { ?>
+                <div class="col-sm-4">
+                    <label class="form-label">After hours</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-fw fa-moon"></i></span>
+                        <input type="text" class="form-control text-end" name="after_qty" inputmode="decimal" value="<?= billingQuantity($row['after_hours']) ?>" data-ticket-invoice-after-hours data-after-rate="<?= floatval($row['after_rate']) ?>">
+                    </div>
+                </div>
+                <div class="col-sm-8 d-flex align-items-sm-end">
+                    <div class="form-text mb-sm-2"><?= billingDuration($row['after_seconds']) ?> worked outside business hours, going by each note's start and end - on a line of its own at <?= escapeHtml(billingMoney($row['after_rate'], $currency)) ?>/hr, <?= escapeHtml($row['after_rate_note']) ?>.</div>
+                </div>
+            <?php } ?>
             <?php } ?>
         </div>
         <?php if ($bill_time) { ?>
             <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
-                <span class="text-body-secondary">The <?= $parts ? 'time' : 'line' ?> comes to</span>
+                <span class="text-body-secondary">The <?= $parts || $after_field ? 'time' : 'line' ?> comes to</span>
                 <span class="fs-5 fw-semibold itflow-money" data-ticket-invoice-total></span>
             </div>
         <?php } ?>
@@ -285,6 +300,7 @@ ob_start();
     var currency = <?= json_encode($currency) ?>;
     var target = form.querySelector('[data-ticket-invoice-target]');
     var hours = form.querySelector('[data-ticket-invoice-hours]');
+    var afterHours = form.querySelector('[data-ticket-invoice-after-hours]');
     var rate = form.querySelector('[data-ticket-invoice-rate]');
     var tax = form.querySelector('[data-ticket-invoice-tax]');
     var total = form.querySelector('[data-ticket-invoice-total]');
@@ -338,12 +354,14 @@ ob_start();
         }
         var h = number(hours.value);
         var r = number(rate.value);
-        if (isNaN(h) || isNaN(r)) {
+        // After hours at its after-hours rate, whatever the rate typed
+        var a = afterHours ? (afterHours.value.trim() === '' ? 0 : number(afterHours.value)) : 0;
+        if (isNaN(h) || isNaN(r) || isNaN(a)) {
             total.textContent = 'Not a number';
             return;
         }
         var option = tax.options[tax.selectedIndex];
-        var amount = Math.round(h * r * 100) / 100;
+        var amount = Math.round((h * r + a * (afterHours ? Number(afterHours.getAttribute('data-after-rate')) : 0)) * 100) / 100;
         amount += Math.round(amount * Number(option ? option.getAttribute('data-percent') || 0 : 0)) / 100;
         total.textContent = money(amount);
     }

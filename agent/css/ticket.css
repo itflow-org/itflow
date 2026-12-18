@@ -398,24 +398,43 @@
     --bs-btn-disabled-border-color: var(--tone, var(--bs-success));
 }
 
-/* The foot's labels on one line each, so they stay level */
-.ticket-composer-foot .form-label {
-    white-space: nowrap;
+/* Under the reply box, one bar: the time, then when it was worked and Send. Where the row is too narrow for it all,
+   when and Send go under the time together - when on the left, Send on the right - rather than Send alone */
+.ticket-composer-bar,
+.ticket-composer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+.ticket-composer-actions {
+    flex: 1 1 auto;
 }
 
-/* Hours, minutes and seconds as wide as they need, so the time, when it was worked and Send share a row -
-   on a phone the row is the boxes' own, and they share it with the buttons rather than push one down */
+/* Hours, minutes and seconds as wide as they need - on a phone the row is the boxes' own, and they fill it. The width
+   too, not only the flex basis: Firefox sizes the group from each box's width, and Bootstrap's 1% there counts as the
+   box's natural twenty characters, so the group took three times the room it shows and pushed Send under it */
 .ticket-time-worked {
     flex-wrap: nowrap;
+    width: auto;
 }
 .ticket-time-worked > .form-control {
     flex: 0 0 3.25rem;
+    width: 3.25rem;
     padding-inline: 0.5rem;
 }
 @media (max-width: 767.98px) {
+    .ticket-time-worked {
+        flex: 1 1 100%;
+    }
     .ticket-time-worked > .form-control {
         flex: 1 1 0;
         min-width: 0;
+    }
+    /* Send fills what is left of its row, or a row of its own under when it was worked */
+    .ticket-composer-send,
+    .ticket-composer-send > .btn-group {
+        flex-grow: 1;
     }
 }
 /* A timer counting long enough to have been left on - said under it too (agent/js/ticket_time_tracking.js) */
@@ -423,16 +442,6 @@
     color: var(--bs-danger-text-emphasis);
 }
 
-/* Opened for its date, start and end, when it was worked takes a line of its own, under the time and Send */
-@media (min-width: 768px) {
-    #workTimes:has(> [data-work-when-edit]:not([hidden])) {
-        order: 1;
-        flex: 0 0 100%;
-    }
-    #workTimes > [data-work-when-edit] {
-        max-width: 32rem;
-    }
-}
 
 /* The status Send will set, when one was picked - after its words, lighter */
 .ticket-send-status {
@@ -441,9 +450,20 @@
 
 /* Under the reply box - the time, when, and Send with the status on its arrow, set apart from what is written */
 .ticket-composer-foot {
-    padding: 0.85rem 1rem 1rem;
+    padding: 0.5rem;
     border-radius: 0.6rem;
     background-color: var(--bs-tertiary-bg);
+}
+
+/* Under the bar, what to know about the time and the draft - gone while there is nothing to say */
+.ticket-composer-notes {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1rem;
+    margin: 0.4rem 0.25rem 0;
+}
+.ticket-composer-notes:not(:has(> :not([hidden]):not(:empty))) {
+    display: none;
 }
 
 /* "Emailed to ..." on a reply, and who each one went to */
@@ -1514,7 +1534,8 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
     }
 }
 
-/* When it was worked, in one line until clicked - the height of the boxes beside it, a pen to say it changes */
+/* When it was worked, in one line until clicked - the height of the boxes beside it, a calendar before it and a pen
+   to say it changes */
 .ticket-work-when {
     display: inline-flex;
     align-items: center;
@@ -1531,8 +1552,10 @@ body:has(.ticket-reply-tools .dropdown-menu.show) .tox-tooltip {
 }
 
 .ticket-work-when i {
-    font-size: 0.7rem;
     color: var(--bs-secondary-color);
+}
+.ticket-work-when .fa-pen {
+    font-size: 0.7rem;
 }
 
 .ticket-work-when:hover,

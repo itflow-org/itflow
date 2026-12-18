@@ -14,7 +14,8 @@
  *   -  the vendor's own ticket number (a ticket's Their ticket) in the subject of an email from that vendor's domain
  *      (ticketVendorCaseTicket(), functions/ticket_vendor.php) - a reply on that ticket, the vendor's note. Not a forged one;
  *   -  from one of your agents, and not forged, automatic or a website form's - the parser reads a forward in it
- *      (functions/ticket_mail_forward.php) and asks again as from whoever it forwards;
+ *      (functions/ticket_mail_forward.php) and asks again as from whoever it forwards. When not, and it may have been meant
+ *      as one, why not;
  *   -  an email routing rule (mailRouteFor(), functions/mail_route.php) - how the ticket is set up, and its client over
  *      the sender's contact or domain. Never an out-of-office;
  *   -  the sender's contact - at the client whose domain it is, when they are one at more than one
@@ -55,7 +56,8 @@
  *   set_aside  an out-of-office that answers no ticket
  *   leave      'why', and 'not_ours' - left in the inbox, flagged, for whoever reads it
  * With every action: 'agent' (the sender is an agent, and it may be a forward - the parser reads it, Try an Email says so),
- * 'route' (the rule, mailRouteFor(), or null) and 'quiet' (routed, and the sender isn't the ticket's contact: not
+ * 'agent_why' (why it isn't taken as an agent's, so not read as a forward - forged or automatic with an agent's address, or
+ * from an address no agent signs in with at a domain they do; '' otherwise), 'route' (the rule, mailRouteFor(), or null) and 'quiet' (routed, and the sender isn't the ticket's contact: not
  * answered or copied in).
  */
 function ticketMailDecide(array $in) {
@@ -72,7 +74,7 @@ function ticketMailDecide(array $in) {
     $thread_ticket_id = array_key_exists('thread_ticket_id', $in) && $in['thread_ticket_id'] === null ? null : intval($in['thread_ticket_id'] ?? 0);
     $from_sql = escapeSql($from);
 
-    $out = ['steps' => [], 'action' => 'leave', 'agent' => null, 'route' => null, 'quiet' => false, 'ticket_id' => 0, 'by' => '',
+    $out = ['steps' => [], 'action' => 'leave', 'agent' => null, 'agent_why' => '', 'route' => null, 'quiet' => false, 'ticket_id' => 0, 'by' => '',
         'client_id' => 0, 'client_name' => null, 'contact' => null, 'new_contact' => false, 'picked' => [], 'sender' => null,
         'similar' => null, 'link_why' => '', 'taken' => '', 'why' => '', 'not_ours' => false, 'answers_unknown' => false];
     $step = function ($question, $answer) use (&$out) {
@@ -125,11 +127,24 @@ function ticketMailDecide(array $in) {
             $step('The vendor\'s ticket number in the subject?', 'No - it would be a ticket\'s Their ticket number, in an email from that ticket\'s vendor\'s domain');
         }
 
-        // An agent's - a forward of a client's email is read as from the client (the parser asks again, as from them)
-        if ($forged === '' && $automatic === '' && !$visitor && ($agent = ticketMailForwardAgent($from))) {
+        // An agent's - a forward of a client's email is read as from the client (the parser asks again, as from them). Not
+        // a forged one, an automatic one or a website form's - and when it is one of those, or from an address no agent signs in
+        // with at a domain they do, why not, which the parser logs for an email that looks forwarded
+        $agent = !$visitor && $from !== '' ? ticketMailForwardAgent($from) : null;
+        if ($agent && $forged === '' && $automatic === '') {
             $out['agent'] = $agent;
             $step('From one of your agents?', 'Yes - ' . $agent['user_name'] . '. A client\'s email they forward to the mailbox is read as from the client: its sender, subject and text go the steps below,'
                 . ' the people it was sent or copied to are the ticket\'s CCs, and what ' . $agent['user_name'] . ' wrote above it is their internal note on the ticket. One from someone who isn\'t a client\'s is a ticket with no client even when tickets from unknown senders are off, and they aren\'t answered or copied in, nor is anyone on it. Anything else from them goes on as from them');
+        } elseif (!$visitor && $from !== '') {
+            if ($agent) {
+                $out['agent_why'] = $forged !== ''
+                    ? 'it has ' . $agent['user_name'] . '\'s address, but its sender checks failed - ' . $forged . ' - and anyone can put an agent\'s address on an email, so a client\'s email in it isn\'t read as forwarded'
+                    : 'it\'s ' . $agent['user_name'] . '\'s, but automatic - an out-of-office, or sent by a mail rule - so a client\'s email in it isn\'t read as forwarded. Forward it by hand';
+            } elseif ($domain !== '' && mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM users WHERE user_type = 1 AND user_status = 1 AND user_archived_at IS NULL
+                AND SUBSTRING_INDEX(user_email, '@', -1) = '" . escapeSql($domain) . "' LIMIT 1"))) {
+                $out['agent_why'] = "no agent signs in to ITFlow with $from, though agents sign in at $domain - so a client's email forwarded from it is read as from $from, not the client. Forward from the address you sign in with";
+            }
+            $step('From one of your agents?', $out['agent_why'] !== '' ? 'No - ' . $out['agent_why'] : 'No');
         }
     }
 

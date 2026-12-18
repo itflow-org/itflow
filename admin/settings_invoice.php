@@ -70,7 +70,7 @@ echo settingsPageStart('invoice');
                         $after_hours_saved = billingDefaults()['after_hours']; ?>
                         <div class="col-md-6"><?= settingsInput('config_default_after_hours_rate', $after_hours_saved > 0 ? number_format($after_hours_saved, 2, '.', '') : '', ['icon' => 'fa-moon', 'inputmode' => 'decimal',
                             'placeholder' => 'The hourly rate', 'suffix' => escapeHtml($session_company_currency) . ' an hour',
-                            'help' => 'What time bills at on a ticket opened outside the business days and hours in SLAs. Empty, the hourly rate.']) ?></div>
+                            'help' => 'What time worked outside the business days and hours in SLAs bills at, going by each note\'s start and end. Empty, the hourly rate.']) ?></div>
                     <?php } ?>
                 </div>
             <?= settingsSectionEnd() ?>

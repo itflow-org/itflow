@@ -186,7 +186,7 @@ $sql = mysqli_query(
     LEFT JOIN asset_interfaces ON interface_asset_id = asset_id AND interface_primary = 1
     WHERE $archive_query
     $tag_query
-    AND (asset_name LIKE '%$q%' OR asset_description LIKE '%$q%' OR asset_type LIKE '%$q%' OR interface_ip LIKE '%$q%' OR interface_ipv6 LIKE '%$q%' OR interface_mac LIKE '%$q%' OR asset_make LIKE '%$q%' OR asset_model LIKE '%$q%' OR asset_serial LIKE '%$q%' OR asset_os LIKE '%$q%' OR location_name LIKE '%$q%' OR client_name LIKE '%$q%'
+    AND (asset_id = " . assetLabelCodeId($_GET['q'] ?? '') . " OR asset_name LIKE '%$q%' OR asset_description LIKE '%$q%' OR asset_type LIKE '%$q%' OR interface_ip LIKE '%$q%' OR interface_ipv6 LIKE '%$q%' OR interface_mac LIKE '%$q%' OR asset_make LIKE '%$q%' OR asset_model LIKE '%$q%' OR asset_serial LIKE '%$q%' OR asset_os LIKE '%$q%' OR location_name LIKE '%$q%' OR client_name LIKE '%$q%'
         OR asset_id IN (SELECT asset_id FROM contact_assets JOIN contacts USING (contact_id) WHERE contact_name LIKE '%$q%')
         OR asset_id IN (SELECT asset_tag_asset_id FROM asset_tags JOIN tags ON tag_id = asset_tag_tag_id WHERE tag_name LIKE '%$q%'))
     AND ($type_query)
@@ -356,12 +356,18 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                             class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active assets' : 'Show archived assets' ?>">
                             <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
                         </a>
-                        <?php if ($can_edit) { // every bulk action changes them ?>
                         <div class="dropdown" id="bulkActionButton" hidden>
                             <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
                                 <i class="fas fa-fw fa-layer-group me-2"></i>Bulk Action (<span id="selectedCount"></span>)
                             </button>
                             <div class="dropdown-menu dropdown-menu-end">
+                                <a class="dropdown-item ajax-modal" href="#"
+                                    data-modal-url="modals/asset/asset_labels.php"
+                                    data-bulk="true">
+                                    <i class="fas fa-fw fa-tag text-secondary me-2"></i>Print Labels
+                                </a>
+                                <?php if ($can_edit) { // the rest change them ?>
+                                <div class="dropdown-divider"></div>
                                 <button class="dropdown-item"
                                     type="submit" form="bulkActions" name="bulk_favorite_assets">
                                     <i class="fas fa-fw fa-star text-warning me-2"></i>Favorite
@@ -426,9 +432,9 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                         <i class="fas fa-fw fa-archive me-2"></i>Archive
                                     </button>
                                 <?php } ?>
+                                <?php } ?>
                             </div>
                         </div>
-                        <?php } ?>
                     </div>
                 </div>
 
@@ -489,13 +495,11 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
             <table class="table table-hover align-middle mb-0 itflow-asset-table itflow-list-stack">
                 <thead class="<?php if (!$num_rows[0]) { echo "d-none"; } ?> text-nowrap table-light">
                 <tr>
-                    <?php if ($can_edit) { ?>
                     <th class="checkbox-column border-end">
                         <div class="form-check">
                             <input class="form-check-input" id="selectAllCheckbox" type="checkbox" onclick="checkAll(this)" title="Select all on this page">
                         </div>
                     </th>
-                    <?php } ?>
                     <th>
                         <?= sortLink('asset_name', 'Name') ?>
                     </th>
@@ -594,13 +598,11 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
 
                     ?>
                     <tr>
-                        <?php if ($can_edit) { ?>
                         <td class="checkbox-column bg-light border-end">
                             <div class="form-check">
                                 <input class="form-check-input bulk-select" type="checkbox" name="asset_ids[]" value="<?= $asset_id ?>" aria-label="Select <?= $asset_name ?>">
                             </div>
                         </td>
-                        <?php } ?>
                         <!-- The whole cell opens the asset (stretched-link); the tag pills sit above it -->
                         <td class="position-relative itflow-asset-name-cell">
                             <div class="d-flex align-items-center gap-3">

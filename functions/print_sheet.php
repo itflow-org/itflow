@@ -281,7 +281,7 @@ function assetSpecSheetHtml(array $row, array $more) {
         $details = implode(' · ', array_filter([$interface['interface_type'], $interface['interface_description']]));
         $interface_rows .= '<tr><td><span class="fw-semibold">' . escapeHtml($interface['interface_name']) . '</span>' . (intval($interface['interface_primary']) ? ' (primary)' : '')
             . ($details !== '' ? '<div class="itflow-print-muted">' . escapeHtml($details) . '</div>' : '') . '</td>'
-            . '<td>' . escapeHtml($interface['network_name']) . ($interface['interface_vlans'] ? '<div class="itflow-print-muted">VLAN ' . escapeHtml($interface['interface_vlans']) . '</div>' : '') . '</td>'
+            . '<td>' . escapeHtml($interface['network_name']) . ($interface['interface_vlans'] ? '<div class="itflow-print-muted">' . escapeHtml(interfaceVlansLabel($interface['interface_vlans'])) . '</div>' : '') . '</td>'
             . '<td class="font-monospace">' . escapeHtml($interface['interface_ip']) . ($interface['interface_ipv6'] ? '<div>' . escapeHtml($interface['interface_ipv6']) . '</div>' : '') . '</td>'
             . '<td class="font-monospace">' . escapeHtml($interface['interface_mac']) . '</td>'
             . '<td>' . ($link ? escapeHtml($link['asset_name'] . ' ' . $link['interface_name']) : '') . '</td></tr>';

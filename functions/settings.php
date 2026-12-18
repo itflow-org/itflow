@@ -766,6 +766,10 @@ function settingsFields() {
         'config_client_portal_enable' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Client portal', 'words' => 'module portal clients'] + $on_off,
         'config_client_portal_signup' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Let people sign up', 'words' => 'client portal sign up register registration self create account domain'] + $on_off,
         'config_whitelabel_key' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'White-label key', 'kind' => 'secret', 'words' => 'whitelabel white label powered by banner'],
+        'config_asset_label_logo' => ['page' => 'company', 'section' => 'Asset labels', 'label' => 'Your logo', 'words' => 'asset labels tags stickers print qr code barcode logo'] + $on_off,
+        'config_asset_label_name' => ['page' => 'company', 'section' => 'Asset labels', 'label' => 'Your company name', 'words' => 'asset labels tags stickers print qr code barcode company name'] + $on_off,
+        'config_asset_label_phone' => ['page' => 'company', 'section' => 'Asset labels', 'label' => 'Your phone number', 'words' => 'asset labels tags stickers print qr code barcode support phone'] + $on_off,
+        'config_asset_label_email' => ['page' => 'company', 'section' => 'Asset labels', 'label' => 'Your support email', 'words' => 'asset labels tags stickers print qr code barcode support email'] + $on_off,
         // Timesheets
         'config_timesheet_period' => ['page' => 'timesheet', 'section' => 'Pay period', 'label' => 'Timesheets cover', 'kind' => 'select', 'options' => TIMESHEET_PERIODS,
             'words' => 'pay period semi-monthly monthly biweekly weekly payroll'],

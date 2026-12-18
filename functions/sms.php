@@ -2,7 +2,7 @@
 
 /*
  * Text messaging - texts to and from your one support number, through a texting service
- * (Skyetel today, set up in Admin > Integrations > Text Messaging).
+ * (Skyetel or Twilio, set up in Admin > Integrations > Text Messaging).
  *
  * Going out: smsQueue() puts a text in sms_messages, smsSendQueued() sends one and the
  * Text Messages job (cron/sms_queue.php, smsQueueRun()) sends the rest, a second apart, as
@@ -11,7 +11,8 @@
  * smsReady() is false, so nothing is queued, and every text below still comes in.
  *
  * Coming in: the service posts each text to api/sms/<provider>.php, which hands it to
- * smsInbound(). What happens to it, in order:
+ * smsInbound(). Twilio also posts there when a text it took couldn't be delivered
+ * (smsTwilioStatus()). What happens to a text, in order:
  *   STOP, START, HELP - the number is opted out or back in, or told who you are, and answered
  *   a blocked number - Spam, quietly
  *   a number texting on a ticket in the last SMS_CONVERSATION_DAYS days - a reply on it
@@ -35,7 +36,7 @@ const SMS_CODE_KEEP_HOURS = 24;        // then the code text is wiped, this long
 const SMS_SPAM_KEEP_DAYS = 30;         // spam and dismissed texts are deleted after this long
 const SMS_KEEP_DAYS = 365;             // the rest of the log
 const SMS_MAX_ATTEMPTS = 3;            // a text that won't go is tried this many times
-const SMS_TEXT_LIMIT = 1000;           // a longer text goes as several - Skyetel takes 1024 characters
+const SMS_TEXT_LIMIT = 1000;           // a longer text goes as several - Skyetel takes 1024 characters, Twilio 1600
 const SMS_MEDIA_MAX_BYTES = 5242880;   // a photo or file texted in, at most
 const SMS_MEDIA_MAX_FILES = 10;
 const SMS_QUIET_FROM = 21;             // texts to clients that ITFlow sends by itself wait from 9pm...
@@ -51,7 +52,12 @@ function smsSql($value): string
 
 /* ------------------------------------------------------------------ Providers */
 
-/* The texting services ITFlow works with - what each needs to be set up */
+/*
+ * The texting services ITFlow works with - what each needs to be set up: its keys and where they are, where its
+ * texts are sent back to (api/sms/<endpoint>.php), how it sends, and how fast. username_pattern: what its username
+ * looks like, and how that is said. answers_keywords: it answers STOP, START and HELP itself, so ITFlow notes them
+ * without texting back. media_hosts: the photos texted in are behind its keys there (smsSaveMedia()).
+ */
 function smsProviderKinds(): array
 {
     return [
@@ -61,10 +67,30 @@ function smsProviderKinds(): array
             'about' => 'Texts to your Skyetel number come into ITFlow - as tickets, replies and codes - and, unless it is Receive only, ITFlow texts clients from it.',
             'username_label' => 'SID',
             'secret_label' => 'Secret',
+            'secret_where' => 'shown when the SID is made',
+            'keys_where' => 'the gear at the top right, then API Keys',
+            'inbound_where' => 'the number > SMS > Callback URL, by POST',
             'endpoint' => 'skyetel',
             'send' => 'smsSkyetelSend',
             'per_second' => 1,
             'per_five_minutes' => 300,
+        ],
+        'Twilio' => [
+            'icon' => 'fas fa-sms',
+            'portal_url' => 'https://console.twilio.com',
+            'about' => 'Texts to your Twilio number come into ITFlow - as tickets, replies and codes - and, unless it is Receive only, ITFlow texts clients from it. Twilio answers STOP, START and HELP itself.',
+            'username_label' => 'Account SID',
+            'username_pattern' => ['/^AC[0-9a-f]{32}$/i', 'it starts with AC and is 34 letters and numbers'],
+            'secret_label' => 'Auth Token',
+            'secret_where' => 'under the Account SID in Account Info',
+            'keys_where' => 'Account Info on its home page - the Auth Token also checks that texts coming in are from Twilio',
+            'inbound_where' => "Messaging > Services > your number's service > Integration > Send a webhook: the Request URL, HTTP POST - a number in no service takes it under Phone Numbers > Active numbers > the number > A message comes in",
+            'endpoint' => 'twilio',
+            'send' => 'smsTwilioSend',
+            'per_second' => 1,
+            'per_five_minutes' => 300,
+            'answers_keywords' => true,
+            'media_hosts' => ['api.twilio.com'],
         ],
     ];
 }
@@ -85,7 +111,10 @@ function smsProviderRow($provider_id): ?array
     return $row ?: null;
 }
 
-/* The provider texts go through - the one that is on (the first, if there are more) - or null. Read once a request */
+/*
+ * The provider texts go through - the one that is on (with more, the first that sends, or the first) - or null.
+ * Read once a request
+ */
 function smsProvider(bool $fresh = false): ?array
 {
     global $mysqli;
@@ -93,8 +122,14 @@ function smsProvider(bool $fresh = false): ?array
     if ($provider === false || $fresh) {
         $provider = null;
         try {
-            $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM sms_providers WHERE sms_provider_active = 1 ORDER BY sms_provider_id ASC LIMIT 1"));
-            $provider = $row ?: null;
+            $sql = mysqli_query($mysqli, "SELECT * FROM sms_providers WHERE sms_provider_active = 1 ORDER BY sms_provider_id ASC");
+            while ($row = mysqli_fetch_assoc($sql)) {
+                $provider = $provider ?? $row;
+                if (smsSends($row)) {
+                    $provider = $row;
+                    break;
+                }
+            }
         } catch (Throwable $e) {
             // Before the 3.6.0 database update there is no texting
         }
@@ -185,10 +220,12 @@ function smsProviderCheck(array $in, ?array $before): array
         }
     } elseif (mb_strlen($after['sms_provider_username']) > 250 || preg_match('/\s/', $after['sms_provider_username'])) {
         $errors['username'] = "That isn't a {$kind['username_label']} - it has no spaces.";
+    } elseif (isset($kind['username_pattern']) && !preg_match($kind['username_pattern'][0], $after['sms_provider_username'])) {
+        $errors['username'] = "That isn't your {$kind['username_label']} - {$kind['username_pattern'][1]}.";
     }
     if ($after['sms_provider_secret'] === '') {
         if ($sends) {
-            $errors['secret'] = "Its {$kind['secret_label']}, shown when the {$kind['username_label']} is made.";
+            $errors['secret'] = "Its {$kind['secret_label']}, {$kind['secret_where']}.";
         }
     } elseif (mb_strlen($after['sms_provider_secret']) > 500) {
         $errors['secret'] = "That is too long to be a {$kind['secret_label']}.";
@@ -221,8 +258,9 @@ function smsProviderWrite(array $after, int $provider_id = 0): int
 /* What changed on a provider, for the audit log and the message - the secret only as changed */
 function smsProviderChangeLines(array $before, array $after): array
 {
+    $kind = smsProviderKinds()[$after['sms_provider_name']] ?? ['username_label' => 'username', 'secret_label' => 'secret'];
     $lines = [];
-    $labels = ['sms_provider_description' => 'description', 'sms_provider_username' => 'SID', 'sms_provider_number' => 'number'];
+    $labels = ['sms_provider_description' => 'description', 'sms_provider_username' => $kind['username_label'], 'sms_provider_number' => 'number'];
     foreach ($labels as $column => $label) {
         if ((string) $before[$column] !== (string) $after[$column]) {
             $from = $column === 'sms_provider_number' ? smsNumberText($before[$column]) : (string) $before[$column];
@@ -231,7 +269,7 @@ function smsProviderChangeLines(array $before, array $after): array
         }
     }
     if ((string) $before['sms_provider_secret'] !== (string) $after['sms_provider_secret']) {
-        $lines[] = 'secret changed';
+        $lines[] = $kind['secret_label'] . ' changed';
     }
     if (intval($before['sms_provider_active']) !== intval($after['sms_provider_active'])) {
         $lines[] = intval($after['sms_provider_active']) ? 'turned on' : 'turned off';
@@ -753,6 +791,135 @@ function smsSkyetelSend(array $provider, string $to, string $text, array $media 
     return ['ok' => false, 'ref' => '', 'error' => "Skyetel answered $code$said", 'retry' => $code >= 500];
 }
 
+/*
+ * Twilio - POST https://api.twilio.com/2010-04-01/Accounts/<Account SID>/Messages.json, the Account SID and Auth
+ * Token as the user and password, To, From and Body - and StatusCallback, so a text Twilio took but couldn't
+ * deliver is marked as failed (smsTwilioStatus()). ['ok', 'ref', 'error', 'retry'].
+ */
+function smsTwilioSend(array $provider, string $to, string $text, array $media = []): array
+{
+    $fields = ['To' => '+' . $to, 'From' => '+' . preg_replace('/\D/', '', (string) $provider['sms_provider_number']), 'Body' => $text,
+        'StatusCallback' => smsInboundUrl($provider) . '&status=1'];
+    $post = http_build_query($fields);
+    foreach (array_values($media) as $url) {
+        $post .= '&' . http_build_query(['MediaUrl' => $url]);
+    }
+    $ch = curl_init('https://api.twilio.com/2010-04-01/Accounts/' . rawurlencode((string) $provider['sms_provider_username']) . '/Messages.json');
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $post,
+        CURLOPT_HTTPHEADER => ['Accept: application/json'],
+        CURLOPT_HTTPAUTH => CURLAUTH_BASIC,
+        CURLOPT_USERPWD => $provider['sms_provider_username'] . ':' . $provider['sms_provider_secret'],
+        CURLOPT_TIMEOUT => 20,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_USERAGENT => 'ITFlow',
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+    ]);
+    $raw = curl_exec($ch);
+    $curl_error = curl_error($ch);
+    $code = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
+    curl_close($ch);
+
+    if ($raw === false) {
+        return ['ok' => false, 'ref' => '', 'error' => "Couldn't reach Twilio" . ($curl_error !== '' ? " ($curl_error)" : ''), 'retry' => true];
+    }
+    $json = json_decode((string) $raw, true);
+    if ($code >= 200 && $code < 300 && is_array($json) && !empty($json['sid'])) {
+        return ['ok' => true, 'ref' => (string) $json['sid'], 'error' => '', 'retry' => false];
+    }
+    $twilio_code = is_array($json) ? intval($json['code'] ?? 0) : 0;
+    $said = is_array($json) ? trim((string) ($json['message'] ?? '')) : trim(strip_tags((string) $raw));
+    if ($code === 401 || $twilio_code === 20003) {
+        return ['ok' => false, 'ref' => '', 'error' => "Twilio turned it down (401) - check the Account SID and Auth Token", 'retry' => false];
+    }
+    if ($twilio_code === 21610) {
+        // They replied STOP to Twilio - nothing more until they reply START
+        smsNumberSet($to, ['opted_out_at' => 'NOW()']);
+    }
+    if ($code === 429 || $twilio_code === 20429) {
+        return ['ok' => false, 'ref' => '', 'error' => "Twilio says too many texts went at once ($code)", 'retry' => true];
+    }
+    $why = smsTwilioErrorText($twilio_code);
+    return ['ok' => false, 'ref' => '', 'error' => 'Twilio answered ' . ($twilio_code ?: $code) . ($why !== '' ? " - $why" : ($said !== '' ? ' - ' . mb_strimwidth($said, 0, 200, '...') : '')), 'retry' => $code >= 500];
+}
+
+/* What one of Twilio's error codes means, for the ones a text to a client hits - '' for the rest */
+function smsTwilioErrorText(int $code): string
+{
+    return [
+        21211 => "that isn't a number Twilio can text",
+        21408 => "Twilio's Messaging Geographic Permissions don't allow texting that country",
+        21606 => "your number can't send texts - check it is SMS-capable and yours in Twilio",
+        21610 => 'they replied STOP, so Twilio sends them nothing until they reply START',
+        21614 => "that number can't get texts - a landline, say",
+        30003 => 'the phone is off or out of reach',
+        30005 => "the number doesn't exist or isn't in use",
+        30006 => "it's a landline, or a number that can't get texts",
+        30007 => 'the carrier filtered it as spam',
+        30008 => 'the carrier gave no reason',
+        30032 => 'your toll-free number is not verified for texting yet',
+        30034 => 'your number is not registered for texting (A2P 10DLC) - carriers block what it sends until it is',
+    ][$code] ?? '';
+}
+
+/*
+ * Twilio saying how a text it took went (its StatusCallback, from smsTwilioSend()) - one that failed or
+ * couldn't be delivered is marked failed, with why, as one Twilio turned down would be. The rest change nothing.
+ */
+function smsTwilioStatus(string $sid, string $status, int $error_code): void
+{
+    global $mysqli;
+    if ($sid === '' || !in_array($status, ['failed', 'undelivered'], true)) {
+        return;
+    }
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT sms_message_id, sms_message_number FROM sms_messages
+        WHERE sms_message_direction = 'out' AND sms_message_status = 'sent' AND sms_message_provider_ref = '" . escapeSql(mb_substr($sid, 0, 100)) . "' LIMIT 1"));
+    if (!$row) {
+        return;
+    }
+    $why = smsTwilioErrorText($error_code);
+    $error = "Twilio couldn't deliver it" . ($error_code ? " ($error_code)" : '') . ($why !== '' ? " - $why" : '');
+    mysqli_query($mysqli, "UPDATE sms_messages SET sms_message_status = 'failed', sms_message_error = '" . escapeSql($error) . "' WHERE sms_message_id = " . intval($row['sms_message_id']));
+    if ($error_code === 21610) {
+        smsNumberSet((string) $row['sms_message_number'], ['opted_out_at' => 'NOW()']);
+    }
+    logApp('Text Message', 'warning', "A text to " . smsNumberText($row['sms_message_number']) . " didn't go: $error");
+}
+
+/*
+ * Whether a request is Twilio's - its X-Twilio-Signature: HMAC-SHA1, with the Auth Token, of the address it was sent
+ * to and then its POST $fields' names and values, sorted by name. The address as Twilio was given it - on ITFlow's own
+ * host ($config_base_url), or as this request reached it. True with no Auth Token saved (Receive only, keys left
+ * empty) - the key in the address is all there is to check then.
+ */
+function smsTwilioSigned(array $provider, string $signature, array $fields): bool
+{
+    global $config_base_url;
+    $token = (string) $provider['sms_provider_secret'];
+    if ($token === '') {
+        return true;
+    }
+    if ($signature === '') {
+        return false;
+    }
+    ksort($fields, SORT_STRING);
+    $signed = '';
+    foreach ($fields as $name => $value) {
+        $signed .= $name . $value;
+    }
+    $path = (string) ($_SERVER['REQUEST_URI'] ?? '');
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (string) ($_SERVER['SERVER_PORT'] ?? '') === '443';
+    $own_host = explode('/', preg_replace('#^https?://#i', '', trim((string) $config_base_url)))[0];
+    foreach (array_unique(['https://' . $own_host . $path, ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? '') . $path]) as $url) {
+        if (hash_equals(base64_encode(hash_hmac('sha1', $url . $signed, $token, true)), $signature)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* ------------------------------------------------------------------ Coming in */
 
 /* Settings > Tickets > Text to ticket, and the ticket numbering and billing a ticket opened from a text takes - read where they're used */
@@ -829,7 +996,7 @@ function smsInbound(array $provider, $from_raw, $to_raw, string $text, array $me
         return $done('keyword', 'sms_message_contact_id = ' . intval($asked['contact_id']) . ', sms_message_client_id = ' . intval($asked['contact_client_id']));
     }
     if ($keyword !== '') {
-        smsKeywordAnswer($keyword, $from, $conversation);
+        smsKeywordAnswer($keyword, $from, $conversation, !empty(smsProviderKinds()[$provider['sms_provider_name']]['answers_keywords']));
         return $done('keyword', $conversation ? 'sms_message_ticket_id = ' . intval($conversation['ticket_id']) : '', $conversation['ticket_id'] ?? 0);
     }
 
@@ -894,8 +1061,8 @@ function smsConversationTicket(string $number): ?array
     return $row && empty($row['ticket_closed_at']) ? $row : null;
 }
 
-/* Answer STOP, START or HELP - and say so on the ticket they text on */
-function smsKeywordAnswer(string $keyword, string $number, ?array $conversation): void
+/* Answer STOP, START or HELP - unless the service answers them itself ($answered) - and say so on the ticket they text on */
+function smsKeywordAnswer(string $keyword, string $number, ?array $conversation, bool $answered): void
 {
     global $mysqli;
 
@@ -928,9 +1095,11 @@ function smsKeywordAnswer(string $keyword, string $number, ?array $conversation)
         $note = '';
     }
 
-    $queued = smsQueue($number, $answer, $meta);
-    if ($queued['ids']) {
-        smsSendNow($queued['ids']);
+    if (!$answered) {
+        $queued = smsQueue($number, $answer, $meta);
+        if ($queued['ids']) {
+            smsSendNow($queued['ids']);
+        }
     }
     if ($note !== '' && $ticket_id) {
         mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '" . smsSql('<p>' . escapeHtml($note) . '</p>') . "', ticket_reply_type = 'Internal', ticket_reply_time_worked = '00:00:00', ticket_reply_by = 0, ticket_reply_ticket_id = $ticket_id");
@@ -1053,8 +1222,9 @@ function smsTicketReply(int $message_id, array $conversation, string $from, stri
 
 /*
  * Fetch the photos and files a text brought and keep them on the ticket - on a reply, or on
- * the ticket itself. Only https, only to a public address, each at most SMS_MEDIA_MAX_BYTES,
- * only the kinds a ticket takes. What couldn't be fetched is noted on the text. How many were kept.
+ * the ticket itself. Only https, only to a public address - and a redirect, up to three - each at
+ * most SMS_MEDIA_MAX_BYTES, only the kinds a ticket takes; the provider's keys go only to its
+ * media_hosts. What couldn't be fetched is noted on the text. How many were kept.
  */
 function smsSaveMedia(array $urls, int $ticket_id, ?int $reply_id, int $message_id): int
 {
@@ -1067,35 +1237,65 @@ function smsSaveMedia(array $urls, int $ticket_id, ?int $reply_id, int $message_
     mkdirMissing(dirname(__DIR__) . '/uploads/tickets/');
     mkdirMissing($dir);
 
+    // A service that keeps texted photos behind its keys there - Twilio's redirect to a link that works for a while
+    $keys_for_host = [];
+    $sql = mysqli_query($mysqli, "SELECT sms_provider_name, sms_provider_username, sms_provider_secret FROM sms_providers");
+    while ($keys_row = mysqli_fetch_assoc($sql)) {
+        foreach (smsProviderKinds()[$keys_row['sms_provider_name']]['media_hosts'] ?? [] as $media_host) {
+            if (trim((string) $keys_row['sms_provider_secret']) !== '') {
+                $keys_for_host[$media_host] = $keys_row['sms_provider_username'] . ':' . $keys_row['sms_provider_secret'];
+            }
+        }
+    }
+
     $kept = 0;
     $missed = [];
     foreach (array_slice($urls, 0, SMS_MEDIA_MAX_FILES) as $i => $url) {
-        $host = parse_url($url, PHP_URL_HOST);
-        $ip = $host ? gethostbyname($host) : '';
-        if (!preg_match('#^https://#i', $url) || !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+        $data = '';
+        $code = 0;
+        $type = '';
+        $ok = false;
+        // Up to three redirects, each to a public https address
+        for ($hop = 0; $hop < 4; $hop++) {
+            $host = (string) parse_url($url, PHP_URL_HOST);
+            $ip = $host !== '' ? gethostbyname($host) : '';
+            if (!preg_match('#^https://#i', $url) || !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                $code = -1;
+                break;
+            }
+            $data = '';
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => false,
+                CURLOPT_TIMEOUT => 20,
+                CURLOPT_CONNECTTIMEOUT => 10,
+                CURLOPT_USERAGENT => 'ITFlow',
+                CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+                CURLOPT_FOLLOWLOCATION => false,
+                // To the address checked above - looked up again, the name could point somewhere else
+                CURLOPT_RESOLVE => [$host . ':' . (parse_url($url, PHP_URL_PORT) ?: 443) . ':' . $ip],
+                CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$data) {
+                    $data .= $chunk;
+                    return strlen($data) > SMS_MEDIA_MAX_BYTES ? 0 : strlen($chunk);
+                },
+            ]);
+            if (isset($keys_for_host[strtolower($host)])) {
+                curl_setopt_array($ch, [CURLOPT_HTTPAUTH => CURLAUTH_BASIC, CURLOPT_USERPWD => $keys_for_host[strtolower($host)]]);
+            }
+            $ok = curl_exec($ch);
+            $code = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
+            $type = strtolower(trim(explode(';', (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE))[0]));
+            $redirect = (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+            curl_close($ch);
+            if ($code < 300 || $code >= 400 || $redirect === '') {
+                break;
+            }
+            $url = $redirect;
+        }
+        if ($code === -1) {
             $missed[] = 'one at an address ITFlow won\'t fetch from';
             continue;
         }
-        $data = '';
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => false,
-            CURLOPT_TIMEOUT => 20,
-            CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_USERAGENT => 'ITFlow',
-            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
-            CURLOPT_FOLLOWLOCATION => false,
-            // To the address checked above - looked up again, the name could point somewhere else
-            CURLOPT_RESOLVE => [$host . ':' . (parse_url($url, PHP_URL_PORT) ?: 443) . ':' . $ip],
-            CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$data) {
-                $data .= $chunk;
-                return strlen($data) > SMS_MEDIA_MAX_BYTES ? 0 : strlen($chunk);
-            },
-        ]);
-        $ok = curl_exec($ch);
-        $code = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
-        $type = strtolower(trim(explode(';', (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE))[0]));
-        curl_close($ch);
         if (strlen($data) > SMS_MEDIA_MAX_BYTES) {
             $missed[] = 'one over ' . round(SMS_MEDIA_MAX_BYTES / 1048576) . ' MB';
             continue;

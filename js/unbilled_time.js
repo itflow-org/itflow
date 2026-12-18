@@ -3,7 +3,8 @@
  *
  * One client: tick the tickets to bill and change their hours - each row's
  * amount, and the total at the rate and tax picked, follow as you type. With
- * the rate left empty, each ticket is at its own (a contract's sets some). The
+ * the rate left empty, each ticket is at its own (a contract's sets some); its
+ * hours after hours, in a box of their own, keep its after-hours rate. The
  * same for its expenses and their prices, each with its margin on its cost,
  * its trips and their prices, and the parts used on its tickets - each at its
  * price each, which a ticked one needs. Every client: tick the clients to bill -
@@ -69,21 +70,26 @@ function itflowUnbilledTime(options) {
             row.classList.toggle('itflow-unbilled-off', !on);
             if (mode === 'client') {
                 var input = row.querySelector('[data-unbilled-hours]');
+                var afterInput = row.querySelector('[data-unbilled-after-hours]');
                 var h = input ? number(input.value) : 0;
-                // The rate typed for them all, or - left empty - the ticket's own
+                var after = afterInput ? number(afterInput.value) : 0;
+                // The rate typed for them all, or - left empty - the ticket's own; after hours, its after-hours rate either way
                 var rowRate = rate && rate.value.trim() === '' ? Number(row.getAttribute('data-rate') || 0) : perHour;
-                var line = Math.round(h * rowRate * 100) / 100;
+                var afterRate = Number(row.getAttribute('data-after-rate') || 0);
+                var line = Math.round((h * rowRate + after * afterRate) * 100) / 100;
                 var cell = row.querySelector('[data-unbilled-amount]');
                 if (cell && input) {
                     cell.textContent = money(line);
                 }
-                if (input) {
-                    input.classList.toggle('is-invalid', input.value.trim() !== '' && (isNaN(itflowBillingNumber(input.value)) || h < 0));
-                }
+                [[input, h], [afterInput, after]].forEach(function (box) {
+                    if (box[0]) {
+                        box[0].classList.toggle('is-invalid', box[0].value.trim() !== '' && (isNaN(itflowBillingNumber(box[0].value)) || box[1] < 0));
+                    }
+                });
                 if (on) {
                     picked++;
                     tickets++;
-                    hours += h;
+                    hours += h + after;
                     amount += line;
                 }
             } else if (on) {
@@ -278,7 +284,7 @@ function itflowUnbilledTime(options) {
         });
     }
     form.addEventListener('input', function (e) {
-        if (e.target.matches('[data-unbilled-hours], [data-unbilled-rate], [data-unbilled-expense-price], [data-unbilled-trip-price], [data-unbilled-part-price]')) {
+        if (e.target.matches('[data-unbilled-hours], [data-unbilled-after-hours], [data-unbilled-rate], [data-unbilled-expense-price], [data-unbilled-trip-price], [data-unbilled-part-price]')) {
             update();
         }
     });
@@ -304,11 +310,11 @@ function itflowUnbilledTime(options) {
     });
     // Enter in an hours or price box moves to the next one rather than billing
     form.addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter' || !e.target.matches('[data-unbilled-hours], [data-unbilled-expense-price], [data-unbilled-trip-price], [data-unbilled-part-price]')) {
+        if (e.key !== 'Enter' || !e.target.matches('[data-unbilled-hours], [data-unbilled-after-hours], [data-unbilled-expense-price], [data-unbilled-trip-price], [data-unbilled-part-price]')) {
             return;
         }
         e.preventDefault();
-        var inputs = Array.prototype.slice.call(form.querySelectorAll('[data-unbilled-hours], [data-unbilled-expense-price], [data-unbilled-trip-price], [data-unbilled-part-price]'));
+        var inputs = Array.prototype.slice.call(form.querySelectorAll('[data-unbilled-hours], [data-unbilled-after-hours], [data-unbilled-expense-price], [data-unbilled-trip-price], [data-unbilled-part-price]'));
         var next = inputs[inputs.indexOf(e.target) + 1];
         if (next) {
             next.focus();

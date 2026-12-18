@@ -6,18 +6,23 @@
  * The ports and network cards of an asset (functions/asset_interface.php):
  * checked by interfaceFormSet() - an address inside its network, a MAC that is
  * one, a network of the asset's client - and connected one-to-one by
- * interfaceConnect(). The asset's own form keeps its primary interface in step
- * (agent/post/asset.php).
+ * interfaceConnect(). Saving one fills in the empty network and VLANs of the
+ * port it is connected to (interfaceFillOtherEnd()). The asset's own form keeps
+ * its primary interface in step (agent/post/asset.php).
  */
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 
-/** What saving an interface says - its name, and anything worth knowing (the address is on another device too). */
-function interfaceSavedMessage($verb, $name, $warnings) {
+/*
+ * What saving an interface says - its name, what it filled in on the port it is connected to
+ * (interfaceFillOtherEnd()), and anything worth knowing (the address is on another device too).
+ */
+function interfaceSavedMessage($verb, $name, $warnings, $filled) {
+    $said = "Interface <strong>$name</strong> $verb" . ($filled !== '' ? ", and filled in <strong>$filled</strong>" : '');
     if ($warnings) {
-        flashAlert("Interface <strong>$name</strong> $verb - " . implode('; ', $warnings) . '.', 'warning');
+        flashAlert("$said - " . implode('; ', $warnings) . '.', 'warning');
     } else {
-        flashAlert("Interface <strong>$name</strong> $verb");
+        flashAlert($said);
     }
 }
 
@@ -53,7 +58,8 @@ if (isset($_POST['add_asset_interface'])) {
     $name = trim($_POST['name']);
     logAudit("Asset Interface", "Create", "$session_name created interface " . escapeSql($name) . " on asset " . escapeSql($asset['asset_name']), $client_id, $asset_id);
 
-    interfaceSavedMessage('created', $name, $warnings);
+    // The port it is plugged into given its network and VLANs, where it has none
+    interfaceSavedMessage('created', $name, $warnings, $connect_to ? interfaceFillOtherEnd($interface_id) : '');
 
     redirect();
 
@@ -98,7 +104,8 @@ if (isset($_POST['edit_asset_interface'])) {
     $name = trim($_POST['name']);
     logAudit("Asset Interface", "Edit", "$session_name edited interface " . escapeSql($name) . " on asset " . escapeSql($row['asset_name']), $client_id, $asset_id);
 
-    interfaceSavedMessage('saved', $name, $warnings);
+    // The port it is plugged into given its network and VLANs, where it has none
+    interfaceSavedMessage('saved', $name, $warnings, interfaceFillOtherEnd($interface_id));
 
     redirect();
 

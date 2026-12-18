@@ -764,6 +764,42 @@ if (isset($_GET['favorite_asset']) || isset($_GET['unfavorite_asset'])) {
 
 }
 
+/*
+ * Print Label / Print Labels (agent/modals/asset/asset_labels.php) - the ticked assets' labels as a PDF,
+ * in a new tab, in the order they came (functions/asset_label.php). Reading, not changing.
+ */
+if (isset($_POST['print_asset_labels'])) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_support');
+
+    $asset_ids = array_slice(array_values(array_filter(array_map('intval', (array) ($_POST['asset_ids'] ?? [])))), 0, 1000);
+    $format = (string) ($_POST['format'] ?? '');
+    $code = (string) ($_POST['code'] ?? '');
+    if (!$asset_ids || !isset(ASSET_LABEL_FORMATS[$format]) || !isset(ASSET_LABEL_CODES[$code])) {
+        flashAlert('Pick the assets, what to print on and the code', 'error');
+        redirect();
+    }
+
+    $found = [];
+    $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_serial, asset_client_id FROM assets WHERE asset_id IN (" . implode(',', $asset_ids) . ")" . clientScopeSql('asset_client_id'));
+    while ($row = mysqli_fetch_assoc($sql)) {
+        $found[intval($row['asset_id'])] = $row;
+    }
+    $assets = array_values(array_filter(array_map(function ($asset_id) use ($found) { return $found[$asset_id] ?? null; }, $asset_ids)));
+    if (!$assets) {
+        flashAlert('Those assets are gone, or aren\'t ones you can open', 'error');
+        redirect();
+    }
+
+    $one = count($assets) === 1 ? $assets[0] : [];
+    logAudit("Asset", "Print", "$session_name printed " . ($one ? 'a label for ' . escapeSql($one['asset_name']) : count($assets) . ' asset labels'), intval($one['asset_client_id'] ?? 0), intval($one['asset_id'] ?? 0));
+
+    billingPdfSend(assetLabelsPdf($assets, $format, $code, intval($_POST['start'] ?? 1)));
+
+}
+
 if (isset($_POST['bulk_favorite_assets'])) {
 
     validateCSRFToken();

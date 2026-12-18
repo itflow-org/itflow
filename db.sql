@@ -4624,6 +4624,10 @@ CREATE TABLE `settings` (
   `config_timesheet_auto_lost` tinyint(1) NOT NULL DEFAULT 0,
   `config_timesheet_auto_lost_paid` tinyint(1) NOT NULL DEFAULT 0,
   `config_timesheet_unallocated_code_id` int(11) NOT NULL DEFAULT 0,
+  `config_asset_label_logo` tinyint(1) NOT NULL DEFAULT 0,
+  `config_asset_label_name` tinyint(1) NOT NULL DEFAULT 1,
+  `config_asset_label_phone` tinyint(1) NOT NULL DEFAULT 1,
+  `config_asset_label_email` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`company_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
