@@ -7,7 +7,8 @@
  * category picker does (js/category_form.js).
  *
  * The client is the button's data-quick-add-client, or the form's client_id - the picker New Ticket
- * and the asset form change - so it follows the client picked.
+ * and the asset form change - so it follows the client picked. Its data-quick-add-fill, a query
+ * string, is what the window starts with - New Contact's name and email, from Edit User.
  *
  * Loaded on every agent page from includes/footer.php; delegated, so it works in windows opened later.
  */
@@ -77,7 +78,7 @@
         const opener = document.createElement('a');
         opener.className = 'ajax-modal d-none';
         opener.href = '#';
-        opener.dataset.modalUrl = url + '?client_id=' + encodeURIComponent(client) + '&inline=1';
+        opener.dataset.modalUrl = url + '?client_id=' + encodeURIComponent(client) + '&inline=1' + (button.dataset.quickAddFill ? '&' + button.dataset.quickAddFill : '');
         opener.dataset.modalSize = 'lg';
         document.body.appendChild(opener);
         opener.click();

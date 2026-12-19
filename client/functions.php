@@ -670,6 +670,10 @@ function portalContactInvite($contact_id, $method, $by) {
     if (!$contact) {
         return ['ok' => false, 'error' => "That person isn't here", 'emailed' => false];
     }
+    // One of the agents, on the company's own client record - they sign in as an agent (functions/user_contact.php)
+    if (contactAgent($contact_id)) {
+        return ['ok' => false, 'error' => $contact['contact_name'] . ' signs in as an agent, not to the portal', 'emailed' => false];
+    }
     $methods = portalSignInMethods($contact['contact_email']);
     if (!isset($methods[$method])) {
         $method = array_key_first($methods);

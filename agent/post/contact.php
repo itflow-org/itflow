@@ -137,8 +137,8 @@ if (isset($_POST['edit_contact'])) {
             $password_hash = password_hash($contact_password, PASSWORD_DEFAULT);
             mysqli_query($mysqli, "UPDATE users SET user_password = '$password_hash' WHERE user_id = $contact_user_id");
         }
-    // Create New User
-    } elseif ($contact_user_id == 0 && $name && $email && $auth_method) {
+    // Create New User - not for one of your agents, who sign in as an agent (functions/user_contact.php)
+    } elseif ($contact_user_id == 0 && $name && $email && $auth_method && !contactAgent($contact_id)) {
 
         // Set password
         if ($contact_password !== '') {
@@ -587,6 +587,7 @@ if (isset($_POST['bulk_delete_contacts'])) {
             }
 
             mysqli_query($mysqli, "DELETE FROM contacts WHERE contact_id = $contact_id AND contact_client_id = $client_id");
+            userContactUnlink([$contact_id]);
 
             logAudit("Contact", "Delete", "$session_name deleted $contact_name", $client_id);
 
@@ -1031,6 +1032,8 @@ if (isset($_GET['delete_contact'])) {
     }
 
     mysqli_query($mysqli,"DELETE FROM contacts WHERE contact_id = $contact_id");
+    // An agent's contact - no longer theirs (functions/user_contact.php)
+    userContactUnlink([$contact_id]);
 
     logAudit("Contact", "Delete", "$session_name deleted contact $contact_name", $client_id);
 

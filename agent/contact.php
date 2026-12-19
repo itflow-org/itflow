@@ -76,6 +76,8 @@ $contact_portal_last = $contact_portal ? portalContactLastSignIn($row['contact_u
 $contact_portal_joined = $contact_portal ? portalContactJoined($contact_id) : null;
 // View as contact - read access to clients and support is checked again when it starts (functions/portal.php)
 $can_view_as = $config_client_portal_enable && !$row['contact_archived_at'] && lookupUserPermission('module_support') >= 1;
+// One of your agents, on your own company's record - they sign in as an agent, with their picture here when it has none (functions/user_contact.php)
+$contact_agent = contactAgent($contact_id);
 $contact_role_line = implode(' &middot; ', array_filter([$contact_title, $contact_department]));
 
 $can_edit = lookupUserPermission('module_client') >= 2;
@@ -236,6 +238,8 @@ if (!$contact_ticketing) {
             <a href="<?= "../uploads/clients/$client_id/" . escapeHtml($contact_row['contact_photo']) ?>" target="_blank" rel="noopener" title="Open photo">
                 <?= contactAvatar($client_id, $contact_id, $contact_row['contact_name'], $contact_row['contact_photo'], 'lg') ?>
             </a>
+        <?php } elseif ($contact_agent && trim((string) $contact_agent['user_avatar']) !== '') { ?>
+            <?= userAvatar($contact_agent['user_id'], $contact_row['contact_name'], $contact_agent['user_avatar'], 'lg') ?>
         <?php } else { ?>
             <?= contactAvatar($client_id, $contact_id, $contact_row['contact_name'], '', 'lg') ?>
         <?php } ?>
@@ -243,7 +247,7 @@ if (!$contact_ticketing) {
         <div class="flex-grow-1 min-w-0">
             <h1 class="h4 fw-semibold mb-1 d-flex flex-wrap align-items-center gap-2">
                 <span><?= $contact_name ?></span>
-                <span class="fs-6 fw-normal d-inline-flex flex-wrap gap-1"><?= contactFlagPills($contact_row) ?></span>
+                <span class="fs-6 fw-normal d-inline-flex flex-wrap gap-1"><?= contactFlagPills($contact_row) ?><?= $contact_agent ? '<span class="badge rounded-pill bg-primary-subtle text-primary-emphasis fw-normal" data-contact-agent><i class="fas fa-headset me-1"></i>Agent</span>' : '' ?></span>
                 <?php if ($contact_archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary fw-normal">Archived</span></span><?php } ?>
             </h1>
             <?php if ($contact_role_line) { ?>
@@ -433,7 +437,10 @@ if (!$contact_ticketing) {
                     <?php } ?>
                     <dt>Portal</dt>
                     <dd>
-                        <?= $contact_portal ? "Can log in &middot; <span class='text-body-secondary'>$contact_portal" . ($contact_portal_mfa ? ' and a code' : '') . ($contact_portal_passkeys ? ', or a passkey' : '') . "</span>" : '<span class="text-body-secondary">No access</span>' ?>
+                        <?php if ($contact_agent) { ?>
+                            <span class="text-body-secondary" data-contact-agent-sign-in>Signs in as an agent<?= $session_is_admin ? ' - <a href="/admin/users.php?q=' . escapeHtml(rawurlencode($contact_agent['user_name'])) . '">' . escapeHtml($contact_agent['user_name']) . '</a>' : ', ' . escapeHtml($contact_agent['user_name']) ?><?= $contact_agent['user_archived_at'] ? ' (archived)' : '' ?></span>
+                        <?php } ?>
+                        <?= $contact_agent ? '' : ($contact_portal ? "Can log in &middot; <span class='text-body-secondary'>$contact_portal" . ($contact_portal_mfa ? ' and a code' : '') . ($contact_portal_passkeys ? ', or a passkey' : '') . "</span>" : '<span class="text-body-secondary">No access</span>') ?>
                         <?php if ($contact_portal) { ?>
                             <div class="small text-body-secondary"><?= $contact_portal_last ? 'Last signed in <span title="' . escapeHtml($contact_portal_last) . '">' . timeAgo($contact_portal_last) . '</span>' : 'Has not signed in yet' ?></div>
                         <?php } ?>

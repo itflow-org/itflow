@@ -19,6 +19,8 @@ $remembered = userRememberCounts([$user_id])[$user_id];
 [$open_tickets, $recurring_tickets] = userOpenWork($user_id);
 $recent = userRecentLogins($user_id, 6);
 $role = roleRow($user['user_role_id'] ?? 0);
+// Them on your own company's client record - title, phones, devices (functions/user_contact.php)
+$user_contact = userContact($user_id);
 
 ob_start();
 
@@ -55,6 +57,11 @@ ob_start();
                 <span class="text-danger-emphasis small"><i class="fas fa-exclamation-triangle me-1"></i>No role - nothing until they are given one</span>
             <?php } ?>
         </dd>
+
+        <?php if ($user_contact) { ?>
+            <dt>Contact</dt>
+            <dd><?= userContactHtml($user_contact) ?></dd>
+        <?php } ?>
 
         <dt>Clients</dt>
         <dd>

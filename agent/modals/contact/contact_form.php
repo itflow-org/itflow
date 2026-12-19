@@ -34,6 +34,8 @@ if ($client_id) {
 
 // Texts about their work - once texting is set up (functions/sms.php)
 $contact_texts = smsContactTextState($contact_form_mode === 'edit' ? intval($contact_id) : 0);
+// One of your agents - they sign in as an agent, so no client portal (functions/user_contact.php)
+$contact_form_agent = $contact_form_mode === 'edit' ? contactAgent($contact_id) : null;
 
 // The roles, with what each one does
 $contact_roles = [
@@ -226,7 +228,10 @@ $contact_roles = [
             <div class="form-text">Ask for it to verify who's calling.</div>
         </div>
 
-        <?php if ($config_client_portal_enable == 1) { ?>
+        <?php if ($config_client_portal_enable == 1 && $contact_form_agent) { ?>
+            <div class="col-12"><div class="itflow-form-section mb-0 mt-2">Client portal</div></div>
+            <div class="col-12 form-text mt-1" data-contact-form-agent><i class="fas fa-headset me-1"></i><?= escapeHtml($contact_form_agent['user_name']) ?> signs in to ITFlow as an agent, so has no client portal login.</div>
+        <?php } elseif ($config_client_portal_enable == 1) { ?>
             <div class="col-12"><div class="itflow-form-section mb-0 mt-2">Client portal</div></div>
             <div class="col-12 authForm">
                 <label class="form-label">Login</label>

@@ -398,9 +398,12 @@
                 });
 
                 // Default to the client's primary contact unless the modal was opened for a
-                // specific one. Contacts arrive primary-first.
+                // specific one - on your own company's record, your own contact when you have
+                // one (data-my-contact, New Ticket). Contacts arrive primary-first.
                 if (contactSelectDropdown && !hasPreselection(contactSelectDropdown)) {
-                    const primaryContact = contacts.find(contact => contact.contact_primary == "1");
+                    const mine = contactSelectDropdown.dataset.myContact || '0';
+                    const myContact = mine !== '0' ? contacts.find(contact => String(contact.contact_id) === mine) : null;
+                    const primaryContact = myContact || contacts.find(contact => contact.contact_primary == "1");
 
                     if (primaryContact) {
                         contactSelectDropdown.value = primaryContact.contact_id;

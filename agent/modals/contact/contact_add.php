@@ -28,6 +28,9 @@ if ($client_id) {
 $contact_form_mode = 'add';
 $contact_id = 0;
 $contact_name = $contact_title = $contact_department = $contact_email = $contact_email_alt = $contact_pin = $contact_notes = $contact_photo = '';
+// Started with a name and email - the + beside Contact on Edit User, for the agent (quickAddButton())
+$contact_name = escapeHtml(mb_substr(trim((string) ($_GET['name'] ?? '')), 0, 200));
+$contact_email = escapeHtml(mb_substr(trim((string) ($_GET['email'] ?? '')), 0, 200));
 $contact_phone = $contact_phone_country_code = $contact_extension = $contact_mobile = $contact_mobile_country_code = '';
 $contact_primary = $contact_important = $contact_billing = $contact_technical = 0;
 // Opened from a location's page - working there

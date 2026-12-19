@@ -221,7 +221,8 @@ ob_start();
                             <label class="form-label">Contact </label>
                             <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
-                                <select class="form-select select2" name="contact_id" id="contactSelect" data-selected="<?= $contact_id ?>">
+                                <?php // On your own company's record, your own contact picked first (functions/user_contact.php, agent/js/tickets_add_modal.js) ?>
+                                <select class="form-select select2" name="contact_id" id="contactSelect" data-selected="<?= $contact_id ?>" data-my-contact="<?= intval(userContact($session_user_id)['contact_id'] ?? 0) ?>">
                                     <option value="0">- Nobody -</option>
                                 </select>
                                 <?= quickAddButton('contact', 0) ?>
