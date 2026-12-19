@@ -61,7 +61,7 @@ ob_start();
         </div>
         <div class="form-text">
             <?= $mixed ? 'Not all of them have this vendor - every item goes on this purchase order, from the vendor picked.' : 'Add a vendor on the Vendors page if they aren\'t here.' ?>
-            It ships to <?= intval($office['office_id']) === 0 ? 'the main office' : escapeHtml($office['name']) ?><?= officesAll() && count(officesAll()) > 1 ? ' - change that on the purchase order' : '' ?>.
+            It ships to <?= intval($office['office_id']) === 0 ? 'the main office' : escapeHtml($office['name']) ?><?= offices() ? ' - change that on the purchase order' : '' ?>.
         </div>
     </div>
 

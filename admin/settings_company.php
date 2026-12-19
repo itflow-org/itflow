@@ -13,13 +13,12 @@
  * the timezone ITFlow keeps time in, with money and the time now as they will
  * look; and the client record that stands for it. Saved by edit_company - a
  * logo taken off with it, from its Picture window (admin/post/settings_company.php).
- * Its Offices section lists the
- * other places you work from (functions/offices.php), each changed in its own
- * window. Theme and Localization were pages of their own until 26.12. Branding
+ * The client record's locations are your other offices (functions/offices.php) -
+ * an Offices tab of their own until 26.12.14. Theme and Localization were pages of their own until 26.12. Branding
  * has the white-label key (validateWhitelabelKey()), on Modules until 26.12.7, and what goes on asset
  * labels beside the asset (functions/asset_label.php).
  *
- * Its sections are on tabs - Company (name, address, contact), Offices, Branding
+ * Its sections are on tabs - Company (name, address, contact), Branding
  * and Localization - all one form with one Save. The tab open is ?tab=, kept in
  * the address as they're clicked so a save comes back to it (js/settings.js),
  * and a field missing on a tab that isn't open opens it (js/app.js).
@@ -76,7 +75,6 @@ $label_email = assetLabelSupportEmail();
 // Its tabs - the one asked for, else the first
 $company_tabs = [
     'company' => ['Company', 'fa-building'],
-    'offices' => ['Offices', 'fa-map-marked-alt'],
     'branding' => ['Branding', 'fa-palette'],
     'localization' => ['Localization', 'fa-language'],
 ];
@@ -116,7 +114,7 @@ echo settingsPageStart('company');
                         <?= settingsInput('company_tax_id', $company['company_tax_id'], ['icon' => 'fa-balance-scale', 'maxlength' => 200, 'placeholder' => 'Tax ID',
                             'help' => 'Under your address on invoices, quotes and statements. Empty, there is none.']) ?>
                         <?= settingsSelect('config_internal_client_id', intval($config_internal_client_id), $internal_clients, ['icon' => 'fa-house-user', 'search' => true, 'label' => 'Your own client record',
-                            'help' => 'If you keep a client record for your own company - for internal tickets, documentation, assets and credentials - pick it. It isn\'t billed, its vendors are your own, and its tickets are your own work, never billable - picking it makes any not yet invoiced not billable. Your logo at the top of the sidebar then links straight to it.']) ?>
+                            'help' => 'If you keep a client record for your own company - for internal tickets, documentation, assets and credentials - pick it. It isn\'t billed, its vendors are your own, and its tickets are your own work, never billable - picking it makes any not yet invoiced not billable. Your logo at the top of the sidebar then links straight to it, and its locations are your other offices - where agents work from (Users), trips start and orders ship to.']) ?>
                     <?= settingsSectionEnd() ?>
 
                     <?= settingsSectionStart('address', 'Address', 'Where your company is - on invoices, and the country phone numbers start from.') ?>
@@ -144,10 +142,6 @@ echo settingsPageStart('company');
                         <?= settingsInput('company_website', $company['company_website'], ['icon' => 'fa-globe', 'maxlength' => 200, 'placeholder' => 'company.com', 'autocomplete' => 'url',
                             'help' => 'Kept without its https://.']) ?>
                     <?= settingsSectionEnd() ?>
-                </div>
-
-                <?= $company_pane('offices') ?>
-                    <?= officesSection() ?>
                 </div>
 
                 <?= $company_pane('branding') ?>

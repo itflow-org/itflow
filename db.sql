@@ -2925,31 +2925,6 @@ CREATE TABLE `notifications` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Table structure for table `offices`
---
-
-DROP TABLE IF EXISTS `offices`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `offices` (
-  `office_id` int(11) NOT NULL AUTO_INCREMENT,
-  `office_name` varchar(100) NOT NULL,
-  `office_address` varchar(200) NOT NULL DEFAULT '',
-  `office_city` varchar(200) NOT NULL DEFAULT '',
-  `office_state` varchar(200) NOT NULL DEFAULT '',
-  `office_zip` varchar(200) NOT NULL DEFAULT '',
-  `office_country` varchar(200) NOT NULL DEFAULT '',
-  `office_phone_country_code` varchar(10) NOT NULL DEFAULT '',
-  `office_phone` varchar(200) NOT NULL DEFAULT '',
-  `office_email` varchar(200) NOT NULL DEFAULT '',
-  `office_created_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `office_updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
-  `office_archived_at` datetime DEFAULT NULL,
-  PRIMARY KEY (`office_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
 -- Table structure for table `order_items`
 --
 
