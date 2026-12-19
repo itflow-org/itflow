@@ -11,6 +11,9 @@
  * A linked contact signs in as an agent, so it has no client portal access: a contact with it can't be linked, and one
  * that is linked isn't given it. The link counts only while the contact is on your own record and not archived, and
  * deleting the contact takes it off.
+ *
+ * An agent's signature can have {title}, {department}, {phone} and {mobile} in it, filled in from their contact when a
+ * reply is emailed (userSignatureHtml()) - empty without one.
  */
 
 /** Has the 4.8.9 update made users.user_contact_id? */
@@ -185,4 +188,24 @@ function userContactHtml(array $contact, $links = true) {
         <?php } ?>
     </div>
     <?php return ob_get_clean();
+}
+
+/** The agent's signature, with {title}, {department}, {phone} and {mobile} filled in from their contact - empty without one. HTML. */
+function userSignatureHtml($user_id) {
+    $signature = (string) getFieldById('user_settings', intval($user_id), 'user_config_signature');
+    if ($signature === '' || strpos($signature, '{') === false) {
+        return $signature;
+    }
+    $contact = userContact($user_id) ?? [];
+    $number = function ($number, $country_code, $extension = '') {
+        $number = (string) $number;
+        return $number === '' ? '' : formatPhoneNumber($number, $country_code) . ((string) $extension !== '' ? ' x' . $extension : '');
+    };
+    $fill = [
+        '{title}' => (string) ($contact['contact_title'] ?? ''),
+        '{department}' => (string) ($contact['contact_department'] ?? ''),
+        '{phone}' => $number($contact['contact_phone'] ?? '', $contact['contact_phone_country_code'] ?? '', $contact['contact_extension'] ?? ''),
+        '{mobile}' => $number($contact['contact_mobile'] ?? '', $contact['contact_mobile_country_code'] ?? ''),
+    ];
+    return str_ireplace(array_keys($fill), array_map('escapeHtml', array_values($fill)), $signature);
 }

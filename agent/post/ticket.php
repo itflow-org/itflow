@@ -1322,9 +1322,10 @@ if (isset($_POST['add_ticket_reply'])) {
     // never one going to the vendor
     [$ticket_reply, $mentioned] = ticketMentionsFromHtml($ticket_reply, $row['ticket_client_id'], $ticket_reply_type === 'Internal' && !$to_vendor_only);
     $ticket_reply_html = $ticket_reply;
-    // Add Signature to the end of the ticket reply if not Internal and if there is reply
+    // Add Signature to the end of the ticket reply if not Internal and if there is reply - its {title}, {phone} and the like
+    // filled in from their contact (functions/user_contact.php)
     if ($ticket_reply !== '' && $send_email) {
-        $ticket_reply .= getFieldById('user_settings', $session_user_id, 'user_config_signature');
+        $ticket_reply .= userSignatureHtml($session_user_id);
     }
     $ticket_reply = mysqli_real_escape_string($mysqli, $ticket_reply);
 
@@ -1622,9 +1623,9 @@ if (isset($_POST['edit_ticket_reply'])) {
 
     // Its @mentions put right - made public, it mentions nobody
     [$ticket_reply_html, $mentioned] = ticketMentionsFromHtml(ticketHtmlTrimEnd((string) ($_POST['ticket_reply'] ?? '')), $row['ticket_client_id'], $ticket_reply_type === 'Internal');
-    // Emailed, it ends with its writer's signature, as one sent from the reply box does
+    // Emailed, it ends with its writer's signature, as one sent from the reply box does (functions/user_contact.php)
     if ($send_email && trim($ticket_reply_html) !== '') {
-        $ticket_reply_html .= (string) getFieldById('user_settings', $writer_id ?: intval($session_user_id), 'user_config_signature');
+        $ticket_reply_html .= userSignatureHtml($writer_id ?: intval($session_user_id));
     }
     $ticket_reply = mysqli_real_escape_string($mysqli, $ticket_reply_html);
     $ticket_reply_time_worked = escapeSql(ticketTimeWorked($_POST['time'] ?? ''));

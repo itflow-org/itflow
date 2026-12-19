@@ -86,7 +86,7 @@ $my_contact = userContact($session_user_id);
                         <div class="col-12">
                             <label class="form-label">Signature</label>
                             <textarea class="form-control tinymceTicket" name="signature" rows="4" placeholder="Added to the end of your ticket replies"><?= escapeHtml($me['user_config_signature'] ?? '') ?></textarea>
-                            <div class="form-text">Added to the end of your ticket replies and the emails they send.</div>
+                            <div class="form-text">Added to the end of your ticket replies and the emails they send. <code>{title}</code>, <code>{department}</code>, <code>{phone}</code> and <code>{mobile}</code> in it are filled in from your contact on your own company's client record<?= $my_contact ? '' : ' - you have none, so they would be empty' ?>.</div>
                         </div>
                     </div>
                 </div>
