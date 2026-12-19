@@ -55,6 +55,8 @@ foreach ($localization['countries'] as $country_name) {
 $own_client_missing = !intval($config_internal_client_id) || !getFieldById('clients', intval($config_internal_client_id), 'client_id');
 $own_client_named = $own_client_missing ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_id, client_name FROM clients WHERE client_archived_at IS NULL
     AND client_name = '" . escapeSql((string) $company['company_name']) . "' ORDER BY client_id LIMIT 1")) : null;
+// One picked but archived - archiving it is refused now, but it may have been archived before - with Restore
+$own_client_archived = !$own_client_missing && getFieldById('clients', intval($config_internal_client_id), 'client_archived_at');
 
 $internal_clients = [0 => 'None'];
 $sql_internal_clients = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients WHERE client_archived_at IS NULL OR client_id = " . intval($config_internal_client_id) . " ORDER BY client_name ASC");
@@ -131,6 +133,12 @@ echo settingsPageStart('company');
                                 <?php } ?>
                                 Or make one named after your company:
                                 <a class="btn btn-sm btn-outline-primary ms-1" href="post.php?create_own_client&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-own-client-create><i class="fas fa-plus me-1"></i>Create One</a>
+                            </div>
+                        <?php } elseif ($own_client_archived) { ?>
+                            <div class="itflow-settings-note mt-2" data-own-client-archived>
+                                <i class="fas fa-fw fa-archive me-1 text-warning-emphasis"></i><strong><?= escapeHtml((string) getFieldById('clients', intval($config_internal_client_id), 'client_name')) ?></strong> is archived, but it's still your own client record - your offices, your agents' contacts and your own work are on it.
+                                Restore it, or pick another above and save.
+                                <a class="btn btn-sm btn-outline-primary ms-1" href="/agent/post.php?restore_client=<?= intval($config_internal_client_id) ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-own-client-restore><i class="fas fa-redo me-1"></i>Restore</a>
                             </div>
                         <?php } ?>
                     <?= settingsSectionEnd() ?>

@@ -217,7 +217,9 @@ function softwareVendorFromTemplate($vendor_template_id, $client_id, $make = tru
         return 0;
     }
     $vendor_template_id = intval($template['vendor_template_id']);
-    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE vendor_client_id = $client_id AND vendor_archived_at IS NULL
+    // Your own company's are ours - no client (vendorClientId(), functions/vendor.php)
+    $vendor_client_id = vendorClientId($client_id);
+    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE " . ($vendor_client_id ? "vendor_client_id = $vendor_client_id" : vendorOursSql()) . " AND vendor_archived_at IS NULL
         AND (vendor_template_id = $vendor_template_id OR LOWER(vendor_name) = LOWER('" . escapeSql($template['vendor_template_name']) . "'))
         ORDER BY vendor_template_id = $vendor_template_id DESC, vendor_id ASC LIMIT 1"));
     if ($row) {
@@ -231,7 +233,7 @@ function softwareVendorFromTemplate($vendor_template_id, $client_id, $make = tru
     if ($set === null) {
         return 0;
     }
-    mysqli_query($mysqli, "INSERT INTO vendors SET $set, vendor_client_id = $client_id");
+    mysqli_query($mysqli, "INSERT INTO vendors SET $set, vendor_client_id = $vendor_client_id");
     $made = true;
     $vendor_id = intval(mysqli_insert_id($mysqli));
     vendorAccountManagerSave($vendor_id, $fields);

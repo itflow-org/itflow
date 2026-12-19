@@ -231,10 +231,16 @@ function clientMerge($from_id, $into_id) {
     }
     // On your own company's record the tickets are our own work: those not invoiced yet that came with it, or were on the
     // record that is your own now, and its recurring tickets, stop being billable (ticketOwnWorkUnbill(), functions/ticket_internal.php)
+    // - and the vendors are ours
     if (clientIsOwn($into)) {
         $unbilled = ticketOwnWorkUnbill($into);
         if ($unbilled) {
             $notes[] = "$unbilled " . ($unbilled === 1 ? "ticket not invoiced yet isn't" : "tickets not invoiced yet aren't") . " billable any more - your own company's client record isn't billed";
+        }
+        // And its vendors are ours - it has none of its own (vendorsMoveToOurs(), functions/vendor.php)
+        $moved = vendorsMoveToOurs($into);
+        if ($moved) {
+            $notes[] = "$moved " . ($moved === 1 ? 'vendor is' : 'vendors are') . " your own now - your own company's client record has none of its own";
         }
     }
 

@@ -17,8 +17,10 @@
  * accounts and contacts. A client's are the client module's.
  *
  * Your own company's client record (clientIsOwn()) has no vendors of its own:
- * one added there is one of ours, and those already on it count as ours too
- * (vendorOursSql()) - one list, on the main menu's Vendors and on that record.
+ * one added there is one of ours, and those on it are moved to ours - no client -
+ * when it is picked, or a client is merged into it (vendorsMoveToOurs()). One list,
+ * on the main menu's Vendors and on that record; vendorOursSql() still counts one
+ * left on it as ours.
  */
 
 /**
@@ -69,6 +71,17 @@ function vendorClientId($client_id) {
 function vendorOursSql($column = 'vendor_client_id') {
     $own = ownClientId();
     return $own ? "$column IN (0, $own)" : "$column = 0";
+}
+
+/** A client's vendors made ours - no client - as your own company's client record has none of its own. How many. */
+function vendorsMoveToOurs($client_id) {
+    global $mysqli;
+    $client_id = intval($client_id);
+    if (!$client_id) {
+        return 0;
+    }
+    mysqli_query($mysqli, "UPDATE vendors SET vendor_client_id = 0 WHERE vendor_client_id = $client_id");
+    return max(0, mysqli_affected_rows($mysqli));
 }
 
 /** SQL saying a vendor is a client's - not one of ours. */

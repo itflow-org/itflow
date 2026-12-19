@@ -32,7 +32,8 @@ if ($form_client_id) {
         WHERE (vendor_client_id = $form_client_id OR " . vendorOursSql() . ") AND (vendor_archived_at IS NULL OR vendor_id = $form_vendor_id)
         ORDER BY " . vendorOursSql() . ", vendor_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
-        $vendor_options[intval($row['vendor_client_id']) ? 'client' : 'ours'][] = $row;
+        // Your own company's are ours (vendorClientId(), functions/vendor.php)
+        $vendor_options[vendorClientId($row['vendor_client_id']) ? 'client' : 'ours'][] = $row;
     }
 } else {
     $sql = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients WHERE client_archived_at IS NULL" . clientNotLeadSql() . clientScopeSql('clients.client_id') . " ORDER BY client_name ASC");

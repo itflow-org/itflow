@@ -161,11 +161,17 @@ if (isset($_POST['edit_company'])) {
     $changed = settingsWrite('companies', $before, $after)
         + settingsWrite('settings', $before_settings, ['config_internal_client_id' => $internal_client_id, 'config_theme' => $theme, 'config_timezone' => $timezone] + $whitelabel_after + $label_after);
     $lines = settingsChangeLines($before + $before_settings, $changed);
-    // A record newly picked as yours - its tickets are our own work: those not yet invoiced, and its recurring tickets, stop being billable (functions/ticket_internal.php)
+    // A record newly picked as yours - its tickets are our own work: those not yet invoiced, and its recurring tickets, stop being billable (functions/ticket_internal.php),
+    // and its vendors become ours (functions/vendor.php)
     if ($internal_client_id && array_key_exists('config_internal_client_id', $changed)) {
         $unbilled = ticketOwnWorkUnbill($internal_client_id);
         if ($unbilled) {
             $lines[] = "$unbilled " . ($unbilled === 1 ? 'ticket' : 'tickets') . ' on it not billable any more';
+        }
+        // Its vendors are ours now - one list (functions/vendor.php)
+        $moved = vendorsMoveToOurs($internal_client_id);
+        if ($moved) {
+            $lines[] = "$moved " . ($moved === 1 ? 'vendor' : 'vendors') . ' on it your own now';
         }
     }
     settingsSaid('company', $lines);

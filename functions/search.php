@@ -651,7 +651,7 @@ function globalSearchGroups($terms, $deep) {
             return [
                 'title' => $row['vendor_name'],
                 'subtitle' => implode(' · ', array_filter([$row['vendor_description'], $row['vendor_phone'] ? formatPhoneNumber($row['vendor_phone'], $row['vendor_phone_country_code']) : ''])),
-                'context' => intval($row['vendor_client_id']) ? $row['client_name'] : 'Our vendor',
+                'context' => vendorClientId($row['vendor_client_id']) ? $row['client_name'] : 'Our vendor', // your own company's are ours
                 'url' => globalSearchClientUrl('vendor.php', $row['vendor_client_id'], ['vendor_id' => intval($row['vendor_id'])]),
             ];
         },

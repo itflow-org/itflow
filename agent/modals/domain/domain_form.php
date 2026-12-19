@@ -135,7 +135,7 @@ $form_id = 'domainForm' . ($domain_form_mode === 'edit' ? $domain_id : 'New');
                         <select class="form-select select2" name="<?= $role ?>" data-domain-vendor="<?= $role ?>">
                             <option value="0">- Nobody -</option>
                             <?php foreach ([1, 0] as $theirs) {
-                                $group = array_filter($vendor_options, function ($vendor) use ($theirs) { return (intval($vendor['vendor_client_id']) !== 0) === (bool) $theirs; });
+                                $group = array_filter($vendor_options, function ($vendor) use ($theirs) { return (vendorClientId($vendor['vendor_client_id']) !== 0) === (bool) $theirs; /* your own company's are ours */ });
                                 if (!$group) {
                                     continue;
                                 } ?>
