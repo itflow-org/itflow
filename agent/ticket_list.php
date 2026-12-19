@@ -214,6 +214,8 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                         <?php } ?>
                         <?php if (intval($row['contact_id'])) { ?>
                             <div class="small text-truncate"><?= contactLink($row_client_id, $row['contact_id'], $row['contact_name'], $row['contact_photo'] ?? '') ?></div>
+                        <?php } elseif ($client_url && !$row_client_id) { ?>
+                            <div><?= ticketNoClientHtml($row) /* an internal one, on your own company's record */ ?></div>
                         <?php } elseif ($client_url) { ?>
                             <span class="small text-body-secondary">-</span>
                         <?php } ?>

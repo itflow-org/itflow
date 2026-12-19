@@ -18,8 +18,9 @@
  *
  * Tickets on your own company's client record (Admin > Settings > Company details, clientIsOwn() in functions/auth.php)
  * are our own work too - ticketIsOwnWork(). They keep their contact, assets and site, but are never billable, and
- * Internal on Tickets and Recurring Tickets lists them with the internal ones. Picking that record makes its tickets
- * not yet invoiced, and its recurring tickets, not billable (ticketOwnWorkUnbill()).
+ * Internal on Tickets and Recurring Tickets lists them with the internal ones, and that record's own Tickets, Recurring
+ * Tickets and overview list the internal ones with its own (ticketClientSql(), recurringTicketClientSql()). Picking that
+ * record makes its tickets not yet invoiced, and its recurring tickets, not billable (ticketOwnWorkUnbill()).
  */
 
 /** Has the 4.5.6 update made tickets.ticket_internal? */
@@ -69,6 +70,18 @@ function ticketOwnWorkSql() {
     global $config_internal_client_id;
     $own = intval($config_internal_client_id ?? 0);
     return '((ticket_client_id = 0 AND tickets.ticket_internal = 1)' . ($own ? " OR ticket_client_id = $own" : '') . ')';
+}
+
+/** A client's tickets for a WHERE - your own company's record's with the internal ones, all our own work. */
+function ticketClientSql($client_id) {
+    $client_id = intval($client_id);
+    return clientIsOwn($client_id) ? ticketOwnWorkSql() : "ticket_client_id = $client_id";
+}
+
+/** A client's recurring tickets for a WHERE - your own company's record's with the internal ones (no client). 0 - the internal ones. */
+function recurringTicketClientSql($client_id) {
+    $client_id = intval($client_id);
+    return clientIsOwn($client_id) ? "recurring_ticket_client_id IN (0, $client_id)" : "recurring_ticket_client_id = $client_id";
 }
 
 /** A client's tickets made our own work - those not yet invoiced, and its recurring tickets, not billable. How many tickets. */

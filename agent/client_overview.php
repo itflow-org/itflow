@@ -180,7 +180,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                                 $last_activity = $ticket['ticket_updated_at'] ?: $ticket['ticket_created_at'];
                                 $ticket_who = trim(implode(', ', array_filter([$ticket['contact_name'], $ticket['user_name'] ? 'assigned to ' . $ticket['user_name'] : 'unassigned'])));
                                 ?>
-                                <a href="ticket.php?client_id=<?= $client_id ?>&ticket_id=<?= intval($ticket['ticket_id']) ?>" class="list-group-item list-group-item-action py-2">
+                                <a href="<?= escapeHtml(ticketUrl($ticket['ticket_id'], $ticket['ticket_client_id'])) ?>" class="list-group-item list-group-item-action py-2">
                                     <span class="itflow-dash-dot bg-<?= $priority_colors[$ticket['ticket_priority']] ?? 'secondary' ?>" title="<?= escapeHtml($ticket['ticket_priority']) ?> priority"></span>
                                     <span class="overflow-hidden">
                                         <span class="d-block text-truncate"><span class="small text-body-secondary me-2"><?= escapeHtml($ticket['ticket_prefix'] . $ticket['ticket_number']) ?></span><?= escapeHtml($ticket['ticket_subject']) ?></span>
@@ -364,7 +364,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                     <div class="list-group list-group-flush">
                         <?php foreach ($open_projects['projects'] as $project_id => $project) {
                             $project_stats = $open_projects['stats'][$project_id]; ?>
-                            <a href="<?= escapeHtml(projectUrl($project_id, $client_id)) ?>" class="list-group-item list-group-item-action py-2">
+                            <a href="<?= escapeHtml(projectUrl($project_id, $project['project_client_id'])) ?>" class="list-group-item list-group-item-action py-2">
                                 <span class="d-flex align-items-center gap-2">
                                     <span class="flex-grow-1 text-truncate"><span class="small text-body-secondary me-2"><?= escapeHtml(projectReference($project)) ?></span><?= escapeHtml($project['project_name']) ?></span>
                                     <?= projectDuePill($project) ?>

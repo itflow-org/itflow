@@ -160,6 +160,12 @@ function projectIsOpen($row) {
     return empty($row['project_completed_at']) && empty($row['project_archived_at']);
 }
 
+/** A client's projects for a WHERE - your own company's record's with the internal ones (no client). */
+function projectClientSql($client_id) {
+    $client_id = intval($client_id);
+    return clientIsOwn($client_id) ? "project_client_id IN (0, $client_id)" : "project_client_id = $client_id";
+}
+
 /** Where the project page is - inside its client when it has one. */
 function projectUrl($project_id, $client_id = 0) {
     $client_id = intval($client_id);

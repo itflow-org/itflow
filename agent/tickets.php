@@ -22,7 +22,8 @@ $order = "DESC";
 // If client_id is in URI then show client Side Bar and client header
 if (isset($_GET['client_id'])) {
     require_once "includes/inc_all_client.php";
-    $client_query = "AND ticket_client_id = $client_id";
+    // Your own company's record's with the internal ones (functions/ticket_internal.php)
+    $client_query = "AND " . ticketClientSql($client_id);
     $client_url = "client_id=$client_id&";
 } else {
     require_once "includes/inc_all.php";
@@ -502,7 +503,7 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                             <?php
                             $sql_projects = mysqli_query($mysqli, "SELECT project_id, project_prefix, project_number, project_name FROM projects
                                 WHERE ((project_completed_at IS NULL AND project_archived_at IS NULL) OR project_id = $project_filter)
-                                " . ($client_url ? "AND (project_client_id IN (0, $client_id) OR project_id IN (SELECT ticket_project_id FROM tickets WHERE ticket_client_id = $client_id))" : clientScopeSql('project_client_id')) . "
+                                " . ($client_url ? "AND (project_client_id IN (0, $client_id) OR project_id IN (SELECT ticket_project_id FROM tickets WHERE " . ticketClientSql($client_id) . "))" : clientScopeSql('project_client_id')) . "
                                 ORDER BY project_name ASC");
                             while ($row = mysqli_fetch_assoc($sql_projects)) {
                                 $filter_project_id = intval($row['project_id']); ?>
@@ -513,7 +514,7 @@ $unprocessed_waiting = $client_url ? 0 : mailUnprocessedWaiting();
                     <div class="col-lg-3 col-md-6">
                         <label class="form-label small text-body-secondary mb-1">Tags</label>
                         <select onchange="this.form.submit()" class="form-select select2" name="tags[]" data-placeholder="- Any tag -" multiple>
-                            <?= tagFilterOptionsHtml('ticket', $tag_filter_ids, '1 ' . clientScopeSql('ticket_client_id') . ($client_url ? " AND ticket_client_id = $client_id" : '')) ?>
+                            <?= tagFilterOptionsHtml('ticket', $tag_filter_ids, '1 ' . clientScopeSql('ticket_client_id') . ($client_url ? " AND " . ticketClientSql($client_id) : '')) ?>
                         </select>
                     </div>
                     <?php if ($sla_in_use) { ?>

@@ -36,7 +36,8 @@ function clientOverviewAttention($client_id, $access, $renewals) {
     global $mysqli;
     $items = [];
     $missing = [];
-    $open = "ticket_client_id = $client_id AND ticket_resolved_at IS NULL AND ticket_closed_at IS NULL";
+    // Your own company's record's with the internal ones (functions/ticket_internal.php, functions/project.php)
+    $open = ticketClientSql($client_id) . " AND ticket_resolved_at IS NULL AND ticket_closed_at IS NULL";
 
     if ($access['tickets']) {
         $items[] = [
@@ -56,7 +57,7 @@ function clientOverviewAttention($client_id, $access, $renewals) {
         ];
         // The same rule as projects.php?show=overdue
         $items[] = [
-            'count' => dashboardCount("SELECT COUNT(project_id) FROM projects WHERE project_client_id = $client_id AND " . projectViews()['overdue']['where']),
+            'count' => dashboardCount("SELECT COUNT(project_id) FROM projects WHERE " . projectClientSql($client_id) . " AND " . projectViews()['overdue']['where']),
             'label' => 'Overdue projects', 'one' => 'Overdue project', 'icon' => 'project-diagram', 'tone' => 'danger',
             'url' => "/agent/projects.php?client_id=$client_id&show=overdue",
         ];
@@ -207,9 +208,10 @@ function clientOverviewAttention($client_id, $access, $renewals) {
 function clientOverviewOpenTickets($client_id, $limit = 8) {
     global $mysqli;
 
-    $where = "ticket_client_id = $client_id AND ticket_resolved_at IS NULL AND ticket_closed_at IS NULL";
+    // Your own company's record's with the internal ones (functions/ticket_internal.php)
+    $where = ticketClientSql($client_id) . " AND ticket_resolved_at IS NULL AND ticket_closed_at IS NULL";
     $sql = mysqli_query($mysqli, "
-        SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_created_at, ticket_updated_at,
+        SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_created_at, ticket_updated_at, ticket_client_id,
             ticket_status_name, ticket_status_color, user_name, contact_name,
             " . ticketSlaBreachedSql() . " AS sla_breached
         FROM tickets
@@ -228,8 +230,8 @@ function clientOverviewOpenTickets($client_id, $limit = 8) {
     return [
         'tickets' => $tickets,
         'total' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE $where"),
-        'resolved_30' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE ticket_client_id = $client_id AND ticket_resolved_at >= NOW() - INTERVAL 30 DAY"),
-        'opened_30' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE ticket_client_id = $client_id AND ticket_created_at >= NOW() - INTERVAL 30 DAY"),
+        'resolved_30' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE " . ticketClientSql($client_id) . " AND ticket_resolved_at >= NOW() - INTERVAL 30 DAY"),
+        'opened_30' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE " . ticketClientSql($client_id) . " AND ticket_created_at >= NOW() - INTERVAL 30 DAY"),
     ];
 }
 
@@ -324,7 +326,8 @@ function clientOverviewServices($client_id, $limit = 6) {
 function clientOverviewProjects($client_id, $limit = 5) {
     global $mysqli;
     $client_id = intval($client_id);
-    $where = "project_client_id = $client_id AND " . PROJECT_OPEN_SQL;
+    // Your own company's record's with the internal ones (functions/project.php)
+    $where = projectClientSql($client_id) . " AND " . PROJECT_OPEN_SQL;
     $sql = mysqli_query($mysqli, "SELECT projects.*, user_name, user_avatar FROM projects LEFT JOIN users ON user_id = project_manager
         WHERE $where ORDER BY project_due IS NULL, project_due ASC, project_id DESC LIMIT " . intval($limit));
     $rows = [];
@@ -348,23 +351,24 @@ function clientOverviewUpcoming($client_id, $access, $days = 14) {
     $items = [];
 
     if ($access['tickets']) {
-        $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_schedule, ticket_onsite, user_name
+        // Your own company's record's with the internal ones, each opening where it is
+        $sql = mysqli_query($mysqli, "SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_schedule, ticket_onsite, ticket_client_id, user_name
             FROM tickets LEFT JOIN users ON ticket_assigned_to = user_id
-            WHERE ticket_client_id = $client_id AND ticket_resolved_at IS NULL AND ticket_closed_at IS NULL
+            WHERE " . ticketClientSql($client_id) . " AND ticket_resolved_at IS NULL AND ticket_closed_at IS NULL
             AND ticket_schedule BETWEEN '$from' AND '$to'");
         while ($row = mysqli_fetch_assoc($sql)) {
             $items[] = [
                 'when' => $row['ticket_schedule'], 'all_day' => false, 'kind' => 'ticket',
                 'title' => $row['ticket_subject'], 'ref' => $row['ticket_prefix'] . $row['ticket_number'],
                 'detail' => trim(($row['ticket_onsite'] ? 'Onsite' : '') . ($row['user_name'] ? ($row['ticket_onsite'] ? ', ' : '') . $row['user_name'] : '')),
-                'url' => "/agent/ticket.php?client_id=$client_id&ticket_id=" . intval($row['ticket_id']),
+                'url' => '/agent/' . ticketUrl($row['ticket_id'], $row['ticket_client_id']),
             ];
         }
 
         // Projects starting or due - all day
-        $sql = mysqli_query($mysqli, "SELECT project_id, project_prefix, project_number, project_name, project_start, project_due
+        $sql = mysqli_query($mysqli, "SELECT project_id, project_prefix, project_number, project_name, project_start, project_due, project_client_id
             FROM projects
-            WHERE project_client_id = $client_id AND " . PROJECT_OPEN_SQL . "
+            WHERE " . projectClientSql($client_id) . " AND " . PROJECT_OPEN_SQL . "
             AND (project_due BETWEEN '" . substr($from, 0, 10) . "' AND '" . substr($to, 0, 10) . "' OR project_start BETWEEN '" . substr($from, 0, 10) . "' AND '" . substr($to, 0, 10) . "')");
         while ($row = mysqli_fetch_assoc($sql)) {
             foreach (['project_start' => 'Project starts', 'project_due' => 'Project due'] as $column => $what) {
@@ -373,7 +377,7 @@ function clientOverviewUpcoming($client_id, $access, $days = 14) {
                         'when' => $row[$column] . ' 00:00:00', 'all_day' => true, 'kind' => 'project',
                         'title' => $row['project_name'], 'ref' => $row['project_prefix'] . $row['project_number'],
                         'detail' => $what,
-                        'url' => '/agent/' . projectUrl($row['project_id'], $client_id),
+                        'url' => '/agent/' . projectUrl($row['project_id'], $row['project_client_id']),
                     ];
                 }
             }
@@ -381,7 +385,7 @@ function clientOverviewUpcoming($client_id, $access, $days = 14) {
 
         $sql = mysqli_query($mysqli, "SELECT recurring_ticket_id, recurring_ticket_subject, recurring_ticket_next_run, recurring_ticket_frequency
             FROM recurring_tickets
-            WHERE recurring_ticket_client_id = $client_id AND recurring_ticket_next_run BETWEEN '" . substr($from, 0, 10) . "' AND '" . substr($to, 0, 10) . "'");
+            WHERE " . recurringTicketClientSql($client_id) . " AND recurring_ticket_next_run BETWEEN '" . substr($from, 0, 10) . "' AND '" . substr($to, 0, 10) . "'");
         while ($row = mysqli_fetch_assoc($sql)) {
             $items[] = [
                 'when' => $row['recurring_ticket_next_run'] . ' 00:00:00', 'all_day' => true, 'kind' => 'recurring',

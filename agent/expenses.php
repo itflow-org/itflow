@@ -14,16 +14,32 @@
  * Takes ?vendor=, ?category=, ?account=, ?client=, ?method=, ?show=
  * (client, no_receipt, refunds) and the date filter - the dashboard,
  * vendor pages and reports link with them - and ?open= to open one.
+ *
+ * With ?client_id= of your own company's client record, the same - the
+ * company's expenses - inside that record. No other client has them.
  */
 
 // Default Column Sortby/Order Filter
 $sort = "expense_date";
 $order = "DESC";
 
-require_once "includes/inc_all.php";
+if (isset($_GET['client_id'])) {
+    require_once "includes/inc_all_client.php";
+    $client_url = "client_id=$client_id&";
+} else {
+    require_once "includes/inc_all.php";
+    $client_url = '';
+}
 
 // Perms
 enforceUserPermission('module_financial');
+
+if ($client_url && !$client_is_own) {
+    echo emptyStateHtml(['thing' => 'expenses', 'title' => "Expenses are your company's", 'text' => "They're under Expenses in the main menu, and on your own company's client record.", 'icon' => 'fa-shopping-cart', 'filtered' => false,
+        'actions' => [['label' => 'Open Expenses', 'href' => 'expenses.php', 'icon' => 'fa-shopping-cart']]]);
+    require_once "../includes/footer.php";
+    exit;
+}
 
 $can_edit = lookupUserPermission('module_financial') >= 2;
 $can_delete = lookupUserPermission('module_financial') >= 3;
@@ -108,7 +124,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
 
 ?>
 
-<?= agentNavGroupTabsHtml('expenses') ?>
+<?= $client_url ? '' : agentNavGroupTabsHtml('expenses') /* not on your own record - the tabs there would be a client's */ ?>
 
 <!-- The spending -->
 <div class="row g-3 mb-3">
@@ -177,6 +193,9 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
 
     <div class="card-header py-3">
         <form autocomplete="off">
+            <?php if ($client_url) { ?>
+                <input type="hidden" name="client_id" value="<?= $client_id ?>">
+            <?php } ?>
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
             <?php if ($recurring_filter) { ?>
                 <input type="hidden" name="recurring_expense_id" value="<?= $recurring_filter ?>">
