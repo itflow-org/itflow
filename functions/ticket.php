@@ -154,10 +154,11 @@ function ticketLink($row, $options = []) {
 /**
  * A record a ticket of this client may link to - its id when it is the
  * client's own, else 0. $kind is contact, asset, location or vendor; a
- * ticket with no client may only link to our own vendors. Its project is
- * ticketProjectId()'s.
+ * ticket with no client, or on your own company's client record, may only
+ * link to our own vendors. $keep is the one the ticket has already, which
+ * stays. Its project is ticketProjectId()'s.
  */
-function ticketClientOwnedId($kind, $id, $client_id) {
+function ticketClientOwnedId($kind, $id, $client_id, $keep = 0) {
     $id = intval($id);
     $client_id = intval($client_id);
     if (!$id) {
@@ -166,7 +167,7 @@ function ticketClientOwnedId($kind, $id, $client_id) {
     if (!$client_id && $kind !== 'vendor') {
         return 0;
     }
-    return assetClientOwnedId($kind, $id, $client_id);
+    return assetClientOwnedId($kind, $id, $client_id, $keep);
 }
 
 /**

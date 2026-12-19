@@ -433,7 +433,7 @@ function importClientRecordId($kind, $value, $client_id, $ours = false) {
     $queries = [
         'contact' => "SELECT contact_id FROM contacts WHERE contact_client_id = $client_id AND contact_archived_at IS NULL AND (contact_name = '$sql' OR contact_email = '$sql') ORDER BY contact_name = '$sql' DESC, contact_id LIMIT 1",
         'location' => "SELECT location_id FROM locations WHERE location_client_id = $client_id AND location_archived_at IS NULL AND location_name = '$sql' ORDER BY location_id LIMIT 1",
-        'vendor' => "SELECT vendor_id FROM vendors WHERE (vendor_client_id = $client_id" . ($ours ? ' OR ' . vendorOursSql() : '') . ") AND vendor_archived_at IS NULL AND vendor_name = '$sql' ORDER BY vendor_client_id = $client_id DESC, vendor_id LIMIT 1",
+        'vendor' => "SELECT vendor_id FROM vendors WHERE (" . vendorForClientSql($client_id) . ($ours ? ' OR ' . vendorOursSql() : '') . ") AND vendor_archived_at IS NULL AND vendor_name = '$sql' ORDER BY vendor_client_id = $client_id DESC, vendor_id LIMIT 1",
         'network' => "SELECT network_id FROM networks WHERE network_client_id = $client_id AND network_archived_at IS NULL AND network_name = '$sql' ORDER BY network_id LIMIT 1",
         'asset' => "SELECT asset_id FROM assets WHERE asset_client_id = $client_id AND asset_archived_at IS NULL AND asset_name = '$sql' ORDER BY asset_id LIMIT 1",
         'domain' => "SELECT domain_id FROM domains WHERE domain_client_id = $client_id AND domain_archived_at IS NULL AND domain_name = '" . escapeSql($kind === 'domain' ? domainNormalizeName($value) : '') . "' ORDER BY domain_id LIMIT 1",

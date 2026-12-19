@@ -341,7 +341,8 @@ function clientDeleteForGood($client_id) {
     if ($has('rmm_alerts', 'rmm_alert_asset_id')) {
         mysqli_query($mysqli, "UPDATE rmm_alerts SET rmm_alert_asset_id = 0 WHERE rmm_alert_asset_id IN ($assets)");
     }
-    // Their contacts' portal sign-ins, as a contact deleted on its own loses its own
+    // Their contacts are no agent's (functions/user_contact.php), and lose their portal sign-ins, as a contact deleted on its own does
+    userContactUnlink($ids("SELECT contact_id FROM contacts WHERE contact_client_id = $client_id"));
     foreach ($ids("SELECT contact_user_id FROM contacts WHERE contact_client_id = $client_id AND contact_user_id > 0") as $user_id) {
         mysqli_query($mysqli, "DELETE FROM users WHERE user_id = $user_id AND user_type = 2");
         if (passkeysReady()) {

@@ -130,6 +130,20 @@ function linkCanEdit($from, $to) {
     return $relation && lookupUserPermission($relation['module']) >= 2;
 }
 
+/**
+ * The client a record counts under for linking - its own, but one of our vendors (no client) counts as your
+ * own company's client record's, which has none of its own (functions/vendor.php).
+ */
+function linkClientId($type, $client_id) {
+    $client_id = intval($client_id);
+    return $type === 'vendor' && !$client_id ? ownClientId() : $client_id;
+}
+
+/** SQL for the $to records ($alias) a record of this client may link to - the client's, and for vendors the ones its records use (vendorForClientSql()). */
+function linkClientSql($to, $client_id, $alias = 't') {
+    return $to === 'vendor' ? vendorForClientSql($client_id, "$alias.vendor_client_id") : "$alias." . LINK_ENTITIES[$to]['client'] . ' = ' . intval($client_id);
+}
+
 /** One record's id, name, client and archived date - or null if it does not exist. */
 function linkRecord($type, $id) {
     global $mysqli;
@@ -207,7 +221,7 @@ function linkCandidates($from, $id, $to, $client_id) {
         FROM {$to_entity['table']} t
         $folder_join
         LEFT JOIN {$relation['table']} l ON l.{$to_entity['id']} = t.{$to_entity['id']} AND l.{$from_entity['id']} = $id
-        WHERE t.{$to_entity['client']} = $client_id AND t.{$to_entity['archived']} IS NULL AND l.{$to_entity['id']} IS NULL
+        WHERE " . linkClientSql($to, $client_id) . " AND t.{$to_entity['archived']} IS NULL AND l.{$to_entity['id']} IS NULL
         ORDER BY t.{$to_entity['name']} ASC");
     $rows = [];
     while ($row = mysqli_fetch_assoc($sql)) {
@@ -231,9 +245,10 @@ function linkLogSide($from, $id, $to, $other_id) {
 
 /**
  * Link $ids ($to records) to one $from record. Only records of the same
- * client that are not archived are linked; anything else in $ids is skipped,
- * as is anything already linked. The caller has checked the permission and
- * the client access of $from. Returns the names that were linked.
+ * client (linkClientId() - one of our vendors goes with your own company's
+ * client record's) that are not archived are linked; anything else in $ids is
+ * skipped, as is anything already linked. The caller has checked the
+ * permission and the client access of $from. Returns the names that were linked.
  */
 function linkAdd($from, $id, $to, $ids) {
     global $mysqli, $session_name;
@@ -244,11 +259,11 @@ function linkAdd($from, $id, $to, $ids) {
     }
     $from_entity = LINK_ENTITIES[$from];
     $to_entity = LINK_ENTITIES[$to];
-    $client_id = intval($source['client_id']);
+    $client_id = linkClientId($from, $source['client_id']);
     $added = [];
     foreach (array_unique(array_map('intval', (array) $ids)) as $other_id) {
         $other = linkRecord($to, $other_id);
-        if (!$other || intval($other['client_id']) !== $client_id || $other['archived_at'] !== null) {
+        if (!$other || linkClientId($to, $other['client_id']) !== $client_id || $other['archived_at'] !== null) {
             continue;
         }
         // The pair is the table's primary key, so a second link of the same two is a no-op rather than an error

@@ -348,6 +348,12 @@ if (isset($_GET['delete_client'])) {
     // Get Client Name
     $client_name = escapeSql(getFieldById('clients', $client_id, 'client_name'));
 
+    // Not your own company's (clientIsOwn(), functions/auth.php) - your agents' contacts, your offices and your own work are on it
+    if (clientIsOwn($client_id)) {
+        flashAlert('<strong>' . escapeHtml(stripslashes($client_name)) . '</strong> is your own company\'s client record - pick another in Admin > Settings > Company details first, then delete it', 'error');
+        redirect();
+    }
+
     // Their payments and other income go with them - not once any has cleared on a reconciled statement
     $lock = reconcileClientLock($client_id);
     if ($lock) {

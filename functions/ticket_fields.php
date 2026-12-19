@@ -481,8 +481,9 @@ function ticketQuickOptions($field, $client_id) {
 
     if ($field === 'vendor') {
         $options = [['value' => '0', 'label' => 'No vendor', 'icon' => 'fas fa-ban', 'none' => true]];
+        // Ours on your own company's client record (vendorForClientSql(), functions/vendor.php)
         $sql = mysqli_query($mysqli, "SELECT vendor_id, vendor_name, vendor_description FROM vendors
-            WHERE vendor_client_id = $client_id AND vendor_archived_at IS NULL ORDER BY vendor_favorite DESC, vendor_name ASC");
+            WHERE " . vendorForClientSql($client_id) . " AND vendor_archived_at IS NULL ORDER BY vendor_favorite DESC, vendor_name ASC");
         while ($row = mysqli_fetch_assoc($sql)) {
             $options[] = ['value' => (string) intval($row['vendor_id']), 'label' => $row['vendor_name'], 'icon' => 'fas fa-building', 'description' => trim((string) $row['vendor_description'])];
         }

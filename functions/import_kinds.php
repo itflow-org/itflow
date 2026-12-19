@@ -332,7 +332,8 @@ function importKinds() {
             'name' => 'name',
             'key' => ['name'],
             'find' => function (array $row, $client_id) {
-                return importFindBy('vendors', 'vendor', 'vendor_name', $row['name'] ?? '', "vendor_client_id = $client_id");
+                // Ours on your own company's client record (vendorForClientSql(), functions/vendor.php)
+                return importFindBy('vendors', 'vendor', 'vendor_name', $row['name'] ?? '', vendorForClientSql($client_id));
             },
             'row' => 'importVendorRow',
         ],

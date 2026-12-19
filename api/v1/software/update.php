@@ -19,7 +19,7 @@ if (!empty($software_id)) {
 
         require_once 'software_model.php';
 
-        $set = softwareFormSet($software_post, $client_id);
+        $set = softwareFormSet($software_post, $client_id, $software_row['software_vendor_id']);
         if ($set === null) {
             http_response_code(400);
             $return_arr['success'] = "False";

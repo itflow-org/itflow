@@ -20,7 +20,9 @@
  * one added there is one of ours, and those on it are moved to ours - no client -
  * when it is picked, or a client is merged into it (vendorsMoveToOurs()). One list,
  * on the main menu's Vendors and on that record; vendorOursSql() still counts one
- * left on it as ours.
+ * left on it as ours. Its assets, licenses, tickets, credentials, documents, files
+ * and services use ours (vendorForClientSql()), and one of ours shows what that
+ * record has from it on its page.
  */
 
 /**
@@ -71,6 +73,12 @@ function vendorClientId($client_id) {
 function vendorOursSql($column = 'vendor_client_id') {
     $own = ownClientId();
     return $own ? "$column IN (0, $own)" : "$column = 0";
+}
+
+/** SQL for the vendors a client's records use - the client's own, or ours for your own company's client record, which has none of its own, and with no client. */
+function vendorForClientSql($client_id, $column = 'vendor_client_id') {
+    $client_id = intval($client_id);
+    return !$client_id || clientIsOwn($client_id) ? vendorOursSql($column) : "$column = $client_id";
 }
 
 /** A client's vendors made ours - no client - as your own company's client record has none of its own. How many. */
@@ -532,8 +540,8 @@ function vendorTemplateFormFields($template) {
  * How much each vendor is used, for the list's chips and the page's tabs:
  * open cases and cases, licenses, assets, domains, services, logins,
  * documents and files, and - for our own vendors - expenses, what was spent
- * with them this year, and recurring expenses. Only what belongs to the vendor's own client counts, which is
- * also what lets these use the client indexes.
+ * with them this year, and recurring expenses. Only what belongs to the vendor's own client counts - for one
+ * of ours, your own company's client record's too - which is also what lets these use the client indexes.
  */
 function vendorCounts($vendors) {
     global $mysqli;
@@ -549,6 +557,11 @@ function vendorCounts($vendors) {
     }
     if (!$counts) {
         return $counts;
+    }
+    // One of ours counts what your own company's client record has from it too - it has no vendors of its own (vendorForClientSql())
+    $own = ownClientId();
+    if (isset($clients[0]) && $own && hasClientAccess($own)) {
+        $clients[$own] = true;
     }
     $in = implode(',', array_keys($counts));
     $client_in = implode(',', array_keys($clients));

@@ -134,7 +134,8 @@ if (isset($_POST['edit_software'])) {
     $row = softwareForRequest($_POST['software_id'] ?? 0);
     $software_id = intval($row['software_id']);
 
-    $set = softwareFormSet($_POST, $client_id);
+    // Its vendor stays, even one that isn't the client's any more
+    $set = softwareFormSet($_POST, $client_id, $row['software_vendor_id']);
     if ($set === null) {
         flashAlert('A license needs a name', 'error');
         redirect();

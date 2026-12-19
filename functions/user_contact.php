@@ -83,7 +83,8 @@ function userContactField(array $user) {
         return '';
     }
     $user_id = intval($user['user_id']);
-    $picked = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_contact_id FROM users WHERE user_id = $user_id"))[0] ?? 0);
+    // Their contact while the link counts - one that has gone, or is on another record now, is none
+    $picked = intval(userContact($user_id)['contact_id'] ?? 0);
     // None yet - the contact with their email, free to link, is picked for them, so Save links them (the form says so)
     $suggested = $picked ? 0 : intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_id FROM contacts
         WHERE contact_client_id = $own AND contact_archived_at IS NULL AND contact_user_id = 0 AND " . contactEmailSql($user['user_email'] ?? '') . "

@@ -535,11 +535,11 @@ function softwareFormDate($value) {
 
 /**
  * The license fields a New / Edit form posts, as a SQL SET list - only the
- * client's own vendor, real dates, a whole number of seats (blank is no
- * limit). Null when there is no name. Fields missing from the post are blank,
- * never a PHP warning.
+ * client's own vendor (or $keep_vendor_id, the one it has already), real
+ * dates, a whole number of seats (blank is no limit). Null when there is no
+ * name. Fields missing from the post are blank, never a PHP warning.
  */
-function softwareFormSet($post, $client_id) {
+function softwareFormSet($post, $client_id, $keep_vendor_id = 0) {
     $text = function ($field, $length = 200) use ($post) {
         $value = trim((string) ($post[$field] ?? ''));
         return "'" . escapeSql($length ? mb_substr($value, 0, $length) : $value) . "'";
@@ -566,7 +566,7 @@ function softwareFormSet($post, $client_id) {
         'software_expire' => $expire ? "'$expire'" : 'NULL',
         'software_notes' => $text('notes', 0),
         'software_favorite' => empty($post['favorite']) ? 0 : 1,
-        'software_vendor_id' => assetClientOwnedId('vendor', $post['vendor'] ?? 0, $client_id),
+        'software_vendor_id' => assetClientOwnedId('vendor', $post['vendor'] ?? 0, $client_id, $keep_vendor_id),
     ];
     $set = [];
     foreach ($fields as $column => $value) {

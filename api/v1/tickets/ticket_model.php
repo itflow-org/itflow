@@ -58,7 +58,7 @@ if (isset($_POST['ticket_details'])) {
 }
 
 if (isset($_POST['ticket_vendor_id'])) {
-    $vendor_id = ticketClientOwnedId('vendor', $_POST['ticket_vendor_id'], $client_id);
+    $vendor_id = ticketClientOwnedId('vendor', $_POST['ticket_vendor_id'], $client_id, $ticket_row['ticket_vendor_id'] ?? 0);
 } elseif ($ticket_row) {
     $vendor_id = intval($ticket_row['ticket_vendor_id']);
 } else {

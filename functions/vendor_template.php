@@ -735,12 +735,16 @@ function vendorTemplateCoverage($vendor_template_id, $required, array $tag_ids) 
 
 /*
  * The required templates a client has no current vendor from - [template id
- * => name]. None for an archived client or a lead.
+ * => name]. None for an archived client, a lead or your own company's client record.
  */
 function vendorTemplatesMissingFor($client_id) {
     global $mysqli;
     $client_id = intval($client_id);
     $missing = [];
+    // Your own company's client record has none of its own - its are ours, nobody's to miss (functions/vendor.php)
+    if (clientIsOwn($client_id)) {
+        return $missing;
+    }
     $sql = mysqli_query($mysqli, "SELECT vendor_template_id, vendor_template_name FROM vendor_templates
         WHERE vendor_template_archived_at IS NULL AND vendor_template_required IN (" . VENDOR_TEMPLATE_REQUIRED_EVERY . ", " . VENDOR_TEMPLATE_REQUIRED_TAGGED . ")
         AND EXISTS (SELECT 1 FROM clients WHERE clients.client_id = $client_id AND clients.client_archived_at IS NULL AND clients.client_lead = 0)

@@ -93,7 +93,8 @@ function linkPickerSource($from, $id, $to) {
     if (!empty($row['archived_at'])) {
         return [null, 'It is archived - restore it to link things to it.'];
     }
-    $client_id = intval($row['client_id']);
+    // One of our vendors links your own company's client record's records (linkClientId(), functions/links.php)
+    $client_id = linkClientId($from, $row['client_id']);
     if ($client_id && !hasClientAccess($client_id)) {
         return [null, "You don't have access to that client."];
     }
@@ -170,7 +171,7 @@ function linkPickerRecords($from, $id, $to, $client_id) {
         FROM {$to_entity['table']} t
         $folder_join
         LEFT JOIN {$relation['table']} l ON l.{$to_entity['id']} = t.{$to_entity['id']} AND l.{$from_entity['id']} = $id
-        WHERE t.{$to_entity['client']} = $client_id AND t.{$to_entity['archived']} IS NULL
+        WHERE " . linkClientSql($to, $client_id) . " AND t.{$to_entity['archived']} IS NULL
         ORDER BY linked DESC, t.{$to_entity['name']} ASC");
     return mysqli_fetch_all($sql, MYSQLI_ASSOC);
 }
@@ -185,7 +186,7 @@ function linkPickerOptions($from, $id, $to) {
     if (!$source) {
         return ['error' => $why_not];
     }
-    $client_id = intval($source['client_id']);
+    $client_id = linkClientId($from, $source['client_id']);
     $options = '';
     $count = 0;
     $linked = 0;
@@ -418,7 +419,7 @@ function linkPickerSave($from, $id, $to, array $add, array $remove) {
     if (!$source) {
         return ['error' => $why_not];
     }
-    $client_id = intval($source['client_id']);
+    $client_id = linkClientId($from, $source['client_id']);
     $source_id = intval($source['id']);
     $ids = function (array $list) {
         return array_values(array_unique(array_filter(array_map('intval', $list))));

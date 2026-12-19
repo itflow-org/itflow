@@ -2041,7 +2041,7 @@ if (isset($_GET['get_client_vendors'])) {
 
     $client_id = intval($_GET['client_id']);
 
-    // An internal ticket's (no client) - our own vendors
+    // An internal ticket's (no client), or one on your own company's client record - our own vendors (vendorForClientSql())
     if ($client_id) {
         enforceClientAccess();
     }
@@ -2050,7 +2050,7 @@ if (isset($_GET['get_client_vendors'])) {
         $mysqli,
         "SELECT vendor_id, vendor_name, vendor_description FROM vendors
         LEFT JOIN clients on vendor_client_id = client_id
-        WHERE vendors.vendor_archived_at IS NULL AND vendor_client_id = $client_id
+        WHERE vendors.vendor_archived_at IS NULL AND " . vendorForClientSql($client_id) . "
         " . clientScopeSql('vendor_client_id') . "
         ORDER BY vendor_favorite DESC, vendor_name ASC"
     );

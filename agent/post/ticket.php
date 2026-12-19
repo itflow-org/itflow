@@ -453,7 +453,8 @@ if (isset($_POST['edit_ticket'])) {
         $set .= ", ticket_location_id = $location_now";
     }
     if (isset($_POST['vendor_id'])) {
-        $set .= ", ticket_vendor_id = " . ticketClientOwnedId('vendor', $_POST['vendor_id'], $client_id);
+        // Its vendor stays, even one that isn't the client's any more
+        $set .= ", ticket_vendor_id = " . ticketClientOwnedId('vendor', $_POST['vendor_id'], $client_id, $row['ticket_vendor_id']);
     }
     if (isset($_POST['vendor_ticket_number'])) {
         $set .= ", ticket_vendor_ticket_number = '" . escapeSql(mb_substr(trim((string) $_POST['vendor_ticket_number']), 0, 255)) . "'";

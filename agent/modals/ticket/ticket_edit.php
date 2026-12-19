@@ -270,8 +270,9 @@ ob_start();
                                 <select class="form-select select2" name="vendor_id">
                                     <option value="0">- None -</option>
                                     <?php
+                                    // The client's - ours with no client or on your own company's client record (vendorForClientSql()) - and the one it has, whoever's it is now
                                     $sql_vendors = mysqli_query($mysqli, "SELECT vendor_id, vendor_name, vendor_description, vendor_archived_at FROM vendors
-                                        WHERE vendor_client_id = $client_id AND (vendor_archived_at IS NULL OR vendor_id = $vendor_id)
+                                        WHERE (" . vendorForClientSql($client_id) . " AND vendor_archived_at IS NULL) OR vendor_id = $vendor_id
                                         ORDER BY vendor_favorite DESC, vendor_name ASC");
                                     while ($row = mysqli_fetch_assoc($sql_vendors)) {
                                         $vendor_id_select = intval($row['vendor_id']); ?>
