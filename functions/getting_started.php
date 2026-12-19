@@ -171,7 +171,8 @@ function gettingStartedSteps() {
                 $status = $done ? 'Templates to start from' : 'Nothing added yet';
                 break;
             case 'client':
-                $clients = $count("SELECT COUNT(*) FROM clients WHERE client_archived_at IS NULL");
+                // Not your own company's record - setup makes that one (clientNotOwnSql(), functions/auth.php)
+                $clients = $count("SELECT COUNT(*) FROM clients WHERE client_archived_at IS NULL" . clientNotOwnSql('client_id'));
                 $done = $clients > 0;
                 $status = $clients ? $clients . ' ' . ($clients === 1 ? 'client' : 'clients') : 'No clients yet';
                 break;

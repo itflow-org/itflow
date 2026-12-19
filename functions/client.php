@@ -367,3 +367,33 @@ function clientDeleteForGood($client_id) {
     mysqli_query($mysqli, "UPDATE settings SET config_internal_client_id = 0 WHERE config_internal_client_id = $client_id");
     return $deleted;
 }
+
+/*
+ * ---------- your own company's client record (ownClientId(), functions/auth.php) ----------
+ * Made by setup, and by Create One in Admin > Settings > Company details when there is none.
+ */
+
+/**
+ * Make your own company's client record from Company Details - its name and currency, nothing more: your address
+ * stays the main office (functions/offices.php) - and set it as your own. Its id - the one set already, when there is one.
+ */
+function ownClientCreate() {
+    global $mysqli, $config_internal_client_id;
+    $own = ownClientId();
+    if ($own && mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $own"))) {
+        return $own;
+    }
+    $company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name, company_currency FROM companies WHERE company_id = 1")) ?: [];
+    $name = trim((string) ($company['company_name'] ?? '')) ?: 'Our company';
+    $currency = (string) ($company['company_currency'] ?? '') ?: 'USD';
+    mysqli_query($mysqli, "INSERT INTO clients SET client_name = '" . escapeSql($name) . "', client_currency_code = '" . escapeSql($currency) . "'");
+    $client_id = intval(mysqli_insert_id($mysqli));
+    $folder = dirname(__DIR__) . "/uploads/clients/$client_id";
+    mkdirMissing($folder);
+    if (is_dir($folder) && !file_exists("$folder/index.php")) {
+        file_put_contents("$folder/index.php", "");
+    }
+    mysqli_query($mysqli, "UPDATE settings SET config_internal_client_id = $client_id WHERE company_id = 1");
+    $config_internal_client_id = $client_id;
+    return $client_id;
+}

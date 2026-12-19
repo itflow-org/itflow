@@ -763,7 +763,7 @@ function managedReport(): array
             $error_categories[mb_substr((string) $category['category'], 0, 100)] = intval($category['logged']);
         }
     }
-    $clients = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM clients WHERE client_archived_at IS NULL AND client_lead = 0"))[0] ?? 0);
+    $clients = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM clients WHERE client_archived_at IS NULL AND client_lead = 0" . clientNotOwnSql('client_id')))[0] ?? 0);
 
     // Who holds the seats - the active agents (not the support user, which takes none), then the
     // invites waiting in date - as getAgentSeatsTaken() counts them. API / service accounts are

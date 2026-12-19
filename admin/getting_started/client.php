@@ -15,8 +15,9 @@ defined('FROM_STARTER_CONTENT') || define('FROM_STARTER_CONTENT', true);
 require_once dirname(__DIR__) . '/post/demo_data_model.php';
 
 $gs_demo = demoDataStatus($mysqli);
-$gs_clients = mysqli_query($mysqli, "SELECT client_id, client_name FROM clients WHERE client_archived_at IS NULL ORDER BY client_created_at DESC, client_id DESC LIMIT 3");
-$gs_client_count = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM clients WHERE client_archived_at IS NULL"))[0] ?? 0);
+// Your clients - not your own company's record, which setup makes (clientNotOwnSql(), functions/auth.php)
+$gs_clients = mysqli_query($mysqli, "SELECT client_id, client_name FROM clients WHERE client_archived_at IS NULL" . clientNotOwnSql('client_id') . " ORDER BY client_created_at DESC, client_id DESC LIMIT 3");
+$gs_client_count = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM clients WHERE client_archived_at IS NULL" . clientNotOwnSql('client_id')))[0] ?? 0);
 
 ?>
 <?php if ($gs_client_count) { ?>

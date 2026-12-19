@@ -50,6 +50,12 @@ foreach ($localization['countries'] as $country_name) {
     $countries[$country_name] = [$country_name, ' data-iso2="' . escapeHtml($localization['country_iso2'][$country_name] ?? '') . '"'];
 }
 
+// With none picked, a note under it - pick one, or Create One named after the company (ownClientCreate(),
+// functions/client.php), and a client of the company's name already there, which may be it
+$own_client_missing = !intval($config_internal_client_id) || !getFieldById('clients', intval($config_internal_client_id), 'client_id');
+$own_client_named = $own_client_missing ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_id, client_name FROM clients WHERE client_archived_at IS NULL
+    AND client_name = '" . escapeSql((string) $company['company_name']) . "' ORDER BY client_id LIMIT 1")) : null;
+
 $internal_clients = [0 => 'None'];
 $sql_internal_clients = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients WHERE client_archived_at IS NULL OR client_id = " . intval($config_internal_client_id) . " ORDER BY client_name ASC");
 while ($row = mysqli_fetch_assoc($sql_internal_clients)) {
@@ -115,6 +121,18 @@ echo settingsPageStart('company');
                             'help' => 'Under your address on invoices, quotes and statements. Empty, there is none.']) ?>
                         <?= settingsSelect('config_internal_client_id', intval($config_internal_client_id), $internal_clients, ['icon' => 'fa-house-user', 'search' => true, 'label' => 'Your own client record',
                             'help' => 'If you keep a client record for your own company - for internal tickets, documentation, assets and credentials - pick it. It isn\'t billed, its vendors are your own, and its tickets are your own work, never billable - picking it makes any not yet invoiced not billable. Your logo at the top of the sidebar then links straight to it, and its locations are your other offices - where agents work from (Users), trips start and orders ship to.']) ?>
+                        <?php if ($own_client_missing) { ?>
+                            <div class="itflow-settings-note mt-2" data-own-client-prompt>
+                                <i class="fas fa-fw fa-house-user me-1 text-body-secondary"></i>None picked yet.
+                                <?php if ($own_client_named) { ?>
+                                    <strong><?= escapeHtml($own_client_named['client_name']) ?></strong>, in your clients, may be it - pick it above and save.
+                                <?php } else { ?>
+                                    If you keep a client record for your own company, pick it above and save.
+                                <?php } ?>
+                                Or make one named after your company:
+                                <a class="btn btn-sm btn-outline-primary ms-1" href="post.php?create_own_client&csrf_token=<?= $_SESSION['csrf_token'] ?>" data-own-client-create><i class="fas fa-plus me-1"></i>Create One</a>
+                            </div>
+                        <?php } ?>
                     <?= settingsSectionEnd() ?>
 
                     <?= settingsSectionStart('address', 'Address', 'Where your company is - on invoices, and the country phone numbers start from.') ?>

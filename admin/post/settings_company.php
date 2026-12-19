@@ -15,6 +15,24 @@
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 
+// Your own company's client record, made from Company details when none is picked (ownClientCreate(), functions/client.php)
+if (isset($_GET['create_own_client'])) {
+
+    validateCSRFToken();
+
+    $had = ownClientId() && getFieldById('clients', ownClientId(), 'client_id');
+    $client_id = ownClientCreate();
+    $client_name = (string) getFieldById('clients', $client_id, 'client_name');
+    if ($had) {
+        flashAlert('<strong>' . escapeHtml($client_name) . '</strong> is your own client record already', 'error');
+        redirect('settings_company.php');
+    }
+
+    logAudit("Client", "Create", "$session_name made " . escapeSql($client_name) . ", your own company's client record, from Company details", $client_id, $client_id);
+    flashAlert('<strong>' . escapeHtml($client_name) . '</strong> is your own client record now - it is in Clients, and the logo at the top of the sidebar opens it');
+    redirect('settings_company.php');
+}
+
 if (isset($_POST['edit_company'])) {
 
     validateCSRFToken();

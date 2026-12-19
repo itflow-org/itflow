@@ -39,7 +39,10 @@ function setupCreateCompany($mysqli, array $company) {
     seedDefaultData($mysqli);
 }
 
-/* The language, currency and timezone - and the Cash account, in that currency. */
+/*
+ * The language, currency and timezone - and, in that currency, the Cash account and your own company's
+ * client record (ownClientCreate(), functions/client.php), named after the company.
+ */
 function setupSaveRegion($mysqli, array $region) {
     $locale = escapeSql($region['locale']);
     $currency_code = escapeSql($region['currency_code']);
@@ -48,6 +51,7 @@ function setupSaveRegion($mysqli, array $region) {
     mysqli_query($mysqli, "UPDATE companies SET company_locale = '$locale', company_currency = '$currency_code' WHERE company_id = 1");
     mysqli_query($mysqli, "UPDATE settings SET config_timezone = '$timezone' WHERE company_id = 1");
     mysqli_query($mysqli, "INSERT INTO accounts SET account_name = 'Cash', account_type = 4, account_currency_code = '$currency_code'");
+    ownClientCreate();
 }
 
 /* What sharing sends the ITFlow project about this install - besides its id and any comment. */
