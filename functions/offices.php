@@ -20,7 +20,8 @@
  *   - Purchase orders: one ships to an office (purchase_orders.po_ship_to_office_id,
  *     NULL for an address typed in) - the orderer's, to start with.
  * An office archived, deleted, or no longer on your own record is the main one
- * again. With no own record, or no locations on it, everything is as it was.
+ * again, and a location at the main office's address is the main office - not
+ * offered twice. With no own record, or no locations on it, everything is as it was.
  * Until database 4.9.0 offices were a list of their own, in Company Details.
  */
 
@@ -35,7 +36,7 @@ function officesForget() {
     $cache = [];
 }
 
-/** The other offices - your own client record's locations, office_id (its location_id) => office, by name. */
+/** The other offices - your own client record's locations but one at the main office's address, office_id (its location_id) => office, by name. */
 function offices() {
     global $mysqli;
     $cache = &officesCache();
@@ -43,11 +44,18 @@ function offices() {
         $cache['offices'] = [];
         $own = ownClientId();
         if ($own) {
+            $line = function (array $office) {
+                return mb_strtolower(preg_replace('/\s+/', ' ', trim(officeAddressLine($office))));
+            };
+            $main = $line(officeMain());
             $sql = mysqli_query($mysqli, "SELECT location_id, location_name, location_address, location_city, location_state, location_zip,
                 location_country, location_phone_country_code, location_phone, location_phone_extension FROM locations
                 WHERE location_client_id = $own AND location_archived_at IS NULL ORDER BY location_name");
             while ($row = mysqli_fetch_assoc($sql)) {
-                $cache['offices'][intval($row['location_id'])] = officeShape($row);
+                $office = officeShape($row);
+                if ($main === '' || $line($office) !== $main) {
+                    $cache['offices'][intval($row['location_id'])] = $office;
+                }
             }
         }
     }

@@ -143,7 +143,7 @@ function clientMergeAccessChanges($from_id, $into_id) {
  * $from_id is left archived and empty. Returns a list of notes on what needed a choice.
  */
 function clientMerge($from_id, $into_id) {
-    global $mysqli;
+    global $mysqli, $config_internal_client_id;
     $from = intval($from_id);
     $into = intval($into_id);
     $notes = [];
@@ -224,8 +224,19 @@ function clientMerge($from_id, $into_id) {
         mysqli_query($mysqli, "UPDATE clients SET client_notes = '" . escapeSql($merged_notes) . "' WHERE client_id = $into");
     }
 
-    // Your own company's record, if it was this one
+    // Your own company's record, if it was this one - the kept one is now
     mysqli_query($mysqli, "UPDATE settings SET config_internal_client_id = $into WHERE config_internal_client_id = $from");
+    if (mysqli_affected_rows($mysqli) > 0) {
+        $config_internal_client_id = $into;
+    }
+    // On your own company's record the tickets are our own work: those not invoiced yet that came with it, or were on the
+    // record that is your own now, and its recurring tickets, stop being billable (ticketOwnWorkUnbill(), functions/ticket_internal.php)
+    if (clientIsOwn($into)) {
+        $unbilled = ticketOwnWorkUnbill($into);
+        if ($unbilled) {
+            $notes[] = "$unbilled " . ($unbilled === 1 ? "ticket not invoiced yet isn't" : "tickets not invoiced yet aren't") . " billable any more - your own company's client record isn't billed";
+        }
+    }
 
     // What's left: archived and empty, its name saying where it went
     $left_name = mb_substr($rows[$from]['client_name'] . ' (merged into ' . $rows[$into]['client_name'] . ')', 0, 200);
