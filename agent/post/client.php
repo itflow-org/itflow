@@ -194,6 +194,11 @@ if (isset($_POST['offboard_client'])) {
         flashAlert('That client no longer exists', 'error');
         redirect();
     }
+    // Not your own company's (clientIsOwn(), functions/auth.php) - it is where your company's own work and staff are
+    if (clientIsOwn($client_id)) {
+        flashAlert('<strong>' . escapeHtml($client['client_name']) . '</strong> is your own company\'s client record - pick another in Admin > Settings > Company details first, then archive it', 'error');
+        redirect();
+    }
     $client_name = escapeSql($client['client_name']);
     $done = [];
 
@@ -767,9 +772,13 @@ if (isset($_POST['bulk_archive_clients'])) {
     $undo = undoArchiveBefore('client', $_POST['client_ids'] ?? []); // for Undo on the message
     if (isset($_POST['client_ids'])) {
 
-        // Check every selected client before changing any of them
+        // Check every selected client before changing any of them - and none is your own company's (clientIsOwn())
         foreach ($_POST['client_ids'] as $client_id) {
             enforceClientAccess(intval($client_id));
+            if (clientIsOwn($client_id)) {
+                flashAlert('<strong>' . escapeHtml((string) getFieldById('clients', intval($client_id), 'client_name')) . '</strong> is your own company\'s client record - pick another in Admin > Settings > Company details first, then archive it - nothing was archived', 'error');
+                redirect();
+            }
         }
 
         $count = 0;

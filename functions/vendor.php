@@ -67,8 +67,7 @@ function vendorClientId($client_id) {
 
 /** SQL saying a vendor is one of ours - no client, or your own company's client record. */
 function vendorOursSql($column = 'vendor_client_id') {
-    global $config_internal_client_id;
-    $own = intval($config_internal_client_id ?? 0);
+    $own = ownClientId();
     return $own ? "$column IN (0, $own)" : "$column = 0";
 }
 

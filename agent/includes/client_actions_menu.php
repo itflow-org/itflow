@@ -70,7 +70,8 @@
 
     <?php if (empty($client_archived_at)) { ?>
         <div class="dropdown-divider"></div>
-        <?php if (lookupUserPermission('module_client') >= 2) {
+        <?php // Not your own company's - pick another in Company details first (clientIsOwn())
+        if (lookupUserPermission('module_client') >= 2 && !clientIsOwn($client_id)) {
             // Portal sign-in, shared links, recurring invoices and tickets, and the archive, in one go - or
             // the archive alone, with the rest unticked (modals/client/client_offboard.php) ?>
             <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/client/client_offboard.php?client_id=<?= $client_id ?>">

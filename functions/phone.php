@@ -316,7 +316,7 @@ function phoneDomainSuggestions(int $phone_system_id): array
  */
 function phoneDomainLink(int $phone_domain_id, int $client_id): void
 {
-    global $mysqli, $config_internal_client_id;
+    global $mysqli;
     mysqli_query($mysqli, "UPDATE phone_domains SET phone_domain_client_id = $client_id WHERE phone_domain_id = $phone_domain_id");
     mysqli_query($mysqli, "UPDATE phone_devices SET phone_device_client_id = $client_id WHERE phone_device_domain_id = $phone_domain_id");
     // Its phones become the client's assets
@@ -325,7 +325,7 @@ function phoneDomainLink(int $phone_domain_id, int $client_id): void
         phoneDeviceAsset(intval($device[0]));
     }
 
-    $own = $client_id && $client_id !== intval($config_internal_client_id ?? 0);
+    $own = $client_id && $client_id !== ownClientId();
     $who = [];
     $sql = mysqli_query($mysqli, "SELECT phone_call_id, phone_call_number, phone_call_direction FROM phone_calls
         WHERE phone_call_domain_id = $phone_domain_id AND phone_call_ticket_id = 0
@@ -388,13 +388,13 @@ function phoneNumberText($number): string
  */
 function phoneWho($number, int $domain_client_id): array
 {
-    global $mysqli, $config_internal_client_id;
+    global $mysqli;
     $nobody = ['contact_id' => 0, 'client_id' => 0, 'contact_name' => '', 'client_name' => ''];
     $number = (string) $number;
     if ($number === '' || phoneIsExtension($number) || !smsNumberIsPhone($number)) {
         return $nobody;
     }
-    $everyone = !$domain_client_id || $domain_client_id === intval($config_internal_client_id ?? 0);
+    $everyone = !$domain_client_id || $domain_client_id === ownClientId();
 
     $contacts = array_values(array_filter(smsContactsFor($number), function ($contact) use ($everyone, $domain_client_id) {
         return intval($contact['contact_client_id']) > 0 && ($everyone || intval($contact['contact_client_id']) === $domain_client_id);
@@ -802,7 +802,7 @@ function phoneCallSave(array $system, array $cdr): array
 
     // The other party - a contact, or a client - for calls with the outside world
     $who = $call['direction'] !== 'local' ? phoneWho($call['number'], $domain_client_id) : ['contact_id' => 0, 'client_id' => 0];
-    $client_id = $domain_client_id && $domain_client_id !== intval($GLOBALS['config_internal_client_id'] ?? 0) ? $domain_client_id : ($who['client_id'] ?: $domain_client_id);
+    $client_id = $domain_client_id && $domain_client_id !== ownClientId() ? $domain_client_id : ($who['client_id'] ?: $domain_client_id);
     $user_id = phoneUserForLine($call['extension'], (string) ($domain['phone_domain_name'] ?? ''));
 
     $set = "phone_call_domain_id = $domain_id, phone_call_client_id = $client_id, phone_call_contact_id = " . intval($who['contact_id']) . ",
@@ -910,9 +910,8 @@ function phoneCallRow($phone_call_id): ?array
  */
 function phoneCallClientFor(array $call): int
 {
-    global $config_internal_client_id;
     $client_id = intval($call['phone_call_client_id']);
-    if (!intval($call['phone_call_contact_id']) && ($client_id === 0 || $client_id === intval($config_internal_client_id ?? 0))) {
+    if (!intval($call['phone_call_contact_id']) && ($client_id === 0 || $client_id === ownClientId())) {
         return 0;
     }
     return $client_id;
@@ -1501,7 +1500,7 @@ function phoneEventSave(array $system, array $event, ?array $device): int
     $domain = phoneDomain($system, $domain_name);
     $domain_client_id = intval($domain['phone_domain_client_id'] ?? 0);
     $who = phoneWho($number, $domain_client_id);
-    $client_id = $domain_client_id && $domain_client_id !== intval($GLOBALS['config_internal_client_id'] ?? 0) ? $domain_client_id : ($who['client_id'] ?: $domain_client_id);
+    $client_id = $domain_client_id && $domain_client_id !== ownClientId() ? $domain_client_id : ($who['client_id'] ?: $domain_client_id);
     $set = "phone_event_system_id = " . intval($system['phone_system_id']) . ", phone_event_domain_id = " . intval($domain['phone_domain_id'] ?? 0) . ",
         phone_event_line = '" . escapeSql($line) . "', phone_event_kind = '" . escapeSql($event['kind']) . "',
         phone_event_call = '" . escapeSql($event['call']) . "', phone_event_number = '" . escapeSql($number) . "',

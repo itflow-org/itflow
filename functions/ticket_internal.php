@@ -67,8 +67,7 @@ function ticketIsOwnWork(array $row) {
 
 /** Our own work for a WHERE - internal tickets, and those on your own company's client record. */
 function ticketOwnWorkSql() {
-    global $config_internal_client_id;
-    $own = intval($config_internal_client_id ?? 0);
+    $own = ownClientId();
     return '((ticket_client_id = 0 AND tickets.ticket_internal = 1)' . ($own ? " OR ticket_client_id = $own" : '') . ')';
 }
 

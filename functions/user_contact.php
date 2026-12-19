@@ -34,8 +34,7 @@ function userContactsReady() {
 
 /** The SQL that joins an agent's contact while the link counts - on your own record, not archived. '' when it can't. */
 function userContactJoinSql() {
-    global $config_internal_client_id;
-    $own = intval($config_internal_client_id ?? 0);
+    $own = ownClientId();
     return $own && userContactsReady() ? "JOIN contacts ON contact_id = user_contact_id AND contact_client_id = $own AND contact_archived_at IS NULL" : '';
 }
 
@@ -78,13 +77,17 @@ function userContactAssets($contact_id) {
 
 /** Contact on Edit User and an admin's own profile - one of your own company's record's contacts, with a quick add filled in with the agent's name and email. '' when there's no record set. */
 function userContactField(array $user) {
-    global $mysqli, $config_internal_client_id;
-    $own = intval($config_internal_client_id ?? 0);
+    global $mysqli;
+    $own = ownClientId();
     if (!$own || !userContactsReady()) {
         return '';
     }
     $user_id = intval($user['user_id']);
     $picked = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_contact_id FROM users WHERE user_id = $user_id"))[0] ?? 0);
+    // None yet - the contact with their email, free to link, is picked for them, so Save links them (the form says so)
+    $suggested = $picked ? 0 : intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_id FROM contacts
+        WHERE contact_client_id = $own AND contact_archived_at IS NULL AND contact_user_id = 0 AND " . contactEmailSql($user['user_email'] ?? '') . "
+        AND NOT EXISTS (SELECT 1 FROM users WHERE user_contact_id = contact_id) ORDER BY contact_id LIMIT 1"))[0] ?? 0);
     // Not one with portal access, nor another agent's - unless it is this one's already
     $sql = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_title, contact_email FROM contacts
         WHERE contact_client_id = $own AND contact_archived_at IS NULL
@@ -98,11 +101,14 @@ function userContactField(array $user) {
             <select class="form-select select2" name="contact_id">
                 <option value="0">- None -</option>
                 <?php while ($row = mysqli_fetch_assoc($sql)) { ?>
-                    <option value="<?= intval($row['contact_id']) ?>" <?= intval($row['contact_id']) === $picked ? 'selected' : '' ?> data-description="<?= escapeHtml(trim($row['contact_title'] . ($row['contact_title'] && $row['contact_email'] ? ' - ' : '') . $row['contact_email'])) ?>"><?= escapeHtml($row['contact_name']) ?></option>
+                    <option value="<?= intval($row['contact_id']) ?>" <?= intval($row['contact_id']) === ($picked ?: $suggested) ? 'selected' : '' ?> data-description="<?= escapeHtml(trim($row['contact_title'] . ($row['contact_title'] && $row['contact_email'] ? ' - ' : '') . $row['contact_email'])) ?>"><?= escapeHtml($row['contact_name']) ?></option>
                 <?php } ?>
             </select>
             <?= quickAddButton('contact', $own, 'btn btn-outline-secondary', ['name' => $user['user_name'], 'email' => $user['user_email']]) ?>
         </div>
+        <?php if ($suggested) { ?>
+            <div class="form-text text-primary-emphasis" data-user-contact-suggested><i class="fas fa-fw fa-magic me-1"></i>Picked for you - it has their email. Save links them, or pick None.</div>
+        <?php } ?>
         <div class="form-text">Who they are on your own company's client record - their title, department, phones and devices come from it. A contact who signs in to the client portal can't be picked: an agent's contact signs in as an agent.</div>
     </div>
     <?php return ob_get_clean();
@@ -113,8 +119,8 @@ function userContactField(array $user) {
  * your own record, another agent's, or one with client portal access. What changed, for the audit log, or ''.
  */
 function userContactSave($user_id, array $post, &$error = '') {
-    global $mysqli, $config_internal_client_id;
-    $own = intval($config_internal_client_id ?? 0);
+    global $mysqli;
+    $own = ownClientId();
     if (!isset($post['contact_id']) || !$own || !userContactsReady()) {
         return '';
     }

@@ -740,7 +740,7 @@ $total_leads = intval($row['leads']);
                                             <a class="dropdown-item" href="post.php?restore_client=<?= $client_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </a>
-                                        <?php } else { ?>
+                                        <?php } elseif (!$client_is_own) { ?>
                                             <a class="dropdown-item text-danger ajax-modal" href="#" data-modal-url="modals/client/client_offboard.php?client_id=<?= $client_id ?>">
                                                 <i class="fas fa-fw fa-archive me-2"></i>Archive
                                             </a>

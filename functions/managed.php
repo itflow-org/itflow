@@ -1713,7 +1713,7 @@ function managedIssueTicketOpen(array $row, string $key, string $tone, string $t
  */
 function managedIssueTicket(array $row, array $issue, int $category_id): string
 {
-    global $mysqli, $config_internal_client_id;
+    global $mysqli;
 
     $instance_id = intval($row['managed_instance_id']);
     $issue_id = intval($issue['managed_issue_id']);
@@ -1741,7 +1741,7 @@ function managedIssueTicket(array $row, array $issue, int $category_id): string
     // Its client's, or your own company's when it has none - with neither, it waits for one
     $client_id = intval($row['managed_instance_client_id']);
     if (!$client_id || !mysqli_fetch_row(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id AND client_archived_at IS NULL"))) {
-        $client_id = intval($config_internal_client_id ?? 0);
+        $client_id = ownClientId();
     }
     if (!$client_id) {
         return '';
@@ -2125,11 +2125,11 @@ function managedErrorRow($error_id): ?array
  */
 function managedInstanceTicketClient(array $row): int
 {
-    global $mysqli, $config_internal_client_id;
+    global $mysqli;
 
     $client_id = intval($row['managed_instance_client_id']);
     if (!$client_id || !mysqli_fetch_row(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id AND client_archived_at IS NULL"))) {
-        $client_id = intval($config_internal_client_id ?? 0);
+        $client_id = ownClientId();
     }
     return $client_id;
 }

@@ -181,12 +181,23 @@ function clientNotLeadSql($keep = 0) {
 }
 
 /*
- * Whether $client_id is your own company's client record (Admin > Settings > Company details). It isn't billed: no
+ * Your own company's client record (Admin > Settings > Company details), 0 for none. Read here when the settings
+ * weren't loaded - the API and most cron jobs don't load them (includes/load_global_settings.php).
+ */
+function ownClientId() {
+    global $mysqli, $config_internal_client_id;
+    if (!isset($config_internal_client_id)) {
+        $config_internal_client_id = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_internal_client_id FROM settings WHERE company_id = 1"))[0] ?? 0);
+    }
+    return intval($config_internal_client_id);
+}
+
+/*
+ * Whether $client_id is your own company's client record (ownClientId()). It isn't billed: no
  * invoices, quotes, contracts or payments, and nothing on it waits to be billed (clientNotOwnSql()).
  */
 function clientIsOwn($client_id) {
-    global $config_internal_client_id;
-    return intval($client_id) > 0 && intval($client_id) === intval($config_internal_client_id ?? 0);
+    return intval($client_id) > 0 && intval($client_id) === ownClientId();
 }
 
 /*
@@ -194,8 +205,7 @@ function clientIsOwn($client_id) {
  * $column is the client id it compares; $keep is a client already picked, which stays. Returns " AND ..." or ''.
  */
 function clientNotOwnSql($column = 'clients.client_id', $keep = 0) {
-    global $config_internal_client_id;
-    $own = intval($config_internal_client_id ?? 0);
+    $own = ownClientId();
     return $own && $own !== intval($keep) ? " AND $column != $own" : '';
 }
 
