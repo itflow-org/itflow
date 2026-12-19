@@ -63,7 +63,7 @@ ob_start();
                             <label class="form-label">Client <strong class="text-danger">*</strong></label>
                             <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
-                                <select class="form-select select2" name="client_id" id="changeClientSelect" required <?php if ($client_id) { echo "disabled"; } ?>>
+                                <select class="form-select select2" name="client_id" id="changeClientSelect" required data-own-client="<?= intval($config_internal_client_id ?? 0) ?>" <?php if ($client_id) { echo "disabled"; } ?>>
                                     <option value="">- Select a client -</option>
                                     <?php
                                     // Our own work - its tickets internal (functions/ticket_internal.php)
@@ -220,7 +220,7 @@ ob_start();
                 </div>
 
                 <?php if ($config_module_enable_accounting && lookupUserPermission('module_sales') >= 2) { ?>
-                <div class="mb-0" data-client-only>
+                <div class="mb-0" data-billable-only>
                     <div class="form-check form-switch">
                         <input type="checkbox" class="form-check-input" name="billable" <?php if ($config_ticket_default_billable == 1) { echo "checked"; } ?> value="1" id="billable" data-template-field="billable">
                         <label class="form-check-label" for="billable">The tickets it raises are billable</label>

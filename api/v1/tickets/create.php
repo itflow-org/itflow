@@ -79,7 +79,7 @@ if (!empty($_POST['ticket_template_id'])) {
     if (!isset($_POST['ticket_priority'])) {
         $priority = escapeSql(ticketPriority($template['ticket_template_priority'] ?? ''));
     }
-    if (!isset($_POST['ticket_billable']) && $template['ticket_template_billable'] !== null) {
+    if (!isset($_POST['ticket_billable']) && $template['ticket_template_billable'] !== null && intval($client_id) && !clientIsOwn($client_id)) {
         $billable = intval($template['ticket_template_billable']) ? 1 : 0;
     }
     if (!isset($_POST['ticket_assigned_to'])) {

@@ -142,7 +142,15 @@ if (isset($_POST['edit_company'])) {
 
     $changed = settingsWrite('companies', $before, $after)
         + settingsWrite('settings', $before_settings, ['config_internal_client_id' => $internal_client_id, 'config_theme' => $theme, 'config_timezone' => $timezone] + $whitelabel_after + $label_after);
-    settingsSaid('company', settingsChangeLines($before + $before_settings, $changed));
+    $lines = settingsChangeLines($before + $before_settings, $changed);
+    // A record newly picked as yours - its tickets are our own work: those not yet invoiced, and its recurring tickets, stop being billable (functions/ticket_internal.php)
+    if ($internal_client_id && array_key_exists('config_internal_client_id', $changed)) {
+        $unbilled = ticketOwnWorkUnbill($internal_client_id);
+        if ($unbilled) {
+            $lines[] = "$unbilled " . ($unbilled === 1 ? 'ticket' : 'tickets') . ' on it not billable any more';
+        }
+    }
+    settingsSaid('company', $lines);
 
     redirect();
 

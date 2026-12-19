@@ -218,8 +218,8 @@ ob_start();
                     <?= tagFormFieldHtml('ticket', tagIdsForRecord('ticket', $ticket_id), 'Onboarding, Hardware, Escalated') ?>
                 </div>
 
-                <?php if (ticketIsInternal($ticket)) { ?>
-                    <!-- Internal - never billable (functions/ticket_internal.php) -->
+                <?php if (ticketIsOwnWork($ticket)) { ?>
+                    <!-- Our own work - never billable (functions/ticket_internal.php) -->
                     <input type="hidden" name="billable" value="0">
                 <?php } elseif ($config_module_enable_accounting && lookupUserPermission("module_sales") >= 2) { ?>
                     <div class="form-check form-switch">

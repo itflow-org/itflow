@@ -1686,7 +1686,8 @@ function managedIssueTicketOpen(array $row, string $key, string $tone, string $t
     $name = (string) $row['managed_instance_name'];
     $subject = mb_strimwidth("$name: " . managedIssueTitle($key, $text), 0, 200, '...');
     $prefix = escapeSql((string) $settings['config_ticket_prefix']);
-    $billable = intval($settings['config_ticket_default_billable']) ? 1 : 0;
+    // Never billable on your own company's record - our own work (functions/ticket_internal.php)
+    $billable = intval($settings['config_ticket_default_billable']) && !clientIsOwn($client_id) ? 1 : 0;
     $category = ticketCategoryId($category_id);
     $priority = $tone === 'danger' ? 'High' : 'Medium';
     $details = mysqli_real_escape_string($mysqli, managedIssueDetailsHtml($row, $key, $text));

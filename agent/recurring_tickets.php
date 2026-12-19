@@ -39,10 +39,10 @@ unset($_GET['assigned']);
 
 // Client (all clients)
 $client = 0;
-// Internal - our own work, no client (functions/ticket_internal.php)
+// Internal - our own work: no client, or your own company's record (functions/ticket_internal.php)
 $client_internal = !$client_url && ($_GET['client'] ?? '') === 'internal';
 if ($client_internal) {
-    $client_query = "AND recurring_ticket_client_id = 0";
+    $client_query = "AND recurring_ticket_client_id IN (0, " . intval($config_internal_client_id ?? 0) . ")";
 } elseif (!$client_url && !empty($_GET['client'])) {
     $client = intval($_GET['client']);
     $client_query = "AND recurring_ticket_client_id = $client";
@@ -192,7 +192,7 @@ $filter_url = function ($changes) {
                     <div class="col-lg-2 col-md-6">
                         <select class="form-select select2" name="client" onchange="this.form.submit()">
                             <option value="">- Any client -</option>
-                            <option value="internal" <?= $client_internal ? 'selected' : '' ?> data-icon="fas fa-building" data-description="Our own work - no client">Internal</option>
+                            <option value="internal" <?= $client_internal ? 'selected' : '' ?> data-icon="fas fa-building" data-description="Our own work">Internal</option>
                             <?php
                             $sql_clients_filter = mysqli_query($mysqli, "SELECT DISTINCT client_id, client_name, client_abbreviation FROM clients
                                 JOIN recurring_tickets ON recurring_ticket_client_id = client_id

@@ -980,6 +980,8 @@ function ticketTemplatePortalRaise(array $template, $client_id, $contact_id, $us
     $priority = escapeSql(ticketPriority($template['ticket_template_priority'] ?? ''));
     $category_id = ticketCategoryId($template['ticket_template_category_id']);
     $billable = $template['ticket_template_billable'] !== null ? intval($template['ticket_template_billable']) : (intval($config_ticket_default_billable) === 1 ? 1 : 0);
+    // Your own company's are our own work - never billable (functions/ticket_internal.php)
+    $billable = clientIsOwn($client_id) ? 0 : $billable;
     $assigned_to = ticketAgentId($template['ticket_template_assigned_to']);
     $status = $assigned_to ? TICKET_STATUS_OPEN : TICKET_STATUS_NEW;
     $asset_id = intval($asset_id);

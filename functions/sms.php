@@ -1136,7 +1136,8 @@ function smsTicketOpen(int $message_id, string $from, string $text, array $media
     $prefix = escapeSql($config_ticket_prefix);
     $details = smsSql(smsTextHtml($text !== '' ? $text : '(A photo or file, attached)'));
     $url_key = randomString(32);
-    $billable = intval($settings['config_ticket_default_billable']) ? 1 : 0;
+    // Never billable on your own company's record - our own work (functions/ticket_internal.php)
+    $billable = intval($settings['config_ticket_default_billable']) && !clientIsOwn($client_id) ? 1 : 0;
 
     mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = '$prefix', ticket_number = $ticket_number, ticket_source = 'Text', ticket_subject = '" . escapeSql(mb_substr($subject, 0, 500)) . "',
         ticket_details = '$details', ticket_priority = 'Medium', ticket_status = 1, ticket_billable = $billable, ticket_created_by = " . intval($by) . ",

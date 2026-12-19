@@ -15,6 +15,11 @@
  * or site; our own vendors (those with no client) and internal projects they can have.
  *
  * Before the 4.5.6 update a ticket with no client shows as Internal, as it did, and none can be made.
+ *
+ * Tickets on your own company's client record (Admin > Settings > Company details, clientIsOwn() in functions/auth.php)
+ * are our own work too - ticketIsOwnWork(). They keep their contact, assets and site, but are never billable, and
+ * Internal on Tickets and Recurring Tickets lists them with the internal ones. Picking that record makes its tickets
+ * not yet invoiced, and its recurring tickets, not billable (ticketOwnWorkUnbill()).
  */
 
 /** Has the 4.5.6 update made tickets.ticket_internal? */
@@ -52,6 +57,28 @@ function ticketIsInternal(array $row) {
         return false;
     }
     return !internalTicketsReady() || intval($row['ticket_internal'] ?? 0) === 1;
+}
+
+/** Our own work - internal, or on your own company's client record. Never billable. */
+function ticketIsOwnWork(array $row) {
+    return ticketIsInternal($row) || clientIsOwn($row['ticket_client_id'] ?? 0);
+}
+
+/** Our own work for a WHERE - internal tickets, and those on your own company's client record. */
+function ticketOwnWorkSql() {
+    global $config_internal_client_id;
+    $own = intval($config_internal_client_id ?? 0);
+    return '((ticket_client_id = 0 AND tickets.ticket_internal = 1)' . ($own ? " OR ticket_client_id = $own" : '') . ')';
+}
+
+/** A client's tickets made our own work - those not yet invoiced, and its recurring tickets, not billable. How many tickets. */
+function ticketOwnWorkUnbill($client_id) {
+    global $mysqli;
+    $client_id = intval($client_id);
+    mysqli_query($mysqli, "UPDATE tickets SET ticket_billable = 0 WHERE ticket_client_id = $client_id AND ticket_billable = 1 AND ticket_invoice_id = 0");
+    $tickets = mysqli_affected_rows($mysqli);
+    mysqli_query($mysqli, "UPDATE recurring_tickets SET recurring_ticket_billable = 0 WHERE recurring_ticket_client_id = $client_id AND recurring_ticket_billable = 1");
+    return max(0, $tickets);
 }
 
 /** No client, and not internal - from someone who isn't a client yet, waiting for a client to be picked. */

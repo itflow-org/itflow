@@ -73,8 +73,9 @@ if (isset($_GET['ticket_id'])) {
 
         $client_id = intval($ticket['client_id']);
         $client_name = escapeHtml($ticket['client_name']);
-        // Our own work - no client, never billable (functions/ticket_internal.php)
+        // Our own work - no client, never billable (functions/ticket_internal.php) - as your own company's record's are
         $ticket_internal = ticketIsInternal($ticket);
+        $ticket_own_work = ticketIsOwnWork($ticket);
 
         $ticket_prefix = escapeHtml($ticket['ticket_prefix']);
         $ticket_number = intval($ticket['ticket_number']);
@@ -86,7 +87,7 @@ if (isset($_GET['ticket_id'])) {
         // Pictures from other sites held back until Show pictures (functions/ticket_pictures.php)
         $ticket_details = ticketHtmlForAgents($purifier, $ticket['ticket_details']);
         $ticket_priority = escapeHtml($ticket['ticket_priority']);
-        $ticket_billable = $ticket_internal ? 0 : intval($ticket['ticket_billable']);
+        $ticket_billable = $ticket_own_work ? 0 : intval($ticket['ticket_billable']);
         $ticket_scheduled_for = escapeHtml($ticket['ticket_schedule']);
         $ticket_onsite = intval($ticket['ticket_onsite']);
 
@@ -2063,6 +2064,8 @@ if (isset($_GET['ticket_id'])) {
                                                 <a href="quote.php?quote_id=<?= $quote_id ?>" title="Open the quote">Quoted on <?= $quote_reference ?></a>
                                             <?php } elseif ($ticket_internal) { ?>
                                                 <span class="text-body-secondary" data-ticket-internal-billing title="Our own work - there's no client to invoice">Internal - not billed</span>
+                                            <?php } elseif ($ticket_own_work) { ?>
+                                                <span class="text-body-secondary" data-ticket-internal-billing title="Our own work - on your own company's client record, which isn't billed">Your company - not billed</span>
                                             <?php } elseif ($can_edit_ticket && lookupUserPermission("module_sales") >= 2) { ?>
                                                 <?= quickPick('billable', $ticket_id, $ticket_billable ? '1' : '0', ticketBillableHtml($ticket_billable, 'detail'), 'detail') ?>
                                             <?php } else { ?>

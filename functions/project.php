@@ -578,8 +578,8 @@ function projectApplyTemplate($project, $project_template_id, $assign_to = 0) {
         $priority = escapeSql(ticketPriority($row['ticket_template_priority'] ?? ''));
         $category_id = ticketCategoryId($row['ticket_template_category_id']);
         $billable = $row['ticket_template_billable'] !== null ? intval($row['ticket_template_billable']) : (intval($config_ticket_default_billable) === 1 ? 1 : 0);
-        // An internal project's are internal - never billable (functions/ticket_internal.php)
-        $billable = $client_id ? $billable : 0;
+        // An internal project's are internal, and your own company's our own work - never billable (functions/ticket_internal.php)
+        $billable = $client_id && !clientIsOwn($client_id) ? $billable : 0;
         $agent = $assign_to ?: ticketAgentId($row['ticket_template_assigned_to']);
         $status = $agent ? TICKET_STATUS_OPEN : TICKET_STATUS_NEW;
         mysqli_query($mysqli, "UPDATE settings SET config_ticket_next_number = LAST_INSERT_ID(config_ticket_next_number), config_ticket_next_number = config_ticket_next_number + 1 WHERE company_id = 1");

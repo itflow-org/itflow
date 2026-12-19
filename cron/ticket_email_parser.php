@@ -139,6 +139,8 @@ function addTicket($contact_id, $contact_name, $contact_email, $client_id, $date
     if ($route) {
         [$priority, $category_id, $assigned_to, $billable] = mailRouteTicketFields($route, $billable);
     }
+    // Never billable on your own company's record - our own work (functions/ticket_internal.php)
+    $billable = clientIsOwn($client_id) ? 0 : $billable;
     $status = $assigned_to ? TICKET_STATUS_OPEN : TICKET_STATUS_NEW;
     $priority_esc = escapeSql($priority);
 

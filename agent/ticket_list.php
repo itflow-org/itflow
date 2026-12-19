@@ -275,8 +275,8 @@ $show_due = $sla_in_use || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM 
                                 <a href="invoice.php?invoice_id=<?= $ticket_invoice_id ?>"><span class="badge rounded-pill text-bg-success">Invoiced</span></a>
                             <?php } elseif ($ticket_quote_id) { ?>
                                 <a href="quote.php?quote_id=<?= $ticket_quote_id ?>"><span class="badge rounded-pill text-bg-primary">Quoted</span></a>
-                            <?php } elseif (ticketIsInternal($row)) { ?>
-                                <span class="small text-body-secondary" title="Our own work - never billable" data-ticket-internal-billing>Internal</span>
+                            <?php } elseif (ticketIsOwnWork($row)) { ?>
+                                <span class="small text-body-secondary" title="Our own work - never billable" data-ticket-internal-billing><?= ticketIsInternal($row) ? 'Internal' : 'Your company' ?></span>
                             <?php } else { ?>
                                 <?= quickPick('billable', $ticket_id, intval($row['ticket_billable']) ? '1' : '0', ticketBillableHtml(intval($row['ticket_billable']), 'list')) ?>
                             <?php } ?>

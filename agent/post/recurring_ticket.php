@@ -49,9 +49,10 @@ function recurringTicketFromPost($client_id, $current = null) {
             redirect();
         }
     }
-    // Billing is the sales module's to change - without it a schedule keeps what it has. Internal (no client) - never billable
+    // Billing is the sales module's to change - without it a schedule keeps what it has. Our own work - internal (no client),
+    // or your own company's record - never billable
     $billable = lookupUserPermission('module_sales') >= 2 ? (intval($_POST['billable'] ?? 0) ? 1 : 0) : intval($current['recurring_ticket_billable'] ?? 0);
-    $billable = intval($client_id) ? $billable : 0;
+    $billable = intval($client_id) && !clientIsOwn($client_id) ? $billable : 0;
 
     // Booked at a time, and made ahead (functions/ticket.php) - before the 1st of the month for month-based repeats only
     $ahead = '';
@@ -422,8 +423,8 @@ if (isset($_POST['bulk_edit_recurring_tickets'])) {
             $sets[] = "recurring_ticket_category = $category_id";
             logAudit("Recurring Ticket", "Edit", "$session_name set the category of recurring ticket $subject to " . escapeSql($category_name), $client_id, $recurring_ticket_id);
         }
-        // An internal one's tickets are never billable (functions/ticket_internal.php)
-        if ($set_billable && ($client_id || !$billable)) {
+        // Our own work's tickets - an internal one's, or your own company's record's - are never billable (functions/ticket_internal.php)
+        if ($set_billable && (($client_id && !clientIsOwn($client_id)) || !$billable)) {
             $sets[] = "recurring_ticket_billable = $billable";
             logAudit("Recurring Ticket", "Edit", "$session_name marked recurring ticket $subject $billable_wording", $client_id, $recurring_ticket_id);
         }

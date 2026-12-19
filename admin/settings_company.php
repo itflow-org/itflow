@@ -116,7 +116,7 @@ echo settingsPageStart('company');
                         <?= settingsInput('company_tax_id', $company['company_tax_id'], ['icon' => 'fa-balance-scale', 'maxlength' => 200, 'placeholder' => 'Tax ID',
                             'help' => 'Under your address on invoices, quotes and statements. Empty, there is none.']) ?>
                         <?= settingsSelect('config_internal_client_id', intval($config_internal_client_id), $internal_clients, ['icon' => 'fa-house-user', 'search' => true, 'label' => 'Your own client record',
-                            'help' => 'If you keep a client record for your own company - for internal tickets, documentation, assets and credentials - pick it. Your logo at the top of the sidebar then links straight to it.']) ?>
+                            'help' => 'If you keep a client record for your own company - for internal tickets, documentation, assets and credentials - pick it. It isn\'t billed, its vendors are your own, and its tickets are your own work, never billable - picking it makes any not yet invoiced not billable. Your logo at the top of the sidebar then links straight to it.']) ?>
                     <?= settingsSectionEnd() ?>
 
                     <?= settingsSectionStart('address', 'Address', 'Where your company is - on invoices, and the country phone numbers start from.') ?>

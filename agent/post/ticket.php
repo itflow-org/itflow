@@ -71,8 +71,8 @@ if (isset($_POST['add_ticket'])) {
     // A status picked from those an agent can set (not New, Resolved or Closed) - else New, or Open once assigned
     $picked_status = intval($_POST['status'] ?? 0);
     $ticket_status = isset(ticketPickableStatuses()[$picked_status]) ? $picked_status : ($assigned_to ? TICKET_STATUS_OPEN : TICKET_STATUS_NEW);
-    // Never billable when internal - there's no client to invoice
-    $billable = !$internal && intval($_POST['billable'] ?? 0) ? 1 : 0;
+    // Never billable when it's our own work - internal, or on your own company's record (functions/ticket_internal.php)
+    $billable = !$internal && !clientIsOwn($client_id) && intval($_POST['billable'] ?? 0) ? 1 : 0;
     $due = ticketDueSql($_POST['due'] ?? '');
     // The work booked as it is made - checked before anything is saved
     // (book_* - a web application firewall takes a field named sched... for the Unix command; schedule is from before)
@@ -411,8 +411,8 @@ if (isset($_POST['edit_ticket'])) {
     $priority_sql = escapeSql($priority);
     $category_id = ticketCategoryId($_POST['category_id'] ?? 0);
     $assigned_to = ticketAgentId($_POST['assigned_to'] ?? 0);
-    // Internal - never billable (functions/ticket_internal.php)
-    $billable = !ticketIsInternal($row) && intval($_POST['billable'] ?? 0) ? 1 : 0;
+    // Our own work - never billable (functions/ticket_internal.php)
+    $billable = !ticketIsOwnWork($row) && intval($_POST['billable'] ?? 0) ? 1 : 0;
     $due = ticketDueSql($_POST['due'] ?? '');
     $notify = intval($_POST['contact_notify'] ?? 0);
 
@@ -1219,7 +1219,7 @@ if (isset($_POST['bulk_add_asset_ticket'])) {
         $url_key = randomString(32);
 
         mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = '$ticket_prefix', ticket_number = $ticket_number, ticket_source = 'Agent', ticket_category = $category_id,
-            ticket_subject = '$subject', ticket_details = '$details', ticket_priority = '$priority', ticket_billable = $billable, ticket_status = $ticket_status,
+            ticket_subject = '$subject', ticket_details = '$details', ticket_priority = '$priority', ticket_billable = " . (clientIsOwn($client_id) ? 0 : $billable) . ", ticket_status = $ticket_status,
             ticket_asset_id = $asset_id, ticket_contact_id = $contact_id, ticket_location_id = $location_id, ticket_created_by = $session_user_id,
             ticket_assigned_to = $assigned_to, ticket_url_key = '$url_key', ticket_client_id = $client_id, ticket_project_id = $project_id");
         $ticket_id = mysqli_insert_id($mysqli);
@@ -1889,7 +1889,7 @@ if (isset($_POST['split_ticket_reply'])) {
     $assigned_to = ticketAgentId($_POST['assigned_to'] ?? 0);
     $ticket_status = $assigned_to ? TICKET_STATUS_OPEN : TICKET_STATUS_NEW;
     $category_id = intval($row['ticket_category']);
-    $billable = intval($row['ticket_billable']) ? 1 : 0;
+    $billable = !ticketIsOwnWork($row) && intval($row['ticket_billable']) ? 1 : 0;
     // The person who wrote it, when they are one of this client's contacts
     $contact_id = ticketClientOwnedId('contact', $reply['ticket_reply_by'], $client_id);
     $details = mysqli_real_escape_string($mysqli, (string) $reply['ticket_reply']);
@@ -2049,7 +2049,7 @@ if (isset($_POST['change_client_ticket'])) {
         WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_type = 'Client'");
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_type = 'Internal' WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_type = 'Public'");
 
-    mysqli_query($mysqli, "UPDATE tickets SET ticket_client_id = $client_id" . ticketInternalSql($client_id, $internal) . ($internal ? ', ticket_billable = 0' : '') . ", ticket_contact_id = $contact_id, ticket_asset_id = 0, ticket_location_id = 0,
+    mysqli_query($mysqli, "UPDATE tickets SET ticket_client_id = $client_id" . ticketInternalSql($client_id, $internal) . ($internal || clientIsOwn($client_id) ? ', ticket_billable = 0' : '') . ", ticket_contact_id = $contact_id, ticket_asset_id = 0, ticket_location_id = 0,
         ticket_vendor_id = $vendor_id, ticket_project_id = $project_id" . ($project_id !== intval($row['ticket_project_id']) ? projectPhaseResetSql() : '') . " WHERE ticket_id = $ticket_id LIMIT 1");
     mysqli_query($mysqli, "DELETE FROM ticket_assets WHERE ticket_id = $ticket_id");
     // Its people, documents, files and logins from the old client come off (functions/ticket_link.php)
@@ -2481,7 +2481,7 @@ if (isExportRequest('export_tickets')) {
 
         // Client Filter - the global ticket list can be narrowed to one client, or Internal or No client (functions/ticket_internal.php)
         if (internalTicketsReady() && in_array($_POST['client'] ?? '', ['internal', 'none'], true)) {
-            $client_query = "AND ticket_client_id = 0 AND tickets.ticket_internal = " . ($_POST['client'] === 'internal' ? 1 : 0);
+            $client_query = $_POST['client'] === 'internal' ? 'AND ' . ticketOwnWorkSql() : 'AND ticket_client_id = 0 AND tickets.ticket_internal = 0';
             $filter_summary['Client'] = $_POST['client'] === 'internal' ? 'Internal' : 'No client';
         } elseif (!empty($_POST['client'])) {
             $filter_client_id = intval($_POST['client']);

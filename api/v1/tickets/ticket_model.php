@@ -91,8 +91,8 @@ if (isset($_POST['ticket_billable'])) {
 } else {
     $billable = 0;
 }
-// Internal - our own work, as a new ticket with no client is - is never billable (functions/ticket_internal.php)
-if ($ticket_row ? ticketIsInternal($ticket_row) : !intval($client_id)) {
+// Our own work - internal, as a new ticket with no client is, or on your own company's record - is never billable (functions/ticket_internal.php)
+if ($ticket_row ? ticketIsOwnWork($ticket_row) : (!intval($client_id) || clientIsOwn($client_id))) {
     $billable = 0;
 }
 

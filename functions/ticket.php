@@ -2645,8 +2645,8 @@ function recurringTicketRaise($recurring_ticket_id, $by = 'Cron') {
     $details = mysqli_real_escape_string($mysqli, (string) $row['recurring_ticket_details']);
     $priority = escapeSql(ticketPriority($row['recurring_ticket_priority']));
     $frequency = strtolower((string) $row['recurring_ticket_frequency']);
-    // An internal one's are internal - our own work, never billable (functions/ticket_internal.php)
-    $billable = $client_id ? intval($row['recurring_ticket_billable']) : 0;
+    // An internal one's are internal, and your own company's record's our own work - never billable (functions/ticket_internal.php)
+    $billable = $client_id && !clientIsOwn($client_id) ? intval($row['recurring_ticket_billable']) : 0;
     $created_by = intval($row['recurring_ticket_created_by']);
     $assigned_to = ticketAgentId($row['recurring_ticket_assigned_to']);
     // What it links to has to still be the client's

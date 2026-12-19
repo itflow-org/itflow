@@ -89,10 +89,10 @@ $hidden_filter_count = 0; // how many of those are set - on the More filters but
 
 // Client (all clients)
 $client_filter = 0;
-// Internal - our own work - or No client, from someone who isn't a client yet (functions/ticket_internal.php)
+// Internal - our own work, your own company's record's too - or No client, from someone who isn't a client yet (functions/ticket_internal.php)
 $client_filter_special = !$client_url && internalTicketsReady() && in_array($_GET['client'] ?? '', ['internal', 'none'], true) ? $_GET['client'] : '';
 if ($client_filter_special !== '') {
-    $filter_sql[] = "AND ticket_client_id = 0 AND tickets.ticket_internal = " . ($client_filter_special === 'internal' ? 1 : 0);
+    $filter_sql[] = $client_filter_special === 'internal' ? 'AND ' . ticketOwnWorkSql() : 'AND ticket_client_id = 0 AND tickets.ticket_internal = 0';
 } elseif (!$client_url && !empty($_GET['client'])) {
     $client_filter = intval($_GET['client']);
     $filter_sql[] = "AND ticket_client_id = $client_filter";

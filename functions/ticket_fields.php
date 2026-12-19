@@ -235,9 +235,9 @@ function ticketChangeBillable($ticket_id, $billable) {
     if (!$row) {
         return [false, 'That ticket no longer exists.'];
     }
-    // No client to invoice (functions/ticket_internal.php)
-    if ($billable && ticketIsInternal($row)) {
-        return [false, 'Ticket <strong>' . escapeHtml(ticketReference($row)) . '</strong> is internal - our own work is never billable.'];
+    // Our own work - no client to invoice, or your own company's (functions/ticket_internal.php)
+    if ($billable && ticketIsOwnWork($row)) {
+        return [false, 'Ticket <strong>' . escapeHtml(ticketReference($row)) . '</strong> is ' . (ticketIsInternal($row) ? 'internal' : 'on your own company\'s client record') . ' - our own work is never billable.'];
     }
 
     $billable_wording = $billable ? '' : 'Not';
