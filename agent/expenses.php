@@ -16,7 +16,8 @@
  * vendor pages and reports link with them - and ?open= to open one.
  *
  * With ?client_id= of your own company's client record, the same - the
- * company's expenses - inside that record. No other client has them.
+ * company's expenses - inside that record, with its Recurring and Trips
+ * tabs. No other client has them.
  */
 
 // Default Column Sortby/Order Filter
@@ -124,7 +125,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
 
 ?>
 
-<?= $client_url ? '' : agentNavGroupTabsHtml('expenses') /* not on your own record - the tabs there would be a client's */ ?>
+<?= agentNavGroupTabsHtml('expenses') ?>
 
 <!-- The spending -->
 <div class="row g-3 mb-3">
@@ -150,7 +151,7 @@ $month_change = $stats['last_to_date'] > 0 ? round(($stats['month'] - $stats['la
         </a>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <a class="itflow-billing-stat" href="recurring_expenses.php">
+        <a class="itflow-billing-stat" href="recurring_expenses.php<?= $client_url ? "?client_id=$client_id" : '' ?>">
             <div class="itflow-billing-stat-label"><i class="fas fa-redo-alt me-1"></i>Recurring</div>
             <div class="itflow-billing-stat-value"><?= $stat_money($stats['recurring_monthly']) ?></div>
             <div class="itflow-billing-stat-note">a month from <?= $stats['recurring_count'] ?> running &middot; <?= $stat_money($stats['recurring_monthly'] * 12) ?> a year</div>

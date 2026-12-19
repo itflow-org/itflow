@@ -398,7 +398,7 @@ function ticketHelperCalendarItems($from, $to, $client_id, $user_id, $can_move) 
         WHERE $start BETWEEN DATE_SUB('$from', INTERVAL 1 DAY) AND '$to'
         AND COALESCE(IF($end > $start, $end, NULL), DATE_ADD($start, INTERVAL " . intval(CALENDAR_TICKET_MINUTES) . " MINUTE)) > '$from'
         AND ticket_archived_at IS NULL AND th.user_id <> ticket_assigned_to AND helper.user_archived_at IS NULL
-        " . ($client_id ? "AND ticket_client_id = $client_id" : '') . "
+        " . ($client_id ? "AND " . ticketClientSql($client_id) : '') . "
         " . ($user_id ? "AND th.user_id = $user_id" : '') . "
         " . clientScopeSql('ticket_client_id'));
     $items = [];

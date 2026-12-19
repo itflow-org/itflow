@@ -401,15 +401,17 @@
 
                 <?php } ?>
 
-                <?php // Your own company's client record has the company's expenses instead (agent/expenses.php)
-                if ($config_module_enable_accounting == 1 && !empty($client_is_own) && lookupUserPermission('module_financial') >= 1) { ?>
+                <?php // Your own company's client record has the company's expenses instead - Expenses, with Recurring and Trips as its
+                // tabs, or Trips alone without Financial access (agentNavGroups())
+                $nav_own_expenses = $config_module_enable_accounting == 1 && !empty($client_is_own) ? agentNavGroupEntry('expenses') : null;
+                if ($nav_own_expenses) { ?>
 
                     <li class="nav-header mt-3">FINANCE</li>
 
                     <li class="nav-item">
-                        <a href="/agent/expenses.php?client_id=<?= $client_id ?>" class="nav-link <?php if (basename($_SERVER["PHP_SELF"]) == "expenses.php") { echo "active"; } ?>">
-                            <i class="nav-icon fas fa-shopping-cart"></i>
-                            <p>Expenses</p>
+                        <a href="/agent/<?= $nav_own_expenses['file'] ?>?client_id=<?= $client_id ?>" class="nav-link <?= agentNavGroupActive('expenses') ? 'active' : '' ?>">
+                            <i class="nav-icon fas <?= $nav_own_expenses['icon'] ?>"></i>
+                            <p><?= escapeHtml($nav_own_expenses['label']) ?></p>
                         </a>
                     </li>
 

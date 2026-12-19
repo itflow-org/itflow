@@ -267,7 +267,7 @@ if ($client_id > 0) {
         $num_documents = intval($row['num']);
 
         // What is coming up - events still ahead, and series still running
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(event_id) AS num FROM calendar_events WHERE event_client_id = $client_id AND event_archived_at IS NULL
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(event_id) AS num FROM calendar_events WHERE " . calendarEventClientSql($client_id) . " AND event_archived_at IS NULL
             AND (COALESCE(event_end, event_start) >= CURDATE() OR (event_repeat <> '' AND (event_repeat_until IS NULL OR event_repeat_until >= CURDATE())))"));
         $num_calendar_events = intval($row['num']);
 

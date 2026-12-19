@@ -437,6 +437,12 @@ function calendarEventAttendees($event_id) {
     return $rows;
 }
 
+/** A client's calendar events for a WHERE - your own company's record's with the company's, those with no client. */
+function calendarEventClientSql($client_id) {
+    $client_id = intval($client_id);
+    return clientIsOwn($client_id) ? "event_client_id IN (0, $client_id)" : "event_client_id = $client_id";
+}
+
 /**
  * Set who is on an event: agents (active ones), contacts (the event's client's
  * own) and other email addresses. Anyone already on it keeps their row - and
@@ -703,7 +709,7 @@ function calendarSourceItems($key, $from, $to, array $opts = []) {
             LEFT JOIN users ON user_id = ticket_assigned_to
             LEFT JOIN ticket_statuses ON ticket_status_id = ticket_status
             WHERE " . ticketScheduleOverlapSql($from, $to) . " AND ticket_archived_at IS NULL
-            " . ($client_id ? "AND ticket_client_id = $client_id" : '') . "
+            " . ($client_id ? "AND " . ticketClientSql($client_id) : '') . "
             " . ($user_id ? "AND ticket_assigned_to = $user_id" : '') . "
             " . clientScopeSql('ticket_client_id'));
         $today = date('Y-m-d 00:00:00');
@@ -740,7 +746,7 @@ function calendarSourceItems($key, $from, $to, array $opts = []) {
         $sql = mysqli_query($mysqli, "SELECT project_id, project_prefix, project_number, project_name, project_start, project_due, project_client_id, client_name
             FROM projects LEFT JOIN clients ON client_id = project_client_id
             WHERE " . PROJECT_OPEN_SQL . " AND (project_start BETWEEN '$from_date' AND '$to_date' OR project_due BETWEEN '$from_date' AND '$to_date')
-            " . ($client_id ? "AND project_client_id = $client_id" : '') . "
+            " . ($client_id ? "AND " . projectClientSql($client_id) : '') . "
             " . ($user_id ? "AND project_manager = $user_id" : '') . "
             " . clientScopeSql('project_client_id'));
         while ($row = mysqli_fetch_assoc($sql)) {
@@ -775,7 +781,7 @@ function calendarSourceItems($key, $from, $to, array $opts = []) {
         $sql = mysqli_query($mysqli, "SELECT recurring_ticket_id, recurring_ticket_subject, recurring_ticket_frequency, recurring_ticket_next_run, recurring_ticket_client_id, client_name
             FROM recurring_tickets LEFT JOIN clients ON client_id = recurring_ticket_client_id
             WHERE recurring_ticket_next_run BETWEEN '$from_date' AND '$to_date' AND recurring_ticket_paused_at IS NULL
-            " . ($client_id ? "AND recurring_ticket_client_id = $client_id" : '') . "
+            " . ($client_id ? "AND " . recurringTicketClientSql($client_id) : '') . "
             " . ($user_id ? "AND recurring_ticket_assigned_to = $user_id" : '') . "
             " . clientScopeSql('recurring_ticket_client_id'));
         while ($row = mysqli_fetch_assoc($sql)) {
@@ -873,7 +879,7 @@ function calendarEventItems(array $calendar_ids, $from, $to, array $opts = []) {
         LEFT JOIN locations ON location_id = event_location_id AND event_location_id > 0
         WHERE event_calendar_id IN (" . implode(',', $calendar_ids) . ") AND event_archived_at IS NULL
         AND event_start <= '$to' AND ((event_repeat IS NOT NULL AND event_repeat <> '') OR COALESCE(event_end, event_start) >= '$from')
-        " . ($client_id ? "AND event_client_id = $client_id" : '') . "
+        " . ($client_id ? "AND " . calendarEventClientSql($client_id) : '') . "
         $user_query
         " . clientScopeSql('event_client_id') . calendarEventScopeSql());
 
@@ -1865,7 +1871,7 @@ function calendarLeftBehindTickets($user_id = 0, $client_id = 0, $limit = 50) {
         LEFT JOIN users ON user_id = ticket_assigned_to
         WHERE " . calendarLeftBehindSql() . "
         " . ($user_id ? "AND ticket_assigned_to = $user_id" : '') . "
-        " . ($client_id ? "AND ticket_client_id = $client_id" : '') . "
+        " . ($client_id ? "AND " . ticketClientSql($client_id) : '') . "
         " . clientScopeSql('ticket_client_id') . "
         ORDER BY ticket_schedule ASC
         LIMIT " . intval($limit));

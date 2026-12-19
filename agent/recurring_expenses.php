@@ -10,16 +10,32 @@
  * date that has passed. Pills: Active (the default), Next 7 days, Late,
  * Paused, Ended and All. Filter by vendor, category and client. A row opens
  * its quick look, with Record Now, Pause and the expenses it recorded.
+ *
+ * With ?client_id= of your own company's client record, the same - the
+ * company's - inside that record. No other client has them.
  */
 
 // Default Column Sortby/Order Filter
 $sort = "recurring_expense_next_date";
 $order = "ASC";
 
-require_once "includes/inc_all.php";
+if (isset($_GET['client_id'])) {
+    require_once "includes/inc_all_client.php";
+    $client_url = "client_id=$client_id&";
+} else {
+    require_once "includes/inc_all.php";
+    $client_url = '';
+}
 
 // Perms
 enforceUserPermission('module_financial');
+
+if ($client_url && !$client_is_own) {
+    echo emptyStateHtml(['thing' => 'recurring expenses', 'title' => "Recurring expenses are your company's", 'text' => "They're under Expenses in the main menu, and on your own company's client record.", 'icon' => 'fa-redo-alt', 'filtered' => false,
+        'actions' => [['label' => 'Open Recurring Expenses', 'href' => 'recurring_expenses.php', 'icon' => 'fa-redo-alt']]]);
+    require_once "../includes/footer.php";
+    exit;
+}
 
 $can_edit = lookupUserPermission('module_financial') >= 2;
 $can_delete = lookupUserPermission('module_financial') >= 3;
@@ -155,6 +171,9 @@ $any_filter = $q || $vendor_filter || $category_filter || $client_filter;
 
     <div class="card-header py-3">
         <form autocomplete="off">
+            <?php if ($client_url) { ?>
+                <input type="hidden" name="client_id" value="<?= $client_id ?>">
+            <?php } ?>
             <input type="hidden" name="status" value="<?= escapeHtml($status) ?>">
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">

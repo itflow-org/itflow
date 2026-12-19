@@ -46,7 +46,12 @@ function verifyContactTicketAccess($requested_ticket_id, $expected_ticket_state)
  * Capabilities are named by area so the rule for one can change without touching callers.
  */
 function contactCan($capability) {
-    global $session_contact_primary, $session_contact_is_billing_contact, $session_contact_is_technical_contact, $portal_view_as;
+    global $session_contact_primary, $session_contact_is_billing_contact, $session_contact_is_technical_contact, $portal_view_as, $session_client_id;
+
+    // Your own company's client record isn't billed (clientIsOwn(), functions/auth.php) - its contacts, your own staff, have no billing
+    if ($capability === 'accounting' && clientIsOwn($session_client_id ?? 0)) {
+        return false;
+    }
 
     // An agent viewing as the contact sees billing only when their own role may (portalViewAsAccess())
     if ($portal_view_as && $capability === 'accounting' && empty($portal_view_as['billing'])) {

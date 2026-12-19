@@ -58,8 +58,8 @@ function agentNavGroups() {
                 'count' => function () { global $num_income; return intval($num_income ?? 0); }, 'title' => 'Invoice payments and other payments'] : null,
         ]))],
         'expenses' => ['pages' => array_values(array_filter([
-            $financial ? ['file' => 'expenses.php', 'icon' => 'fa-shopping-cart', 'label' => 'Expenses', 'main' => true] : null,
-            $financial ? ['file' => 'recurring_expenses.php', 'icon' => 'fa-redo-alt', 'label' => 'Recurring', 'main' => true, 'title' => 'Running',
+            $financial ? ['file' => 'expenses.php', 'icon' => 'fa-shopping-cart', 'label' => 'Expenses', 'main' => true, 'own' => true] : null,
+            $financial ? ['file' => 'recurring_expenses.php', 'icon' => 'fa-redo-alt', 'label' => 'Recurring', 'main' => true, 'own' => true, 'title' => 'Running',
                 'count' => function () { global $mysqli; return intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM recurring_expenses WHERE " . recurringExpenseRunningSql()))[0]); }] : null,
             // Everyone logs their driving - without Financial access, Trips is the entry
             !empty($config_module_enable_accounting) && moduleOn('trips') ? ['file' => 'trips.php', 'icon' => 'fa-route', 'label' => 'Trips'] : null,
@@ -103,12 +103,15 @@ function agentNavGroups() {
 
 /*
  * A group's pages there are in the menu showing - a client's ($in_client), or the
- * main menu and Across Clients. Null: as the page open is, by its client_id.
+ * main menu and Across Clients. Null: as the page open is, by its client_id. Your own
+ * company's client record (clientIsOwn()) has the main menu's ones marked 'own' too -
+ * the company's expenses.
  */
 function agentNavGroupPages($key, $in_client = null) {
     $in_client = $in_client ?? !empty($_GET['client_id']);
-    return array_values(array_filter(agentNavGroups()[$key]['pages'] ?? [], function ($page) use ($in_client) {
-        return $in_client ? empty($page['main']) : empty($page['client']);
+    $own = $in_client && clientIsOwn($_GET['client_id'] ?? 0);
+    return array_values(array_filter(agentNavGroups()[$key]['pages'] ?? [], function ($page) use ($in_client, $own) {
+        return $in_client ? empty($page['main']) || ($own && !empty($page['own'])) : empty($page['client']);
     }));
 }
 
