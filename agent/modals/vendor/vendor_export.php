@@ -65,7 +65,7 @@ ob_start();
                         <option value="">- Any client -</option>
                         <?php
                         $sql_clients_filter = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients
-                            WHERE EXISTS (SELECT 1 FROM vendors WHERE vendor_client_id = client_id) " . clientScopeSql('client_id') . "
+                            WHERE EXISTS (SELECT 1 FROM vendors WHERE vendor_client_id = client_id) " . clientNotOwnSql('client_id') . clientScopeSql('client_id') . "
                             ORDER BY client_name ASC");
                         while ($row = mysqli_fetch_assoc($sql_clients_filter)) {
                             $filter_client_id = intval($row['client_id']); ?>

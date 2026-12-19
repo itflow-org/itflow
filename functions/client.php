@@ -242,7 +242,7 @@ function clientMerge($from_id, $into_id) {
  * payments and history, documents with their versions and pictures, domains with their DNS records, contacts with their
  * portal sign-ins, and every link between their records. Other clients' tickets come off their projects. The company's
  * own records that only named them - expenses, purchasing lines, import rules, RMM, phone system domains, managed
- * instances, AI usage - stay, with no client. Stock isn't put back: what was invoiced went out. The caller checks rights
+ * instances, AI usage, and your own company's vendors - stay, with no client. Stock isn't put back: what was invoiced went out. The caller checks rights
  * and reconciled money (reconcileClientLock()) first, and logs it. How many clients were deleted - 1, or 0.
  */
 function clientDeleteForGood($client_id) {
@@ -336,6 +336,10 @@ function clientDeleteForGood($client_id) {
     // The records themselves - the company's own that only named them stay, with no client; logs and notifications last
     $keep = ['expenses', 'recurring_expenses', 'order_items', 'po_items', 'expense_import_rules', 'income_import_rules',
         'rmm_clients', 'rmm_devices', 'rmm_alerts', 'rmm_networks', 'rmm_seen', 'phone_domains', 'managed_instances', 'ai_usage'];
+    // Your own company's vendors are ours (vendorOursSql()) - they stay too
+    if (clientIsOwn($client_id)) {
+        $keep[] = 'vendors';
+    }
     $last = ['logs', 'notifications'];
     foreach (clientMergeTables() as [$table, $column]) {
         if (!in_array($table, $last, true)) {

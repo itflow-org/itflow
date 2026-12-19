@@ -29,8 +29,8 @@ if ($form_client_id) {
     }
     // The client's vendors, then ours - an ISP is usually the client's
     $sql = mysqli_query($mysqli, "SELECT vendor_id, vendor_name, vendor_description, vendor_client_id FROM vendors
-        WHERE vendor_client_id IN (0, $form_client_id) AND (vendor_archived_at IS NULL OR vendor_id = $form_vendor_id)
-        ORDER BY vendor_client_id = 0, vendor_name ASC");
+        WHERE (vendor_client_id = $form_client_id OR " . vendorOursSql() . ") AND (vendor_archived_at IS NULL OR vendor_id = $form_vendor_id)
+        ORDER BY " . vendorOursSql() . ", vendor_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $vendor_options[intval($row['vendor_client_id']) ? 'client' : 'ours'][] = $row;
     }

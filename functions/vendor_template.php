@@ -115,8 +115,10 @@ function vendorTemplateUsage(array $vendor_template_ids) {
     if (!$ids) {
         return $usage;
     }
-    $sql = mysqli_query($mysqli, "SELECT vendor_template_id, COUNT(DISTINCT NULLIF(vendor_client_id, 0)) AS clients, SUM(vendor_client_id > 0) AS vendors,
-            SUM(vendor_client_id = 0) AS ours, MAX(vendor_created_at) AS last
+    // Your own company's client record's are ours (vendorOursSql())
+    $ours = vendorOursSql();
+    $sql = mysqli_query($mysqli, "SELECT vendor_template_id, COUNT(DISTINCT IF($ours, NULL, vendor_client_id)) AS clients, SUM(NOT ($ours)) AS vendors,
+            SUM($ours) AS ours, MAX(vendor_created_at) AS last
         FROM vendors LEFT JOIN clients ON client_id = vendor_client_id AND vendor_client_id > 0
         WHERE vendor_template_id IN (" . implode(',', $ids) . ") AND vendor_archived_at IS NULL AND (vendor_client_id = 0 OR client_archived_at IS NULL AND client_id IS NOT NULL)
         GROUP BY vendor_template_id");

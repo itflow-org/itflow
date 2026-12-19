@@ -15,6 +15,10 @@
  * take the Vendors permission (module_vendor, database 4.4.6) to see, change
  * and delete - a role can keep technicians out of our suppliers' numbers,
  * accounts and contacts. A client's are the client module's.
+ *
+ * Your own company's client record (clientIsOwn()) has no vendors of its own:
+ * one added there is one of ours, and those already on it count as ours too
+ * (vendorOursSql()) - one list, on the main menu's Vendors and on that record.
  */
 
 /**
@@ -53,7 +57,24 @@ function vendorPermissionReady() {
 
 /** The module a vendor belongs to - a client's are the client module's, ours the Vendors permission's. */
 function vendorModule($client_id) {
-    return intval($client_id) ? 'module_client' : (vendorPermissionReady() ? 'module_vendor' : 'module_financial');
+    return vendorClientId($client_id) ? 'module_client' : (vendorPermissionReady() ? 'module_vendor' : 'module_financial');
+}
+
+/** The client a vendor for $client_id is saved under, and whose rights it takes - none (one of ours) for your own company. */
+function vendorClientId($client_id) {
+    return clientIsOwn($client_id) ? 0 : intval($client_id);
+}
+
+/** SQL saying a vendor is one of ours - no client, or your own company's client record. */
+function vendorOursSql($column = 'vendor_client_id') {
+    global $config_internal_client_id;
+    $own = intval($config_internal_client_id ?? 0);
+    return $own ? "$column IN (0, $own)" : "$column = 0";
+}
+
+/** SQL saying a vendor is a client's - not one of ours. */
+function vendorClientsSql($column = 'vendor_client_id') {
+    return "$column > 0" . clientNotOwnSql($column);
 }
 
 /**
@@ -62,7 +83,7 @@ function vendorModule($client_id) {
  * database has it, anyone may look one up, as they always could.
  */
 function vendorCan($client_id, $level) {
-    $client_id = intval($client_id);
+    $client_id = vendorClientId($client_id);
     if (!$client_id && $level <= 1 && !vendorPermissionReady()) {
         return true;
     }
@@ -71,7 +92,7 @@ function vendorCan($client_id, $level) {
 
 /** Stop here unless this agent may do this to a vendor of this client. */
 function vendorEnforce($client_id, $level) {
-    $client_id = intval($client_id);
+    $client_id = vendorClientId($client_id);
     if ($client_id) {
         enforceUserPermission('module_client', $level);
         enforceClientAccess($client_id);
@@ -91,12 +112,12 @@ function vendorCanOpen($vendor_id) {
     return vendorCan(0, 1) || !vendorIsOurs($vendor_id);
 }
 
-/** Is this one of our own vendors - one with no client? Looked up once a page. */
+/** Is this one of our own vendors (vendorOursSql())? Looked up once a page. */
 function vendorIsOurs($vendor_id) {
     global $mysqli;
     static $ours = null;
     if ($ours === null) {
-        $ours = array_flip(array_map('intval', array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE vendor_client_id = 0")), 0)));
+        $ours = array_flip(array_map('intval', array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE " . vendorOursSql())), 0)));
     }
     return isset($ours[intval($vendor_id)]);
 }
@@ -628,7 +649,7 @@ function vendorElsewhere($vendor, $limit = 50) {
     $sql = mysqli_query($mysqli, "SELECT vendor_id, vendor_name, vendor_account_number, vendor_client_id, client_name
         FROM vendors
         JOIN clients ON client_id = vendor_client_id
-        WHERE vendor_id != $vendor_id AND vendor_client_id > 0 AND vendor_archived_at IS NULL AND client_archived_at IS NULL
+        WHERE vendor_id != $vendor_id AND " . vendorClientsSql() . " AND vendor_archived_at IS NULL AND client_archived_at IS NULL
         AND ($match) " . clientScopeSql('vendor_client_id') . "
         ORDER BY client_name ASC
         LIMIT " . max(1, intval($limit)));

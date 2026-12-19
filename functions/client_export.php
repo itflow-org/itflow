@@ -203,7 +203,7 @@ function clientExportNames($client_id) {
         'location' => "SELECT location_id, location_name FROM locations WHERE location_client_id = $client_id",
         'asset' => "SELECT asset_id, asset_name FROM assets WHERE asset_client_id = $client_id",
         // A client's records can name company-wide vendors (a registrar) as well as the client's own
-        'vendor' => "SELECT vendor_id, vendor_name FROM vendors WHERE vendor_client_id IN (0, $client_id)",
+        'vendor' => "SELECT vendor_id, vendor_name FROM vendors WHERE vendor_client_id = $client_id OR " . vendorOursSql(),
         'network' => "SELECT network_id, network_name FROM networks WHERE network_client_id = $client_id",
         'project' => "SELECT project_id, project_name FROM projects WHERE project_client_id = $client_id OR project_id IN (SELECT ticket_project_id FROM tickets WHERE ticket_client_id = $client_id)",
         'user' => "SELECT user_id, user_name FROM users",

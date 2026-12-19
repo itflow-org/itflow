@@ -547,7 +547,7 @@ function domainVendorId($vendor_id, $client_id) {
     if (!$vendor_id) {
         return 0;
     }
-    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE vendor_id = $vendor_id AND vendor_client_id IN ($client_id, 0) LIMIT 1"));
+    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE vendor_id = $vendor_id AND (vendor_client_id = $client_id OR " . vendorOursSql() . ") LIMIT 1"));
     return $row ? intval($row[0]) : 0;
 }
 
@@ -557,8 +557,8 @@ function domainVendorChoices($client_id, array $keep_ids = []) {
     $client_id = intval($client_id);
     $keep = implode(',', array_filter(array_map('intval', $keep_ids))) ?: '0';
     $sql = mysqli_query($mysqli, "SELECT vendor_id, vendor_name, vendor_description, vendor_client_id FROM vendors
-        WHERE (vendor_client_id IN ($client_id, 0) AND vendor_archived_at IS NULL) OR vendor_id IN ($keep)
-        ORDER BY vendor_client_id = 0, vendor_favorite DESC, vendor_name ASC");
+        WHERE ((vendor_client_id = $client_id OR " . vendorOursSql() . ") AND vendor_archived_at IS NULL) OR vendor_id IN ($keep)
+        ORDER BY " . vendorOursSql() . ", vendor_favorite DESC, vendor_name ASC");
     $rows = [];
     while ($row = mysqli_fetch_assoc($sql)) {
         $rows[] = $row;

@@ -40,6 +40,8 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
         enforceClientAccess();
     }
     $is_ours = !$client_id;
+    // One on your own company's client record is ours too (vendorOursSql()) - what we spend with it shows as well
+    $vendor_money = $is_ours || clientIsOwn($client_id);
 
     $vendor_name = escapeHtml($vendor['vendor_name']);
     $vendor_description = escapeHtml($vendor['vendor_description']);
@@ -128,7 +130,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
     // What we spend with one of ours
     $expenses = $recurring = [];
     $spend = null;
-    if ($is_ours && $can_financial) {
+    if ($vendor_money && $can_financial) {
         $spend = vendorSpend($vendor_id);
         $sql = mysqli_query($mysqli, "SELECT expense_id, expense_date, expense_amount, expense_currency_code, expense_description, expense_reference, expense_receipt, category_name, account_name,
                 expense_paid_by, (SELECT payer.user_name FROM users AS payer WHERE payer.user_id = expense_paid_by) AS paid_by_name
@@ -155,7 +157,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
     // What we buy from one of ours - the catalog items they supply
     $vendor_products = [];
     $can_sales = lookupUserPermission('module_sales') >= 1;
-    if ($is_ours && $can_sales) {
+    if ($vendor_money && $can_sales) {
         $sql = mysqli_query($mysqli, "SELECT product_id, product_name, product_type, product_code, product_vendor_part, product_price, product_cost, product_currency_code,
                 product_track_stock, product_frequency, product_seat_source, " . productStockSql() . " AS product_stock
             FROM products
@@ -213,6 +215,19 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
         if (!$can_credentials) {
             unset($vendor_tabs['logins']);
         }
+        // Your own company's - what we spend with them and buy from them, before its history
+        if (!$is_ours && $vendor_money) {
+            $history_tab = ['history' => $vendor_tabs['history']];
+            unset($vendor_tabs['history']);
+            if ($can_financial) {
+                $vendor_tabs['expenses'] = ['label' => 'Expenses', 'icon' => 'fa-shopping-cart', 'count' => $spend ? $spend['count'] : 0];
+                $vendor_tabs['recurring'] = ['label' => 'Recurring', 'icon' => 'fa-redo-alt', 'count' => count($recurring)];
+            }
+            if ($can_sales && $vendor_products) {
+                $vendor_tabs['products'] = ['label' => 'Products', 'icon' => 'fa-box-open', 'count' => count($vendor_products)];
+            }
+            $vendor_tabs += $history_tab;
+        }
     }
     // The parts of ITFlow switched off (Admin > Settings > Modules) - their tabs and New items go
     $vendor_itdoc = moduleOn('itdoc');
@@ -231,7 +246,7 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
         return "post.php?unlink_item&from=vendor&id=$vendor_id&to=$to&other=" . intval($other_id) . "&csrf_token=" . $_SESSION['csrf_token'];
     };
     $new_case_url = "modals/ticket/ticket_add.php?client_id=$client_id&vendor_id=$vendor_id";
-    $can_new = !$vendor_archived_at && (($is_ours && $can_financial_edit && $vendor_accounting) || (!$is_ours && ($vendor_itdoc || $vendor_ticketing) && ($can_support_edit || ($can_credentials_edit && $vendor_itdoc))));
+    $can_new = !$vendor_archived_at && (($vendor_money && $can_financial_edit && $vendor_accounting) || (!$is_ours && ($vendor_itdoc || $vendor_ticketing) && ($can_support_edit || ($can_credentials_edit && $vendor_itdoc))));
 
     ?>
 
@@ -321,6 +336,15 @@ if (!$vendor || (isset($_GET['client_id']) && $vendor_client_id !== intval($clie
                                 <?php if ($can_credentials_edit && $vendor_itdoc) { ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/credential/credential_add.php?client_id=<?= $client_id ?>&vendor_id=<?= $vendor_id ?>">
                                         <i class="fas fa-fw fa-key text-secondary me-2"></i>Portal Credential
+                                    </a>
+                                <?php } ?>
+                                <?php if ($vendor_money && $can_financial_edit && $vendor_accounting) { ?>
+                                    <div class="dropdown-divider"></div>
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/expense/expense_add.php?vendor_id=<?= $vendor_id ?>">
+                                        <i class="fas fa-fw fa-receipt text-secondary me-2"></i>Expense
+                                    </a>
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/recurring_expense/recurring_expense_add.php?vendor_id=<?= $vendor_id ?>">
+                                        <i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Recurring Expense
                                     </a>
                                 <?php } ?>
                                 <?php if ($can_support_edit && $vendor_itdoc) { ?>
