@@ -320,7 +320,8 @@
 
                 <?php } ?>
 
-                <?php if ($config_module_enable_accounting == 1) { ?>
+                <?php // Your own company's client record has no billing - you don't bill yourself
+                if ($config_module_enable_accounting == 1 && empty($client_is_own)) { ?>
 
                     <li class="nav-header mt-3">BILLING</li>
 

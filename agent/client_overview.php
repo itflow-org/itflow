@@ -20,7 +20,7 @@ $client_top_head_skip = true;
 
 require_once "includes/inc_all_client.php";
 
-$access = clientOverviewAccess();
+$access = clientOverviewAccess($client_id);
 $renewals = $access['docs'] ? clientOverviewRenewals($client_id) : null;
 $attention = clientOverviewAttention($client_id, $access, $renewals);
 $open_tickets = $access['tickets'] ? clientOverviewOpenTickets($client_id) : null;
@@ -65,9 +65,10 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                 <div class="flex-grow-1 overflow-hidden itflow-ov-hero-name">
                     <h1 class="itflow-dash-greeting mb-1">
                         <?= $client_name ?>
+                        <?php if ($client_is_own) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-primary align-middle fw-normal ms-1" title="Your own company's client record, set in Admin &gt; Settings &gt; Company details - it isn't billed">Your company</span></span><?php } ?>
                         <?php if ($client_is_lead) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-info align-middle fw-normal ms-1">Lead</span></span><?php } ?>
                         <?php if ($client_archived_at) { ?><span class="fs-6"><span class="badge rounded-pill text-bg-secondary align-middle fw-normal ms-1">Archived</span></span><?php } ?>
-                        <?php if (!empty($config_module_enable_accounting) && ($ov_tax = taxClient($client_id))['exempt']) { ?>
+                        <?php if (!empty($config_module_enable_accounting) && !$client_is_own && ($ov_tax = taxClient($client_id))['exempt']) { ?>
                             <span class="fs-6"><span class="badge rounded-pill align-middle fw-normal ms-1 <?= $ov_tax['expired'] ? 'bg-warning-subtle text-warning-emphasis' : 'bg-success-subtle text-success-emphasis' ?>" title="<?= escapeHtml(taxExemptText($ov_tax)) ?>"><?= $ov_tax['expired'] ? 'Tax exempt - certificate expired' : 'Tax exempt' ?></span></span>
                         <?php } ?>
                     </h1>

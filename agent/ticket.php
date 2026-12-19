@@ -543,13 +543,15 @@ if (isset($_GET['ticket_id'])) {
         $ai_triage_changes = $ai_triage && $ai_triage['ai_triage_state'] === 'suggested' && $ticket_is_open ? aiTriageChanges($ai_triage, $ticket) : [];
 
         // Billing actions, decided once - the header shows Invoice once the work is done
-        $show_quote_button = $can_edit_ticket && $config_module_enable_accounting && $ticket_billable == 1 && empty($quote_id) && empty($invoice_id) && lookupUserPermission("module_sales") >= 2;
+        // Your own company's tickets aren't billed (clientIsOwn())
+        $ticket_billed_client = $config_module_enable_accounting && !clientIsOwn($client_id);
+        $show_quote_button = $can_edit_ticket && $ticket_billed_client && $ticket_billable == 1 && empty($quote_id) && empty($invoice_id) && lookupUserPermission("module_sales") >= 2;
         // Prepaid hours on a contract it drew from - all of it covered leaves nothing to invoice
         $ticket_prepaid_kept_out = false;
         $ticket_prepaid_uses = $config_module_enable_accounting && lookupUserPermission("module_sales") >= 1 ? contractHoursTicketUses($ticket_id, $ticket_prepaid_kept_out) : [];
         $ticket_prepaid_hours = round(array_sum(array_column($ticket_prepaid_uses, 'contract_block_use_hours')), 2);
         $ticket_prepaid_full = in_array('1', array_map('strval', array_column($ticket_prepaid_uses, 'contract_block_use_full')), true);
-        $show_invoice_button = $can_edit_ticket && $config_module_enable_accounting && $ticket_billable == 1 && empty($invoice_id) && !$ticket_prepaid_full && lookupUserPermission("module_sales") >= 2;
+        $show_invoice_button = $can_edit_ticket && $ticket_billed_client && $ticket_billable == 1 && empty($invoice_id) && !$ticket_prepaid_full && lookupUserPermission("module_sales") >= 2;
 
         // Trips - the driving done for it: anyone working it can log theirs (functions/trips.php)
         $show_trips = moduleOn('trips') && $client_id > 0;
@@ -563,7 +565,7 @@ if (isset($_GET['ticket_id'])) {
         $can_add_parts = $show_parts && $can_edit_ticket;
         $can_see_part_prices = ticketPartCanPrice(1);
         // Invoice opens for parts still to bill too, when its time is billed already or isn't billable
-        $show_invoice_button = $show_invoice_button || ($can_edit_ticket && $ticket_part_totals['to_bill'] > 0 && ticketPartCanPrice(2));
+        $show_invoice_button = $show_invoice_button || ($can_edit_ticket && $ticket_billed_client && $ticket_part_totals['to_bill'] > 0 && ticketPartCanPrice(2));
 
         // Values in the Details panel are links only when they can actually be changed
         $can_change_fields = $can_edit_ticket && !$ticket_is_closed;

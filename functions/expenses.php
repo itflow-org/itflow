@@ -1001,9 +1001,10 @@ function expenseBillPrice($cost, $markup) {
     return round(floatval($cost) * (1 + floatval($markup) / 100), 2);
 }
 
-/** The SQL that makes an expense to bill: billable, for a client, with a vendor and an amount, on no invoice yet. */
+/** The SQL that makes an expense to bill: billable, for a client but not your own company, with a vendor and an amount, on no invoice yet. */
 function expenseUnbilledSql() {
-    return "expense_billable = 1 AND expense_invoice_id IS NULL AND expense_client_id > 0 AND expense_vendor_id > 0 AND expense_amount > 0 AND expense_archived_at IS NULL";
+    return "expense_billable = 1 AND expense_invoice_id IS NULL AND expense_client_id > 0 AND expense_vendor_id > 0 AND expense_amount > 0 AND expense_archived_at IS NULL"
+        . clientNotOwnSql('expense_client_id');
 }
 
 /**

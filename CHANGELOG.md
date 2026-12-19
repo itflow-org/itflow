@@ -2,6 +2,20 @@
 
 This file documents all notable changes made to ITFlow.
 
+## [26.12.14]
+
+### Upgrading to 26.12.14
+
+Update from Maintenance > Update as usual. This release has no database changes.
+
+### New Features & Updates
+
+- Your own company's client record (Admin > Settings > Company details) isn't billed - you don't bill yourself. It's marked **Your company** in the clients list and on its own pages. Its menu has no Billing section, its overview no Financial part and its Edit window no Billing tab, and the clients list leaves its contract, balance and recurring columns blank. It isn't offered when you pick a client for an invoice, quote, recurring invoice, contract, expense, payment or trip - one already on it keeps it. Its tickets have no Invoice or Create Quote, and nothing on it shows in Unbilled Time or the Client Profitability report.
+
+### Developer Updates
+
+- Your own company's client record (functions/auth.php): `clientIsOwn($client_id)` says whether a client is the one in `config_internal_client_id`, and `clientNotOwnSql($column = 'clients.client_id', $keep = 0)` leaves it out of a query (`" AND $column != <id>"`, or '' with no designation or when it's `$keep`), as `clientNotLeadSql()` does leads. The billing client pickers add it - billing_form.php, quote_copy.php, recurring_invoice_copy.php, contract_form.php, and the expense, recurring expense, revenue and trip forms (keeping the one picked) and the expense, income and trip bulk edits - as do `billingUnbilledSql()`, `expenseUnbilledSql()`, `tripUnbilledSql()` and `ticketPartsUnbilledSql()`, and Client Profitability's `$scope`. inc_all_client.php sets `$client_is_own`, which hides client_side_nav.php's Billing section, the top head's balance and tax-exempt badge (and adds a Your company badge), and the edit window's Billing tab link (its fields still post as they are). `clientOverviewAccess($client_id)` takes the client and gives your own no `sales` or `financial`, which also reaches `aiClientBriefingContext()`. agent/ticket.php's `$ticket_billed_client` keeps Invoice and Create Quote off your own record's tickets, and ticket_invoice_add.php refuses one.
+
 ## [26.12.13]
 
 ### Upgrading to 26.12.13

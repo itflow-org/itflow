@@ -41,6 +41,8 @@ if ($client_id > 0) {
         $row = mysqli_fetch_assoc($sql);
         $client_name = escapeHtml($row['client_name']);
         $client_is_lead = intval($row['client_lead']);
+        // Your own company's - nothing to bill on it (clientIsOwn())
+        $client_is_own = clientIsOwn($client_id);
         $client_type = escapeHtml($row['client_type']);
         $client_website = escapeHtml($row['client_website']);
         $client_referral = escapeHtml($row['client_referral']);

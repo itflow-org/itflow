@@ -180,6 +180,25 @@ function clientNotLeadSql($keep = 0) {
     return " AND (clients.client_lead = 0" . ($keep ? " OR clients.client_id IN (" . implode(',', $keep) . ")" : '') . ")";
 }
 
+/*
+ * Whether $client_id is your own company's client record (Admin > Settings > Company details). It isn't billed: no
+ * invoices, quotes, contracts or payments, and nothing on it waits to be billed (clientNotOwnSql()).
+ */
+function clientIsOwn($client_id) {
+    global $config_internal_client_id;
+    return intval($client_id) > 0 && intval($client_id) === intval($config_internal_client_id ?? 0);
+}
+
+/*
+ * Leaves your own company's client record out of a query - a list of clients to bill, or of work waiting to be billed.
+ * $column is the client id it compares; $keep is a client already picked, which stays. Returns " AND ..." or ''.
+ */
+function clientNotOwnSql($column = 'clients.client_id', $keep = 0) {
+    global $config_internal_client_id;
+    $own = intval($config_internal_client_id ?? 0);
+    return $own && $own !== intval($keep) ? " AND $column != $own" : '';
+}
+
 // Client-scope SQL fragment for a list query, built from the signed-in user's allow / deny lists.
 // Admin and unrestricted users get no restriction. This is the list-level counterpart to
 // enforceClientAccess(), which gates a single record.

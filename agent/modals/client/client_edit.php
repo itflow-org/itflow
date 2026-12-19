@@ -53,7 +53,8 @@ ob_start();
         <li class="nav-item">
             <a class="nav-link active" data-bs-toggle="pill" href="#pills-client-details<?= $client_id ?>"><i class="fas fa-fw fa-users me-2 d-none d-lg-inline"></i>Details</a>
         </li>
-        <?php if ($config_module_enable_accounting) { ?>
+        <?php // Your own company's client record isn't billed - its billing fields stay as they are, out of sight (clientIsOwn())
+        if ($config_module_enable_accounting && !clientIsOwn($client_id)) { ?>
             <li class="nav-item">
                 <a class="nav-link" data-bs-toggle="pill" href="#pills-client-billing<?= $client_id ?>"><i class="fas fa-fw fa-file-invoice-dollar me-2 d-none d-lg-inline"></i>Billing</a>
             </li>

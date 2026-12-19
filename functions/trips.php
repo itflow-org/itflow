@@ -846,9 +846,9 @@ function tripClaim($user_id, array $trip_ids, array $opts, &$error = '') {
 
 /* Billing */
 
-/** The SQL that makes a trip to bill: billable, for a client, on no invoice yet. */
+/** The SQL that makes a trip to bill: billable, for a client but not your own company, on no invoice yet. */
 function tripUnbilledSql() {
-    return 'trips.trip_billable = 1 AND trips.trip_invoice_id = 0 AND trips.trip_client_id > 0 AND trips.trip_archived_at IS NULL';
+    return 'trips.trip_billable = 1 AND trips.trip_invoice_id = 0 AND trips.trip_client_id > 0 AND trips.trip_archived_at IS NULL' . clientNotOwnSql('trips.trip_client_id');
 }
 
 /**

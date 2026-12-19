@@ -11,11 +11,11 @@
  * inc_all_client.php), so nothing here re-checks client scope.
  */
 
-/** Which parts of the overview this agent can see. */
-function clientOverviewAccess() {
+/** Which parts of $client_id's overview this agent can see - your own company's has no money side (clientIsOwn()). */
+function clientOverviewAccess($client_id) {
     global $config_module_enable_ticketing, $config_module_enable_accounting, $config_module_enable_itdoc;
 
-    $accounting = intval($config_module_enable_accounting) === 1;
+    $accounting = intval($config_module_enable_accounting) === 1 && !clientIsOwn($client_id);
 
     return [
         'tickets' => intval($config_module_enable_ticketing) === 1 && lookupUserPermission('module_support') >= 1,

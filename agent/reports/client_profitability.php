@@ -33,7 +33,8 @@ $client = function ($row) use (&$clients) {
     }
     return $id;
 };
-$scope = clientScopeSql('client_id');
+// Your own company's client record pays nothing in - it's left out (clientNotOwnSql())
+$scope = clientScopeSql('client_id') . clientNotOwnSql('client_id');
 
 // Money in
 $sql = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation, SUM(amount) AS v FROM (

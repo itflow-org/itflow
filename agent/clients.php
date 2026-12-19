@@ -551,6 +551,8 @@ $total_leads = intval($row['leads']);
 
                     $client_initials = escapeHtml(clientInitials($row['client_abbreviation'], $row['client_name']));
                     $client_tone = clientInitialsTone($client_id);
+                    // Your own company's - it isn't billed, so no contract, balance or rate (clientIsOwn())
+                    $client_is_own = clientIsOwn($client_id);
 
                     $contact_id = intval($row['contact_id']);
                     $contact_name = escapeHtml($row['contact_name']);
@@ -587,6 +589,9 @@ $total_leads = intval($row['leads']);
                                 <span class="itflow-client-avatar d-none d-sm-inline-flex bg-<?= $client_tone ?>-subtle text-<?= $client_tone ?>-emphasis" aria-hidden="true"><?= $client_initials ?></span>
                                 <div class="overflow-hidden">
                                     <a class="fw-semibold stretched-link text-body" href="client_overview.php?client_id=<?= $client_id ?>"><?= $client_name ?></a>
+                                    <?php if ($client_is_own) { ?>
+                                        <span class="badge rounded-pill text-bg-primary fw-normal ms-1" title="Your own company's client record, set in Admin &gt; Settings &gt; Company details - it isn't billed">Your company</span>
+                                    <?php } ?>
                                     <?php if ($client_type) { ?>
                                         <div class="small text-body-secondary"><?= $client_type ?></div>
                                     <?php } ?>
@@ -656,7 +661,9 @@ $total_leads = intval($row['leads']);
                             $contract_current = $contract_info['current'];
                             $contract_next = $contract_info['next']; ?>
                             <td class="d-none d-lg-table-cell" data-client-contract>
-                                <?php if ($contract_current) {
+                                <?php if ($client_is_own) { ?>
+                                    <span class="text-body-tertiary">-</span>
+                                <?php } elseif ($contract_current) {
                                     $contract_state = contractState($contract_current); ?>
                                     <a href="contract.php?client_id=<?= $client_id ?>&contract_id=<?= intval($contract_current['contract_id']) ?>" class="text-reset fw-semibold" title="<?= escapeHtml(contractTypeLabel($contract_current['contract_type'])) ?> - in force now"><?= escapeHtml($contract_current['contract_name']) ?></a>
                                     <div class="small <?= $contract_state['key'] === 'ending' ? 'text-warning-emphasis' : 'text-body-secondary' ?>">
@@ -681,7 +688,10 @@ $total_leads = intval($row['leads']);
                             </td>
                         <?php } ?>
 
-                        <?php if ($show_billing) { ?>
+                        <?php if ($show_billing && $client_is_own) { ?>
+                            <td class="text-end"><span class="text-body-tertiary">-</span></td>
+                            <td class="text-end d-none d-lg-table-cell"><span class="text-body-tertiary">-</span></td>
+                        <?php } elseif ($show_billing) { ?>
                             <td class="text-end text-nowrap">
                                 <?php if ($balance > 0.004) { ?>
                                     <a href="invoices.php?client_id=<?= $client_id ?>&status=Unpaid" class="fw-semibold text-decoration-none <?= $money['overdue'] > 0.004 ? 'text-danger-emphasis' : 'text-reset' ?>"><?= billingMoney($balance, $client_currency_code) ?></a>
