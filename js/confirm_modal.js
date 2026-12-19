@@ -9,7 +9,8 @@
  * button form exists for actions that must not be a GET - one that changes or
  * sends something posts.
  *
- * Per-link copy comes from data attributes, all optional:
+ * Per-link copy comes from data attributes, all optional, and all shown as
+ * text - a record's name in one is never read as HTML:
  *   data-confirm-title   heading            (default: "Are you sure?")
  *   data-confirm-text    body               (default: none)
  *   data-confirm-button  confirm label      (default: "Yes")
@@ -29,16 +30,20 @@ function itflowConfirm(options) {
     if (typeof Swal === 'undefined') {
         return Promise.resolve(window.confirm(options.title || 'Are you sure?'));
     }
+    // SweetAlert2 reads its title and button labels as HTML, and either can carry a record's name - the
+    // title goes in as titleText, its text-only one, and the label escaped
+    const label = document.createElement('span');
+    label.textContent = options.button || 'Yes';
     return Swal.fire({
         // SweetAlert2 has no idea about Bootstrap's mode - it keys its own dark
         // palette off the `theme` option and defaults to 'light', so the dialog
         // stayed white on a dark page. Read at fire time, not at load.
         theme: document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light',
-        title: options.title || 'Are you sure?',
+        titleText: options.title || 'Are you sure?',
         text: options.text || '',
         icon: options.icon || (options.danger ? 'warning' : 'question'),
         showCancelButton: true,
-        confirmButtonText: options.button || 'Yes',
+        confirmButtonText: label.innerHTML,
         cancelButtonText: 'Cancel',
         reverseButtons: true,
         focusCancel: !!options.danger,
