@@ -31,6 +31,11 @@ require_once "../../../includes/load_company_settings.php";
 
 $insert_id = false;
 
+// Not for your own company's client record - it isn't billed (clientOwnBillingRefusal(), functions/auth.php)
+if (($own_refusal = clientOwnBillingRefusal($client_id)) !== '') {
+    apiDeny("$own_refusal.");
+}
+
 $client_ok = $client_id && mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $client_id AND client_archived_at IS NULL"));
 
 if ($client_ok) {

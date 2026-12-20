@@ -730,7 +730,7 @@ $total_leads = intval($row['leads']);
                                             <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                         </a>
                                         <?= tagMenuItem('client', $client_id) ?>
-                                        <?php if ($can_onboard && !$client_archived_at && (intval($row['client_lead']) || isset($client_onboarding_open[$client_id]))) { ?>
+                                        <?php if ($can_onboard && !$client_archived_at && !$client_is_own && (intval($row['client_lead']) || isset($client_onboarding_open[$client_id]))) { ?>
                                             <a class="dropdown-item" href="<?= clientOnboardingUrl($client_id) ?>" data-onboard="<?= $client_id ?>">
                                                 <i class="fas fa-fw fa-route text-secondary me-2"></i><?= isset($client_onboarding_open[$client_id]) ? 'Carry On Onboarding' : 'Onboard' ?>
                                             </a>

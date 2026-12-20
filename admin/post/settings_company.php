@@ -108,6 +108,10 @@ if (isset($_POST['edit_company'])) {
     $internal_client_id = intval($_POST['config_internal_client_id'] ?? 0);
     if ($internal_client_id !== 0 && !mysqli_num_rows(mysqli_query($mysqli, "SELECT client_id FROM clients WHERE client_id = $internal_client_id LIMIT 1"))) {
         $errors['config_internal_client_id'] = 'That client isn\'t there any more - pick another.';
+    } elseif ($internal_client_id !== 0 && $internal_client_id !== intval($before_settings['config_internal_client_id'])
+        && !mysqli_num_rows(mysqli_query($mysqli, "SELECT client_id FROM clients WHERE client_id = $internal_client_id AND client_archived_at IS NULL AND client_lead = 0 LIMIT 1"))) {
+        // As the picker offers - one newly picked is a client, not a lead or an archived one
+        $errors['config_internal_client_id'] = 'Pick a client - not a lead or an archived one.';
     }
 
     // The white-label key (Branding) - a managed instance's is its manager's (functions/managed.php)

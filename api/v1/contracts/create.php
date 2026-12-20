@@ -29,6 +29,11 @@ if (!contractsReady()) {
     apiFormRefuse('Contracts need the database update - run it from Maintenance > Update first');
 }
 
+// Not for your own company's client record - it isn't billed (clientOwnBillingRefusal(), functions/auth.php)
+if (($own_refusal = clientOwnBillingRefusal($client_id)) !== '') {
+    apiDeny("$own_refusal.");
+}
+
 $in = apiFormInput($contract_map);
 $in['client_id'] = $client_id;
 $in['status'] = (string) ($_POST['contract_status'] ?? 'Draft');

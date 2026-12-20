@@ -102,6 +102,10 @@ if (byDayReady()) {
 }
 $rt_set['recurring_ticket_created_by'] = intval($session_user_id);
 $rt_set['recurring_ticket_client_id'] = $client_id;
+// Your own company's is our own work - never billable, as in the form (clientIsOwn(), functions/auth.php)
+if (clientIsOwn($client_id)) {
+    $rt_set['recurring_ticket_billable'] = 0;
+}
 
 mysqli_query($mysqli, "INSERT INTO recurring_tickets SET " . implode(', ', array_map(function ($column, $value) {
     return "$column = $value";

@@ -29,8 +29,8 @@
         data-modal-url="modals/client/client_edit.php?id=<?= $client_id ?>">
         <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit Client
     </a>
-    <?php if (empty($client_archived_at) && clientOnboardingCan()) {
-        // Onboard it a step at a time (functions/client_onboarding.php) - or carry on, or see where it got to
+    <?php if (empty($client_archived_at) && clientOnboardingCan() && !clientIsOwn($client_id)) {
+        // Onboard it a step at a time (functions/client_onboarding.php) - or carry on, or see where it got to. Not your own company's
         $client_onboarding_state = clientOnboardingState($client_id); ?>
         <a class="dropdown-item" href="<?= clientOnboardingUrl($client_id, $client_onboarding_state === 'finished' ? 'done' : '') ?>" data-client-onboarding="<?= $client_onboarding_state ?>">
             <i class="fas fa-fw fa-route text-secondary me-2"></i><?= ['none' => 'Onboard', 'open' => 'Carry On Onboarding', 'finished' => 'Onboarding'][$client_onboarding_state] ?>

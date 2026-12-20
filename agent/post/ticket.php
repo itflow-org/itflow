@@ -2280,6 +2280,7 @@ if (isset($_POST['add_invoice_from_ticket'])) {
         flashAlert('Move the ticket to a client before invoicing it', 'error');
         redirect();
     }
+    enforceClientBilled($client_id); // not your own company's - it isn't billed (functions/auth.php)
 
     // The parts ticked - this ticket's, still to bill
     $part_prices = [];
@@ -2414,6 +2415,7 @@ if (isset($_POST['add_quote_from_ticket'])) {
         flashAlert('Move the ticket to a client before quoting it', 'error');
         redirect();
     }
+    enforceClientBilled($client_id); // not your own company's - it isn't billed (functions/auth.php)
 
     require_once 'quote_model.php';
 

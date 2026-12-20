@@ -53,50 +53,28 @@ foreach ($localization['countries'] as $country_name) {
 // With none picked, a note under it - pick one, or Create One named after the company (ownClientCreate(),
 // functions/client.php), and a client of the company's name already there, which may be it
 $own_client_missing = !intval($config_internal_client_id) || !getFieldById('clients', intval($config_internal_client_id), 'client_id');
-$own_client_named = $own_client_missing ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_id, client_name FROM clients WHERE client_archived_at IS NULL
+$own_client_named = $own_client_missing ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_id, client_name FROM clients WHERE client_archived_at IS NULL AND client_lead = 0
     AND client_name = '" . escapeSql((string) $company['company_name']) . "' ORDER BY client_id LIMIT 1")) : null;
 // One picked but archived - archiving it is refused now, but it may have been archived before - with Restore
 $own_client_archived = !$own_client_missing && getFieldById('clients', intval($config_internal_client_id), 'client_archived_at');
 
 // Picking a record as your own changes what picking another won't change back - its tickets not invoiced yet and its
 // recurring tickets stop being billable, and its vendors become ours (admin/post/settings_company.php) - while its
-// recurring invoices and contracts go on. Each record that has any says so, for Save to ask first (js/settings.js)
-$own_pick = [];
-foreach ([
-    'tickets' => "SELECT ticket_client_id, COUNT(*) FROM tickets WHERE ticket_client_id > 0 AND ticket_billable = 1 AND ticket_invoice_id = 0 GROUP BY ticket_client_id",
-    'recurring' => "SELECT recurring_ticket_client_id, COUNT(*) FROM recurring_tickets WHERE recurring_ticket_client_id > 0 AND recurring_ticket_billable = 1 GROUP BY recurring_ticket_client_id",
-    'vendors' => "SELECT vendor_client_id, COUNT(*) FROM vendors WHERE vendor_client_id > 0 GROUP BY vendor_client_id",
-    'invoices' => "SELECT recurring_invoice_client_id, COUNT(*) FROM recurring_invoices WHERE recurring_invoice_status = 1 AND recurring_invoice_archived_at IS NULL GROUP BY recurring_invoice_client_id",
-    'contracts' => "SELECT contract_client_id, COUNT(*) FROM contracts WHERE contract_status = 'Active' AND contract_archived_at IS NULL GROUP BY contract_client_id",
-] as $kind => $query) {
-    $sql_own_pick = mysqli_query($mysqli, $query);
-    while ($row = mysqli_fetch_row($sql_own_pick)) {
-        $own_pick[intval($row[0])][$kind] = intval($row[1]);
-    }
-}
+// recurring invoices and contracts go on (ownClientPickCounts(), functions/client.php). Each record that has any says so,
+// for Save to ask first (js/settings.js)
+$own_pick = ownClientPickCounts();
 $own_pick_text = function ($name, array $counts) {
-    $count = function ($kind, $word) use ($counts) {
-        $n = intval($counts[$kind] ?? 0);
-        return $n ? "$n $word" . ($n === 1 ? '' : 's') : '';
-    };
-    $tickets = $count('tickets', 'ticket');
-    $recurring = $count('recurring', 'recurring ticket');
-    $vendors = $count('vendors', 'vendor');
-    $running = array_filter([$count('invoices', 'recurring invoice'), $count('contracts', 'active contract')]);
-    $does = array_filter([
-        $tickets !== '' || $recurring !== '' ? 'turns Billable off on ' . implode(' and ', array_filter([$tickets !== '' ? "its $tickets not invoiced yet" : '', $recurring !== '' ? "its $recurring" : ''])) : '',
-        $vendors !== '' ? "moves its $vendors to yours" : '',
-    ]);
-    $text = $does ? "Picking $name " . implode(', and ', $does) . ". Picking another record later won't undo this." : '';
-    if ($running) {
-        $sentence = 'its ' . implode(' and its ', $running) . (count($running) === 1 && intval($counts['invoices'] ?? 0) + intval($counts['contracts'] ?? 0) === 1 ? ' keeps' : ' keep') . " running, though your own client record isn't billed.";
-        $text .= $text !== '' ? ' ' . ucfirst($sentence) : "Picking $name: $sentence";
+    $words = ownClientPickWords($counts);
+    $text = $words['does'] !== '' ? "Picking $name {$words['does']}. Picking another record later won't undo this." : '';
+    if ($words['running'] !== '') {
+        $text .= $text !== '' ? ' ' . ucfirst($words['running']) : "Picking $name: {$words['running']}";
     }
     return $text;
 };
 
 $internal_clients = [0 => 'None'];
-$sql_internal_clients = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients WHERE client_archived_at IS NULL OR client_id = " . intval($config_internal_client_id) . " ORDER BY client_name ASC");
+// Clients - not a lead, who isn't one yet - and the one picked, whatever it is now
+$sql_internal_clients = mysqli_query($mysqli, "SELECT client_id, client_name, client_abbreviation FROM clients WHERE (client_archived_at IS NULL AND client_lead = 0) OR client_id = " . intval($config_internal_client_id) . " ORDER BY client_name ASC");
 while ($row = mysqli_fetch_assoc($sql_internal_clients)) {
     $pick_id = intval($row['client_id']);
     $said = $pick_id !== intval($config_internal_client_id) && isset($own_pick[$pick_id]) ? $own_pick_text(html_entity_decode((string) $row['client_name'], ENT_QUOTES, 'UTF-8'), $own_pick[$pick_id]) : '';

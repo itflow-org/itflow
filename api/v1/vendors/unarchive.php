@@ -12,13 +12,13 @@ $update_count = false;
 if (!empty($vendor_id)) {
 
     // Fetch vendor info
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT vendor_name FROM vendors WHERE vendor_id = $vendor_id AND vendor_client_id = $client_id AND vendor_archived_at IS NOT NULL LIMIT 1"));
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT vendor_name FROM vendors WHERE vendor_id = $vendor_id AND " . vendorForClientSql($client_id) . " AND vendor_archived_at IS NOT NULL LIMIT 1"));
 
     if ($row) {
         $vendor_name = escapeSql($row['vendor_name']);
 
         // Un-archive vendor
-        $update_sql = mysqli_query($mysqli, "UPDATE vendors SET vendor_archived_at = NULL WHERE vendor_id = $vendor_id AND vendor_client_id = $client_id AND vendor_archived_at IS NOT NULL");
+        $update_sql = mysqli_query($mysqli, "UPDATE vendors SET vendor_archived_at = NULL WHERE vendor_id = $vendor_id AND " . vendorForClientSql($client_id) . " AND vendor_archived_at IS NOT NULL");
 
         if ($update_sql) {
             $update_count = mysqli_affected_rows($mysqli);

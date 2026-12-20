@@ -139,6 +139,33 @@ function clientMergeAccessChanges($from_id, $into_id) {
 }
 
 /**
+ * What a merge does when your own company's client record (clientIsOwn()) is one of the two, for the merge window to say
+ * first - it can't be undone, and clientMerge() says it only after. Merged away, the kept client becomes your own - its
+ * tickets not invoiced yet stop being billable and its vendors become yours; merged into, that happens to what comes
+ * across (ownClientPickWords()). '' with neither your own, or nothing to say.
+ */
+function clientMergeOwnNote($from_id, $into_id) {
+    $from_id = intval($from_id);
+    $into_id = intval($into_id);
+    if (clientIsOwn($from_id)) {
+        $name = (string) getFieldById('clients', $into_id, 'client_name');
+        $words = ownClientPickWords(ownClientPickCounts([$into_id])[$into_id] ?? []);
+        return "This is your own company's client record - merging makes " . html_entity_decode($name, ENT_QUOTES, 'UTF-8') . ' your own instead.'
+            . ($words['does'] !== '' ? ' That ' . $words['does'] . '.' : '') . ($words['running'] !== '' ? ' ' . ucfirst($words['running']) : '');
+    }
+    if (clientIsOwn($into_id)) {
+        $name = (string) getFieldById('clients', $into_id, 'client_name');
+        $words = ownClientPickWords(ownClientPickCounts([$from_id])[$from_id] ?? [], "this client's");
+        if ($words['does'] === '' && $words['running'] === '') {
+            return '';
+        }
+        return html_entity_decode($name, ENT_QUOTES, 'UTF-8') . " is your own company's client record."
+            . ($words['does'] !== '' ? ' Merging ' . $words['does'] . '.' : '') . ($words['running'] !== '' ? ' ' . ucfirst($words['running']) : '');
+    }
+    return '';
+}
+
+/**
  * Merge $from_id into $into_id - every record moves, the kept client's own settings stay, and
  * $from_id is left archived and empty. Returns a list of notes on what needed a choice.
  */
@@ -390,6 +417,68 @@ function clientDeleteForGood($client_id) {
  * ---------- your own company's client record (ownClientId(), functions/auth.php) ----------
  * Made by setup, and by Create One in Admin > Settings > Company details when there is none.
  */
+
+/**
+ * What making a client your own would change, or leave running: its billable tickets not invoiced yet ('tickets'), its
+ * billable recurring tickets ('recurring'), its vendors ('vendors'), its recurring invoices switched on ('invoices') and
+ * its active contracts ('contracts') - [client id => [kind => how many]], a client with none left out. $client_ids: only these.
+ */
+function ownClientPickCounts(array $client_ids = []) {
+    global $mysqli;
+    $ids = array_values(array_filter(array_map('intval', $client_ids)));
+    $of = function ($column) use ($ids) {
+        return $ids ? "$column IN (" . implode(',', $ids) . ")" : "$column > 0";
+    };
+    $counts = [];
+    foreach ([
+        'tickets' => "SELECT ticket_client_id, COUNT(*) FROM tickets WHERE " . $of('ticket_client_id') . " AND ticket_billable = 1 AND ticket_invoice_id = 0 GROUP BY ticket_client_id",
+        'recurring' => "SELECT recurring_ticket_client_id, COUNT(*) FROM recurring_tickets WHERE " . $of('recurring_ticket_client_id') . " AND recurring_ticket_billable = 1 GROUP BY recurring_ticket_client_id",
+        'vendors' => "SELECT vendor_client_id, COUNT(*) FROM vendors WHERE " . $of('vendor_client_id') . " GROUP BY vendor_client_id",
+        'invoices' => "SELECT recurring_invoice_client_id, COUNT(*) FROM recurring_invoices WHERE " . $of('recurring_invoice_client_id') . " AND recurring_invoice_status = 1 AND recurring_invoice_archived_at IS NULL GROUP BY recurring_invoice_client_id",
+        'contracts' => "SELECT contract_client_id, COUNT(*) FROM contracts WHERE " . $of('contract_client_id') . " AND contract_status = 'Active' AND contract_archived_at IS NULL GROUP BY contract_client_id",
+    ] as $kind => $query) {
+        $sql = mysqli_query($mysqli, $query);
+        while ($row = mysqli_fetch_row($sql)) {
+            $counts[intval($row[0])][$kind] = intval($row[1]);
+        }
+    }
+    return $counts;
+}
+
+/**
+ * One client's ownClientPickCounts() in words: ['does' => what it changes for good - "turns Billable off on its 12 tickets
+ * not invoiced yet, and moves its 3 vendors to yours" - 'running' => what goes on - "its 1 recurring invoice keeps running,
+ * though your own client record isn't billed."], each '' with nothing to say. $whose names the client - its, this client's.
+ */
+function ownClientPickWords(array $counts, $whose = 'its') {
+    $count = function ($kind, $word) use ($counts) {
+        $n = intval($counts[$kind] ?? 0);
+        return $n ? "$n $word" . ($n === 1 ? '' : 's') : '';
+    };
+    $tickets = $count('tickets', 'ticket');
+    $recurring = $count('recurring', 'recurring ticket');
+    $vendors = $count('vendors', 'vendor');
+    $running = array_filter([$count('invoices', 'recurring invoice'), $count('contracts', 'active contract')]);
+    $one = intval($counts['invoices'] ?? 0) + intval($counts['contracts'] ?? 0) === 1;
+    // The client named once - "its" from then on
+    $named = false;
+    $who = function () use (&$named, $whose) {
+        $word = $named ? 'its' : $whose;
+        $named = true;
+        return $word;
+    };
+    $does = [];
+    if ($tickets !== '' || $recurring !== '') {
+        $does[] = 'turns Billable off on ' . $who() . ' ' . implode(' and ', array_filter([$tickets !== '' ? "$tickets not invoiced yet" : '', $recurring]));
+    }
+    if ($vendors !== '') {
+        $does[] = 'moves ' . $who() . " $vendors to yours";
+    }
+    return [
+        'does' => implode(', and ', $does),
+        'running' => $running ? $who() . ' ' . implode(' and ', $running) . ($one ? ' keeps' : ' keep') . " running, though your own client record isn't billed." : '',
+    ];
+}
 
 /**
  * Make your own company's client record from Company Details - its name and currency, nothing more: your address

@@ -618,6 +618,10 @@ function contractFromTemplateAdd($client_id, $template_id, $start = null, $owner
         return [0, 'A start date is a day, like 2026-11-01.'];
     }
     $client_id = intval($client_id);
+    // Not your own company's client record - it isn't billed (clientOwnBillingRefusal(), functions/auth.php)
+    if (clientIsOwn($client_id)) {
+        return [0, "Your own company's client record isn't billed - it takes no contract."];
+    }
     $term = intval($template['contract_template_term_months']);
     $end = contractTermEnd($start, $term);
     $status = $status === 'Draft' ? 'Draft' : 'Active';

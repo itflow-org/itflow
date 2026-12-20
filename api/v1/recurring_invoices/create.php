@@ -35,6 +35,12 @@ require_once '../require_post_method.php';
 require_once "../../../includes/load_global_settings.php";
 
 $insert_id = false;
+
+// Not for your own company's client record - it isn't billed (clientOwnBillingRefusal(), functions/auth.php)
+if (($own_refusal = clientOwnBillingRefusal($client_id)) !== '') {
+    apiDeny("$own_refusal.");
+}
+
 $by = 'the API (' . html_entity_decode($api_key_name, ENT_QUOTES, 'UTF-8') . ')';
 
 [$recurring_invoice_id, $error] = recurringInvoiceCreate(['client_id' => $client_id] + (array) $_POST, $by);

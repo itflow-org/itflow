@@ -36,6 +36,7 @@ if (isset($_POST['add_invoice_recurring'])) {
     $category_id = intval($row['invoice_category_id']);
 
     enforceClientAccess();
+    enforceClientBilled($client_id); // not your own company's - it isn't billed (functions/auth.php)
 
     // A card fee it was paid with isn't billed again - that was for the payment
     $card_fees = billingWithoutCardFees(billingItems('invoice', $invoice_id))[1];
@@ -111,6 +112,7 @@ if (isset($_POST['add_recurring_invoice'])) {
         . ", recurring_invoice_due_mode = '" . (($_POST['due_mode'] ?? '') === 'next' ? 'next' : 'terms') . "'" : '';
 
     enforceClientAccess();
+    enforceClientBilled($client_id); // not your own company's - it isn't billed (functions/auth.php)
 
     // Atomically increment and get the new recurring_invoice number
     mysqli_query($mysqli, "
@@ -161,6 +163,7 @@ if (isset($_POST['copy_recurring_invoice'])) {
 
     $client_id = intval($_POST['client_id'] ?? 0);
     enforceClientAccess();
+    enforceClientBilled($client_id); // not your own company's - it isn't billed (functions/auth.php)
     $client_name = getFieldById('clients', $client_id, 'client_name');
     if (!$client_id || $client_id === intval($from['client_id']) || !$client_name) {
         flashAlert('Pick the client to copy it to', 'error');

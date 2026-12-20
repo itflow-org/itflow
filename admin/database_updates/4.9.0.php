@@ -7,7 +7,9 @@
  * Offices become your own company's client record's locations (functions/offices.php):
  *   - Each office not removed is made a location there - its email, which locations don't have, put in the
  *     location's notes. The first is the record's primary location when it has none.
- *   - With offices and no own client record, one is made from Company Details and set as your own.
+ *   - With offices and no own client record, the client named after your company - the one there is, not archived
+ *     and not a lead - is set as your own, its tickets not invoiced yet and its recurring tickets made not billable
+ *     as picking it does (4.9.1 moves its vendors). With none or more than one, one is made from Company Details.
  *   - users.user_office_id, user_invites.invite_office_id and purchase_orders.po_ship_to_office_id hold the
  *     location from now on - 0 is still the main office. A purchase order shipping to a removed office keeps
  *     its address, as one typed in (NULL).
@@ -27,13 +29,24 @@ if ($itflow_490_has && mysqli_num_rows($itflow_490_has) > 0) {
     $itflow_490_map = []; // office_id => location_id
 
     if ($itflow_490_offices) {
-        // Your own client record - one made from Company Details when there is none
+        // Your own client record - with none, the client named after your company, else one made from Company Details
         $itflow_490_own = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_internal_client_id FROM settings WHERE company_id = 1"))[0] ?? 0);
         if ($itflow_490_own && !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM clients WHERE client_id = $itflow_490_own"))) {
             $itflow_490_own = 0;
         }
+        $itflow_490_company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name, company_currency FROM companies WHERE company_id = 1")) ?: [];
+        if (!$itflow_490_own && trim((string) ($itflow_490_company['company_name'] ?? '')) !== '') {
+            // The client you already keep for your own company, by its name - when there is just the one
+            $itflow_490_named = mysqli_fetch_all(mysqli_query($mysqli, "SELECT client_id FROM clients WHERE client_archived_at IS NULL AND client_lead = 0
+                AND client_name = '" . mysqli_real_escape_string($mysqli, (string) $itflow_490_company['company_name']) . "' LIMIT 2"));
+            if (count($itflow_490_named) === 1) {
+                $itflow_490_own = intval($itflow_490_named[0][0]);
+                mysqli_query($mysqli, "UPDATE settings SET config_internal_client_id = $itflow_490_own WHERE company_id = 1");
+                mysqli_query($mysqli, "UPDATE tickets SET ticket_billable = 0 WHERE ticket_client_id = $itflow_490_own AND ticket_billable = 1 AND ticket_invoice_id = 0");
+                mysqli_query($mysqli, "UPDATE recurring_tickets SET recurring_ticket_billable = 0 WHERE recurring_ticket_client_id = $itflow_490_own AND recurring_ticket_billable = 1");
+            }
+        }
         if (!$itflow_490_own) {
-            $itflow_490_company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name, company_currency FROM companies WHERE company_id = 1")) ?: [];
             mysqli_query($mysqli, "INSERT INTO clients SET client_name = '" . mysqli_real_escape_string($mysqli, (string) ($itflow_490_company['company_name'] ?? 'Our company')) . "',
                 client_currency_code = '" . mysqli_real_escape_string($mysqli, (string) ($itflow_490_company['company_currency'] ?? 'USD')) . "'");
             $itflow_490_own = intval(mysqli_insert_id($mysqli));
@@ -76,7 +89,7 @@ if ($itflow_490_has && mysqli_num_rows($itflow_490_has) > 0) {
     mysqli_commit($mysqli);
     mysqli_query($mysqli, "DROP TABLE `offices`");
 
-    unset($itflow_490_offices, $itflow_490_map, $itflow_490_own, $itflow_490_company, $itflow_490_folder, $itflow_490_primary, $itflow_490_office, $itflow_490_text, $itflow_490_notes, $itflow_490_case);
+    unset($itflow_490_offices, $itflow_490_map, $itflow_490_own, $itflow_490_company, $itflow_490_named, $itflow_490_folder, $itflow_490_primary, $itflow_490_office, $itflow_490_text, $itflow_490_notes, $itflow_490_case);
 }
 
 unset($itflow_490_has);

@@ -1046,12 +1046,15 @@ if (isset($_GET['client_merge_access'])) {
     $from = intval($_GET['client_merge_access']);
     $into = intval($_GET['into'] ?? 0);
     $changes = [];
+    // With your own company's client record one of the two, what the merge does to the other (clientMergeOwnNote(), functions/client.php)
+    $own = '';
     if (lookupUserPermission('module_client') >= 3 && hasClientAccess($from) && hasClientAccess($into)) {
         foreach (clientMergeAccessChanges($from, $into) as $name => $what) {
             $changes[] = ['name' => $name, 'what' => $what];
         }
+        $own = clientMergeOwnNote($from, $into);
     }
-    echo json_encode(['changes' => $changes]);
+    echo json_encode(['changes' => $changes, 'own' => $own]);
     exit;
 }
 

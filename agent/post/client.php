@@ -113,6 +113,11 @@ if (isset($_POST['edit_client'])) {
 
     enforceClientAccess();
 
+    // Your own company's client record is no lead (clientIsOwn(), functions/auth.php) - its form doesn't offer it
+    if (clientIsOwn($client_id)) {
+        $lead = 0;
+    }
+
     // Its tax as it was, for what the form leaves out
     $tax_set_sql = '';
     if ($tax_input !== null) {
